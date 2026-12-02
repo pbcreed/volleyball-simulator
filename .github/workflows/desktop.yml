@@ -94,10 +94,12 @@ jobs:
 
   release:
     needs: [electron, tauri]
-    if: always() && (needs.electron.result == 'success' || needs.tauri.result == 'success')
+    # Post whatever built, even if GitHub had no Mac machine free for some of the jobs.
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           path: files
           merge-multiple: true
@@ -106,7 +108,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          ls -la files
+          ls -la files || true
+          if [ -z "$(ls -A files 2>/dev/null)" ]; then echo "Nothing built; leaving the release alone"; exit 0; fi
           SIZES=$(cd files && for f in *; do printf -- '- %s: %s MB\n' "$f" "$(( $(stat -c %s "$f") / 1048576 ))"; done)
           gh release delete test-builds --yes --cleanup-tag || true
           gh release create test-builds files/* --prerelease --target "${GITHUB_SHA}" \
