@@ -6509,7 +6509,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (ASK_DB) return;   // wait for the account save; it may already hold the answers
     var t = typeof tab === 'undefined' ? '' : tab;
     if (ASK.open) { var M = askNeeded(t); if ((ASK.eli && !M.eli && !ASK.edit) || (ASK.cl && !M.cl)) askClose(); return; }
-    if (!$('menu').hidden) return;   // only inside a career, never over the main menu
+    if (!$('menu').hidden || cmBusy || ecBusy) return;   // a late save snapshot must not interrupt a career match
     var N = askNeeded(t); if (!N.eli && !N.cl) return; ASK.edit = false; ASK.eli = N.eli ? eliBodyDefault() : null; ASK.cl = N.cl ? { young: C.cm.age < 17, h: C.cm.bd.adultH, mom: 165, dad: 180, build: C.cm.bd.build } : null; ASK.open = true; askRender(); }
   function askEdit() { ASK.eli = JSON.parse(JSON.stringify(C.eliBody || eliBodyDefault())); ASK.cl = null; ASK.edit = true; ASK.open = true; askRender(); }
   function askRender() {

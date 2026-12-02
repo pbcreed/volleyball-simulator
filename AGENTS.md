@@ -63,7 +63,8 @@ Claim a row before starting; remove it when your pull request merges.
 
 | Who | Branch | Area | Status |
 |---|---|---|---|
-| | | | |
+| Codex | `codex/phone-career-controls` | Phone career dashboard controls | Tested, awaiting review |
+| Codex | `codex/defer-measurement-sheet` | Legacy measurements during watched matches | Tested, awaiting review |
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
