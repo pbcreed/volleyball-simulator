@@ -1,0 +1,119 @@
+name: Desktop builds
+# Builds test downloads of the game for Windows and Mac, two ways (Electron and Tauri),
+# and posts them to the "test-builds" pre-release on the Releases page.
+# Runs when the game or the desktop wrappers change on main, or by hand from the Actions tab.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'game/**'
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+permissions:
+  contents: write
+concurrency:
+  group: desktop-builds
+  cancel-in-progress: true
+jobs:
+  electron:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: desktop/electron
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm run dist
+      - name: Package for Mac (ad-hoc signed, zipped)
+        if: runner.os == 'macOS'
+        run: |
+          APP="$(ls -d dist/mac-universal/*.app)"
+          codesign --force --deep --sign - "$APP"
+          mkdir -p out
+          ditto -c -k --keepParent "$APP" "out/VolleyCareer-Electron-mac.zip"
+      - name: Collect Windows file
+        if: runner.os == 'Windows'
+        shell: bash
+        run: mkdir -p out && cp dist/*.exe "out/VolleyCareer-Electron-windows.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: electron-${{ runner.os }}
+          path: desktop/electron/out/*
+          if-no-files-found: error
+
+  tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: desktop/tauri
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/tauri/src-tauri -> target
+      - run: npm install --no-audit --no-fund
+      - run: npm run prep
+      - name: Build (Mac, Intel + Apple Silicon)
+        if: runner.os == 'macOS'
+        run: |
+          npx tauri build --target universal-apple-darwin
+          mkdir -p out
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg "out/VolleyCareer-Tauri-mac.dmg"
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          npx tauri build --bundles nsis
+          mkdir -p out
+          cp src-tauri/target/release/bundle/nsis/*.exe "out/VolleyCareer-Tauri-windows-setup.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tauri-${{ runner.os }}
+          path: desktop/tauri/out/*
+          if-no-files-found: error
+
+  release:
+    needs: [electron, tauri]
+    if: always() && (needs.electron.result == 'success' || needs.tauri.result == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Replace the test-builds pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -la files
+          SIZES=$(cd files && for f in *; do printf -- '- %s: %s MB\n' "$f" "$(( $(stat -c %s "$f") / 1048576 ))"; done)
+          gh release delete test-builds --yes --cleanup-tag || true
+          gh release create test-builds files/* --prerelease --target "${GITHUB_SHA}" \
+            --title "Test builds (${GITHUB_SHA::7})" \
+            --notes "Test downloads built from ${GITHUB_SHA::7}. Not signed, so Windows and Mac will warn the first time you open them.
+
+          Files:
+          ${SIZES}
+
+          Electron = bigger download, same engine as Chrome everywhere. Tauri = small download, uses each system's own web engine."

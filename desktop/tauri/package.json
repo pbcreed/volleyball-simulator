@@ -1,0 +1,14 @@
+{
+  "name": "volley-career-tauri",
+  "private": true,
+  "version": "0.107.0",
+  "description": "Volley Career desktop test build (Tauri)",
+  "scripts": {
+    "prep": "node -e \"require('fs').mkdirSync('dist',{recursive:true});require('fs').copyFileSync('../../game/index.html','dist/index.html')\"",
+    "tauri": "tauri",
+    "dist": "npm run prep && tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.1.0"
+  }
+}

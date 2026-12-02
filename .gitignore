@@ -8,3 +8,5 @@ desktop/tauri/src-tauri/gen/
 # Real-life data never goes in this repo
 reallife*.json
 saves/
+desktop/electron/app/
+desktop/tauri/dist/
