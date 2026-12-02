@@ -15,6 +15,7 @@ Owner: **Eli** (GitHub `pbcreed`). Eli makes every decision. Assistants propose;
 | `game/index.html` | The whole game: one self-contained HTML file, ES5, a single IIFE. This is the source of truth. |
 | `docs/handoff.md` | Technical handoff: systems, data model, balance tables, tuning knobs. Read it before changing game logic. |
 | `tests/save-reload.js` | Save-compatibility check (Playwright). |
+| `tests/play-career.js` | Plays Clover's whole career (age 12 to retirement) through the real screen. See **Playing the game** below. |
 | `tests/fixtures/*.json` | Saved careers from older versions, used by the check. Anonymized. Add one whenever the save format changes. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop wrappers (test builds). Both load `game/index.html` unchanged. |
 | `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. |
@@ -25,9 +26,34 @@ The live claude.ai version is at https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA
 1. **Never push to `main`.** Work on a branch named `<assistant>/<short-topic>` (for example `chatgpt/serve-tooltips` or `claude/save-export`), then open a pull request. Eli merges.
 2. **One topic per pull request.** `game/index.html` is one big file, so two assistants editing it at once will conflict. Before starting, check open pull requests and the **Work in progress** table below. Claim your area there.
 3. **Big features: brainstorm first, build later.** For anything bigger than a fix, open a pull request or issue that lays out the options and trade-offs. Don't build until Eli says go. Eli is an analyzer: give every option and every side, unbiased.
-4. **The save check must pass.** Run `npm install` then `npm test` locally if you can; GitHub runs it on every push anyway. A red check means don't merge.
+4. **The save check must pass.** Run `npm install` then `npm test` locally if you can; GitHub runs it on every push anyway. A red check means don't merge. If you changed game logic or screens, also run `npm run play -- --until-age 16` (or a full `npm run play`) and report the result.
 5. **Describe changes in plain language.** Eli isn't a programmer. Pull request descriptions say what changes for the player, then how it was tested.
 6. **Update the handoff.** If you change a system, number or data shape, update `docs/handoff.md` in the same pull request.
+
+## Playing the game (any assistant)
+Any assistant that can run commands (Claude Code, ChatGPT/Codex, others) can play the game with `tests/play-career.js`. It opens `game/index.html` in a headless Chromium and plays like a person: it clicks only buttons that are on screen, picks partners and recruiting offers, answers story choices, learns abilities and specializations, enters every event, and retires her as a pro. It reloads the page on each birthday to check that the save comes back.
+
+Setup (once; on ChatGPT/Codex put both lines in the environment's setup script, because the sandbox may have no internet later):
+```
+npm install
+npx playwright install --with-deps chromium
+```
+Play:
+```
+npm run play                                   # full career, computer layout, about 10-15 minutes
+npm run play -- --until-age 15                 # quick check, about 1-2 minutes
+npm run play -- --layout phone                 # phone layout (uses real taps)
+npm run play -- --watch key --shots out/play   # watch the big matches at 8x, screenshot every birthday
+npm run play -- --save my-export.json          # continue a save exported from Options
+```
+It prints one line per birthday (age, level, OVR, career record) and ends with "Played through cleanly" (exit code 0), or lists the problems: page errors, a save lost on reload, or the career getting stuck (exit code 1, with a screenshot when `--shots` is set). `--seed N` changes the script's own picks; the game's dice stay random, so two runs never match exactly.
+
+Things the script already handles, and you will meet if you drive the game yourself:
+- A one-time "body measurements" sheet pops up a moment after Clover's Career opens. Answer it with `#askSkip` ("Keep the estimates").
+- Story choices open in a popup (`#cmStory`) that sits over a copy of the same buttons on Home. Click the popup's buttons.
+- In a watched match the game pauses when the opponent adjusts and asks "Answer it: game plan" or "Keep playing". The match ends on a results screen with a **Continue** button.
+- On the phone layout, use real taps. A mouse click on a phone-sized screen also hovers, which opens tooltip sheets a real phone wouldn't.
+- Most buttons carry `data-act` (`cont` Continue, `enter`, `watch`, `sim`, `simall`, `partner`, `choice`, `recruit`, `specpick`, `retire`, `tab`, `trp` training presets). Prefer those over button text.
 
 ## Rules for the code
 - **Old saves must always load.** The career save is `localStorage['eli-career']`. New fields need defaults when missing (see `cleanC` and the other `clean*` functions). Never rename or remove a saved field without migration code. Add a fixture for any new save shape.
@@ -65,6 +91,7 @@ Claim a row before starting; remove it when your pull request merges.
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-02: Added `npm run play`, a script that plays a whole career, so every assistant can play-test the game. Eli asked.
 - 2026-12-02: Save files can be exported and imported (Options > Save file). Eli.
 - 2026-12-02: Moved the code to GitHub (`pbcreed/volleyball-simulator`), private. Shared guide is this file. Eli.
 - 2026-12-02: Computer download first. Eli.

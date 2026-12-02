@@ -1,0 +1,233 @@
+// Plays Clover's career from age 12 to retirement through the real game screen, the way a
+// player would: it only clicks buttons that are visible. Any assistant (Claude, ChatGPT/Codex,
+// others) or a person can run it to check that a whole career still plays start to finish.
+//
+// Run:   npm run play                      (full career, computer layout, seed 1)
+//        npm run play -- --until-age 15    (quick check: stop at 15)
+//        npm run play -- --layout phone --seed 7 --retire-age 33 --watch key --shots out/play
+// Needs: npm install, then once: npx playwright install chromium
+//
+// Options
+//   --seed N         Seeds this script's own picks (her background, story answers, specializations).
+//                    The game's dice stay random, so two runs never play out exactly alike (default 1).
+//   --layout L       computer (1366x860, default) or phone (390x844, touch).
+//   --retire-age N   Retires her as a pro at this age (default 34; the game forces it at 40).
+//   --until-age N    Stops early once she reaches this age (no retirement). Good for quick checks.
+//   --watch W        none | first (default: watch the first match at 8x, then skip) | key
+//                    (first match at each new level and every final, at 8x; slow).
+//   --shots DIR      Saves a screenshot each birthday and at the end.
+//   --save FILE      Starts from a saved career (a save file exported from Options) instead of new.
+//
+// Exit code 0 = played through cleanly. 1 = page errors, a lost save, or the game got stuck.
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const { chromium } = require('playwright');
+
+const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 && process.argv[i + 1] !== undefined ? process.argv[i + 1] : d; };
+const SEED = +arg('seed', 1);
+const LAYOUT = arg('layout', 'computer');
+const RETIRE_AGE = +arg('retire-age', 34);
+const UNTIL_AGE = +arg('until-age', 0);
+const WATCH = arg('watch', 'first');
+const SHOTS = arg('shots', '');
+const SAVE = arg('save', '');
+const GAME = 'file://' + path.resolve(__dirname, '..', 'game', 'index.html');
+
+// Small seeded generator for this script's own choices.
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const myRnd = mulberry(SEED * 7919 + 13);
+
+const problems = [];
+const log = (...a) => console.log(a.join(' '));
+const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext(LAYOUT === 'phone'
+    ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
+    : { viewport: { width: 1366, height: 860 } });
+  if (SAVE) await ctx.addInitScript((save) => { if (!sessionStorage.getItem('play-seeded')) { localStorage.setItem('eli-career', save); sessionStorage.setItem('play-seeded', '1'); } }, fs.readFileSync(SAVE, 'utf8'));
+  // web fonts are optional; don't wait on them
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => problem('page error: ' + String(e && e.message || e)));
+  page.on('dialog', (d) => d.accept());
+  if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+  const shot = (n) => SHOTS ? page.screenshot({ path: path.join(SHOTS, n + '.png') }) : null;
+
+  // a phone gets real taps (a mouse "click" on a phone-sized screen would also hover and pop tooltip sheets)
+  const press = (loc, o) => LAYOUT === 'phone' ? loc.tap(o) : loc.click(o);
+  const vis = async (s) => { const l = page.locator(s).filter({ visible: true }); return (await l.count()) ? l.first() : null; };
+  // dismiss the one-time body-numbers sheet ("Keep the estimates") and any open tooltip sheet
+  const clearSheets = async () => { for (let i = 0; i < 3; i++) { const b = (await vis('#askSkip')) || (await vis('#tipSheet [data-ts=close]')); if (b) { await press(b); await page.waitForTimeout(200); } else break; } };
+  // the one-time "confirm body numbers" sheet can pop up a moment after a screen opens; dismiss it and retry
+  const click = async (s) => {
+    let last = null;
+    for (let tries = 0; tries < 3; tries++) {
+      await clearSheets(); const b = await vis(s); if (!b) return false;
+      try { await press(b, { timeout: 4000 }); await page.waitForTimeout(120); return true; } catch (e) { last = e; await page.waitForTimeout(300); }
+    }
+    await shot('click-failed');
+    const why = String(last && last.message || '').split('\n').filter((l) => /intercepts|not visible|outside/.test(l)).pop() || '';
+    throw new Error('could not click ' + s + (why ? ' (' + why.trim() + ')' : ''));
+  };
+  const tab = async (v) => { await clearSheets(); const t = await vis('#cmRoot [data-act=tab][data-v=' + v + ']'); if (!t) return false; await press(t); await page.waitForTimeout(150); return true; };
+  const arenaOn = () => page.evaluate(() => { const a = document.getElementById('arena'); return !!(a && !a.hidden && a.offsetParent); });
+  // career state, read from the top bar (computer) or the stat strip (phone)
+  const hud = () => page.evaluate(() => {
+    const t = (document.querySelector('#cmRoot .bbar') || document.querySelector('#cmRoot .pstrip') || {}).innerText || '';
+    const tip = (document.querySelector('#cmRoot .pstrip') || {}).getAttribute ? document.querySelector('#cmRoot .pstrip').getAttribute('data-tip') || '' : '';
+    return (t + ' ' + tip).replace(/\s+/g, ' ');
+  });
+  const ageOf = (h) => { const m = h.match(/Age (\d+)/); return m ? +m[1] : null; };
+  const open = async () => {
+    await page.goto(GAME, { waitUntil: 'load' });
+    await page.waitForTimeout(1200); await clearSheets();
+    await page.evaluate(() => { if (document.getElementById('menu').hidden) document.getElementById('menuBtn').click(); });
+    await clearSheets(); await press(page.locator('.mmList [data-mm=cm]')); await page.waitForTimeout(500); await clearSheets();
+  };
+  const ageNow = async () => {
+    let a = ageOf(await hud());
+    if (a === null) a = await page.evaluate(() => { try { const s = JSON.parse(localStorage.getItem('eli-career')); return s && s.cm ? s.cm.age : null; } catch (e) { return null; } });
+    return a;
+  };
+
+  const watchMatch = async (why, skipAfterMs) => {
+    log('  watching a match (' + why + ')');
+    await click('[data-act=watch]'); await page.waitForTimeout(600);
+    const fast = page.locator('#arena button').filter({ hasText: /^8x$/ });
+    if (await fast.count()) await press(fast.first());
+    const t0 = Date.now(); let skipped = false;
+    while (Date.now() - t0 < 6 * 60000) {
+      await page.waitForTimeout(1000);
+      if (!(await arenaOn())) return;
+      // results screen: Continue goes back to the career
+      const done = page.locator('#arena button').filter({ visible: true, hasText: /^Continue$/ });
+      if (await done.count()) { await press(done.first()); await page.waitForTimeout(400); return; }
+      // the opponent adjusts mid-match and the game pauses to ask: answer with "Keep playing"
+      const keep = page.locator('#arena button').filter({ visible: true, hasText: /^Keep playing$/ });
+      if (await keep.count()) { await press(keep.first()); continue; }
+      if (!skipped && Date.now() - t0 > skipAfterMs) { const s = await vis('#skip'); if (s) { await press(s); skipped = true; } }
+    }
+    problem('a watched match never finished');
+  };
+
+  // ---- new career (or a loaded save) ----
+  await open();
+  if (await vis('[data-act=new]')) {
+    log('New career, seed ' + SEED + ', ' + LAYOUT + ' layout');
+    const pick = async (k, vals) => click('[data-act=past][data-k=' + k + '][data-v=' + vals[Math.floor(myRnd() * vals.length)] + ']');
+    await pick('bg', ['none', 'run', 'jump', 'lift', 'vb']); await pick('kid', ['none', 'gym', 'soccer', 'hoops', 'swim', 'dance']);
+    await pick('build', ['lean', 'average', 'athletic', 'sturdy']); await pick('asp', ['defender', 'blocker', 'allround', 'setter']);
+    await click('[data-act=new]'); await page.waitForTimeout(600);
+  }
+
+  let lastAge = null, lastStage = null, stuck = 0, lastSig = '', plan = '', watchedFirst = false, steps = 0, finals = 0;
+  const stagesWatched = new Set();
+  const t0 = Date.now();
+  while (steps++ < 20000) {
+    await clearSheets();
+    if (await arenaOn()) { await watchMatch('already playing', 0); continue; }
+    for (const s of ['[data-act=splashok]', '[data-act=storyok]', '[data-act=recapok]']) await click(s);
+
+    const h = await hud();
+    const age = await ageNow();
+    let stage = (h.match(/Age \d+ · (.+?) (Rank|$|#)/) || [])[1] || '';
+    if (!stage) stage = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('eli-career')).cm.stage || ''; } catch (e) { return ''; } });
+    const energy = +((h.match(/Energy (\d+)/) || [])[1] || 100);
+    if (age !== null && age !== lastAge) {
+      const rec = (h.match(/Record (\d+-\d+)/) || [])[1] || '';
+      const ovr = (h.match(/Clover (\d+)/) || [])[1] || '';
+      log('Age ' + age + ' · ' + stage + ' · OVR ' + ovr + ' · career record ' + rec + ' · ' + Math.round((Date.now() - t0) / 1000) + 's');
+      await shot('age-' + age);
+      if (lastAge !== null) {   // birthday: reload the page and make sure the save comes back
+        await open();
+        const a2 = await ageNow();
+        if (a2 !== age) problem('save lost on reload: age ' + age + ' came back as ' + a2);
+      }
+      lastAge = age;
+      if (UNTIL_AGE && age >= UNTIL_AGE) { log('Reached age ' + age + ', stopping (--until-age).'); break; }
+    }
+    if (stage && stage !== lastStage) { lastStage = stage; }
+
+    // decisions
+    if (await vis('[data-act=partner]')) {
+      const opts = await page.$$eval('[data-act=partner]', (bs) => bs.map((b) => { let p = b; for (let i = 0; i < 4 && p.parentElement && !/OVR/.test(p.innerText); i++) p = p.parentElement; const t = p.innerText; return { i: b.dataset.i, ovr: +((t.match(/(\d+)\s*OVR/) || [])[1] || 0) - (/Peaked/.test(t) ? 3 : 0), name: t.trim().split('\n')[0] }; }));
+      opts.sort((a, b) => b.ovr - a.ovr);
+      log('  partner: ' + opts[0].name);
+      await click('[data-act=partner][data-i="' + opts[0].i + '"]'); continue;
+    }
+    if (await vis('[data-act=choice]')) {   // story choices: the popup's buttons sit over a copy on Home
+      const sel = (await vis('#cmStory [data-act=choice]')) ? '#cmStory [data-act=choice]' : '[data-act=choice]';
+      const L = page.locator(sel).filter({ visible: true }), n = await L.count();
+      await clearSheets(); await press(L.nth(Math.floor(myRnd() * n)), { timeout: 5000 }); await page.waitForTimeout(150); continue;
+    }
+    if (await vis('[data-act=recruit]')) {
+      const first = await page.$eval('[data-act=recruit]', (b) => { let p = b; for (let i = 0; i < 3 && p.parentElement; i++) p = p.parentElement; return p.innerText.replace(/\s+/g, ' ').slice(0, 80); });
+      log('  recruiting: takes the first offer: ' + first);
+      await click('[data-act=recruit]'); continue;
+    }
+    if (await vis('[data-act=specpick]') || await vis('[data-act=speclater]')) {
+      const ok = await page.$$eval('[data-act=specpick]', (bs) => bs.filter((b) => b.offsetParent && !b.disabled).map((b) => b.dataset.k));
+      if (ok.length) { const k = ok[Math.floor(myRnd() * ok.length)]; log('  specialization: ' + k); await click('[data-act=specpick][data-k="' + k + '"]'); }
+      else await click('[data-act=speclater]');
+      continue;
+    }
+    if (await vis('[data-act=retire]') && age >= RETIRE_AGE) {
+      log('Retiring at ' + age + '.'); await click('[data-act=retire]'); await page.waitForTimeout(600);
+      await click('[data-act=splashok]'); break;
+    }
+
+    // event weeks
+    if (await click('[data-act=enter]')) continue;
+    if (await vis('[data-act=watch]')) {
+      const isFinal = await page.evaluate(() => /\bFinal\b/.test((document.querySelector('#cmRoot') || {}).innerText || ''));
+      if (WATCH === 'first' && !watchedFirst) { watchedFirst = true; await watchMatch('first match', 8000); continue; }
+      if (WATCH === 'key' && (!stagesWatched.has(stage) || (isFinal && finals++ < 10))) { stagesWatched.add(stage); await watchMatch(stage + (isFinal ? ', final' : ''), 6 * 60000); continue; }
+      if (await click('[data-act=simall]')) continue;
+      await click('[data-act=sim]'); continue;
+    }
+    if (await click('[data-act=next]')) continue;
+
+    // training: balanced, easing off when tired
+    const want = energy < 40 ? 'taper' : energy > 70 || !plan ? 'bal' : plan;
+    if (want !== plan && await tab('train')) {
+      await click('[data-act=sub][data-v=hours]');
+      if (await click('[data-act=trp][data-v=' + want + ']')) plan = want;
+      await tab('home');
+    }
+    // new abilities: learn the first one that's open
+    const ready = await page.evaluate(() => /Ability ready/.test((document.querySelector('#cmRoot') || {}).innerText || ''));
+    if (ready && await tab('train')) {
+      await click('[data-act=sub][data-v=abil]');
+      const ab = page.locator('[data-act=abl]').filter({ visible: true }); let did = false;
+      for (let i = 0, n = await ab.count(); i < n && !did; i++) if (await ab.nth(i).isEnabled()) { await press(ab.nth(i)); did = true; }
+      await tab('home'); if (did) continue;
+    }
+
+    // otherwise: Continue
+    const sig = h + '|' + (await page.evaluate(() => ((document.querySelector('#cmRoot') || {}).innerText || '').length));
+    if (sig === lastSig) { if (++stuck > 15) { await shot('stuck'); const bs = await page.evaluate(() => [].map.call(document.querySelectorAll('#cmRoot button'), (b) => b.offsetParent ? (b.dataset.act || '?') + ':' + b.innerText.trim().slice(0, 24) : null).filter(Boolean).join(' ; ')); problem('stuck at age ' + age + '. Buttons on screen: ' + bs); break; } } else stuck = 0;
+    lastSig = sig;
+    if (await click('[data-act=cont]')) continue;
+    if (await tab('home')) continue;
+    if (/retire/i.test(await page.evaluate(() => document.querySelector('#cmRoot').innerText))) break;
+    await shot('no-continue'); problem('no Continue button and nothing to do at age ' + age); break;
+  }
+
+  // final report from the Career screen
+  await clearSheets(); await click('[data-act=splashok]');
+  if (await tab('career')) await page.waitForTimeout(300);
+  await shot('final');
+  const save = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('eli-career')); } catch (e) { return null; } });
+  const c = save && save.cm;
+  if (!c) problem('no career in the save at the end');
+  else {
+    log('\nResult: age ' + c.age + (c.retired ? ', retired' : ', still playing') + ' · record ' + c.rec.w + '-' + c.rec.l + ' · titles ' + (c.titles || []).length + ' · ' + Math.round((Date.now() - t0) / 1000) + 's');
+    if (!UNTIL_AGE && !c.retired) problem('the career did not reach retirement');
+  }
+  await browser.close();
+  log(problems.length ? '\n' + problems.length + ' problem(s):\n- ' + problems.join('\n- ') : '\nPlayed through cleanly.');
+  process.exit(problems.length ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
