@@ -1110,12 +1110,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 .planb { background: none; border: 0; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; padding: 6px 0; text-align: left; } .planb.on { color: var(--ink); text-decoration: underline 2px var(--sand); text-underline-offset: 4px; }
 .plant td.mini { white-space: normal; }
 
-/* phone: slim strip, floating Continue, bottom nav with Inbox */
+/* phone: slim strip, Continue, bottom nav with Inbox */
 .pstrip { display: flex; align-items: center; gap: 10px; background: var(--line); color: var(--ball); border-radius: 12px; padding: 8px 12px; cursor: pointer; min-height: 56px; }
 .pstrip .psm { flex: 1; line-height: 1.3; font-size: 12.5px; } .pstrip .psm b { font-family: var(--f-ui2, inherit); font-size: 15px; }
 .pstrip .psr { text-align: right; font-size: 12px; line-height: 1.35; } .pstrip .psv { opacity: .6; }
-.fabw { position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(78px + env(safe-area-inset-bottom, 0px)); z-index: 30; }
-.fabw .contb { border-radius: 26px; box-shadow: 0 6px 18px color-mix(in srgb, var(--line) 35%, transparent); max-width: min(78vw, 300px); }
+.phone-cont { margin-top: 8px; }
+.phone-cont .contb { width: 100%; max-width: none; }
 :root[data-lay="phone"] #cmNav, :root[data-lay="phone"] #ecNav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .nbn { position: absolute; top: 3px; right: calc(50% - 22px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--leg); color: #fff; font-style: normal; font-size: 10px; line-height: 16px; text-align: center; }
 :root[data-lay="desk"] .bsh .nbn { position: static; margin-left: auto; }
@@ -7458,7 +7458,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var who = '<div class="bwho">' + sprC(c.look, tok('--leg'), 'idle', 'hudav') + '<div><div class="bnm">Clover <span class="bovr"' + tipA('OVR ' + Math.round(o), SK.map(function (k) { return SKL[k] + ' ' + c.s[k]; }).join(' · ') + '\nSee [[ovr|OVR]].') + ' tabindex="0">' + Math.round(o) + '</span></div><div class="bsub">Age ' + c.age + ' · ' + esc(cmStageLbl()) + (c.spec && specTxt(c.spec) ? ' · ' + esc(specTxt(c.spec)) : '') + '</div></div></div>';
     if (LAY() === 'phone') {
       var all = 'OVR ' + Math.round(o) + ' · ' + cmRankLbl() + '\nRecord ' + c.rec.w + '-' + c.rec.l + ' (this season ' + c.season.w + '-' + c.season.l + ')\n[[energy|Energy]] ' + E + (c.inj ? ' · injured, out ' + c.inj + ' wk' : ' · healthy') + '\n' + S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '\nWeek ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year;
-      return '<div class="pstrip tt" tabindex="0"' + tipA('Clover', all) + '>' + sprC(c.look, tok('--leg'), 'idle', 'hudav') + '<span class="psm"><b>Clover</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : 'Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (c.retired || cmBusy ? '' : '<div class="fabw">' + contBtn('cm', nd, ns) + '</div>');
+      return '<div class="pstrip tt" tabindex="0"' + tipA('Clover', all) + '>' + sprC(c.look, tok('--leg'), 'idle', 'hudav') + '<span class="psm"><b>Clover</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : 'Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + contBtn('cm', nd, ns) + '</div>');
     }
     return '<div class="bbar">' + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : contBtn('cm', nd, ns)) + '</div>';
   }
@@ -8046,7 +8046,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     ].filter(Boolean);
     if (LAY() === 'phone') {
       var all = 'OVR ' + Math.round(o) + ' · rated ' + ecDiv().k + '\nRecord ' + c.rec.w + '-' + c.rec.l + '\n[[energy|Energy]] ' + E + ' · Family ' + fam + ' · Work ' + work + (stress ? ' · [[stress|stressed]]' : '') + '\nWeek ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year;
-      return '<div class="pstrip tt" tabindex="0"' + tipA('Eli', all) + '>' + sprC(C.eliLook, tok('--up'), 'idle', 'hudav') + '<span class="psm"><b>Eli</b> <span class="bovr">' + Math.round(o) + '</span> <span class="bdiv">' + ecDiv().k + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + '</span></span><span class="psr">Fam <b class="' + (fam < 30 ? 'bad' : '') + '">' + fam + '</b> · Work <b class="' + (work < 30 ? 'bad' : '') + '">' + work + '</b><br>Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b></span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (ecBusy ? '' : '<div class="fabw">' + contBtn('ec', nd, ns) + '</div>');
+      return '<div class="pstrip tt" tabindex="0"' + tipA('Eli', all) + '>' + sprC(C.eliLook, tok('--up'), 'idle', 'hudav') + '<span class="psm"><b>Eli</b> <span class="bovr">' + Math.round(o) + '</span> <span class="bdiv">' + ecDiv().k + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + '</span></span><span class="psr">Fam <b class="' + (fam < 30 ? 'bad' : '') + '">' + fam + '</b> · Work <b class="' + (work < 30 ? 'bad' : '') + '">' + work + '</b><br>Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b></span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (ecBusy ? '' : '<div class="phone-cont">' + contBtn('ec', nd, ns) + '</div>');
     }
     return '<div class="bbar">' + '<div class="bwho">' + sprC(C.eliLook, tok('--up'), 'idle', 'hudav') + '<div><div class="bnm">Eli <span class="bovr" tabindex="0"' + tipA('OVR ' + Math.round(o), SK.map(function (k) { return SKL[k] + ' ' + c.s[k]; }).join(' · ') + '\nSee [[ovr|OVR]].') + '>' + Math.round(o) + '</span></div><div class="bsub">Age ' + c.age + ' · rec ladder' + (stress ? ' · <b class="bad">stressed</b>' : '') + '</div></div></div><div class="bchips">' + chips.join('') + '</div>' + contBtn('ec', nd, ns) + '</div>';
   }
