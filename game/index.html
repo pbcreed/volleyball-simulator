@@ -842,7 +842,7 @@ body.bigpic .nb { flex-direction: row; gap: 10px; font-size: 13px; min-height: 4
 .stCv { width: 100%; aspect-ratio: 640 / 300; image-rendering: pixelated; display: block; border: 3px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0; background: #1B2340; }
 .stBox { background: var(--panel); border: 3px solid var(--line); border-radius: 0 0 8px 8px; padding: 12px 14px 14px; box-shadow: 0 6px 0 var(--line); position: relative; }
 .stName { position: absolute; top: -14px; left: 12px; background: var(--sand); color: var(--on-accent); border: 3px solid var(--line); border-radius: 4px; padding: 4px 8px; font-size: 10px; }
-.stTxt { font-size: 17px; line-height: 1.45; margin: 10px 0 10px; min-height: 2.9em; cursor: pointer; }
+.stTxt { font-size: 17px; line-height: 1.45; margin: 10px 0 10px; min-height: 2.9em; cursor: pointer; } .stGhost { visibility: hidden; }
 .stNote { font-style: italic; font-size: 14px; color: var(--mute); margin-bottom: 8px; }
 .stFx { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; } .stFx span { font-size: 12px; font-weight: 700; padding: 3px 8px; border: 2px solid var(--good); border-radius: 4px; color: var(--good); background: var(--bg); }
 .stOpts { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
@@ -1565,8 +1565,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     e.style.left = x + 'px'; e.style.top = y + 'px';
   }
   function tipHide() { clearTimeout(TIPS.timer); if (TIPS.el) TIPS.el.hidden = true; TIPS.tgt = null; }
-  document.addEventListener('mouseover', function (e) { var t = e.target.closest && e.target.closest('[data-tip]'); if (t === TIPS.tgt) return; clearTimeout(TIPS.timer); if (!t) { tipHide(); return; } TIPS.timer = setTimeout(function () { tipShow(t); }, 220); });
-  document.addEventListener('focusin', function (e) { var t = e.target.closest && e.target.closest('[data-tip]'); if (t && e.target.matches(':focus-visible')) tipShow(t); });
+  // phone layout and touch screens explain on tap or press-and-hold; hover and focus never pop the full-screen sheet
+  // (a tap also fires a mouseover, which used to open it over the button just tapped)
+  document.addEventListener('mouseover', function (e) { if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t === TIPS.tgt) return; clearTimeout(TIPS.timer); if (!t) { tipHide(); return; } TIPS.timer = setTimeout(function () { tipShow(t); }, 220); });
+  document.addEventListener('focusin', function (e) { if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t && e.target.matches(':focus-visible')) tipShow(t); });
   document.addEventListener('focusout', tipHide);
   document.addEventListener('scroll', tipHide, true);
   document.addEventListener('pointerdown', function (e) {
@@ -6264,8 +6266,11 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     cancelAnimationFrame(stRAF); clearInterval(stTW);
     var el = root.querySelector('.story'); if (!el) return;
     var tx = el.querySelector('.stTxt'), full = tx.dataset.full, n = 0;
+    // the untyped rest stays in place, invisible, so the answers below don't slide down while the text types
+    var typeTo = function (k) { tx.innerHTML = esc(full.slice(0, k)) + (k < full.length ? '<span class="stGhost" aria-hidden="true">' + esc(full.slice(k)) + '</span>' : ''); };
+    tx.setAttribute('aria-label', full);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) tx.textContent = full;
-    else stTW = setInterval(function () { n += 2; tx.textContent = full.slice(0, n); if (n >= full.length) clearInterval(stTW); }, 22);
+    else { typeTo(0); stTW = setInterval(function () { n += 2; typeTo(Math.min(n, full.length)); if (n >= full.length) clearInterval(stTW); }, 22); }
     tx.addEventListener('click', function () { clearInterval(stTW); tx.textContent = full; });
     var cv2 = el.querySelector('.stCv'), g = cv2.getContext('2d'), place = ST_PLACE[who] || 'home', L1 = stLook(who, mode), L2 = me;
     var loop = function () {
@@ -6488,8 +6493,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       (manualAny ? '<div class="mates" role="group" aria-label="Ability mode">' + ['auto', 'manual'].map(function (m) { return '<button type="button" class="btn ghost" data-act="specmode" data-v="' + m + '" aria-pressed="' + ((c.specMode || 'auto') === m) + '">' + (m === 'auto' ? 'Auto' : 'Manual') + '</button>'; }).join('') + '</div>' : '') + (ks.length && nx ? '<div class="mini">' + esc(nx) + '.</div>' : '') + '</section>';
   }
 
-  /* ---- once: confirm the new body numbers for old saves ---- */
-  var ASK = { open: false, eli: null, cl: null };
+  /* ---- once per career: confirm the body numbers of a career saved before they existed ----
+     New careers set them on their start screens, so this never opens on launch or for a new career.
+     It opens once, the first time an older career is opened, and only after the account save has loaded. */
+  var ASK = { open: false, eli: null, cl: null }, ASK_DB = !!(window.claude && window.claude.use);
   function htOpts(cm, lo, hi) {
     var out = '', i;
     if (UNITS === 'met') { for (i = lo; i <= hi; i++) out += '<option value="' + i + '"' + (Math.round(cm) === i ? ' selected' : '') + '>' + i + ' cm</option>'; return out; }
@@ -6497,9 +6504,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   }
   function vjOpts(cm) { var out = '', i; if (UNITS === 'met') { for (i = 15; i <= 115; i++) out += '<option value="' + i + '"' + (Math.round(cm) === i ? ' selected' : '') + '>' + i + ' cm</option>'; return out; } var ci = Math.round(cm / 2.54); for (i = 6; i <= 45; i++) out += '<option value="' + (i * 2.54).toFixed(2) + '"' + (ci === i ? ' selected' : '') + '>' + i + '"</option>'; return out; }
   function buildOpts(v) { return Object.keys(BUILDL).map(function (k) { return '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + BUILDL[k] + '</option>'; }).join(''); }
-  function askNeeded() { var c = C.cm; if (c && !c.retired) cmBodyFix(c); C.asked = C.asked || {}; return { eli: !C.eliBody && !C.asked.eli, cl: !!(c && !c.retired && c.bdEst && !C.asked.clover) }; }
-  function askMaybe() { if (ASK.open) return; var N = askNeeded(); if (!N.eli && !N.cl) return; ASK.eli = N.eli ? eliBodyDefault() : null; ASK.cl = N.cl ? { young: C.cm.age < 17, h: C.cm.bd.adultH, mom: 165, dad: 180, build: C.cm.bd.build } : null; ASK.open = true; askRender(); }
-  function askEdit() { ASK.eli = JSON.parse(JSON.stringify(C.eliBody || eliBodyDefault())); ASK.cl = null; ASK.open = true; askRender(); }
+  function askNeeded(t) { var c = C.cm; if (c && !c.retired) cmBodyFix(c); C.asked = C.asked || {}; return { eli: t === 'ec' && !!C.ec && !C.eliBody && !C.asked.eli, cl: t === 'cm' && !!(c && !c.retired && c.bdEst && !C.asked.clover) }; }
+  function askMaybe() {
+    if (ASK_DB) return;   // wait for the account save; it may already hold the answers
+    var t = typeof tab === 'undefined' ? '' : tab;
+    if (ASK.open) { var M = askNeeded(t); if ((ASK.eli && !M.eli && !ASK.edit) || (ASK.cl && !M.cl)) askClose(); return; }
+    if (!$('menu').hidden) return;   // only inside a career, never over the main menu
+    var N = askNeeded(t); if (!N.eli && !N.cl) return; ASK.edit = false; ASK.eli = N.eli ? eliBodyDefault() : null; ASK.cl = N.cl ? { young: C.cm.age < 17, h: C.cm.bd.adultH, mom: 165, dad: 180, build: C.cm.bd.build } : null; ASK.open = true; askRender(); }
+  function askEdit() { ASK.eli = JSON.parse(JSON.stringify(C.eliBody || eliBodyDefault())); ASK.cl = null; ASK.edit = true; ASK.open = true; askRender(); }
   function askRender() {
     var box = $('askSheet'); if (!box) { box = document.createElement('div'); box.id = 'askSheet'; document.body.appendChild(box); }
     var E = ASK.eli, L = ASK.cl, wtv = E ? (UNITS === 'met' ? Math.round(E.wt) : Math.round(E.wt * 2.20462 * 10) / 10) : 0;
@@ -6513,14 +6525,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var cH = L ? '<div class="askg"><b class="px">CLOVER</b><div class="mini">' + (L.young ? 'She is still growing. Her adult height is drawn from her parents\' heights.' : 'She is done growing.') + '</div><div class="srgrid">' +
       (L.young ? '<label class="lk"><span>Mom\'s height</span><select id="askCM">' + htOpts(L.mom, 145, 195) + '</select></label><label class="lk"><span>Dad\'s height</span><select id="askCD">' + htOpts(L.dad, 155, 210) + '</select></label>' : '<label class="lk"><span>Clover\'s height</span><select id="askCH">' + htOpts(L.h, 145, 200) + '</select></label>') +
       '<label class="lk"><span>Build</span><select id="askCB">' + buildOpts(L.build) + '</select></label></div></div>' : '';
-    box.innerHTML = '<div class="sheetbg"></div><div class="sheet anim" role="dialog" aria-modal="true" aria-label="Body measurements"><div class="sheeth"><span class="px">BODY MEASUREMENTS</span>' + unitsBtn() + '</div><div class="sheetb"><div class="mini">New in this version: height, reach, jump, strength, speed and conditioning are real stats now. Reach is measured above the net.</div>' + eH + cH +
+    box.innerHTML = '<div class="sheetbg"></div><div class="sheet anim" role="dialog" aria-modal="true" aria-label="Body measurements"><div class="sheeth"><span class="px">BODY MEASUREMENTS</span>' + unitsBtn() + '</div><div class="sheetb">' + (ASK.edit ? '' : '<div class="mini">This career was saved before height, reach, jump, strength, speed and conditioning were real stats. Check them once; you can change them later. Reach is measured above the net.</div>') + eH + cH +
       '<div class="row2"><button type="button" class="btn big gobtn" id="askSave">Save</button><button type="button" class="btn big ghost" id="askSkip">' + (E && !C.eliBody || L ? 'Keep the estimates' : 'Cancel') + '</button></div></div></div>';
     box.hidden = false;
   }
   function askClose() { var b = $('askSheet'); if (b) { b.hidden = true; b.innerHTML = ''; } ASK.open = false; }
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t.closest || !t.closest('#askSheet')) return;
-    if (t.id === 'askSkip') { C.asked = C.asked || {}; if (ASK.eli && !C.eliBody) { C.eliBody = cleanBody(ASK.eli, 'm'); C.asked.eli = 1; } if (ASK.cl) { C.asked.clover = 1; C.cm.bdEst = 0; } askClose(); save(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); return; }
+    if (t.id === 'askSkip') { C.asked = C.asked || {}; if (ASK.eli && !C.eliBody) { C.eliBody = cleanBody(ASK.eli, 'm'); C.asked.eli = 1; } if (ASK.cl) { C.asked.clover = 1; C.cm.bdEst = 0; } askClose(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); else if (tab === 'ec') renderEC(); save(); return; }
     if (t.id !== 'askSave') return;
     C.asked = C.asked || {};
     if (ASK.eli) {
@@ -6539,7 +6551,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if (b.build !== bl) { b.build = bl; b.wt = Math.round(wtIdeal(b.h, 'f', bl) * 10) / 10; }
       c.bdEst = 0; C.asked.clover = 1;
     }
-    askClose(); save(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); else if (tab === 'ec') renderEC();
+    askClose(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); else if (tab === 'ec') renderEC(); save();
   });
   function renderEliBody() {
     var el = $('eliBodyGrid'); if (!el) return; var b = C.eliBody || eliBodyDefault();
@@ -7236,7 +7248,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 
   /* ================= v107: strategy-game layout (desktop and a separate phone layout) ================= */
   var LAYQ = matchMedia('(min-width: 900px)');
-  function LAY() { return LAYQ.matches ? 'desk' : 'phone'; }
+  function LAY() { return (LAYQ || matchMedia('(min-width: 900px)')).matches ? 'desk' : 'phone'; }
   function layApply() { document.documentElement.setAttribute('data-lay', LAY()); }
   layApply();
   function layRerender() { layApply(); tipCloseAll(); try { if (typeof tab !== 'undefined' && tab === 'cm') renderCM(); else if (typeof tab !== 'undefined' && tab === 'ec') renderEC(); } catch (e) {} }
@@ -7600,6 +7612,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (t === 'cm') renderCM();
     if (t === 'ec') renderEC();
     if (t === 'idle') idleEnter(); else idleLeave();
+    try { askMaybe(); } catch (e) {}
   }
   function musToggle() {
     MUS.on = !MUS.on; try { localStorage.setItem('eli-music', MUS.on ? '1' : '0'); } catch (e) {}
@@ -7935,7 +7948,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var b = e.target.closest('[data-ec]'); if (!b || b.closest('#arena')) return;
     var a = b.dataset.ec;
     if (a === 'hub') { sfx('blip', 0.8); ecHub = ecHub === b.dataset.v ? null : b.dataset.v; renderEC(); return; }
-    if (a === 'new') { var ag = clamp(parseInt($('ecAge').value, 10) || 30, 18, 60); C.ec = ecNew(ag); EC = C.ec; ecNews('Eli starts his rec career at ' + ecDiv().k + '. Partner: ' + ((ecMate(EC.partner) || {}).name || 'none yet') + '.', true); save(); renderEC(); return; }
+    if (a === 'new') { var ag = clamp(parseInt($('ecAge').value, 10) || 30, 18, 60); C.ec = ecNew(ag); EC = C.ec; C.asked = C.asked || {}; C.asked.eli = 1; if (!C.eliBody) C.eliBody = cleanBody(EC.bd || eliBodyDefault(), 'm'); ecNews('Eli starts his rec career at ' + ecDiv().k + '. Partner: ' + ((ecMate(EC.partner) || {}).name || 'none yet') + '.', true); save(); renderEC(); return; }
     EC = C.ec; if (!EC) return;
     if (a === 'tab') { sfx('blip', 0.8); ecTab = b.dataset.v; try { localStorage.setItem('eli-ec-tab', ecTab); } catch (x) {} renderEC(); window.scrollTo(0, 0); return; }
     if (a === 'plan') EC.plan = b.dataset.v;
@@ -8237,12 +8250,27 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     }
     if (e.key === 'Escape' && !e.target.closest('input, select, textarea')) mmOpen();
   });
+  // Esc closes only the top-most layer. Before this, one press reached every handler at once:
+  // it closed a dropdown, wardrobe or panel AND opened the main menu, and on the measurements sheet it flipped the units.
+  window.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var vis = function (el) { return !!(el && !el.hidden && el.offsetParent !== null); };
+    var done = function () { e.preventDefault(); e.stopPropagation(); };
+    if (DD) { ddClose(); return done(); }
+    if (TIPS.sheet.length) { sheetBack(); return done(); }
+    if (TIPS.stack.some(function (x) { return !x.hidden; })) { tipCloseAll(); return done(); }
+    if (ASK.open) { var sk = $('askSkip'); if (sk) sk.click(); return done(); }
+    if (WD.tgt) { closeWardrobe(); return done(); }
+    var hs = Array.prototype.filter.call(document.querySelectorAll('.sheet .sheeth .btn:not(.unitb)'), function (b) { return vis(b) && !b.closest('#askSheet'); })[0];
+    if (hs) { hs.click(); return done(); }
+    if (ST.on) { if (ST.dr) stDrawer(ST.dr); else { stSetPref(false); stSet(false); } return done(); }
+  }, true);
   $('menuBtn').addEventListener('click', mmOpen);
   function applyBig() { document.body.classList.toggle('bigpic', bigOn()); }
   if (BIG.addEventListener) BIG.addEventListener('change', applyBig);
   applyBig();
   mmOpen();   // every device starts at the main menu; it's the only way to switch modes
-  setTimeout(function () { try { askMaybe(); } catch (e) {} }, 2500);
+  try { if (C.cm && !C.cm.retired) cmBodyFix(C.cm); } catch (e) {}   // older Clover saves get their body numbers now (the sheet that confirms them waits for her career)
   setStatus('Saved on this device only');
   sceneInit([Object.assign({ name: 'Eli', isEli: true, look: C.eliLook }, eli), C.roster[0]], makeOpp(5.6, 2, ''), 2); drawScene();
   try {
@@ -8252,13 +8280,15 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   try {
     if (window.claude && window.claude.use) {
       window.claude.use('db').then(function (db) {
-        if (!db) return;
+        if (!db) { ASK_DB = false; return; }
         ref = db.doc('career/main');
         ref.onSnapshot(function (snap) {
           if (pending > 0 || snap.metadata.hasPendingWrites) return;
-          if (snap.exists) { C = cleanC(snap.data()); renderAll(); setStatus('Saved'); setTimeout(askMaybe, 600); }
+          ASK_DB = false;
+          if (snap.exists) { C = cleanC(snap.data()); try { if (C.cm && !C.cm.retired) cmBodyFix(C.cm); } catch (x) {} renderAll(); setStatus('Saved'); }
           else setStatus('Your career saves here once you save a match or edit the roster.');
-        }, function () { ref = null; setStatus('Saved on this device only'); });
+          try { askMaybe(); } catch (x) {}
+        }, function () { ref = null; ASK_DB = false; setStatus('Saved on this device only'); });
         db.doc('reallife/latest').onSnapshot(function (snap) {
           if (!snap.exists) return;
           REAL = realBuild(snap.data());
@@ -8272,9 +8302,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           eliMeta = { games: d.games || 0, syncedAt: d.syncedAt || '' };
           renderCard(); renderMates();
         }, function () {});
-      }).catch(function () {});
+      }).catch(function () { ASK_DB = false; });
     }
-  } catch (e) {}
+  } catch (e) { ASK_DB = false; }
 })();
 </script>
 

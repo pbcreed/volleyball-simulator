@@ -16,7 +16,7 @@ const LAYOUTS = [
 const MODES = ['cm', 'ec', 'sim'];
 const fails = [];
 const fail = (msg) => { fails.push(msg); console.log('  FAIL ' + msg); };
-// The one-time "confirm your body numbers" sheet can cover the menu; answer it with the estimates.
+// The one-time "confirm your body numbers" sheet opens when an older career is first opened; answer it with the estimates.
 async function clearSheets(page) {
   for (let i = 0; i < 3; i++) {
     const skip = page.locator('#askSkip');
@@ -36,18 +36,22 @@ async function run() {
       const label = lay.name + ' / ' + (fx || 'new player');
       console.log(label);
       const ctx = await browser.newContext({ viewport: lay.viewport, isMobile: !!lay.isMobile, hasTouch: !!lay.hasTouch, acceptDownloads: true });
-      if (fx) {
-        const save = fs.readFileSync(path.join(FIX, fx), 'utf8');
-        await ctx.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('eli-career', s); sessionStorage.setItem('seeded', '1'); } }, save);
-      }
       // web fonts are optional (the game falls back to system fonts); don't let a slow font host hold up the check
       await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
       const page = await ctx.newPage();
       const errs = [];
       page.on('pageerror', (e) => errs.push(String(e && e.message || e)));
       await page.goto(GAME, { waitUntil: 'load' });
+      if (fx) {
+        // seed the old save once, then reload (an init script could re-seed it on a later reload and hide a lost save)
+        const save = fs.readFileSync(path.join(FIX, fx), 'utf8');
+        await page.evaluate((s) => localStorage.setItem('eli-career', s), save);
+        await page.reload({ waitUntil: 'load' });
+      }
       await page.waitForTimeout(3000);
       if (!(await page.locator('#menu').isVisible())) fail(label + ': main menu did not open');
+      // the body-measurements sheet belongs to a career, never to launching the game
+      if (await page.locator('#askSkip').count() && await page.locator('#askSkip').first().isVisible()) fail(label + ': body measurements sheet opened on launch');
       await clearSheets(page);
       for (const m of MODES) {
         await openMenu(page);
@@ -59,6 +63,7 @@ async function run() {
       const before = await page.evaluate(() => localStorage.getItem('eli-career'));
       await page.reload({ waitUntil: 'load' });
       await page.waitForTimeout(3000);
+      if (await page.locator('#askSkip').count() && await page.locator('#askSkip').first().isVisible()) fail(label + ': body measurements sheet opened again after it was answered');
       const after = await page.evaluate(() => localStorage.getItem('eli-career'));
       if (fx) {
         const orig = JSON.parse(fs.readFileSync(path.join(FIX, fx), 'utf8'));
