@@ -13,8 +13,8 @@
 //   --layout L       computer (1366x860, default) or phone (390x844, touch).
 //   --retire-age N   Retires her as a pro at this age (default 34; the game forces it at 40).
 //   --until-age N    Stops early once she reaches this age (no retirement). Good for quick checks.
-//   --watch W        none | first (default: watch the first match at 8x, then skip) | key
-//                    (first match at each new level and every final, at 8x; slow).
+//   --watch W        none | first (default: watch the first match at 8x, then skip to the result) |
+//                    key (watch the first match at each new level at 8x, up to 90 s each).
 //   --shots DIR      Saves a screenshot each birthday and at the end.
 //   --save FILE      Starts from a saved career (a save file exported from Options) instead of new.
 //
@@ -123,12 +123,18 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
     await click('[data-act=new]'); await page.waitForTimeout(600);
   }
 
-  let lastAge = null, lastStage = null, stuck = 0, lastSig = '', plan = '', watchedFirst = false, steps = 0, finals = 0;
+  let lastAge = null, lastStage = null, stuck = 0, lastSig = '', plan = '', watchedFirst = false, steps = 0;
   const stagesWatched = new Set();
   const t0 = Date.now();
   while (steps++ < 20000) {
     await clearSheets();
     if (await arenaOn()) { await watchMatch('already playing', 0); continue; }
+    // a story popup can open on top of other cards: answer it first
+    if (await vis('#cmStory button')) {
+      const ch = page.locator('#cmStory [data-act=choice]').filter({ visible: true }), n = await ch.count();
+      await press(n ? ch.nth(Math.floor(myRnd() * n)) : page.locator('#cmStory button').filter({ visible: true }).first(), { timeout: 5000 });
+      await page.waitForTimeout(150); continue;
+    }
     for (const s of ['[data-act=splashok]', '[data-act=storyok]', '[data-act=recapok]']) await click(s);
 
     const h = await hud();
@@ -182,9 +188,8 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
     // event weeks
     if (await click('[data-act=enter]')) continue;
     if (await vis('[data-act=watch]')) {
-      const isFinal = await page.evaluate(() => /\bFinal\b/.test((document.querySelector('#cmRoot') || {}).innerText || ''));
       if (WATCH === 'first' && !watchedFirst) { watchedFirst = true; await watchMatch('first match', 8000); continue; }
-      if (WATCH === 'key' && (!stagesWatched.has(stage) || (isFinal && finals++ < 10))) { stagesWatched.add(stage); await watchMatch(stage + (isFinal ? ', final' : ''), 6 * 60000); continue; }
+      if (WATCH === 'key' && !stagesWatched.has(stage)) { stagesWatched.add(stage); await watchMatch('first match at ' + stage, 90000); continue; }
       if (await click('[data-act=simall]')) continue;
       await click('[data-act=sim]'); continue;
     }

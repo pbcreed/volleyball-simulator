@@ -43,7 +43,7 @@ Play:
 npm run play                                   # full career, computer layout, about 10-15 minutes
 npm run play -- --until-age 15                 # quick check, about 1-2 minutes
 npm run play -- --layout phone                 # phone layout (uses real taps)
-npm run play -- --watch key --shots out/play   # watch the big matches at 8x, screenshot every birthday
+npm run play -- --watch key --shots out/play   # watch the first match at each level at 8x, screenshot every birthday
 npm run play -- --save my-export.json          # continue a save exported from Options
 ```
 It prints one line per birthday (age, level, OVR, career record) and ends with "Played through cleanly" (exit code 0), or lists the problems: page errors, a save lost on reload, or the career getting stuck (exit code 1, with a screenshot when `--shots` is set). `--seed N` changes the script's own picks; the game's dice stay random, so two runs never match exactly.
