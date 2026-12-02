@@ -1,0 +1,63 @@
+# Eli's Volley Career: handoff (v107, Dec 2 2026)
+
+Live: https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C (Version 107, id 1796240084-54d5). One self-contained HTML file, ES5 in one IIFE. Declares the `db` capability (contract 0.2.99): when republishing, leave `capabilities` out so it carries forward.
+
+## v107: UI overhaul (shipped Dec 2)
+Eli's decisions: strategy-game layout (option B) plus a "living layer" (option 2), a separate phone layout, Football Manager-style Continue, nested tooltips, cleaner interface around the pixel art, one release, an inbox plus a one-line ticker, and Clover's and Eli's careers kept as separate sections from the main menu. Mockups: https://claude.ai/artifact/LvTqYmFcqJnxHZHnkqzYyS
+- **Layout switch:** `LAY()` is 'desk' at 900 px wide and up, otherwise 'phone' (`data-lay` on `<html>`); the page re-renders when it changes.
+- **Computer:** top bar (avatar, OVR, chips with breakdown tooltips, Continue with "Stops at"), ticker row, left nav with a Watch list, the screen in the middle, and the inbox on the right.
+- **Phone:** a slim stat strip (tap it for all stats), a floating Continue button, and a bottom nav with an Inbox tab.
+- **Continue:** `cmContinue` / `ecContinue` advance weeks until a decision, match or event, injury change, new ability ready, spec pick, energy under 25, or (for Eli) new stress. If something already needs him, it goes to Home.
+- **Tooltips:** `[[key]]` or `[[key|label]]` in any tooltip text links to the `GLOSS` glossary. On a computer these are stacked hover boxes; on a phone or touch screen, stacked bottom sheets with back and a breadcrumb trail. Injury risk and energy show exact breakdowns (`riskTip`, `energyTip`).
+- **Inbox:** news items get ids (`nid`), and `seenId` marks them read. Toasts became the ticker (`tickPush`).
+- **Clover's Train screen:** sub-tabs Hours / Body / Abilities / Specialization / Practice / Shop. Hours is a table on a computer (rating against ceiling, XP to the next point) and compact rows on a phone. The court strip shows the drill getting the most hours.
+- **Eli's Week screen:** sub-tabs Week plan / Hours / Body / Abilities.
+- **Simulator on a computer:** two columns (match setup | Eli's card, players, history).
+- **Look:** the clean style is now the default (Inter and Space Grotesk). Classic can still be picked in Visuals.
+- **Match fixes:**
+  - The blocker can't touch rolls, high lines or cuts.
+  - Deep placed shots are chased by the defender, not the blocker.
+  - A blocked roll, high line, poke or cut animates as a flat ball into the hands.
+  - Block rates are unchanged.
+
+## Where data lives
+- Career save: localStorage `eli-career` and (on claude.ai only) db doc `career/main`. Without `window.claude` the game saves to localStorage only ("Saved on this device only"), which is what the desktop builds use.
+- Simulator's Eli stats: db doc `stats/eli` (claude.ai only).
+- Real-life sync: db doc `reallife/latest` (claude.ai only). It holds dates for logs, weigh-ins, and per-game 1-5 ratings. No notes and no chip answers. The page listens with onSnapshot.
+
+## v106: physicality update
+- **Body model**: height, standing reach (1.33 × height), vertical, strength, speed, conditioning, weight and build. Everything is judged against `refBody(g, tv, age)`, a typical player at that level. The gap turns into match modifiers for hit, block, dig, pass, set, serve, power and fatigue rate. Fatigue builds with rallies played. Nets: men 243 cm, women 224 cm, youth 213/224.
+- **Training in hours**: weekly budgets are youth 8, high school 12, college 20, pro 25. Rec hours depend on the life plan (beach 9, balanced 6, family 2.5, work 2, rest 0; +25% in summer). Sliders cover the 7 skills plus strength, plyo, conditioning, sand speed and recovery. Returns diminish (2.4 h constant), weekly skill XP is capped (XMAX 71), energy cost scales with load, and injury risk scales with hours over budget. Body traits drift toward what the week's work supports.
+- **Clover**: a "choose her past" start with no archetype stat boost. She has a growth curve, knee and shoulder injuries, and 11 specializations in tiers I to III, offered as a decision with "Decide later". Specs can run on Auto or Manual; Manual means 2.5× strength for 8 rallies once a set, with a Fire button in watched matches. Scouting shows opponents' bodies and specs.
+- **Rec**: logged real weeks play out as Eli actually lived them. Hours over budget cost family and work. Game ratings give temporary form nudges. League night is Wednesday.
+- **Other**: an ask-once sheet confirms Eli's and Clover's body numbers. Opponents have gender, bodies and team colors. Idle Tour is hidden.
+
+## Specialization tiers
+Picking the same spec again (up to III): ability strength ×1 / ×1.5 / ×1.9, XP in its skills +20% / +28% / +36%, skill ceiling +4 / +8 / +12. Picks need the spec's value at 41 / 51 / 63 (one pick at 16, one in college, one as a pro). Win-rate effects of tiers II and III have not been measured yet.
+
+## Balance (seeded, 6 Clover careers from 12 to 30)
+| Plan | Win % | OVR at 22 / 30 | Injuries per year |
+|---|---|---|---|
+| v105 baseline | 41 | 62 / 70.7 | 0.37 |
+| Half the hours | 30 | 58 / 68.8 | 0.22 |
+| Balanced | 47 | 63.7 / 73.3 | 0.31 |
+| Weakest-skill focus | 52 | 66.5 / 74.9 | |
+| Body-heavy | 40 | 60.4 / 71.4 | best vertical and strength |
+| Smart plan (taper, energy-aware, body block at 15-16) | 49 | 64.6 / 73.9 | |
+| 1.5× hours | 15 | 51.4 / 61.2 | 1.8 |
+| 2× hours | 12 | | 4.9 |
+
+**Rec (Eli at 30, 3 seasons):** balanced is about +3.9 OVR and 42% wins. 1.6× hours gives 2.1 injuries a year and energy around 6.
+
+**Spec tier I, change in win %:** Read & Erase +4.5, Third-Set Legs +4.1, Perfect Feed +3.8, Trouble Ball +3.0, Steal +3.0, Target Lock +2.6, No-Look +2.1, Lost Cause +1.8, Wind Whisperer +1.5, Lockdown +1.2, Double Up +0.8.
+
+## Tuning knobs
+- `SPEC_T [41,51,63]`; conditioning thresholds [74,82,89]; vertical [34,44,51]; Sand Hound = skill threshold + 3.
+- Clover `cap.vj` 52. Eli's vertical cap = vj/0.85 + 4, so his current routine holds about 27".
+
+## Known open points
+- Body-heavy training underperforms balanced, which is realistic but could be debated.
+- A partial real week fills the rest with the chosen plan.
+- Simulator on a phone is still one stacked page (no sub-tabs yet). Player cards in the Simulator keep some of the older, heavier borders.
+- Calendar, Team and Career screens got the clean look and some notes moved into tooltips, but no new table layouts.
+- Fonts load from Google Fonts; offline desktop builds fall back to system fonts until the fonts are bundled.

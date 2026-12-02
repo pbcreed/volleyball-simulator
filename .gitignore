@@ -1,0 +1,10 @@
+node_modules/
+dist/
+out/
+desktop/tauri/src-tauri/target/
+desktop/tauri/src-tauri/gen/
+*.log
+.DS_Store
+# Real-life data never goes in this repo
+reallife*.json
+saves/
