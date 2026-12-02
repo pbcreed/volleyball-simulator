@@ -15,6 +15,8 @@ Owner: **Eli** (GitHub `pbcreed`). Eli makes every decision. Assistants propose;
 | `game/index.html` | The whole game: one self-contained HTML file, ES5, a single IIFE. This is the source of truth. |
 | `docs/handoff.md` | Technical handoff: systems, data model, balance tables, tuning knobs. Read it before changing game logic. |
 | `tests/save-reload.js` | Save-compatibility check (Playwright). |
+| `tests/autoplay.js` | Autoplay check: a robot plays a new Clover career through the real buttons on both layouts. |
+| `docs/ai-player-options.md` | Proposal: ways to let an AI play the game as a player (waiting on Eli). |
 | `tests/fixtures/*.json` | Saved careers from older versions, used by the check. Anonymized. Add one whenever the save format changes. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop wrappers (test builds). Both load `game/index.html` unchanged. |
 | `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. |
@@ -25,9 +27,17 @@ The live claude.ai version is at https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA
 1. **Never push to `main`.** Work on a branch named `<assistant>/<short-topic>` (for example `chatgpt/serve-tooltips` or `claude/save-export`), then open a pull request. Eli merges.
 2. **One topic per pull request.** `game/index.html` is one big file, so two assistants editing it at once will conflict. Before starting, check open pull requests and the **Work in progress** table below. Claim your area there.
 3. **Big features: brainstorm first, build later.** For anything bigger than a fix, open a pull request or issue that lays out the options and trade-offs. Don't build until Eli says go. Eli is an analyzer: give every option and every side, unbiased.
-4. **The save check must pass.** Run `npm install` then `npm test` locally if you can; GitHub runs it on every push anyway. A red check means don't merge.
+4. **The checks must pass.** Run `npm test` and `npm run autoplay` locally if you can (see "Running and playing the game yourself"). GitHub runs both on every push anyway. A red check means don't merge.
 5. **Describe changes in plain language.** Eli isn't a programmer. Pull request descriptions say what changes for the player, then how it was tested.
 6. **Update the handoff.** If you change a system, number or data shape, update `docs/handoff.md` in the same pull request.
+
+## Running and playing the game yourself
+Every assistant should be able to open and play the game to check its own work, not just read the code.
+- **Setup (once):** `npm install`, then `npx playwright install --with-deps chromium`. In ChatGPT/Codex, put both lines in the environment's setup script, because the internet is usually off after setup. If a Chromium is already installed, skip the second line and set `CHROMIUM_PATH=/path/to/chrome`.
+- **Save check:** `npm test`. Old saves load and survive a reload.
+- **Play check:** `npm run autoplay`. A robot starts a new Clover career and plays 2 seasons (`node tests/autoplay.js --years 6` for longer) on a computer and a phone layout, through the real buttons: Continue, partner draft, decisions, entering and simming matches. It fails on any page error or if the career gets stuck. Add `--shots` to save screenshots to `tests/out/` (not committed), then look at them.
+- **After a change, run both.** If you add a new button or decision the robot doesn't know, add its `data-act` to `PRIORITY` in `tests/autoplay.js`.
+- On the phone layout the robot uses real taps, not mouse clicks. A mouse hover opens tooltip sheets that a real thumb never would.
 
 ## Rules for the code
 - **Old saves must always load.** The career save is `localStorage['eli-career']`. New fields need defaults when missing (see `cleanC` and the other `clean*` functions). Never rename or remove a saved field without migration code. Add a fixture for any new save shape.
@@ -55,13 +65,14 @@ The live claude.ai version is at https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA
 - Whether a generic "log your real training" mode stays in the public version.
 - App signing (removes "unknown developer" warnings; needs paid developer accounts).
 - Bundling the fonts so offline play looks identical.
+- How an AI should play the game as a player (options A to E in `docs/ai-player-options.md`).
 
 ## Work in progress
 Claim a row before starting; remove it when your pull request merges.
 
 | Who | Branch | Area | Status |
 |---|---|---|---|
-| | | | |
+| Claude | `ccr-a4c38867-y8dzyy` | Autoplay check, AI-player options doc (no game code changes) | Pull request open |
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.

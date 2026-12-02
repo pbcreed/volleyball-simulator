@@ -17,3 +17,5 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: npm test
+      - name: Autoplay (a robot plays 2 seasons of Clover's career)
+        run: npm run autoplay
