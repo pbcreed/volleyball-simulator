@@ -123,7 +123,8 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
     await click('[data-act=new]'); await page.waitForTimeout(600);
   }
 
-  let lastAge = null, lastStage = null, stuck = 0, lastSig = '', plan = '', watchedFirst = false, steps = 0;
+  let lastAge = null, lastStage = null, stuck = 0, lastSig = '', plan = '', watchedFirst = false, steps = 0, conts = 0, abCheckedAt = -1;
+  const learned = [];
   const stagesWatched = new Set();
   const t0 = Date.now();
   while (steps++ < 20000) {
@@ -206,12 +207,18 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
       if (await click('[data-act=trp][data-v=' + want + ']')) plan = want;
       await tab('home');
     }
-    // new abilities: learn the first one that's open
+    // new abilities: Train > Abilities gets a dot when one is ready. Its Learn buttons sit inside folded
+    // categories, so open the category first. Checked on "Ability ready" or every few Continues.
     const ready = await page.evaluate(() => /Ability ready/.test((document.querySelector('#cmRoot') || {}).innerText || ''));
-    if (ready && await tab('train')) {
-      await click('[data-act=sub][data-v=abil]');
-      const ab = page.locator('[data-act=abl]').filter({ visible: true }); let did = false;
-      for (let i = 0, n = await ab.count(); i < n && !did; i++) if (await ab.nth(i).isEnabled()) { await press(ab.nth(i)); did = true; }
+    if ((ready || conts % 6 === 0) && conts !== abCheckedAt && await tab('train')) {
+      abCheckedAt = conts; let did = false;
+      if (await vis('[data-act=sub][data-v=abil] .sdot')) {
+        await click('[data-act=sub][data-v=abil]');
+        const fold = page.locator('details.abcat:not([open])').filter({ has: page.locator('.abgo') });
+        if (await fold.count()) { await press(fold.first().locator('summary')); await page.waitForTimeout(150); }
+        const go = page.locator('.abgo[data-act=abl]').filter({ visible: true });
+        if (await go.count()) { const k = await go.first().getAttribute('data-k'); await press(go.first()); did = true; learned.push(k); log('  ability: ' + k); }
+      }
       await tab('home'); if (did) continue;
     }
 
@@ -219,7 +226,7 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
     const sig = h + '|' + (await page.evaluate(() => ((document.querySelector('#cmRoot') || {}).innerText || '').length));
     if (sig === lastSig) { if (++stuck > 15) { await shot('stuck'); const bs = await page.evaluate(() => [].map.call(document.querySelectorAll('#cmRoot button'), (b) => b.offsetParent ? (b.dataset.act || '?') + ':' + b.innerText.trim().slice(0, 24) : null).filter(Boolean).join(' ; ')); problem('stuck at age ' + age + '. Buttons on screen: ' + bs); break; } } else stuck = 0;
     lastSig = sig;
-    if (await click('[data-act=cont]')) continue;
+    if (await click('[data-act=cont]')) { conts++; continue; }
     if (await tab('home')) continue;
     if (/retire/i.test(await page.evaluate(() => document.querySelector('#cmRoot').innerText))) break;
     await shot('no-continue'); problem('no Continue button and nothing to do at age ' + age); break;
@@ -233,7 +240,7 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
   const c = save && save.cm;
   if (!c) problem('no career in the save at the end');
   else {
-    log('\nResult: age ' + c.age + (c.retired ? ', retired' : ', still playing') + ' · record ' + c.rec.w + '-' + c.rec.l + ' · titles ' + (c.titles || []).length + ' · ' + Math.round((Date.now() - t0) / 1000) + 's');
+    log('\nResult: age ' + c.age + (c.retired ? ', retired' : ', still playing') + ' · record ' + c.rec.w + '-' + c.rec.l + ' · titles ' + (c.titles || []).length + ' · abilities ' + Object.keys(c.ab || {}).filter((k) => c.ab[k] > 0).length + ' · ' + Math.round((Date.now() - t0) / 1000) + 's');
     if (!UNTIL_AGE && !c.retired) problem('the career did not reach retirement');
   }
   await browser.close();

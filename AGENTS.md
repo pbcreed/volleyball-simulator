@@ -40,8 +40,8 @@ npx playwright install --with-deps chromium
 ```
 Play:
 ```
-npm run play                                   # full career, computer layout, about 10-15 minutes
-npm run play -- --until-age 15                 # quick check, about 1-2 minutes
+npm run play                                   # full career, computer layout, about 5-10 minutes
+npm run play -- --until-age 15                 # quick check, about 1 minute
 npm run play -- --layout phone                 # phone layout (uses real taps)
 npm run play -- --watch key --shots out/play   # watch the first match at each level at 8x, screenshot every birthday
 npm run play -- --save my-export.json          # continue a save exported from Options
@@ -52,6 +52,8 @@ Things the script already handles, and you will meet if you drive the game yours
 - A one-time "body measurements" sheet pops up a moment after Clover's Career opens. Answer it with `#askSkip` ("Keep the estimates").
 - Story choices open in a popup (`#cmStory`) that sits over a copy of the same buttons on Home. Click the popup's buttons.
 - In a watched match the game pauses when the opponent adjusts and asks "Answer it: game plan" or "Keep playing". The match ends on a results screen with a **Continue** button.
+- New abilities: Train > Abilities gets a dot when one is ready, and each "Learn" button sits inside a folded category (`details.abcat`). Open the category first.
+- The Retire button is on the Career screen (pros aged 28 and up). At 40 the game asks on Home.
 - On the phone layout, use real taps. A mouse click on a phone-sized screen also hovers, which opens tooltip sheets a real phone wouldn't.
 - Most buttons carry `data-act` (`cont` Continue, `enter`, `watch`, `sim`, `simall`, `partner`, `choice`, `recruit`, `specpick`, `retire`, `tab`, `trp` training presets). Prefer those over button text.
 
