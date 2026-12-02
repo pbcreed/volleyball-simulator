@@ -2,6 +2,15 @@
 
 Live: https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C (Version 107, id 1796240084-54d5). One self-contained HTML file, ES5 in one IIFE. Declares the `db` capability (contract 0.2.99): when republishing, leave `capabilities` out so it carries forward.
 
+## Tactical block coaching (v107)
+
+- The Simulator offers Automatic (default) and Manual block coaching for beach doubles, including indoor sand venues. The choice lives in the current setup session.
+- The match driver shares point setup and scoring with `simMatch()`. Manual playback can hold one in-progress rally at the block call in `attack()`, resume it once, and start the following point after playback. The continuation carries the touch type, players, legal choices, and resolved event prefix. Setup and contact effects already applied in that prefix carry forward.
+- Manual choices feed the existing attack resolution. Delegate uses `chooseCall()` with the current Game Plan. Only calls available to the assigned blocker appear. Free balls, jousts and overpass attacks follow their existing paths.
+- The court slows before the set or the attack on two and holds for the choice. Manual playback renders the available event prefix first and adds the selected call's cues on resume. Its own random stream keeps playback, pause and decision timing from affecting the simulation.
+- The blocker reads the opposing hitter's earlier shots in the current set. Higher Block skill lowers the number of observations needed. A mixed shot chart stays uncertain. The cue uses observed directions and leaves probabilities alone.
+- Game Plan edits and timeouts take effect at the next point. Skip delegates unresolved calls. Analysis replays use the completed event records. Careers and larger formats use the synchronous simulator.
+
 ## v107: UI overhaul (shipped Dec 2)
 Eli's decisions: strategy-game layout (option B) plus a "living layer" (option 2), a separate phone layout, Football Manager-style Continue, nested tooltips, cleaner interface around the pixel art, one release, an inbox plus a one-line ticker, and Clover's and Eli's careers kept as separate sections from the main menu. Mockups: https://claude.ai/artifact/LvTqYmFcqJnxHZHnkqzYyS
 - **Layout switch:** `LAY()` is 'desk' at 900 px wide and up, otherwise 'phone' (`data-lay` on `<html>`); the page re-renders when it changes.
