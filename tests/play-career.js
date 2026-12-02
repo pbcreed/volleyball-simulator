@@ -125,6 +125,7 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
 
   let lastAge = null, lastStage = null, stuck = 0, lastSig = '', plan = '', watchedFirst = false, steps = 0, conts = 0, abCheckedAt = -1;
   const learned = [];
+  let lastBudget = '';
   const stagesWatched = new Set();
   const t0 = Date.now();
   while (steps++ < 20000) {
@@ -146,7 +147,12 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
     if (age !== null && age !== lastAge) {
       const rec = (h.match(/Record (\d+-\d+)/) || [])[1] || '';
       const ovr = (h.match(/Clover (\d+)/) || [])[1] || '';
-      log('Age ' + age + ' · ' + stage + ' · OVR ' + ovr + ' · career record ' + rec + ' · ' + Math.round((Date.now() - t0) / 1000) + 's');
+      let hrs = '';   // weekly training hours vs. the budget, from Train > Hours
+      if (await tab('train')) { await click('[data-act=sub][data-v=hours]'); hrs = await page.evaluate(() => { const m = ((document.querySelector('#cmRoot') || {}).innerText || '').match(/(\d+(?:\.\d)?) \/ (\d+) h/); return m ? m[1] + '/' + m[2] + ' h' : ''; }); await tab('home'); }
+      // the hours budget grows with each level (8, 12, 20, 25 h), but a saved plan keeps its old hours: re-plan like a person would
+      const bud = (hrs.match(/\/(\d+)/) || [])[1];
+      if (bud && bud !== lastBudget) { if (lastBudget) plan = ''; lastBudget = bud; }
+      log('Age ' + age + ' · ' + stage + ' · OVR ' + ovr + ' · career record ' + rec + (hrs ? ' · training ' + hrs : '') + ' · ' + Math.round((Date.now() - t0) / 1000) + 's');
       await shot('age-' + age);
       if (lastAge !== null) {   // birthday: reload the page and make sure the save comes back
         await open();
