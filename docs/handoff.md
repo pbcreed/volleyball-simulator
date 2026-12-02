@@ -6,7 +6,7 @@ Live: https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C (Version 107, id 1796240
 Eli's decisions: strategy-game layout (option B) plus a "living layer" (option 2), a separate phone layout, Football Manager-style Continue, nested tooltips, cleaner interface around the pixel art, one release, an inbox plus a one-line ticker, and Clover's and Eli's careers kept as separate sections from the main menu. Mockups: https://claude.ai/artifact/LvTqYmFcqJnxHZHnkqzYyS
 - **Layout switch:** `LAY()` is 'desk' at 900 px wide and up, otherwise 'phone' (`data-lay` on `<html>`); the page re-renders when it changes.
 - **Computer:** top bar (avatar, OVR, chips with breakdown tooltips, Continue with "Stops at"), ticker row, left nav with a Watch list, the screen in the middle, and the inbox on the right.
-- **Phone:** a slim stat strip (tap it for all stats), a floating Continue button, and a bottom nav with an Inbox tab.
+- **Phone:** a slim stat strip (tap it for all stats), a Continue / Go to it button below the stat strip, and a bottom nav with an Inbox tab.
 - **Continue:** `cmContinue` / `ecContinue` advance weeks until a decision, match or event, injury change, new ability ready, spec pick, energy under 25, or (for Eli) new stress. If something already needs him, it goes to Home.
 - **Tooltips:** `[[key]]` or `[[key|label]]` in any tooltip text links to the `GLOSS` glossary. On a computer these are stacked hover boxes; on a phone or touch screen, stacked bottom sheets with back and a breadcrumb trail. Injury risk and energy show exact breakdowns (`riskTip`, `energyTip`).
 - **Inbox:** news items get ids (`nid`), and `seenId` marks them read. Toasts became the ticker (`tickPush`).
