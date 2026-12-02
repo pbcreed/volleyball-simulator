@@ -180,6 +180,10 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
       else await click('[data-act=speclater]');
       continue;
     }
+    // the Retire button lives on the Career screen (pros from 28); at 40 the game asks on Home
+    if (age >= RETIRE_AGE && !(await vis('[data-act=retire]')) && (await vis('#cmRoot [data-act=tab][data-v=career]'))) {
+      await tab('career'); if (!(await vis('[data-act=retire]'))) await tab('home');
+    }
     if (await vis('[data-act=retire]') && age >= RETIRE_AGE) {
       log('Retiring at ' + age + '.'); await click('[data-act=retire]'); await page.waitForTimeout(600);
       await click('[data-act=splashok]'); break;
