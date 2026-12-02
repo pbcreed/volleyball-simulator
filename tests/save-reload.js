@@ -1,7 +1,7 @@
 // Save-compatibility check. Loads game/index.html with each saved career in tests/fixtures,
 // opens every mode, reloads, and fails on any page error or lost save. Also checks that
 // a save exported from the Options menu imports back unchanged.
-// Run: node tests/save-reload.js   (needs `npm install` once; CHROMIUM_PATH=/path/to/chrome to use an installed Chromium)
+// Run: node tests/save-reload.js   (needs `npm install` once)
 'use strict';
 const path = require('path');
 const fs = require('fs');
@@ -29,7 +29,7 @@ async function openMenu(page) {
 }
 
 async function run() {
-  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  const browser = await chromium.launch();
   const fixtures = [null].concat(fs.readdirSync(FIX).filter((f) => f.endsWith('.json')).sort());
   for (const lay of LAYOUTS) {
     for (const fx of fixtures) {

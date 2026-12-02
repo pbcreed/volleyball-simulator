@@ -20,10 +20,6 @@ Eli's decisions: strategy-game layout (option B) plus a "living layer" (option 2
   - A blocked roll, high line, poke or cut animates as a flat ball into the hands.
   - Block rates are unchanged.
 
-## Checks any assistant can run
-- `npm test`: the save check (old saves load, reload and round-trip through export and import).
-- `npm run autoplay`: a robot plays a new Clover career for 2 seasons on a computer and a phone layout (`tests/autoplay.js`). It always takes the first option at decisions, enters every event and sims matches. Both checks run on GitHub on every push.
-
 ## Where data lives
 - Career save: localStorage `eli-career` and (on claude.ai only) db doc `career/main`. Without `window.claude` the game saves to localStorage only ("Saved on this device only"), which is what the desktop builds use.
 - Simulator's Eli stats: db doc `stats/eli` (claude.ai only).
