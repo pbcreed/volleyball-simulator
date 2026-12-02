@@ -1,0 +1,71 @@
+# AGENTS.md: shared guide for every AI working on this repo
+
+This file is the shared rulebook for Claude, ChatGPT/Codex, and any other assistant working here. Read it in full before every task. If you change a rule, settle a decision, or start or finish work, update this file in the same pull request. That's how the assistants stay in sync without talking to each other.
+
+Owner: **Eli** (GitHub `pbcreed`). Eli makes every decision. Assistants propose; Eli decides.
+
+## What this is
+"Eli's Volley Career" is a pixel beach-volleyball career game: Clover's career (age 12 to pro), Eli's rec career, a Simulator, and match playback. It must stay **realistic**. It started as a training companion for Eli's real beach volleyball, so the sports science matters as much as the fun.
+
+**Long-term goal:** a downloadable game anyone can play, starting with computers (Windows and Mac) and then phones. Personal features (real-life sync, Eli's own body numbers, the Quest Log link) will be removed or made generic before the public release.
+
+## Where things are
+| Path | What |
+|---|---|
+| `game/index.html` | The whole game: one self-contained HTML file, ES5, a single IIFE. This is the source of truth. |
+| `docs/handoff.md` | Technical handoff: systems, data model, balance tables, tuning knobs. Read it before changing game logic. |
+| `tests/save-reload.js` | Save-compatibility check (Playwright). |
+| `tests/fixtures/*.json` | Saved careers from older versions, used by the check. Anonymized. Add one whenever the save format changes. |
+| `desktop/electron/`, `desktop/tauri/` | Desktop wrappers (test builds). Both load `game/index.html` unchanged. |
+| `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. |
+
+The live claude.ai version is at https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C. Only Claude can publish there. It runs the same file plus a claude.ai database for saves and the real-life sync.
+
+## How we work
+1. **Never push to `main`.** Work on a branch named `<assistant>/<short-topic>` (for example `chatgpt/serve-tooltips` or `claude/save-export`), then open a pull request. Eli merges.
+2. **One topic per pull request.** `game/index.html` is one big file, so two assistants editing it at once will conflict. Before starting, check open pull requests and the **Work in progress** table below. Claim your area there.
+3. **Big features: brainstorm first, build later.** For anything bigger than a fix, open a pull request or issue that lays out the options and trade-offs. Don't build until Eli says go. Eli is an analyzer: give every option and every side, unbiased.
+4. **The save check must pass.** Run `npm install` then `npm test` locally if you can; GitHub runs it on every push anyway. A red check means don't merge.
+5. **Describe changes in plain language.** Eli isn't a programmer. Pull request descriptions say what changes for the player, then how it was tested.
+6. **Update the handoff.** If you change a system, number or data shape, update `docs/handoff.md` in the same pull request.
+
+## Rules for the code
+- **Old saves must always load.** The career save is `localStorage['eli-career']`. New fields need defaults when missing (see `cleanC` and the other `clean*` functions). Never rename or remove a saved field without migration code. Add a fixture for any new save shape.
+- **ES5 only** in `game/index.html` (no `let`, `const`, arrow functions, classes or template strings). It must run with no build step.
+- **Keep it one file** for now. External requests are limited to Google Fonts, and the game must still work without them.
+- **No permanent explanatory text.** Use Paradox-style tooltips: `[[key]]` / `[[key|label]]` link to the `GLOSS` glossary. Avoid blank space.
+- **Two layouts.** Computer (900 px wide and up) and phone. Test both.
+- **Realism.** Numbers should match real beach volleyball and training science. If you change balance, re-run the seeded career comparisons described in `docs/handoff.md` and report before/after numbers.
+- **Never commit personal data.** No real-life logs, weigh-ins, game ratings, notes, or real people's names. Fixtures stay anonymized.
+
+## Settled decisions (don't reopen without Eli)
+- Strategy-game UI (option B) with a "living layer"; separate phone layout; Football Manager-style Continue; nested tooltips; inbox plus a one-line ticker (no pop-ups).
+- Clover's career and Eli's career are separate sections reached from the main menu.
+- Idle Tour is hidden.
+- Training is measured in hours with diminishing returns; body traits (height, reach = 1.33 × height, vertical, strength, speed, conditioning) are real stats.
+- Specializations: 11 specs, tiers I to III.
+- The code lives on GitHub; the live claude.ai page keeps running for Eli until the downloadable version replaces it.
+- Downloadable game, computer first (Windows and Mac).
+- Personal features will be removed for the public release.
+
+## Open questions (Eli hasn't decided)
+- Desktop wrapper: Electron (bigger download, the usual route to Steam) or Tauri (small download, uses each system's own browser engine). Test builds of both exist for comparison.
+- Public name for the game.
+- Where to publish (itch.io, Steam, both) and whether it's free or paid.
+- Whether a generic "log your real training" mode stays in the public version.
+- App signing (removes "unknown developer" warnings; needs paid developer accounts).
+- Bundling the fonts so offline play looks identical.
+
+## Work in progress
+Claim a row before starting; remove it when your pull request merges.
+
+| Who | Branch | Area | Status |
+|---|---|---|---|
+| | | | |
+
+## Decision log
+Newest first. One line each: date, decision, who decided.
+- 2026-12-02: Save files can be exported and imported (Options > Save file). Eli.
+- 2026-12-02: Moved the code to GitHub (`pbcreed/volleyball-simulator`), private. Shared guide is this file. Eli.
+- 2026-12-02: Computer download first. Eli.
+- 2026-12-02: v107 UI overhaul shipped. Eli.

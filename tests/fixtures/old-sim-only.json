@@ -1,0 +1,515 @@
+{
+ "roster": [
+  {
+   "atk": {
+    "can": [
+     "cross",
+     "line",
+     "middle",
+     "roll",
+     "cut",
+     "poke",
+     "highline"
+    ],
+    "fav": "cross",
+    "style": "balanced"
+   },
+   "block": 55,
+   "def": 61,
+   "hit": 65,
+   "id": "tavren",
+   "look": {
+    "ankle": "none",
+    "body": "average",
+    "ears": "none",
+    "emblem": "none",
+    "eyes": "dark",
+    "face": "none",
+    "feet": "barefoot",
+    "fingers": "none",
+    "footc": "white",
+    "gearc": "match headwear",
+    "glasses": "none",
+    "hair": "short",
+    "hc": "brown",
+    "head": "cap",
+    "headc": "black",
+    "height": "average",
+    "knee": "none",
+    "lens": "black",
+    "neck": "none",
+    "num": "none",
+    "pattern": "none",
+    "shorts": "black",
+    "sk": 2,
+    "sleeve": "none",
+    "slen": "regular",
+    "top": "long sleeve",
+    "topc": "team",
+    "wrist": "none"
+   },
+   "mental": 45,
+   "name": "Player6",
+   "pass": 51,
+   "serve": 60,
+   "set": 46,
+   "sr": {
+    "can": [
+     "basic",
+     "float",
+     "jumpfloat",
+     "topspin"
+    ],
+    "pref": "jumpfloat",
+    "side": "left",
+    "weak": []
+   }
+  },
+  {
+   "atk": {
+    "can": [
+     "cross",
+     "middle",
+     "roll",
+     "poke"
+    ],
+    "fav": "cross",
+    "style": "balanced"
+   },
+   "block": 25,
+   "def": 60,
+   "hit": 25,
+   "id": "mirali",
+   "look": {
+    "ankle": "none",
+    "body": "average",
+    "ears": "none",
+    "emblem": "none",
+    "eyes": "dark",
+    "face": "none",
+    "feet": "barefoot",
+    "fingers": "none",
+    "footc": "white",
+    "gearc": "match headwear",
+    "glasses": "none",
+    "hair": "ponytail",
+    "hc": "brown",
+    "head": "none",
+    "headc": "gold",
+    "height": "average",
+    "knee": "none",
+    "lens": "black",
+    "neck": "none",
+    "num": "none",
+    "pattern": "none",
+    "shorts": "navy",
+    "sk": 2,
+    "sleeve": "none",
+    "slen": "regular",
+    "top": "tee",
+    "topc": "team",
+    "wrist": "none"
+   },
+   "mental": 55,
+   "name": "Player7",
+   "pass": 55,
+   "serve": 51,
+   "set": 55,
+   "sr": {
+    "can": [
+     "basic",
+     "float"
+    ],
+    "pref": "float",
+    "side": "none",
+    "weak": []
+   }
+  },
+  {
+   "atk": {
+    "can": [
+     "cross",
+     "middle",
+     "roll",
+     "poke"
+    ],
+    "fav": "cross",
+    "style": "balanced"
+   },
+   "block": 45,
+   "def": 48,
+   "hit": 55,
+   "id": "corven",
+   "look": {
+    "ankle": "none",
+    "body": "average",
+    "ears": "none",
+    "emblem": "none",
+    "eyes": "dark",
+    "face": "none",
+    "feet": "barefoot",
+    "fingers": "none",
+    "footc": "white",
+    "gearc": "match headwear",
+    "glasses": "none",
+    "hair": "curly",
+    "hc": "black",
+    "head": "none",
+    "headc": "gold",
+    "height": "average",
+    "knee": "none",
+    "lens": "black",
+    "neck": "none",
+    "num": "none",
+    "pattern": "none",
+    "shorts": "navy",
+    "sk": 3,
+    "sleeve": "none",
+    "slen": "regular",
+    "top": "tee",
+    "topc": "team",
+    "wrist": "none"
+   },
+   "mental": 59,
+   "name": "Player3",
+   "pass": 51,
+   "serve": 57,
+   "set": 52,
+   "sr": {
+    "can": [
+     "basic",
+     "float"
+    ],
+    "pref": "float",
+    "side": "none",
+    "weak": []
+   }
+  },
+  {
+   "atk": {
+    "can": [
+     "cross",
+     "middle",
+     "roll",
+     "poke"
+    ],
+    "fav": "cross",
+    "style": "balanced"
+   },
+   "block": 40,
+   "def": 50,
+   "hit": 50,
+   "id": "velori",
+   "look": {
+    "ankle": "none",
+    "body": "average",
+    "ears": "none",
+    "emblem": "none",
+    "eyes": "dark",
+    "face": "none",
+    "feet": "barefoot",
+    "fingers": "none",
+    "footc": "white",
+    "gearc": "match headwear",
+    "glasses": "none",
+    "hair": "long",
+    "hc": "blonde",
+    "head": "none",
+    "headc": "gold",
+    "height": "average",
+    "knee": "none",
+    "lens": "black",
+    "neck": "none",
+    "num": "none",
+    "pattern": "none",
+    "shorts": "navy",
+    "sk": 1,
+    "sleeve": "none",
+    "slen": "regular",
+    "top": "tee",
+    "topc": "team",
+    "wrist": "none"
+   },
+   "mental": 50,
+   "name": "Player5",
+   "pass": 50,
+   "serve": 50,
+   "set": 48,
+   "sr": {
+    "can": [
+     "basic",
+     "float"
+    ],
+    "pref": "float",
+    "side": "none",
+    "weak": []
+   }
+  },
+  {
+   "atk": {
+    "can": [
+     "cross",
+     "middle",
+     "roll",
+     "poke"
+    ],
+    "fav": "cross",
+    "style": "balanced"
+   },
+   "block": 21,
+   "def": 30,
+   "hit": 25,
+   "id": "mmx3rde6j",
+   "look": {
+    "ankle": "none",
+    "body": "average",
+    "ears": "none",
+    "emblem": "none",
+    "eyes": "dark",
+    "face": "none",
+    "feet": "barefoot",
+    "fingers": "none",
+    "footc": "white",
+    "gearc": "match headwear",
+    "glasses": "none",
+    "hair": "bob",
+    "hc": "dark",
+    "head": "visor",
+    "headc": "gold",
+    "height": "average",
+    "knee": "knee pads",
+    "lens": "black",
+    "neck": "none",
+    "num": "none",
+    "pattern": "none",
+    "shorts": "black",
+    "sk": 2,
+    "sleeve": "arm sleeve",
+    "slen": "regular",
+    "top": "tank",
+    "topc": "team",
+    "wrist": "none"
+   },
+   "mental": 34,
+   "name": "Clover",
+   "pass": 34,
+   "serve": 35,
+   "set": 34,
+   "sr": {
+    "can": [
+     "basic",
+     "float"
+    ],
+    "pref": "float",
+    "side": "none",
+    "weak": []
+   }
+  }
+ ],
+ "matches": [
+  {
+   "date": "2026-11-30",
+   "ev": "League",
+   "fmt": 2,
+   "len": "best3",
+   "line": {
+    "aces": 1,
+    "aerr": 1,
+    "bhe": 0,
+    "blocks": 1,
+    "calls": {
+     "angle": {
+      "dig": 11,
+      "err": 1,
+      "kill": 7,
+      "miss": 2,
+      "n": 21,
+      "nf": 1,
+      "stuff": 1
+     },
+     "fake3": {
+      "dig": 1,
+      "err": 0,
+      "kill": 1,
+      "miss": 1,
+      "n": 2,
+      "nf": 0,
+      "stuff": 0
+     },
+     "fake4": {
+      "dig": 4,
+      "err": 0,
+      "kill": 1,
+      "miss": 0,
+      "n": 5,
+      "nf": 0,
+      "stuff": 0
+     },
+     "line": {
+      "dig": 9,
+      "err": 0,
+      "kill": 11,
+      "miss": 1,
+      "n": 20,
+      "nf": 0,
+      "stuff": 0
+     },
+     "pull": {
+      "dig": 3,
+      "err": 0,
+      "kill": 2,
+      "miss": 1,
+      "n": 5,
+      "nf": 0,
+      "stuff": 0
+     }
+    },
+    "digs": 2,
+    "kills": 6,
+    "lifts": 0,
+    "netf": 2,
+    "oppLifts": 0,
+    "rattled": 3,
+    "serr": 0,
+    "sets": 30,
+    "srerr": 9,
+    "tips": 0
+   },
+   "mates": [
+    "Player6"
+   ],
+   "opp": "Player4 and Player2",
+   "oppTV": 7.3,
+   "res": "L",
+   "sets": [
+    [
+     19,
+     21
+    ],
+    [
+     11,
+     21
+    ]
+   ],
+   "stage": null,
+   "teamTV": 6.2
+  },
+  {
+   "date": "2026-11-30",
+   "ev": "League",
+   "fmt": 2,
+   "len": "best3",
+   "line": {
+    "aces": 0,
+    "aerr": 0,
+    "bhe": 0,
+    "blocks": 2,
+    "calls": {
+     "angle": {
+      "dig": 8,
+      "err": 0,
+      "kill": 8,
+      "miss": 0,
+      "n": 20,
+      "nf": 2,
+      "stuff": 2
+     },
+     "fake3": {
+      "dig": 1,
+      "err": 0,
+      "kill": 0,
+      "miss": 0,
+      "n": 1,
+      "nf": 0,
+      "stuff": 0
+     },
+     "fake4": {
+      "dig": 2,
+      "err": 0,
+      "kill": 0,
+      "miss": 1,
+      "n": 2,
+      "nf": 0,
+      "stuff": 0
+     },
+     "line": {
+      "dig": 7,
+      "err": 0,
+      "kill": 5,
+      "miss": 1,
+      "n": 13,
+      "nf": 1,
+      "stuff": 0
+     },
+     "pull": {
+      "dig": 1,
+      "err": 1,
+      "kill": 0,
+      "miss": 0,
+      "n": 2,
+      "nf": 0,
+      "stuff": 0
+     }
+    },
+    "digs": 3,
+    "kills": 11,
+    "lifts": 0,
+    "netf": 4,
+    "oppLifts": 0,
+    "rattled": 0,
+    "serr": 0,
+    "sets": 18,
+    "srerr": 8,
+    "tips": 0
+   },
+   "mates": [
+    "Player6"
+   ],
+   "opp": "Player1",
+   "oppTV": 6.1,
+   "res": "W",
+   "sets": [
+    [
+     21,
+     12
+    ],
+    [
+     21,
+     18
+    ]
+   ],
+   "stage": null,
+   "teamTV": 6
+  }
+ ],
+ "eliLook": {
+  "ankle": "none",
+  "body": "average",
+  "ears": "none",
+  "emblem": "none",
+  "eyes": "dark",
+  "face": "none",
+  "feet": "barefoot",
+  "fingers": "taped",
+  "footc": "white",
+  "gearc": "match headwear",
+  "glasses": "none",
+  "hair": "short",
+  "hc": "dark",
+  "head": "none",
+  "headc": "gold",
+  "height": "average",
+  "knee": "none",
+  "lens": "black",
+  "neck": "none",
+  "num": "none",
+  "pattern": "none",
+  "shorts": "black",
+  "sk": 2,
+  "sleeve": "none",
+  "slen": "regular",
+  "top": "tee",
+  "topc": "green",
+  "wrist": "watch"
+ }
+}
