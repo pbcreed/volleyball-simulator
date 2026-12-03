@@ -166,8 +166,8 @@ async function controls(browser, options, stadium) {
     await page.locator('#fmtSeg [data-f="4"]').click();
     assert(await page.locator('#coachSetup').isHidden());
     await page.locator('#fmtSeg [data-f="2"]').click();
-    await coaching.getByRole('button', { name: 'Blocks' }).click();
-    assert.equal(await coaching.getByRole('button', { name: 'Blocks' }).getAttribute('aria-pressed'), 'true');
+    await coaching.getByRole('button', { name: 'Manual (blocks)', exact: true }).click();
+    assert.equal(await coaching.getByRole('button', { name: 'Manual (blocks)', exact: true }).getAttribute('aria-pressed'), 'true');
     await page.evaluate(() => window.volleyTest.seedScene(107));
     await page.locator('[data-u="rand"]').click();
     await page.locator('#play').click();
@@ -232,7 +232,7 @@ async function allTouches(browser) {
   const { context, page, errors } = await open(browser, { viewport: { width: 1280, height: 800 } });
   try {
     await page.locator('.mmList [data-mm="sim"]').click();
-    await page.locator('[data-coaching="all"]').click();
+    await page.getByRole('button', { name: 'Manual (all touches)', exact: true }).click();
     await page.evaluate(() => window.volleyTest.seedScene(107));
     await page.locator('[data-u="rand"]').click();
     await page.locator('#play').click();

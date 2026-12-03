@@ -4,7 +4,7 @@ Live: https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C (Version 107, id 1796240
 
 ## Tactical coaching test build (v107)
 
-- Simulator doubles offers Automatic (default), Blocks, and All touches. The setup selection lasts for the session. All touches uses the same match for serve, receive, set, attack, block, and dig decisions.
+- Simulator doubles offers Automatic (default), Manual (blocks), and Manual (all touches). The setup selection lasts for the session. Manual (all touches) uses the same match for serve, receive, set, attack, block, and dig decisions.
 - The shared match driver suspends before the coached contact outcome. It retains the event prefix and resumes the same rally once. Delegate and an expired selection window follow the same Automatic decisions and randomness.
 - Playback starts slowing up to two segments before the decision and uses a slower final segment. An approximately six-to-eight-second decision window keeps moving. The wheel follows the active player, and the other two players are dimmed. Hover the relevant player or tap the question mark for context. The button moves to the court corner when the wheel would cover it.
 - Hitter and server tendencies come from the existing weighted choice logic. Hitter percentages are for the initial shot selection before a reaction to the block. The blocker’s separate read still uses Block skill and observed shots in the current set. Receive, set, and dig show phase-specific estimates using the existing formulas.
