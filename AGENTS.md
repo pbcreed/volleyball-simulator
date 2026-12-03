@@ -19,19 +19,34 @@ Owner: **Eli** (GitHub `pbcreed`). Eli makes every decision. Assistants propose;
 | `tests/save-reload.js` | Save-compatibility check (Playwright). |
 | `tests/fixtures/*.json` | Saved careers from older versions, used by the check. Anonymized. Add one whenever the save format changes. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop wrappers (test builds). Both load `game/index.html` unchanged. |
-| `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. |
+| `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. `docs-upkeep.yml` merges docs-only pull requests and fixes `.md`-only conflicts (see **Who merges**). |
+| `tools/docs-upkeep/` | The conflict-fixing script that `docs-upkeep.yml` runs. Try it locally with `DRY_RUN=1 bash tools/docs-upkeep/fix-doc-conflicts.sh <branch>`. |
 | `tools/readability/` | Readability test: a blind quiz of real match clips (block, roll shot, scramble dig) with helpers off and on. Re-run it after any sprite, animation or court-effect change. See its README. |
 
 The live claude.ai version is at https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C. Only Claude can publish there. It runs the same file plus a claude.ai database for saves and the real-life sync.
 
 ## How we work
-1. **Never push to `main`.** Work on a branch named `<assistant>/<short-topic>` (for example `chatgpt/serve-tooltips` or `claude/save-export`), then open a pull request. Eli merges.
+1. **Never push to `main`.** Work on a branch named `<assistant>/<short-topic>` (for example `chatgpt/serve-tooltips` or `claude/save-export`), then open a pull request. Merging follows **Who merges** below. **Pull your branch before you push.** The docs bot may have added a commit to it.
 2. **One topic per pull request.** `game/index.html` is one big file, so two assistants editing it at once will conflict. Before starting, check open pull requests and the **Work in progress** table below. Claim your area there.
 3. **Big features: brainstorm first, build later.** For anything bigger than a fix, open a pull request or issue that lays out the options and trade-offs. Don't build until Eli says go. Eli is an analyzer: give every option and every side, unbiased.
 4. **The save check must pass.** Run `npm install` then `npm test` locally if you can; GitHub runs it on every push anyway. A red check means don't merge.
 5. **Describe changes in plain language.** Eli isn't a programmer. Pull request descriptions say what changes for the player, then how it was tested.
 6. **Update the handoff.** If you change a system, number or data shape, update `docs/handoff.md` in the same pull request.
 7. **Record proposed feedback in `docs/suggestions.md`.** Claude, Codex, and other assistants should add their playtest findings, improvement ideas, and design questions there. Include the author, date, game version when relevant, supporting evidence, and review status. Distinguish observed behavior from findings based on reading the source. Update the existing entry when Eli decides. Get Eli's approval before implementing a proposal.
+8. **Keep the docs current without being asked.** Every pull request updates the docs it affects in the same change: the `docs/roadmap.md` status, the decision log and Work in progress table here, `docs/handoff.md`, and `docs/suggestions.md`. Never leave a doc update for "later".
+
+## Who merges (Option B, decided by Eli 2026-12-03)
+- **Docs-only pull requests (only `.md` files) merge automatically** once the save check passes. `.github/workflows/docs-upkeep.yml` does this. Drafts are skipped.
+- **`.md` conflicts are fixed automatically.** Whenever `main` changes, the same workflow merges `main` into every open pull request whose only conflicts are in `.md` files. It keeps both sides and leaves a comment on the pull request. After that, the owning assistant pulls, removes duplicate lines and keeps the newest status. Locally, `.gitattributes` does the same (`*.md merge=union`).
+- **Code conflicts are never resolved automatically.** The workflow comments on the pull request instead. The owning assistant merges `main` into its branch, fixes the conflict, and says in the pull request which side it kept.
+- **Small fixes while Eli is away.** An assistant may merge its own pull request if:
+  - the save check passes,
+  - it fixes a bug in an item Eli already approved,
+  - it stays in the assistant's own area,
+  - it doesn't change the save format, balance numbers or career progress.
+
+  List what you merged under **While you were away** at the top of `docs/roadmap.md`.
+- **Everything else: Eli merges.**
 
 ## Rules for the code
 - **Old saves must always load.** The career save is `localStorage['eli-career']`. New fields need defaults when missing (see `cleanC` and the other `clean*` functions). Never rename or remove a saved field without migration code. Add a fixture for any new save shape.
@@ -74,6 +89,7 @@ Claim a row before starting; remove it when your pull request merges.
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-03: Merge rules Option B: docs-only pull requests merge automatically, `.md` conflicts are fixed automatically, and assistants may merge small approved fixes while Eli is away. Docs are updated in every pull request without being asked. Eli.
 - 2026-12-02: Playtest Key Moments for serve targets and blocks. Use wheel text color to indicate the suggested choice. Eli.
 - 2026-12-02: Outline both serve receivers and keep setting to the technique. Use the first ten points to scout and reveal the incoming shot on digs only when Reading beats Hit. Eli.
 - 2026-12-02: Test untimed coaching and per-touch delegation in Simulator doubles. Keep serve receive automatic and offer serve targets. Eli.

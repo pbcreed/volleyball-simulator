@@ -10,7 +10,7 @@ The plan runs in four stages: **Now** (keep careers safe), **Next** (touch coach
 ## 1. Who does what: four delegation options
 
 Two facts shape every option:
-- **Neither assistant works on its own.** Each one works only when Eli opens a session, and Eli merges every pull request. Eli's review time is the real limit, so smaller pull requests help.
+- **Neither assistant works on its own.** Each one works only when Eli opens a session. Eli merges every code pull request; docs-only ones merge automatically (see **Who merges** in `AGENTS.md`). Eli's review time is the real limit, so smaller pull requests help.
 - **Almost all game code is in one file.** Two assistants editing the same part of `game/index.html` at once creates merge conflicts. Edits to different parts usually merge cleanly.
 
 | Option | How it works | For | Against |
