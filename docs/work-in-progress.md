@@ -5,3 +5,4 @@ Two rows touching the same part of `game/index.html` means wait or coordinate th
 
 | Who | Branch | Area | Status |
 |---|---|---|---|
+| Codex | `codex/mannequin-atlas-refinement` | Universal mannequin candidate and opt-in match rendering | Experimental art review |
