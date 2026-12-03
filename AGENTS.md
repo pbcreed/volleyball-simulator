@@ -19,6 +19,7 @@ Owner: **Eli** (GitHub `pbcreed`). Eli makes every decision. Assistants propose;
 | `art/volley-character/` | Source pack for the 16-bit characters (reference; the game draws them itself). |
 | `docs/sprites.md` | How to edit the 16-bit characters: letter codes, PNG colors, pose angles. Read it before touching sprite art. |
 | `tools/` | `sprite-sheet.js` saves sprite-gallery pictures; `sprite-png.js` turns hairstyles, headwear and faces into PNGs and back. |
+| `art/chatgpt-pilot/` | ChatGPT sprite pilot: mannequins, ChatGPT sheets, and the tools that check and stack them. Not used by the game yet. |
 | `tests/fixtures/*.json` | Saved careers from older versions, used by the check. Anonymized. Add one whenever the save format changes. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop wrappers (test builds). Both load `game/index.html` unchanged. |
 | `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads (from a branch, run it by hand; it posts to its own `test-builds-<branch>` pre-release). |
@@ -69,10 +70,11 @@ Claim a row before starting; remove it when your pull request merges.
 | Codex | `codex/phone-career-controls` | Phone career dashboard controls | Tested, awaiting review |
 | Codex | `codex/defer-measurement-sheet` | Legacy measurements during watched matches | Tested, awaiting review |
 | Codex | `codex/reference-screenshots` | Reference captures in `docs/screenshots` | Captured, awaiting review |
-| Claude | `claude/upbeat-johnson-y143zo` | 16-bit characters test (`sprite()`, wardrobe previews, Visuals), sprite gallery and tools | Built, awaiting Eli's playtest |
+| Claude | `claude/upbeat-johnson-y143zo` | 16-bit characters test (`sprite()`, wardrobe previews, Visuals), sprite gallery and tools; ChatGPT sprite pilot (`art/chatgpt-pilot/`) | Test built; pilot in progress |
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-03: ChatGPT draws the characters as layers (body, top, shorts, hair) that the game stacks and recolors; piloting first. The set frames turn toward the camera. Eli.
 - 2026-12-03: Sprite editing kit: an in-game sprite gallery (Options), PNG export/import for hair, headwear and faces, and `docs/sprites.md`. Eli.
 - 2026-12-03: 16-bit characters test: Visuals toggle (16-bit by default), every wardrobe option redrawn, real height and build, all players everywhere; the referee and crowd stay classic. Eli.
 - 2026-12-02: Use `docs/suggestions.md` as the shared log for proposed feedback. Eli.

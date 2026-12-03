@@ -50,3 +50,17 @@ These come from building the test, from screenshots and from reading the source.
 - **Side view hides part of the shirt.** The near arm covers the middle of the torso, so designs and numbers show fully only with the arms raised. One option: shift the near shoulder slightly back, a small break from the pack's anatomy.
 - **Sprite gallery in the public game.** Options > Sprite gallery is a tool for checking art. For the public release it could stay (players who like to mod), move behind a hidden key, or be removed.
 - **Default.** The test starts on 16-bit for every save, old ones included. After the playtest, decide whether 16-bit becomes the only style (and Classic is removed) or stays a choice.
+
+## ChatGPT sprite pilot · December 3, 2026
+
+**Author:** Claude  
+**Status:** In progress. Nothing in the game has changed.  
+**Files:** `art/chatgpt-pilot/`
+
+Eli wants ChatGPT to draw the characters. The pilot tests a layered system: ChatGPT draws a body, tops, shorts and hair as separate pieces in template colors, and the game stacks and recolors them.
+
+- **Clothes pilot, round 1 (observed):** all 7 pieces lined up with the body (0 pixels outside it, no off-palette colors). Recoloring skin, team, shorts and hair by code worked. Drawing quality fell short: holes and loose pixels in the ponytail, short hair leaving the forehead bald, small tops, doubled outlines inside the figure.
+- **Pose mannequins, batch 1 (observed):** ground line, cell bounds and head size held in every frame. Ready, pass, pass finish and lunge pass. Ready frame 2 needs a hip fix. The set finish reads as a flex; it should push up through the ball.
+- **Decided:** the set frames turn toward the camera (Eli). At match speed (70 ms and 210 ms) the turn barely shows. Cost: front-view versions of every top and hairstyle for those frames.
+- **Open:** the clothes pieces were drawn on the first mannequin, but the poses use ChatGPT's slimmer redrawn idle. The clothes need redrawing on the new master body.
+- **Open:** how many of the 41 poses (56 frames) to keep. About 1,500–2,000 layered drawings at full wardrobe; fewer poses cut that sharply.

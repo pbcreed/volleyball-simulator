@@ -1,0 +1,53 @@
+# ChatGPT sprite pilot
+
+A test of whether ChatGPT can draw the game's characters as layers (body, top, shorts, hair) that the game stacks and recolors. Nothing here is used by the game yet. Eli approves before anything changes in `game/index.html`.
+
+## Files
+
+| File | What |
+|---|---|
+| `chatgpt-sprite-3.png`, `chatgpt-sprite-4.png` | ChatGPT's style reference sprites (48×48, 14 colors). 4 is the later version: dot eyes, V collar. |
+| `mannequin-1x.png`, `mannequin-8x.png` | The first gray mannequin, traced from sprite 3 with a bald head. The clothes pilot was drawn on it. |
+| `layout-guide.png` | The 4×2 sheet layout: 192×96 pixels, 48×48 cells. |
+| `clothes-pilot-1.png`, `-combos.png` | ChatGPT's first clothes sheet and every combination stacked and recolored by code. |
+| `poses-batch1-v1.png`, `-v2.png`, `-v2-review.png` | Pose mannequins, batch 1 (ready, pass, set, lunge): two rounds and the review. |
+
+## Template colors
+
+The outline is `#1b2340`. Each layer is drawn in one set of colors, and code swaps them for the player's colors.
+
+| Layer | Colors |
+|---|---|
+| Skin | `#ffc18d` `#e59a69` `#ac6949`, eye white `#f7f3e8` |
+| Base sports bra and briefs | `#46516e` `#303957` |
+| Tops (team color) | `#f46a55` `#d8463b` `#8e3039`, trim `#f7f3e8` |
+| Shorts | `#46516e` `#303957`, stripe `#f7f3e8` |
+| Hair | `#ac6949` `#814a36` `#57332d` `#38232b`, scrunchie `#d8463b` |
+
+## Tools (Node + Playwright, run from the repo root after `npm install`)
+
+| Command | Does |
+|---|---|
+| `node art/chatgpt-pilot/tools/check-clothes.js <sheet.png> <out>` | Checks a clothes sheet (scale, off-palette colors, pixels outside the body) and saves `<out>-combos.png` |
+| `node art/chatgpt-pilot/tools/check-coverage.js <sheet.png>` | Base garment showing past tops and shorts; holes and loose pixels in hair |
+| `node art/chatgpt-pilot/tools/review.js <sheet.png> <out.png> <labels.json>` | Labeled review picture of a pose sheet (labels: `[["name","PASS","note"], ...]`) |
+| `px.js`, `mk.js`, `rend.js` | Rebuild the first mannequin: `px.js chatgpt-sprite-3.png tools/h.json`, then `mk.js`, then `rend.js` |
+
+## Decisions so far
+
+- ChatGPT does the drawing; the engine stacks, recolors and plays the frames. (Eli, 2026-12-03)
+- ChatGPT's slimmer redrawn idle (`poses-batch1-v2.png`, cell 1) is the master body for the poses.
+- The set and set finish turn toward the camera so the head stays visible. Those frames need front-view clothing and hair. (Eli, 2026-12-03)
+
+## Pose batches (56 frames)
+
+| # | Frames |
+|---|---|
+| 1 | ready ×2, pass, pass finish, set, set finish, lunge |
+| 2 | approach step A, step B, penultimate, plant, rise, cock, big wind-up |
+| 3 | whip, contact, swing ×3, swing, landing |
+| 4 | poke, roll shot, cut shot, block, jump, serve, kneel |
+| 5 | run ×6, dive start |
+| 6 | shuffle ×4, idle frames 2–4 |
+| 7 | celebrate ×2, flex, high five, hands on knees, brushing sand ×2 |
+| 8 | hands on hips, holding a sign, pointing, dejected ×2, full dive |
