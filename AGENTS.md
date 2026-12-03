@@ -16,6 +16,7 @@ Owner: **Eli** (GitHub `pbcreed`). Eli makes every decision. Assistants propose;
 | `docs/handoff.md` | Technical handoff: systems, data model, balance tables, tuning knobs. Read it before changing game logic. |
 | `tests/save-reload.js` | Save-compatibility check (Playwright). |
 | `tests/play-career.js` | Plays Clover's whole career (age 12 to retirement) through the real screen. See **Playing the game** below. |
+| `reports/nightly/` (branch `claude/nightly-playtest` only) | Nightly playtest reports: bugs found and suggested features, one file per night. |
 | `tests/fixtures/*.json` | Saved careers from older versions, used by the check. Anonymized. Add one whenever the save format changes. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop wrappers (test builds). Both load `game/index.html` unchanged. |
 | `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. |
@@ -45,7 +46,9 @@ npm run play -- --until-age 15                 # quick check, about 1 minute
 npm run play -- --layout phone                 # phone layout (uses real taps)
 npm run play -- --watch key --shots out/play   # watch the first match at each level at 8x, screenshot every birthday
 npm run play -- --save my-export.json          # continue a save exported from Options
+npm run play -- --strategy grinder --json out/run.json   # play a different way; write a summary
 ```
+Strategies: `balanced` (default), `skill` (Skill-focus preset), `athletic` (Athletic preset, takes the rising partner), `setonce` (a casual player who sets Balanced at 12 and never opens Train again), `grinder` (every slider at max, well over budget).
 It prints one line per birthday (age, level, OVR, career record) and ends with "Played through cleanly" (exit code 0), or lists the problems: page errors, a save lost on reload, or the career getting stuck (exit code 1, with a screenshot when `--shots` is set). `--seed N` changes the script's own picks; the game's dice stay random, so two runs never match exactly.
 
 Things the script already handles, and you will meet if you drive the game yourself:
@@ -56,6 +59,9 @@ Things the script already handles, and you will meet if you drive the game yours
 - The Retire button is on the Career screen (pros aged 28 and up). At 40 the game asks on Home.
 - On the phone layout, use real taps. A mouse click on a phone-sized screen also hovers, which opens tooltip sheets a real phone wouldn't.
 - Most buttons carry `data-act` (`cont` Continue, `enter`, `watch`, `sim`, `simall`, `partner`, `choice`, `recruit`, `specpick`, `retire`, `tab`, `trp` training presets). Prefer those over button text.
+
+## Nightly playtest
+Every night at about 3am Central, a scheduled Claude session plays two careers with different strategies (one computer, one phone), runs `npm test`, and commits a plain-language report to `reports/nightly/YYYY-MM-DD.md` on the `claude/nightly-playtest` branch. Each report lists bugs (with steps to reproduce) and suggested features (with options and trade-offs). The nightly session never edits `game/index.html`, never opens pull requests or issues, and never pushes anywhere but that branch. Eli reads the reports and decides; any assistant may pick up a reported bug in its own pull request.
 
 ## Rules for the code
 - **Old saves must always load.** The career save is `localStorage['eli-career']`. New fields need defaults when missing (see `cleanC` and the other `clean*` functions). Never rename or remove a saved field without migration code. Add a fixture for any new save shape.
@@ -93,6 +99,7 @@ Claim a row before starting; remove it when your pull request merges.
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-03: Nightly playtest at 3am Central, reports committed to the `claude/nightly-playtest` branch. Eli.
 - 2026-12-02: Added `npm run play`, a script that plays a whole career, so every assistant can play-test the game. Eli asked.
 - 2026-12-02: Save files can be exported and imported (Options > Save file). Eli.
 - 2026-12-02: Moved the code to GitHub (`pbcreed/volleyball-simulator`), private. Shared guide is this file. Eli.

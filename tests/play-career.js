@@ -17,6 +17,14 @@
 //                    key (watch the first match at each new level at 8x, up to 90 s each).
 //   --shots DIR      Saves a screenshot each birthday and at the end.
 //   --save FILE      Starts from a saved career (a save file exported from Options) instead of new.
+//   --strategy S     How she's managed (default balanced):
+//                      balanced  Balanced preset, re-planned when the hours budget grows, Taper when tired.
+//                      skill     Skill-focus preset (most hours on her weakest role skill), same upkeep.
+//                      athletic  Athletic preset (strength, jump, sand speed), picks the "rising" partner.
+//                      setonce   A casual player: Balanced once at 12, never opens Train again, takes the
+//                                first partner and offer, never learns abilities by hand.
+//                      grinder   Drags every training slider to the max (well over budget), never tapers.
+//   --json FILE      Also writes a summary (birthdays, injuries, problems, result) as JSON.
 //
 // Exit code 0 = played through cleanly. 1 = page errors, a lost save, or the game got stuck.
 'use strict';
@@ -32,6 +40,12 @@ const UNTIL_AGE = +arg('until-age', 0);
 const WATCH = arg('watch', 'first');
 const SHOTS = arg('shots', '');
 const SAVE = arg('save', '');
+const STRATEGY = arg('strategy', 'balanced');
+const JSON_OUT = arg('json', '');
+const STRATS = ['balanced', 'skill', 'athletic', 'setonce', 'grinder'];
+if (STRATS.indexOf(STRATEGY) < 0) { console.error('Unknown --strategy ' + STRATEGY + '. Use one of: ' + STRATS.join(', ')); process.exit(2); }
+const PRESET = { balanced: 'bal', skill: 'skill', athletic: 'athl', setonce: 'bal', grinder: 'bal' }[STRATEGY];
+const casual = STRATEGY === 'setonce';
 const GAME = 'file://' + path.resolve(__dirname, '..', 'game', 'index.html');
 
 // Small seeded generator for this script's own choices.
@@ -116,7 +130,7 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
   // ---- new career (or a loaded save) ----
   await open();
   if (await vis('[data-act=new]')) {
-    log('New career, seed ' + SEED + ', ' + LAYOUT + ' layout');
+    log('New career, seed ' + SEED + ', ' + LAYOUT + ' layout, strategy ' + STRATEGY);
     const pick = async (k, vals) => click('[data-act=past][data-k=' + k + '][data-v=' + vals[Math.floor(myRnd() * vals.length)] + ']');
     await pick('bg', ['none', 'run', 'jump', 'lift', 'vb']); await pick('kid', ['none', 'gym', 'soccer', 'hoops', 'swim', 'dance']);
     await pick('build', ['lean', 'average', 'athletic', 'sturdy']); await pick('asp', ['defender', 'blocker', 'allround', 'setter']);
@@ -125,7 +139,8 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
 
   let lastAge = null, lastStage = null, stuck = 0, lastSig = '', plan = '', watchedFirst = false, steps = 0, conts = 0, abCheckedAt = -1;
   const learned = [];
-  let lastBudget = '';
+  let lastBudget = '', injuries = 0, wasInjured = false, maxedAt = '';
+  const birthdays = [];
   const stagesWatched = new Set();
   const t0 = Date.now();
   while (steps++ < 20000) {
@@ -144,6 +159,9 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
     let stage = (h.match(/Age \d+ · (.+?) (Rank|$|#)/) || [])[1] || '';
     if (!stage) stage = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('eli-career')).cm.stage || ''; } catch (e) { return ''; } });
     const energy = +((h.match(/Energy (\d+)/) || [])[1] || 100);
+    const injured = /Injured|injured, out/.test(h);
+    if (injured && !wasInjured) { injuries++; log('  injured (age ' + age + ', energy ' + energy + ')'); }
+    wasInjured = injured;
     if (age !== null && age !== lastAge) {
       const rec = (h.match(/Record (\d+-\d+)/) || [])[1] || '';
       const ovr = (h.match(/Clover (\d+)/) || [])[1] || '';
@@ -151,7 +169,8 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
       if (await tab('train')) { await click('[data-act=sub][data-v=hours]'); hrs = await page.evaluate(() => { const m = ((document.querySelector('#cmRoot') || {}).innerText || '').match(/(\d+(?:\.\d)?) \/ (\d+) h/); return m ? m[1] + '/' + m[2] + ' h' : ''; }); await tab('home'); }
       // the hours budget grows with each level (8, 12, 20, 25 h), but a saved plan keeps its old hours: re-plan like a person would
       const bud = (hrs.match(/\/(\d+)/) || [])[1];
-      if (bud && bud !== lastBudget) { if (lastBudget) plan = ''; lastBudget = bud; }
+      if (bud && bud !== lastBudget) { if (lastBudget && !casual) { plan = ''; maxedAt = ''; } lastBudget = bud; }
+      birthdays.push({ age: age, stage: stage, ovr: +ovr || null, record: rec, training: hrs, energy: energy, injuries: injuries, secs: Math.round((Date.now() - t0) / 1000) });
       log('Age ' + age + ' · ' + stage + ' · OVR ' + ovr + ' · career record ' + rec + (hrs ? ' · training ' + hrs : '') + ' · ' + Math.round((Date.now() - t0) / 1000) + 's');
       await shot('age-' + age);
       if (lastAge !== null) {   // birthday: reload the page and make sure the save comes back
@@ -166,8 +185,10 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
 
     // decisions
     if (await vis('[data-act=partner]')) {
-      const opts = await page.$$eval('[data-act=partner]', (bs) => bs.map((b) => { let p = b; for (let i = 0; i < 4 && p.parentElement && !/OVR/.test(p.innerText); i++) p = p.parentElement; const t = p.innerText; return { i: b.dataset.i, ovr: +((t.match(/(\d+)\s*OVR/) || [])[1] || 0) - (/Peaked/.test(t) ? 3 : 0), name: t.trim().split('\n')[0] }; }));
+      const opts = await page.$$eval('[data-act=partner]', (bs) => bs.map((b) => { let p = b; for (let i = 0; i < 4 && p.parentElement && !/OVR/.test(p.innerText); i++) p = p.parentElement; const t = p.innerText; return { i: +b.dataset.i, rising: /Rising/.test(t), ovr: +((t.match(/(\d+)\s*OVR/) || [])[1] || 0) - (/Peaked/.test(t) ? 3 : 0), name: t.trim().split('\n')[0] }; }));
       opts.sort((a, b) => b.ovr - a.ovr);
+      if (casual) opts.sort((a, b) => a.i - b.i);   // casual: the first card
+      if (STRATEGY === 'athletic') { const r = opts.filter((o) => o.rising); if (r.length) opts.unshift(r[0]); }
       log('  partner: ' + opts[0].name);
       await click('[data-act=partner][data-i="' + opts[0].i + '"]'); continue;
     }
@@ -206,17 +227,25 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
     }
     if (await click('[data-act=next]')) continue;
 
-    // training: balanced, easing off when tired
-    const want = energy < 40 ? 'taper' : energy > 70 || !plan ? 'bal' : plan;
-    if (want !== plan && await tab('train')) {
-      await click('[data-act=sub][data-v=hours]');
-      if (await click('[data-act=trp][data-v=' + want + ']')) plan = want;
-      await tab('home');
+    // training: the strategy's preset; most strategies ease off to Taper when tired
+    if (STRATEGY === 'grinder') {
+      if (maxedAt !== lastBudget && await tab('train')) {   // drag every slider to its max, like a player going all in
+        await click('[data-act=sub][data-v=hours]');
+        const n = await page.evaluate(() => { const els = [].filter.call(document.querySelectorAll('#cmRoot input[type=range][data-tr]'), (e) => e.offsetParent); els.forEach((e) => { e.value = e.max; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); return els.length; });
+        log('  grinder: maxed ' + n + ' sliders'); maxedAt = lastBudget; plan = 'max'; await tab('home');
+      }
+    } else {
+      const want = casual ? (plan || PRESET) : energy < 40 ? 'taper' : energy > 70 || !plan ? PRESET : plan;
+      if (want !== plan && await tab('train')) {
+        await click('[data-act=sub][data-v=hours]');
+        if (await click('[data-act=trp][data-v=' + want + ']')) plan = want;
+        await tab('home');
+      }
     }
     // new abilities: Train > Abilities gets a dot when one is ready. Its Learn buttons sit inside folded
     // categories, so open the category first. Checked on "Ability ready" or every few Continues.
     const ready = await page.evaluate(() => /Ability ready/.test((document.querySelector('#cmRoot') || {}).innerText || ''));
-    if ((ready || conts % 6 === 0) && conts !== abCheckedAt && await tab('train')) {
+    if (!casual && (ready || conts % 6 === 0) && conts !== abCheckedAt && await tab('train')) {
       abCheckedAt = conts; let did = false;
       if (await vis('[data-act=sub][data-v=abil] .sdot')) {
         await click('[data-act=sub][data-v=abil]');
@@ -246,8 +275,14 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
   const c = save && save.cm;
   if (!c) problem('no career in the save at the end');
   else {
-    log('\nResult: age ' + c.age + (c.retired ? ', retired' : ', still playing') + ' · record ' + c.rec.w + '-' + c.rec.l + ' · titles ' + (c.titles || []).length + ' · abilities ' + Object.keys(c.ab || {}).filter((k) => c.ab[k] > 0).length + ' · ' + Math.round((Date.now() - t0) / 1000) + 's');
+    log('\nResult: age ' + c.age + (c.retired ? ', retired' : ', still playing') + ' · record ' + c.rec.w + '-' + c.rec.l + ' · titles ' + (c.titles || []).length + ' · abilities ' + Object.keys(c.ab || {}).filter((k) => c.ab[k] > 0).length + ' · injuries ' + injuries + ' · ' + Math.round((Date.now() - t0) / 1000) + 's');
     if (!UNTIL_AGE && !c.retired) problem('the career did not reach retirement');
+  }
+  if (JSON_OUT) {
+    fs.mkdirSync(path.dirname(path.resolve(JSON_OUT)), { recursive: true });
+    fs.writeFileSync(JSON_OUT, JSON.stringify({ strategy: STRATEGY, layout: LAYOUT, seed: SEED, retireAge: RETIRE_AGE, untilAge: UNTIL_AGE,
+      result: c ? { age: c.age, retired: !!c.retired, wins: c.rec.w, losses: c.rec.l, titles: (c.titles || []).length, abilities: Object.keys(c.ab || {}).filter((k) => c.ab[k] > 0).length, specs: c.spec || {} } : null,
+      injuries: injuries, birthdays: birthdays, problems: problems, secs: Math.round((Date.now() - t0) / 1000) }, null, 2));
   }
   await browser.close();
   log(problems.length ? '\n' + problems.length + ' problem(s):\n- ' + problems.join('\n- ') : '\nPlayed through cleanly.');
