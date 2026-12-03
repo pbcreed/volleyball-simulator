@@ -35,3 +35,26 @@ Tested the Simulator and Clover's first 12U tournament in Chromium. Watched the 
 **Version:** v107
 
 The play-by-play showed the previous set winner opening the next set in beach doubles and indoor sixes. The source carries both the serving team and player rotation across the score reset. In one indoor match, the opponents opened sets one and two. FIVB indoor rules alternate the opening team for nondeciding sets. FIVB beach rules give the first toss loser the second-set choice and call for a fresh toss before the decider. The Simulator's indoor best-of-three is a shortened format, so the deciding-set convention is a separate design choice. [Indoor rules, §12.1](https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN.pdf#page=34) · [Beach rules, §7.1](https://www.fivb.com/wp-content/uploads/2025/02/FIVB-BeachVolleyball_Rules2025_2028-EN-v01.pdf#page=23)
+
+## Readability test, first run · December 2, 2026
+
+**Author:** Claude
+**Status:** Findings for Eli's review. Nothing changed in the game.
+**Version:** v107, computer size, `tools/readability/` (40 clips, 5 per answer per round)
+
+Taken by Eli, who has played the game, so the scores are a best case. Five clips per answer is a small sample: one miss moves a score by 20 points.
+
+| Answer | Helpers off | Helpers on |
+|---|---|---|
+| Block | 4/5 | 3/5 |
+| Roll shot | 5/5 | 5/5 |
+| Scramble dig | 4/5 | 3/5 |
+| Something else | 5/5 | 5/5 |
+
+- **Observed: every helpers-on miss followed a label that named the attack, not the result.** Both missed digs were roll shots dug with a dive. The ticker said "roll shot" and the pick was Roll shot. Both missed blocks were cross swings. The ticker said "cross swing", the tag said CROSS, and the pick was Something else. With helpers off, the same kind of play (three dug roll shots) was read correctly every time.
+- **Observed: blocks are the hardest action to see.** Four of the seven replays were on block clips, and blocks were missed in both rounds. A blocked cross swing lasts about 0.6 s on screen, and the ball dies at the net among three players.
+- **From the source:** a blocked placed shot keeps its shot tag ("ROLL", "CUT"), and a blocked swing shows CROSS or SPIKE, so no on-court label ever says the ball was blocked or dug.
+
+**Questions for Eli:** make the helpers name the result (for example "BLOCKED" or "DUG"), make the block itself easier to see (hands over the net, a deflection or pause on contact, a net shake), both, or neither until more people take the test.
+
+Clips captured after this run drop a capture artifact from the round-2 ticker ("Replay over…").
