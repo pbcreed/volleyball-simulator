@@ -31,6 +31,30 @@ jobs:
             /tmp/review-captures/*.png
             /tmp/review-captures/*.webm
             /tmp/match.html
+      - name: Save a compact visual inspection copy of each captured court in the job log
+        run: |
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          import base64, io
+          for path in sorted(Path('/tmp/review-captures').glob('*-court.png')):
+              im = Image.open(path).convert('RGB')
+              im.thumbnail((530, 265), Image.Resampling.NEAREST)
+              data = io.BytesIO()
+              im.quantize(120).save(data, format='PNG', optimize=True)
+              print('Court image', path.name, base64.b64encode(data.getvalue()).decode())
+          PY
+  readability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node art/mannequin-review/build-match.js /tmp/match.html
       - name: Exercise old careers and the readability quiz with the candidate enabled
         run: |
           # Only the runner's disposable copy receives the 24 px review default.
