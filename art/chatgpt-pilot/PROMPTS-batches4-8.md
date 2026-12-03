@@ -71,3 +71,69 @@ Cell 6 DEJECTED 2: copy cell 5. Hands on the head.
 Cell 7 FULL DIVE: copy master 8 (lunge). The body almost flat, chest just above the sand, both arms stretched forward, the lowest pixel on row 37. It may be wider than other frames; still 1 px inside the cell.
 Cell 8: leave empty (transparent).
 ```
+
+---
+
+# Polish pass: ChatGPT refines Claude's drafts (option 1, chosen by Eli)
+
+One batch per message. Attach `RULES.md`, `poses-on-4png-master.png` and that batch's `poses-batchN-claude.png`. Paste the polish opening, then the batch's notes.
+
+## Polish opening
+
+```
+Follow the attached RULES.md. Strict: S1–S11.
+poses-on-4png-master.png is the approved master: it sets the style. Never change it.
+poses-batchN-claude.png is a DRAFT made by code. Its poses are right, but the limbs are too round and plain.
+EDIT the draft, pixel by pixel, so every cell looks like it belongs in the master: the same arm and leg shapes, knees, elbows, hands and feet as the master, the same shading (main tone #a4a4b0, light #d4d4dc on the lit side, #74747f and #535363 in shadow), and the same outlines.
+Keep each pose, its height, and the lowest pixel on row 37. Do not move the head unless a note says so. Never draw a body from scratch.
+Cell 1 is master cell 1: return it unchanged.
+Output: one PNG, 192×96, 4×2 cells of 48×48, 1 art pixel = 1 pixel (or an exact 8× upscale). Colors: only #1b2340 #535363 #74747f #a4a4b0 #d4d4dc. Transparent background, no soft edges, no holes, no loose pixels, 1 px inside every cell edge. Write the PNG with code.
+```
+
+## Batch 4 notes
+
+```
+Cell 2 POKE: make the hand a clear fist (knuckles up), 1 px wider than the arm.
+Cell 3 ROLL SHOT: bend the elbow more; the open hand curls over the top, palm forward.
+Cell 4 CUT SHOT: the forearm sweeps across in front of the forehead, the wrist turned; keep the head visible.
+Cell 5 BLOCK: keep both arms straight and up; the hands open and wide, thumbs up. Show the face; move the front arm 1 px forward if it covers it.
+Cell 6 JUMP: make it read as airborne: knees tucked higher, toes pointed down, arms swinging up and back.
+Cell 7 SERVE: hitting arm drawn back high (bow and arrow), toss arm straight up.
+Cell 8 KNEEL: one knee in the sand, the platform forward. Polish only.
+```
+
+## Batch 5 notes
+
+```
+Cells 2–7 RUN: one smooth cycle. Bend the knees and elbows clearly (about 90 degrees on the forward leg and arms), the forward foot lands heel first. Keep the head at the same height ±1 px through the cycle.
+Cell 8 DIVE START: polish only.
+```
+
+## Batch 6 notes
+
+```
+Cells 2–5 SHUFFLE: polish the legs and arms; the upper body stays still (±1 px).
+Cells 6–7 IDLE breathing: make the rise visible: shoulders and arms 1 px up, the chest 1 px rounder. Cell 8 (blink) stays as it is.
+```
+
+## Batch 7 notes
+
+```
+Cells 2–3 CELEBRATE: clear fists. Show both arms in cell 2; the back arm is hidden behind the head right now.
+Cell 4 FLEX: polish; the bicep bulge 1 px bigger.
+Cell 5 HIGH FIVE: an open hand with spread fingers.
+Cell 6 HANDS ON KNEES: currently doesn't read. Bend over more from the hips, head forward and down, both straight arms clearly visible from the shoulder to the hands resting on the bent knees.
+Cells 7–8 BRUSHING SAND: the brushing hand must be clearly visible in front of the thigh; frame 2 moves it 3 px lower.
+```
+
+## Batch 8 notes
+
+```
+Cell 2 HANDS ON HIPS: elbows clearly out, hands on the hips.
+Cell 3 HOLDING A SIGN: both hands at chest height, in front, as if gripping a board's edges. No sign.
+Cell 4 POINTING: polish; one finger extended.
+Cell 5 DEJECTED 1: shoulders slumped forward, head down.
+Cell 6 DEJECTED 2: hands on top of the head, elbows forward; keep the face visible.
+Cell 7 FULL DIVE: the body flat with the chest just above the sand, arms reaching far forward, the head up looking ahead. Clean up the neck.
+Cell 8: leave empty.
+```
