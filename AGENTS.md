@@ -70,6 +70,7 @@ Claim a row before starting; remove it when your pull request merges.
 | Codex | `codex/defer-measurement-sheet` | Legacy measurements during watched matches | Tested, awaiting review |
 | Codex | `codex/reference-screenshots` | Reference captures in `docs/screenshots` | Captured, awaiting review |
 | Claude | `claude/upbeat-johnson-y143zo` | 16-bit characters test (`sprite()`, wardrobe previews, Visuals), sprite gallery and tools | Built, awaiting Eli's playtest |
+| Codex | `codex/cuter-characters` | 16-bit character touch-up (S16HEAD, S16HAIR, S16HAT, s16Draw, s16finish, S16POSE) | In progress |
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
