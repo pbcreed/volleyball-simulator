@@ -20,8 +20,11 @@ const instrumented = html.slice(0, scriptEnd) + `
       try { return simMatch(us, them, 2, plan, 'best3'); }
       finally { rnd = original; }
     },
-    manual: function (seed, us, them, plan, allTouches) {
-      return coachedMatch(us, them, 2, plan, 'best3', this.seeded(seed), allTouches);
+    manual: function (seed, us, them, plan, allTouches, delegates) {
+      var keys = allTouches ? ['serve', 'receive', 'set', 'attack', 'block', 'dig'] : ['block'];
+      var touches = {};
+      keys.forEach(function (key) { if (!delegates || delegates.indexOf(key) < 0) touches[key] = true; });
+      return coachedMatch(us, them, 2, plan, 'best3', touches, this.seeded(seed));
     },
     live: function () { return play; },
     seedScene: function (seed) { rnd = this.seeded(seed); },
@@ -84,6 +87,13 @@ async function engine(page) {
         all.next('delegate');
       }
       if (simulation(expected) !== simulation(all.M)) parity.push('all/' + seed);
+      const selective = test.manual(seed, us(), them(), plan(), true, ['serve', 'receive']);
+      while (!selective.M.res) {
+        const prompt = selective.pending();
+        if (prompt && (prompt.touch === 'serve' || prompt.touch === 'receive')) throw new Error('Auto-delegated touch opened a prompt');
+        selective.next('delegate');
+      }
+      if (simulation(expected) !== simulation(selective.M)) parity.push('selective/' + seed);
       if (!firstOutcome) {
         const outcome = (choice) => {
           const trial = test.manual(seed, us(), them(), plan());
@@ -232,30 +242,53 @@ async function allTouches(browser) {
   const { context, page, errors } = await open(browser, { viewport: { width: 1280, height: 800 } });
   try {
     await page.locator('.mmList [data-mm="sim"]').click();
+    const delegates = page.getByRole('group', { name: 'Auto-delegate' });
+    assert(await delegates.isHidden());
     await page.getByRole('button', { name: 'Manual (all touches)', exact: true }).click();
+    await delegates.getByRole('checkbox', { name: 'Serve receive' }).check();
     await page.evaluate(() => window.volleyTest.seedScene(107));
     await page.locator('[data-u="rand"]').click();
     await page.locator('#play').click();
     await page.locator('#spdSeg [data-s="8"]').click();
     const panel = page.locator('#coachPanel');
     await panel.waitFor();
-    // Let the entire first window elapse. A newly rendered wheel proves the match kept moving.
+    // Wait for the slowed approach to finish, then verify the same unresolved decision still holds.
     await page.evaluate(() => { window.firstDecision = window.volleyTest.live().coachDecision; });
-    await page.waitForFunction(() => window.volleyTest.live().coachDecision !== window.firstDecision,
-      null, { timeout: 15000 });
+    await page.waitForFunction(() => {
+      const play = window.volleyTest.live();
+      return play.coachDecision === window.firstDecision && !play.seg && play.si === play.segs.length;
+    }, null, { timeout: 35000 });
+    const snapshot = () => page.evaluate(() => {
+      const play = window.volleyTest.live();
+      return {
+        sameDecision: play.coachDecision === window.firstDecision,
+        clock: window.volleyTest.clock(),
+        points: play.M.rallies.length,
+        events: play.driver.pending().ev.length,
+      };
+    });
+    const holding = await snapshot();
+    assert(holding.sameDecision);
+    await page.waitForTimeout(750);
+    assert.deepEqual(await snapshot(), holding);
+    assert(await panel.isVisible());
     const seen = new Set();
-    for (let i = 0; i < 60 && seen.size < 6; i++) {
+    for (let i = 0; i < 60 && seen.size < 5; i++) {
       await panel.waitFor({ timeout: 10000 });
       const touch = await page.evaluate(() => window.volleyTest.live().coachDecision.touch);
+      assert.notEqual(touch, 'receive');
       seen.add(touch);
       await panel.locator('[data-coach="delegate"]').press('Space');
       await panel.waitFor({ state: 'hidden' });
     }
-    assert.deepEqual([...seen].sort(), ['attack', 'block', 'dig', 'receive', 'serve', 'set']);
+    assert.deepEqual([...seen].sort(), ['attack', 'block', 'dig', 'serve', 'set']);
+    assert(await page.evaluate(() => window.volleyTest.live().M.rallies.some(
+      (point) => point.ev[0].s === 1 && point.ev.some((event) => event.a === 'pass' && event.s === 0)
+    )), 'Serve receive should still happen while its prompt is delegated');
     await page.locator('#skip').click();
     await page.locator('#result').waitFor();
     assert.deepEqual(errors, []);
-    console.log('One watched match presented all six touch wheels and advanced an unanswered wheel');
+    console.log('Watched match held an unanswered call and automatically delegated serve receive');
   } finally {
     await context.close();
   }

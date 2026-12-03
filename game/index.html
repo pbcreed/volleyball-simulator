@@ -123,7 +123,10 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 #arena:not(.stadium) { position: relative; }
 #coachPanel { position: absolute; z-index: 90; pointer-events: none; }
 #coachTitle { position: absolute; left: 6px; top: 7px; padding: 3px 7px; max-width: calc(100% - 56px); border-radius: 5px; color: var(--ball); background: var(--line); font-size: 12px; font-weight: 700; }
-#coachTimer { position: absolute; top: 1px; left: 1px; height: 3px; border-radius: 3px; background: var(--sand); }
+#coachDelegates { min-width: 0; padding: 0; margin: 4px 0 0; border: 0; }
+#coachDelegates .seg { column-gap: 12px; row-gap: 2px; }
+#coachDelegates label { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; }
+#coachDelegates input { margin: 0; accent-color: var(--up); }
 #coachChoices .btn, #coachScout { position: absolute; pointer-events: auto; transform: translate(-50%, -50%); margin: 0; }
 #coachChoices .btn { z-index: 2; min-height: 34px; padding: 4px 7px; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 0 var(--line); background: var(--panel); }
 #coachChoices [data-coach="delegate"] { background: var(--sand); }
@@ -1229,8 +1232,19 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         <div class="seg" id="planCoach" role="group" aria-label="Tactical coaching">
           <button type="button" class="btn ghost" data-coaching="auto" aria-pressed="true">Automatic</button>
           <button type="button" class="btn ghost" data-coaching="manual" aria-pressed="false">Manual (blocks)</button>
-          <button type="button" class="btn ghost" data-coaching="all" aria-pressed="false">Manual (all touches)</button>
+          <button type="button" class="btn ghost" data-coaching="all" aria-pressed="false" aria-controls="coachDelegates">Manual (all touches)</button>
         </div>
+        <fieldset id="coachDelegates" hidden>
+          <legend class="label">Auto-delegate</legend>
+          <div class="seg">
+            <label><input type="checkbox" value="serve"> Serve</label>
+            <label><input type="checkbox" value="receive"> Serve receive</label>
+            <label><input type="checkbox" value="set"> Set</label>
+            <label><input type="checkbox" value="attack"> Attack</label>
+            <label><input type="checkbox" value="block"> Block</label>
+            <label><input type="checkbox" value="dig"> Dig</label>
+          </div>
+        </fieldset>
       </div>
       <div class="field"><span class="label">Event</span>
         <div class="seg" id="evSeg" role="group" aria-label="Event">
@@ -1326,7 +1340,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     <div class="momo" aria-label="Team morale"><div class="mm"><i id="morUs"></i></div><span class="label">Morale</span><div class="mm r"><i id="morThem"></i></div></div>
     <canvas id="court" width="640" height="320" role="img" aria-label="Pixel volleyball court showing the rally"></canvas>
     <section id="coachPanel" aria-labelledby="coachTitle" hidden>
-      <div id="coachTimer" aria-hidden="true"></div>
       <div id="coachTitle" aria-live="polite"></div>
       <button type="button" id="coachScout" aria-controls="coachDetails" aria-expanded="false"><span aria-hidden="true">?</span></button>
       <div id="coachDetails" hidden><strong id="coachReadTitle"></strong><span id="coachRead"></span><small id="coachReadNote"></small></div>
@@ -2069,7 +2082,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     });
   }
   segInit('fmtSeg', 'f', 'fmt', function () { setup.mates = setup.mates.slice(0, setup.fmt); setup.oppMates = setup.oppMates.slice(0, setup.fmt); $('coachSetup').hidden = setup.fmt !== 2; $('planLen').options[0].textContent = setup.fmt === 6 ? '2 of 3 sets (25-25-15)' : '2 of 3 sets (21-21-15)'; renderMates(); renderOpps(); });
-  segInit('planCoach', 'coaching', 'coach');
+  segInit('planCoach', 'coaching', 'coach', function () { $('coachDelegates').hidden = setup.coach !== 'all'; });
+  function simCoachedTouches() {
+    if (setup.fmt !== 2 || setup.coach === 'auto') return null;
+    if (setup.coach === 'manual') return { block: true };
+    var touches = {};
+    $('coachDelegates').querySelectorAll('input:not(:checked)').forEach(function (input) { touches[input.value] = true; });
+    return Object.keys(touches).length ? touches : null;
+  }
   function setLen(v) { setup.len = v; $('planLen').value = v; }
   $('planLen').addEventListener('change', function () { setup.len = this.value; });
   segInit('usSrcSeg', 'u', 'usSrc', function () { renderMates(); renderRoll(); });
@@ -2708,7 +2728,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     d.resume = function (choice) { return afterDecision(resume(choice), done); };
     return result;
   }
-  function coachedMatch(us, them, fmt, plan, len, random, allTouches) {
+  function coachedMatch(us, them, fmt, plan, len, touches, random) {
     random = random || srng(Math.floor(rnd() * 4294967296));
     // Keep scene effects and other simulations from consuming this match's random draws or context.
     var state = [ENV, PRESS, BIGV, FATN, SPM.on];
@@ -2721,7 +2741,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         ENV = prev[0]; PRESS = prev[1]; BIGV = prev[2]; FATN = prev[3]; SPM.on = prev[4]; rnd = prev[5];
       }
     }
-    var driver = withMatch(function () { return matchDriver(us, them, fmt, plan, len, null, allTouches ? 'all' : true); }), next = driver.next;
+    var driver = withMatch(function () { return matchDriver(us, them, fmt, plan, len, null, touches); }), next = driver.next;
     driver.next = function (choice) { return withMatch(function () { return next(choice); }); };
     return driver;
   }
@@ -2828,7 +2848,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var nm = function (p) { return p.name || 'Eli'; };
     var SR = server._sr || server.sr || DEF_SR, OPX = plan.opp || {}, mode = sv === 0 ? plan.serve : (OPX.serve || 'normal'), stype;
     var spri = SR.pri && SR.pri.length ? SR.pri.filter(function (t) { return SR.can.indexOf(t) >= 0; }) : [];
-    if (manual === 'all' && sv === 0) {
+    if (manual && manual.serve && sv === 0) {
       var target = B.ps.reduce(function (weak, p) { return p.pass < weak.pass ? p : weak; });
       return touchDecision('serve', ev, server, target, SR.can, {
         title: 'Automatic serve mix', details: serveTendencies(SR, spri, mode) + ' · ' + nm(target) + ' pass ' + target.pass
@@ -2872,7 +2892,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       var stm = stype === 'basic' ? 1 : abM(server, stype); if (stype !== 'basic') abU(server, stype);
       var ZQ = { body: { e: 0.85, a: 0.8, p: 0 }, deep: { e: 1.3, a: 1.1, p: 2 }, short: { e: 1.25, a: 0.7, p: 1 }, seam: { e: 1, a: 1.35, p: 2 }, line: { e: 1.35, a: 1.15, p: 2 } }[zone];
       ev.push({ a: 'serve', s: sv, i: si, ts: 1 - sv, ti: ri, type: stype, wside: wside, zone: zone });
-      if (manual === 'all' && sv === 1) {
+      if (manual && manual.receive && sv === 1) {
         var passScore = psv - ZQ.p + 3 * spk(rcv, 'bedrock');
         var pvBase = passValue(passScore, sp2, ENV.wx === 'drizzle', stype, spk(rcv, 'wind'));
         return touchDecision('receive', ev, rcv, server, ['base', 'short', 'seam'], {
@@ -3036,7 +3056,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var optB = side === 0 ? ({ never: -9, sometimes: 0, often: 0.3 })[plan.opt || 'sometimes'] : (({ never: -9, often: 0.3 })[(plan.opp && plan.opp.opt) || ''] || 0);
     var optionChance = tightP && optB > -1 && opM > 0 ?
       (0.45 + 0.55 * opM) * clamp(0.4 + (setter.hit - 45) / 90 + optB + (side === 0 && plan.off === 'power' ? 0.1 : side === 0 && plan.off === 'place' ? -0.05 : 0), 0.12, 0.95) : 0;
-    if (manual === 'all' && side === 0 && setter) {
+    if (manual && manual.set && side === 0 && setter) {
       var setOptions = ['bump'], mastery = abM(setter, 'hand');
       if (mastery) {
         setOptions.push('hand');
@@ -3128,7 +3148,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         return shares(swings, shots.length ? 1 - pShot : 1).concat(shares(shots, swings.length ? pShot : 1)).join(' · ');
       }
       function shotContext() { return { title: 'Initial shot tendencies', details: shotTendencies(), subtitle: 'Before the hitter reacts to the block' }; }
-      if (manual === 'all' && side === 0) return touchDecision('attack', ev, hitter, dps[blI], AK.can, shotContext(), resolveShot);
+      if (manual && manual.attack && side === 0) return touchDecision('attack', ev, hitter, dps[blI], AK.can, shotContext(), resolveShot);
       return resolveShot(null);
 
       function resolveShot(chosenDir) {
@@ -3138,7 +3158,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         var dir = chosenDir || pool[pick(pool, shotWeight)];
         // The defense makes its call; it can get lost in transition.
         var autoCall = function () { return over ? 'line' : chooseCall(side === 1 ? planCalls(plan) : ((plan.opp && plan.opp.calls) || 'read'), hitter, dps[blI], sq); };
-        if (manual && side === 1 && !over) {
+        if (manual && manual.block && side === 1 && !over) {
           var calls = CALLS.filter(function (c) { return abM(dps[blI], CALLAB[c]) > 0; });
           return touchDecision('block', ev, dps[blI], hitter, calls, shotContext(), function (choice) { return resolveAttack(choice || autoCall(), shot, dir); });
         }
@@ -3255,7 +3275,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           });
         }
         if (r < pErr + pBlk) { if (cs) cs.stuff++; ev.push({ a: 'block', s: 1 - side, i: blI }); hitter.st.ae++; dps[blI].st.blk++; if (dps[blI].isEli) line.blocks++; return { win: 1 - side, ev: ev, text: pre + nm(dps[blI]) + oneOf([' stuffs ', ' roofs ', ' blocks ']) + nm(hitter) + ' at the net!' + (fooled ? ' Sold the fake perfectly.' : '') }; }
-        if (manual === 'all' && side === 1 && (digI !== blI || bz === 'none')) {
+        if (manual && manual.dig && side === 1 && (digI !== blI || bz === 'none')) {
           var digs = ['base', 'line', 'cross', 'split'];
           if (hardB && abM(dP, 'tomahawk')) digs.push('tomahawk');
           return touchDecision('dig', ev, dP, hitter, digs, {
@@ -4664,7 +4684,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     // When the wheel covers the sprite's hit area, put the read button in the court corner.
     $('coachScout').style.left = (overlaps ? lw - 23 : scoutX) + 'px';
     $('coachScout').style.top = (overlaps ? 23 : scoutY) + 'px';
-    $('coachTimer').style.width = (clamp(play.coachLeft / play.coachTotal, 0, 1) * (lw - 2)) + 'px';
   }
   function coachSprite(player) {
     return arena.sides[0].concat(arena.sides[1]).filter(function (pl) { return pl.p === player; })[0];
@@ -4712,8 +4731,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function tick(ts, id) {
     if (!play || id !== loopId) return;
     var lead = !play.choice && play.seg && play.seg.coachLead;
-    var coachSpeed = lead ? Math.min(speed, lead) : speed;
-    var dt = paused || (arena.hitstop && ts < arena.hitstop) ? 0 : Math.min(64, lastTs ? ts - lastTs : 16) * coachSpeed; lastTs = ts;   // hit-stop freezes the play for a beat on a big dig
+    var pace = lead === 'contact' ? 0.035 + 0.095 * (1 - clamp(play.t / play.seg.dur, 0, 1)) : 0.22;
+    var coachSpeed = lead ? Math.min(speed, pace) : speed;
+    var waitingForCall = play.coachDecision && !play.choice && !play.seg && play.si >= play.segs.length;
+    var dt = paused || waitingForCall || (arena.hitstop && ts < arena.hitstop) ? 0 : Math.min(64, lastTs ? ts - lastTs : 16) * coachSpeed; lastTs = ts;
     arena.clock = (arena.clock || 0) + dt;
     var dts = dt / 1000, n = Math.max(1, Math.ceil(dts / 0.016)), h = dts / n;
     arena.sides.forEach(function (sd) { sd.forEach(function (pl) {
@@ -4825,9 +4846,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     }
     if (!play.seg) {
       if (play.si >= play.segs.length && driver && driver.pending()) {
-        if (paused) return;
+        if (paused || !play.choice) return;
         coachHide();
-        driver.next(play.choice || 'delegate');
+        driver.next(play.choice);
         play.choice = null;
         setRallySegments(M.rallies[play.ri] || driver.point());
       }
@@ -4849,7 +4870,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if (s.snd && speed < 8) { sfx(s.snd, s.sndA); if (s.snd === 'spike' || s.snd === 'shot') { play.nAtk = (play.nAtk || 0) + 1; if (play.nAtk >= 3) sfx('build', Math.min(1.6, 0.6 + 0.25 * (play.nAtk - 3)) * (SND.crowd || 1)); } }
     }
     var sg = play.seg; play.t += dt;
-    if (sg.coachLead) play.coachLeft -= dt;
     if (sg.track && sg.to && play.to) { var nt = sg.to(); play.to = nt; }   // the ball meets the blocker's hands wherever they end up
     var k = Math.min(1, play.t / sg.dur);
     if (play.from && play.to) {
@@ -4886,10 +4906,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           server.tx = server.side === 0 ? 8 : W - 8;
         } else actor.tx += actor.side === 0 ? 7 : -7;
       } });
-      var lead = play.segs.slice(-2), last = lead[lead.length - 1];
-      if (lead.length > 1) lead[0].coachLead = Math.min(0.34, lead[0].dur / 900);
-      last.coachLead = Math.min(0.16, last.dur / 5700);
-      play.coachLeft = play.coachTotal = lead.reduce(function (total, segment) { return total + segment.dur; }, 0);
+      var lead = play.segs.slice(-2);
+      if (lead.length > 1) lead[0].coachLead = 'approach';
+      lead[lead.length - 1].coachLead = 'contact';
     }
     play.si = 0; play.seg = null;
   }
@@ -5694,7 +5713,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var simIdn = fmt === 2 && !fromRoster ? pickIdn(oppTV, true) : null; if (simIdn) applyIdn(them, simIdn, false);
     var plan = { opp: idnPlan(simIdn, them), venue: $('planVenue').value, serve: $('planServe').value, tgs: simPri().tgs.slice(), calls: simPri().calls.slice(), off: $('planOff').value, blocker: $('planBlock').value, setStyle: $('planSet').value, opt: $('planOpt').value, to: $('planTO').value };
     var len = setup.len || 'best3';
-    var driver = fmt === 2 && setup.coach !== 'auto' ? coachedMatch(us, them, fmt, plan, len, null, setup.coach === 'all') : null;
+    var touches = simCoachedTouches();
+    var driver = touches ? coachedMatch(us, them, fmt, plan, len, touches) : null;
     var M = driver ? driver.M : simMatch(us, them, fmt, plan, len);
     var teamTV = tvOf(us.reduce(function (s, p) { return s + ovrOf(p); }, 0) / us.length);
     current = { date: today(), fmt: fmt, ev: setup.ev, oppTV: oppTV, opp: fromRoster ? them.map(function (p) { return p.name; }).join(' + ') : String($('oppName').value || names.join(' & ') || '').slice(0, 40), mates: mates.map(function (m) { return m.name; }), team: us.map(function (p) { return p.name; }), eli: us.some(function (p) { return p.isEli; }), usLabel: us.map(function (p) { return p.name; }).join(' + '),
