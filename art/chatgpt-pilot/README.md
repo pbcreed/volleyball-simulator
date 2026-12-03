@@ -34,6 +34,8 @@ The outline is `#1b2340`. Each layer is drawn in one set of colors, and code swa
 | `node art/chatgpt-pilot/tools/check-clothes.js <sheet.png> <out>` | Checks a clothes sheet (scale, off-palette colors, pixels outside the body) and saves `<out>-combos.png` |
 | `node art/chatgpt-pilot/tools/check-coverage.js <sheet.png>` | Base garment showing past tops and shorts; holes and loose pixels in hair |
 | `node art/chatgpt-pilot/tools/review.js <sheet.png> <out.png> <labels.json>` | Labeled review picture of a pose sheet (labels: `[["name","PASS","note"], ...]`) |
+| `node art/chatgpt-pilot/tools/check-poses.js <sheet.png>` | Pose sheets: off-palette colors, holes, loose pixels, ground row 37, cell edges, size against the master idle. Node only, no install. |
+| `node art/chatgpt-pilot/tools/enlarge.js <in.png> <out.png> [8]` | Enlarged copy for reviews. Node only. |
 | `px.js`, `mk.js`, `rend.js` | Rebuild the first mannequin: `px.js chatgpt-sprite-3.png tools/h.json`, then `mk.js`, then `rend.js` |
 
 ## Decisions so far
