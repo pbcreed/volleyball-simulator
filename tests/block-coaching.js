@@ -1,0 +1,488 @@
+// Seeded engine checks and desktop/phone coverage of the Simulator coaching controls.
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const game = 'http://127.0.0.1:3982/index.html';
+const html = fs.readFileSync(path.join(__dirname, '..', 'game', 'index.html'), 'utf8');
+const scriptEnd = html.lastIndexOf('\n})();');
+const instrumented = html.slice(0, scriptEnd) + `
+  window.volleyTest = {
+    seeded: function (seed) {
+      return function () { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 4294967296; };
+    },
+    automatic: function (seed, us, them, plan) {
+      var original = rnd;
+      rnd = this.seeded(seed);
+      try { return simMatch(us, them, 2, plan, 'best3'); }
+      finally { rnd = original; }
+    },
+    manual: function (seed, us, them, plan, allTouches, delegates) {
+      var keys = allTouches ? ['serve', 'set', 'attack', 'block', 'dig'] : ['block'];
+      var touches = {};
+      keys.forEach(function (key) { if (!delegates || delegates.indexOf(key) < 0) touches[key] = true; });
+      return coachedMatch(us, them, 2, plan, 'best3', touches, this.seeded(seed));
+    },
+    moments: function (seed, us, them, plan) {
+      return coachedMatch(us, them, 2, plan, 'best3', { key: true }, this.seeded(seed));
+    },
+    live: function () { return play; },
+    seedScene: function (seed) { rnd = this.seeded(seed); },
+    clock: function () { return arena.clock; },
+    highlightedReceivers: function () {
+      return arena.sides[1].filter(function (player) {
+        return coachReceiverOutline(player.side, play.coachDecision, play.seg);
+      }).length;
+    },
+    read: blockRead,
+    serveRead: serveRead,
+    aimRead: serveAimRead,
+    advice: coachAdvice,
+    digRead: digRead,
+    leadRally: coachLeadRally
+  };
+` + html.slice(scriptEnd);
+
+async function open(browser, options) {
+  const context = await browser.newContext({ reducedMotion: 'reduce', ...options });
+  await context.route(game, (route) => route.fulfill({ contentType: 'text/html', body: instrumented }));
+  await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(game);
+  return { context, page, errors };
+}
+
+async function engine(page) {
+  const result = await page.evaluate(() => {
+    const test = window.volleyTest;
+    const base = { serve: 54, pass: 65, set: 66, hit: 68, block: 64, def: 64, mental: 60 };
+    const player = (name, ab, rest) => ({ ...base, name, ab, ...rest });
+    const us = () => [player('Blocker', { pull: 0.6 }, { isEli: true }), player('Defender', { fake3: 0.7, fake4: 0.5 })];
+    const them = () => ['Hitter A', 'Hitter B'].map((name) => player(name, { line: 1 }, {
+      atk: { can: ['line'], pri: ['line'], fav: 'line', style: 'power' },
+    }));
+    const plan = () => ({ serve: 'safe', off: 'balanced', blocker: 'p0', calls: ['read'], venue: 'beach' });
+    const parity = [];
+    const prompted = new Set();
+    const simulation = (match) => JSON.stringify(match, (key, value) => ['spotScore', 'keyMoment'].includes(key) ? undefined : value);
+    const momentsPerSet = [];
+    const keyTouches = new Set();
+    let sawMultiple = false;
+    let sawLocked = false;
+    let sawNewBlocker = false;
+    let firstOutcome;
+    for (let seed = 1; seed <= 64; seed++) {
+      const expected = test.automatic(seed, us(), them(), plan());
+      const driver = test.manual(seed, us(), them(), plan());
+      let prompts = 0;
+      while (!driver.M.res) {
+        const pending = driver.pending();
+        if (pending) {
+          prompts++;
+          sawMultiple ||= prompts > 1;
+          sawLocked ||= JSON.stringify(pending.options) === JSON.stringify(['line', 'angle', 'pull']);
+        }
+        const completed = driver.M.rallies.length;
+        driver.next('delegate');
+        if (driver.M.rallies.length !== completed) prompts = 0;
+      }
+      if (simulation(expected) !== simulation(driver.M)) parity.push('blocks/' + seed);
+      const all = test.manual(seed, us(), them(), plan(), true);
+      while (!all.M.res) {
+        const prompt = all.pending();
+        if (prompt) {
+          prompted.add(prompt.touch);
+          if (!prompt.context.details || !prompt.options.length) throw new Error('Missing context or choices');
+        }
+        all.next('delegate');
+      }
+      if (simulation(expected) !== simulation(all.M)) parity.push('all/' + seed);
+      const selective = test.manual(seed, us(), them(), plan(), true, ['serve']);
+      while (!selective.M.res) {
+        const prompt = selective.pending();
+        if (prompt && (prompt.touch === 'serve' || prompt.touch === 'receive')) throw new Error('Auto-delegated touch opened a prompt');
+        selective.next('delegate');
+      }
+      if (simulation(expected) !== simulation(selective.M)) parity.push('selective/' + seed);
+      const moments = test.moments(seed, us(), them(), plan());
+      const counts = [];
+      let lastPrompt = -1;
+      while (!moments.M.res) {
+        const prompt = moments.pending();
+        if (prompt) {
+          const { set, spotScore } = moments.point();
+          if (spotScore[0] + spotScore[1] < 10) throw new Error('Prompt interrupted the scouting stretch');
+          if (moments.M.rallies.length === lastPrompt) throw new Error('Repeated prompt in one key point');
+          lastPrompt = moments.M.rallies.length;
+          keyTouches.add(prompt.touch);
+          counts[set] = (counts[set] || 0) + 1;
+        }
+        moments.next('delegate');
+      }
+      momentsPerSet.push(...moments.M.sets.map((_, set) => counts[set] || 0));
+      if (simulation(expected) !== simulation(moments.M)) parity.push('moments/' + seed);
+      if (!firstOutcome) {
+        const outcome = (choice) => {
+          const trial = test.manual(seed, us(), them(), plan());
+          while (!trial.pending() && !trial.M.res) trial.next();
+          const point = trial.M.rallies.length;
+          const attack = trial.pending().ev.length;
+          trial.next(choice);
+          while (trial.M.rallies.length === point) trial.next('delegate');
+          const rally = trial.M.rallies[point];
+          const before = point ? trial.M.rallies[point - 1].box : null;
+          const serveAttempts = (box) => box.flat().reduce((sum, p) => sum + p.sva, 0);
+          return {
+            call: rally.ev[attack].call,
+            dir: rally.ev[attack].dir,
+            contact: rally.ev[attack + 1].a,
+            win: rally.win,
+            score: rally.score,
+            serves: serveAttempts(rally.box) - (before ? serveAttempts(before) : 0),
+          };
+        };
+        const line = outcome('line'), angle = outcome('angle');
+        if (line.win !== angle.win && line.dir === 'line' && angle.dir === 'line' && (line.contact === 'block' || angle.contact === 'block')) {
+          firstOutcome = { seed, line, angle };
+        }
+      }
+      if (!sawNewBlocker) {
+        const tactics = plan();
+        const match = test.manual(seed, us(), them(), tactics);
+        while (!match.pending()) match.next();
+        tactics.blocker = 'p1';
+        const activePoint = match.M.rallies.length;
+        while (match.M.rallies.length === activePoint) {
+          if (match.pending().player.name !== 'Blocker') throw new Error('Blocker changed inside a rally');
+          match.next('delegate');
+        }
+        while (!match.pending() && !match.M.res) match.next();
+        sawNewBlocker = !!match.pending() && match.pending().player.name === 'Defender' &&
+          match.pending().options.includes('fake3') && !match.pending().options.includes('pull');
+      }
+    }
+    function placedTouch(seed, touch, selection, team = us()) {
+      const match = test.manual(seed, team, them(), plan(), true);
+      while (!match.M.res && match.pending()?.touch !== touch) match.next('delegate');
+      if (match.M.res) return null;
+      const pointIndex = match.M.rallies.length;
+      const eventIndex = match.pending().ev.length;
+      match.next(selection);
+      while (match.M.rallies.length === pointIndex) match.next('delegate');
+      const rally = match.M.rallies[pointIndex];
+      return { rally, eventIndex };
+    }
+    let aimedServe;
+    for (let seed = 1; seed <= 128 && !aimedServe; seed++) {
+      const body = placedTouch(seed, 'serve', ['basic', 'body']);
+      const seam = placedTouch(seed, 'serve', ['basic', 'seam']);
+      if (body && seam && body.rally.ev[1].a !== seam.rally.ev[1].a) {
+        aimedServe = { seed, body: body.rally.ev[0].zone, seam: seam.rally.ev[0].zone };
+      }
+    }
+    const shot = (dir) => ({ a: 'attack', s: 1, i: 0, dir });
+    const points = (dirs) => Array.from({ length: 10 }, (_, i) => ({ ev: i < dirs.length ? [shot(dirs[i])] : [] }));
+    const limited = points(['line', 'line']);
+    const consistent = points(Array(7).fill('line'));
+    const received = (i, q) => ({ ev: [{ a: 'serve', s: 0, ti: i }, { a: 'pass', q }] });
+    const onServe = [received(0, 0), received(1, 2), received(0, 0), received(1, 2), received(0, 1), received(1, 2)];
+    const aimed = (zone, contact) => ({ ev: [{ a: 'serve', s: 0, type: 'float', zone }, contact] });
+    const seamInTrouble = aimed('seam', { a: 'pass', q: 0 });
+    const easyBody = aimed('body', { a: 'pass', q: 2 });
+    const seamMiss = aimed('seam', { a: 'serr' });
+    const aimSample = [seamInTrouble, seamInTrouble, seamInTrouble, easyBody, easyBody, easyBody];
+    const opponent = them();
+    const decision = { touch: 'block', player: { block: 95 }, opponent: opponent[0], context: {} };
+    const raw = { ev: [shot('line')] };
+    const digs = [50, 60, 61].map((reading) => test.digRead(reading, 60, 'line', 0));
+    const animatedDirections = digs.map((context) => test.leadRally(raw, { touch: 'dig', context }).ev[0].dir);
+    return {
+      parity, prompted: [...prompted].sort(), sawMultiple, sawLocked, sawNewBlocker, firstOutcome, aimedServe,
+      momentsPerSet, keyTouches: [...keyTouches].sort(),
+      reads: [
+        test.read(95, 0, consistent.slice(0, 9)),
+        test.read(95, 0, limited),
+        test.read(20, 0, limited),
+        test.read(20, 0, consistent),
+        test.read(95, 0, points(['line', 'cross', 'line', 'cross'])),
+        test.read(95, 1, consistent),
+      ],
+      receivers: [test.serveRead(onServe.slice(0, -1), them()), test.serveRead(onServe, them())],
+      suggestedBlocks: [test.advice(decision, consistent.slice(0, 9), opponent).pick,
+        test.advice(decision, consistent, opponent).pick,
+        test.advice(decision, points(Array(7).fill('cross')), opponent).pick],
+      suggestedAims: [test.aimRead(aimSample), test.aimRead(aimSample.slice(1)), test.aimRead(aimSample, 'basic'),
+        test.aimRead(aimSample.concat(seamMiss, seamMiss, seamMiss))],
+      digs, animatedDirections, rawDirection: raw.ev[0].dir,
+    };
+  });
+  assert.deepEqual(result.parity, [], 'Delegate should reproduce the complete Automatic match under the same seed');
+  assert.deepEqual(result.keyTouches, ['block', 'serve']);
+  assert(result.momentsPerSet.every((count) => count <= 5), 'The preset may open at most five prompts in a set');
+  const typical = result.momentsPerSet.filter((count) => count >= 3).length;
+  assert(typical >= result.momentsPerSet.length * 0.9, 'Typical sets should open three to five prompts');
+  console.log('Key Moments reached three to five prompts in', typical, 'of', result.momentsPerSet.length, 'seeded sets');
+  assert.deepEqual(result.prompted, ['attack', 'block', 'dig', 'serve', 'set']);
+  assert(result.sawMultiple, 'A single rally should support repeated coaching decisions');
+  assert(result.sawLocked && result.sawNewBlocker, 'The active blocker determines unlocks at the point boundary');
+  assert(result.aimedServe, 'Aiming the same serve differently can change the first contact');
+  assert.equal(result.aimedServe.body, 'body');
+  assert.equal(result.aimedServe.seam, 'seam');
+  console.log('Serve aim changes reception:', result.aimedServe);
+  assert.deepEqual(result.reads, ['', 'line', '', 'line', '', '']);
+  assert.deepEqual(result.suggestedBlocks, [undefined, 'line', 'angle']);
+  assert.deepEqual(result.suggestedAims, ['seam', '', '', '']);
+  assert.deepEqual(result.receivers, ['Still gathering passes on both receivers.', 'Hitter A has struggled more with serves this set.']);
+  assert.deepEqual(result.digs.map((read) => read.readDirection), [false, false, true]);
+  assert.deepEqual(result.digs.map((read) => read.recommend), [null, null, 'line']);
+  assert.deepEqual(result.digs.slice(0, 2).map((read) => read.details.includes('hard to read')), [true, true]);
+  assert.match(result.digs[2].details, /line/i);
+  assert.deepEqual(result.animatedDirections, [null, null, 'line']);
+  assert.equal(result.rawDirection, 'line');
+  const outcome = result.firstOutcome;
+  assert(outcome, 'The same line attack and random stream should yield a block and a different rally winner');
+  assert.equal(outcome.line.call, 'line');
+  assert.equal(outcome.angle.call, 'angle');
+  assert.equal(outcome.line.serves, 1);
+  assert.equal(outcome.angle.serves, 1);
+  assert.notDeepEqual(outcome.line.score, outcome.angle.score);
+  console.log('Seeded call changes rally:', outcome);
+}
+
+async function controls(browser, options, stadium) {
+  const { context, page, errors } = await open(browser, options);
+  try {
+    await page.locator('.mmList [data-mm="sim"]').click();
+    const coaching = page.locator('#planCoach');
+    const position = await coaching.boundingBox();
+    assert(position.y >= 0 && position.y + position.height <= page.viewportSize().height,
+      'Block coaching should be in view when the Simulator opens');
+    assert.equal(await coaching.getByRole('button', { name: 'Automatic' }).getAttribute('aria-pressed'), 'true');
+    await page.locator('#fmtSeg [data-f="4"]').click();
+    assert(await page.locator('#coachSetup').isHidden());
+    await page.locator('#fmtSeg [data-f="2"]').click();
+    await coaching.getByRole('button', { name: 'Manual (blocks)', exact: true }).click();
+    assert.equal(await coaching.getByRole('button', { name: 'Manual (blocks)', exact: true }).getAttribute('aria-pressed'), 'true');
+    await page.evaluate(() => window.volleyTest.seedScene(107));
+    await page.locator('[data-u="rand"]').click();
+    await page.locator('#play').click();
+    await page.locator('#spdSeg [data-s="8"]').click();
+    if (stadium) await page.locator('#stBtn').click();
+    const panel = page.locator('#coachPanel');
+    await panel.waitFor({ timeout: 25000 });
+    await page.waitForFunction(() => !!window.volleyTest.live().seg?.coachLead);
+    const pending = await page.evaluate(() => {
+      const play = window.volleyTest.live();
+      return { n: play.M.rallies.length, ev: play.driver.pending().ev.length, clock: window.volleyTest.clock() };
+    });
+    const call = panel.locator('[data-coach="line"]');
+    assert(await call.isVisible());
+    if (stadium) {
+      const box = await panel.boundingBox();
+      const { height } = page.viewportSize();
+      assert(box.y >= 0 && box.y + box.height <= height, 'The phone Stadium prompt fits inside the viewport');
+    }
+    await page.waitForTimeout(250);
+    const advanced = await page.evaluate(() => {
+      const play = window.volleyTest.live();
+      return { n: play.M.rallies.length, ev: play.driver.pending().ev.length, clock: window.volleyTest.clock() };
+    });
+    assert.equal(advanced.n, pending.n);
+    assert.equal(advanced.ev, pending.ev);
+    assert(advanced.clock > pending.clock, 'Slow motion should advance the court clock before the call');
+    if (stadium) await page.locator('#coachScout').tap({ force: true });
+    else await page.locator('#coachScout').hover({ force: true });
+    assert(await page.locator('#coachDetails').isVisible());
+    assert.doesNotMatch(await page.locator('#coachRead').textContent(), /[0-9]+%/);
+    assert.match(await page.locator('#coachReadNote').textContent(), /first ten points/);
+    await call.evaluate((button) => { button.click(); button.click(); });
+    await page.waitForFunction(({ n, ev }) => {
+      const play = window.volleyTest.live();
+      const record = play.M.rallies[n] || play.driver.pending();
+      return record && record.ev[ev]?.call === 'line';
+    }, pending);
+    if (stadium) await page.locator('#stBtn').click();
+    await page.locator('#skip').click();
+    await page.locator('#result').waitFor();
+    const completed = await page.evaluate(() => {
+      const play = window.volleyTest.live();
+      const serves = [...play.M.us, ...play.M.them].reduce((sum, player) => sum + player.st.sva, 0);
+      return { serves, points: play.M.rallies.length, done: play.done };
+    });
+    assert.equal(completed.serves, completed.points);
+    assert(completed.done && await panel.isHidden());
+    await page.locator('#feed.done [data-ri="' + pending.n + '"]').click();
+    await page.locator('#feed .ptbox [data-rp="' + pending.n + '"]').click();
+    assert(await page.evaluate(() => !!window.volleyTest.live().replay));
+    await page.locator('#spdSeg [data-s="8"]').click();
+    await page.waitForFunction(() => window.volleyTest.live().done);
+    assert(await panel.isHidden());
+    assert.deepEqual(errors, []);
+    console.log(stadium ? 'Phone Stadium controls passed' : 'Desktop coaching controls passed');
+  } finally {
+    await context.close();
+  }
+}
+
+async function allTouches(browser) {
+  const { context, page, errors } = await open(browser, { viewport: { width: 1280, height: 800 } });
+  try {
+    await page.locator('.mmList [data-mm="sim"]').click();
+    const delegates = page.getByRole('group', { name: 'Auto-delegate' });
+    assert(await delegates.isHidden());
+    await page.getByRole('button', { name: 'Manual (custom)', exact: true }).click();
+    assert(await delegates.isVisible());
+    assert.equal(await delegates.getByRole('checkbox', { name: 'Serve receive' }).count(), 0);
+    await page.evaluate(() => window.volleyTest.seedScene(107));
+    await page.locator('[data-u="rand"]').click();
+    await page.locator('#play').click();
+    await page.locator('#spdSeg [data-s="8"]').click();
+    const panel = page.locator('#coachPanel');
+    await panel.waitFor();
+    assert.equal(await page.locator('#feed .idnline').count(), 0, 'A coached match starts without the opponent strategy briefing');
+    // Wait for the slowed approach to finish, then verify the same unresolved decision still holds.
+    await page.evaluate(() => { window.firstDecision = window.volleyTest.live().coachDecision; });
+    await page.waitForFunction(() => {
+      const play = window.volleyTest.live();
+      return play.coachDecision === window.firstDecision && !play.seg && play.si === play.segs.length;
+    }, null, { timeout: 35000 });
+    const snapshot = () => page.evaluate(() => {
+      const play = window.volleyTest.live();
+      return {
+        sameDecision: play.coachDecision === window.firstDecision,
+        clock: window.volleyTest.clock(),
+        points: play.M.rallies.length,
+        events: play.driver.pending().ev.length,
+      };
+    });
+    const holding = await snapshot();
+    assert(holding.sameDecision);
+    await page.waitForTimeout(750);
+    assert.deepEqual(await snapshot(), holding);
+    assert(await panel.isVisible());
+    const seen = new Set();
+    for (let i = 0; i < 60 && seen.size < 5; i++) {
+      await panel.waitFor({ timeout: 10000 });
+      const touch = await page.evaluate(() => window.volleyTest.live().coachDecision.touch);
+      assert.notEqual(touch, 'receive');
+      const first = !seen.has(touch);
+      seen.add(touch);
+      if (first && touch === 'serve') {
+        assert.equal(await page.evaluate(() => window.volleyTest.highlightedReceivers()), 2);
+        await panel.locator('[data-coach="basic"]').press('Space');
+        await page.waitForFunction(() => document.getElementById('coachTitle').textContent.startsWith('Serve target'));
+        assert.equal(await page.evaluate(() => window.volleyTest.highlightedReceivers()), 2);
+        await panel.getByRole('button', { name: 'Back' }).press('Space');
+        await panel.locator('[data-coach="basic"]').press('Space');
+        await panel.getByRole('button', { name: 'Short', exact: true }).press('Space');
+        await page.waitForFunction(() => !!window.volleyTest.live().seg?.serveFocus);
+        assert.equal(await page.evaluate(() => window.volleyTest.highlightedReceivers()), 2);
+      } else if (first && touch === 'set') {
+        assert.equal(await panel.getByRole('button', { name: /Middle|Outside/ }).count(), 0);
+        await panel.locator('[data-coach="bump"]').press('Space');
+      } else {
+        if (first && touch === 'dig') {
+          const read = await page.evaluate(() => {
+            const decision = window.volleyTest.live().coachDecision;
+            return { shown: document.getElementById('coachRead').textContent, strong: decision.player._rd > decision.opponent.hit };
+          });
+          assert.equal(read.shown.includes('hard to read'), !read.strong);
+          assert.doesNotMatch(read.shown, /[0-9]+%/);
+        }
+        await panel.locator('[data-coach="delegate"]').press('Space');
+      }
+      await panel.waitFor({ state: 'hidden' });
+    }
+    assert.deepEqual([...seen].sort(), ['attack', 'block', 'dig', 'serve', 'set']);
+    await page.locator('#skip').click();
+    await page.locator('#result').waitFor();
+    assert(await page.evaluate(() => window.volleyTest.live().M.rallies.some(
+      (point) => point.ev[0].s === 1 && point.ev.some((event) => event.a === 'pass' && event.s === 0)
+    )), 'Serve receive should still happen automatically');
+    assert(await page.evaluate(() => {
+      const events = window.volleyTest.live().M.rallies.flatMap((point) => point.ev);
+      return events.some((e) => e.a === 'serve' && e.s === 0 && e.type === 'basic' && e.zone === 'short') &&
+        events.some((e) => e.a === 'set' && e.s === 0 && !e.hand);
+    }), 'Serve target and set technique should be reflected in the resulting match events');
+    assert.deepEqual(errors, []);
+    console.log('Watched match held an unanswered call, highlighted both receivers, and used one set wheel');
+  } finally {
+    await context.close();
+  }
+}
+
+async function keyMoments(browser) {
+  const { context, page, errors } = await open(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'dark',
+  });
+  try {
+    await page.locator('.mmList [data-mm="sim"]').click();
+    const mode = page.getByRole('button', { name: 'Key Moments', exact: true });
+    await mode.click();
+    assert.equal(await mode.getAttribute('aria-pressed'), 'true');
+    assert(await page.getByRole('group', { name: 'Auto-delegate' }).isHidden());
+    await page.evaluate(() => window.volleyTest.seedScene(107));
+    await page.locator('[data-u="rand"]').click();
+    await page.locator('#play').click();
+    await page.locator('#spdSeg [data-s="8"]').click();
+    await page.locator('#stBtn').click();
+    const panel = page.locator('#coachPanel');
+    for (let i = 0; i < 5; i++) {
+      await panel.waitFor({ timeout: 30000 });
+      if (await panel.locator('[data-coach="short"]').isVisible()) break;
+      await panel.getByRole('button', { name: 'Delegate' }).press('Space');
+      await panel.waitFor({ state: 'hidden' });
+    }
+    assert.match(await panel.locator('#coachTitle').textContent(), /^Serve target/);
+    assert.equal(await panel.locator('[data-coach="basic"], [data-coach="back"]').count(), 0);
+    const recommended = panel.locator('[data-coach-pick]');
+    assert.equal(await recommended.count(), 1);
+    assert.match(await recommended.getAttribute('aria-description'), /^Suggested\./);
+    const style = await recommended.evaluate((button) => ({
+      color: getComputedStyle(button).color,
+      decoration: getComputedStyle(button).textDecorationLine,
+    }));
+    assert.equal(style.color, 'rgb(139, 235, 166)');
+    assert.equal(style.decoration, 'underline');
+    const point = await page.evaluate(() => window.volleyTest.live().M.rallies.length);
+    await panel.locator('[data-coach="short"]').press('Space');
+    await panel.waitFor({ state: 'hidden' });
+    await page.waitForFunction((index) => window.volleyTest.live().M.rallies[index]?.ev[0].zone === 'short', point);
+    await page.locator('#stBtn').click();
+    await page.locator('#skip').click();
+    await page.locator('#result').waitFor();
+    const highlight = page.locator('#feed.done .hl[data-ri="' + point + '"]');
+    assert.equal(await highlight.count(), 1);
+    assert.deepEqual(errors, []);
+    console.log('Key Moments offered one serve wheel with accessible advice and kept that point in Highlights');
+  } finally {
+    await context.close();
+  }
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const { context, page, errors } = await open(browser);
+    try {
+      await engine(page);
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+    await controls(browser, { viewport: { width: 1366, height: 860 } }, false);
+    await controls(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, true);
+    await allTouches(browser);
+    await keyMoments(browser);
+  } finally {
+    await browser.close();
+  }
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
