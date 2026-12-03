@@ -35,3 +35,34 @@ Tested the Simulator and Clover's first 12U tournament in Chromium. Watched the 
 **Version:** v107
 
 The play-by-play showed the previous set winner opening the next set in beach doubles and indoor sixes. The source carries both the serving team and player rotation across the score reset. In one indoor match, the opponents opened sets one and two. FIVB indoor rules alternate the opening team for nondeciding sets. FIVB beach rules give the first toss loser the second-set choice and call for a fresh toss before the decider. The Simulator's indoor best-of-three is a shortened format, so the deciding-set convention is a separate design choice. [Indoor rules, §12.1](https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN.pdf#page=34) · [Beach rules, §7.1](https://www.fivb.com/wp-content/uploads/2025/02/FIVB-BeachVolleyball_Rules2025_2028-EN-v01.pdf#page=23)
+
+## UI review and theme options · December 2, 2026
+
+**Author:** Codex
+**Status:** Proposed for Eli's review
+**Version:** v107 ([reviewed commit](https://github.com/pbcreed/Volleyball-Simulator/commit/8c738bc))
+
+I reviewed the standalone game in Chromium at 1440 × 1000 and 390 × 844. I opened the menu and Options, switched between Clean and Classic and between light and dark, then started a Simulator match and opened Stadium. I also reviewed the checked-in career dashboard and training captures. Those captures predate the phone career control fix. [Screenshot notes](screenshots/README.md)
+
+### What I saw
+
+- The main menu and Stadium have a clear identity. The large pixel sprites and court are the strongest visual anchors. Let each theme frame those assets, with room for the same scoreboard and match controls.
+- The desktop career captures show why the current layout works: the court scene gives the week context, and the dashboard keeps Continue, navigation, and inbox in predictable places. Weekly Hours gives training stats a scannable table. Both are good screens for evaluating a theme beyond the menu.
+- The Simulator has many similar-looking button groups. At phone width, the setup stacks through format, event, match length, opponents, roster and tactics. Differentiate selected settings, secondary controls, and Play match before adding decorative treatments.
+- On the 390 px Stadium screen the first row of controls continues past the visible right edge. Test that strip with touch and keyboard when trying new type or button spacing.
+- Options already offers two appearance choices. In the browser, Dark changed the panel palette and Classic brought back heavier borders and hard shadows. Reading the source confirmed that the brightness setting and Clean/Classic are stored separately from each other and from the career save. The label Theme currently means Auto, Dark or Light.
+
+### Theme directions
+
+| Direction | Palette and treatment | Where it fits | Trade-off |
+| --- | --- | --- | --- |
+| **Beach Club** | Cream `#FFF8EC`, sand `#EBD7AD`, navy `#172343`, ocean teal `#087F79`. Light dividers, compact sans-serif labels, tabs inspired by painted court lines. | Career default candidate. Closest to the current sand-and-navy feel, with a clearer visual hierarchy. | Lowest visual change. The court and panels can blend together if both use similar sand tones. |
+| **Night Broadcast** | Midnight `#10182A`, slate `#1B2840`, ice `#EDF4FF`, amber `#FFC45B`. Condensed score headings, tabular numbers and a clearly framed live scoreboard. | Stadium and Simulator. Makes the score, current set, and active controls easy to scan. | Strong accent treatments can compete with team colors. A light counterpart would need separate design work. |
+| **Coach's Clipboard** | Paper `#F7F4EB`, graphite `#242B30`, pine `#245E4B`, clay `#A94430`. Ruled tables, compact labels and clear alignment for ratings and workload. | Training, scouting and long career sessions. Most suited to reading and comparing dense stats. | The main menu and Stadium can feel plain if the pixel scenes and score treatment are too restrained. |
+| **Boardwalk Arcade** | Deep plum `#211B38`, lavender `#E8DDF8`, mint `#71E0C0`, coral `#FF9679`. Squared panels, hard shadows and pixel type for short headings. | Optional throwback inspired by Classic. Strongest visual change for a player who wants a more arcade-like presentation. | Heavy borders use screen space and can crowd phone controls. The smaller labels and stats need readable body type. |
+
+Start by comparing **Beach Club** and **Night Broadcast** on the same career week, training table, Simulator setup and Stadium rally. That gives Eli a familiar direction and a more distinct one. Clipboard and Arcade are alternatives if dense stats or pixel styling matter more. Use the same save and match state in every comparison so the layout and content can be judged side by side.
+
+If the themes become player-selectable, put named presets in one place in Options. A single preset chooser with Current as the initial selection is the simpler starting point. A separate System/Light/Dark control would give players more flexibility and require testing every supported combination. Keep the current appearance preferences working. For either approach, check active and disabled states, keyboard focus, semantic colors, player and ball visibility, and the phone controls with offline font fallbacks.
+
+**Open PRs checked:** #6 changes the shared game file, including Simulator and Stadium. #7 also updates this suggestions log. #8 is a standalone coaching prototype, and #9 is roadmap work. A later implementation should use the merged Stadium controls if #6 lands first.
