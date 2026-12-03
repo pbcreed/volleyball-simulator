@@ -1,0 +1,9 @@
+# Atlas refinement: work in progress
+
+This is a baseline review, not a finished refinement. The source is the approved `master-atlas.png` and `master-atlas.json` at commit `82ca919cf99581377d7a5abcc433e68ef2d1dbf4`. The approved master and its source sheets are unchanged. No replacement atlas is offered yet.
+
+`approved-8x-labeled.png` shows every source cell enlarged with nearest-neighbor pixels at exactly 8×. Labels sit outside the enlarged 48×48 cells. The GIFs show the indexed sequences at three uniform scales: idle's 32-pixel body height becomes 20, 24, and 32 pixels. Other poses retain their relative sizes. The GIFs use a fixed 160 ms per frame as a review aid, not authoritative game timing. The baseline has 57 frames, binary transparency, a 384×384 canvas, a 48×48 grid and the five specified opaque colors. The project's `check-poses.js` reports that all 57 populated cells pass its mechanical checks; that does not establish artistic quality.
+
+The static review suggests the running legs repeat similar positions, the hitting and leading arms can merge during the attack, and the brush poses shift the upper body from the hands-on-knees pose. The diving head and neck transition and small setting/blocking hands also deserve further visual review at match size. These are observations, not approved fixes. A trial transplant of the lower brush arm onto the hands-on-knees pose broke the shoulder connection; it was discarded. No edited pixels are retained. `frame-inventory.md` identifies every unchanged frame.
+
+Still required: develop and visually compare actual corrections, review the complete animations after each proposed edit at native and 8× and at the three character sizes, carry out multiple artistic passes, make before/after sheets, validate the candidate, and document the result. The existing GIFs have not been accepted as a substitute for that review.
