@@ -22,6 +22,10 @@ Eli made serve receive fully automatic and asked for tactical aim on serves. In 
 
 Eli approved a preset with a handful of serve and block calls per set, plus color on recommended choices. Key Moments opens after the first ten points, gives the player a serve target or a block call, and puts the resulting point in Highlights. Green, underlined text marks a suggestion based on the situation or the tendencies the player has seen. The playtest question is whether something the player learned about the opponent changed a call they made.
 
+### Key Moments reward and feedback · December 3, 2026
+
+Eli asked for a modest chance increase and more impact when a coached contact lands or fails. The playtest applies the boost within the existing contact odds and gives successful contacts, live balls, and misses different feedback. In matched seeded contacts, the seam serve produced 90 aces or shanks out of 1,400 with the boost, up from 46. The line call produced 396 block contacts out of 1,231, up from 366. Pull produced 323 digs out of 1,231, up from 310. These are fixed-fixture checks for the bonus. Playtest feedback is still needed on how the reward feels across a full set.
+
 ## Clover career playtest · December 2, 2026
 
 **Author:** Codex  

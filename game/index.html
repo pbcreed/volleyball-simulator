@@ -140,6 +140,7 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 #coachScout span { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--line); border: 1px solid var(--sand); color: var(--sand); font-weight: 800; }
 #coachDetails { position: absolute; z-index: 3; right: 5px; top: 34px; width: min(240px, calc(100% - 10px)); padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); box-shadow: 0 2px 6px #0003; font-size: 12px; }
 #coachDetails span, #coachDetails small { display: block; }
+#coachStatus { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (pointer: coarse) {
   #coachChoices .btn { min-height: 42px; min-width: 46px; padding-inline: 5px; }
   #coachScout { min-width: 44px; min-height: 44px; }
@@ -1350,6 +1351,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       <div id="coachDetails" hidden><strong id="coachReadTitle"></strong><span id="coachRead"></span><small id="coachReadNote"></small></div>
       <div id="coachChoices" role="group" aria-label="Tactical choices"></div>
     </section>
+    <div id="coachStatus" role="status"></div>
     <div class="ticker" id="ticker"><span id="tkPlay">&nbsp;</span><span id="tkCall"></span></div>
     <div class="logs" id="logs">
       <div class="xpbar" id="xpBar" hidden aria-label="Skill XP this match"></div>
@@ -2643,7 +2645,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if (M.res) return M;
       if (pending) {
         var resume = pending.resume;
-        if (moments && choice) point.keyMoment = pending.touch;
+        if (moments && pending.options.indexOf(Array.isArray(choice) ? choice[0] : choice) >= 0) point.keyMoment = pending.touch;
         pending = null;
         pending = resume(choice).decision || null;
         return M;
@@ -2764,6 +2766,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       }
     }
     var driver = withMatch(function () { return matchDriver(us, them, fmt, plan, len, null, touches); }), next = driver.next;
+    driver.keyMoments = !!touches.key;
     driver.next = function (choice) { return withMatch(function () { return next(choice); }); };
     return driver;
   }
@@ -2857,6 +2860,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     };
   }
   var SERVE_AIMS = { body: 'Body', deep: 'Deep corner', short: 'Short', seam: 'Seam', line: 'Sideline' };
+  var KEY_SERVE_EDGE = 0.025, KEY_BLOCK_EDGE = 0.03;
   function touchDecision(touch, ev, player, other, options, context, resume, aims) {
     return { decision: {
       touch: touch, ev: ev, player: player, opponent: other, options: options, aims: aims,
@@ -2876,8 +2880,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var spri = SR.pri && SR.pri.length ? SR.pri.filter(function (t) { return SR.can.indexOf(t) >= 0; }) : [];
     if (manual && manual.serve && sv === 0) {
       if (manual.key) return touchDecision('serve', ev, server, B.ps[0], Object.keys(SERVE_AIMS), {
-        title: 'Serve target', aimOnly: true
-      }, function (aim) { return resolveServe(null, aim); });
+        title: 'Serve target', aimOnly: true, keyMoment: true
+      }, function (aim) { return resolveServe(null, aim, !!aim); });
       return touchDecision('serve', ev, server, B.ps[0], SR.can, {
         title: 'Serve selection', details: 'Pick a serve you can control in these conditions, then choose where to aim.',
         recommend: mode === 'safe' ? SR.can[0] : null
@@ -2885,7 +2889,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     }
     return resolveServe(null);
 
-    function resolveServe(chosenServe, chosenZone) {
+    function resolveServe(chosenServe, chosenZone, coached) {
       if (chosenServe) stype = chosenServe;
       else if (spri.length) stype = rnd() < 0.9 || SR.can.length === 1 ? priPick(spri) : SR.can[Math.floor(rnd() * SR.can.length)];
       else if (mode === 'tough') stype = SR.can[SR.can.length - 1];
@@ -2921,6 +2925,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       var stm = stype === 'basic' ? 1 : abM(server, stype); if (stype !== 'basic') abU(server, stype);
       var ZQ = { body: { e: 0.85, a: 0.8, p: 0 }, deep: { e: 1.3, a: 1.1, p: 2 }, short: { e: 1.25, a: 0.7, p: 1 }, seam: { e: 1, a: 1.35, p: 2 }, line: { e: 1.35, a: 1.15, p: 2 } }[zone];
       ev.push({ a: 'serve', s: sv, i: si, ts: 1 - sv, ti: ri, type: stype, wside: wside, zone: zone });
+      if (coached) ev[ev.length - 1].coached = true;
       psv -= ZQ.p;
       var pErr = 0.085 * Math.exp((50 - svv) / 22) * agg[0] * SQ.err * (SQ.g ? Math.exp(Math.max(0, SQ.g - svv) / 20) : 1), pAce = 0.0135 * Math.exp((sp2 - psv) / 22) * agg[1] * SQ.ace, pShank = 0.012 * Math.exp((sp2 - psv) / 20) + 0.04 * Math.exp((35 - psv) / 12);
       var wsS = spk(server, 'wind'), wsR = spk(rcv, 'wind'), pE0 = pErr, pA0 = pAce, pS0 = pShank;
@@ -2940,6 +2945,11 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if (PRESS.on && abM(server, 'ice')) { var icm = abM(server, 'ice'); pErr *= 1 - 0.3 * icm; pAce *= 1 + 0.15 * icm; abU(server, 'ice'); }
       pErr *= ZQ.e; pAce *= ZQ.a; if (zone === 'seam') pShank *= 1.15;
       var bdk = spk(rcv, 'bedrock'); if (bdk) { pAce *= 1 - 0.45 * Math.min(1.3, bdk); pShank *= 1 - 0.45 * Math.min(1.3, bdk); psv += 3 * bdk; }
+      if (coached) {
+        var serveEdge = Math.min(KEY_SERVE_EDGE, 0.06 * Math.max(0, 1 - pErr - pAce - pShank));
+        pAce += serveEdge * 0.25;
+        pShank += serveEdge * 0.75;
+      }
       var r = rnd(), lbl = SVL[stype].toLowerCase(), whr = onWeak ? ' to the ' + RR.side + ' side' : '';
       if (r < pErr) { var zOut = zone === 'deep' ? 'long' : zone === 'line' ? 'wide' : rnd() < 0.3 && zone !== 'short' ? 'long' : 'net'; ev.push({ a: 'serr', zone: zone, out: zOut }); server.st.se++; if (server.isEli) line.serr++; return { win: 1 - sv, ev: ev, text: zOut === 'long' ? nm(server) + ' sails the ' + lbl + (stype === 'basic' ? ' serve' : '') + ' long.' : zOut === 'wide' ? nm(server) + ' goes for the sideline and misses wide.' : zone === 'short' ? nm(server) + ' tries a short serve and puts it in the net.' : nm(server) + ' misses the ' + lbl + (stype === 'basic' ? ' serve.' : '.') }; }
       if (r < pErr + pAce) { var letS = stype !== 'basic' && stype !== 'sky' && rnd() < 0.12; ev.push({ a: 'ace', let: letS }); server.st.ace++; rcv.st.sre++; rcv.st.prn++; if (server.isEli) line.aces++; if (rcv.isEli) line.srerr++; return { win: sv, ev: ev, text: letS ? 'Ace! ' + nm(server) + "'s " + lbl + ' clips the tape and trickles over. Nothing ' + nm(rcv) + ' can do.' : stype === 'sky' ? 'Ace! ' + nm(server) + "'s skyball comes down out of the " + (ENV.sun ? 'sun' : 'wind') + ' and ' + nm(rcv) + ' never finds it.' : zone === 'seam' ? 'Ace! ' + nm(server) + ' splits the seam. Both passers look at each other.' : zone === 'short' ? 'Ace! ' + nm(server) + ' drops a short serve in front of ' + nm(rcv) + '.' : zone === 'deep' ? 'Ace! ' + nm(server) + "'s " + lbl + ' finds the deep corner.' : zone === 'line' ? 'Ace! ' + nm(server) + ' paints the sideline. ' + nm(rcv) + ' lets it go and it is in.' : 'Ace! ' + nm(server) + "'s " + lbl + (stype === 'basic' ? ' serve' : '') + ' beats ' + nm(rcv) + whr + '.' }; }
@@ -3190,13 +3200,13 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           return touchDecision('block', ev, dps[blI], hitter, calls, {
             title: 'Block call', details: sq === 'off' ? 'The set is off the net. There is space behind the block.' :
               sq === 'tight' ? 'The ball is tight to the tape.' : 'Watch the hitter’s approach and choose your coverage.',
-            recommend: sq === 'off' ? 'pull' : null
-          }, function (choice) { return resolveAttack(choice || autoCall(), shot, dir); });
+            recommend: sq === 'off' ? 'pull' : null, keyMoment: manual.key
+          }, function (choice) { return resolveAttack(choice || autoCall(), shot, dir, manual.key && !!choice); });
         }
         return resolveAttack(autoCall(), shot, dir);
       }
 
-      function resolveAttack(call, shot, dir) {
+      function resolveAttack(call, shot, dir, coached) {
         // shank (or a fingertip touch) flies off; a teammate sprints after it. Effort and reading decide if they get there.
         function shankChase(byTouch) {
           var oth = dps.map(function (p2, i) { return i; }).filter(function (i) { return i !== digI; }), sI = oth.length ? oth[Math.floor(rnd() * oth.length)] : digI, Sv = dps[sI];
@@ -3261,8 +3271,18 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         var pBlk = 0.15 * Math.exp((blk - a) / 22) * Q.blk * DQ.b * CQ.b * (1 + 0.25 * slm);
         var ers = bz !== 'none' ? spk(dps[blI], 'eraser') : 0, ldd = hitter._ld || []; if (ers && ldd[0] === dir && ldd[1] === dir) pBlk *= 1 + 1.6 * ers; hitter._ld = [dir, ldd[0]];
         var pKill = sig((a - dig) / 10 - 0.5) * (shot === 'shot' ? 0.9 : 1);
+        if (coached && !miss) {
+          if (bz === 'none') {
+            pKill -= Math.min(KEY_BLOCK_EDGE, Math.max(0, CQ.d) * 0.006, pKill);
+          } else {
+            // Move probability from the hitter's kill band into the existing block band.
+            var blockEdge = Math.min(KEY_BLOCK_EDGE, 0.18 * pBlk, pKill, Math.max(0, 1 - pErr - pBlk));
+            pBlk += blockEdge; pKill -= blockEdge;
+          }
+        }
         var r = rnd(), pre = sq === 'option' ? 'Option off a tight pass: ' : sq === 'tight' ? 'Tight set, ' : sq === 'off' ? 'Set off the net, ' : '';
         ev.push({ a: 'attack', s: side, i: hitI, shot: shot, soft: soft, dir: dir, bi: blI, over: !!over, call: call, adj: adjusted, miss: miss, faked: faked, late: late, opt: sq === 'option' });
+        if (coached) ev[ev.length - 1].coached = true;
         hitter.st.att++;
         var cs = null;
         if (side === 1) { line.calls = line.calls || {}; cs = line.calls[call] = line.calls[call] || { n: 0, stuff: 0, dig: 0, kill: 0, err: 0, miss: 0, nf: 0 }; cs.n++; if (miss) cs.miss++; }
@@ -3954,12 +3974,45 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function coachReceiverOutline(side, decision, segment) {
     return side === 1 && ((decision && decision.touch === 'serve') || (segment && segment.serveFocus));
   }
+  function keyContactResult(contact, result) {
+    if (!contact || !contact.coached || !result) return null;
+    if (contact.a === 'serve') {
+      if (result.a === 'ace') return ['Ace!', 'point'];
+      if (result.a === 'shank') return ['Forced shank', 'point'];
+      if (result.a === 'serr') return ['Serve missed', 'miss'];
+      return result.q === 0 ? ['Tough pass', 'edge'] : ['Passed in play', 'live'];
+    }
+    if (result.a === 'block') return result.cover ? ['Block touch', 'edge'] : ['Stuff block!', 'point'];
+    if (result.a === 'dig') return result.lost ? ['Dig lost', 'miss'] : [result.touch ? 'Block touch' : 'Dug it up', 'edge'];
+    if (result.a === 'kill') return [result.tool ? 'Tooled off hands' : 'Shot got through', 'miss'];
+    if (result.a === 'net' && !result.hitter) return ['Block fault', 'miss'];
+    return ['Hitter error', 'live'];
+  }
+  function showKeyContact(result) {
+    var now = performance.now(), b = arena.ball;
+    var motion = !!b && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    play.keyContact = { text: result[0], tone: result[1], at: now, ball: b, motion: motion };
+    $('coachStatus').textContent = 'Key Moment. ' + result[0];
+    if (!motion) return;
+    if (result[1] === 'point') {
+      arena.impact = { x: b.x, d: b.d, z: b.z, t0: now, big: false };
+      arena.hitstop = Math.max(arena.hitstop || 0, now + 85);
+    } else if (result[1] === 'edge') arena.hitstop = Math.max(arena.hitstop || 0, now + 40);
+  }
   function drawScene() {
     if (!arena) return; var nowW0 = performance.now();
     var indoor = arena.fmt === 6, L = tok('--line'), lineCol = indoor ? tok('--ball') : (LINEC[scene().lines] || tok('--up'));
     var shkBig = arena.shakeBig && performance.now() - arena.shakeBig < 300, shk = shkBig ? (Math.floor(performance.now() / 28) % 2 ? 3 : -3) : arena.shake && performance.now() - arena.shake < 160 ? (Math.floor(performance.now() / 30) % 2 ? 2 : -2) : 0;
+    var key = play && !play.done && play.keyContact, keyAge = key ? nowW0 - key.at : Infinity;
+    if (keyAge >= 900) key = null;
+    var punch = key && key.motion ? ({ point: 0.10, edge: 0.055 })[key.tone] || 0 : 0;
+    var zoom = 1 + punch * Math.pow(Math.max(0, 1 - keyAge / 400), 2);
     cx.setTransform(2, 0, 0, 2, 0, 0); cx.imageSmoothingEnabled = false; px(cx, 0, 0, W, H, indoor ? tok('--panel2') : tok('--sky'));
-    if (shk) cx.setTransform(2, 0, 0, 2, shk * 2, Math.round(shk / 2) * 2);
+    if (zoom > 1) {
+      var focus = proj(key.ball.x, key.ball.d, key.ball.z);
+      var zx = clamp(focus.x, 24, W - 24), zy = clamp(focus.y, 16, H - 16);
+      cx.setTransform(2 * zoom, 0, 0, 2 * zoom, Math.round((shk - zx * (zoom - 1)) * 2), Math.round((shk / 2 - zy * (zoom - 1)) * 2));
+    } else if (shk) cx.setTransform(2, 0, 0, 2, shk * 2, Math.round(shk / 2) * 2);
     px(cx, -3, -3, W + 6, H + 6, indoor ? tok('--panel2') : tok('--sky'));
     cx.drawImage(bgCanvas(indoor), 0, 0);
     var GYMV = arena.env && arena.env.venue === 'gym';
@@ -4148,6 +4201,19 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         px(cx, Math.round(gb.x) - 6, Math.round(gb.y) - 1, 13, 2, '#FFF6D0'); px(cx, Math.round(gb.x) - 1, Math.round(gb.y) - 6, 2, 13, '#FFF6D0');
         cx.globalAlpha = 1;
       }
+    }
+    if (key) {
+      var keyColor = tok(({ point: '--sand', edge: '--good', miss: '--leg' })[key.tone] || '--ball');
+      if (key.motion && key.tone === 'miss' && keyAge < 240) {
+        var lost = proj(key.ball.x, key.ball.d, key.ball.z), xk = clamp(Math.round(lost.x), 6, W - 6), yk = clamp(Math.round(lost.y), 6, H - 6);
+        line(xk - 5, yk - 5, xk + 5, yk + 5, keyColor); line(xk + 5, yk - 5, xk - 5, yk + 5, keyColor);
+      }
+      cx.setTransform(2, 0, 0, 2, 0, 0);
+      cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
+      var ky = arena.msg ? 43 : 24, keyLabel = key.text.toUpperCase(), kw = Math.ceil(cx.measureText(keyLabel).width) + 12;
+      px(cx, W / 2 - kw / 2 - 1, ky, kw + 2, 16, L);
+      px(cx, W / 2 - kw / 2, ky + 1, kw, 14, keyColor);
+      cx.fillStyle = '#0D1427'; cx.fillText(keyLabel, W / 2, ky + 11);
     }
     if (play && play.replay && !play.done) { cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'left'; px(cx, 4, 4, 70, 14, L); cx.fillStyle = tok('--sand'); cx.fillText('REPLAY', 9, 14); cx.textAlign = 'center'; }
     if (paused && play && !play.done) {
@@ -4604,6 +4670,11 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       } else if (e.a === 'floor') { segs.push({ dur: 300, from: bnow, to: function () { return { x: arena.ball.x, d: arena.ball.d, z: 0 }; }, h: 0, dust: true }); }
       var made = segs.slice(s0);
       if (made.length) {
+        var keyResult = keyContactResult(e, nx);
+        if (e.a === 'ace' && e.let) made[0].keyResult = keyContactResult(ev[0], e);
+        else if (keyResult && !(e.a === 'serve' && nx.a === 'ace' && nx.let)) {
+          made[e.a === 'serve' ? made.length - 1 : 0].keyResult = keyResult;
+        }
         if (e.a === 'serve') {
           if (r.spotScore && e.s === 0) made.forEach(function (seg) { seg.serveFocus = true; });
           made[0].snd = 'tweet'; var fl = made[made.length - 1]; fl.snd = 'serve'; fl.sndA = e.type === 'topspin' ? 1.25 : e.type === 'basic' || e.type === 'sky' ? 0.6 : 0.9;
@@ -4707,6 +4778,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var box = $('coachPanel');
     if (!box.hidden) return;
     play.coachDecision = d;
+    play.keyContact = null;
+    $('coachStatus').textContent = '';
     var set = play.driver.point().set;
     play.coachPoints = play.M.rallies.filter(function (point) { return point.set === set; });
     play.coachAdvice = coachAdvice(d, play.coachPoints, play.M.them);
@@ -4727,7 +4800,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     $('coachTitle').textContent = (aim ? aimTitle : names[0]) + ' · ' + (d.player.name || 'Eli') +
       (technique ? ' · ' + names[1][technique] : '');
     $('coachReadTitle').textContent = aim ? aimTitle : d.context.title;
-    $('coachRead').textContent = aim ? why + ' ' + aimDetail : d.context.details;
+    var perk = d.context.keyMoment ? (aim ? ' Your target adds a little serve pressure.' : ' Your call gives the defense a small edge.') : '';
+    $('coachRead').textContent = (aim ? why + ' ' + aimDetail : d.context.details) + perk;
     $('coachReadNote').textContent = play.coachAdvice.note;
     $('coachScout').setAttribute('aria-label', aim ? aimTitle + ' help' : 'Read ' + (coachScoutPlayer(d).name || 'player'));
     var keys = technique ? Object.keys(d.aims) : d.options;
@@ -4830,6 +4904,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     coachHide(); musPlay('match'); momentHide(); $('gpPanel').hidden = true; $('gpBtn').setAttribute('aria-expanded', 'false');
     loopId++; lastTs = 0; ambStop(); ambStart(M.env && M.env.beach, M.env && M.env.str);
     play = { M: M, driver: driver, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1 };
+    $('coachStatus').textContent = '';
     $('live').open = window.innerWidth > 560;
     arena.flip = false; arena.env = M.env; BGV = { venue: (M.env && M.env.venue) || 'beach', tod: (M.env && M.env.tod) || null }; $('envTxt').textContent = envText(M.env); updTO();
     $('feed').innerHTML = ''; $('feed2').innerHTML = ''; $('feed').classList.remove('done'); xpInit();
@@ -4950,7 +5025,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if (r.oadj && !r.oadjShown) {
         var adjustment = driver ? 'The opponents change their approach.' : r.oadj;
         r.oadjShown = true; arena.msg = 'THEY ADJUST'; play.wait = 1500; addFeed('<div class="setline adjline">' + esc(adjustment) + '</div>');
-        if (!current.auto && !play.replay) momentShow(adjustment);
+        if (!current.auto && !play.replay && !(driver && driver.keyMoments)) momentShow(adjustment);
         return;
       }
       arena.msg = '';
@@ -4997,6 +5072,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (sg.cues) sg.cues.forEach(function (c) { if (!c.done && play.t >= (c.at < 0 ? sg.dur + c.at : c.at)) { c.done = true; c.fn(); } });
     if (k >= 1) {
       if (sg.post) sg.post();
+      if (sg.keyResult) showKeyContact(sg.keyResult);
       if (sg.dust && arena.ball && arena.ball.z < 2) { pressSand(arena.ball.x, arena.ball.d, 'ball', rnd()); emitSand(arena.ball.x, arena.ball.d, sg.small ? 12 : sg.bs === 'hard' ? 40 : 22, sg.small ? 0.7 : sg.bs === 'hard' ? 1.45 : 0.95); if (speed < 8) sfx('sand', sg.small ? 0.6 : 1); }
       if (sg.sndEnd && speed < 8) sfx(sg.sndEnd);
       if (sg.dust && arena.ball) arena.dust = { x: arena.ball.x, d: arena.ball.d, t: 0, big: !!sg.impact };
@@ -5057,6 +5133,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (r.win === 0) arena.cheer = performance.now();
     if (!play.replay) renderLive(M, play.ri);
     play.ri++; play.segs = null; play.nAtk = 0; play.wait = play.replay ? 700 : 950;
+    if (play.keyContact) play.wait = Math.max(play.wait, (play.keyContact.at + 900 - performance.now()) * speed);
     arena.ref = { pose: 'point', f: ((r.win === 0) !== !!arena.flip) ? -1 : 1, until: (arena.clock || 0) + 1000 };
     if (speed < 8) {
       var bigS = r.ev.filter(function (x) { return x.a === 'attack'; }).length >= 3 || r.ev.some(function (x) { return x.a === 'ace' || x.a === 'joust' || (x.a === 'block' && !x.cover && roofPw(r, x) >= 0.5) || (x.a === 'kill' && x.tool); }), nearS = r.ev.some(function (x) { return (x.a === 'aerr' && (x.close || x.ant)); });
@@ -5509,8 +5586,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   }
   // step-by-step story of one point
   function anPoint(M, ri) {
-    var r = M.rallies[ri], ev = r.ev, nm = function (s, i) { return anNm(M, s, i); }, L = [], prevScore = ri ? M.rallies[ri - 1] : null;
+    var r = M.rallies[ri], ev = r.ev, nm = function (s, i) { return anNm(M, s, i); }, L = [], keyNote = '';
     ev.forEach(function (e, k) {
+      var feedback = keyContactResult(e, ev[k + 1]);
+      if (feedback) keyNote = ' · Coached ' + (e.a === 'serve' ? 'serve' : 'block') + ' · ' + feedback[0];
       var t = '';
       if (e.a === 'serve') t = nm(e.s, e.i) + ' serves a ' + SVL[e.type].toLowerCase() + ' at ' + nm(e.ts, e.ti) + (e.zone ? ' (' + ({ body: 'at the body', deep: 'deep', short: 'short', seam: 'the seam', line: 'down the line' })[e.zone] + ')' : '');
       else if (e.a === 'serr') t = 'Service error' + (e.out ? ' (' + e.out + ')' : '');
@@ -5529,7 +5608,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       else if (e.a === 'over') t = 'Pass drifts over the net';
       if (t) L.push('<li>' + esc(t) + '</li>');
     });
-    return '<div class="ptbox"><div class="row"><button type="button" class="btn" data-rp="' + ri + '">▶ Replay (slow)</button><span class="mini">Point ' + (ri + 1) + ' · ' + (r.win === 0 ? esc(AN.lab[0] || 'Us') : esc(AN.lab[1] || 'Them')) + ' win it' + (r.sp >= 0 ? (r.mp ? ' · match point' : ' · set point') : '') + '</span></div><ol class="ptl">' + L.join('') + '</ol></div>';
+    return '<div class="ptbox"><div class="row"><button type="button" class="btn" data-rp="' + ri + '">▶ Replay (slow)</button><span class="mini">Point ' + (ri + 1) + ' · ' + (r.win === 0 ? esc(AN.lab[0] || 'Us') : esc(AN.lab[1] || 'Them')) + ' win it' + (r.sp >= 0 ? (r.mp ? ' · match point' : ' · set point') : '') + esc(keyNote) + '</span></div><ol class="ptl">' + L.join('') + '</ol></div>';
   }
   // replay one rally in slow motion on the court, then put the final score back
   function replayRally(ri) {
@@ -5537,6 +5616,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var r = M.rallies[ri], r2 = Object.assign({}, r, { to: -1, toShown: true, sw: false, tto: false }); if (M.env) BGV = { venue: M.env.venue || 'beach', tod: M.env.tod || null };
     loopId++; lastTs = 0; paused = false;
     play = { M: { rallies: [r2], us: M.us, them: M.them, env: M.env, sets: M.sets, res: M.res, line: M.line }, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 300, done: false, lastSet: r.set, replay: { M: M, ri: ri, done: play.M === M ? null : null } };
+    $('coachStatus').textContent = '';
     arena.flip = ri ? !!M.rallies[ri - 1].state.flip : false; arena.ball = null; arena.msg = ''; arena.cheerAll = false;
     arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.x = pl.tx = pl.hx; pl.d = pl.td = pl.hd; pl.vx = pl.vd = 0; pl.jump = 0; pl.air = false; pl.jh = 0; pl.vz = 0; pl.apr = null; pl.pose = 'idle'; pl.ritual = null; pl.diveOn = false; pl.swingT = pl.atkT = pl.loadT = pl.drawT = null; pl._hx = null; pl.sprint = 0; }); });
     var pv = ri ? M.rallies[ri - 1] : null; $('score').textContent = pv ? pv.score[0] + ' - ' + pv.score[1] : '0 - 0';

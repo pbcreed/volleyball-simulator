@@ -26,9 +26,32 @@ const instrumented = html.slice(0, scriptEnd) + `
       keys.forEach(function (key) { if (!delegates || delegates.indexOf(key) < 0) touches[key] = true; });
       return coachedMatch(us, them, 2, plan, 'best3', touches, this.seeded(seed));
     },
-    moments: function (seed, us, them, plan) {
-      return coachedMatch(us, them, 2, plan, 'best3', { key: true }, this.seeded(seed));
+    moments: function (seed, us, them, plan, withBonus) {
+      var driver = coachedMatch(us, them, 2, plan, 'best3', { key: true }, this.seeded(seed));
+      if (withBonus === false) {
+        var next = driver.next;
+        driver.next = function (choice) {
+          var serve = KEY_SERVE_EDGE, block = KEY_BLOCK_EDGE;
+          KEY_SERVE_EDGE = KEY_BLOCK_EDGE = 0;
+          try { return next(choice); }
+          finally { KEY_SERVE_EDGE = serve; KEY_BLOCK_EDGE = block; }
+        };
+      }
+      return driver;
     },
+    replayContact: function (sample) {
+      var M = { rallies: [sample.rally], sets: [sample.rally.score], us: sample.us, them: sample.them,
+        env: sample.env, res: sample.rally.win === 0 ? 'W' : 'L', line: {} };
+      AN.M = M;
+      sceneInit(M.us, M.them, 2);
+      arena.env = M.env;
+      $('arena').hidden = false;
+      current = { fmt: 2 };
+      play = { M: M, done: true };
+      replayRally(0);
+    },
+    contactEffect: function () { return play.keyContact; },
+    keyResult: keyContactResult,
     live: function () { return play; },
     seedScene: function (seed) { rnd = this.seeded(seed); },
     clock: function () { return arena.clock; },
@@ -254,6 +277,60 @@ async function engine(page) {
   console.log('Seeded call changes rally:', outcome);
 }
 
+async function keyRewards(page) {
+  const result = await page.evaluate(() => {
+    const test = window.volleyTest;
+    const base = { serve: 53, pass: 61, hit: 62, block: 65, def: 62, set: 62, mental: 59 };
+    const teams = () => [
+      [{ ...base, name: 'Blocker', ab: { pull: 0.8 } }, { ...base, name: 'Defender' }],
+      [{ ...base, name: 'Hitter A', ab: { line: 1 }, atk: { can: ['line'], fav: 'line', style: 'power' } },
+        { ...base, name: 'Hitter B', ab: { line: 1 }, atk: { can: ['line'], fav: 'line', style: 'power' } }],
+    ];
+    const plan = { serve: 'safe', off: 'balanced', blocker: 'p0', calls: ['read'], venue: 'beach' };
+    function sample(seed, touch, choice, bonus) {
+      const [us, them] = teams();
+      const driver = test.moments(seed, us, them, plan, bonus);
+      while (!driver.M.res && driver.pending()?.touch !== touch) driver.next('delegate');
+      if (driver.M.res) return null;
+      const point = driver.M.rallies.length;
+      const at = driver.pending().ev.length;
+      driver.next(choice);
+      const rally = driver.M.rallies[point];
+      const [contact, outcome] = rally.ev.slice(at, at + 2);
+      return { rally, contact, outcome, effect: test.keyResult(contact, outcome), us, them, env: driver.M.env };
+    }
+    const counts = {};
+    const clips = {};
+    for (const [touch, choice, good] of [
+      ['serve', 'seam', (e) => e.a === 'ace' || e.a === 'shank'],
+      ['block', 'line', (e) => e.a === 'block'],
+      ['block', 'pull', (e) => e.a === 'dig' && !e.lost],
+    ]) {
+      const summary = counts[choice] = { total: 0, before: 0, after: 0 };
+      for (let seed = 1; seed <= 1400; seed++) {
+        const before = sample(seed, touch, choice, false), after = sample(seed, touch, choice, true);
+        if (!before || !after) continue;
+        summary.total++;
+        summary.before += Number(good(before.outcome));
+        summary.after += Number(good(after.outcome));
+        if (good(before.outcome) && !good(after.outcome)) throw new Error('Bonus worsened a favorable contact');
+        if (touch === 'serve' && (before.outcome.a === 'serr') !== (after.outcome.a === 'serr')) throw new Error('Bonus changed serve-error risk');
+        if (!after.contact.coached || after.rally.keyMoment !== touch) throw new Error('Manual contact lost its replay marker');
+        if (touch === 'serve' && after.effect[1] === 'miss') clips.miss ||= after;
+        if (choice === 'line' && after.effect[1] === 'point') clips.point ||= after;
+      }
+    }
+    return { counts, clips };
+  });
+  console.log('Matched draws with and without Key Moments rewards:', result.counts);
+  for (const [choice, summary] of Object.entries(result.counts)) {
+    assert(summary.total >= 1000 && summary.after > summary.before, 'Key Moment should improve contact for ' + choice);
+    assert((summary.after - summary.before) / summary.total <= 0.05, 'Observed bonus should stay modest for ' + choice);
+  }
+  assert(result.clips.point && result.clips.miss);
+  return result.clips;
+}
+
 async function controls(browser, options, stadium) {
   const { context, page, errors } = await open(browser, options);
   try {
@@ -453,13 +530,36 @@ async function keyMoments(browser) {
     await panel.locator('[data-coach="short"]').press('Space');
     await panel.waitFor({ state: 'hidden' });
     await page.waitForFunction((index) => window.volleyTest.live().M.rallies[index]?.ev[0].zone === 'short', point);
+    await page.waitForFunction(() => document.getElementById('coachStatus').textContent.startsWith('Key Moment.'));
+    assert.equal(await page.evaluate(() => window.volleyTest.contactEffect().motion), false);
     await page.locator('#stBtn').click();
     await page.locator('#skip').click();
     await page.locator('#result').waitFor();
     const highlight = page.locator('#feed.done .hl[data-ri="' + point + '"]');
     assert.equal(await highlight.count(), 1);
+    await highlight.click();
+    assert.match(await page.locator('#feed .ptbox').textContent(), /Coached serve/);
     assert.deepEqual(errors, []);
     console.log('Key Moments offered one serve wheel with accessible advice and kept that point in Highlights');
+  } finally {
+    await context.close();
+  }
+}
+
+async function keyContactPlayback(browser, clips) {
+  const { context, page, errors } = await open(browser, { viewport: { width: 1366, height: 860 }, reducedMotion: 'no-preference' });
+  try {
+    await page.locator('.mmList [data-mm="sim"]').click();
+    for (const [tone, clip] of Object.entries(clips)) {
+      await page.evaluate((sample) => window.volleyTest.replayContact(sample), clip);
+      await page.locator('#spdSeg [data-s="8"]').click();
+      await page.waitForFunction((expected) => window.volleyTest.contactEffect()?.tone === expected, tone);
+      assert.equal(await page.locator('#coachStatus').textContent(), 'Key Moment. ' + clip.effect[0]);
+      assert.equal(await page.evaluate(() => window.volleyTest.contactEffect().motion), true);
+      await page.waitForFunction(() => window.volleyTest.live().done);
+    }
+    assert.deepEqual(errors, []);
+    console.log('Desktop replay played the stuff block and the service miss with their contact cues');
   } finally {
     await context.close();
   }
@@ -469,8 +569,10 @@ async function keyMoments(browser) {
   const browser = await chromium.launch();
   try {
     const { context, page, errors } = await open(browser);
+    let clips;
     try {
       await engine(page);
+      clips = await keyRewards(page);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
@@ -479,6 +581,7 @@ async function keyMoments(browser) {
     await controls(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, true);
     await allTouches(browser);
     await keyMoments(browser);
+    await keyContactPlayback(browser, clips);
   } finally {
     await browser.close();
   }
