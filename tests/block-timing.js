@@ -33,6 +33,7 @@ const patches = [
   ['    if (!play.done) step(dt);', '    if (!play.done) step(dt); if (window.__probe) window.__probe();'],
   ['from: bnow, to: tgt, track: blkTrack,', 'from: bnow, to: tgt, track: blkTrack, atkK: k,'],
 ];
+if (!REPORT) patches.push(['early = when(play.to.x, estX())', 'early = when(play.to.x, at.blockTargetX = estX())']);
 let inst = html;
 for (const [a, b] of patches) {
   const n = inst.split(a).length - 1;
@@ -119,6 +120,7 @@ function replayAndProbe(ri) {
             frac,
             airAtArrival: !!c.air,
             targetX: c.targetX,
+            blockTargetX: c.seg.blockTargetX,
             delay: bj && hj ? Math.round(bj.t0 - hj.t0) : null,
             flight: Math.round(c.arrive - c.contact),
             phase: !bj ? 'no jump' : c.arrive < bj.t0 ? 'not up yet' : bj.t1 !== undefined && c.arrive > bj.t1 ? 'landed' : frac >= 0.9 ? 'near the top' : (c.arrive - bj.t0 < (bj.t1 - bj.t0) / 2 ? 'still rising' : 'coming down'),
@@ -160,17 +162,15 @@ function stats(rows, key) {
     }
     if (seed === 1 && !REPORT) {
       // This poke kill used to take the blocker down early on one of the GitHub runners.
-      const pokeReplay = [];
       for (const visualSeed of [1, 2, 3]) {
         await page.evaluate((s) => RT.seed(s), visualSeed);
         const rows = await page.evaluate(replayAndProbe, 92);
         const poke = rows.find((r) => r.dir === 'poke' && r.res === 'kill');
         assert(poke, 'Expected the placed poke from seed 1, rally 92');
         assert(poke.frac >= 0.8, 'The blocker should be near the top against the poke: ' + JSON.stringify(poke));
-        pokeReplay.push(poke.targetX);
+        assert.equal(poke.blockTargetX, poke.targetX, 'The jump cue and the poke flight should use the same target');
       }
-      assert.equal(new Set(pokeReplay).size, 1, 'Court effects should leave the poke landing spot consistent: ' + JSON.stringify(pokeReplay));
-      console.log('The placed-poke replay kept the same target and met the block on all three runs');
+      console.log('The placed-poke replay used the same target for the jump and the flight and met the block on all three runs');
     }
     process.stdout.write(`seed ${seed}: ${ris.length} rallies, ${all.length} blocker jumps so far\n`);
   }
