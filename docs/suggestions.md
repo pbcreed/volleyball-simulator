@@ -66,3 +66,10 @@ Start by comparing **Beach Club** and **Night Broadcast** on the same career wee
 If the themes become player-selectable, put named presets in one place in Options. A single preset chooser with Current as the initial selection is the simpler starting point. A separate System/Light/Dark control would give players more flexibility and require testing every supported combination. Keep the current appearance preferences working. For either approach, check active and disabled states, keyboard focus, semantic colors, player and ball visibility, and the phone controls with offline font fallbacks.
 
 **Open PRs checked:** #6 changes the shared game file, including Simulator and Stadium. #7 also updates this suggestions log. #8 is a standalone coaching prototype, and #9 is roadmap work. A later implementation should use the merged Stadium controls if #6 lands first.
+
+### Visual comparisons
+
+The current Clean / Light theme and all four concepts are shown using the same Training screen and paused Stadium rally. These are styling previews from v107.
+
+- [Training comparison](theme-previews/training-comparison.jpg)
+- [Stadium comparison](theme-previews/stadium-comparison.jpg)
