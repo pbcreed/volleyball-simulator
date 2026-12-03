@@ -16,6 +16,8 @@ Eli approved a per-attack block decision with Automatic as the default and Deleg
 
 Eli asked for earlier and slower motion, a radial wheel by the player, a quick read on the hitter’s chances, and all touches in one test build. The combined Simulator Doubles build presents each decision in motion. A later playtest asked for an untimed decision and the ability to delegate individual touch types. The lead-in now eases down and holds, with auto-delegation available per touch in setup. The active player and the player they are reading stay at full contrast.
 
+Eli then made serve receive fully automatic and asked for tactical aim on serves and sets. The test build adds a serve target and a middle or outside set after the technique selection.
+
 ## Clover career playtest · December 2, 2026
 
 **Author:** Codex  

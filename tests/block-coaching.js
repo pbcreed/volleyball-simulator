@@ -21,7 +21,7 @@ const instrumented = html.slice(0, scriptEnd) + `
       finally { rnd = original; }
     },
     manual: function (seed, us, them, plan, allTouches, delegates) {
-      var keys = allTouches ? ['serve', 'receive', 'set', 'attack', 'block', 'dig'] : ['block'];
+      var keys = allTouches ? ['serve', 'set', 'attack', 'block', 'dig'] : ['block'];
       var touches = {};
       keys.forEach(function (key) { if (!delegates || delegates.indexOf(key) < 0) touches[key] = true; });
       return coachedMatch(us, them, 2, plan, 'best3', touches, this.seeded(seed));
@@ -29,6 +29,7 @@ const instrumented = html.slice(0, scriptEnd) + `
     live: function () { return play; },
     seedScene: function (seed) { rnd = this.seeded(seed); },
     clock: function () { return arena.clock; },
+    landing: function (event, point, index) { return atkZone(event, point, index, 0.3); },
     read: blockRead
   };
 ` + html.slice(scriptEnd);
@@ -87,7 +88,7 @@ async function engine(page) {
         all.next('delegate');
       }
       if (simulation(expected) !== simulation(all.M)) parity.push('all/' + seed);
-      const selective = test.manual(seed, us(), them(), plan(), true, ['serve', 'receive']);
+      const selective = test.manual(seed, us(), them(), plan(), true, ['serve']);
       while (!selective.M.res) {
         const prompt = selective.pending();
         if (prompt && (prompt.touch === 'serve' || prompt.touch === 'receive')) throw new Error('Auto-delegated touch opened a prompt');
@@ -134,12 +135,51 @@ async function engine(page) {
           match.pending().options.includes('fake3') && !match.pending().options.includes('pull');
       }
     }
+    function placedTouch(seed, touch, selection, team = us()) {
+      const match = test.manual(seed, team, them(), plan(), true);
+      while (!match.M.res && match.pending()?.touch !== touch) match.next('delegate');
+      if (match.M.res) return null;
+      const pointIndex = match.M.rallies.length;
+      const eventIndex = match.pending().ev.length;
+      match.next(selection);
+      while (match.M.rallies.length === pointIndex) match.next('delegate');
+      const rally = match.M.rallies[pointIndex];
+      return { rally, eventIndex };
+    }
+    let aimedServe, aimedSet;
+    const lineUs = () => ['Hitter one', 'Hitter two'].map((name) => player(name, { line: 1 }, {
+      atk: { can: ['line'], pri: ['line'], fav: 'line', style: 'power' },
+    }));
+    function setAttack(trial) {
+      if (!trial) return null;
+      const { rally, eventIndex } = trial;
+      const attack = rally.ev[eventIndex + 1];
+      if (rally.ev[eventIndex].a !== 'set' || !attack || attack.a !== 'attack' || attack.dir !== 'line') return null;
+      return {
+        lane: attack.lane, depth: test.landing(attack, rally, eventIndex + 1).d,
+        next: rally.ev[eventIndex + 2]?.a,
+      };
+    }
+    for (let seed = 1; seed <= 128 && (!aimedServe || !aimedSet); seed++) {
+      if (!aimedServe) {
+        const body = placedTouch(seed, 'serve', ['basic', 'body']);
+        const seam = placedTouch(seed, 'serve', ['basic', 'seam']);
+        if (body && seam && body.rally.ev[1].a !== seam.rally.ev[1].a) {
+          aimedServe = { seed, body: body.rally.ev[0].zone, seam: seam.rally.ev[0].zone };
+        }
+      }
+      if (!aimedSet) {
+        const middle = setAttack(placedTouch(seed, 'set', ['bump', 'middle'], lineUs()));
+        const outside = setAttack(placedTouch(seed, 'set', ['bump', 'outside'], lineUs()));
+        if (middle && outside && middle.next !== outside.next) aimedSet = { seed, middle, outside };
+      }
+    }
     const shot = (dir) => ({ a: 'attack', s: 1, i: 0, dir });
     const oldSet = [{ set: 0, ev: Array.from({ length: 9 }, () => shot('cross')) }];
     const early = { set: 1, ev: [shot('line'), shot('line')] };
     const late = { set: 1, ev: Array.from({ length: 7 }, () => shot('line')) };
     return {
-      parity, prompted: [...prompted].sort(), sawMultiple, sawLocked, sawNewBlocker, firstOutcome,
+      parity, prompted: [...prompted].sort(), sawMultiple, sawLocked, sawNewBlocker, firstOutcome, aimedServe, aimedSet,
       reads: [
         test.read({ block: 95 }, 0, oldSet, { set: 1, ev: [] }),
         test.read({ block: 95 }, 0, oldSet, early),
@@ -150,9 +190,18 @@ async function engine(page) {
     };
   });
   assert.deepEqual(result.parity, [], 'Delegate should reproduce the complete Automatic match under the same seed');
-  assert.deepEqual(result.prompted, ['attack', 'block', 'dig', 'receive', 'serve', 'set']);
+  assert.deepEqual(result.prompted, ['attack', 'block', 'dig', 'serve', 'set']);
   assert(result.sawMultiple, 'A single rally should support repeated coaching decisions');
   assert(result.sawLocked && result.sawNewBlocker, 'The active blocker determines unlocks at the point boundary');
+  assert(result.aimedServe, 'Aiming the same serve differently can change the first contact');
+  assert.equal(result.aimedServe.body, 'body');
+  assert.equal(result.aimedServe.seam, 'seam');
+  assert(result.aimedSet, 'Middle and outside can produce different outcomes on a seeded straight swing');
+  assert.equal(result.aimedSet.middle.lane, 'middle');
+  assert(result.aimedSet.middle.depth > 0.4 && result.aimedSet.middle.depth < 0.6);
+  assert.equal(result.aimedSet.outside.lane, 'outside');
+  assert(result.aimedSet.outside.depth < 0.2);
+  console.log('Serve and set aim changes contacts:', result.aimedServe, result.aimedSet);
   assert.deepEqual(result.reads, ['', 'Leaning line', '', 'Leaning line', '']);
   const outcome = result.firstOutcome;
   assert(outcome, 'The same line attack and random stream should yield a block and a different rally winner');
@@ -244,8 +293,9 @@ async function allTouches(browser) {
     await page.locator('.mmList [data-mm="sim"]').click();
     const delegates = page.getByRole('group', { name: 'Auto-delegate' });
     assert(await delegates.isHidden());
-    await page.getByRole('button', { name: 'Manual (all touches)', exact: true }).click();
-    await delegates.getByRole('checkbox', { name: 'Serve receive' }).check();
+    await page.getByRole('button', { name: 'Manual (custom)', exact: true }).click();
+    assert(await delegates.isVisible());
+    assert.equal(await delegates.getByRole('checkbox', { name: 'Serve receive' }).count(), 0);
     await page.evaluate(() => window.volleyTest.seedScene(107));
     await page.locator('[data-u="rand"]').click();
     await page.locator('#play').click();
@@ -277,18 +327,34 @@ async function allTouches(browser) {
       await panel.waitFor({ timeout: 10000 });
       const touch = await page.evaluate(() => window.volleyTest.live().coachDecision.touch);
       assert.notEqual(touch, 'receive');
+      const first = !seen.has(touch);
       seen.add(touch);
-      await panel.locator('[data-coach="delegate"]').press('Space');
+      if (first && (touch === 'serve' || touch === 'set')) {
+        await panel.locator('[data-coach="' + (touch === 'serve' ? 'basic' : 'bump') + '"]').press('Space');
+        await page.waitForFunction((prefix) => document.getElementById('coachTitle').textContent.startsWith(prefix),
+          touch === 'serve' ? 'Serve target' : 'Set location');
+        assert(await panel.isVisible());
+        await panel.getByRole('button', { name: 'Back' }).press('Space');
+        await panel.locator('[data-coach="' + (touch === 'serve' ? 'basic' : 'bump') + '"]').press('Space');
+        await panel.getByRole('button', { name: touch === 'serve' ? 'Short' : 'Outside', exact: true }).press('Space');
+      } else {
+        await panel.locator('[data-coach="delegate"]').press('Space');
+      }
       await panel.waitFor({ state: 'hidden' });
     }
     assert.deepEqual([...seen].sort(), ['attack', 'block', 'dig', 'serve', 'set']);
-    assert(await page.evaluate(() => window.volleyTest.live().M.rallies.some(
-      (point) => point.ev[0].s === 1 && point.ev.some((event) => event.a === 'pass' && event.s === 0)
-    )), 'Serve receive should still happen while its prompt is delegated');
     await page.locator('#skip').click();
     await page.locator('#result').waitFor();
+    assert(await page.evaluate(() => window.volleyTest.live().M.rallies.some(
+      (point) => point.ev[0].s === 1 && point.ev.some((event) => event.a === 'pass' && event.s === 0)
+    )), 'Serve receive should still happen automatically');
+    assert(await page.evaluate(() => {
+      const events = window.volleyTest.live().M.rallies.flatMap((point) => point.ev);
+      return events.some((e) => e.a === 'serve' && e.s === 0 && e.type === 'basic' && e.zone === 'short') &&
+        events.some((e) => e.a === 'set' && e.s === 0 && e.lane === 'outside');
+    }), 'The aim choices should be reflected in the resulting match events');
     assert.deepEqual(errors, []);
-    console.log('Watched match held an unanswered call and automatically delegated serve receive');
+    console.log('Watched match held an unanswered call, aimed serves and sets, and handled serve receive automatically');
   } finally {
     await context.close();
   }

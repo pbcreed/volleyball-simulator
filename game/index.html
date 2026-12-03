@@ -1232,13 +1232,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         <div class="seg" id="planCoach" role="group" aria-label="Tactical coaching">
           <button type="button" class="btn ghost" data-coaching="auto" aria-pressed="true">Automatic</button>
           <button type="button" class="btn ghost" data-coaching="manual" aria-pressed="false">Manual (blocks)</button>
-          <button type="button" class="btn ghost" data-coaching="all" aria-pressed="false" aria-controls="coachDelegates">Manual (all touches)</button>
+          <button type="button" class="btn ghost" data-coaching="all" aria-pressed="false" aria-controls="coachDelegates">Manual (custom)</button>
         </div>
         <fieldset id="coachDelegates" hidden>
           <legend class="label">Auto-delegate</legend>
           <div class="seg">
             <label><input type="checkbox" value="serve"> Serve</label>
-            <label><input type="checkbox" value="receive"> Serve receive</label>
             <label><input type="checkbox" value="set"> Set</label>
             <label><input type="checkbox" value="attack"> Attack</label>
             <label><input type="checkbox" value="block"> Block</label>
@@ -2824,10 +2823,17 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function shotMul(AK, t) { if (AK.pri && AK.pri.length) { var i = AK.pri.indexOf(t); return i < 0 ? 0.5 : SHOT_RM[i] || 1; } return t === AK.fav ? 3 : 1; }
   function pick(arr, wf) { var tot = 0, w = arr.map(function (x) { var v = Math.max(0.01, wf(x)); tot += v; return v; }); var r = rnd() * tot; for (var i = 0; i < arr.length; i++) { r -= w[i]; if (r <= 0) return i; } return arr.length - 1; }
   function percent(p) { return Math.round(clamp(p, 0, 1) * 100) + '%'; }
-  function touchDecision(touch, ev, player, other, options, context, resume) {
+  var SERVE_AIMS = { body: 'Body', deep: 'Deep corner', short: 'Short', seam: 'Seam', line: 'Sideline' };
+  var SET_AIMS = { middle: 'Middle', outside: 'Outside' };
+  function touchDecision(touch, ev, player, other, options, context, resume, aims) {
     return { decision: {
-      touch: touch, ev: ev, player: player, opponent: other, options: options,
-      context: context, resume: function (choice) { return resume(options.indexOf(choice) >= 0 ? choice : null); }
+      touch: touch, ev: ev, player: player, opponent: other, options: options, aims: aims,
+      context: context, resume: function (choice) {
+        var technique = Array.isArray(choice) ? choice[0] : choice;
+        if (options.indexOf(technique) < 0) return resume(null);
+        var aim = Array.isArray(choice) && choice[1];
+        return resume(technique, aims && Object.prototype.hasOwnProperty.call(aims, aim) ? aim : null);
+      }
     } };
   }
   function serveTendencies(SR, spri, mode) {
@@ -2839,9 +2845,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       return SVL[k] + ' ' + percent(share);
     }).join(' · ');
   }
-  function passValue(psv, sp2, wet, stype, windRead) {
-    return (psv - sp2 * 0.6 - 10) / 12 - (wet ? 0.15 : 0) - (stype === 'sky' ? 0.3 * (ENV.str || 0) * (1 - Math.min(1, windRead)) : 0);
-  }
   function rally(T, sv, rotIdx, fmt, plan, streak, line, manual) {
     var A = T[sv], B = T[1 - sv], ev = [], text = '';
     var si = rotIdx % A.ps.length, server = A.ps[si];
@@ -2852,11 +2855,11 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       var target = B.ps.reduce(function (weak, p) { return p.pass < weak.pass ? p : weak; });
       return touchDecision('serve', ev, server, target, SR.can, {
         title: 'Automatic serve mix', details: serveTendencies(SR, spri, mode) + ' · ' + nm(target) + ' pass ' + target.pass
-      }, resolveServe);
+      }, resolveServe, SERVE_AIMS);
     }
     return resolveServe(null);
 
-    function resolveServe(chosenServe) {
+    function resolveServe(chosenServe, chosenZone) {
       if (chosenServe) stype = chosenServe;
       else if (spri.length) stype = rnd() < 0.9 || SR.can.length === 1 ? priPick(spri) : SR.can[Math.floor(rnd() * SR.can.length)];
       else if (mode === 'tough') stype = SR.can[SR.can.length - 1];
@@ -2887,54 +2890,40 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if (stype === 'sky') ZW = { body: 3, deep: 0.5, short: 0.01, seam: 2, line: 0.01 };
       if (B.ps.length !== 2) ZW.seam = 0.4;
       var zm = abM(server, 'zone'); ZW.seam *= 0.35 + 0.65 * zm; ZW.line *= 0.25 + 0.75 * zm; ZW.deep *= 0.6 + 0.4 * zm;   // without zone serving, placement is mostly luck
-      var ZK = Object.keys(ZW), zone = ZK[pick(ZK, function (k) { return ZW[k]; })];
+      var ZK = Object.keys(ZW), zone = chosenZone || ZK[pick(ZK, function (k) { return ZW[k]; })];
       if (zm && (zone === 'seam' || zone === 'line' || zone === 'deep')) abU(server, 'zone');
       var stm = stype === 'basic' ? 1 : abM(server, stype); if (stype !== 'basic') abU(server, stype);
       var ZQ = { body: { e: 0.85, a: 0.8, p: 0 }, deep: { e: 1.3, a: 1.1, p: 2 }, short: { e: 1.25, a: 0.7, p: 1 }, seam: { e: 1, a: 1.35, p: 2 }, line: { e: 1.35, a: 1.15, p: 2 } }[zone];
       ev.push({ a: 'serve', s: sv, i: si, ts: 1 - sv, ti: ri, type: stype, wside: wside, zone: zone });
-      if (manual && manual.receive && sv === 1) {
-        var passScore = psv - ZQ.p + 3 * spk(rcv, 'bedrock');
-        var pvBase = passValue(passScore, sp2, ENV.wx === 'drizzle', stype, spk(rcv, 'wind'));
-        return touchDecision('receive', ev, rcv, server, ['base', 'short', 'seam'], {
-          title: 'Incoming serve', details: SVL[stype] + ' · ' + ({ body: 'At the receiver', deep: 'Deep corner', line: 'Sideline', short: 'Short', seam: 'Seam' })[zone] +
-            ' · Perfect pass from base ' + percent(sig(pvBase + 0.7) * 0.84) + ' if played'
-        }, resolveReceive);
+      psv -= ZQ.p;
+      var pErr = 0.085 * Math.exp((50 - svv) / 22) * agg[0] * SQ.err * (SQ.g ? Math.exp(Math.max(0, SQ.g - svv) / 20) : 1), pAce = 0.0135 * Math.exp((sp2 - psv) / 22) * agg[1] * SQ.ace, pShank = 0.012 * Math.exp((sp2 - psv) / 20) + 0.04 * Math.exp((35 - psv) / 12);
+      var wsS = spk(server, 'wind'), wsR = spk(rcv, 'wind'), pE0 = pErr, pA0 = pAce, pS0 = pShank;
+      if (ENV.str) {   // serving with the wind sails long; into the wind, floaters dance
+        var withW = (A.cs === 0 && ENV.wind > 0) || (A.cs === 1 && ENV.wind < 0), floaty = stype !== 'topspin';
+        if (stype === 'sky') { pErr *= 1 + 0.3 * ENV.str; pAce *= 1 + 0.25 * ENV.str; pShank *= 1 + 0.2 * ENV.str; }   // the skyball lives and dies by the wind
+        if (withW) { pErr *= 1 + 0.12 * ENV.str; pAce *= 1 - 0.05 * ENV.str; }
+        if (withW && zone === 'deep') pErr *= 1 + 0.15 * ENV.str;
+        else { pErr *= 1 + 0.04 * ENV.str; if (floaty) { pAce *= 1 + 0.15 * ENV.str; pShank *= 1 + 0.1 * ENV.str; } }
       }
-      return resolveReceive(null);
-
-      function resolveReceive(choice) {
-        // A correct starting position removes the existing short/seam movement penalty.
-        if (choice) ev[0].receive = choice;
-        if (choice !== zone) psv -= ZQ.p;
-        var pErr = 0.085 * Math.exp((50 - svv) / 22) * agg[0] * SQ.err * (SQ.g ? Math.exp(Math.max(0, SQ.g - svv) / 20) : 1), pAce = 0.0135 * Math.exp((sp2 - psv) / 22) * agg[1] * SQ.ace, pShank = 0.012 * Math.exp((sp2 - psv) / 20) + 0.04 * Math.exp((35 - psv) / 12);
-        var wsS = spk(server, 'wind'), wsR = spk(rcv, 'wind'), pE0 = pErr, pA0 = pAce, pS0 = pShank;
-        if (ENV.str) {   // serving with the wind sails long; into the wind, floaters dance
-          var withW = (A.cs === 0 && ENV.wind > 0) || (A.cs === 1 && ENV.wind < 0), floaty = stype !== 'topspin';
-          if (stype === 'sky') { pErr *= 1 + 0.3 * ENV.str; pAce *= 1 + 0.25 * ENV.str; pShank *= 1 + 0.2 * ENV.str; }   // the skyball lives and dies by the wind
-          if (withW) { pErr *= 1 + 0.12 * ENV.str; pAce *= 1 - 0.05 * ENV.str; }
-          if (withW && zone === 'deep') pErr *= 1 + 0.15 * ENV.str;
-          else { pErr *= 1 + 0.04 * ENV.str; if (floaty) { pAce *= 1 + 0.15 * ENV.str; pShank *= 1 + 0.1 * ENV.str; } }
-        }
-        if (ENV.str && wsS) { pErr = pE0 + (pErr - pE0) * Math.max(0, 1 - wsS); pAce = Math.max(pAce, pA0) * (1 + 0.2 * ENV.str * wsS); pShank *= 1 + 0.12 * ENV.str * wsS; }
-        if (ENV.str && wsR) { pAce = pA0 + (pAce - pA0) * Math.max(0, 1 - 0.9 * wsR); pShank = pS0 + (pShank - pS0) * Math.max(0, 1 - 0.9 * wsR); }
-        var wet = ENV.wx === 'drizzle'; if (wet) { pErr *= 1.1; pShank *= 1.15; }
-        if (ENV.wx === 'hot') pErr *= 1.05;
-        if (PRESS.on && mode !== 'tough') { pErr *= 0.78; pAce *= 0.85; }
-        pErr *= 1 + (1 - stm) * 0.9; pAce *= 0.7 + 0.3 * stm;   // a new serve misses a lot until it has reps
-        if (PRESS.on && abM(server, 'ice')) { var icm = abM(server, 'ice'); pErr *= 1 - 0.3 * icm; pAce *= 1 + 0.15 * icm; abU(server, 'ice'); }
-        pErr *= ZQ.e; pAce *= ZQ.a; if (zone === 'seam') pShank *= 1.15;
-        var bdk = spk(rcv, 'bedrock'); if (bdk) { pAce *= 1 - 0.45 * Math.min(1.3, bdk); pShank *= 1 - 0.45 * Math.min(1.3, bdk); psv += 3 * bdk; }
-        var r = rnd(), lbl = SVL[stype].toLowerCase(), whr = onWeak ? ' to the ' + RR.side + ' side' : '';
-        if (r < pErr) { var zOut = zone === 'deep' ? 'long' : zone === 'line' ? 'wide' : rnd() < 0.3 && zone !== 'short' ? 'long' : 'net'; ev.push({ a: 'serr', zone: zone, out: zOut }); server.st.se++; if (server.isEli) line.serr++; return { win: 1 - sv, ev: ev, text: zOut === 'long' ? nm(server) + ' sails the ' + lbl + (stype === 'basic' ? ' serve' : '') + ' long.' : zOut === 'wide' ? nm(server) + ' goes for the sideline and misses wide.' : zone === 'short' ? nm(server) + ' tries a short serve and puts it in the net.' : nm(server) + ' misses the ' + lbl + (stype === 'basic' ? ' serve.' : '.') }; }
-        if (r < pErr + pAce) { var letS = stype !== 'basic' && stype !== 'sky' && rnd() < 0.12; ev.push({ a: 'ace', let: letS }); server.st.ace++; rcv.st.sre++; rcv.st.prn++; if (server.isEli) line.aces++; if (rcv.isEli) line.srerr++; return { win: sv, ev: ev, text: letS ? 'Ace! ' + nm(server) + "'s " + lbl + ' clips the tape and trickles over. Nothing ' + nm(rcv) + ' can do.' : stype === 'sky' ? 'Ace! ' + nm(server) + "'s skyball comes down out of the " + (ENV.sun ? 'sun' : 'wind') + ' and ' + nm(rcv) + ' never finds it.' : zone === 'seam' ? 'Ace! ' + nm(server) + ' splits the seam. Both passers look at each other.' : zone === 'short' ? 'Ace! ' + nm(server) + ' drops a short serve in front of ' + nm(rcv) + '.' : zone === 'deep' ? 'Ace! ' + nm(server) + "'s " + lbl + ' finds the deep corner.' : zone === 'line' ? 'Ace! ' + nm(server) + ' paints the sideline. ' + nm(rcv) + ' lets it go and it is in.' : 'Ace! ' + nm(server) + "'s " + lbl + (stype === 'basic' ? ' serve' : '') + ' beats ' + nm(rcv) + whr + '.' }; }
-        if (r < pErr + pAce + pShank) { var hnd = B.ps.filter(function (q2) { return q2 !== rcv && spk(q2, 'hound'); })[0]; if (hnd && rnd() < 0.55 * spk(hnd, 'hound')) { rcv.st.rec++; rcv.st.pr += 1; rcv.st.prn++; ev.push({ a: 'pass', s: 1 - sv, i: ri, q: 0 }); return afterDecision(attack(T, 1 - sv, ri, 0, fmt, plan, streak, line, ev, 0, false, false, manual), function (rh) { rh.text = nm(rcv) + ' shanks it, but ' + nm(hnd) + ' runs it down (Lost Cause). ' + rh.text; return tagScramble(rh); }); } ev.push({ a: 'shank' }); server.st.ace++; rcv.st.sre++; rcv.st.prn++; if (rcv.isEli) line.srerr++; return { win: sv, ev: ev, text: zone === 'seam' ? 'Seam serve: ' + nm(rcv) + ' and partner both go for it and it caroms off.' : zone === 'short' ? nm(rcv) + ' charges the short serve and shanks it.' : nm(rcv) + ' shanks a ' + lbl + (stype === 'basic' ? ' serve' : '') + whr + '.' }; }
-        rcv.st.rec++;
-        var pv = passValue(psv, sp2, wet, stype, wsR), q = rnd() < sig(pv + 0.7) * 0.84 ? 2 : rnd() < 0.8 ? 1 : 0;
-        rcv.st.pr += q === 2 ? 3 : q === 1 ? 2 : 1; rcv.st.prn++;
-        var tightPass = q >= 1 && rnd() < (q === 2 ? 0.09 : 0.15) + clamp((45 - rcv.pass) / 250, 0, 0.08);   // pass drifts tight to the net
-        ev.push({ a: 'pass', s: 1 - sv, i: ri, q: q, tight: tightPass, short: zone === 'short' });
-        return afterDecision(attack(T, 1 - sv, ri, q, fmt, plan, streak, line, ev, 0, false, tightPass, manual), tagScramble);
-      }
+      if (ENV.str && wsS) { pErr = pE0 + (pErr - pE0) * Math.max(0, 1 - wsS); pAce = Math.max(pAce, pA0) * (1 + 0.2 * ENV.str * wsS); pShank *= 1 + 0.12 * ENV.str * wsS; }
+      if (ENV.str && wsR) { pAce = pA0 + (pAce - pA0) * Math.max(0, 1 - 0.9 * wsR); pShank = pS0 + (pShank - pS0) * Math.max(0, 1 - 0.9 * wsR); }
+      var wet = ENV.wx === 'drizzle'; if (wet) { pErr *= 1.1; pShank *= 1.15; }
+      if (ENV.wx === 'hot') pErr *= 1.05;
+      if (PRESS.on && mode !== 'tough') { pErr *= 0.78; pAce *= 0.85; }
+      pErr *= 1 + (1 - stm) * 0.9; pAce *= 0.7 + 0.3 * stm;   // a new serve misses a lot until it has reps
+      if (PRESS.on && abM(server, 'ice')) { var icm = abM(server, 'ice'); pErr *= 1 - 0.3 * icm; pAce *= 1 + 0.15 * icm; abU(server, 'ice'); }
+      pErr *= ZQ.e; pAce *= ZQ.a; if (zone === 'seam') pShank *= 1.15;
+      var bdk = spk(rcv, 'bedrock'); if (bdk) { pAce *= 1 - 0.45 * Math.min(1.3, bdk); pShank *= 1 - 0.45 * Math.min(1.3, bdk); psv += 3 * bdk; }
+      var r = rnd(), lbl = SVL[stype].toLowerCase(), whr = onWeak ? ' to the ' + RR.side + ' side' : '';
+      if (r < pErr) { var zOut = zone === 'deep' ? 'long' : zone === 'line' ? 'wide' : rnd() < 0.3 && zone !== 'short' ? 'long' : 'net'; ev.push({ a: 'serr', zone: zone, out: zOut }); server.st.se++; if (server.isEli) line.serr++; return { win: 1 - sv, ev: ev, text: zOut === 'long' ? nm(server) + ' sails the ' + lbl + (stype === 'basic' ? ' serve' : '') + ' long.' : zOut === 'wide' ? nm(server) + ' goes for the sideline and misses wide.' : zone === 'short' ? nm(server) + ' tries a short serve and puts it in the net.' : nm(server) + ' misses the ' + lbl + (stype === 'basic' ? ' serve.' : '.') }; }
+      if (r < pErr + pAce) { var letS = stype !== 'basic' && stype !== 'sky' && rnd() < 0.12; ev.push({ a: 'ace', let: letS }); server.st.ace++; rcv.st.sre++; rcv.st.prn++; if (server.isEli) line.aces++; if (rcv.isEli) line.srerr++; return { win: sv, ev: ev, text: letS ? 'Ace! ' + nm(server) + "'s " + lbl + ' clips the tape and trickles over. Nothing ' + nm(rcv) + ' can do.' : stype === 'sky' ? 'Ace! ' + nm(server) + "'s skyball comes down out of the " + (ENV.sun ? 'sun' : 'wind') + ' and ' + nm(rcv) + ' never finds it.' : zone === 'seam' ? 'Ace! ' + nm(server) + ' splits the seam. Both passers look at each other.' : zone === 'short' ? 'Ace! ' + nm(server) + ' drops a short serve in front of ' + nm(rcv) + '.' : zone === 'deep' ? 'Ace! ' + nm(server) + "'s " + lbl + ' finds the deep corner.' : zone === 'line' ? 'Ace! ' + nm(server) + ' paints the sideline. ' + nm(rcv) + ' lets it go and it is in.' : 'Ace! ' + nm(server) + "'s " + lbl + (stype === 'basic' ? ' serve' : '') + ' beats ' + nm(rcv) + whr + '.' }; }
+      if (r < pErr + pAce + pShank) { var hnd = B.ps.filter(function (q2) { return q2 !== rcv && spk(q2, 'hound'); })[0]; if (hnd && rnd() < 0.55 * spk(hnd, 'hound')) { rcv.st.rec++; rcv.st.pr += 1; rcv.st.prn++; ev.push({ a: 'pass', s: 1 - sv, i: ri, q: 0 }); return afterDecision(attack(T, 1 - sv, ri, 0, fmt, plan, streak, line, ev, 0, false, false, manual), function (rh) { rh.text = nm(rcv) + ' shanks it, but ' + nm(hnd) + ' runs it down (Lost Cause). ' + rh.text; return tagScramble(rh); }); } ev.push({ a: 'shank' }); server.st.ace++; rcv.st.sre++; rcv.st.prn++; if (rcv.isEli) line.srerr++; return { win: sv, ev: ev, text: zone === 'seam' ? 'Seam serve: ' + nm(rcv) + ' and partner both go for it and it caroms off.' : zone === 'short' ? nm(rcv) + ' charges the short serve and shanks it.' : nm(rcv) + ' shanks a ' + lbl + (stype === 'basic' ? ' serve' : '') + whr + '.' }; }
+      rcv.st.rec++;
+      var pv = (psv - sp2 * 0.6 - 10) / 12 - (wet ? 0.15 : 0) - (stype === 'sky' ? 0.3 * (ENV.str || 0) * (1 - Math.min(1, wsR)) : 0), q = rnd() < sig(pv + 0.7) * 0.84 ? 2 : rnd() < 0.8 ? 1 : 0;
+      rcv.st.pr += q === 2 ? 3 : q === 1 ? 2 : 1; rcv.st.prn++;
+      var tightPass = q >= 1 && rnd() < (q === 2 ? 0.09 : 0.15) + clamp((45 - rcv.pass) / 250, 0, 0.08);   // pass drifts tight to the net
+      ev.push({ a: 'pass', s: 1 - sv, i: ri, q: q, tight: tightPass, short: zone === 'short' });
+      return afterDecision(attack(T, 1 - sv, ri, q, fmt, plan, streak, line, ev, 0, false, tightPass, manual), tagScramble);
     }
   }
   function passQ(v, top, scr) { if (rnd() < sig(v) * top) return 2; return rnd() < scr ? 0 : 1; }
@@ -3065,11 +3054,16 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if (tightP && opM) setOptions.push('option');
       var detail = (tightP ? 'Tight pass' : ['Scramble pass', 'Playable pass', 'Perfect pass'][q]) + ' · Bump fault ' + percent(handlingRisk(false, false, 0, q, 0));
       if (mastery) detail += ' · Hand-set fault ' + percent(handlingRisk(ENV.wx === 'drizzle', true, eff(setter, 'set', side, streak) - (ENV.sun && Tm.cs === 0 ? 2 : 0), q, mastery));
-      return touchDecision('set', ev, setter, ps[fromI], setOptions, { title: 'Set options', details: detail }, resolveSet);
+      return touchDecision('set', ev, setter, ps[fromI], setOptions, { title: 'Set options', details: detail }, resolveSet, SET_AIMS);
     }
     return resolveSet(null);
 
-    function resolveSet(setChoice) {
+    function resolveSet(setChoice, setLane) {
+      if (setChoice === 'option') setLane = null;
+      function setEvent(event) {
+        if (setLane) event.lane = setLane;
+        ev.push(event);
+      }
       if (!over) {
         // tight to the net: the setter may attack it on two (an option) instead of setting
         var optGo = setChoice === 'option' || (!setChoice && optionChance > 0 && rnd() < optionChance);
@@ -3085,7 +3079,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           var pBhe = handlingRisk(wetB, hand, sk, q, hm);
           var jsm = tightP ? abM(setter, 'jset') : 0, bsm = q === 0 ? abM(setter, 'bset') : 0; if (jsm) abU(setter, 'jset'); if (bsm) abU(setter, 'bset');
           if (rnd() < pBhe) {
-            ev.push({ a: 'set', s: side, i: setterI, sq: 'bhe', hand: hand }); ev.push({ a: 'whistle', s: side });
+            setEvent({ a: 'set', s: side, i: setterI, sq: 'bhe', hand: hand }); ev.push({ a: 'whistle', s: side });
             setter.st.bhe++; if (setter.isEli) line.bhe = (line.bhe || 0) + 1;
             return { win: 1 - side, ev: ev, text: 'Whistle: ' + oneOf(['double contact on ', 'lift called on ', 'ball-handling call on ']) + nm(setter) + (q === 0 ? ' trying to hand set a scramble.' : '.') };
           }
@@ -3097,7 +3091,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           if (sq === 'perfect' || sq === 'good') setter.st.sg++;
           if (sq === 'overset') {
             var oh = bestHit(dps);
-            ev.push({ a: 'set', s: side, i: setterI, sq: 'overset', hand: hand, oi: oh });
+            setEvent({ a: 'set', s: side, i: setterI, sq: 'overset', hand: hand, oi: oh });
             return afterDecision(attack(T, 1 - side, oh, 2, fmt, plan, streak, line, ev, depth + 1, true, false, manual), function (ro) {
               ro.text = nm(setter) + ' oversets it. ' + ro.text;
               return ro;
@@ -3120,7 +3114,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       // jump set: a setter who has learned it rises to save tight passes, and good setters sometimes jump a clean pass to set it higher and faster
       var jsGo = !over && sq !== 'option' && hand && fmt !== 6 && (setChoice === 'jump' ||
         (!setChoice && jsm > 0 && (tightP || (q === 2 && setter.set >= 62 && rnd() < 0.18 + 0.4 * jsm))));
-      if (!over && sq !== 'option') ev.push({ a: 'set', s: side, i: setterI, sq: sq, hand: hand, js: jsGo || undefined });
+      if (!over && sq !== 'option') setEvent({ a: 'set', s: side, i: setterI, sq: sq, hand: hand, js: jsGo || undefined });
       var hitter = ps[hitI];
       // who digs: in doubles the blocker only gets a touch now and then; bigger lineups never use the blocker
       // scramble with an off-the-net set: just send a free ball over
@@ -3147,7 +3141,13 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         }
         return shares(swings, shots.length ? 1 - pShot : 1).concat(shares(shots, swings.length ? pShot : 1)).join(' · ');
       }
-      function shotContext() { return { title: 'Initial shot tendencies', details: shotTendencies(), subtitle: 'Before the hitter reacts to the block' }; }
+      function coverageDirection(shotDir) {
+        return setLane === 'middle' && (shotDir === 'line' || shotDir === 'highline') ? 'middle' : shotDir;
+      }
+      function shotContext() {
+        return { title: 'Initial shot tendencies', details: shotTendencies(),
+          subtitle: setLane === 'middle' ? 'A straight swing from the middle goes through the seam.' : 'Before the hitter reacts to the block' };
+      }
       if (manual && manual.attack && side === 0) return touchDecision('attack', ev, hitter, dps[blI], AK.can, shotContext(), resolveShot);
       return resolveShot(null);
 
@@ -3197,12 +3197,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         if (!over && rnd() < pAdj) {
           var seenB = faked ? (bz === 'line' ? 'angle' : 'line') : bz, seenD = faked ? (dz === 'cross' ? 'line' : 'cross') : dz;
           var bestV = -99, bestT = dir;
-          AK.can.forEach(function (t) { var c = cover(seenB, seenD, t, false), v = -(c.b - 1) * 0.6 - c.d / 8 + c.a / 8 + DIRQ[t].k / 10; if (v > bestV) { bestV = v; bestT = t; } });
+          AK.can.forEach(function (t) { var c = cover(seenB, seenD, coverageDirection(t), false), v = -(c.b - 1) * 0.6 - c.d / 8 + c.a / 8 + DIRQ[t].k / 10; if (v > bestV) { bestV = v; bestT = t; } });
           if (bestT !== dir) { dir = bestT; shot = SWINGS.indexOf(dir) >= 0 ? 'swing' : 'shot'; adjusted = true; fooled = faked; if (vsm) abU(hitter, 'vision'); }
         }
         // power has to be earned: weak arms mostly get the ball over with a soft swing. A real spike is rare until Hit is about 40, routine from about 50.
         var pPow = Math.max(0.03, Math.pow(clamp((hitter.hit + (hitter._bm ? hitter._bm.pw : 0) - 18) / 32, 0, 1), 2))   /* raw Hit rating, not the morale-blended one */, soft = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && rnd() > pPow;
-        var CQ = cover(bz, dz, dir, late);
+        var coveredDir = coverageDirection(dir), CQ = cover(bz, dz, coveredDir, late);
         // who digs depends on the call
         var digI;
         if (dps.length === 2) {
@@ -3231,7 +3231,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         var ers = bz !== 'none' ? spk(dps[blI], 'eraser') : 0, ldd = hitter._ld || []; if (ers && ldd[0] === dir && ldd[1] === dir) pBlk *= 1 + 1.6 * ers; hitter._ld = [dir, ldd[0]];
         var pKill = sig((a - dig) / 10 - 0.5) * (shot === 'shot' ? 0.9 : 1);
         var r = rnd(), pre = sq === 'option' ? 'Option off a tight pass: ' : sq === 'tight' ? 'Tight set, ' : sq === 'off' ? 'Set off the net, ' : '';
-        ev.push({ a: 'attack', s: side, i: hitI, shot: shot, soft: soft, dir: dir, bi: blI, over: !!over, call: call, adj: adjusted, miss: miss, faked: faked, late: late, opt: sq === 'option' });
+        var attackEvent = { a: 'attack', s: side, i: hitI, shot: shot, soft: soft, dir: dir, bi: blI, over: !!over, call: call, adj: adjusted, miss: miss, faked: faked, late: late, opt: sq === 'option' };
+        if (setLane) attackEvent.lane = setLane;
+        ev.push(attackEvent);
         hitter.st.att++;
         var cs = null;
         if (side === 1) { line.calls = line.calls || {}; cs = line.calls[call] = line.calls[call] || { n: 0, stuff: 0, dig: 0, kill: 0, err: 0, miss: 0, nf: 0 }; cs.n++; if (miss) cs.miss++; }
@@ -3258,12 +3260,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           }
         }
         var cnm = bz === 'none' ? 'the pull' : 'the ' + bz + ' block', blkr = nm(dps[blI]), dgr = nm(dps[1 - blI] || dps[0]);
-        var missTxt = miss && DIG[dz][dir] < 0 ? (bz === 'line' ? ' Mix-up on the call: ' + blkr + ' took line and ' + dgr + ' stayed line too.' : bz === 'angle' ? ' Mix-up on the call: ' + blkr + ' took angle and ' + dgr + ' slid cross too.' : ' Mix-up on the pull: ' + blkr + ' stayed up.') : '';
+        var missTxt = miss && DIG[dz][coveredDir] < 0 ? (bz === 'line' ? ' Mix-up on the call: ' + blkr + ' took line and ' + dgr + ' stayed line too.' : bz === 'angle' ? ' Mix-up on the call: ' + blkr + ' took angle and ' + dgr + ' slid cross too.' : ' Mix-up on the pull: ' + blkr + ' stayed up.') : '';
         if (r < pErr) {
           if (cs) cs.err++; hitter.st.ae++; if (hitter.isEli) line.aerr++;
           var ant = beach && (dir === 'cross' || dir === 'cut') && rnd() < 0.15, hair = !ant && dir !== 'poke' && rnd() < 0.2;
           ev.push({ a: 'aerr', ant: ant, close: hair });
-          return { win: 1 - side, ev: ev, text: pre + nm(hitter) + (ant ? oneOf([' clips the antenna.', ' catches the antenna on the cut.']) : hair ? oneOf([' just misses: out by a hair.', ' paints the sand an inch outside the line.', ' lands it just long. So close.']) : oneOf(AERR_T[dir])) + (fooled ? ' The fake got them.' : '') };
+          return { win: 1 - side, ev: ev, text: pre + nm(hitter) + (ant ? oneOf([' clips the antenna.', ' catches the antenna on the cut.']) : hair ? oneOf([' just misses: out by a hair.', ' paints the sand an inch outside the line.', ' lands it just long. So close.']) : oneOf(AERR_T[coveredDir])) + (fooled ? ' The fake got them.' : '') };
         }
         if (r < pErr + pBlk && ps.length === 2 && rnd() < clamp(0.14 + (ps[1 - hitI].def - 50) / 250, 0.06, 0.26)) {
           var cvI = 1 - hitI, cvq = rnd() < 0.35 ? 1 : 0;
@@ -3289,8 +3291,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           if (shift) {
             var ease = 1 - clamp((Rd - 45) / 80, 0, 0.5);
             var bonus = function (v) { return v < 0 ? v * ease : v; };
-            dig += bonus(shift[dir]) - bonus(CQ.d);
-            CQ.d = shift[dir];
+            dig += bonus(shift[coveredDir]) - bonus(CQ.d);
+            CQ.d = shift[coveredDir];
             pKill = sig((a - dig) / 10 - 0.5) * (shot === 'shot' ? 0.9 : 1);
           }
           if (r < pErr + pBlk + pKill) {
@@ -3311,7 +3313,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
             if (tch && dps.length === 2 && rnd() < clamp((Fd - 58) / 160, 0, 0.12)) return shankChase(true);
             var onLine = !tool && (dir === 'line' || dir === 'cross' || dir === 'highline' || dir === 'cut') && rnd() < 0.12;
             ev.push({ a: 'kill', s: 1 - side, ti: digI, tool: tool, close: onLine, tch: tch }); hitter.st.k++; if (setter && sq !== 'option') setter.st.ast++; if (hitter.isEli) line.kills++;
-            var kt = (tch ? nm(dP) + ' gets a hand on it, but ' : '') + nm(hitter) + (tool ? oneOf([' wipes it off ' + blkr + "'s hands and out.", ' tools the block. Off ' + blkr + "'s fingers, into the stands.", ' swings off the block on purpose and it sails out.']) : soft ? oneOf(SOFT_T) : oneOf(KILL_T[dir])) + (onLine ? oneOf([' Right on the line.', ' Kicks up chalk... well, sand. In.', ' The line judge says in.']) : '') + (over ? ' Free swing on a ball that came over.' : missTxt ? missTxt : late ? ' ' + blkr + ' was late off the fake.' : adjusted && !fooled ? ' Saw ' + cnm + ' and went around it.' : '');
+            var kt = (tch ? nm(dP) + ' gets a hand on it, but ' : '') + nm(hitter) + (tool ? oneOf([' wipes it off ' + blkr + "'s hands and out.", ' tools the block. Off ' + blkr + "'s fingers, into the stands.", ' swings off the block on purpose and it sails out.']) : soft ? oneOf(SOFT_T) : dir === 'highline' && coveredDir === 'middle' ? ' lofts it deep through the middle.' : oneOf(KILL_T[coveredDir])) + (onLine ? oneOf([' Right on the line.', ' Kicks up chalk... well, sand. In.', ' The line judge says in.']) : '') + (over ? ' Free swing on a ball that came over.' : missTxt ? missTxt : late ? ' ' + blkr + ' was late off the fake.' : adjusted && !fooled ? ' Saw ' + cnm + ' and went around it.' : '');
             if (sq === 'perfect' && rnd() < 0.35) kt += ' Perfect set from ' + nm(setter) + '.';
             else if (sq === 'off' || sq === 'tight') kt = nm(hitter) + ' saves a ' + (sq === 'tight' ? 'tight' : 'bad') + ' set and' + kt.slice(nm(hitter).length).replace(/^ /, ' ');
             if (sq === 'option') kt = 'Option! ' + kt + ' ' + oneOf(['Caught them off guard.', 'Nobody was home.', 'Straight off the tight pass.']);
@@ -4186,15 +4188,19 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   // seeded per rally + contact, so the replay, the live view and the analysis court all put the ball in the same place
   function srng(seed) { var a = seed >>> 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function spotR(r, k, tag) { var R = srng(hashN(tag + r.set + ':' + (r.spotScore || r.score).join('-') + ':' + k)); return function (a, b) { return a + R() * (b - a); }; }
+  function setLaneDepth(lane, home) {
+    return lane === 'middle' ? 0.5 : home < 0.5 ? 0.22 : 0.78;
+  }
   function atkZone(e, r, k, hd) {
-    var q = spotR(r, k, 'z'), dir = e.s === 0 ? 1 : -1, D = e.dir || 'middle', lineD = hd < 0.5 ? q(0.08, 0.15) : q(0.85, 0.92), crossD = hd < 0.5 ? q(0.72, 0.92) : q(0.08, 0.28), X = function (a1, b1) { return NETX + dir * q(a1, b1); };
-    var Z = { line: { x: X(90, 130), d: lineD }, middle: { x: X(80, 125), d: q(0.42, 0.58) }, cross: { x: X(70, 120), d: crossD }, roll: { x: X(105, 132), d: q(0, 1) < 0.5 ? q(0.4, 0.6) : lineD }, cut: { x: X(18, 45), d: crossD }, poke: { x: X(10, 26), d: clamp(hd + q(-0.12, 0.12), 0.1, 0.9) }, highline: { x: X(100, 132), d: lineD } };
+    if (e.lane === 'outside') hd = setLaneDepth(e.lane, hd);
+    var q = spotR(r, k, 'z'), dir = e.s === 0 ? 1 : -1, D = e.dir || 'middle', lineD = e.lane === 'middle' ? q(0.42, 0.58) : hd < 0.5 ? q(0.08, 0.15) : q(0.85, 0.92), crossD = hd < 0.5 ? q(0.72, 0.92) : q(0.08, 0.28), X = function (a1, b1) { return NETX + dir * q(a1, b1); };
+    var Z = { line: { x: X(90, 130), d: lineD }, middle: { x: X(80, 125), d: q(0.42, 0.58) }, cross: { x: X(70, 120), d: crossD }, roll: { x: X(105, 132), d: q(0, 1) < 0.5 ? q(0.4, 0.6) : lineD }, cut: { x: X(18, 45), d: crossD }, poke: { x: X(10, 26), d: clamp((e.lane === 'middle' ? 0.5 : hd) + q(-0.12, 0.12), 0.1, 0.9) }, highline: { x: X(100, 132), d: lineD } };
     return Z[D] || Z.middle;
   }
   function atkOut(e, r, k, hd) {
     var q = spotR(r, k, 'o'), dir = e.s === 0 ? 1 : -1, D = e.dir || 'middle', near = hd < 0.5 ? -0.12 : 1.12, far = hd < 0.5 ? 1.12 : -0.12;
     if (D === 'poke') return { x: NETX - dir * 2, d: hd, z: NETH - 8 };
-    if (D === 'middle' || D === 'roll') return { x: e.s === 0 ? W - 8 : 8, d: q(0.3, 0.7), z: 0 };
+    if (D === 'middle' || D === 'roll' || (e.lane === 'middle' && (D === 'line' || D === 'highline'))) return { x: e.s === 0 ? W - 8 : 8, d: q(0.3, 0.7), z: 0 };
     if (D === 'line' || D === 'highline') return { x: NETX + dir * q(70, 120), d: near, z: 0 };
     return { x: NETX + dir * q(30, 100), d: far, z: 0 };
   }
@@ -4426,6 +4432,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
             var off = { perfect: rr(12, 18), good: rr(18, 28), tight: rr(3, 6), off: rr(36, 54) }[e.sq] || 16;
             var hx = e.s === 0 ? NETX - off : NETX + off, hd = 0.5, setMid = rnd() < 0.45, sj = rr(-0.06, 0.06);
             var pickD = function () {
+              if (e.lane) return setLaneDepth(e.lane, hp.hd);
               if (arena.fmt === 6) return clamp(hp.hd + sj, 0.12, 0.88);
               var cur = hp.d;
               if (e.sq !== 'off' && (nx.dir === 'line' || nx.dir === 'highline')) return cur < 0.5 ? rr(0.17, 0.3) : rr(0.7, 0.83);
@@ -4489,7 +4496,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           tgt = function () { var zH = ((stB.jh || 0) + 20) / (0.9 + 0.1 * stB.d); return { x: stB.x - dir * 0.5, d: clamp(stB.d + bOff, 0.05, 0.95), z: Math.max(NETH + 2, zH) }; }; }
         else if (res.a === 'kill') {
           var placed = !free && ['roll', 'highline', 'cut', 'poke'].indexOf(D) >= 0, kSpot = null;
-          tgt = function () { kSpot = placed ? openSpot() : zone(); if (res.close) kSpot.d = kSpot.d < 0.5 ? 0.064 : 0.936; return { x: kSpot.x, d: kSpot.d, z: res.tch ? 3 : 0 }; };
+          var straightMiddle = e.lane === 'middle' && D === 'highline';
+          tgt = function () { kSpot = placed && !straightMiddle ? openSpot() : zone(); if (res.close) kSpot.d = kSpot.d < 0.5 ? 0.064 : 0.936; return { x: kSpot.x, d: kSpot.d, z: res.tch ? 3 : 0 }; };
           if (res.tch) { var tP = P(1 - e.s, res.ti); killCue = function () { tP.tx = kSpot.x - (tP.side === 0 ? 4 : -4) * 2; tP.td = kSpot.d; tP.pose = 'dive'; tP.sprint = arena.clock + 700; }; }
           else if (placed) killCue = function () { lateLunge(kSpot); };
         }
@@ -4616,9 +4624,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     return line > cross ? 'Leaning line' : 'Leaning cross-court';
   }
   var COACH_NAMES = {
-    serve: ['Serve', SVL, { basic: 'Basic', float: 'Float', jumpfloat: 'Jump float', topspin: 'Topspin', sky: 'Skyball' }],
-    receive: ['Receive', { base: 'Hold base', short: 'Cover short', seam: 'Take the seam' }, { base: 'Base', short: 'Short', seam: 'Seam' }],
-    set: ['Set', { bump: 'Bump set', hand: 'Hand set', jump: 'Jump set', option: 'Attack on two' }, { bump: 'Bump', hand: 'Hands', jump: 'Jump', option: 'On two' }],
+    serve: ['Serve type', SVL, { basic: 'Basic', float: 'Float', jumpfloat: 'Jump float', topspin: 'Topspin', sky: 'Skyball' }],
+    set: ['Set technique', { bump: 'Bump set', hand: 'Hand set', jump: 'Jump set', option: 'Attack on two' }, { bump: 'Bump', hand: 'Hands', jump: 'Jump', option: 'On two' }],
     attack: ['Attack', ATL, { line: 'Line', cross: 'Cross', middle: 'Middle', roll: 'Roll', cut: 'Cut', poke: 'Poke', highline: 'High line' }],
     block: ['Block', CALLL, { line: 'Line', angle: 'Angle', fake3: 'Fake → line', fake4: 'Fake → angle', pull: 'Pull' }],
     dig: ['Dig', { base: 'Hold base', line: 'Cover line', cross: 'Cover cross', split: 'Split court', tomahawk: 'Tomahawk dig' },
@@ -4629,23 +4636,36 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     $('coachScout').setAttribute('aria-expanded', String(on));
   }
   function coachShow(d) {
-    var box = $('coachPanel'), choices = $('coachChoices'), names = COACH_NAMES[d.touch];
+    var box = $('coachPanel');
     if (!box.hidden) return;
     var read = d.touch === 'block' ? blockRead(d.player, play.M.them.indexOf(d.opponent), play.M.rallies, play.driver.point()) : '';
-    $('coachTitle').textContent = names[0] + ' · ' + (d.player.name || 'Eli') + (read ? ' · ' + read : '');
-    $('coachReadTitle').textContent = d.context.title;
-    $('coachRead').textContent = d.context.details;
-    $('coachReadNote').textContent = d.context.subtitle || '';
-    $('coachScout').setAttribute('aria-label', 'Read ' + ((d.touch === 'attack' ? d.player : d.opponent).name || 'player'));
-    choices.innerHTML = d.options.map(function (key) {
-      return '<button type="button" class="btn ghost" aria-label="' + esc(names[1][key]) + '" title="' + esc(names[1][key]) + '" data-coach="' + key + '">' + esc(names[2][key] || names[1][key]) + '</button>';
-    }).join('') + '<button type="button" class="btn" data-coach="delegate">Delegate</button>';
     play.coachDecision = d;
+    play.blockRead = read;
+    play.coachTechnique = null;
     play.scoutPinned = false;
     coachScoutShow(false);
     box.hidden = false;
-    play.coachButtonSizes = Array.prototype.map.call(choices.children, function (button) { return [button.offsetWidth / 2, button.offsetHeight / 2]; });
     if (ST.on && innerWidth <= 640 && ST.dr) stDrawer(ST.dr);
+    coachRenderChoices();
+  }
+  function coachRenderChoices() {
+    var d = play.coachDecision, technique = play.coachTechnique, choices = $('coachChoices'), names = COACH_NAMES[d.touch];
+    var aimTitle = d.touch === 'serve' ? 'Serve target' : 'Set location';
+    var aimDetail = d.touch === 'serve' ? 'Body has the most margin. Deep and sideline risk more misses. Seam tests both passers.' :
+      'Middle attacks the seam with a straight swing. Outside opens the line and cross-court angles.';
+    $('coachTitle').textContent = (technique ? aimTitle : names[0]) + ' · ' + (d.player.name || 'Eli') +
+      (technique ? ' · ' + names[1][technique] : play.blockRead ? ' · ' + play.blockRead : '');
+    $('coachReadTitle').textContent = technique ? aimTitle : d.context.title;
+    $('coachRead').textContent = technique ? aimDetail : d.context.details;
+    $('coachReadNote').textContent = technique ? '' : d.context.subtitle || '';
+    $('coachScout').setAttribute('aria-label', technique ? aimTitle + ' help' : 'Read ' + ((d.touch === 'attack' ? d.player : d.opponent).name || 'player'));
+    var keys = technique ? Object.keys(d.aims) : d.options;
+    choices.innerHTML = keys.map(function (key) {
+      var full = technique ? d.aims[key] : names[1][key], short = technique ? full : names[2][key] || full;
+      return '<button type="button" class="btn ghost" aria-label="' + esc(full) + '" title="' + esc(full) + '" data-coach="' + key + '">' + esc(short) + '</button>';
+    }).join('') + (technique ? '<button type="button" class="btn ghost" data-coach="auto-aim">' + (d.touch === 'serve' ? 'Auto aim' : 'Auto location') + '</button><button type="button" class="btn ghost" data-coach="back">Back</button>' :
+      '<button type="button" class="btn" data-coach="delegate">Delegate</button>');
+    play.coachButtonSizes = Array.prototype.map.call(choices.children, function (button) { return [button.offsetWidth / 2, button.offsetHeight / 2]; });
     coachPosition();
     if ($('menu').hidden) choices.firstElementChild.focus({ preventScroll: true });
   }
@@ -4708,7 +4728,18 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   $('coachChoices').addEventListener('click', function (e) {
     var b = e.target.closest('[data-coach]');
     if (!b || $('coachPanel').hidden || !play || !play.coachDecision || play.choice || !$('menu').hidden) return;
-    play.choice = b.dataset.coach;
+    var key = b.dataset.coach;
+    if (key === 'back') {
+      play.coachTechnique = null;
+      coachRenderChoices();
+      return;
+    }
+    if (play.coachTechnique) play.choice = [play.coachTechnique, key];
+    else if (play.coachDecision.aims && key !== 'delegate' && key !== 'option') {
+      play.coachTechnique = key;
+      coachRenderChoices();
+      return;
+    } else play.choice = key;
     coachHide();
   });
   function updateCoachedResult() {
@@ -4899,12 +4930,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     play.segs = buildSegs(r, play.sceneCursor, pending ? Math.max(0, r.ev.length - 1) : r.ev.length);
     if (pending) {
       if (!play.segs.length) play.segs.push({ dur: 850, pre: function () {
-        var actor = coachSprite(pending.player), peer = coachSprite(pending.opponent);
+        var actor = coachSprite(pending.player);
         actor.pose = 'ready';
-        if (pending.touch === 'serve' || pending.touch === 'receive') {
-          var server = pending.touch === 'serve' ? actor : peer;
-          server.tx = server.side === 0 ? 8 : W - 8;
-        } else actor.tx += actor.side === 0 ? 7 : -7;
+        if (pending.touch === 'serve') actor.tx = actor.side === 0 ? 8 : W - 8;
+        else actor.tx += actor.side === 0 ? 7 : -7;
       } });
       var lead = play.segs.slice(-2);
       if (lead.length > 1) lead[0].coachLead = 'approach';
@@ -5020,7 +5049,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       else if (e.a === 'ace') line(null, tag(['g0', 'Ace']) + ' (pass grade 0)');
       else if (e.a === 'shank') line(null, tag(['g0', 'Shanked pass']) + ' (pass grade 0)');
       else if (e.a === 'pass') line(e.s, '<b>' + who(e.s, e.i) + '</b> ' + tag(PB_PASS[e.q] || PB_PASS[1]) + (e.tight ? ' <i>tight to the net</i>' : '') + (e.short ? ' <i>off a short serve</i>' : ''));
-      else if (e.a === 'set') line(e.s, '<b>' + who(e.s, e.i) + '</b> ' + tag(PB_SET[e.sq] || ['g2', 'Set']) + (e.sq !== 'option' ? ' <i>' + (e.js ? 'jump set' : e.hand ? 'hand set' : 'bump set') + '</i>' : ''));
+      else if (e.a === 'set') line(e.s, '<b>' + who(e.s, e.i) + '</b> ' + tag(PB_SET[e.sq] || ['g2', 'Set']) + (e.sq !== 'option' ? ' <i>' + (e.js ? 'jump set' : e.hand ? 'hand set' : 'bump set') + (e.lane ? ' · ' + e.lane : '') + '</i>' : ''));
       else if (e.a === 'attack') { lastA = e; line(e.s, '<b>' + who(e.s, e.i) + '</b> ' + (e.shot === 'free' ? 'sends a free ball' : (e.soft ? 'soft ' : '') + (ATL[e.dir] || 'attack').toLowerCase() + (e.over ? ' on the overpass' : '')) + (e.call ? ' <i>vs ' + (CALLL[e.call] || e.call) + (e.miss ? ', signal missed' : '') + '</i>' : '')); }
       else if (e.a === 'dig') line(e.s, '<b>' + who(e.s, e.i) + '</b> ' + (e.shank ? tag(['g0', 'Shanked dig']) : e.touch ? tag(['g2', 'Block touch, kept alive']) : tag(PB_DIG[e.q] || PB_DIG[1])) + (e.pancake ? ' <i>pancake!</i>' : e.dive ? ' <i>diving</i>' : '') + (e.cover ? ' <i>covers the block</i>' : '') + (e.hard ? ' <i>off a hard swing</i>' : '') + (e.free ? ' <i>free ball</i>' : '') + (e.lost ? ' <i>can\'t keep it in</i>' : ''));
       else if (e.a === 'block') line(e.s, '<b>' + who(e.s, e.i) + '</b> ' + tag(['g3', 'STUFF BLOCK']));
@@ -5396,7 +5425,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       else if (e.a === 'ace') t = 'Ace' + (e.let ? ' off the tape' : '');
       else if (e.a === 'shank') t = 'Shanked pass: point to the server';
       else if (e.a === 'pass') t = nm(e.s, e.i) + ' passes: ' + Q3[e.q] + (e.tight ? ', drifts tight' : '');
-      else if (e.a === 'set') t = nm(e.s, e.i) + ' sets: ' + (SQL[e.sq] || e.sq) + (e.js ? ' (jump set)' : e.hand ? ' (hands)' : ' (bump)');
+      else if (e.a === 'set') t = nm(e.s, e.i) + ' sets: ' + (SQL[e.sq] || e.sq) + (e.js ? ' (jump set)' : e.hand ? ' (hands)' : ' (bump)') + (e.lane ? ' to ' + e.lane : '');
       else if (e.a === 'attack') t = e.shot === 'free' ? nm(e.s, e.i) + ' sends a free ball over' : nm(e.s, e.i) + ': ' + (e.opt ? 'option, ' : '') + (e.soft ? 'soft ' : '') + ATL[e.dir].toLowerCase() + (e.call ? ' vs ' + CALLL[e.call] : '') + (e.adj ? ', read the block' : '') + (e.faked ? ', fooled by the fake' : '') + (e.miss ? ', defense had a mix-up' : '');
       else if (e.a === 'dig') t = nm(e.s, e.i) + (e.pancake ? ' pancakes it' : e.shank ? (e.lost ? ' gets to it but shanks it; ' + nm(e.s, e.sv) + " can't run it down" : ' shanks it; ' + nm(e.s, e.sv) + ' runs it down') : e.touch ? ' gets a block touch' : ' digs it: ' + Q3[e.q] + (e.dive ? ', diving' : '') + (e.read ? ', read it early' : ''));
       else if (e.a === 'block') t = nm(e.s, e.i) + (e.cover ? ' blocks it, covered' : ' stuffs it');
