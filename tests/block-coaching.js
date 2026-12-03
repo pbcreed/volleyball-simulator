@@ -147,6 +147,9 @@ async function controls(browser, options, stadium) {
   try {
     await page.locator('.mmList [data-mm="sim"]').click();
     const coaching = page.locator('#planCoach');
+    const position = await coaching.boundingBox();
+    assert(position.y >= 0 && position.y + position.height <= page.viewportSize().height,
+      'Block coaching should be in view when the Simulator opens');
     assert.equal(await coaching.getByRole('button', { name: 'Automatic' }).getAttribute('aria-pressed'), 'true');
     await page.locator('#fmtSeg [data-f="4"]').click();
     assert(await page.locator('#coachSetup').isHidden());

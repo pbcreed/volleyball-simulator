@@ -1215,6 +1215,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           <button type="button" class="btn ghost" data-f="6" aria-pressed="false">Indoor 6's</button>
         </div>
       </div>
+      <div class="field" id="coachSetup"><span class="label">Block coaching</span>
+        <div class="seg" id="planCoach" role="group" aria-label="Block coaching">
+          <button type="button" class="btn ghost" data-coaching="auto" aria-pressed="true">Automatic</button>
+          <button type="button" class="btn ghost" data-coaching="manual" aria-pressed="false">Manual</button>
+        </div>
+      </div>
       <div class="field"><span class="label">Event</span>
         <div class="seg" id="evSeg" role="group" aria-label="Event">
           <button type="button" class="btn ghost" data-e="League" aria-pressed="true">League</button>
@@ -1272,12 +1278,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         <select id="planVenue"><option value="auto">Surprise me (mostly beach)</option><option value="beach">Beach</option><option value="gym">Indoor sand gym</option></select></div>
       <div class="field"><label class="label" for="planTO">Timeouts</label>
         <select id="planTO"><option value="auto">Stop a 3-point run</option><option value="early">Stop a 2-point run</option><option value="late">Save it for a 4-point run</option><option value="never">Only when I call it</option></select></div>
-      <div class="field" id="coachSetup"><span class="label">Block coaching</span>
-        <div class="seg" id="planCoach" role="group" aria-label="Block coaching">
-          <button type="button" class="btn ghost" data-coaching="auto" aria-pressed="true">Automatic</button>
-          <button type="button" class="btn ghost" data-coaching="manual" aria-pressed="false">Manual</button>
-        </div>
-      </div>
       <div class="field wide" id="planTgsBox"></div>
       <div class="field wide" id="planCallsBox"></div>
     </div>
