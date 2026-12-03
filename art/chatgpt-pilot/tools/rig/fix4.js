@@ -3,7 +3,7 @@ const { cell, blank, paste, clear, seal, prune, ground, copy, shift } = K;
 // ---- cell 5 BLOCK: idle body (face visible) + ChatGPT's straight arm from its cell 5, used twice, parallel, a little forward
 function raisedArm() { const g = gcell(2), arm = blank(); for (let y = 0; y <= 15; y++) for (let x = 27; x < 40; x++) if (g[y][x] !== '.' && (y <= 12 ? x >= 28 : x <= 31)) arm[y][x] = g[y][x];
   for (let y = 0; y <= 4; y++) for (let x = 28; x < 40; x++) arm[y][x] = '.';
-  ['.####.', '#hham#', '#aaam#', '#aaam#', '#aam#.'].forEach((r, j) => r.split('').forEach((c, i) => { if (c !== '.') arm[j][29 + i] = c; })); return arm; }
+  ['.####.', '#hham#', '#aaam#', '#aam#.'].forEach((r, j) => r.split('').forEach((c, i) => { if (c !== '.') arm[j + 1][29 + i] = c; })); return arm; }
 function shear(p, k, base) { const o = blank(); for (let y = 0; y < 48; y++) { const dx = Math.round(Math.max(0, base - y) * k); for (let x = 0; x < 48; x++) if (p[y][x] !== '.' && x + dx < 48) o[y][x + dx] = p[y][x]; } return o; }
 function block() {
   let A = shift(raisedArm(), 0, 6); [14, 14, 14, 14].forEach(r => { A.splice(r, 0, A[r].slice()); A.shift(); });   // 3 px longer, hand at row 3
@@ -20,8 +20,8 @@ function jump() {
   const arm = blank(); for (let y = 0; y <= 15; y++) for (let x = 28; x < 40; x++) if (g[y][x] !== '.' && (y < 4 || x >= 30 || (y >= 13))) arm[y][x] = g[y][x];
   // open hand: the fist (rows 1-3) becomes a slimmer, longer hand
   for (let y = 0; y <= 4; y++) for (let x = 28; x < 40; x++) arm[y][x] = '.';
-  const hand = ['.####.', '#hham#', '#aaam#', '#aaam#', '#aam#.'];
-  hand.forEach((r, j) => r.split('').forEach((c, i) => { if (c !== '.') arm[j][29 + i] = c; }));
+  const hand = ['.####.', '#hham#', '#aaam#', '#aam#.'];
+  hand.forEach((r, j) => r.split('').forEach((c, i) => { if (c !== '.') arm[j + 1][29 + i] = c; }));
   paste(out, arm);                                   // raised arm behind the head
   const body = copy(g); clear(body, (x, y) => y <= 16 && x <= 30); clear(body, (x, y) => y <= 15);   // body without head and arm
   paste(out, body, 0, 0);
