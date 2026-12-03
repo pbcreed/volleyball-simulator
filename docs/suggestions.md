@@ -62,6 +62,8 @@ Eli reported seeing only serves and said coached contacts felt like ordinary pla
 
 With the current tuning, 1,400 matched line attacks produced 879 kills with the bonus and 871 without it. The same fixture size yielded 81 versus 35 aces or shanks for seam serves, 376 versus 333 line-block contacts, and 248 versus 228 digs behind a pull. These counts measure the contact bonus with choices and situations held fixed.
 
+Eli asked to highlight player-called touches and reserve Key Moments for favorable opportunities. Eligibility now comes from the likely result of the active serve, block, attack, set or dig. Each player has one offer per skill per match. In 24 seeded matchups, the weaker servers received zero serve offers. The stronger side received 18 and 21 serve offers for its two players across the same number of matches. Both setters had their own offers even with the same display name.
+
 ## Clover career playtest · December 2, 2026
 
 **Author:** Codex  
