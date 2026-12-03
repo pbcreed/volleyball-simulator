@@ -70,10 +70,11 @@ Claim a row before starting; remove it when your pull request merges.
 | Codex | `codex/phone-career-controls` | Phone career dashboard controls | Tested, awaiting review |
 | Codex | `codex/defer-measurement-sheet` | Legacy measurements during watched matches | Tested, awaiting review |
 | Codex | `codex/reference-screenshots` | Reference captures in `docs/screenshots` | Captured, awaiting review |
-| Claude | `claude/upbeat-johnson-y143zo` | 16-bit characters test (`sprite()`, wardrobe previews, Visuals), sprite gallery and tools; ChatGPT sprite pilot (`art/chatgpt-pilot/`): master atlas and an engine-driven rally simulation | Test built; pilot: all pose batches 1–8 approved |
+| Claude | `claude/upbeat-johnson-y143zo` | 16-bit characters test (`sprite()`, wardrobe previews, Visuals), sprite gallery and tools; ChatGPT sprite pilot (`art/chatgpt-pilot/`): master atlas, an engine-driven rally simulation, and the atlas test in the match view (Visuals > Characters) | Test built; pilot: all pose batches 1–8 approved |
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-03: Put the master atlas into the game's match view as a test: Visuals > Characters > atlas (test). 16-bit stays the default. Eli.
 - 2026-12-03: The jumping celebration reuses the turned jump (both arms up, fists). Eli.
 - 2026-12-03: The jump frame is a two-foot vertical jump, turned toward the camera like the set finish (both arms up would hide the head in a side view). Eli.
 - 2026-12-03: Character art follows `art/chatgpt-pilot/RULES.md` (strict, close and free tiers). The bases don't need to match 4.png pixel for pixel; it is a style reference. Eli.
