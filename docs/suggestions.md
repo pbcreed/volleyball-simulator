@@ -26,6 +26,8 @@ Eli approved a preset with a handful of serve and block calls per set, plus colo
 
 Eli asked for a modest chance increase and more impact when a coached contact lands or fails. The playtest applies the boost within the existing contact odds and gives successful contacts, live balls, and misses different feedback. In matched seeded contacts, the seam serve produced 90 aces or shanks out of 1,400 with the boost, up from 46. The line call produced 396 block contacts out of 1,231, up from 366. Pull produced 323 digs out of 1,231, up from 310. These are fixed-fixture checks for the bonus. Playtest feedback is still needed on how the reward feels across a full set.
 
+In a seeded desktop and phone playtest, the same 13–21 set produced four coached points. The serve scout still said it was gathering passes at all three serve decisions, and the result screen had no direct replay links for those contacts. The follow-up exposes partial scouting observations and puts the four calls and their outcomes in the result, with one-tap replays.
+
 ## Clover career playtest · December 2, 2026
 
 **Author:** Codex  

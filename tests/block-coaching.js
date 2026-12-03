@@ -257,10 +257,13 @@ async function engine(page) {
   assert.equal(result.aimedServe.body, 'body');
   assert.equal(result.aimedServe.seam, 'seam');
   console.log('Serve aim changes reception:', result.aimedServe);
-  assert.deepEqual(result.reads, ['', 'line', '', 'line', '', '']);
+  assert.deepEqual(result.reads.map((read) => read.pick), ['', 'line', '', 'line', '', '']);
+  assert.deepEqual(result.reads.map((read) => read.note), ['', 'Has favored line this set.',
+    'Seen so far: 2 line-side, 0 cross-court, 0 other.', 'Has favored line this set.',
+    'Seen so far: 2 line-side, 2 cross-court, 0 other.', 'No swings from this hitter yet.']);
   assert.deepEqual(result.suggestedBlocks, [undefined, 'line', 'angle']);
   assert.deepEqual(result.suggestedAims, ['seam', '', '', '']);
-  assert.deepEqual(result.receivers, ['Still gathering passes on both receivers.', 'Hitter A has struggled more with serves this set.']);
+  assert.deepEqual(result.receivers, ['Hitter A · 2 tough in 3 / Hitter B · 0 tough in 2', 'Hitter A has struggled more with serves this set.']);
   assert.deepEqual(result.digs.map((read) => read.readDirection), [false, false, true]);
   assert.deepEqual(result.digs.map((read) => read.recommend), [null, null, 'line']);
   assert.deepEqual(result.digs.slice(0, 2).map((read) => read.details.includes('hard to read')), [true, true]);
@@ -532,9 +535,28 @@ async function keyMoments(browser) {
     await page.waitForFunction((index) => window.volleyTest.live().M.rallies[index]?.ev[0].zone === 'short', point);
     await page.waitForFunction(() => document.getElementById('coachStatus').textContent.startsWith('Key Moment.'));
     assert.equal(await page.evaluate(() => window.volleyTest.contactEffect().motion), false);
-    await page.locator('#stBtn').click();
+    const outcome = await page.evaluate(() => window.volleyTest.contactEffect().text);
     await page.locator('#skip').click();
     await page.locator('#result').waitFor();
+    const review = page.getByRole('region', { name: 'Key Moments' });
+    assert.equal(await review.locator('li').count(), 1, 'Only the manually played contact belongs in the review');
+    assert.match(await review.textContent(), /Serve · Short/);
+    assert((await review.textContent()).includes(outcome));
+    const score = await page.locator('#score').textContent();
+    const replay = review.getByRole('button', { name: 'Replay point ' + (point + 1) });
+    await replay.click();
+    assert(await page.locator('#result').isHidden(), 'The replay needs the full Stadium court');
+    await page.locator('#spdSeg [data-s="3"]').click();
+    await page.waitForFunction(() => window.volleyTest.live().done);
+    assert(await review.isVisible());
+    assert.equal(await page.locator('#score').textContent(), score);
+    assert.equal(await page.locator('#spdSeg [data-s="8"]').getAttribute('aria-pressed'), 'true');
+    assert(await replay.evaluate((button) => button === document.activeElement), 'Replay should return focus to its review button');
+    await replay.click();
+    await page.locator('#skip').click();
+    assert(await review.isVisible());
+    assert.equal(await page.locator('#score').textContent(), score);
+    await page.locator('#stBtn').click();
     const highlight = page.locator('#feed.done .hl[data-ri="' + point + '"]');
     assert.equal(await highlight.count(), 1);
     await highlight.click();
