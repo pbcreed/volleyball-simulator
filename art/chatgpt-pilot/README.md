@@ -10,7 +10,7 @@ A test of whether ChatGPT can draw the game's characters as layers (body, top, s
 | `mannequin-1x.png`, `mannequin-8x.png` | The first gray mannequin, traced from sprite 3 with a bald head. The clothes pilot was drawn on it. |
 | `layout-guide.png` | The 4×2 sheet layout: 192×96 pixels, 48×48 cells. |
 | `clothes-pilot-1.png`, `-combos.png` | ChatGPT's first clothes sheet and every combination stacked and recolored by code. |
-| `poses-batch1-v1.png`, `-v2.png`, `-v2-review.png` | Pose mannequins, batch 1 (ready, pass, set, lunge): two rounds and the review. |
+| `poses-batch1-v1.png` … `-v3.png`, reviews | Pose mannequins, batch 1 (ready, pass, set, lunge). v3 is approved. |
 
 ## Template colors
 

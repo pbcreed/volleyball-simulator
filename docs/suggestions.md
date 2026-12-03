@@ -60,7 +60,7 @@ These come from building the test, from screenshots and from reading the source.
 Eli wants ChatGPT to draw the characters. The pilot tests a layered system: ChatGPT draws a body, tops, shorts and hair as separate pieces in template colors, and the game stacks and recolors them.
 
 - **Clothes pilot, round 1 (observed):** all 7 pieces lined up with the body (0 pixels outside it, no off-palette colors). Recoloring skin, team, shorts and hair by code worked. Drawing quality fell short: holes and loose pixels in the ponytail, short hair leaving the forehead bald, small tops, doubled outlines inside the figure.
-- **Pose mannequins, batch 1 (observed):** ground line, cell bounds and head size held in every frame. Ready, pass, pass finish and lunge pass. Ready frame 2 needs a hip fix. The set finish reads as a flex; it should push up through the ball.
+- **Pose mannequins, batch 1 (observed):** ground line, cell bounds and head size held in every frame. Passed on the third round (`poses-batch1-v3.png`). Editing an existing frame ("start from cell 2, pixel for pixel") worked far better than drawing from scratch.
 - **Decided:** the set frames turn toward the camera (Eli). At match speed (70 ms and 210 ms) the turn barely shows. Cost: front-view versions of every top and hairstyle for those frames.
 - **Open:** the clothes pieces were drawn on the first mannequin, but the poses use ChatGPT's slimmer redrawn idle. The clothes need redrawing on the new master body.
 - **Open:** how many of the 41 poses (56 frames) to keep. About 1,500–2,000 layered drawings at full wardrobe; fewer poses cut that sharply.
