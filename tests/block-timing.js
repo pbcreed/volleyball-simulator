@@ -92,7 +92,7 @@ function replayAndProbe(ri) {
           const bi = e.bi != null ? e.bi : def.reduce((b, pl, i, a) => (pl.p.block > a[b].p.block ? i : b), 0);
           if (!(res.a === 'dig' && res.i === bi && !res.touch)) {
             const atNet = res.a === 'block' || !!res.touch || (res.a === 'kill' && res.tool) || (res.a === 'aerr' && res.ant) || (res.a === 'net' && res.hitter);
-            cur = { seg, e, res, atNet, blocker: def[bi], hitter: sides()[e.s][e.i], contact: clock - play.t, dir: e.s === 0 ? 1 : -1, done: false };
+            cur = { seg, e, res, atNet, blocker: def[bi], hitter: sides()[e.s][e.i], contact: clock - play.t, dir: e.s === 0 ? 1 : -1, targetX: play.to.x, done: false };
           }
         }
       }
@@ -118,6 +118,7 @@ function replayAndProbe(ri) {
             ri, kind, res: c.res.a, dir: c.e.dir || '', soft: !!c.e.soft, call: c.e.call || '',
             frac,
             airAtArrival: !!c.air,
+            targetX: c.targetX,
             delay: bj && hj ? Math.round(bj.t0 - hj.t0) : null,
             flight: Math.round(c.arrive - c.contact),
             phase: !bj ? 'no jump' : c.arrive < bj.t0 ? 'not up yet' : bj.t1 !== undefined && c.arrive > bj.t1 ? 'landed' : frac >= 0.9 ? 'near the top' : (c.arrive - bj.t0 < (bj.t1 - bj.t0) / 2 ? 'still rising' : 'coming down'),
@@ -156,6 +157,20 @@ function stats(rows, key) {
       const rows = await page.evaluate(replayAndProbe, ri);
       if (process.argv.includes('--debug')) console.log(JSON.stringify(rows));
       rows.forEach((r) => all.push({ seed, ...r }));
+    }
+    if (seed === 1 && !REPORT) {
+      // This poke kill used to take the blocker down early on one of the GitHub runners.
+      const pokeReplay = [];
+      for (const visualSeed of [1, 2, 3]) {
+        await page.evaluate((s) => RT.seed(s), visualSeed);
+        const rows = await page.evaluate(replayAndProbe, 92);
+        const poke = rows.find((r) => r.dir === 'poke' && r.res === 'kill');
+        assert(poke, 'Expected the placed poke from seed 1, rally 92');
+        assert(poke.frac >= 0.8, 'The blocker should be near the top against the poke: ' + JSON.stringify(poke));
+        pokeReplay.push(poke.targetX);
+      }
+      assert.equal(new Set(pokeReplay).size, 1, 'Court effects should leave the poke landing spot consistent: ' + JSON.stringify(pokeReplay));
+      console.log('The placed-poke replay kept the same target and met the block on all three runs');
     }
     process.stdout.write(`seed ${seed}: ${ris.length} rallies, ${all.length} blocker jumps so far\n`);
   }

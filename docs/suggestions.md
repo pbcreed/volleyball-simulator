@@ -13,6 +13,8 @@ Before the fix, the blocker's jump was timed from the hitter's contact, not from
 
 After the fix, the jump is timed from when the ball reaches the block, and the blocker still leaves after the hitter. Across 10 seeded matches (792 blocker jumps), all 128 stuffs and 19 touches meet the ball at the top of the jump, and 790 of 792 jumps are within 10% of the top. The two exceptions are pokes, at 82% and 88%. Blockers now leave the sand 50 to 1,050 ms after the hitter: the floor is a 60 ms read, and slow shots get a later jump. Match results are unchanged.
 
+Codex follow-up on PR #12. GitHub caught one replayed poke crossing the net with the blocker already descending at 60% of peak height. The old timing used a zone estimate before contact while the flight picked a new landing spot. Eli approved fixing the playback. The jump, flight, and chase now share one seeded spot, and the timing test repeats that poke with different court-effect seeds.
+
 ### Found while measuring (from the source, not changed)
 - **Dive digs move the ball mid-flight.** When a dive starts, the ball's target jumps to the diver's hands, so the ball's path snaps partway through. This is most visible on pokes. The block timing now allows for it, but the snap itself is a separate visual issue.
 - **Coaching dig decisions.** When the rally pauses for a dig decision, the set has already played before the attack is known. The blocker now jumps at the start of the attack, where before it didn't jump at all. On a fast spike the hands are still rising when the ball arrives.

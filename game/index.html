@@ -4668,9 +4668,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         var tgt, digPre = null, killCue = null, diveCue = null, blkTrack = false;
         // placed shots that score find the real open spot; the nearest defender chases late
         var openSpot = function () {
-          var defs = sides[1 - e.s], best = null, bv = -1, X2 = function (a1, b1) { return NETX + dir * rr(a1, b1); };
+          var q = spotR(r, k, 'open'), defs = sides[1 - e.s], best = null, bv = -1;
+          var X2 = function (a1, b1) { return NETX + dir * q(a1, b1); };
           for (var t = 0; t < 16; t++) {
-            var zz = D === 'roll' || D === 'highline' ? { x: X2(95, 135), d: rr(0.1, 0.9) } : D === 'poke' ? { x: X2(8, 30), d: rr(0.12, 0.88) } : zone();
+            var zz = D === 'roll' || D === 'highline' ? { x: X2(95, 135), d: q(0.1, 0.9) } : D === 'poke' ? { x: X2(8, 30), d: q(0.12, 0.88) } : zone();
             var v = Math.min.apply(null, defs.map(function (pl) { var dx = (pl.tx - zz.x) / 138, dd = pl.td - zz.d; return dx * dx + dd * dd; }));
             if (v > bv) { bv = v; best = zz; }
           }
@@ -4693,7 +4694,15 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           tgt = function () { var zH = ((stB.jh || 0) + 20) / (0.9 + 0.1 * stB.d); return { x: stB.x - dir * 0.5, d: clamp(stB.d + bOff, 0.05, 0.95), z: Math.max(NETH + 2, zH) }; }; }
         else if (res.a === 'kill') {
           var placed = !free && ['roll', 'highline', 'cut', 'poke'].indexOf(D) >= 0, kSpot = null;
-          tgt = function () { kSpot = placed ? openSpot() : zone(); if (res.close) kSpot.d = kSpot.d < 0.5 ? 0.064 : 0.936; return { x: kSpot.x, d: kSpot.d, z: res.tch ? 3 : 0 }; };
+          // Pick once so the approach cue and the flight use the same landing spot.
+          var killSpot = function () {
+            if (!kSpot) {
+              kSpot = placed ? openSpot() : zone();
+              if (res.close) kSpot.d = kSpot.d < 0.5 ? 0.064 : 0.936;
+            }
+            return kSpot;
+          };
+          tgt = function () { var spot = killSpot(); return { x: spot.x, d: spot.d, z: res.tch ? 3 : 0 }; };
           if (res.tch) { var tP = P(1 - e.s, res.ti); killCue = function () { tP.tx = kSpot.x - (tP.side === 0 ? 4 : -4) * 2; tP.td = kSpot.d; tP.pose = 'dive'; tP.sprint = arena.clock + 700; }; }
           else if (placed) killCue = function () { lateLunge(kSpot); };
         }
@@ -4738,7 +4747,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           if (res.a === 'dig' && !res.touch) return dp ? dp.x : gp.tx + (zone().x - gp.tx) * (res.dive ? 0.85 : 0.55);
           if (res.a === 'aerr') return outT().x;
           if (res.a === 'net') return NETX + dir * 30;
-          return kSpot ? kSpot.x : zone().x;
+          return killSpot ? killSpot().x : zone().x;
         }, dv && !res.touch ? { t: ST.dur - Math.min(ST.dur - 10, 390), x: function () {   // diveCue's start and the hands' spot (tgt) once the dive is on
           var tx2 = dp ? dp.x - (dp.x > gp.x ? 1 : -1) * 15 : gp.x, ddx = tx2 - gp.x;
           return gp.x + (Math.abs(ddx) > 5 ? (ddx > 0 ? 1 : -1) : gp.side === 0 ? 1 : -1) * 15;
