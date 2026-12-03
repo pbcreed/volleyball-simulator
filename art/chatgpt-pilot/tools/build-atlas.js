@@ -44,6 +44,6 @@ fs.writeFileSync(path.join(DIR, 'master-atlas.png'), Buffer.concat([Buffer.from(
 fs.writeFileSync(path.join(DIR, 'master-atlas.json'), JSON.stringify(json, null, 1) + '\n');
 // the rally simulation page, with the atlas inlined so it opens offline
 const tpl = fs.readFileSync(path.join(__dirname, 'rally-sim.template.html'), 'utf8');
-fs.writeFileSync(path.join(DIR, 'rally-sim.html'), tpl.replace('__INDEX__', JSON.stringify(json)).replace('__ATLAS__', fs.readFileSync(path.join(DIR, 'master-atlas.png')).toString('base64')));
+fs.writeFileSync(path.join(DIR, 'rally-sim.html'), tpl.replace('__INDEX__', JSON.stringify(json)).replace('__MATCHES__', fs.readFileSync(path.join(DIR, 'engine-matches.json'), 'utf8').trim()).replace('__ATLAS__', fs.readFileSync(path.join(DIR, 'master-atlas.png')).toString('base64')));
 console.log('Saved rally-sim.html');
 console.log('Saved master-atlas.png (' + W + 'x' + H + ', ' + frames.length + ' frames) and master-atlas.json');
