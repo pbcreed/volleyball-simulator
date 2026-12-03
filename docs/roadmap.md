@@ -73,7 +73,24 @@ N2 and N3 come first because ordinary buttons can change career progress.
 
 ---
 
-## 4. Touch coaching
+## 4. Career pages overhaul (Eli, December 3)
+
+Eli wants a major update to every career page: Home, Train, Calendar, Team and Career. These are big features, so each page gets an options write-up first, and nothing is built until Eli says go. Each page should follow the look Eli picks in V6, which is a reason to settle the look before redesigning page layouts. Highlight recording (P5a) is the exception: it can start before the look is decided.
+
+| # | Page | Today | What Eli asked for | Options to write up | Who |
+|---|---|---|---|---|---|
+| P1 | **Home** | Training-week scene, Continue, hours, goals, rivals, season record, inbox. Plain, with dead space. | A major update. | Comes from the V6 look decision. The four mockups already show Home in each style. | Claude |
+| P2 | **Train** | Weekly-hours sliders for 7 skills and 5 body areas, presets, a static scene of Clover. Plus Body, Abilities, Specialization, Practice and Club shop tabs. | **The sliders look ugly. The animation needs more life.** | Hours controls: half-hour blocks you tap to add or remove, a Mon–Sun schedule grid, steppers, or restyled bars. Animation: the scene plays the drill with the most hours (serving at targets, plyo jumps, sand sprints, pepper with the partner) and changes as the plan changes; body changes visible over seasons. | Claude |
+| P3 | **Calendar** | Season event list and "Coming up". | A major update. | A month or season timeline showing events, taper weeks, training blocks, travel and where rivals will play. Tapping an event shows its draw and entry. A peaking plan across the season. | Claude |
+| P4 | **Team** | Partner card (archetype fit, traits, growth, chemistry +3 per match), partner draft, rivals, playstyle and game plan. | **Partner interactivity: "ginormous" for the game.** | Conversations with choices (goals, roles, court side). Joint drills that build chemistry. Partner morale and opinions. Requests ("more blocking reps"). Disagreements and breakups. Other teams trying to poach the partner. On-court communication (calls and hand signals) tied into coaching. Each needs realism checks. | Claude (design), ChatGPT (any in-match part) |
+| P5 | **Career** | Player card, body, trophy shelf, achievements, season history, all messages, Clover's look. | **A highlights reel of actual replays,** such as longest rally, hardest swing and best dig, not just which match it was in. | See P5a–P5c. | Claude (page), ChatGPT (replay player) |
+
+**Highlights, in three parts:**
+- **P5a Start recording highlights.** After a match the game keeps only a summary line, not the rallies. To replay a highlight later, the game has to save a compact copy of that rally: its contacts, the players' looks and the venue. A few kilobytes each, kept as career bests and season bests per category. **Matches played before this ships can't be replayed**, so it is worth shipping early, even before the page redesign. It is a new save shape, so it needs migration defaults and a fixture. It covers Clover's career and the Rec career. Who: Claude, with ChatGPT reviewing the rally format.
+- **P5b Define the categories.** Longest rally: by contacts or by seconds. Hardest swing: the engine has attack power, but showing a speed needs a realistic scale checked against real beach volleyball. Best dig: a difficulty score combining attack power, dive, distance and read. Other candidates: aces, stuff blocks, match points saved, comeback sets. Eli picks.
+- **P5c Replay in the Stadium,** using the existing match playback (ChatGPT's area), from the Career page's highlights reel.
+
+## 5. Touch coaching
 
 Eli's decisions so far: block calls first; untimed coaching with per-touch delegation; serve receive stays automatic; offer serve targets; setting follows the setter's technique; the first ten points are for scouting; on digs, the incoming shot is revealed only when Reading beats Hit; Key Moments for serve targets and blocks, with the suggested choice shown in the wheel's text color.
 
@@ -85,7 +102,7 @@ Eli's decisions so far: block calls first; untimed coaching with per-touch deleg
 
 ---
 
-## 5. Career design proposals (options first, build after Eli says go)
+## 6. Career design proposals (options first, build after Eli says go)
 
 | # | Item | Who | Status |
 |---|---|---|---|
@@ -102,7 +119,7 @@ Eli's decisions so far: block calls first; untimed coaching with per-touch deleg
 
 ---
 
-## 6. Release: computer download (Windows and Mac)
+## 7. Release: computer download (Windows and Mac)
 
 | # | Item | Who | Eli decides |
 |---|---|---|---|
@@ -114,7 +131,7 @@ Eli's decisions so far: block calls first; untimed coaching with per-touch deleg
 | R6 | **Final art.** Sprites are drawn by code. Routes: commission a pixel artist, buy an asset pack, or draw them yourself. The 16-bit characters (V7) and the sprite kit could become the starting point for any of them. New art must keep automatic recoloring and pass the readability test. | Eli | Which route. |
 | R7 | Final playtest pass on both layouts. | ChatGPT | Go or no-go. |
 
-## 7. Later: phones
+## 8. Later: phones
 A phone release comes after the computer download. Still open: the wrapper (app stores or an installable web app), touch controls for coaching, and store accounts.
 
 ---
@@ -125,7 +142,8 @@ A phone release comes after the computer download. Still open: the wrapper (app 
 3. **Approve the career-safety fixes** (N2, N4–N9) and pick the remedy for N6.
 4. **UI look:** compare #10 and the "Volley UI Directions" mockups, then pick a direction or a mix (V6).
 5. **Characters:** go ahead with the 16-bit characters (that branch gets a pull request), and pick study A or B in #14 (V7).
-6. **More block cues** beyond the timing fix (V3).
-7. **Who does what:** confirm Option A, and who owns the UI look.
-8. Coaching beyond the Simulator (T3), and the opening-serve rule (D7).
-9. Release: Electron or Tauri (R1), generic training mode (R3), name, store, price, signing (R5), final art (R6).
+6. **Career pages:** which page first (P1–P5). Whether highlight recording (P5a) ships early. Which highlight categories to keep (P5b). Which partner features to explore (P4).
+7. **More block cues** beyond the timing fix (V3).
+8. **Who does what:** confirm Option A, and who owns the UI look.
+9. Coaching beyond the Simulator (T3), and the opening-serve rule (D7).
+10. Release: Electron or Tauri (R1), generic training mode (R3), name, store, price, signing (R5), final art (R6).
