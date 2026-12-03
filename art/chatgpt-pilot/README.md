@@ -15,6 +15,7 @@ A test of whether ChatGPT can draw the game's characters as layers (body, top, s
 | `poses-batches1-3.png` | Combined sheet, batches 1–3 (24 cells, 192×288). Batch 3 (attack finish) poses pass; its shading is flatter (almost no highlights). |
 | `bases-draft.png`, `-preview.png` | Draft base bodies made from ChatGPT's master idle by code (row and column edits): adult female and male (short, average, tall, lean, sturdy), teen female and male (short, average, tall) and kid (short, average, tall). 5×4 grid of 48×48 cells, in that order. Their 9–13 "holes" are the gaps between arms and hips and between the legs. Awaiting Eli. |
 | `poses-on-4png-master.png` | The same 24 frames re-mastered on 4.png: every frame moved 2 px right (best fit), idle kept as ChatGPT drew it, so every frame shares one style. Approved. |
+| `poses-draft/` | Draft: the 8 female bases fitted into all 24 master poses by code (`tools/pose-bases.js`: height rows and one build column, below the head only). One sheet per base plus `preview.png`. Not approved. Known issue: Adult F tall's set finish (cell 7) is clipped at the top of the cell. |
 
 ## Template colors
 
@@ -36,6 +37,7 @@ The outline is `#1b2340`. Each layer is drawn in one set of colors, and code swa
 | `node art/chatgpt-pilot/tools/check-coverage.js <sheet.png>` | Base garment showing past tops and shorts; holes and loose pixels in hair |
 | `node art/chatgpt-pilot/tools/review.js <sheet.png> <out.png> <labels.json>` | Labeled review picture of a pose sheet (labels: `[["name","PASS","note"], ...]`) |
 | `node art/chatgpt-pilot/tools/check-poses.js <sheet.png>` | Pose sheets: off-palette colors, holes, loose pixels, ground row 37, cell edges, size against the master idle. Node only, no install. |
+| `node art/chatgpt-pilot/tools/pose-bases.js <master.json> <out.json>` | Fits the female bases into every master pose (find the head, then change height and build below it). |
 | `node art/chatgpt-pilot/tools/enlarge.js <in.png> <out.png> [8]` | Enlarged copy for reviews. Node only. |
 | `px.js`, `mk.js`, `rend.js` | Rebuild the first mannequin: `px.js chatgpt-sprite-3.png tools/h.json`, then `mk.js`, then `rend.js` |
 
