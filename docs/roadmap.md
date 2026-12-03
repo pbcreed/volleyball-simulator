@@ -2,7 +2,7 @@
 
 **Status:** Proposal by Claude, December 2, 2026. Nothing here is decided until Eli says so.
 **Kept current by:** every assistant. When a pull request merges, update the item's status here. Eli's decisions go in `docs/decisions.md`.
-**Updated:** December 3, 2026, by Claude. Nothing here is decided until Eli says so; Eli's decisions go in the decision log in `AGENTS.md`. Not logged there yet: Eli chose to make blocks easier to see without adding text, starting with the jump timing, and to test readability at computer size first.
+**Updated:** December 3, 2026, by Claude. Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** every assistant. When a pull request merges, update the item's status here.
 
 Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not started**, **Proposed** (needs Eli's go-ahead before anyone builds it).
@@ -33,7 +33,7 @@ Two facts shape every option:
 
 ## 1. Who does what
 
-**In practice:** Option A. ChatGPT works on the match (rallies, coaching, replays, the Simulator, sprites in play). Claude works on the career (Clover's and Rec screens, training, calendar), release work, the live claude.ai page, and real-life sync. **Eli hasn't confirmed this**, and it isn't in the decision log.
+**In practice:** Option A. ChatGPT works on the match (rallies, coaching, replays, the Simulator, sprites in play). Claude works on the career (Clover's and Rec screens, training, calendar), release work, the live claude.ai page, and real-life sync. **Eli hasn't confirmed this**; it's an open question in `docs/decisions.md`.
 
 | Option | How it works | For | Against |
 |---|---|---|---|
