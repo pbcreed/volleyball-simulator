@@ -17,7 +17,7 @@ Each rule is in one of three tiers:
 | S3 | **Margin.** Stay at least 1 pixel inside every cell edge. | `check-poses.js` |
 | S4 | **Palette.** Only the exact colors listed for the layer (see `README.md`). Bodies and poses use the 5 mannequin colors. | both checkers |
 | S5 | **Transparency.** Every pixel is fully see-through or fully solid, with no soft edges. If a tool can't make transparency, use solid `#ff00ff` for the background. | both checkers |
-| S6 | **Outline.** `#1b2340`, on outer edges only. A piece is not outlined where it sits on top of the body. | review |
+| S6 | **Outline color.** Outlines and inner lines use `#1b2340`. Inner lines are allowed where a limb crosses the body or a garment ends, as in 4.png. Doubled lines from stacked layers are thinned automatically when the layers are combined. | review |
 | S7 | **Facing.** Everything faces right. The game mirrors it for the left side. | review |
 | S8 | **Layer fit.** A piece is drawn on the exact base and frame it belongs to. It may extend past the body only where it is meant to: hair up to 7 pixels, loose clothing up to 2. | `check-clothes.js` |
 | S9 | **Coverage.** Tops and shorts completely hide the base sports bra and briefs. Hair completely hides the top of the bald head. | `check-coverage.js` |
@@ -82,7 +82,7 @@ Follow the attached rules. Strict: <S1-S11, or the ones that apply>.
 Start from <approved file, row, cell> and EDIT it pixel for pixel; never draw a body from scratch.
 Make: <what>, as <sheet size> with <cells>.
 Keep every approved cell exactly as it is.
-Colors: <the layer's exact hex list>. Outline #1b2340 on outer edges only.
+Colors: <the layer's exact hex list>. Outline #1b2340; inner lines allowed where parts overlap.
 Write the PNG with code, pixel by pixel. No soft edges, no holes, no loose pixels, lowest pixel on row 37, 1 px inside every cell edge.
 ```
 
