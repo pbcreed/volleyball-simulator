@@ -3,7 +3,7 @@ const K = require('./kit'); const { cell, blank, clear, seal, prune, ground, pas
 const armless = () => { const g = cell(1); clear(g, (x, y) => y >= 23 && y <= 28 && (x <= 22 || x >= 30)); return seal(g); };
 function arms(back, front, endB, endF) { const o = blank(); if (back) limb(o, back, 1.6, 'back', endB || 1.8); paste(o, armless()); if (front) limb(o, front, 1.6, 'front', endF || 1.8); return ground(prune(seal(o))); }
 // 2 HANDS ON HIPS: elbows out, hands on the hips
-const hips = arms([[24, 22], [32, 25], [28.5, 28]], [[27, 22], [21, 25], [25, 28]]);
+const hips = arms([[24, 22], [32, 25], [28.5, 28]], [[24.5, 22.5], [19, 25], [23.5, 28]]);
 // 3 HOLDING A SIGN: both hands up in front of the chest (the game draws the sign)
 const hold = arms([[24, 22], [28, 26], [32, 22]], [[28, 22], [31, 26], [35, 22]], 1.9, 1.9);
 // 4 POINTING: front arm straight out, one finger; back arm hanging
@@ -14,9 +14,7 @@ function downHead(g) {   // eyes looking down: the eye moves 2 px lower and shor
   g[16][28] = '#'; g[17][28] = '#'; g[16][31] = 'd';
   for (let y = 6; y <= 9; y++) { for (let x = 47; x > 0; x--) g[y][x] = g[y][x - 1]; g[y][0] = '.'; }
   return g; }
-function dejected(extra) { const g = downHead(cell(1)), b = blank(), k = 0.55, hip = 29, neck = 20;   // idle with its own hanging arms, bent forward from the hips
-  for (let y = 0; y < 48; y++) { const dx = y <= neck ? Math.round((hip - neck) * k) : Math.round(Math.max(0, hip - y) * k), dy = y <= neck ? 3 + extra : y < hip ? Math.round((hip - y) * 0.3) : 0;
-    for (let x = 0; x < 48; x++) if (g[y][x] !== '.' && y + dy < 48 && x + dx < 48) { if (y >= hip || y <= neck || b[y + dy][x + dx] === '.') b[y + dy][x + dx] = g[y][x]; } }
-  return ground(prune(seal(b))); }
+function dejected(extra) { const g = downHead(cell(1));   // standing upright, looking down; cell 6 drops the head 1 px more
+  if (!extra) return ground(prune(g)); const o = blank(); paste(o, g, 0, 0, (x, y) => y >= 19); paste(o, g, 0, extra, (x, y) => y < 19); return ground(prune(seal(o))); }
 const B8 = [cell(1), hips, hold, point(), dejected(0), dejected(1), F.batches[8][6], blank()];
 module.exports = B8;
