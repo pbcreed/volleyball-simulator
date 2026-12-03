@@ -45,7 +45,7 @@ Each rule is in one of three tiers:
 - Pixel-level shading choices within C6.
 
 These are Eli's call, not free choices:
-- **Turning toward the camera.** Allowed where the head would otherwise be hidden; approved for the set and set finish. A new turned frame needs Eli's OK, because every clothing piece then needs a front view.
+- **Turning toward the camera.** Allowed where the head would otherwise be hidden; approved for the set, set finish and the jump (a two-foot vertical jump with both arms up). A new turned frame needs Eli's OK, because every clothing piece then needs a front view.
 - **New bases, new wardrobe items and new poses.**
 
 ## Who decides
