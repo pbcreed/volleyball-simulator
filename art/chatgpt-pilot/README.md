@@ -42,6 +42,18 @@ The outline is `#1b2340`. Each layer is drawn in one set of colors, and code swa
 - ChatGPT's slimmer redrawn idle (`poses-batch1-v2.png`, cell 1) is the master body for the poses.
 - The set and set finish turn toward the camera so the head stays visible. Those frames need front-view clothing and hair. (Eli, 2026-12-03)
 
+- Two sizes: 32 px match sprites, plus detailed 64×64 portrait icons. (Eli, 2026-12-03)
+
+## Portrait template colors (up to 4 shades)
+
+| Layer | Colors, light to dark |
+|---|---|
+| Skin | `#ffe0bf` `#ffc18d` `#e59a69` `#ac6949` |
+| Eyes | white `#f7f3e8`, iris `#4a2c22` (recolored), shine `#ffffff` |
+| Tops | `#ff9a85` `#f46a55` `#d8463b` `#8e3039`, trim `#f7f3e8` |
+| Hair | `#c98a5f` `#ac6949` `#814a36` `#57332d` `#38232b` |
+| Headwear | `#7fb0f0` `#3a7bd5` `#22508f` (recolored) |
+
 ## Pose batches (56 frames)
 
 | # | Frames |

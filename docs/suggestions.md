@@ -63,4 +63,6 @@ Eli wants ChatGPT to draw the characters. The pilot tests a layered system: Chat
 - **Pose mannequins, batch 1 (observed):** ground line, cell bounds and head size held in every frame. Passed on the third round (`poses-batch1-v3.png`). Editing an existing frame ("start from cell 2, pixel for pixel") worked far better than drawing from scratch.
 - **Decided:** the set frames turn toward the camera (Eli). At match speed (70 ms and 210 ms) the turn barely shows. Cost: front-view versions of every top and hairstyle for those frames.
 - **Open:** the clothes pieces were drawn on the first mannequin, but the poses use ChatGPT's slimmer redrawn idle. The clothes need redrawing on the new master body.
+- **Decided:** two sizes (Eli). Match sprites stay 32 px tall for consistency; detailed head-and-shoulders portraits (64×64, up to 4 shades per material) go where players look closely: scoreboard faces (`faceCanvas`), the career avatar (`drawAvatar`), the wardrobe. Portraits are one view with no animation, so about 45 layered pieces cover the wardrobe.
+- **Open:** the poses were re-mastered on 4.png's position (`poses-on-4png-master.png`); Eli to confirm.
 - **Open:** how many of the 41 poses (56 frames) to keep. About 1,500–2,000 layered drawings at full wardrobe; fewer poses cut that sharply.
