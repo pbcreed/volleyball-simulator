@@ -36,16 +36,16 @@ const p3 = legsArt(10, 27, 18, {
   35: '.##.#aaahh#....',
   36: '....#daaaah#...',
   37: '....########...' });
-// passing B: dark leg planted under the hips, light leg swinging through in front, knee high, foot hanging back
+// passing B: dark leg planted under the hips, pushing slightly back; light leg swinging through in front, thigh forward, shin hanging down
 const p6 = legsArt(11, 28, 18, {
-  29: '..#mmm#haaaah#..',
-  30: '..#mmm#aaaaahh#.',
-  31: '..#mmm##aaaaaa#.',
-  32: '..#mmm#.##haaa#.',
-  33: '..#mmm#...#aaa#.',
-  34: '..#mmmm#..#aam#.',
-  35: '..#dmmmm#..###..',
-  36: '..#dmmmmm#......',
-  37: '..#########.....' });
+  29: '..#mm#aaaah#....',
+  30: '..#mm#aaaaah#...',
+  31: '.#mm##.#aaaah#..',
+  32: '.#mm#..##aaaah#.',
+  33: '#mmm#...#haaa#..',
+  34: '#mm#....#aaa#...',
+  35: '#dmm#...#aam#...',
+  36: '#dmmm#...###....',
+  37: '######..........' });
 const B5 = [cell(1), m10, down(m10), p3, m11, down(m11), p6, F.batches[5][7]];
 module.exports = B5; module.exports.batches = { '5-claude': B5 };

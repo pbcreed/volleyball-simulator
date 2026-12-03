@@ -33,7 +33,7 @@ Each rule is in one of three tiers:
 | C3 | **Holes.** See-through pixels inside the body. | Up to 8 per cell, only intended gaps such as between the arms and hips or between the legs |
 | C4 | **Loose pixels.** Single pixels not touching anything. | None |
 | C5 | **Frame to frame.** Parts that don't move in an animation stay put. | ±1 px of drift |
-| C6 | **Shading.** The same balance as the master. | Main tone is most of the body; highlights about 10–15% |
+| C6 | **Shading.** The same balance as the master. | Main tone is most of the body; highlights about 10–15%, or the balance of the approved frame it was edited from |
 | C7 | **Technique.** Poses follow real beach volleyball: locked platform on a pass, hands above the forehead on a set, bow-and-arrow arm on the attack, toes leave the sand last. | Reviewer's judgment |
 | C8 | **Readable at match size.** Each pose reads as its skill at 1×, the size it appears in a match. | Reviewer's judgment |
 
