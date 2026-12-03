@@ -13,6 +13,16 @@ Live: https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C (Version 107, id 1796240
 - Green, underlined wheel text marks a suggestion. Serve targets start with the widest margin and can shift based on observed receptions and service errors. Blocks favor a clear scouting read or a situational pull. The full manual wheels can also suggest a safe serve, a set for the current pass, a placed shot from off the net, or dig coverage when the defender can read the swing. The suggestions use no new rally probabilities and consume no match randomness.
 - Game Plan edits and timeouts take effect at the next point. Skip delegates unresolved choices. Replays use completed events. Careers and larger formats use synchronous simulation.
 
+## Block jump timing (playback only, Dec 3)
+Before, the blocker's jump was cued from the end of the set (the hitter's contact), so the blocker peaked about 50 ms after contact and had usually landed before the ball got there. A stuff met the blocker on the sand.
+- **Where:** `blockJump()` in `buildSegs()`, called from the attack branch. `blockCue()` now only does the fake slide (fake3/fake4).
+- **Rule:** takeoff = (when the ball reaches the block) − rise time `lead(hgt)`, but never sooner than `BLOCK_READ` (60 ms) after the hitter's takeoff (`hitCue`, at −(lead(J) + 10) from contact). Heights are unchanged: 14 for stuffs and touches, 10 otherwise.
+- **When the ball reaches the block:** the end of the attack flight when it finishes at the block (stuff, block touch, tool, antenna, hitter into the net). Otherwise the moment it crosses the net, from `netT()`, which flies the ball the way `step()` does, including beach wind (`windX()`, now shared with `step()`).
+- **Which segment:** if takeoff falls before contact, the cue sits on the segment that ends on contact (set, option pass, overpass dig or overset) and uses an estimate of where the ball is going (seeded zones, no playback randomness). If it falls after contact, the cue sits on the attack segment and uses the real flight, read on its first frame. If the contact segment was played in an earlier coaching build (a dig decision), the blocker jumps on the attack segment, at the start at the latest.
+- **Cues** can now give `at` as a function. `step()` evaluates it each frame until the cue fires.
+- **Unchanged:** match results, rally events, scores and stats (simulation code untouched). Pull calls and blockers who drop off to dig still don't jump.
+- **Measured** with `tests/block-timing.js` (seeded doubles, frame by frame at 1×). Run it with `--report --file <old copy>` to measure another version.
+
 ## v107: UI overhaul (shipped Dec 2)
 Eli's decisions: strategy-game layout (option B) plus a "living layer" (option 2), a separate phone layout, Football Manager-style Continue, nested tooltips, cleaner interface around the pixel art, one release, an inbox plus a one-line ticker, and Clover's and Eli's careers kept as separate sections from the main menu. Mockups: https://claude.ai/artifact/LvTqYmFcqJnxHZHnkqzYyS
 - **Layout switch:** `LAY()` is 'desk' at 900 px wide and up, otherwise 'phone' (`data-lay` on `<html>`); the page re-renders when it changes.
