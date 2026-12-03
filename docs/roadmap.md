@@ -2,7 +2,7 @@
 
 > **While you were away (December 3, 2026, nightly upkeep by Claude):**
 > - **Published** `main` to the live claude.ai page (game unchanged since `37b9dd3`: #1–#6, #8, #11). The live page was still the original v107 import with no changes of its own, so nothing was brought in or dropped. The save check passed first.
-> - **Merged:** #7 (ChatGPT's follow-up playtest findings, docs only). Eli merged #18 (rules: Option B merging, the art rule, `docs/decisions.md`).
+> - **Merged:** #7 (ChatGPT's follow-up playtest findings, docs only; the docs bot merged it once the save check passed). Eli merged #18 (rules: Option B merging, the art rule, `docs/decisions.md`).
 > - **Tidied:** the docs bot's automatic conflict fix on #7 and #10 had put the old Work in progress table back inside `AGENTS.md`. Moved each branch's row to `docs/work-in-progress.md` instead.
 > - **Found while publishing:** on the live page, Options > Save file > Export can't save a file (claude.ai blocks page downloads), though it still says "exported". The Copy button that appears next to it does work. The downloadable builds aren't affected.
 
