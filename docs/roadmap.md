@@ -1,8 +1,8 @@
 # Roadmap
 
 > **While you were away (December 3, 2026, nightly upkeep by Claude):**
-> - **Published** `main` to the live claude.ai page (game unchanged since `37b9dd3`: #1–#6, #8, #11). The live page was still the original v107 import with no changes of its own, so nothing was brought in or dropped. The save check passed first.
-> - **Merged:** #7 (ChatGPT's follow-up playtest findings, docs only; the docs bot merged it once the save check passed). Eli merged #18 (rules: Option B merging, the art rule, `docs/decisions.md`).
+> - **Published** `main` to the live claude.ai page twice: first at `37b9dd3` (#1–#6, #8, #11), then at `56ab8ff` after #12 merged (Key Moments polish plus the block-timing fix from #13). The live page was still the original v107 import with no changes of its own, so nothing was brought in or dropped. The save check passed first.
+> - **Merged:** #7 (ChatGPT's follow-up playtest findings, docs only; the docs bot merged it once the save check passed). Eli merged #18 (rules: Option B merging, the art rule, `docs/decisions.md`) and #12 (Key Moments polish, with the block-timing fix).
 > - **Tidied:** the docs bot's automatic conflict fix on #7 and #10 had put the old Work in progress table back inside `AGENTS.md`. Moved each branch's row to `docs/work-in-progress.md` instead.
 > - **Found while publishing:** on the live page, Options > Save file > Export can't save a file (claude.ai blocks page downloads), though it still says "exported". The Copy button that appears next to it does work. The downloadable builds aren't affected.
 
@@ -18,19 +18,16 @@ Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not 
 Two facts shape every option:
 - **Neither assistant works on its own.** Each one works only when Eli opens a session. Eli merges every code pull request; docs-only ones merge automatically (see **Who merges** in `AGENTS.md`). Eli's review time is the real limit, so smaller pull requests help.
 - **Almost all game code is in one file.** Two assistants editing the same part of `game/index.html` at once creates merge conflicts. Edits to different parts usually merge cleanly.
-**In `main`:** UI bug fixes (#1), the shared suggestions log (#2), phone career buttons (#3), measurements deferred during watched matches (#4), reference screenshots (#5), block coaching and Key Moments in Simulator doubles (#6), touch-coaching prototypes (#8), this roadmap (#9), the readability test (#11), the roadmap update (#15), the new working rules (#18), and the follow-up playtest findings (#7).
+**In `main`:** UI bug fixes (#1), the shared suggestions log (#2), phone career buttons (#3), measurements deferred during watched matches (#4), reference screenshots (#5), block coaching and Key Moments in Simulator doubles (#6), touch-coaching prototypes (#8), this roadmap (#9), the readability test (#11), the roadmap update (#15), the new working rules (#18), the follow-up playtest findings (#7), and Key Moments polish with the block-timing fix (#12, #13).
 
 **Waiting for Eli:**
 
 | PR | What it is | Before merging |
 |---|---|---|
-| **#12** Key Moments polish (ChatGPT) | Key Moments offers serve, block and attack calls. It adds camera, slow-motion and impact cues on locked calls, and replay links on the result screen. **It also carries the block-timing fix from #13.** | The save check ran twice on the same commit: one run failed, one passed. Ask ChatGPT to confirm it's green. |
 | **#10** UI theme review (ChatGPT) | Four proposed themes with preview images. | A decision: which theme direction, if any. Not docs-only (it adds images), so it waits for Eli. |
 | **#14** Character studies (ChatGPT) | Two touch-ups for the 16-bit players: softer expressions, or livelier hair and hats. | Built on `claude/upbeat-johnson-y143zo` (below), not on `main`, so it can't merge until that branch does. |
 
 **Branch with no pull request:** `claude/upbeat-johnson-y143zo` (from another Claude session) adds 16-bit characters as a test option under Visuals, a sprite editing kit (in-game gallery, PNG export and import), and a desktop-build tweak. It needs a pull request before it, or #14, can reach `main`. It also conflicts with `main` in `game/index.html`, because #6 merged after the branch was made, so it needs updating first.
-
-**#13 note:** the block-timing fix merged into ChatGPT's block-coaching branch after that branch had already merged, so it isn't in `main` yet. It reaches `main` with #12, or through its own pull request if #12 is turned down.
 
 ---
 
@@ -61,7 +58,7 @@ Two facts shape every option:
 | N7 | Rec week button does nothing on event day. | Claude | Not started. |
 | N8 | Keyboard focus slips behind the Scouting report. | Claude | Not started. |
 | N9 | A college-and-pro year is labeled "Pro tour" for the whole year. | Claude | Not started. |
-| N10 | Publish `main` to the live claude.ai page. | Claude only | **Done** (Dec 3 nightly). The live page was still the original v107 import, with nothing `main` lacked. Published `main` at `37b9dd3` (#1–#6, #8, #11, #15). Republish after each merge that changes the game. |
+| N10 | Publish `main` to the live claude.ai page. | Claude only | **Done** (Dec 3 nightly). The live page was still the original v107 import, with nothing `main` lacked. Published `main` at `37b9dd3` (#1–#6, #8, #11), then again at `56ab8ff` with #12. Republish after each merge that changes the game. |
 
 N2 and N3 come first because ordinary buttons can change career progress.
 
@@ -72,9 +69,9 @@ N2 and N3 come first because ordinary buttons can change career progress.
 | # | Item | Who | Status |
 |---|---|---|---|
 | V1 | Readability test (`tools/readability/`): a blind quiz of block, roll shot and dig clips, with helpers off and on. | Claude | **Done** (#11). First run (Eli, who has played the game, so a best case): helpers off 18/20, helpers on 16/20. Every helpers-on miss followed a label that named the attack, not the result. Blocks were the hardest to see. |
-| V2 | **Make blocks easier to see, without adding text** (Eli's choice). Step 1: the blocker's jump peaks when the ball reaches the hands. | ChatGPT | Built and measured in #13: before the fix, 58 of 73 stuffs met a blocker who had already landed; after it, all 73 are at full height. **Reaches `main` with #12.** |
+| V2 | **Make blocks easier to see, without adding text** (Eli's choice). Step 1: the blocker's jump peaks when the ball reaches the hands. | ChatGPT | Built and measured in #13: before the fix, 58 of 73 stuffs met a blocker who had already landed; after it, all 73 are at full height. **Done** (in `main` with #12). |
 | V3 | Further block cues: hands over the net, a short pause or deflection on contact, the net shaking. #12 adds camera and impact cues for stuff blocks in Key Moments only. | ChatGPT | Proposed. Eli picks which cues, if any, apply everywhere. |
-| V4 | Re-run the readability test after #12 merges, to see whether blocks read better. | Claude | Not started. Depends on #12. |
+| V4 | Re-run the readability test after #12 merges, to see whether blocks read better. | Claude | Not started. #12 is in `main`, so it can run now. |
 | V5 | Readability test at phone size. | Claude | Not started. Lower priority: computer first (Eli). |
 | V6 | **UI look.** The current UI reads as bland. Two sets of options: ChatGPT's four themes (#10: Beach Club, Night Broadcast, Coach's Clipboard, Boardwalk Arcade) and Claude's four mockups of Clover's dashboard (the "Volley UI Directions" canvas on claude.ai: Beach club, TV broadcast, Pixel-native, Polish what's here). | Builder depends on UI ownership | Proposed. Eli picks a direction, or a mix. |
 | V7 | **16-bit characters.** A test option under Visuals plus a sprite editing kit (`claude/upbeat-johnson-y143zo`), and ChatGPT's two touch-up studies (#14). | Claude (branch), ChatGPT (#14) | Proposed. Eli decides whether the 16-bit characters go ahead (that branch gets a pull request) and which study to finish. |
@@ -105,7 +102,7 @@ Eli's decisions so far: block calls first; untimed coaching with per-touch deleg
 | # | Item | Who | Status |
 |---|---|---|---|
 | T1 | Coaching prototypes for serve, receive, set, attack and dig. | ChatGPT | **Done** (#8). |
-| T2 | Block calls, serve targets and attack choices in Simulator doubles, with Key Moments. | ChatGPT | **Done** (#6). Polish is in #12. |
+| T2 | Block calls, serve targets and attack choices in Simulator doubles, with Key Moments. | ChatGPT | **Done** (#6, polish in #12). |
 | T3 | Coaching beyond the Simulator: Clover's watched matches, Rec, fours and sixes. | ChatGPT (engine), Claude (career screens) | Proposed. Eli decides whether, and for which modes. |
 
 ---
@@ -117,7 +114,7 @@ Eli's decisions so far: block calls first; untimed coaching with per-touch deleg
 | D1 | Training review when Clover moves up a level (her 6-hour plan carried into the 25-hour pro budget). | Claude | Proposed |
 | D2 | Show intended vs. actual serve targets. | ChatGPT | Proposed |
 | D3 | Scouting recommends only counters the team has learned. | ChatGPT | Proposed |
-| D4 | Link post-match findings to example rallies. | ChatGPT | Partly in #12 (replay links on the result screen). |
+| D4 | Link post-match findings to example rallies. | ChatGPT | Partly done in #12 (replay links on the result screen). |
 | D5 | Partnership history. | Claude | Proposed |
 | D6 | Should weak results limit pro opportunities? Run seeded careers with training adjusted for each level first. | Claude | Proposed |
 | D7 | Opening serve of each set: the game carries the server forward. Check the FIVB rule per format first. | ChatGPT | Proposed |
@@ -145,13 +142,11 @@ A phone release comes after the computer download. Still open: the wrapper (app 
 ---
 
 ## Decisions waiting on Eli, most urgent first
-1. **Merge #12** once its save check is confirmed green. That also brings the block-timing fix to `main`.
-2. **Ask ChatGPT to fix the conflicts in #7 and #10.** Then decide whether to merge them.
-3. **Approve the career-safety fixes** (N2, N4–N9) and pick the remedy for N6.
-4. **UI look:** compare #10 and the "Volley UI Directions" mockups, then pick a direction or a mix (V6).
-5. **Characters:** go ahead with the 16-bit characters (that branch gets a pull request), and pick study A or B in #14 (V7).
-6. **Career pages:** which page first (P1–P5). Whether highlight recording (P5a) ships early. Which highlight categories to keep (P5b). Which partner features to explore (P4).
-7. **More block cues** beyond the timing fix (V3).
-8. **Who does what:** confirm Option A, and who owns the UI look.
+1. **Approve the career-safety fixes** (N2, N4–N9) and pick the remedy for N6.
+2. **UI look:** compare #10 and the "Volley UI Directions" mockups, then pick a direction or a mix (V6).
+3. **Characters:** go ahead with the 16-bit characters (that branch gets a pull request), and pick study A or B in #14 (V7).
+4. **Career pages:** which page first (P1–P5). Whether highlight recording (P5a) ships early. Which highlight categories to keep (P5b). Which partner features to explore (P4).
+5. **More block cues** beyond the timing fix (V3).
+6. **Who does what:** confirm Option A, and who owns the UI look.
 9. Coaching beyond the Simulator (T3), and the opening-serve rule (D7).
 10. Release: Electron or Tauri (R1), generic training mode (R3), name, store, price, signing (R5), final art (R6).
