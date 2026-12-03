@@ -64,12 +64,13 @@ Claim a row before starting; remove it when your pull request merges.
 | Who | Branch | Area | Status |
 |---|---|---|---|
 | Codex | `codex/phone-career-controls` | Phone career dashboard controls | Tested, awaiting review |
-| Codex | `codex/tactical-block-coaching` | Simulator tactical coaching and radial prompts for all touches | Tested, awaiting review |
+| Codex | `codex/tactical-block-coaching` | Simulator tactical coaching, including Key Moments and wheel recommendations | Tested, awaiting review |
 | Codex | `codex/defer-measurement-sheet` | Legacy measurements during watched matches | Tested, awaiting review |
 | Codex | `codex/reference-screenshots` | Reference captures in `docs/screenshots` | Captured, awaiting review |
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-02: Playtest Key Moments for serve targets and blocks. Use wheel text color to indicate the suggested choice. Eli.
 - 2026-12-02: Outline both serve receivers and keep setting to the technique. Use the first ten points to scout and reveal the incoming shot on digs only when Reading beats Hit. Eli.
 - 2026-12-02: Test untimed coaching and per-touch delegation in Simulator doubles. Keep serve receive automatic and offer serve targets. Eli.
 - 2026-12-02: Start manual coaching with block calls in Simulator doubles. Use Block skill and the current set to inform the blocker’s read. Eli.

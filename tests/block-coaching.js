@@ -26,6 +26,9 @@ const instrumented = html.slice(0, scriptEnd) + `
       keys.forEach(function (key) { if (!delegates || delegates.indexOf(key) < 0) touches[key] = true; });
       return coachedMatch(us, them, 2, plan, 'best3', touches, this.seeded(seed));
     },
+    moments: function (seed, us, them, plan) {
+      return coachedMatch(us, them, 2, plan, 'best3', { key: true }, this.seeded(seed));
+    },
     live: function () { return play; },
     seedScene: function (seed) { rnd = this.seeded(seed); },
     clock: function () { return arena.clock; },
@@ -36,6 +39,8 @@ const instrumented = html.slice(0, scriptEnd) + `
     },
     read: blockRead,
     serveRead: serveRead,
+    aimRead: serveAimRead,
+    advice: coachAdvice,
     digRead: digRead,
     leadRally: coachLeadRally
   };
@@ -64,7 +69,9 @@ async function engine(page) {
     const plan = () => ({ serve: 'safe', off: 'balanced', blocker: 'p0', calls: ['read'], venue: 'beach' });
     const parity = [];
     const prompted = new Set();
-    const simulation = (match) => JSON.stringify(match, (key, value) => key === 'spotScore' ? undefined : value);
+    const simulation = (match) => JSON.stringify(match, (key, value) => ['spotScore', 'keyMoment'].includes(key) ? undefined : value);
+    const momentsPerSet = [];
+    const keyTouches = new Set();
     let sawMultiple = false;
     let sawLocked = false;
     let sawNewBlocker = false;
@@ -102,6 +109,23 @@ async function engine(page) {
         selective.next('delegate');
       }
       if (simulation(expected) !== simulation(selective.M)) parity.push('selective/' + seed);
+      const moments = test.moments(seed, us(), them(), plan());
+      const counts = [];
+      let lastPrompt = -1;
+      while (!moments.M.res) {
+        const prompt = moments.pending();
+        if (prompt) {
+          const { set, spotScore } = moments.point();
+          if (spotScore[0] + spotScore[1] < 10) throw new Error('Prompt interrupted the scouting stretch');
+          if (moments.M.rallies.length === lastPrompt) throw new Error('Repeated prompt in one key point');
+          lastPrompt = moments.M.rallies.length;
+          keyTouches.add(prompt.touch);
+          counts[set] = (counts[set] || 0) + 1;
+        }
+        moments.next('delegate');
+      }
+      momentsPerSet.push(...moments.M.sets.map((_, set) => counts[set] || 0));
+      if (simulation(expected) !== simulation(moments.M)) parity.push('moments/' + seed);
       if (!firstOutcome) {
         const outcome = (choice) => {
           const trial = test.manual(seed, us(), them(), plan());
@@ -167,11 +191,19 @@ async function engine(page) {
     const consistent = points(Array(7).fill('line'));
     const received = (i, q) => ({ ev: [{ a: 'serve', s: 0, ti: i }, { a: 'pass', q }] });
     const onServe = [received(0, 0), received(1, 2), received(0, 0), received(1, 2), received(0, 1), received(1, 2)];
+    const aimed = (zone, contact) => ({ ev: [{ a: 'serve', s: 0, type: 'float', zone }, contact] });
+    const seamInTrouble = aimed('seam', { a: 'pass', q: 0 });
+    const easyBody = aimed('body', { a: 'pass', q: 2 });
+    const seamMiss = aimed('seam', { a: 'serr' });
+    const aimSample = [seamInTrouble, seamInTrouble, seamInTrouble, easyBody, easyBody, easyBody];
+    const opponent = them();
+    const decision = { touch: 'block', player: { block: 95 }, opponent: opponent[0], context: {} };
     const raw = { ev: [shot('line')] };
-    const digs = [50, 60, 61].map((reading) => test.digRead(reading, 60, 'line'));
+    const digs = [50, 60, 61].map((reading) => test.digRead(reading, 60, 'line', 0));
     const animatedDirections = digs.map((context) => test.leadRally(raw, { touch: 'dig', context }).ev[0].dir);
     return {
       parity, prompted: [...prompted].sort(), sawMultiple, sawLocked, sawNewBlocker, firstOutcome, aimedServe,
+      momentsPerSet, keyTouches: [...keyTouches].sort(),
       reads: [
         test.read(95, 0, consistent.slice(0, 9)),
         test.read(95, 0, limited),
@@ -181,10 +213,20 @@ async function engine(page) {
         test.read(95, 1, consistent),
       ],
       receivers: [test.serveRead(onServe.slice(0, -1), them()), test.serveRead(onServe, them())],
+      suggestedBlocks: [test.advice(decision, consistent.slice(0, 9), opponent).pick,
+        test.advice(decision, consistent, opponent).pick,
+        test.advice(decision, points(Array(7).fill('cross')), opponent).pick],
+      suggestedAims: [test.aimRead(aimSample), test.aimRead(aimSample.slice(1)), test.aimRead(aimSample, 'basic'),
+        test.aimRead(aimSample.concat(seamMiss, seamMiss, seamMiss))],
       digs, animatedDirections, rawDirection: raw.ev[0].dir,
     };
   });
   assert.deepEqual(result.parity, [], 'Delegate should reproduce the complete Automatic match under the same seed');
+  assert.deepEqual(result.keyTouches, ['block', 'serve']);
+  assert(result.momentsPerSet.every((count) => count <= 5), 'The preset may open at most five prompts in a set');
+  const typical = result.momentsPerSet.filter((count) => count >= 3).length;
+  assert(typical >= result.momentsPerSet.length * 0.9, 'Typical sets should open three to five prompts');
+  console.log('Key Moments reached three to five prompts in', typical, 'of', result.momentsPerSet.length, 'seeded sets');
   assert.deepEqual(result.prompted, ['attack', 'block', 'dig', 'serve', 'set']);
   assert(result.sawMultiple, 'A single rally should support repeated coaching decisions');
   assert(result.sawLocked && result.sawNewBlocker, 'The active blocker determines unlocks at the point boundary');
@@ -192,9 +234,12 @@ async function engine(page) {
   assert.equal(result.aimedServe.body, 'body');
   assert.equal(result.aimedServe.seam, 'seam');
   console.log('Serve aim changes reception:', result.aimedServe);
-  assert.deepEqual(result.reads, ['', 'Has favored line this set.', '', 'Has favored line this set.', '', '']);
+  assert.deepEqual(result.reads, ['', 'line', '', 'line', '', '']);
+  assert.deepEqual(result.suggestedBlocks, [undefined, 'line', 'angle']);
+  assert.deepEqual(result.suggestedAims, ['seam', '', '', '']);
   assert.deepEqual(result.receivers, ['Still gathering passes on both receivers.', 'Hitter A has struggled more with serves this set.']);
   assert.deepEqual(result.digs.map((read) => read.readDirection), [false, false, true]);
+  assert.deepEqual(result.digs.map((read) => read.recommend), [null, null, 'line']);
   assert.deepEqual(result.digs.slice(0, 2).map((read) => read.details.includes('hard to read')), [true, true]);
   assert.match(result.digs[2].details, /line/i);
   assert.deepEqual(result.animatedDirections, [null, null, 'line']);
@@ -371,6 +416,55 @@ async function allTouches(browser) {
   }
 }
 
+async function keyMoments(browser) {
+  const { context, page, errors } = await open(browser, {
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'dark',
+  });
+  try {
+    await page.locator('.mmList [data-mm="sim"]').click();
+    const mode = page.getByRole('button', { name: 'Key Moments', exact: true });
+    await mode.click();
+    assert.equal(await mode.getAttribute('aria-pressed'), 'true');
+    assert(await page.getByRole('group', { name: 'Auto-delegate' }).isHidden());
+    await page.evaluate(() => window.volleyTest.seedScene(107));
+    await page.locator('[data-u="rand"]').click();
+    await page.locator('#play').click();
+    await page.locator('#spdSeg [data-s="8"]').click();
+    await page.locator('#stBtn').click();
+    const panel = page.locator('#coachPanel');
+    for (let i = 0; i < 5; i++) {
+      await panel.waitFor({ timeout: 30000 });
+      if (await panel.locator('[data-coach="short"]').isVisible()) break;
+      await panel.getByRole('button', { name: 'Delegate' }).press('Space');
+      await panel.waitFor({ state: 'hidden' });
+    }
+    assert.match(await panel.locator('#coachTitle').textContent(), /^Serve target/);
+    assert.equal(await panel.locator('[data-coach="basic"], [data-coach="back"]').count(), 0);
+    const recommended = panel.locator('[data-coach-pick]');
+    assert.equal(await recommended.count(), 1);
+    assert.match(await recommended.getAttribute('aria-description'), /^Suggested\./);
+    const style = await recommended.evaluate((button) => ({
+      color: getComputedStyle(button).color,
+      decoration: getComputedStyle(button).textDecorationLine,
+    }));
+    assert.equal(style.color, 'rgb(139, 235, 166)');
+    assert.equal(style.decoration, 'underline');
+    const point = await page.evaluate(() => window.volleyTest.live().M.rallies.length);
+    await panel.locator('[data-coach="short"]').press('Space');
+    await panel.waitFor({ state: 'hidden' });
+    await page.waitForFunction((index) => window.volleyTest.live().M.rallies[index]?.ev[0].zone === 'short', point);
+    await page.locator('#stBtn').click();
+    await page.locator('#skip').click();
+    await page.locator('#result').waitFor();
+    const highlight = page.locator('#feed.done .hl[data-ri="' + point + '"]');
+    assert.equal(await highlight.count(), 1);
+    assert.deepEqual(errors, []);
+    console.log('Key Moments offered one serve wheel with accessible advice and kept that point in Highlights');
+  } finally {
+    await context.close();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -384,6 +478,7 @@ async function allTouches(browser) {
     await controls(browser, { viewport: { width: 1366, height: 860 } }, false);
     await controls(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, true);
     await allTouches(browser);
+    await keyMoments(browser);
   } finally {
     await browser.close();
   }
