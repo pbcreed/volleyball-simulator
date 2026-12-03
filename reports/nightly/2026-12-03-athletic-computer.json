@@ -1,0 +1,255 @@
+{
+  "strategy": "athletic",
+  "layout": "computer",
+  "seed": 20261203,
+  "retireAge": 34,
+  "untilAge": 0,
+  "result": {
+    "age": 34,
+    "retired": true,
+    "wins": 203,
+    "losses": 245,
+    "titles": 9,
+    "abilities": 28,
+    "specs": {
+      "lungs": 1,
+      "qb": 1,
+      "pogo": 1
+    }
+  },
+  "injuries": 10,
+  "birthdays": [
+    {
+      "age": 12,
+      "stage": "12U club",
+      "ovr": 13,
+      "record": "0-0",
+      "training": "6/8 h",
+      "energy": 90,
+      "injuries": 0,
+      "secs": 1
+    },
+    {
+      "age": 13,
+      "stage": "14U club",
+      "ovr": 20,
+      "record": "3-7",
+      "training": "8.5/8 h",
+      "energy": 93,
+      "injuries": 1,
+      "secs": 30
+    },
+    {
+      "age": 14,
+      "stage": "14U club",
+      "ovr": 26,
+      "record": "6-17",
+      "training": "8.5/12 h",
+      "energy": 79,
+      "injuries": 1,
+      "secs": 47
+    },
+    {
+      "age": 15,
+      "stage": "16U club",
+      "ovr": 31,
+      "record": "10-26",
+      "training": "10.5/12 h",
+      "energy": 100,
+      "injuries": 1,
+      "secs": 70
+    },
+    {
+      "age": 16,
+      "stage": "16U club",
+      "ovr": 35,
+      "record": "12-36",
+      "training": "10.5/12 h",
+      "energy": 97,
+      "injuries": 1,
+      "secs": 85
+    },
+    {
+      "age": 17,
+      "stage": "18U club · Iron Lungs",
+      "ovr": 39,
+      "record": "15-45",
+      "training": "10.5/12 h",
+      "energy": 100,
+      "injuries": 1,
+      "secs": 109
+    },
+    {
+      "age": 18,
+      "stage": "Gulf Coast University · Year 1 · Iron Lungs",
+      "ovr": 44,
+      "record": "18-63",
+      "training": "10.5/20 h",
+      "energy": 100,
+      "injuries": 1,
+      "secs": 140
+    },
+    {
+      "age": 19,
+      "stage": "Gulf Coast University · Year 2 · Iron Lungs, Quarterback",
+      "ovr": 48,
+      "record": "19-78",
+      "training": "19.5/20 h",
+      "energy": 100,
+      "injuries": 1,
+      "secs": 176
+    },
+    {
+      "age": 20,
+      "stage": "Gulf Coast University · Year 3 · Iron Lungs, Quarterback",
+      "ovr": 53,
+      "record": "26-87",
+      "training": "19.5/20 h",
+      "energy": 100,
+      "injuries": 1,
+      "secs": 209
+    },
+    {
+      "age": 21,
+      "stage": "Gulf Coast University · Year 4 · Iron Lungs, Quarterback",
+      "ovr": 57,
+      "record": "41-93",
+      "training": "19.5/20 h",
+      "energy": 100,
+      "injuries": 1,
+      "secs": 235
+    },
+    {
+      "age": 22,
+      "stage": "Pro tour · Iron Lungs, Quarterback, Pogo",
+      "ovr": 60,
+      "record": "48-108",
+      "training": "19.5/25 h",
+      "energy": 100,
+      "injuries": 1,
+      "secs": 264
+    },
+    {
+      "age": 23,
+      "stage": "Pro tour · Iron Lungs, Quarterback, Pogo",
+      "ovr": 62,
+      "record": "52-120",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 2,
+      "secs": 286
+    },
+    {
+      "age": 24,
+      "stage": "Pro tour · Iron Lungs, Quarterback, Pogo",
+      "ovr": 65,
+      "record": "56-134",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 2,
+      "secs": 307
+    },
+    {
+      "age": 25,
+      "stage": "Pro tour · Iron Lungs, Quarterback, Pogo",
+      "ovr": 66,
+      "record": "65-148",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 3,
+      "secs": 323
+    },
+    {
+      "age": 26,
+      "stage": "Pro tour · Iron Lungs, Quarterback, Pogo",
+      "ovr": 68,
+      "record": "76-159",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 3,
+      "secs": 342
+    },
+    {
+      "age": 27,
+      "stage": "Pro tour · Iron Lungs, Quarterback, Pogo",
+      "ovr": 69,
+      "record": "91-167",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 4,
+      "secs": 361
+    },
+    {
+      "age": 28,
+      "stage": "Pro tour · Iron Lungs, Quarterback, Pogo",
+      "ovr": 70,
+      "record": "104-181",
+      "training": "25.5/25 h",
+      "energy": 94,
+      "injuries": 5,
+      "secs": 380
+    },
+    {
+      "age": 29,
+      "stage": "Pro tour · Iron Lungs, Quarterback, Pogo",
+      "ovr": 71,
+      "record": "121-192",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 5,
+      "secs": 395
+    },
+    {
+      "age": 30,
+      "stage": "Pro tour · Iron Lungs, Quarterback, Pogo",
+      "ovr": 72,
+      "record": "138-202",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 5,
+      "secs": 410
+    },
+    {
+      "age": 31,
+      "stage": "Pro tour · Iron Lungs, Quarterback, Pogo",
+      "ovr": 72,
+      "record": "155-211",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 6,
+      "secs": 431
+    },
+    {
+      "age": 32,
+      "stage": "Pro tour · Iron Lungs, Quarterback, Pogo",
+      "ovr": 72,
+      "record": "170-224",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 7,
+      "secs": 447
+    },
+    {
+      "age": 33,
+      "stage": "Pro tour · Iron Lungs, Quarterback, Pogo",
+      "ovr": 71,
+      "record": "187-235",
+      "training": "25.5/25 h",
+      "energy": 95,
+      "injuries": 8,
+      "secs": 465
+    },
+    {
+      "age": 34,
+      "stage": "Pro tour · Iron Lungs, Quarterback, Pogo",
+      "ovr": 71,
+      "record": "203-245",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 10,
+      "secs": 484
+    }
+  ],
+  "problems": [],
+  "secs": 488
+}

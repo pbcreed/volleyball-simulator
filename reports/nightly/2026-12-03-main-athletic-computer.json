@@ -1,0 +1,255 @@
+{
+  "strategy": "athletic",
+  "layout": "computer",
+  "seed": 20261203,
+  "retireAge": 34,
+  "untilAge": 0,
+  "result": {
+    "age": 34,
+    "retired": true,
+    "wins": 232,
+    "losses": 257,
+    "titles": 10,
+    "abilities": 28,
+    "specs": {
+      "hound": 1,
+      "pogo": 1,
+      "bruiser": 1
+    }
+  },
+  "injuries": 12,
+  "birthdays": [
+    {
+      "age": 12,
+      "stage": "12U club",
+      "ovr": 13,
+      "record": "0-0",
+      "training": "6/8 h",
+      "energy": 90,
+      "injuries": 0,
+      "secs": 1
+    },
+    {
+      "age": 13,
+      "stage": "14U club",
+      "ovr": 20,
+      "record": "5-8",
+      "training": "8.5/8 h",
+      "energy": 92,
+      "injuries": 2,
+      "secs": 32
+    },
+    {
+      "age": 14,
+      "stage": "14U club",
+      "ovr": 27,
+      "record": "12-20",
+      "training": "8.5/12 h",
+      "energy": 98,
+      "injuries": 4,
+      "secs": 53
+    },
+    {
+      "age": 15,
+      "stage": "16U club",
+      "ovr": 32,
+      "record": "17-30",
+      "training": "10.5/12 h",
+      "energy": 100,
+      "injuries": 5,
+      "secs": 74
+    },
+    {
+      "age": 16,
+      "stage": "16U club",
+      "ovr": 37,
+      "record": "22-38",
+      "training": "10.5/12 h",
+      "energy": 100,
+      "injuries": 6,
+      "secs": 95
+    },
+    {
+      "age": 17,
+      "stage": "18U club · Sand Hound",
+      "ovr": 41,
+      "record": "26-49",
+      "training": "10.5/12 h",
+      "energy": 100,
+      "injuries": 6,
+      "secs": 117
+    },
+    {
+      "age": 18,
+      "stage": "Red River College · Year 1 · Sand Hound, Pogo",
+      "ovr": 44,
+      "record": "28-63",
+      "training": "10.5/20 h",
+      "energy": 100,
+      "injuries": 7,
+      "secs": 143
+    },
+    {
+      "age": 19,
+      "stage": "Red River College · Year 2 · Sand Hound, Pogo",
+      "ovr": 49,
+      "record": "29-78",
+      "training": "19.5/20 h",
+      "energy": 100,
+      "injuries": 7,
+      "secs": 175
+    },
+    {
+      "age": 20,
+      "stage": "Red River College · Year 3 · Sand Hound, Pogo",
+      "ovr": 53,
+      "record": "35-88",
+      "training": "19.5/20 h",
+      "energy": 100,
+      "injuries": 7,
+      "secs": 201
+    },
+    {
+      "age": 21,
+      "stage": "Red River College · Year 4 · Sand Hound, Pogo",
+      "ovr": 57,
+      "record": "45-99",
+      "training": "19.5/20 h",
+      "energy": 100,
+      "injuries": 7,
+      "secs": 232
+    },
+    {
+      "age": 22,
+      "stage": "Pro tour · Sand Hound, Pogo, Bruiser",
+      "ovr": 60,
+      "record": "49-114",
+      "training": "19.5/25 h",
+      "energy": 100,
+      "injuries": 7,
+      "secs": 254
+    },
+    {
+      "age": 23,
+      "stage": "Pro tour · Sand Hound, Pogo, Bruiser",
+      "ovr": 63,
+      "record": "51-126",
+      "training": "25.5/25 h",
+      "energy": 88,
+      "injuries": 7,
+      "secs": 286
+    },
+    {
+      "age": 24,
+      "stage": "Pro tour · Sand Hound, Pogo, Bruiser",
+      "ovr": 65,
+      "record": "53-140",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 7,
+      "secs": 308
+    },
+    {
+      "age": 25,
+      "stage": "Pro tour · Sand Hound, Pogo, Bruiser",
+      "ovr": 67,
+      "record": "63-152",
+      "training": "25.5/25 h",
+      "energy": 92,
+      "injuries": 9,
+      "secs": 327
+    },
+    {
+      "age": 26,
+      "stage": "Pro tour · Sand Hound, Pogo, Bruiser",
+      "ovr": 70,
+      "record": "76-166",
+      "training": "25.5/25 h",
+      "energy": 88,
+      "injuries": 10,
+      "secs": 351
+    },
+    {
+      "age": 27,
+      "stage": "Pro tour · Sand Hound, Pogo, Bruiser",
+      "ovr": 71,
+      "record": "93-175",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 10,
+      "secs": 367
+    },
+    {
+      "age": 28,
+      "stage": "Pro tour · Sand Hound, Pogo, Bruiser",
+      "ovr": 72,
+      "record": "115-188",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 10,
+      "secs": 385
+    },
+    {
+      "age": 29,
+      "stage": "Pro tour · Sand Hound, Pogo, Bruiser",
+      "ovr": 73,
+      "record": "135-202",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 10,
+      "secs": 404
+    },
+    {
+      "age": 30,
+      "stage": "Pro tour · Sand Hound, Pogo, Bruiser",
+      "ovr": 74,
+      "record": "153-215",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 10,
+      "secs": 425
+    },
+    {
+      "age": 31,
+      "stage": "Pro tour · Sand Hound, Pogo, Bruiser",
+      "ovr": 74,
+      "record": "172-224",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 12,
+      "secs": 447
+    },
+    {
+      "age": 32,
+      "stage": "Pro tour · Sand Hound, Pogo, Bruiser",
+      "ovr": 74,
+      "record": "189-234",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 12,
+      "secs": 468
+    },
+    {
+      "age": 33,
+      "stage": "Pro tour · Sand Hound, Pogo, Bruiser",
+      "ovr": 74,
+      "record": "211-246",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 12,
+      "secs": 483
+    },
+    {
+      "age": 34,
+      "stage": "Pro tour · Sand Hound, Pogo, Bruiser",
+      "ovr": 74,
+      "record": "232-257",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 12,
+      "secs": 502
+    }
+  ],
+  "problems": [],
+  "secs": 505
+}

@@ -157,7 +157,8 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
     const h = await hud();
     const age = await ageNow();
     let stage = (h.match(/Age \d+ · (.+?) (Rank|$|#)/) || [])[1] || '';
-    if (!stage) stage = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('eli-career')).cm.stage || ''; } catch (e) { return ''; } });
+    // the phone's stat strip has no stage line: read the stage (and specializations, which the computer HUD lists) from the save
+    if (!stage) stage = await page.evaluate(() => { try { const c = JSON.parse(localStorage.getItem('eli-career')).cm, sp = Object.keys(c.spec || {}).filter((k) => c.spec[k] > 0).map((k) => k + ' ' + ['', 'I', 'II', 'III'][c.spec[k]]); return (c.stage || '') + (sp.length ? ' · ' + sp.join(', ') : ''); } catch (e) { return ''; } });
     const energy = +((h.match(/Energy (\d+)/) || [])[1] || 100);
     const injured = /Injured|injured, out/.test(h);
     if (injured && !wasInjured) { injuries++; log('  injured (age ' + age + ', energy ' + energy + ')'); }
