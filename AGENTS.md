@@ -15,10 +15,12 @@ Owner: **Eli** (GitHub `pbcreed`). Eli makes every decision. Assistants propose;
 | `game/index.html` | The whole game: one self-contained HTML file, ES5, a single IIFE. This is the source of truth. |
 | `docs/handoff.md` | Technical handoff: systems, data model, balance tables, tuning knobs. Read it before changing game logic. |
 | `docs/suggestions.md` | Shared feedback log for playtest findings, proposals, and design questions awaiting Eli's review. |
+| `docs/roadmap.md` | What's planned, in order, who does each item, and the decisions waiting on Eli. Update an item's status when its pull request merges. |
 | `tests/save-reload.js` | Save-compatibility check (Playwright). |
 | `tests/fixtures/*.json` | Saved careers from older versions, used by the check. Anonymized. Add one whenever the save format changes. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop wrappers (test builds). Both load `game/index.html` unchanged. |
 | `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. |
+| `tools/readability/` | Readability test: a blind quiz of real match clips (block, roll shot, scramble dig) with helpers off and on. Re-run it after any sprite, animation or court-effect change. See its README. |
 
 The live claude.ai version is at https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C. Only Claude can publish there. It runs the same file plus a claude.ai database for saves and the real-life sync.
 
@@ -57,19 +59,26 @@ The live claude.ai version is at https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA
 - Whether a generic "log your real training" mode stays in the public version.
 - App signing (removes "unknown developer" warnings; needs paid developer accounts).
 - Bundling the fonts so offline play looks identical.
+- Final art for the public release: commission a pixel artist, buy an asset pack, or Eli draws it. Sprites are code-drawn today. See R6 in `docs/roadmap.md`.
 
 ## Work in progress
 Claim a row before starting; remove it when your pull request merges.
 
 | Who | Branch | Area | Status |
 |---|---|---|---|
+| Codex | `codex/touch-coaching-prototypes` | Standalone coaching prototypes for the remaining touches | Ready for playtest review |
 | Codex | `codex/phone-career-controls` | Phone career dashboard controls | Tested, awaiting review |
+| Codex | `codex/tactical-block-coaching` | Simulator tactical coaching, including Key Moments and wheel recommendations | Tested, awaiting review |
 | Codex | `codex/defer-measurement-sheet` | Legacy measurements during watched matches | Tested, awaiting review |
 | Codex | `codex/reference-screenshots` | Reference captures in `docs/screenshots` | Captured, awaiting review |
 | Codex | `codex/v107-follow-up-playtest` | Follow-up playtest findings in `docs/suggestions.md` | Documented, awaiting review |
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-02: Playtest Key Moments for serve targets and blocks. Use wheel text color to indicate the suggested choice. Eli.
+- 2026-12-02: Outline both serve receivers and keep setting to the technique. Use the first ten points to scout and reveal the incoming shot on digs only when Reading beats Hit. Eli.
+- 2026-12-02: Test untimed coaching and per-touch delegation in Simulator doubles. Keep serve receive automatic and offer serve targets. Eli.
+- 2026-12-02: Start manual coaching with block calls in Simulator doubles. Use Block skill and the current set to inform the blocker’s read. Eli.
 - 2026-12-02: Use `docs/suggestions.md` as the shared log for proposed feedback. Eli.
 - 2026-12-02: Body measurements are asked only when a career starts (or once, the first time an older career is opened), never on launch. Eli.
 - 2026-12-02: Save files can be exported and imported (Options > Save file). Eli.
