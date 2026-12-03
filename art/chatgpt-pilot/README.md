@@ -11,6 +11,7 @@ A test of whether ChatGPT can draw the game's characters as layers (body, top, s
 | `layout-guide.png` | The 4×2 sheet layout: 192×96 pixels, 48×48 cells. |
 | `clothes-pilot-1.png`, `-combos.png` | ChatGPT's first clothes sheet and every combination stacked and recolored by code. |
 | `poses-batch1-v1.png` … `-v3.png`, reviews | Pose mannequins, batch 1 (ready, pass, set, lunge). v3 is approved. |
+| `poses-batch2-v1.png`, `-filled.png` | Batch 2 (attack approach). Poses approved; holes auto-filled. Shading is lighter than batch 1 (open). |
 
 ## Template colors
 
