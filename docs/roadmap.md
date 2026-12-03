@@ -100,5 +100,4 @@ A phone release comes after the computer download. The phone layout already exis
 6. Electron or Tauri (R1).
 7. Keep a generic real-training mode? (R3)
 8. Name, store, price, signing (R5).
-9. Final art: commission, asset pack, or self-made (R7).
 9. Final art: commission, asset pack or self-made (R6).
