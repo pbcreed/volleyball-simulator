@@ -15,18 +15,14 @@ function block() {
   return ground(prune(seal(out)));
 }
 // ---- cell 6 JUMP: ChatGPT's cell 2 (airborne, arm up, other arm forward-low) with the side-view face head and an open hand
-function jump() {
+function jump(o) { o = o || {};
   const g = gcell(2), idle = cell(1), out = blank();
-  const arm = blank(); for (let y = 0; y <= 15; y++) for (let x = 28; x < 40; x++) if (g[y][x] !== '.' && (y < 4 || x >= 30 || (y >= 13))) arm[y][x] = g[y][x];
-  // open hand: the fist (rows 1-3) becomes a slimmer, longer hand
-  for (let y = 0; y <= 4; y++) for (let x = 28; x < 40; x++) arm[y][x] = '.';
-  const hand = ['.####.', '#hham#', '#aaam#', '#aam#.'];
-  hand.forEach((r, j) => r.split('').forEach((c, i) => { if (c !== '.') arm[j + 1][29 + i] = c; }));
-  paste(out, arm);                                   // raised arm behind the head
-  const body = copy(g); clear(body, (x, y) => y <= 16 && x <= 30); clear(body, (x, y) => y <= 15);   // body without head and arm
-  paste(out, body, 0, 0);
-  const head = blank(); paste(head, idle, -2, -2, (x, y) => y >= 6 && y <= 18 && x >= 18 && x <= 33);
+  const body = copy(g); clear(body, (x, y) => y <= 15 || (y <= 16 && x >= 26)); clear(body, (x, y) => y >= 19 && y <= 25 && x >= 31);   // body without head, raised arm, forward nub
+  paste(out, body);
+  K.limb(out, [[29, 21], [31.5, 23.5], [33.5, 24]], 1.6, 'front', 1.9);            // back arm forward and low
+  const head = blank(); paste(head, idle, (o.hx || -3), (o.hy || 1), (x, y) => y >= 6 && y <= 19 && x >= 18 && x <= 33);
   paste(out, head);
+  paste(out, shear(raisedArm(), 0.2, 15), o.ax || 1, o.ay || 2);                           // raised arm in front of the face edge
   return ground(prune(seal(out)));
 }
 const sheet = [1, 2, 3, 4, 0, 0, 7, 8].map(n => n ? gcell(n) : null); sheet[4] = block(); sheet[5] = jump();
