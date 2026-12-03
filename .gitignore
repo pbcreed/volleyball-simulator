@@ -10,3 +10,4 @@ reallife*.json
 saves/
 desktop/electron/app/
 desktop/tauri/dist/
+sprite-sheets/

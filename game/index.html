@@ -3761,6 +3761,147 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     g.save(); g.setTransform(f < 0 ? -1 : 1, 0, 0, 1, f < 0 ? cv.width : 0, 0); g.imageSmoothingEnabled = false;
     g.drawImage(c, Math.round(cx - n / 2), Math.round(cy - n / 2), n, n, 0, 0, n * sc, n * sc); g.restore();
   }
+  // ---- Sprite gallery: open game/index.html#sprites (or Options > Sprite gallery). Every pose and wardrobe option drawn at once,
+  // plus PNG export / import for hairstyles, headwear and faces. tools/sprite-sheet.js and tools/sprite-png.js drive it from the command line.
+  // The address keeps the view: #sprites/<section>/<zoom>/<look JSON>, e.g. #sprites/hair/8/{"top":"jersey"}
+  var SG = { sec: 'poses', z: 6, J: '#E2574A', anim: false, classic: false, look: {}, kind: 'hair', name: 'short', imp: null, t0: 0 };
+  var SG_SECS = ['poses', 'bodies'].concat(Object.keys(LOOKS)).concat(['png']);
+  var SG_NEED = { lens: { glasses: 'sunglasses' }, footc: { feet: 'shoes' }, headc: { head: 'cap' }, gearc: { head: 'headband', wrist: 'wristbands', knee: 'knee pads' } };
+  var SG_J = { red: '#E2574A', blue: '#3A7BD5', green: '#3FA34D', gold: '#E8B33A', purple: '#8A5CC7', black: '#2B2B2B', white: '#F4F4F4' };
+  // PNG colors for each letter. Draw with exactly these colors; anything else is matched to the nearest one.
+  var SG_PAL = {
+    hair: { h: ['#8B5A2B', 'hair'], H: ['#C8945A', 'hair light'], D: ['#55311A', 'hair shadow'], g: ['#E2574A', 'hair tie (headwear color)'], z: ['#C9A27E', 'shaved'], Z: ['#9A7556', 'shaved shadow'], S: ['#FFE9CF', 'scalp shine'] },
+    hat: { g: ['#3A7BD5', 'headwear color'], G: ['#22508F', 'shadow'], L: ['#86B6F2', 'light'], w: ['#FFFFFF', 'white'], k: ['#F2C14E', 'gold'], m: ['#D0D0D0', 'mesh'], n: ['#8C8C8C', 'mesh shadow'] },
+    head: { s: ['#E3B089', 'skin'], S: ['#F4D2B0', 'skin light'], d: ['#B98259', 'skin shadow'], m: ['#8C4636', 'mouth'], e: ['#241A14', 'eye'], w: ['#FFFFFF', 'eye white'], b: ['#4A2C17', 'brow'] }
+  };
+  var SG_O = 10, SG_N = 32;   // template: 32x32 PNG, the 12x12 head box starts at (10, 10)
+  function sgStore(kind) { return kind === 'hat' ? S16HAT : kind === 'head' ? S16HEAD : S16HAIR; }
+  function sgPieces(kind, v) { return kind === 'hat' ? [v[1]] : kind === 'head' ? [[0, 0, v]] : v; }
+  function sgTemplate(kind, name) {
+    var cv = document.createElement('canvas'); cv.width = cv.height = SG_N; var g = cv.getContext('2d');
+    var dot = function (rows, ox, oy, pal) { rows.forEach(function (r, y) { for (var x = 0; x < r.length; x++) { var p = pal[r.charAt(x)]; if (p) { g.fillStyle = p[0]; g.fillRect(SG_O + ox + x, SG_O + oy + y, 1, 1); } } }); };
+    if (kind !== 'head') { g.globalAlpha = 0.3; dot(S16HEAD.fwd, 0, 0, SG_PAL.head); g.globalAlpha = 1; }   // faint guide head; ignored on import
+    var v = sgStore(kind)[name]; if (v) sgPieces(kind, v).forEach(function (pc) { dot(pc[2], pc[0], pc[1], SG_PAL[kind]); });
+    return cv;
+  }
+  function sgQ(s) { return /^[a-z]+$/.test(s) ? s : "'" + s + "'"; }
+  // read a PNG back into letter rows. Pixels under half opacity are empty.
+  function sgRead(kind, name, img) {
+    var cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; var g = cv.getContext('2d'); g.drawImage(img, 0, 0);
+    var d = g.getImageData(0, 0, cv.width, cv.height).data, P = SG_PAL[kind], keys = Object.keys(P), rgb = keys.map(function (k) { return rgbOf(P[k][0]); });
+    var grid = [], off = 0, offAt = [], x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, x, y, warn = [];
+    for (y = 0; y < cv.height; y++) { var row = ''; for (x = 0; x < cv.width; x++) {
+      var i = (y * cv.width + x) * 4; if (d[i + 3] < 128) { row += '.'; continue; }
+      var best = 0, bd = 1e9; rgb.forEach(function (c, j) { var e = (c[0] - d[i]) * (c[0] - d[i]) + (c[1] - d[i + 1]) * (c[1] - d[i + 1]) + (c[2] - d[i + 2]) * (c[2] - d[i + 2]); if (e < bd) { bd = e; best = j; } });
+      if (bd > 1600) { off++; if (offAt.length < 4) offAt.push('(' + x + ', ' + y + ')'); } row += keys[best]; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+    } grid.push(row); }
+    if (cv.width !== SG_N || cv.height !== SG_N) warn.push('The image is ' + cv.width + 'x' + cv.height + '; the template is ' + SG_N + 'x' + SG_N + ', with the head box at (' + SG_O + ', ' + SG_O + '). Positions assume the template.');
+    if (off) warn.push(off + ' pixel' + (off > 1 ? 's were' : ' was') + ' not one of the palette colors and got the nearest one: ' + offAt.join(' ') + (off > offAt.length ? ' ...' : '') + '.');
+    if (x1 < 0) return { err: 'The image has no opaque pixels.' };
+    var rows, val, code;
+    if (kind === 'head') {
+      if (x0 < SG_O || y0 < SG_O || x1 > SG_O + 11 || y1 > SG_O + 11) warn.push('Some pixels fall outside the 12x12 head box and were dropped.');
+      rows = []; for (y = SG_O; y < SG_O + 12; y++) rows.push((grid[y] || '').substr(SG_O, 12).replace(/^$/, '............'));
+      val = rows; code = '    ' + sgQ(name) + ": ['" + rows.join("', '") + "'],";
+    } else {
+      rows = []; for (y = y0; y <= y1; y++) rows.push(grid[y].substring(x0, x1 + 1).replace(/\.+$/, '') || '.');
+      var pc = [x0 - SG_O, y0 - SG_O, rows], old = sgStore(kind)[name];
+      val = kind === 'hat' ? [old ? old[0] : 4, pc] : [pc];
+      code = '    ' + sgQ(name) + ': ' + (kind === 'hat' ? '[' + val[0] + ', ' : '[') + '[' + pc[0] + ', ' + pc[1] + ", ['" + rows.join("', '") + "']]],";
+    }
+    return { code: code, val: val, warn: warn };
+  }
+  function sgItems() {
+    var base = Object.assign({}, BASE_LOOK, SG_NEED[SG.sec] || {}, SG.look), out = [];
+    if (SG.sec === 'poses') Object.keys(S16POSE).forEach(function (p) { out.push({ l: p, look: base, pose: p }); });
+    else if (SG.sec === 'bodies') ['m', 'f'].forEach(function (g) { ['lean', 'average', 'athletic', 'sturdy'].forEach(function (b) { [150, 165, 180, 195, 210].forEach(function (h) { out.push({ l: g + ' ' + h + ' ' + b, look: base, pose: 'idle', who: { g: g, bd: { h: h, build: b } } }); }); }); });
+    else if (SG.sec === 'png') {
+      var L = Object.assign({}, base); if (SG.kind === 'hair') L.hair = SG.name; else if (SG.kind === 'hat') L.head = SG.name;
+      var ps = SG.kind === 'head' ? ({ fwd: ['idle', 'ready', 'point'], up: ['set', 'jump', 'serve'], shut: ['swing1', 'dive'], joy: ['flex', 'five', 'celebrate'] })[SG.name] || ['idle'] : ['idle', 'ready', 'set', 'run', 'dive', 'celebrate'];
+      [false, true].forEach(function (sw) { if (sw && !SG.imp) return; ps.forEach(function (p) { out.push({ l: (sw ? 'new ' : 'now ') + p, look: L, pose: p, swap: sw }); }); });
+    } else if (LOOKS[SG.sec]) LOOKS[SG.sec].forEach(function (v) { var L2 = Object.assign({}, base); L2[SG.sec] = v; out.push({ l: String(v), look: L2, pose: SG.look.pose || 'idle' }); });
+    return out;
+  }
+  function sgDraw() {
+    var cv = $('sgCv'); if (!cv) return;
+    clearTimeout(SG.tm); if (SG.anim) SG.tm = setTimeout(sgDraw, 60);
+    var items = sgItems(), Z = SG.z, CW = 38, CH = 38, per = SG.classic ? 2 : 1, LH = 16, cw = CW * per * Z, ch = CH * Z + LH;
+    var cols = Math.max(1, Math.floor((Math.max(320, document.documentElement.clientWidth) - 24) / cw)), rows;
+    if (SG.sec === 'png') { var nNow = items.filter(function (it) { return !it.swap; }).length; cols = Math.min(cols, nNow); }   // before and after on their own rows
+    rows = Math.max(1, Math.ceil(items.length / cols));
+    if (cv.width !== cols * cw || cv.height !== rows * ch) { cv.width = cols * cw; cv.height = rows * ch; }
+    var g = cv.getContext('2d'), t = SG.anim ? Date.now() - SG.t0 : 0, keep = C.scene, st = sgStore(SG.kind), orig = st[SG.name];
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#E7C27D'; g.fillRect(0, 0, cv.width, cv.height);
+    if (SG.sec === 'png') S16.cache = {};
+    items.forEach(function (it, i) {
+      var ox = (i % cols) * cw, oy = Math.floor(i / cols) * ch;
+      if (it.swap) { st[SG.name] = SG.imp.val; S16.cache = {}; }
+      g.setTransform(Z, 0, 0, Z, ox, oy); g.imageSmoothingEnabled = false;
+      spr16(g, CW / 2, CH - 3, it.look, SG.J, it.pose, 1, false, t, it.who || null);
+      if (SG.classic) { C.scene = Object.assign({}, keep, { chars: 'classic' }); try { sprite(g, CW * 1.5, CH - 3, it.look, SG.J, null, it.pose, 1, false, t, it.who || null); } catch (e) {} C.scene = keep; }
+      if (it.swap) { st[SG.name] = orig; S16.cache = {}; }
+      g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(58,42,16,.25)'; g.fillRect(ox, oy + CH * Z - 1, cw, 1);
+      g.fillStyle = '#3A2A10'; g.font = '12px monospace'; g.fillText(it.l, ox + 4, oy + CH * Z + 12);
+    });
+  }
+  function sgHash() { try { history.replaceState(null, '', '#sprites/' + SG.sec + '/' + SG.z + (Object.keys(SG.look).length ? '/' + encodeURIComponent(JSON.stringify(SG.look)) : '')); } catch (e) {} }
+  function sgSel(id, opts, cur, lbl) { return '<label class="field"><span class="label">' + lbl + '</span><select id="' + id + '">' + opts.map(function (o) { var v = o[0] != null && typeof o === 'object' ? o : [o, o]; return '<option value="' + esc(String(v[0])) + '"' + (String(v[0]) === String(cur) ? ' selected' : '') + '>' + esc(String(v[1])) + '</option>'; }).join('') + '</select></label>'; }
+  function sgPngHtml() {
+    if (SG.sec !== 'png') return '';
+    var P = SG_PAL[SG.kind];
+    return '<div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin:8px 0">' +
+      sgSel('sgKind', [['hair', 'Hairstyle'], ['hat', 'Headwear'], ['head', 'Face']], SG.kind, 'Part') + sgSel('sgName', Object.keys(sgStore(SG.kind)), SG.name, 'Style') +
+      '<button type="button" class="btn ghost" id="sgExp">Download PNG</button><label class="btn ghost" style="cursor:pointer">Load PNG<input type="file" accept="image/png" id="sgFile" hidden></label></div>' +
+      '<div class="row" style="gap:10px;flex-wrap:wrap;margin:4px 0">' + Object.keys(P).map(function (k) { return '<span class="mini" style="display:inline-flex;gap:4px;align-items:center"><i style="display:inline-block;width:14px;height:14px;border:1px solid #0006;background:' + P[k][0] + '"></i><b>' + k + '</b> ' + P[k][1] + ' ' + P[k][0] + '</span>'; }).join('') + '</div>' +
+      (SG.imp ? (SG.imp.err ? '<div class="mini">' + esc(SG.imp.err) + '</div>' : (SG.imp.warn.length ? '<div class="mini">' + esc(SG.imp.warn.join(' ')) + '</div>' : '') +
+        '<textarea id="sgCode" readonly rows="3" style="width:100%;font:12px monospace">' + esc(SG.imp.code) + '</textarea><button type="button" class="btn ghost" id="sgCopy">Copy code</button>') : '');
+  }
+  function sgUi() {
+    var secs = SG_SECS.map(function (k) { return [k, k === 'poses' ? 'Poses' : k === 'bodies' ? 'Height and build' : k === 'png' ? 'PNG export / import' : LOOKL[k] || k]; });
+    $('sgBar').innerHTML = '<button type="button" class="btn ghost" id="sgBack">&#9664; Game</button>' + sgSel('sgSec', secs, SG.sec, 'Show') +
+      sgSel('sgZ', [[2, '1x'], [4, '2x'], [6, '3x'], [8, '4x'], [12, '6x']], SG.z, 'Zoom') + sgSel('sgJ', Object.keys(SG_J).map(function (k) { return [SG_J[k], k]; }), SG.J, 'Team color') +
+      '<label class="field"><span class="label">Look (JSON)</span><input id="sgLook" style="width:16em;font:12px monospace" value="' + esc(Object.keys(SG.look).length ? JSON.stringify(SG.look) : '') + '" placeholder=\'{"hair":"bun","pose":"set"}\'></label>' +
+      '<label class="row" style="gap:4px"><input type="checkbox" id="sgAnim"' + (SG.anim ? ' checked' : '') + '>Animate</label><label class="row" style="gap:4px"><input type="checkbox" id="sgCl"' + (SG.classic ? ' checked' : '') + '>Classic beside</label>';
+    $('sgPng').innerHTML = sgPngHtml();
+  }
+  function sgImport(dataUrl) {
+    return new Promise(function (ok) {
+      var im = new Image(); im.onload = function () { SG.imp = sgRead(SG.kind, SG.name, im); if (SG.imp.err) SG.imp.val = null; sgUi(); sgDraw(); ok(SG.imp); };
+      im.onerror = function () { SG.imp = { err: 'That file is not a readable PNG.', warn: [] }; sgUi(); sgDraw(); ok(SG.imp); }; im.src = dataUrl;
+    });
+  }
+  function spriteGallery() {
+    var m = /^#sprites(?:\/([^\/]*))?(?:\/(\d+))?(?:\/(.*))?$/.exec(location.hash) || [];
+    if (SG_SECS.indexOf(m[1]) >= 0) SG.sec = m[1]; if (m[2]) SG.z = clamp(Math.round(+m[2] / 2) * 2, 2, 12);
+    if (m[3]) try { SG.look = JSON.parse(decodeURIComponent(m[3])) || {}; } catch (e) {}
+    SG.t0 = Date.now(); document.body.style.overflow = 'hidden';
+    var d = document.createElement('div'); d.id = 'sgRoot'; d.style.cssText = 'position:fixed;inset:0;z-index:9999;overflow:auto;padding:10px;background:var(--bg,#FFF8E7)';
+    d.innerHTML = '<div class="row" id="sgBar" style="gap:8px;align-items:flex-end;flex-wrap:wrap"></div><div id="sgPng"></div><canvas id="sgCv" style="display:block;margin-top:8px;image-rendering:pixelated"></canvas>';
+    document.body.appendChild(d); sgUi(); sgDraw();
+    d.addEventListener('change', function (e) {
+      var id = e.target.id, v = e.target.value;
+      if (id === 'sgSec') { SG.sec = v; SG.imp = null; } else if (id === 'sgZ') SG.z = +v; else if (id === 'sgJ') SG.J = v;
+      else if (id === 'sgAnim') { SG.anim = e.target.checked; SG.t0 = Date.now(); } else if (id === 'sgCl') SG.classic = e.target.checked;
+      else if (id === 'sgLook') { try { SG.look = v.trim() ? JSON.parse(v) : {}; e.target.style.outline = ''; } catch (x) { e.target.style.outline = '2px solid #E2574A'; return; } }
+      else if (id === 'sgKind') { SG.kind = v; SG.name = Object.keys(sgStore(v))[0]; SG.imp = null; } else if (id === 'sgName') { SG.name = v; SG.imp = null; }
+      else if (id === 'sgFile') { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { sgImport(r.result); }; r.readAsDataURL(f); return; }
+      else return;
+      sgHash(); if (id !== 'sgLook') sgUi(); sgDraw();
+    });
+    d.addEventListener('click', function (e) {
+      var id = e.target.id;
+      if (id === 'sgBack') { try { history.replaceState(null, '', location.pathname + location.search); } catch (x) {} location.reload(); }
+      else if (id === 'sgExp') { var a = document.createElement('a'); a.href = sgTemplate(SG.kind, SG.name).toDataURL('image/png'); a.download = SG.kind + '-' + SG.name.replace(/ /g, '-') + '.png'; document.body.appendChild(a); a.click(); a.remove(); }
+      else if (id === 'sgCopy') { var ta = $('sgCode'); ta.select(); try { navigator.clipboard.writeText(ta.value); } catch (x) { document.execCommand('copy'); } }
+    });
+    window.addEventListener('resize', sgDraw);
+    // for tools/sprite-png.js
+    window.spriteTools = {
+      exportPng: function (kind, name) { return sgStore(kind)[name] ? sgTemplate(kind, name).toDataURL('image/png') : null; },
+      importPng: function (kind, name, dataUrl) { SG.sec = 'png'; SG.kind = kind; SG.name = name; SG.imp = null; return sgImport(dataUrl); },
+      names: function (kind) { return Object.keys(sgStore(kind)); }
+    };
+  }
   function line(x0, y0, x1, y1, col) {
     var n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0;
     for (var i = 0; i <= n; i++) px(cx, Math.round(x0 + (x1 - x0) * i / (n || 1)), Math.round(y0 + (y1 - y0) * i / (n || 1)), 1, 1, col);
@@ -8492,6 +8633,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       '<div class="orow2"><span>Theme</span><button type="button" class="btn ghost" data-mmo="theme">' + ({ auto: 'Auto', dark: 'Dark', light: 'Light' })[theme] + '</button></div>' +
       '<div class="orow2"><span>Style' + infoChip('Style', 'Classic: thick pixel borders and hard shadows. Clean: the same colors and pixel art with thin borders, soft shadows and rounder corners. Switch any time.') + '</span><button type="button" class="btn ghost" data-mmo="style">' + (uiStyle === 'clean' ? 'Clean' : 'Classic') + '</button></div>' +
       '<div class="orow2"><span>Court, scene and player looks</span><button type="button" class="btn ghost" data-mmo="vis">Visuals</button></div>' +
+      '<div class="orow2"><span>Sprite gallery' + infoChip('Sprite gallery', 'Every character pose and wardrobe option on one screen, for checking art changes. It also exports hairstyles, headwear and faces as PNG files and reads edited PNGs back into the code. Your careers are not touched.') + '</span><button type="button" class="btn ghost" data-mmo="sprites">Open</button></div>' +
       '<div class="orow2"><span>Save file' + infoChip('Save file', 'Export writes every career, the Simulator roster, match history and unlocks to a .json file you keep. Import loads a save file and replaces what is on this device. Use it to back up, or to move careers between the web game and the downloadable game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn ghost" data-mmo="export">Export</button><button type="button" class="btn ghost" data-mmo="import">Import</button></span></div>' +
       (IO.pend ? '<div class="orow2"><span>' + esc(IO.pendTxt) + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn" data-mmo="impgo">Replace</button><button type="button" class="btn ghost" data-mmo="impno">Cancel</button></span></div>' : '') +
       (IO.msg ? '<div class="mini" id="ioMsg" aria-live="polite">' + esc(IO.msg) + (IO.copy ? ' <button type="button" class="btn ghost" data-mmo="copy">Copy save instead</button>' : '') + '</div>' : '') +
@@ -8578,6 +8720,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       else if (k === 'theme') $('themeBtn').click();
       else if (k === 'style') { uiStyle = uiStyle === 'clean' ? 'classic' : 'clean'; try { localStorage.setItem('eli-style', uiStyle); } catch (x) {} applyStyle(); }
       else if (k === 'vis') { mmClose(); if ($('visPanel').hidden) $('visBtn').click(); return; }
+      else if (k === 'sprites') { location.hash = 'sprites'; location.reload(); return; }
       else if (k === 'close') { $('mmOpt').hidden = true; IO.msg = ''; IO.pend = null; return; }
       else if (k === 'export') { ioExport(); return; }
       else if (k === 'copy') { ioCopy(); return; }
@@ -8631,6 +8774,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function applyBig() { document.body.classList.toggle('bigpic', bigOn()); }
   if (BIG.addEventListener) BIG.addEventListener('change', applyBig);
   applyBig();
+  if (/^#sprites/.test(location.hash)) { spriteGallery(); return; }   // the sprite gallery replaces the game screen
   mmOpen();   // every device starts at the main menu; it's the only way to switch modes
   try { if (C.cm && !C.cm.retired) cmBodyFix(C.cm); } catch (e) {}   // older Clover saves get their body numbers now (the sheet that confirms them waits for her career)
   setStatus('Saved on this device only');

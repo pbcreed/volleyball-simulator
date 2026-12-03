@@ -48,4 +48,5 @@ These come from building the test, from screenshots and from reading the source.
 - **Height row hidden.** With 16-bit on, the wardrobe's Tall / Average / Short row is hidden for Eli, Clover and anyone else with a real height. Lori and roster players without measurements still get it. The alternative is a small cosmetic offset on top of real height, which would be less realistic.
 - **Referee and crowd** are still Classic. The referee could be redrawn with the same engine. The crowd is too small to benefit.
 - **Side view hides part of the shirt.** The near arm covers the middle of the torso, so designs and numbers show fully only with the arms raised. One option: shift the near shoulder slightly back, a small break from the pack's anatomy.
+- **Sprite gallery in the public game.** Options > Sprite gallery is a tool for checking art. For the public release it could stay (players who like to mod), move behind a hidden key, or be removed.
 - **Default.** The test starts on 16-bit for every save, old ones included. After the playtest, decide whether 16-bit becomes the only style (and Classic is removed) or stays a choice.
