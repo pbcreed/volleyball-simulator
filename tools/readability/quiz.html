@@ -1,0 +1,238 @@
+<meta charset="utf-8">
+<title>Volley Readability Test</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Press+Start+2P&display=swap">
+<style>
+/* Layout: one centred column at the game's computer court size (978 px), the clip on top, answers in a row under it. */
+:root {
+  --bg: #F3E9D2; --panel: #FFF8E6; --panel2: #EADFC3; --ink: #1B2340; --mute: #5C6485; --line: #1B2340;
+  --sand: #E2A93B; --up: #1F8FC4; --good: #2E9E5B; --bad: #C8402F; --on-accent: #1B2340;
+  --f-display: 'Press Start 2P', 'Courier New', monospace;
+  --f-body: 'Chakra Petch', ui-monospace, 'Segoe UI', sans-serif;
+  --court: 978px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111733; --panel: #1A2247; --panel2: #232D5C; --ink: #F5ECD6; --mute: #9DA6D1; --line: #05081A;
+    --sand: #F2C25B; --up: #4CC3F2; --good: #6BD38A; --bad: #FF7A66; --on-accent: #111733; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111733; --panel: #1A2247; --panel2: #232D5C; --ink: #F5ECD6; --mute: #9DA6D1; --line: #05081A;
+  --sand: #F2C25B; --up: #4CC3F2; --good: #6BD38A; --bad: #FF7A66; --on-accent: #111733; color-scheme: dark;
+}
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.45; }
+.wrap { max-width: var(--court); margin: 0 auto; padding-block: 20px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 16px; }
+h1, h2 { font-family: var(--f-display); font-weight: 400; letter-spacing: .02em; line-height: 1.5; text-wrap: balance; margin: 0; }
+h1 { font-size: 15px; } h2 { font-size: 12px; }
+p { margin: 0; max-width: 65ch; }
+.mute { color: var(--mute); }
+.label { font-family: var(--f-display); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+.bar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+.panel { background: var(--panel); border: 3px solid var(--line); border-radius: 3px; padding: 16px; display: grid; gap: 12px; }
+.btn { font: 600 15px/1 var(--f-body); color: var(--ink); background: var(--panel); border: 3px solid var(--line); border-radius: 3px; padding: 12px 16px; cursor: pointer; box-shadow: 0 3px 0 var(--line); }
+.btn:hover { background: var(--panel2); }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.btn:focus-visible { outline: 3px solid var(--up); outline-offset: 2px; }
+.btn.go { background: var(--sand); color: var(--on-accent); }
+.btn[disabled] { opacity: .45; cursor: default; transform: none; box-shadow: 0 3px 0 var(--line); }
+.btn kbd { font: 400 9px var(--f-display); opacity: .7; margin-right: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+/* the clip */
+.stage { position: relative; background: #000; border: 3px solid var(--line); border-radius: 3px; overflow: hidden; }
+.stage video { display: block; width: 100%; max-width: 100%; aspect-ratio: 2 / 1; image-rendering: pixelated; background: #000; }
+.stage .hold { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.55); color: #F5ECD6; font: 400 11px var(--f-display); letter-spacing: .06em; }
+.ticker { min-height: 2.6em; display: flex; align-items: center; padding: 6px 12px; background: var(--panel2); border: 3px solid var(--line); border-top: 0; border-radius: 0 0 3px 3px; margin-top: -16px; font-weight: 600; }
+.answers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.answers .btn { text-align: left; display: grid; gap: 6px; line-height: 1.25; min-height: 84px; align-content: start; }
+.answers .btn small { font-weight: 400; font-size: 13px; color: var(--mute); }
+.progress { height: 8px; background: var(--panel2); border: 2px solid var(--line); border-radius: 2px; overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--sand); width: 0; transition: width .2s; }
+/* results */
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 2px solid var(--panel2); white-space: nowrap; }
+th { font: 400 9px var(--f-display); letter-spacing: .06em; color: var(--mute); text-transform: uppercase; }
+td.n { text-align: right; }
+.pill { display: inline-block; font: 400 8px var(--f-display); letter-spacing: .06em; padding: 4px 6px; border: 2px solid currentColor; border-radius: 2px; }
+.pill.pass { color: var(--good); } .pill.fail { color: var(--bad); }
+.cm td.hit { font-weight: 700; color: var(--good); } .cm td.miss { color: var(--bad); font-weight: 700; }
+.review { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.rv { display: grid; gap: 6px; background: var(--panel); border: 3px solid var(--line); border-radius: 3px; padding: 8px; }
+.rv video { width: 100%; aspect-ratio: 2 / 1; image-rendering: pixelated; background: #000; border-radius: 2px; }
+.rv .who { font-size: 13px; }
+.rv.wrong { border-color: var(--bad); }
+textarea { width: 100%; min-height: 120px; font: 13px/1.4 ui-monospace, Menlo, monospace; color: var(--ink); background: var(--panel); border: 3px solid var(--line); border-radius: 3px; padding: 8px; box-sizing: border-box; }
+@media (max-width: 720px) { .answers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .progress i { transition: none; } .btn:active { transform: none; } }
+</style>
+
+<div class="wrap">
+  <header class="bar">
+    <h1>Volley Readability Test</h1>
+    <span class="label" id="where">Computer size · v107</span>
+  </header>
+
+  <!-- intro -->
+  <section id="intro" class="panel">
+    <h2>Can you tell what happened?</h2>
+    <p>You'll watch short clips from real Simulator matches at normal speed. Each clip shows one attack and how it ended. Pick what happened.</p>
+    <div class="answers" aria-hidden="true">
+      <div class="panel"><b>Block</b><small class="mute">The ball comes off the blocker's hands at the net.</small></div>
+      <div class="panel"><b>Roll shot</b><small class="mute">A soft shot over the block lands in the sand.</small></div>
+      <div class="panel"><b>Scramble dig</b><small class="mute">A defender dives or lunges and keeps it up.</small></div>
+      <div class="panel"><b>Something else</b><small class="mute">For example a hard spike or a cut shot that lands.</small></div>
+    </div>
+    <p><b>Round 1</b> hides the helpers: no shot labels, colored trails, speech bubbles or ticker. <b>Round 2</b> uses different clips with every helper on, as in the game. Each round has <span id="perRound">20</span> clips in random order. Every clip plays once, and you can watch it again one time. Answers stay hidden until the end.</p>
+    <p class="mute">Keys: 1–4 to answer, R to watch again.</p>
+    <div class="row"><button type="button" class="btn go" id="startBtn">Start round 1</button><button type="button" class="btn" id="lastBtn" hidden>See your last results</button></div>
+  </section>
+
+  <!-- clip -->
+  <section id="quiz" hidden>
+    <div class="wrap" style="padding:0">
+      <div class="bar"><span class="label" id="roundLbl">Round 1 · helpers off</span><span class="label" id="countLbl">Clip 1 of 20</span></div>
+      <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+      <div class="stage">
+        <video id="vid" muted playsinline preload="auto" aria-label="Match clip"></video>
+        <div class="hold" id="hold" hidden>Loading clip…</div>
+      </div>
+      <div class="ticker" id="ticker" hidden>&nbsp;</div>
+      <div class="answers" id="answers">
+        <button type="button" class="btn" data-a="block"><span><kbd>1</kbd>Block</span><small>Off the blocker's hands</small></button>
+        <button type="button" class="btn" data-a="roll"><span><kbd>2</kbd>Roll shot</span><small>Soft shot lands behind the block</small></button>
+        <button type="button" class="btn" data-a="dig"><span><kbd>3</kbd>Scramble dig</span><small>Dive or lunge keeps it up</small></button>
+        <button type="button" class="btn" data-a="other"><span><kbd>4</kbd>Something else</span><small>Hard spike, cut shot…</small></button>
+      </div>
+      <div class="row"><button type="button" class="btn" id="againBtn" disabled><kbd>R</kbd>Watch again</button></div>
+    </div>
+  </section>
+
+  <!-- between rounds -->
+  <section id="mid" class="panel" hidden>
+    <h2>Round 1 done</h2>
+    <p>Round 2 uses different clips, with shot labels, colored trails, speech bubbles and the ticker line turned on, as you'd see them in the game.</p>
+    <div class="row"><button type="button" class="btn go" id="r2Btn">Start round 2</button></div>
+  </section>
+
+  <!-- results -->
+  <section id="results" hidden>
+    <div class="wrap" style="padding:0">
+      <div class="panel" id="summary"></div>
+      <div class="panel"><h2>What each kind was mistaken for</h2><p class="mute">Rows are what happened, columns are what you picked.</p><div id="matrix"></div></div>
+      <div class="panel"><h2>Send these to Claude</h2><p class="mute">Copy and paste into the chat. It lists every clip, so the misses can be traced back to the exact rally.</p><textarea id="dump" readonly aria-label="Results text"></textarea><div class="row"><button type="button" class="btn go" id="copyBtn">Copy results</button><span class="mute" id="copyMsg" aria-live="polite"></span></div></div>
+      <div class="panel"><h2>Review the clips</h2><p class="mute">Misses first. Each card shows what happened and what you picked.</p><div class="review" id="review"></div></div>
+      <div class="row"><button type="button" class="btn" id="againAll">Take it again (new order)</button></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var DATA = /*MANIFEST*/{"clips":[]}/*END*/;
+  var LBL = { block: 'Block', roll: 'Roll shot', dig: 'Scramble dig', other: 'Something else' };
+  var CATS = ['block', 'roll', 'dig', 'other'];
+  var PASS = 0.8;
+  var $ = function (id) { return document.getElementById(id); };
+  var vid = $('vid'), state = null;
+
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function show(id) { ['intro', 'quiz', 'mid', 'results'].forEach(function (s) { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
+  function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+
+  $('perRound').textContent = DATA.clips.filter(function (c) { return c.round === 'A'; }).length;
+  if (store('vrt-last')) $('lastBtn').hidden = false;
+
+  function start() {
+    state = { rounds: { A: shuffle(DATA.clips.filter(function (c) { return c.round === 'A'; })), B: shuffle(DATA.clips.filter(function (c) { return c.round === 'B'; })) }, round: 'A', i: 0, answers: [], started: new Date().toISOString() };
+    show('quiz'); load();
+  }
+  function cur() { return state.rounds[state.round][state.i]; }
+  function load() {
+    var list = state.rounds[state.round], c = cur();
+    $('roundLbl').textContent = state.round === 'A' ? 'Round 1 · helpers off' : 'Round 2 · helpers on';
+    $('countLbl').textContent = 'Clip ' + (state.i + 1) + ' of ' + list.length;
+    $('prog').style.width = (100 * state.i / list.length) + '%';
+    $('ticker').hidden = state.round !== 'B'; $('ticker').innerHTML = '&nbsp;';
+    state.replays = 0; state.t0 = 0; $('againBtn').disabled = true;
+    setAnswers(false);
+    $('hold').hidden = false;
+    vid.src = 'clips/' + c.file;
+    vid.load();
+    var p = vid.play(); if (p && p.catch) p.catch(function () { $('hold').textContent = 'Click the clip to play'; });
+    var nx = list[state.i + 1]; if (nx) { var pre = document.createElement('link'); pre.rel = 'preload'; pre.as = 'video'; pre.href = 'clips/' + nx.file; document.head.appendChild(pre); }
+  }
+  function setAnswers(on) { $('answers').querySelectorAll('button').forEach(function (b) { b.disabled = !on; }); }
+  vid.addEventListener('playing', function () { $('hold').hidden = true; if (!state.t0) state.t0 = performance.now(); tick(); });
+  vid.addEventListener('ended', function () { setAnswers(true); $('againBtn').disabled = state.replays >= 1; var b = $('answers').querySelector('button'); if (b && !$('quiz').hidden) b.focus({ preventScroll: true }); });
+  $('hold').addEventListener('click', function () { vid.play(); });
+  function tick() {
+    if (!state || state.round !== 'B' || vid.paused) return;
+    var c = cur(), ms = vid.currentTime * 1000, txt = '';
+    (c.captions || []).forEach(function (k) { if (k.t <= ms) txt = k.txt; });
+    var el = $('ticker'); if (el.textContent !== txt) el.textContent = txt || ' ';
+    requestAnimationFrame(tick);
+  }
+  function again() { if (state.replays >= 1 || !vid.ended) return; state.replays++; $('againBtn').disabled = true; vid.currentTime = 0; vid.play(); }
+  function answer(a) {
+    if ($('answers').querySelector('button').disabled) return;
+    var c = cur();
+    state.answers.push({ id: c.id, file: c.file, round: c.round, truth: c.cat, kind: c.kind, pick: a, replays: state.replays, seed: c.seed, rally: c.rally });
+    state.i++;
+    if (state.i < state.rounds[state.round].length) return load();
+    vid.removeAttribute('src'); vid.load();
+    if (state.round === 'A') { state.round = 'B'; state.i = 0; show('mid'); $('r2Btn').focus(); return; }
+    finish();
+  }
+  $('answers').addEventListener('click', function (e) { var b = e.target.closest('button[data-a]'); if (b && !b.disabled) answer(b.dataset.a); });
+  $('againBtn').addEventListener('click', again);
+  document.addEventListener('keydown', function (e) {
+    if ($('quiz').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key.toLowerCase();
+    if (k === 'r') { again(); return; }
+    var n = +k; if (n >= 1 && n <= 4) { var b = $('answers').querySelectorAll('button')[n - 1]; if (!b.disabled) answer(b.dataset.a); }
+  });
+  $('startBtn').addEventListener('click', start);
+  $('r2Btn').addEventListener('click', function () { show('quiz'); load(); });
+  $('againAll').addEventListener('click', start);
+  $('lastBtn').addEventListener('click', function () { var s = store('vrt-last'); if (s) render(s); });
+
+  function finish() {
+    var res = { started: state.started, finished: new Date().toISOString(), answers: state.answers, made: DATA.made };
+    store('vrt-last', res);
+    render(res);
+  }
+  function tally(ans, round) {
+    var t = {}; CATS.forEach(function (c) { t[c] = { n: 0, ok: 0, picks: { block: 0, roll: 0, dig: 0, other: 0 } }; });
+    ans.filter(function (a) { return a.round === round; }).forEach(function (a) { var x = t[a.truth]; x.n++; if (a.pick === a.truth) x.ok++; x.picks[a.pick]++; });
+    return t;
+  }
+  function render(res) {
+    var A = tally(res.answers, 'A'), B = tally(res.answers, 'B');
+    var tot = function (t) { var n = 0, ok = 0; CATS.forEach(function (c) { n += t[c].n; ok += t[c].ok; }); return [ok, n]; };
+    var ta = tot(A), tb = tot(B);
+    var cell = function (x) { if (!x.n) return '<td class="n">–</td><td></td>'; var p = x.ok / x.n >= PASS; return '<td class="n">' + x.ok + ' / ' + x.n + '</td><td><span class="pill ' + (p ? 'pass' : 'fail') + '">' + (p ? 'Pass' : 'Miss') + '</span></td>'; };
+    $('summary').innerHTML = '<h2>Your results</h2><p>Helpers off: <b>' + ta[0] + ' of ' + ta[1] + '</b> · Helpers on: <b>' + tb[0] + ' of ' + tb[1] + '</b>. A kind passes at 4 of 5 or better (80%).</p>' +
+      '<div class="tablewrap"><table><thead><tr><th>What happened</th><th class="n">Helpers off</th><th></th><th class="n">Helpers on</th><th></th><th class="n">Gap</th></tr></thead><tbody>' +
+      CATS.map(function (c) { var g = (B[c].n ? B[c].ok / B[c].n : 0) - (A[c].n ? A[c].ok / A[c].n : 0); return '<tr><td>' + LBL[c] + '</td>' + cell(A[c]) + cell(B[c]) + '<td class="n">' + (g > 0 ? '+' : '') + Math.round(g * 100) + ' pts</td></tr>'; }).join('') +
+      '</tbody></table></div><p class="mute">The gap shows how much the helpers are doing the work. A big gap means the bodies and ball flight alone don\'t show the action clearly.</p>';
+    var mx = function (t, name) { return '<div class="tablewrap"><table class="cm"><thead><tr><th>' + name + '</th>' + CATS.map(function (c) { return '<th class="n">' + LBL[c] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      CATS.map(function (r) { return '<tr><td>' + LBL[r] + '</td>' + CATS.map(function (c) { var v = t[r].picks[c]; return '<td class="n ' + (v ? (r === c ? 'hit' : 'miss') : '') + '">' + (v || '·') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>'; };
+    $('matrix').innerHTML = mx(A, 'Helpers off') + mx(B, 'Helpers on');
+    $('dump').value = 'Volley Readability Test, computer size, clips made ' + (res.made || '?') + '\n' +
+      'Helpers off ' + ta[0] + '/' + ta[1] + ', helpers on ' + tb[0] + '/' + tb[1] + '\n' +
+      res.answers.map(function (a) { return a.id + ' ' + a.truth + '(' + a.kind + ') picked ' + a.pick + (a.replays ? ' +replay' : '') + ' seed ' + a.seed + ' rally ' + a.rally; }).join('\n');
+    var order = res.answers.slice().sort(function (x, y) { return (x.pick === x.truth) - (y.pick === y.truth); });
+    $('review').innerHTML = order.map(function (a) { var ok = a.pick === a.truth; return '<div class="rv' + (ok ? '' : ' wrong') + '"><video src="clips/' + a.file + '" muted playsinline controls preload="metadata" aria-label="Clip ' + a.id + '"></video><div class="who"><b>' + LBL[a.truth] + '</b>' + (a.truth === 'other' ? ' (' + a.kind + ')' : '') + '<br><span class="mute">You picked ' + LBL[a.pick] + ' · ' + (a.round === 'A' ? 'helpers off' : 'helpers on') + '</span></div></div>'; }).join('');
+    show('results');
+  }
+  $('copyBtn').addEventListener('click', function () {
+    var t = $('dump');
+    var done = function () { $('copyMsg').textContent = 'Copied.'; };
+    var fall = function () { t.focus(); t.select(); $('copyMsg').textContent = 'Selected. Press Ctrl+C or Cmd+C to copy.'; };
+    try { navigator.clipboard.writeText(t.value).then(done, fall); } catch (e) { fall(); }
+  });
+})();
+</script>
