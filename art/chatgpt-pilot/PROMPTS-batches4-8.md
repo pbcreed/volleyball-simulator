@@ -106,11 +106,11 @@ Cell 8 KNEEL: one knee in the sand, the platform forward. Polish only.
 
 ```
 Every cell: keep the face visible, side view facing right, eye on the right side of the head like master cell 1. Never show the back of the head.
-Cells 2–7 RUN: one smooth 6-step cycle, slight forward lean. Bend the knees and elbows clearly (about 90 degrees); arms swing opposite to the legs.
-  Cell 2: front foot landing ahead, back leg trailing. Cell 3: weight over the front foot, back knee swinging through.
-  Cell 4: front leg pushing off behind, back knee high in front. Cell 5: both feet low, legs apart (float).
-  Cell 6: back foot landing ahead, front leg trailing. Cell 7: weight over that foot, front knee swinging through.
-  Keep the head at the same height ±1 px through the cycle.
+Cells 2–7 RUN, a 6-step cycle: 2 stride (= master 10), 3 the same stride 1 px lower, 4 passing, 5 stride on the other leg (= master 11), 6 that stride 1 px lower, 7 passing.
+  Cells 2, 3, 5 and 6 are already master art: keep them, only clean any rough pixel.
+  Cell 4 PASSING: the front leg planted under the hips, the dark back leg swinging through with the knee forward. Redraw only the legs in the master's style.
+  Cell 7 PASSING: the dark leg planted under the hips, the light leg swinging through in front, knee high. Redraw only the legs in the master's style.
+  Keep the head height of cells 4 and 7 within 1 px of cells 2 and 5.
 Cell 8 DIVE IN FLIGHT: the body flat in the air, chest up, head up looking ahead, arms stretched forward, legs trailing slightly lower. Clean up the neck.
 ```
 
