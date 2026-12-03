@@ -74,6 +74,7 @@ Claim a row before starting; remove it when your pull request merges.
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-03: ChatGPT sprites will have body classes (height and build), ages (kid and adult) and male and female bodies. Start with a sharply reduced set of poses and wardrobe, and grow it once the pipeline works. The re-mastered pose sheet (`art/chatgpt-pilot/poses-on-4png-master.png`) is the master. Eli.
 - 2026-12-03: Two sizes of character art: small match sprites (32 px tall) and detailed portrait icons (scoreboard faces, career avatar, wardrobe). Eli.
 - 2026-12-03: ChatGPT draws the characters as layers (body, top, shorts, hair) that the game stacks and recolors; piloting first. The set frames turn toward the camera. Eli.
 - 2026-12-03: Sprite editing kit: an in-game sprite gallery (Options), PNG export/import for hair, headwear and faces, and `docs/sprites.md`. Eli.
