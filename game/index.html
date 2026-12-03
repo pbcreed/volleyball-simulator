@@ -4697,6 +4697,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var at = position(d.player), peer = position(coachScoutPlayer(d));
     var rx = Math.min(lw * 0.29, 105), ry = Math.min(lh * 0.33, 72);
     var centerX = clamp(at[0], rx + 34, lw - rx - 34), centerY = clamp(at[1], ry + 22, lh - ry - 22);
+    if (d.touch === 'serve' && lw < 500) {
+      // Keep the aim buttons on the server's half, below the heading at phone widths.
+      rx = clamp(lw * 0.21, 65, 78); ry = Math.min(lh * 0.26, 52);
+      centerX = at[0] < lw / 2 ? rx + 34 : lw - rx - 34;
+      centerY = clamp(at[1], ry + 46, lh - ry - 22);
+    }
     var buttons = $('coachChoices').children;
     var outer = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
     var scoutX = clamp(Math.round(peer[0] / 4) * 4, 22, lw - 22);
