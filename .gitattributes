@@ -1,0 +1,4 @@
+# When an assistant merges or rebases locally, conflicting lines in docs keep both sides
+# instead of stopping with a conflict. Tidy any duplicate lines afterwards.
+# (GitHub's own merge button ignores this; .github/workflows/docs-upkeep.yml covers that.)
+*.md merge=union

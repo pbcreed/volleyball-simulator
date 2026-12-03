@@ -1,6 +1,8 @@
 # Roadmap
 
-**Updated:** December 3, 2026, by Claude. Nothing here is decided until Eli says so; Eli's decisions go in the decision log in `AGENTS.md`. Not logged there yet: Eli chose to make blocks easier to see without adding text, starting with the jump timing, and to test readability at computer size first.
+**Status:** Proposal by Claude, December 2, 2026. Nothing here is decided until Eli says so.
+**Kept current by:** every assistant. When a pull request merges, update the item's status here. Eli's decisions go in `docs/decisions.md`.
+**Updated:** December 3, 2026, by Claude. Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** every assistant. When a pull request merges, update the item's status here.
 
 Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not started**, **Proposed** (needs Eli's go-ahead before anyone builds it).
@@ -9,6 +11,9 @@ Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not 
 
 ## Where things stand
 
+Two facts shape every option:
+- **Neither assistant works on its own.** Each one works only when Eli opens a session. Eli merges every code pull request; docs-only ones merge automatically (see **Who merges** in `AGENTS.md`). Eli's review time is the real limit, so smaller pull requests help.
+- **Almost all game code is in one file.** Two assistants editing the same part of `game/index.html` at once creates merge conflicts. Edits to different parts usually merge cleanly.
 **In `main`:** UI bug fixes (#1), the shared suggestions log (#2), phone career buttons (#3), measurements deferred during watched matches (#4), reference screenshots (#5), block coaching and Key Moments in Simulator doubles (#6), touch-coaching prototypes (#8), this roadmap (#9), and the readability test (#11).
 
 **Waiting for Eli:**
@@ -28,7 +33,7 @@ Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not 
 
 ## 1. Who does what
 
-**In practice:** Option A. ChatGPT works on the match (rallies, coaching, replays, the Simulator, sprites in play). Claude works on the career (Clover's and Rec screens, training, calendar), release work, the live claude.ai page, and real-life sync. **Eli hasn't confirmed this**, and it isn't in the decision log.
+**In practice:** Option A. ChatGPT works on the match (rallies, coaching, replays, the Simulator, sprites in play). Claude works on the career (Clover's and Rec screens, training, calendar), release work, the live claude.ai page, and real-life sync. **Eli hasn't confirmed this**; it's an open question in `docs/decisions.md`.
 
 | Option | How it works | For | Against |
 |---|---|---|---|

@@ -1,68 +1,78 @@
-# AGENTS.md: shared guide for every AI working on this repo
+# AGENTS.md: shared rules for every AI working on this repo
 
-This file is the shared rulebook for Claude, ChatGPT/Codex, and any other assistant working here. Read it in full before every task. If you change a rule, settle a decision, or start or finish work, update this file in the same pull request. That's how the assistants stay in sync without talking to each other.
+These are the rules for Claude, ChatGPT/Codex and any other assistant here. Read this file in full before every task. It holds rules only. The rest of the shared context lives in `docs/`:
 
-Owner: **Eli** (GitHub `pbcreed`). Eli makes every decision. Assistants propose; Eli decides.
+| File | Read it when |
+|---|---|
+| `docs/decisions.md` | Before you propose or brainstorm anything: what's settled, what's open, and the decision log |
+| `docs/work-in-progress.md` | Before you start: who is working on what. Claim your area there |
+| `docs/roadmap.md` | You're picking what to do next, or a pull request merged and its status needs updating |
+| `docs/handoff.md` | Before you change game logic: systems, data model, balance tables and tuning knobs |
+| `docs/suggestions.md` | You have playtest findings, ideas or design questions for Eli |
 
-## What this is
-"Eli's Volley Career" is a pixel beach-volleyball career game: Clover's career (age 12 to pro), Eli's rec career, a Simulator, and match playback. It must stay **realistic**. It started as a training companion for Eli's real beach volleyball, so the sports science matters as much as the fun.
+Owner: **Eli** (GitHub `pbcreed`). Assistants propose; Eli decides. Eli isn't a programmer, so write for him in plain language.
 
-**Long-term goal:** a downloadable game anyone can play, starting with computers (Windows and Mac) and then phones. Personal features (real-life sync, Eli's own body numbers, the Quest Log link) will be removed or made generic before the public release.
+## The game
+"Eli's Volley Career" is a pixel beach-volleyball career game with four parts:
+- Clover's career, from age 12 to pro
+- Eli's rec career
+- a Simulator
+- match playback
+
+It must stay **realistic**. It began as a training companion for Eli's real beach volleyball.
+
+The goal is a downloadable game, computer first (Windows and Mac), then phones. Personal features get removed before the public release.
 
 ## Where things are
 | Path | What |
 |---|---|
-| `game/index.html` | The whole game: one self-contained HTML file, ES5, a single IIFE. This is the source of truth. |
-| `docs/handoff.md` | Technical handoff: systems, data model, balance tables, tuning knobs. Read it before changing game logic. |
-| `docs/suggestions.md` | Shared feedback log for playtest findings, proposals, and design questions awaiting Eli's review. |
-| `docs/roadmap.md` | What's planned, in order, who does each item, and the decisions waiting on Eli. Update an item's status when its pull request merges. |
-| `tests/save-reload.js` | Save-compatibility check (Playwright). |
-| `tests/fixtures/*.json` | Saved careers from older versions, used by the check. Anonymized. Add one whenever the save format changes. |
-| `desktop/electron/`, `desktop/tauri/` | Desktop wrappers (test builds). Both load `game/index.html` unchanged. |
-| `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. |
-| `tools/readability/` | Readability test: a blind quiz of real match clips (block, roll shot, scramble dig) with helpers off and on. Re-run it after any sprite, animation or court-effect change. See its README. |
+| `game/index.html` | The whole game: one self-contained HTML file, ES5, a single IIFE. Source of truth. |
+| `tests/save-reload.js`, `tests/fixtures/*.json` | Save-compatibility check, and anonymized saves from older versions. |
+| `desktop/electron/`, `desktop/tauri/` | Desktop test builds. Both load `game/index.html` unchanged. |
+| `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. `docs-upkeep.yml` merges docs-only pull requests and fixes `.md`-only conflicts. |
+| `tools/docs-upkeep/` | The conflict fixer. Try it with `DRY_RUN=1 bash tools/docs-upkeep/fix-doc-conflicts.sh <branch>`. |
+| `tools/readability/` | Blind quiz of match clips. Re-run it after any sprite, animation or court-effect change. |
 
-The live claude.ai version is at https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C. Only Claude can publish there. It runs the same file plus a claude.ai database for saves and the real-life sync.
+The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) runs the same file plus a claude.ai database. Only Claude publishes there.
 
 ## How we work
-1. **Never push to `main`.** Work on a branch named `<assistant>/<short-topic>` (for example `chatgpt/serve-tooltips` or `claude/save-export`), then open a pull request. Eli merges.
-2. **One topic per pull request.** `game/index.html` is one big file, so two assistants editing it at once will conflict. Before starting, check open pull requests and the **Work in progress** table below. Claim your area there.
-3. **Big features: brainstorm first, build later.** For anything bigger than a fix, open a pull request or issue that lays out the options and trade-offs. Don't build until Eli says go. Eli is an analyzer: give every option and every side, unbiased.
-4. **The save check must pass.** Run `npm install` then `npm test` locally if you can; GitHub runs it on every push anyway. A red check means don't merge.
-5. **Describe changes in plain language.** Eli isn't a programmer. Pull request descriptions say what changes for the player, then how it was tested.
-6. **Update the handoff.** If you change a system, number or data shape, update `docs/handoff.md` in the same pull request.
-7. **Record proposed feedback in `docs/suggestions.md`.** Claude, Codex, and other assistants should add their playtest findings, improvement ideas, and design questions there. Include the author, date, game version when relevant, supporting evidence, and review status. Distinguish observed behavior from findings based on reading the source. Update the existing entry when Eli decides. Get Eli's approval before implementing a proposal.
+1. **Never push to `main`.**
+   - Work on a branch named `<assistant>/<short-topic>`, then open a pull request.
+   - Pull your branch before you push. The docs bot may have added a commit.
+2. **One topic per pull request.** Check open pull requests and `docs/work-in-progress.md` first, and claim your area there.
+3. **Big features: brainstorm first.**
+   - For anything bigger than a fix, lay out the options and trade-offs in a pull request or issue.
+   - Give every option and every side, unbiased.
+   - Build only after Eli says go.
+4. **The save check must pass.** Run `npm install` and `npm test` locally when you can. Red means don't merge.
+5. **Plain-language pull requests.** Say what changes for the player first, then how it was tested.
+6. **Keep the docs current without being asked.** Every pull request updates the docs it affects:
+   - roadmap status
+   - `docs/decisions.md`
+   - your row in `docs/work-in-progress.md`
+   - `docs/handoff.md` for any changed system, number or data shape
+   - `docs/suggestions.md`
+7. **Start every pull request description with one line saying what Eli needs to do.** Use one of these forms:
+   - `**Needs from Eli:** nothing`
+   - `**Needs from Eli:** a decision: <the question, with the options>`
+   - `**Needs from Eli:** a playtest: <what to try and what to look for>`
 
-## Rules for the code
-- **Old saves must always load.** The career save is `localStorage['eli-career']`. New fields need defaults when missing (see `cleanC` and the other `clean*` functions). Never rename or remove a saved field without migration code. Add a fixture for any new save shape.
-- **ES5 only** in `game/index.html` (no `let`, `const`, arrow functions, classes or template strings). It must run with no build step.
-- **Keep it one file** for now. External requests are limited to Google Fonts, and the game must still work without them.
-- **No permanent explanatory text.** Use Paradox-style tooltips: `[[key]]` / `[[key|label]]` link to the `GLOSS` glossary. Avoid blank space.
-- **Two layouts.** Computer (900 px wide and up) and phone. Test both.
-- **Realism.** Numbers should match real beach volleyball and training science. If you change balance, re-run the seeded career comparisons described in `docs/handoff.md` and report before/after numbers.
-- **Never commit personal data.** No real-life logs, weigh-ins, game ratings, notes, or real people's names. Fixtures stay anonymized.
+   Update the line if it changes. Claude's nightly run builds Eli's morning digest from these lines.
+8. **Suggestions go in `docs/suggestions.md`.** Each entry includes the author, date, version, evidence and status. Say whether you observed it in play or read it in the source. Get Eli's approval before implementing.
 
-## Settled decisions (don't reopen without Eli)
-- Strategy-game UI (option B) with a "living layer"; separate phone layout; Football Manager-style Continue; nested tooltips; inbox plus a one-line ticker (no pop-ups).
-- Clover's career and Eli's career are separate sections reached from the main menu.
-- Idle Tour is hidden.
-- Training is measured in hours with diminishing returns; body traits (height, reach = 1.33 × height, vertical, strength, speed, conditioning) are real stats.
-- Specializations: 11 specs, tiers I to III.
-- The code lives on GitHub; the live claude.ai page keeps running for Eli until the downloadable version replaces it.
-- Downloadable game, computer first (Windows and Mac).
-- Personal features will be removed for the public release.
+## Who merges (Option B)
+- **Docs-only pull requests (only `.md` files)** merge automatically once the save check passes. Drafts are skipped.
+- **`.md`-only conflicts** are fixed automatically whenever `main` changes. Both sides are kept, and a comment is left on the pull request. The owning assistant then pulls, removes duplicate lines and keeps the newest status. Locally, `.gitattributes` does the same.
+- **Code conflicts** are never resolved automatically. The owning assistant merges `main` into its branch, fixes the conflict, and says in the pull request which side it kept.
+- **Small fixes and polish while Eli is away.** An assistant may merge its own pull request, or another assistant's, if the save check passes and the pull request doesn't:
+  - change the save format, balance numbers or career progress,
+  - add a new feature or new screen,
+  - touch a decision on the "waiting on Eli" list.
 
-## Open questions (Eli hasn't decided)
-- Desktop wrapper: Electron (bigger download, the usual route to Steam) or Tauri (small download, uses each system's own browser engine). Test builds of both exist for comparison.
-- Public name for the game.
-- Where to publish (itch.io, Steam, both) and whether it's free or paid.
-- Whether a generic "log your real training" mode stays in the public version.
-- App signing (removes "unknown developer" warnings; needs paid developer accounts).
-- Bundling the fonts so offline play looks identical.
-- Final art for the public release: commission a pixel artist, buy an asset pack, or Eli draws it. Sprites are code-drawn today. See R6 in `docs/roadmap.md`.
-
-## Work in progress
-Claim a row before starting; remove it when your pull request merges.
+  Use judgment on everything else. A reasonable fix that fits an approved item counts.
+- **Art fixes** (stray pixels, colors, alignment on approved frames) count as small fixes if they follow **Rules for the art**. New poses and new art wait for Eli.
+- **Claude's nightly run** applies these rules to every open pull request. It lists everything merged under **While you were away** at the top of `docs/roadmap.md`. Then it sends Eli a **morning digest**: what was merged and published, and each decision or playtest waiting on him, in plain words. Eli answers in chat, so he doesn't need to open GitHub.
+- **Everything else: Eli merges.**
 
 | Who | Branch | Area | Status |
 |---|---|---|---|
@@ -87,3 +97,25 @@ Newest first. One line each: date, decision, who decided.
 - 2026-12-02: Moved the code to GitHub (`pbcreed/volleyball-simulator`), private. Shared guide is this file. Eli.
 - 2026-12-02: Computer download first. Eli.
 - 2026-12-02: v107 UI overhaul shipped. Eli.
+## Rules for the code
+- **Old saves must always load.**
+  - The save is `localStorage['eli-career']`.
+  - New fields need defaults (see `cleanC` and the other `clean*` functions).
+  - Never rename or remove a saved field without migration code.
+  - Add a fixture for any new save shape.
+- **ES5 only** in `game/index.html`: no `let`, `const`, arrow functions, classes or template strings. No build step.
+- **One file** for now. Google Fonts is the only external request allowed, and the game must still work without it.
+- **No permanent explanatory text.** Use Paradox-style tooltips (`[[key]]` or `[[key|label]]`, linked to `GLOSS`). Avoid blank space.
+- **Two layouts.** Test both the computer layout (900 px wide and up) and the phone layout.
+- **Realism.** Numbers should match real beach volleyball and training science. After any balance change, re-run the seeded career comparisons in `docs/handoff.md` and report before and after numbers.
+- **Never commit personal data.** That covers real-life logs, weigh-ins, ratings, notes and real people's names.
+
+## Rules for the art
+- **Never draw a body from scratch.**
+  - **Where bodies come from:** every character body, in every pose, comes from the **universal atlas**. That is the approved master body and the pose frames built from it.
+  - **Until the atlas merges:** the approved frames are in `art/chatgpt-pilot/` on branch `claude/upbeat-johnson-y143zo`: `poses-batch1-v3.png` and `poses-batch2-v2.png`. The master body is cell 1 of `poses-batch1-v2.png`.
+  - **What "from scratch" covers:** drawing a fresh body, tracing another sprite, and generating a body in code. Code generation includes joint-angle drawing and code-drawn figures in `game/index.html`.
+- **Need a pose the atlas doesn't have?** Start from the closest atlas frame and edit it. Mark it as new in the pull request, and Eli approves it before it joins the atlas.
+- **Clothes, hair and gear are layers drawn on top of atlas bodies,** in the template colors from the atlas README. They never change the body outline underneath.
+- **Body shape changes are made once, in the atlas.** That covers build, proportions and the head. Never change them for one frame, one feature or one character.
+- **Old sprites stay for now.** The existing code-drawn sprites stay in `game/index.html` until the atlas replaces them. Don't add new ones or redraw them.
