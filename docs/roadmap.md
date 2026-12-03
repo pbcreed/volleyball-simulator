@@ -1,5 +1,10 @@
 # Roadmap
 
+> **While you were away (December 3, 2026, nightly upkeep by Claude):**
+> - Published `main` (`37b9dd3`) to the live claude.ai page. The live page had no changes of its own, so nothing was brought in or dropped. Save check passed first.
+> - Nothing merged: `main` has no "Who merges" rule yet, so only Claude's own small fixes could merge, and the one open Claude pull request (#18) changes the rules and waits for Eli.
+> - Found while publishing: Options > Save file > Export uses a download link, which the claude.ai viewer blocks. Export works in the downloadable builds, not on the live page.
+
 **Updated:** December 3, 2026, by Claude. Nothing here is decided until Eli says so; Eli's decisions go in the decision log in `AGENTS.md`. Not logged there yet: Eli chose to make blocks easier to see without adding text, starting with the jump timing, and to test readability at computer size first.
 **Kept current by:** every assistant. When a pull request merges, update the item's status here.
 
@@ -53,7 +58,7 @@ Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not 
 | N7 | Rec week button does nothing on event day. | Claude | Not started. |
 | N8 | Keyboard focus slips behind the Scouting report. | Claude | Not started. |
 | N9 | A college-and-pro year is labeled "Pro tour" for the whole year. | Claude | Not started. |
-| N10 | Publish `main` to the live claude.ai page. | Claude only | Not checked. `main` now has #1–#6, #8 and #11. Claude to compare the live page with `main` and publish. |
+| N10 | Publish `main` to the live claude.ai page. | Claude only | **Done** (Dec 3 nightly). The live page was still the original v107 import, with nothing `main` lacked. Published `main` at `37b9dd3` (#1–#6, #8, #11, #15). Republish after each merge that changes the game. |
 
 N2 and N3 come first because ordinary buttons can change career progress.
 
