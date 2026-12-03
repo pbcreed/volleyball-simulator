@@ -79,3 +79,13 @@ The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) r
 - **Two layouts.** Test both the computer layout (900 px wide and up) and the phone layout.
 - **Realism.** Numbers should match real beach volleyball and training science. After any balance change, re-run the seeded career comparisons in `docs/handoff.md` and report before and after numbers.
 - **Never commit personal data.** That covers real-life logs, weigh-ins, ratings, notes and real people's names.
+
+## Rules for the art
+- **Never draw a body from scratch.**
+  - **Where bodies come from:** every character body, in every pose, comes from the **universal atlas**. That is the approved master body and the pose frames built from it.
+  - **Until the atlas merges:** the approved frames are in `art/chatgpt-pilot/` on branch `claude/upbeat-johnson-y143zo`: `poses-batch1-v3.png` and `poses-batch2-v2.png`. The master body is cell 1 of `poses-batch1-v2.png`.
+  - **What "from scratch" covers:** drawing a fresh body, tracing another sprite, and generating a body in code. Code generation includes joint-angle drawing and code-drawn figures in `game/index.html`.
+- **Need a pose the atlas doesn't have?** Start from the closest atlas frame and edit it. Mark it as new in the pull request, and Eli approves it before it joins the atlas.
+- **Clothes, hair and gear are layers drawn on top of atlas bodies,** in the template colors from the atlas README. They never change the body outline underneath.
+- **Body shape changes are made once, in the atlas.** That covers build, proportions and the head. Never change them for one frame, one feature or one character.
+- **Old sprites stay for now.** The existing code-drawn sprites stay in `game/index.html` until the atlas replaces them. Don't add new ones or redraw them.

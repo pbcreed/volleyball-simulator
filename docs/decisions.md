@@ -13,6 +13,8 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 - Downloadable game, computer first (Windows and Mac).
 - Personal features will be removed for the public release.
 - Merge rules: Option B (see **Who merges** in `AGENTS.md`).
+- Character bodies come only from the universal atlas; no assistant draws a body from scratch (see **Rules for the art** in `AGENTS.md`).
+- ChatGPT draws the character art; the engine stacks, recolors and plays the frames.
 
 ## Open questions (Eli hasn't decided)
 - Who does what between assistants: Option A (areas) is drafted in `docs/roadmap.md` but not confirmed.
@@ -26,6 +28,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-03: Never draw a body from scratch. Every body comes from the universal atlas, and new poses are edited from the closest atlas frame. Eli.
 - 2026-12-03: Slimmed `AGENTS.md` to the rules only. Decisions moved here; the Work in progress table moved to `docs/work-in-progress.md`. Eli.
 - 2026-12-03: Merge rules Option B: docs-only pull requests merge automatically, `.md` conflicts are fixed automatically, and assistants may merge small approved fixes while Eli is away. Docs are updated in every pull request without being asked. Eli.
 - 2026-12-02: Playtest Key Moments for serve targets and blocks. Use wheel text color to indicate the suggested choice. Eli.
