@@ -17,7 +17,9 @@ const order = man.clips.map((c) => ({ c, r: Math.random() })).sort((a, b) => a.r
 const clips = order.map((c, k) => {
   const file = 'c' + String(k + 1).padStart(2, '0') + '.mp4';
   fs.copyFileSync(path.join(OUT, 'clips', c.id + '.mp4'), path.join(site, 'clips', file));
-  return { id: c.id, file, round: c.round, cat: c.cat, kind: c.kind, seed: c.seed, rally: c.rally, captions: c.captions };
+  // the replay's own status line is a capture artefact, not something a player sees mid-rally
+  const captions = (c.captions || []).filter((k) => !/^Replay/.test(k.txt));
+  return { id: c.id, file, round: c.round, cat: c.cat, kind: c.kind, seed: c.seed, rally: c.rally, captions };
 });
 
 const tpl = fs.readFileSync(path.join(__dirname, 'quiz.html'), 'utf8');

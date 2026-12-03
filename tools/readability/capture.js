@@ -150,7 +150,7 @@ function encode(frames, file, workDir) {
 function captions(frames) {
   const out = [];
   frames.forEach((f) => { const txt = (f.tk || '').trim(); if (!out.length || out[out.length - 1].txt !== txt) out.push({ t: f.t, txt }); });
-  return out.filter((c) => c.txt);
+  return out.filter((c) => c.txt && !/^Replay/.test(c.txt));
 }
 
 (async () => {
