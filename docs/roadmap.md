@@ -1,7 +1,11 @@
 # Roadmap
 
-**Status:** Proposal by Claude, December 2, 2026. Nothing here is decided until Eli says so.
-**Kept current by:** every assistant. When a pull request merges, update the item's status here. Eli's decisions go in `docs/decisions.md`.
+> **While you were away (December 3, 2026, nightly upkeep by Claude):**
+> - **Published** `main` to the live claude.ai page (game unchanged since `37b9dd3`: #1–#6, #8, #11). The live page was still the original v107 import with no changes of its own, so nothing was brought in or dropped. The save check passed first.
+> - **Merged:** #7 (ChatGPT's follow-up playtest findings, docs only; the docs bot merged it once the save check passed). Eli merged #18 (rules: Option B merging, the art rule, `docs/decisions.md`).
+> - **Tidied:** the docs bot's automatic conflict fix on #7 and #10 had put the old Work in progress table back inside `AGENTS.md`. Moved each branch's row to `docs/work-in-progress.md` instead.
+> - **Found while publishing:** on the live page, Options > Save file > Export can't save a file (claude.ai blocks page downloads), though it still says "exported". The Copy button that appears next to it does work. The downloadable builds aren't affected.
+
 **Updated:** December 3, 2026, by Claude. Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** every assistant. When a pull request merges, update the item's status here.
 
@@ -14,15 +18,14 @@ Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not 
 Two facts shape every option:
 - **Neither assistant works on its own.** Each one works only when Eli opens a session. Eli merges every code pull request; docs-only ones merge automatically (see **Who merges** in `AGENTS.md`). Eli's review time is the real limit, so smaller pull requests help.
 - **Almost all game code is in one file.** Two assistants editing the same part of `game/index.html` at once creates merge conflicts. Edits to different parts usually merge cleanly.
-**In `main`:** UI bug fixes (#1), the shared suggestions log (#2), phone career buttons (#3), measurements deferred during watched matches (#4), reference screenshots (#5), block coaching and Key Moments in Simulator doubles (#6), touch-coaching prototypes (#8), this roadmap (#9), and the readability test (#11).
+**In `main`:** UI bug fixes (#1), the shared suggestions log (#2), phone career buttons (#3), measurements deferred during watched matches (#4), reference screenshots (#5), block coaching and Key Moments in Simulator doubles (#6), touch-coaching prototypes (#8), this roadmap (#9), the readability test (#11), the roadmap update (#15), the new working rules (#18), and the follow-up playtest findings (#7).
 
 **Waiting for Eli:**
 
 | PR | What it is | Before merging |
 |---|---|---|
 | **#12** Key Moments polish (ChatGPT) | Key Moments offers serve, block and attack calls. It adds camera, slow-motion and impact cues on locked calls, and replay links on the result screen. **It also carries the block-timing fix from #13.** | The save check ran twice on the same commit: one run failed, one passed. Ask ChatGPT to confirm it's green. |
-| **#7** Playtest findings (ChatGPT) | Notes on the career and replay bugs listed under "Now" below. | Conflicts with `main` in `docs/suggestions.md`. Ask ChatGPT to update it. |
-| **#10** UI theme review (ChatGPT) | Four proposed themes with preview images. | Same conflict as #7. |
+| **#10** UI theme review (ChatGPT) | Four proposed themes with preview images. | A decision: which theme direction, if any. Not docs-only (it adds images), so it waits for Eli. |
 | **#14** Character studies (ChatGPT) | Two touch-ups for the 16-bit players: softer expressions, or livelier hair and hats. | Built on `claude/upbeat-johnson-y143zo` (below), not on `main`, so it can't merge until that branch does. |
 
 **Branch with no pull request:** `claude/upbeat-johnson-y143zo` (from another Claude session) adds 16-bit characters as a test option under Visuals, a sprite editing kit (in-game gallery, PNG export and import), and a desktop-build tweak. It needs a pull request before it, or #14, can reach `main`. It also conflicts with `main` in `game/index.html`, because #6 merged after the branch was made, so it needs updating first.
@@ -58,7 +61,7 @@ Two facts shape every option:
 | N7 | Rec week button does nothing on event day. | Claude | Not started. |
 | N8 | Keyboard focus slips behind the Scouting report. | Claude | Not started. |
 | N9 | A college-and-pro year is labeled "Pro tour" for the whole year. | Claude | Not started. |
-| N10 | Publish `main` to the live claude.ai page. | Claude only | Not checked. `main` now has #1–#6, #8 and #11. Claude to compare the live page with `main` and publish. |
+| N10 | Publish `main` to the live claude.ai page. | Claude only | **Done** (Dec 3 nightly). The live page was still the original v107 import, with nothing `main` lacked. Published `main` at `37b9dd3` (#1–#6, #8, #11, #15). Republish after each merge that changes the game. |
 
 N2 and N3 come first because ordinary buttons can change career progress.
 
