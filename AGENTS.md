@@ -19,7 +19,7 @@ Owner: **Eli** (GitHub `pbcreed`). Eli makes every decision. Assistants propose;
 | `art/volley-character/` | Source pack for the 16-bit characters (reference; the game draws them itself). |
 | `tests/fixtures/*.json` | Saved careers from older versions, used by the check. Anonymized. Add one whenever the save format changes. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop wrappers (test builds). Both load `game/index.html` unchanged. |
-| `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. |
+| `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads (from a branch, run it by hand; it posts to its own `test-builds-<branch>` pre-release). |
 
 The live claude.ai version is at https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C. Only Claude can publish there. It runs the same file plus a claude.ai database for saves and the real-life sync.
 

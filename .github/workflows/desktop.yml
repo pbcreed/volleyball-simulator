@@ -2,6 +2,7 @@ name: Desktop builds
 # Builds test downloads of the game for Windows and Mac, two ways (Electron and Tauri),
 # and posts them to the "test-builds" pre-release on the Releases page.
 # Runs when the game or the desktop wrappers change on main, or by hand from the Actions tab.
+# A hand run on another branch posts to its own pre-release (test-builds-<branch>), so main's downloads stay put.
 on:
   workflow_dispatch:
   push:
@@ -13,7 +14,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: desktop-builds
+  group: desktop-builds-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   electron:
@@ -111,9 +112,11 @@ jobs:
           ls -la files || true
           if [ -z "$(ls -A files 2>/dev/null)" ]; then echo "Nothing built; leaving the release alone"; exit 0; fi
           SIZES=$(cd files && for f in *; do printf -- '- %s: %s MB\n' "$f" "$(( $(stat -c %s "$f") / 1048576 ))"; done)
-          gh release delete test-builds --yes --cleanup-tag || true
-          gh release create test-builds files/* --prerelease --target "${GITHUB_SHA}" \
-            --title "Test builds (${GITHUB_SHA::7})" \
+          TAG=test-builds; TITLE="Test builds"
+          if [ "${GITHUB_REF_NAME}" != "main" ]; then TAG="test-builds-$(echo "${GITHUB_REF_NAME}" | tr '/' '-')"; TITLE="Test builds from ${GITHUB_REF_NAME}"; fi
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" files/* --prerelease --target "${GITHUB_SHA}" \
+            --title "${TITLE} (${GITHUB_SHA::7})" \
             --notes "Test downloads built from ${GITHUB_SHA::7}. Not signed, so Windows and Mac will warn the first time you open them.
 
           Files:
