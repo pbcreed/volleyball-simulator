@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rally simulation: master atlas</title>
+<style>
+ :root{--ink:#1b2340;--paper:#efe9da;--line:#cfc6b0}
+ *{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+ .wrap{max-width:1460px;margin:0 auto;padding:12px}
+ .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+ .score{font:700 20px/1 ui-monospace,monospace;letter-spacing:.5px;margin-right:auto}
+ .score .a{color:#b2434a}.score .b{color:#33609b}
+ button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;padding:5px 10px;cursor:pointer}
+ button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#bcd9e8}
+ .tick{font:13px ui-monospace,monospace;margin-top:6px;min-height:1.4em;color:#4a4f66}
+</style></head><body><div class="wrap">
+<div class="bar">
+ <div class="score"><span class="a">Coral</span> <span id="sa">0</span> – <span id="sb">0</span> <span class="b">Lagoon</span> <small id="sets" style="font-weight:400;font-size:13px"></small></div>
+ <button id="play" aria-pressed="false">Pause</button>
+ <span>Speed</span><button data-sp="0.25">¼×</button><button data-sp="0.5">½×</button><button data-sp="1" aria-pressed="true">1×</button><button data-sp="2">2×</button>
+ <button id="lab" aria-pressed="false">Frame names</button>
+ <button id="col" aria-pressed="true">Team colors</button>
+</div>
+<canvas id="cv" width="1440" height="450"></canvas>
+<div class="tick" id="tick"></div>
+</div>
+<script>
+'use strict';
+const IDX = __INDEX__;
+const ATLAS = new Image(); ATLAS.src = 'data:image/png;base64,__ATLAS__';
+// World in sprite pixels: 48 px cell, figure about 31 px tall (1.85 m), so 1 m is about 16.8 px.
+const S = 3, W = 480, H = 150, GROUND = 126, NET = 240, M = 16.8;
+const HALF = Math.round(8 * M), NET_H = Math.round(2.43 * M), RUN = 5 * M, SHUF = 2.5 * M;
+const cv = document.getElementById('cv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+
+// ---------- recolor the gray master into team colors ----------
+const SHADES = ['#535363', '#74747f', '#a4a4b0', '#d4d4dc'];
+const TEAM = [{ name: 'Coral', col: ['#7a2e33', '#a8434a', '#d9705f', '#f6b49a'] }, { name: 'Lagoon', col: ['#24406e', '#33609b', '#5a8fcc', '#a3cdf0'] }];
+let sheets = [null, null, null], useColor = true;
+function tint(cols) { const c = document.createElement('canvas'); c.width = ATLAS.width; c.height = ATLAS.height; const x = c.getContext('2d'); x.drawImage(ATLAS, 0, 0);
+  if (!cols) return c; const d = x.getImageData(0, 0, c.width, c.height), p = d.data, hx = n => n.toString(16).padStart(2, '0');
+  const map = {}; SHADES.forEach((s, i) => map[s] = cols[i].match(/\w\w/g).map(h => parseInt(h, 16)));
+  for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const k = '#' + hx(p[i]) + hx(p[i + 1]) + hx(p[i + 2]), m = map[k]; if (m) { p[i] = m[0]; p[i + 1] = m[1]; p[i + 2] = m[2]; } }
+  x.putImageData(d, 0, 0); return c; }
+
+// ---------- clock, tweens ----------
+let now = 0, speed = 1, paused = false, showLabels = false, waits = [], tweens = [];
+const sleep = ms => new Promise(r => waits.push({ at: now + ms, r }));
+const until = t => sleep(Math.max(0, t - now));
+const tween = (ms, fn) => new Promise(r => tweens.push({ t0: now, ms: Math.max(1, ms), fn, r }));
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], chance = p => Math.random() < p;
+const lerp = (a, b, k) => a + (b - a) * k;
+
+// ---------- players ----------
+const seq = (p, n) => Array.from({ length: n }, (_, i) => p + '-' + (i + 1));
+const A = { idle: [seq('idle', 4), 300, 1], ready: [['ready-1', 'ready-2'], 340, 1], run: [seq('run', 6), 85, 1], shuffle: [seq('shuffle', 4), 110, 1],
+  dejected: [['dejected-1', 'dejected-2'], 480, 1], brush: [['brush-sand-1', 'brush-sand-2'], 170, 1], knees: [['hands-on-knees'], 500, 1], hips: [['hands-on-hips'], 500, 1],
+  cheer: [['celebrate-1', 'fists-up'], 240, 1], fists: [['fists-up'], 500, 1], point: [['point'], 500, 1], sign: [['hold-sign'], 500, 1] };
+function mk(team, x, lane, num) { return { team, num, x, lane, dir: team ? -1 : 1, face: team ? -1 : 1, lift: 0, anim: null }; }
+function play(p, frames, ms, loop) { p.anim = { frames, ms, loop: !!loop, t0: now }; return loop ? Promise.resolve() : sleep(frames.length * ms); }
+function loopA(p, k) { const a = A[k]; return play(p, a[0], a[1], a[2]); }
+function frameOf(p) { const a = p.anim; if (!a) return 'idle-1'; const i = Math.floor((now - a.t0) / a.ms); return a.frames[a.loop ? i % a.frames.length : Math.min(i, a.frames.length - 1)]; }
+async function moveTo(p, x, ms) { const dx = x - p.x, d = Math.abs(dx); if (d < 1) return;
+  const back = Math.sign(dx) !== p.dir && d < 4 * M, v = back ? SHUF : RUN; ms = Math.max(ms || 0, d / v * 1000);
+  if (back || d < 1.2 * M) { p.face = p.dir; loopA(p, 'shuffle'); } else { p.face = Math.sign(dx); loopA(p, 'run'); }
+  const x0 = p.x; await tween(ms, k => { p.x = lerp(x0, x, k); }); p.face = p.dir; loopA(p, 'ready'); }
+const reach = (p, x) => Math.abs(x - p.x) / RUN * 1000;
+
+// ---------- ball ----------
+const ball = { x: 0, h: 0, lane: 0, on: false };
+function fly(x, h, lane, apex, ms) { const x0 = ball.x, h0 = ball.h, l0 = ball.lane; ball.on = true;
+  return tween(ms, k => { ball.x = lerp(x0, x, k); ball.lane = lerp(l0, lane, k); ball.h = lerp(h0, h, k) + 4 * apex * k * (1 - k); }); }
+async function bounce() { const x = ball.x, dx = rnd(-14, 14); await tween(380, k => { ball.x = x + dx * k; ball.h = 10 * 4 * k * (1 - k); }); }
+
+// ---------- teams, score, ticker ----------
+const P = [[mk(0, 150, 0, 1), mk(0, 200, 12, 2)], [mk(1, 330, 0, 1), mk(1, 280, 12, 2)]];
+const ALL = () => P[0].concat(P[1]);
+let score = [0, 0], sets = [0, 0], server = [0, 0];
+const side = T => T ? 1 : -1; // sign of the team's court relative to the net
+const courtX = (T, m) => NET + side(T) * m * M;  // m metres from the net into team T's court
+const nm = p => TEAM[p.team].name + ' ' + p.num;
+function tick(s) { document.getElementById('tick').textContent = s; }
+function showScore() { document.getElementById('sa').textContent = score[0]; document.getElementById('sb').textContent = score[1];
+  document.getElementById('sets').textContent = sets[0] + sets[1] ? '(sets ' + sets[0] + '–' + sets[1] + ')' : ''; }
+
+// ---------- one rally ----------
+async function rally(T) {
+  const sv = P[T][server[T]], mate = P[T][1 - server[T]], R = P[1 - T];
+  ALL().forEach(p => { p.lift = 0; p.face = p.dir; p.dove = false; }); P[0].blocker = P[1].blocker = null;
+  sv.x = courtX(T, 8.8); mate.x = courtX(T, 3.5); R[0].x = courtX(1 - T, 5.5); R[1].x = courtX(1 - T, 4.5);
+  ALL().forEach(p => loopA(p, p === sv ? 'idle' : 'ready'));
+  ball.on = true; ball.x = sv.x + sv.dir * 6; ball.h = 16; ball.lane = sv.lane;
+  tick(nm(sv) + ' to serve'); await sleep(900);
+  // jump serve: toss, cock, swing
+  play(sv, ['serve'], 500); await fly(sv.x + sv.dir * 9, 58, sv.lane, 6, 520);
+  play(sv, ['swing-whip', 'swing-contact', 'follow-through-1', 'follow-through-2', 'landing'], 90);
+  tween(450, k => { sv.lift = 8 * Math.sin(Math.PI * k); });
+  const err = chance(0.07);
+  if (err) { const out = chance(0.5); tick(nm(sv) + (out ? ' serves long' : ' serves into the net'));
+    if (out) { await fly(courtX(1 - T, 8.6 + rnd(0.3, 1.2)), 0, rnd(0, 12), 14, 1000); await bounce(); }
+    else { await fly(NET - side(T) * 3, NET_H - 6, 6, 8, 520); await fly(NET - side(T) * 8, 0, 6, 0, 360); }
+    return 1 - T; }
+  const land = courtX(1 - T, rnd(3.5, 7.5)), lane = rnd(0, 12), dur = rnd(1050, 1350);
+  moveTo(sv, courtX(T, 5), 900);
+  return defend(1 - T, land, lane, dur, 'serve', sv);
+}
+
+// team D defends a ball arriving at x after ms; kind: serve | spike | shot
+async function defend(D, x, lane, ms, kind, hitter) {
+  const tEnd = now + ms, team = P[D];
+  const blk = team.blocker, digger = kind !== 'serve' && blk ? team.find(p => p !== blk) : null;
+  const def = digger || team.slice().sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+  const contactX = x - def.dir * 8, need = reach(def, contactX), slack = ms - need - 220;
+  const base = { serve: 0.93, spike: 0.52, shot: 0.72 }[kind];
+  let dive = slack < 0 && slack > -650, ok = slack >= 0 ? chance(base) : dive ? chance(0.4) : false;
+  const tContact = tEnd;
+  if (!dive && slack < -650) dive = true;           // hopeless: a late dive anyway
+  const flight = ok ? fly(x, 10, lane, kind === 'spike' ? 2 : kind === 'shot' ? 16 : 22, ms) : fly(x, 0, lane, kind === 'spike' ? 2 : kind === 'shot' ? 16 : 22, ms);
+  if (!dive) { moveTo(def, contactX, Math.min(need + 120, ms - 300)).then(async () => { await until(tContact - 150); play(def, ['pass', 'pass-finish', 'pass-finish'], 150); }); }
+  else { const tDive = tContact - 420, gap = contactX - def.x, run = Math.max(0, Math.abs(gap) - 2.4 * M) * Math.sign(gap);
+    const x0 = def.x; def.face = Math.sign(gap) || def.dir; loopA(def, 'run');
+    tween(Math.max(1, tDive - now), k => { def.x = x0 + run * k; }).then(async () => {
+      const x1 = def.x; play(def, ['lunge', 'dive-flight', 'dive-flight', 'dive-sand'], 140);
+      tween(420, k => { def.x = x1 + (gap - run) * Math.min(1, k * 1.2); def.lift = 5 * Math.sin(Math.PI * Math.min(1, k * 1.4)); }); }); }
+  await flight;
+  if (!ok) { tick(kind === 'serve' ? 'Ace by ' + nm(hitter) : (kind === 'spike' ? 'Kill' : 'Shot drops') + ' for ' + nm(hitter)); def.dove = dive; await bounce(); return 1 - D; }
+  tick((dive ? 'Diving dig' : kind === 'serve' ? 'Pass' : 'Dig') + ' by ' + nm(def));
+  return attack(D, def, dive);
+}
+
+// team T: passer has just played the ball; the partner sets, the passer attacks
+async function attack(T, passer, dove) {
+  const setter = P[T].find(p => p !== passer), O = 1 - T; P[T].blocker = null;
+  const setX = courtX(T, 1.6), hitJump = courtX(T, 1.4), hitStart = courtX(T, 5.2);
+  const pDur = dove ? 1500 : 1150;
+  moveTo(setter, setX + setter.dir * 1, 500);
+  await fly(setX + setter.dir * 3, 37, setter.lane, dove ? 46 : 34, pDur - 120);
+  // the passer gets up (if they dove) and moves out to approach
+  (async () => { if (dove) { await sleep(250); await play(passer, ['kneel'], 260); passer.lift = 0; } await moveTo(passer, hitStart, 450); })();
+  // other team sets up defense: one at the net, one deep
+  const ob = P[O].slice().sort((a, b) => Math.abs(a.x - NET) - Math.abs(b.x - NET)), blocker = ob[0], dig = ob[1];
+  P[O].blocker = blocker; moveTo(blocker, courtX(O, 0.5), 700); moveTo(dig, courtX(O, 5.5), 800);
+  await play(setter, ['set'], 120); play(setter, ['set-finish', 'set-finish', 'ready-1'], 180);
+  tick('Set by ' + nm(setter));
+  const sDur = 1250, tHit = now + sDur, hitX = hitJump + passer.dir * 7;
+  fly(hitX, 50, passer.lane, 30, sDur);
+  // approach timed so the contact frame lands on the ball
+  const steps = ['approach-step-a', 'approach-step-b', 'approach-penultimate', 'approach-plant'], stepMs = 125;
+  const jumpFrames = ['jump-rise', 'arm-cock', 'wind-up', 'swing-whip'], jMs = 85, tStart = tHit - steps.length * stepMs - jumpFrames.length * jMs;
+  await until(tStart); passer.face = passer.dir; const ax = passer.x;
+  play(passer, steps, stepMs); await tween(steps.length * stepMs, k => { passer.x = lerp(ax, hitJump, k); });
+  const shot = chance(0.28), shotF = pick(['poke', 'roll-shot', 'cut-shot']);
+  play(passer, jumpFrames, jMs); tween(jumpFrames.length * jMs, k => { passer.lift = 18 * Math.sin(k * Math.PI / 2); });
+  // block jump
+  const bl = chance(0.85); if (bl) { play(blocker, ['block'], 600); tween(600, k => { blocker.lift = 14 * Math.sin(Math.PI * k); }).then(() => loopA(blocker, 'ready')); }
+  await until(tHit);
+  play(passer, shot ? [shotF, shotF, 'follow-through-3', 'follow-through-4', 'landing', 'landing'] : ['swing-contact', 'follow-through-1', 'follow-through-2', 'follow-through-3', 'follow-through-4', 'landing', 'landing'], 85);
+  tween(520, k => { passer.lift = 18 * Math.cos(k * Math.PI / 2); }).then(() => { passer.lift = 0; loopA(passer, 'ready'); });
+  // outcome of the swing
+  if (!shot && chance(0.06)) { tick(nm(passer) + ' hits out'); await fly(courtX(O, 8.6 + rnd(0.4, 1.5)), 0, rnd(0, 12), 3, 520); await bounce(); return O; }
+  if (!shot && bl && chance(0.11)) { tick('Stuff block by ' + nm(blocker)); await fly(courtX(T, rnd(0.6, 2)), 0, passer.lane, 2, 330); await bounce(); return O; }
+  if (shot) { const x = courtX(O, chance(0.5) ? rnd(1.2, 3) : rnd(6.5, 7.8)); tick(shotF.replace('-', ' ') + ' by ' + nm(passer)); return defend(O, x, rnd(0, 12), rnd(800, 1000), 'shot', passer); }
+  const x = courtX(O, rnd(2.5, 7.8)); tick('Spike by ' + nm(passer)); return defend(O, x, rnd(0, 12), rnd(380, 480), 'spike', passer);
+}
+
+async function afterPoint(W) {
+  const L = 1 - W, [w1, w2] = P[W], [l1, l2] = P[L];
+  score[W]++; showScore(); ALL().forEach(p => { p.face = p.dir; });
+  const target = sets[0] + sets[1] === 2 ? 15 : 21, done = score[W] >= target && score[W] - score[L] >= 2;
+  // winners
+  const c = done ? 2 : Math.floor(rnd(0, 3));
+  if (c === 0) { const mid = (w1.x + w2.x) / 2; moveTo(w1, mid - w1.dir * 5, 300); await moveTo(w2, mid + w1.dir * 5, 300); w2.face = -w2.dir; play(w1, ['high-five'], 700); play(w2, ['high-five'], 700); }
+  else if (c === 1) { loopA(w1, 'cheer'); loopA(w2, 'fists'); }
+  else { [w1, w2].forEach((p, i) => { play(p, ['celebrate-2'], 900); tween(900, k => { p.lift = 9 * Math.abs(Math.sin(k * Math.PI * 2 + i)); }).then(() => { p.lift = 0; }); }); }
+  // losers
+  [l1, l2].forEach(p => { p.lift = 0; if (p.dove) { play(p, ['kneel'], 300).then(() => loopA(p, 'brush')); p.dove = false; } else loopA(p, pick(['dejected', 'hips', 'knees', 'dejected'])); });
+  await sleep(done ? 2600 : 1500);
+  if (done) { sets[W]++; tick(TEAM[W].name + ' win the set ' + score[W] + '–' + score[L]);
+    ALL().forEach(p => loopA(p, p.team === W ? 'cheer' : 'dejected')); await sleep(2200);
+    if (sets[W] === 2) { tick(TEAM[W].name + ' win the match'); await sleep(2500); sets = [0, 0]; }
+    score = [0, 0]; showScore(); }
+  ALL().forEach(p => { p.lift = 0; p.face = p.dir; });
+}
+
+async function main() { let T = 0;
+  for (;;) { const W = await rally(T); ball.on = true; await afterPoint(W); if (W !== T) server[W] = 1 - server[W]; T = W; } }
+
+// ---------- drawing ----------
+function draw() {
+  g.setTransform(S, 0, 0, S, 0, 0); g.imageSmoothingEnabled = false;
+  const sky = g.createLinearGradient(0, 0, 0, 44); sky.addColorStop(0, '#9fcbe3'); sky.addColorStop(1, '#d7ecf2'); g.fillStyle = sky; g.fillRect(0, 0, W, 44);
+  g.fillStyle = '#4e93b5'; g.fillRect(0, 44, W, 12); g.fillStyle = '#7fb6cc'; g.fillRect(0, 44, W, 1); g.fillRect(0, 50, W, 1);
+  g.fillStyle = '#ead9b0'; g.fillRect(0, 56, W, H - 56); g.fillStyle = '#dcc597'; for (let i = 0; i < 140; i++) { const h = (i * 2654435761) >>> 0; g.fillRect(h % W, 58 + (h >>> 9) % (H - 60), 1, 1); }
+  // court lines (perspective: near line at ground+14, far line at ground-6)
+  g.fillStyle = '#2f5f9e'; const L = NET - HALF, R = NET + HALF; g.fillRect(L, GROUND + 15, R - L, 1); g.fillRect(L + 4, GROUND - 4, R - L - 8, 1);
+  g.fillRect(L, GROUND - 4, 1, 20); g.fillRect(R, GROUND - 4, 1, 20);
+  // players and ball sorted by depth
+  const items = ALL().map(p => ({ z: p.lane, p })); if (ball.on) items.push({ z: ball.lane + 0.5, ball: 1 });
+  // far post
+  g.fillStyle = '#6d6a63'; g.fillRect(NET - 1, GROUND - 6 - NET_H - 2, 2, NET_H + 2);
+  items.sort((a, b) => a.z - b.z).forEach(it => it.ball ? drawBall() : drawP(it.p));
+  // net (between the players' depths) and near post
+  const nt = GROUND + 3 - NET_H, nb = nt + Math.round(1 * M);   // 1 m net band, top 2.43 m
+  g.fillStyle = 'rgba(27,35,64,.45)'; for (let y = nt; y < nb; y += 2) g.fillRect(NET - 2, y, 4, 1); g.fillRect(NET - 1, nt, 1, nb - nt);
+  g.fillStyle = '#f4f1ea'; g.fillRect(NET - 2, nt - 1, 4, 2); g.fillRect(NET - 2, nb, 4, 1);
+  g.fillStyle = '#6d6a63'; g.fillRect(NET - 1, GROUND + 6 - NET_H - 2, 2, NET_H + 10);
+  g.fillStyle = 'rgba(27,35,64,.55)'; g.fillRect(NET - 1, GROUND + 6 - NET_H - 2, 2, 11);
+}
+function drawP(p) {
+  const f = IDX.frames[frameOf(p)], sx = p.x, sy = GROUND + p.lane - 6;
+  g.fillStyle = 'rgba(80,60,30,.22)'; g.fillRect(Math.round(sx - 7), Math.round(sy), 14, 2);
+  const sheet = sheets[useColor ? p.team : 2] || ATLAS, flip = p.face < 0, dx = Math.round(sx), dy = Math.round(sy - 37 - p.lift);
+  g.save(); g.translate(dx, dy); if (flip) g.scale(-1, 1); g.drawImage(sheet, f.x, f.y, 48, 48, -25, 0, 48, 48); g.restore();
+  if (showLabels) { g.font = '4px ui-monospace,monospace'; g.textAlign = 'center'; const t = frameOf(p); g.fillStyle = 'rgba(255,255,255,.8)'; const w = g.measureText(t).width + 3; g.fillRect(dx - w / 2, dy + 2, w, 6); g.fillStyle = '#1b2340'; g.fillText(t, dx, dy + 6.5); }
+}
+function drawBall() { const y = GROUND + ball.lane - 6; g.fillStyle = 'rgba(80,60,30,.25)'; g.fillRect(Math.round(ball.x - 2), Math.round(y), 4, 1);
+  const bx = Math.round(ball.x - 2), by = Math.round(y - 3 - ball.h); g.fillStyle = '#1b2340'; g.fillRect(bx, by + 1, 4, 2); g.fillRect(bx + 1, by, 2, 4);
+  g.fillStyle = '#f6e27a'; g.fillRect(bx + 1, by + 1, 2, 2); g.fillStyle = '#3f8fd0'; g.fillRect(bx + 2, by + 1, 1, 1); }
+
+let last = 0;
+function frame(t) { const dt = Math.min(50, t - (last || t)); last = t; if (!paused) { now += dt * speed;
+    tweens = tweens.filter(w => { const k = Math.min(1, (now - w.t0) / w.ms); w.fn(k); if (k >= 1) { w.r(); return false; } return true; });
+    waits = waits.filter(w => { if (now >= w.at) { w.r(); return false; } return true; }); }
+  draw(); requestAnimationFrame(frame); }
+
+// ---------- controls ----------
+document.getElementById('play').onclick = e => { paused = !paused; e.target.textContent = paused ? 'Play' : 'Pause'; e.target.setAttribute('aria-pressed', paused); };
+document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+document.getElementById('lab').onclick = e => { showLabels = !showLabels; e.target.setAttribute('aria-pressed', showLabels); };
+document.getElementById('col').onclick = e => { useColor = !useColor; e.target.setAttribute('aria-pressed', useColor); };
+ATLAS.onload = () => { sheets = [tint(TEAM[0].col), tint(TEAM[1].col), tint(null)]; showScore(); requestAnimationFrame(frame); main(); };
+</script></body></html>

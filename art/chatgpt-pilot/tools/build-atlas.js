@@ -1,5 +1,5 @@
 // Builds the master atlas: every approved frame of the master body in one PNG, plus a JSON index of names and positions.
-//   node art/chatgpt-pilot/tools/build-atlas.js   -> art/chatgpt-pilot/master-atlas.png and master-atlas.json
+//   node art/chatgpt-pilot/tools/build-atlas.js   -> art/chatgpt-pilot/master-atlas.png, master-atlas.json and rally-sim.html
 // Sources: poses-on-4png-master.png (24 cells) and the approved batch sheets (cells 2-8; cell 1 is the master idle).
 // Master cell 17 is an exact copy of cell 1, so it is left out. No dependencies.
 'use strict';
@@ -42,4 +42,8 @@ function chunk(t, d) { const b = Buffer.alloc(12 + d.length); b.writeUInt32BE(d.
 const ih = Buffer.alloc(13); ih.writeUInt32BE(W, 0); ih.writeUInt32BE(H, 4); ih[8] = 8; ih[9] = 6;
 fs.writeFileSync(path.join(DIR, 'master-atlas.png'), Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ih), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
 fs.writeFileSync(path.join(DIR, 'master-atlas.json'), JSON.stringify(json, null, 1) + '\n');
+// the rally simulation page, with the atlas inlined so it opens offline
+const tpl = fs.readFileSync(path.join(__dirname, 'rally-sim.template.html'), 'utf8');
+fs.writeFileSync(path.join(DIR, 'rally-sim.html'), tpl.replace('__INDEX__', JSON.stringify(json)).replace('__ATLAS__', fs.readFileSync(path.join(DIR, 'master-atlas.png')).toString('base64')));
+console.log('Saved rally-sim.html');
 console.log('Saved master-atlas.png (' + W + 'x' + H + ', ' + frames.length + ' frames) and master-atlas.json');

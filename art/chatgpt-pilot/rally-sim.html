@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rally simulation: master atlas</title>
+<style>
+ :root{--ink:#1b2340;--paper:#efe9da;--line:#cfc6b0}
+ *{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+ .wrap{max-width:1460px;margin:0 auto;padding:12px}
+ .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+ .score{font:700 20px/1 ui-monospace,monospace;letter-spacing:.5px;margin-right:auto}
+ .score .a{color:#b2434a}.score .b{color:#33609b}
+ button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;padding:5px 10px;cursor:pointer}
+ button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#bcd9e8}
+ .tick{font:13px ui-monospace,monospace;margin-top:6px;min-height:1.4em;color:#4a4f66}
+</style></head><body><div class="wrap">
+<div class="bar">
+ <div class="score"><span class="a">Coral</span> <span id="sa">0</span> – <span id="sb">0</span> <span class="b">Lagoon</span> <small id="sets" style="font-weight:400;font-size:13px"></small></div>
+ <button id="play" aria-pressed="false">Pause</button>
+ <span>Speed</span><button data-sp="0.25">¼×</button><button data-sp="0.5">½×</button><button data-sp="1" aria-pressed="true">1×</button><button data-sp="2">2×</button>
+ <button id="lab" aria-pressed="false">Frame names</button>
+ <button id="col" aria-pressed="true">Team colors</button>
+</div>
+<canvas id="cv" width="1440" height="450"></canvas>
+<div class="tick" id="tick"></div>
+</div>
+<script>
+'use strict';
+const IDX = {"image":"master-atlas.png","cell":48,"ground":37,"facing":"right","count":57,"frames":{"idle-1":{"x":0,"y":0,"w":48,"h":48,"from":"poses-on-4png-master.png cell 1"},"ready-1":{"x":48,"y":0,"w":48,"h":48,"from":"poses-on-4png-master.png cell 2"},"ready-2":{"x":96,"y":0,"w":48,"h":48,"from":"poses-on-4png-master.png cell 3"},"pass":{"x":144,"y":0,"w":48,"h":48,"from":"poses-on-4png-master.png cell 4"},"pass-finish":{"x":192,"y":0,"w":48,"h":48,"from":"poses-on-4png-master.png cell 5"},"set":{"x":240,"y":0,"w":48,"h":48,"from":"poses-on-4png-master.png cell 6"},"set-finish":{"x":288,"y":0,"w":48,"h":48,"from":"poses-on-4png-master.png cell 7"},"lunge":{"x":336,"y":0,"w":48,"h":48,"from":"poses-on-4png-master.png cell 8"},"stand":{"x":0,"y":48,"w":48,"h":48,"from":"poses-on-4png-master.png cell 9"},"approach-step-a":{"x":48,"y":48,"w":48,"h":48,"from":"poses-on-4png-master.png cell 10"},"approach-step-b":{"x":96,"y":48,"w":48,"h":48,"from":"poses-on-4png-master.png cell 11"},"approach-penultimate":{"x":144,"y":48,"w":48,"h":48,"from":"poses-on-4png-master.png cell 12"},"approach-plant":{"x":192,"y":48,"w":48,"h":48,"from":"poses-on-4png-master.png cell 13"},"jump-rise":{"x":240,"y":48,"w":48,"h":48,"from":"poses-on-4png-master.png cell 14"},"arm-cock":{"x":288,"y":48,"w":48,"h":48,"from":"poses-on-4png-master.png cell 15"},"wind-up":{"x":336,"y":48,"w":48,"h":48,"from":"poses-on-4png-master.png cell 16"},"swing-whip":{"x":0,"y":96,"w":48,"h":48,"from":"poses-on-4png-master.png cell 18"},"swing-contact":{"x":48,"y":96,"w":48,"h":48,"from":"poses-on-4png-master.png cell 19"},"follow-through-1":{"x":96,"y":96,"w":48,"h":48,"from":"poses-on-4png-master.png cell 20"},"follow-through-2":{"x":144,"y":96,"w":48,"h":48,"from":"poses-on-4png-master.png cell 21"},"follow-through-3":{"x":192,"y":96,"w":48,"h":48,"from":"poses-on-4png-master.png cell 22"},"follow-through-4":{"x":240,"y":96,"w":48,"h":48,"from":"poses-on-4png-master.png cell 23"},"landing":{"x":288,"y":96,"w":48,"h":48,"from":"poses-on-4png-master.png cell 24"},"poke":{"x":336,"y":96,"w":48,"h":48,"from":"poses-batch4-v2.png cell 2"},"roll-shot":{"x":0,"y":144,"w":48,"h":48,"from":"poses-batch4-v2.png cell 3"},"cut-shot":{"x":48,"y":144,"w":48,"h":48,"from":"poses-batch4-v2.png cell 4"},"block":{"x":96,"y":144,"w":48,"h":48,"from":"poses-batch4-v2.png cell 5"},"jump":{"x":144,"y":144,"w":48,"h":48,"from":"poses-batch4-v2.png cell 6"},"serve":{"x":192,"y":144,"w":48,"h":48,"from":"poses-batch4-v2.png cell 7"},"kneel":{"x":240,"y":144,"w":48,"h":48,"from":"poses-batch4-v2.png cell 8"},"run-1":{"x":288,"y":144,"w":48,"h":48,"from":"poses-batch5-v2.png cell 2"},"run-2":{"x":336,"y":144,"w":48,"h":48,"from":"poses-batch5-v2.png cell 3"},"run-3":{"x":0,"y":192,"w":48,"h":48,"from":"poses-batch5-v2.png cell 4"},"run-4":{"x":48,"y":192,"w":48,"h":48,"from":"poses-batch5-v2.png cell 5"},"run-5":{"x":96,"y":192,"w":48,"h":48,"from":"poses-batch5-v2.png cell 6"},"run-6":{"x":144,"y":192,"w":48,"h":48,"from":"poses-batch5-v2.png cell 7"},"dive-flight":{"x":192,"y":192,"w":48,"h":48,"from":"poses-batch5-v2.png cell 8"},"shuffle-1":{"x":240,"y":192,"w":48,"h":48,"from":"poses-batch6-v1.png cell 2"},"shuffle-2":{"x":288,"y":192,"w":48,"h":48,"from":"poses-batch6-v1.png cell 3"},"shuffle-3":{"x":336,"y":192,"w":48,"h":48,"from":"poses-batch6-v1.png cell 4"},"shuffle-4":{"x":0,"y":240,"w":48,"h":48,"from":"poses-batch6-v1.png cell 5"},"idle-2":{"x":48,"y":240,"w":48,"h":48,"from":"poses-batch6-v1.png cell 6"},"idle-3":{"x":96,"y":240,"w":48,"h":48,"from":"poses-batch6-v1.png cell 7"},"idle-4":{"x":144,"y":240,"w":48,"h":48,"from":"poses-batch6-v1.png cell 8"},"celebrate-1":{"x":192,"y":240,"w":48,"h":48,"from":"poses-batch7-v1.png cell 2"},"celebrate-2":{"x":240,"y":240,"w":48,"h":48,"from":"poses-batch7-v1.png cell 3"},"fists-up":{"x":288,"y":240,"w":48,"h":48,"from":"poses-batch7-v1.png cell 4"},"high-five":{"x":336,"y":240,"w":48,"h":48,"from":"poses-batch7-v1.png cell 5"},"hands-on-knees":{"x":0,"y":288,"w":48,"h":48,"from":"poses-batch7-v1.png cell 6"},"brush-sand-1":{"x":48,"y":288,"w":48,"h":48,"from":"poses-batch7-v1.png cell 7"},"brush-sand-2":{"x":96,"y":288,"w":48,"h":48,"from":"poses-batch7-v1.png cell 8"},"hands-on-hips":{"x":144,"y":288,"w":48,"h":48,"from":"poses-batch8-v1.png cell 2"},"hold-sign":{"x":192,"y":288,"w":48,"h":48,"from":"poses-batch8-v1.png cell 3"},"point":{"x":240,"y":288,"w":48,"h":48,"from":"poses-batch8-v1.png cell 4"},"dejected-1":{"x":288,"y":288,"w":48,"h":48,"from":"poses-batch8-v1.png cell 5"},"dejected-2":{"x":336,"y":288,"w":48,"h":48,"from":"poses-batch8-v1.png cell 6"},"dive-sand":{"x":0,"y":336,"w":48,"h":48,"from":"poses-batch8-v1.png cell 7"}},"animations":{"idle":["idle-1","idle-2","idle-3","idle-4"],"ready":["ready-1","ready-2"],"run":["run-1","run-2","run-3","run-4","run-5","run-6"],"shuffle":["shuffle-1","shuffle-2","shuffle-3","shuffle-4"],"approach":["approach-step-a","approach-step-b","approach-penultimate","approach-plant"],"attack":["jump-rise","arm-cock","wind-up","swing-whip","swing-contact","follow-through-1","follow-through-2","follow-through-3","follow-through-4","landing"],"dejected":["dejected-1","dejected-2"],"brush-sand":["brush-sand-1","brush-sand-2"],"dive":["lunge","dive-flight","dive-sand"]}};
+const ATLAS = new Image(); ATLAS.src = 'data:image/png;base64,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';
+// World in sprite pixels: 48 px cell, figure about 31 px tall (1.85 m), so 1 m is about 16.8 px.
+const S = 3, W = 480, H = 150, GROUND = 126, NET = 240, M = 16.8;
+const HALF = Math.round(8 * M), NET_H = Math.round(2.43 * M), RUN = 5 * M, SHUF = 2.5 * M;
+const cv = document.getElementById('cv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+
+// ---------- recolor the gray master into team colors ----------
+const SHADES = ['#535363', '#74747f', '#a4a4b0', '#d4d4dc'];
+const TEAM = [{ name: 'Coral', col: ['#7a2e33', '#a8434a', '#d9705f', '#f6b49a'] }, { name: 'Lagoon', col: ['#24406e', '#33609b', '#5a8fcc', '#a3cdf0'] }];
+let sheets = [null, null, null], useColor = true;
+function tint(cols) { const c = document.createElement('canvas'); c.width = ATLAS.width; c.height = ATLAS.height; const x = c.getContext('2d'); x.drawImage(ATLAS, 0, 0);
+  if (!cols) return c; const d = x.getImageData(0, 0, c.width, c.height), p = d.data, hx = n => n.toString(16).padStart(2, '0');
+  const map = {}; SHADES.forEach((s, i) => map[s] = cols[i].match(/\w\w/g).map(h => parseInt(h, 16)));
+  for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const k = '#' + hx(p[i]) + hx(p[i + 1]) + hx(p[i + 2]), m = map[k]; if (m) { p[i] = m[0]; p[i + 1] = m[1]; p[i + 2] = m[2]; } }
+  x.putImageData(d, 0, 0); return c; }
+
+// ---------- clock, tweens ----------
+let now = 0, speed = 1, paused = false, showLabels = false, waits = [], tweens = [];
+const sleep = ms => new Promise(r => waits.push({ at: now + ms, r }));
+const until = t => sleep(Math.max(0, t - now));
+const tween = (ms, fn) => new Promise(r => tweens.push({ t0: now, ms: Math.max(1, ms), fn, r }));
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], chance = p => Math.random() < p;
+const lerp = (a, b, k) => a + (b - a) * k;
+
+// ---------- players ----------
+const seq = (p, n) => Array.from({ length: n }, (_, i) => p + '-' + (i + 1));
+const A = { idle: [seq('idle', 4), 300, 1], ready: [['ready-1', 'ready-2'], 340, 1], run: [seq('run', 6), 85, 1], shuffle: [seq('shuffle', 4), 110, 1],
+  dejected: [['dejected-1', 'dejected-2'], 480, 1], brush: [['brush-sand-1', 'brush-sand-2'], 170, 1], knees: [['hands-on-knees'], 500, 1], hips: [['hands-on-hips'], 500, 1],
+  cheer: [['celebrate-1', 'fists-up'], 240, 1], fists: [['fists-up'], 500, 1], point: [['point'], 500, 1], sign: [['hold-sign'], 500, 1] };
+function mk(team, x, lane, num) { return { team, num, x, lane, dir: team ? -1 : 1, face: team ? -1 : 1, lift: 0, anim: null }; }
+function play(p, frames, ms, loop) { p.anim = { frames, ms, loop: !!loop, t0: now }; return loop ? Promise.resolve() : sleep(frames.length * ms); }
+function loopA(p, k) { const a = A[k]; return play(p, a[0], a[1], a[2]); }
+function frameOf(p) { const a = p.anim; if (!a) return 'idle-1'; const i = Math.floor((now - a.t0) / a.ms); return a.frames[a.loop ? i % a.frames.length : Math.min(i, a.frames.length - 1)]; }
+async function moveTo(p, x, ms) { const dx = x - p.x, d = Math.abs(dx); if (d < 1) return;
+  const back = Math.sign(dx) !== p.dir && d < 4 * M, v = back ? SHUF : RUN; ms = Math.max(ms || 0, d / v * 1000);
+  if (back || d < 1.2 * M) { p.face = p.dir; loopA(p, 'shuffle'); } else { p.face = Math.sign(dx); loopA(p, 'run'); }
+  const x0 = p.x; await tween(ms, k => { p.x = lerp(x0, x, k); }); p.face = p.dir; loopA(p, 'ready'); }
+const reach = (p, x) => Math.abs(x - p.x) / RUN * 1000;
+
+// ---------- ball ----------
+const ball = { x: 0, h: 0, lane: 0, on: false };
+function fly(x, h, lane, apex, ms) { const x0 = ball.x, h0 = ball.h, l0 = ball.lane; ball.on = true;
+  return tween(ms, k => { ball.x = lerp(x0, x, k); ball.lane = lerp(l0, lane, k); ball.h = lerp(h0, h, k) + 4 * apex * k * (1 - k); }); }
+async function bounce() { const x = ball.x, dx = rnd(-14, 14); await tween(380, k => { ball.x = x + dx * k; ball.h = 10 * 4 * k * (1 - k); }); }
+
+// ---------- teams, score, ticker ----------
+const P = [[mk(0, 150, 0, 1), mk(0, 200, 12, 2)], [mk(1, 330, 0, 1), mk(1, 280, 12, 2)]];
+const ALL = () => P[0].concat(P[1]);
+let score = [0, 0], sets = [0, 0], server = [0, 0];
+const side = T => T ? 1 : -1; // sign of the team's court relative to the net
+const courtX = (T, m) => NET + side(T) * m * M;  // m metres from the net into team T's court
+const nm = p => TEAM[p.team].name + ' ' + p.num;
+function tick(s) { document.getElementById('tick').textContent = s; }
+function showScore() { document.getElementById('sa').textContent = score[0]; document.getElementById('sb').textContent = score[1];
+  document.getElementById('sets').textContent = sets[0] + sets[1] ? '(sets ' + sets[0] + '–' + sets[1] + ')' : ''; }
+
+// ---------- one rally ----------
+async function rally(T) {
+  const sv = P[T][server[T]], mate = P[T][1 - server[T]], R = P[1 - T];
+  ALL().forEach(p => { p.lift = 0; p.face = p.dir; p.dove = false; }); P[0].blocker = P[1].blocker = null;
+  sv.x = courtX(T, 8.8); mate.x = courtX(T, 3.5); R[0].x = courtX(1 - T, 5.5); R[1].x = courtX(1 - T, 4.5);
+  ALL().forEach(p => loopA(p, p === sv ? 'idle' : 'ready'));
+  ball.on = true; ball.x = sv.x + sv.dir * 6; ball.h = 16; ball.lane = sv.lane;
+  tick(nm(sv) + ' to serve'); await sleep(900);
+  // jump serve: toss, cock, swing
+  play(sv, ['serve'], 500); await fly(sv.x + sv.dir * 9, 58, sv.lane, 6, 520);
+  play(sv, ['swing-whip', 'swing-contact', 'follow-through-1', 'follow-through-2', 'landing'], 90);
+  tween(450, k => { sv.lift = 8 * Math.sin(Math.PI * k); });
+  const err = chance(0.07);
+  if (err) { const out = chance(0.5); tick(nm(sv) + (out ? ' serves long' : ' serves into the net'));
+    if (out) { await fly(courtX(1 - T, 8.6 + rnd(0.3, 1.2)), 0, rnd(0, 12), 14, 1000); await bounce(); }
+    else { await fly(NET - side(T) * 3, NET_H - 6, 6, 8, 520); await fly(NET - side(T) * 8, 0, 6, 0, 360); }
+    return 1 - T; }
+  const land = courtX(1 - T, rnd(3.5, 7.5)), lane = rnd(0, 12), dur = rnd(1050, 1350);
+  moveTo(sv, courtX(T, 5), 900);
+  return defend(1 - T, land, lane, dur, 'serve', sv);
+}
+
+// team D defends a ball arriving at x after ms; kind: serve | spike | shot
+async function defend(D, x, lane, ms, kind, hitter) {
+  const tEnd = now + ms, team = P[D];
+  const blk = team.blocker, digger = kind !== 'serve' && blk ? team.find(p => p !== blk) : null;
+  const def = digger || team.slice().sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+  const contactX = x - def.dir * 8, need = reach(def, contactX), slack = ms - need - 220;
+  const base = { serve: 0.93, spike: 0.52, shot: 0.72 }[kind];
+  let dive = slack < 0 && slack > -650, ok = slack >= 0 ? chance(base) : dive ? chance(0.4) : false;
+  const tContact = tEnd;
+  if (!dive && slack < -650) dive = true;           // hopeless: a late dive anyway
+  const flight = ok ? fly(x, 10, lane, kind === 'spike' ? 2 : kind === 'shot' ? 16 : 22, ms) : fly(x, 0, lane, kind === 'spike' ? 2 : kind === 'shot' ? 16 : 22, ms);
+  if (!dive) { moveTo(def, contactX, Math.min(need + 120, ms - 300)).then(async () => { await until(tContact - 150); play(def, ['pass', 'pass-finish', 'pass-finish'], 150); }); }
+  else { const tDive = tContact - 420, gap = contactX - def.x, run = Math.max(0, Math.abs(gap) - 2.4 * M) * Math.sign(gap);
+    const x0 = def.x; def.face = Math.sign(gap) || def.dir; loopA(def, 'run');
+    tween(Math.max(1, tDive - now), k => { def.x = x0 + run * k; }).then(async () => {
+      const x1 = def.x; play(def, ['lunge', 'dive-flight', 'dive-flight', 'dive-sand'], 140);
+      tween(420, k => { def.x = x1 + (gap - run) * Math.min(1, k * 1.2); def.lift = 5 * Math.sin(Math.PI * Math.min(1, k * 1.4)); }); }); }
+  await flight;
+  if (!ok) { tick(kind === 'serve' ? 'Ace by ' + nm(hitter) : (kind === 'spike' ? 'Kill' : 'Shot drops') + ' for ' + nm(hitter)); def.dove = dive; await bounce(); return 1 - D; }
+  tick((dive ? 'Diving dig' : kind === 'serve' ? 'Pass' : 'Dig') + ' by ' + nm(def));
+  return attack(D, def, dive);
+}
+
+// team T: passer has just played the ball; the partner sets, the passer attacks
+async function attack(T, passer, dove) {
+  const setter = P[T].find(p => p !== passer), O = 1 - T; P[T].blocker = null;
+  const setX = courtX(T, 1.6), hitJump = courtX(T, 1.4), hitStart = courtX(T, 5.2);
+  const pDur = dove ? 1500 : 1150;
+  moveTo(setter, setX + setter.dir * 1, 500);
+  await fly(setX + setter.dir * 3, 37, setter.lane, dove ? 46 : 34, pDur - 120);
+  // the passer gets up (if they dove) and moves out to approach
+  (async () => { if (dove) { await sleep(250); await play(passer, ['kneel'], 260); passer.lift = 0; } await moveTo(passer, hitStart, 450); })();
+  // other team sets up defense: one at the net, one deep
+  const ob = P[O].slice().sort((a, b) => Math.abs(a.x - NET) - Math.abs(b.x - NET)), blocker = ob[0], dig = ob[1];
+  P[O].blocker = blocker; moveTo(blocker, courtX(O, 0.5), 700); moveTo(dig, courtX(O, 5.5), 800);
+  await play(setter, ['set'], 120); play(setter, ['set-finish', 'set-finish', 'ready-1'], 180);
+  tick('Set by ' + nm(setter));
+  const sDur = 1250, tHit = now + sDur, hitX = hitJump + passer.dir * 7;
+  fly(hitX, 50, passer.lane, 30, sDur);
+  // approach timed so the contact frame lands on the ball
+  const steps = ['approach-step-a', 'approach-step-b', 'approach-penultimate', 'approach-plant'], stepMs = 125;
+  const jumpFrames = ['jump-rise', 'arm-cock', 'wind-up', 'swing-whip'], jMs = 85, tStart = tHit - steps.length * stepMs - jumpFrames.length * jMs;
+  await until(tStart); passer.face = passer.dir; const ax = passer.x;
+  play(passer, steps, stepMs); await tween(steps.length * stepMs, k => { passer.x = lerp(ax, hitJump, k); });
+  const shot = chance(0.28), shotF = pick(['poke', 'roll-shot', 'cut-shot']);
+  play(passer, jumpFrames, jMs); tween(jumpFrames.length * jMs, k => { passer.lift = 18 * Math.sin(k * Math.PI / 2); });
+  // block jump
+  const bl = chance(0.85); if (bl) { play(blocker, ['block'], 600); tween(600, k => { blocker.lift = 14 * Math.sin(Math.PI * k); }).then(() => loopA(blocker, 'ready')); }
+  await until(tHit);
+  play(passer, shot ? [shotF, shotF, 'follow-through-3', 'follow-through-4', 'landing', 'landing'] : ['swing-contact', 'follow-through-1', 'follow-through-2', 'follow-through-3', 'follow-through-4', 'landing', 'landing'], 85);
+  tween(520, k => { passer.lift = 18 * Math.cos(k * Math.PI / 2); }).then(() => { passer.lift = 0; loopA(passer, 'ready'); });
+  // outcome of the swing
+  if (!shot && chance(0.06)) { tick(nm(passer) + ' hits out'); await fly(courtX(O, 8.6 + rnd(0.4, 1.5)), 0, rnd(0, 12), 3, 520); await bounce(); return O; }
+  if (!shot && bl && chance(0.11)) { tick('Stuff block by ' + nm(blocker)); await fly(courtX(T, rnd(0.6, 2)), 0, passer.lane, 2, 330); await bounce(); return O; }
+  if (shot) { const x = courtX(O, chance(0.5) ? rnd(1.2, 3) : rnd(6.5, 7.8)); tick(shotF.replace('-', ' ') + ' by ' + nm(passer)); return defend(O, x, rnd(0, 12), rnd(800, 1000), 'shot', passer); }
+  const x = courtX(O, rnd(2.5, 7.8)); tick('Spike by ' + nm(passer)); return defend(O, x, rnd(0, 12), rnd(380, 480), 'spike', passer);
+}
+
+async function afterPoint(W) {
+  const L = 1 - W, [w1, w2] = P[W], [l1, l2] = P[L];
+  score[W]++; showScore(); ALL().forEach(p => { p.face = p.dir; });
+  const target = sets[0] + sets[1] === 2 ? 15 : 21, done = score[W] >= target && score[W] - score[L] >= 2;
+  // winners
+  const c = done ? 2 : Math.floor(rnd(0, 3));
+  if (c === 0) { const mid = (w1.x + w2.x) / 2; moveTo(w1, mid - w1.dir * 5, 300); await moveTo(w2, mid + w1.dir * 5, 300); w2.face = -w2.dir; play(w1, ['high-five'], 700); play(w2, ['high-five'], 700); }
+  else if (c === 1) { loopA(w1, 'cheer'); loopA(w2, 'fists'); }
+  else { [w1, w2].forEach((p, i) => { play(p, ['celebrate-2'], 900); tween(900, k => { p.lift = 9 * Math.abs(Math.sin(k * Math.PI * 2 + i)); }).then(() => { p.lift = 0; }); }); }
+  // losers
+  [l1, l2].forEach(p => { p.lift = 0; if (p.dove) { play(p, ['kneel'], 300).then(() => loopA(p, 'brush')); p.dove = false; } else loopA(p, pick(['dejected', 'hips', 'knees', 'dejected'])); });
+  await sleep(done ? 2600 : 1500);
+  if (done) { sets[W]++; tick(TEAM[W].name + ' win the set ' + score[W] + '–' + score[L]);
+    ALL().forEach(p => loopA(p, p.team === W ? 'cheer' : 'dejected')); await sleep(2200);
+    if (sets[W] === 2) { tick(TEAM[W].name + ' win the match'); await sleep(2500); sets = [0, 0]; }
+    score = [0, 0]; showScore(); }
+  ALL().forEach(p => { p.lift = 0; p.face = p.dir; });
+}
+
+async function main() { let T = 0;
+  for (;;) { const W = await rally(T); ball.on = true; await afterPoint(W); if (W !== T) server[W] = 1 - server[W]; T = W; } }
+
+// ---------- drawing ----------
+function draw() {
+  g.setTransform(S, 0, 0, S, 0, 0); g.imageSmoothingEnabled = false;
+  const sky = g.createLinearGradient(0, 0, 0, 44); sky.addColorStop(0, '#9fcbe3'); sky.addColorStop(1, '#d7ecf2'); g.fillStyle = sky; g.fillRect(0, 0, W, 44);
+  g.fillStyle = '#4e93b5'; g.fillRect(0, 44, W, 12); g.fillStyle = '#7fb6cc'; g.fillRect(0, 44, W, 1); g.fillRect(0, 50, W, 1);
+  g.fillStyle = '#ead9b0'; g.fillRect(0, 56, W, H - 56); g.fillStyle = '#dcc597'; for (let i = 0; i < 140; i++) { const h = (i * 2654435761) >>> 0; g.fillRect(h % W, 58 + (h >>> 9) % (H - 60), 1, 1); }
+  // court lines (perspective: near line at ground+14, far line at ground-6)
+  g.fillStyle = '#2f5f9e'; const L = NET - HALF, R = NET + HALF; g.fillRect(L, GROUND + 15, R - L, 1); g.fillRect(L + 4, GROUND - 4, R - L - 8, 1);
+  g.fillRect(L, GROUND - 4, 1, 20); g.fillRect(R, GROUND - 4, 1, 20);
+  // players and ball sorted by depth
+  const items = ALL().map(p => ({ z: p.lane, p })); if (ball.on) items.push({ z: ball.lane + 0.5, ball: 1 });
+  // far post
+  g.fillStyle = '#6d6a63'; g.fillRect(NET - 1, GROUND - 6 - NET_H - 2, 2, NET_H + 2);
+  items.sort((a, b) => a.z - b.z).forEach(it => it.ball ? drawBall() : drawP(it.p));
+  // net (between the players' depths) and near post
+  const nt = GROUND + 3 - NET_H, nb = nt + Math.round(1 * M);   // 1 m net band, top 2.43 m
+  g.fillStyle = 'rgba(27,35,64,.45)'; for (let y = nt; y < nb; y += 2) g.fillRect(NET - 2, y, 4, 1); g.fillRect(NET - 1, nt, 1, nb - nt);
+  g.fillStyle = '#f4f1ea'; g.fillRect(NET - 2, nt - 1, 4, 2); g.fillRect(NET - 2, nb, 4, 1);
+  g.fillStyle = '#6d6a63'; g.fillRect(NET - 1, GROUND + 6 - NET_H - 2, 2, NET_H + 10);
+  g.fillStyle = 'rgba(27,35,64,.55)'; g.fillRect(NET - 1, GROUND + 6 - NET_H - 2, 2, 11);
+}
+function drawP(p) {
+  const f = IDX.frames[frameOf(p)], sx = p.x, sy = GROUND + p.lane - 6;
+  g.fillStyle = 'rgba(80,60,30,.22)'; g.fillRect(Math.round(sx - 7), Math.round(sy), 14, 2);
+  const sheet = sheets[useColor ? p.team : 2] || ATLAS, flip = p.face < 0, dx = Math.round(sx), dy = Math.round(sy - 37 - p.lift);
+  g.save(); g.translate(dx, dy); if (flip) g.scale(-1, 1); g.drawImage(sheet, f.x, f.y, 48, 48, -25, 0, 48, 48); g.restore();
+  if (showLabels) { g.font = '4px ui-monospace,monospace'; g.textAlign = 'center'; const t = frameOf(p); g.fillStyle = 'rgba(255,255,255,.8)'; const w = g.measureText(t).width + 3; g.fillRect(dx - w / 2, dy + 2, w, 6); g.fillStyle = '#1b2340'; g.fillText(t, dx, dy + 6.5); }
+}
+function drawBall() { const y = GROUND + ball.lane - 6; g.fillStyle = 'rgba(80,60,30,.25)'; g.fillRect(Math.round(ball.x - 2), Math.round(y), 4, 1);
+  const bx = Math.round(ball.x - 2), by = Math.round(y - 3 - ball.h); g.fillStyle = '#1b2340'; g.fillRect(bx, by + 1, 4, 2); g.fillRect(bx + 1, by, 2, 4);
+  g.fillStyle = '#f6e27a'; g.fillRect(bx + 1, by + 1, 2, 2); g.fillStyle = '#3f8fd0'; g.fillRect(bx + 2, by + 1, 1, 1); }
+
+let last = 0;
+function frame(t) { const dt = Math.min(50, t - (last || t)); last = t; if (!paused) { now += dt * speed;
+    tweens = tweens.filter(w => { const k = Math.min(1, (now - w.t0) / w.ms); w.fn(k); if (k >= 1) { w.r(); return false; } return true; });
+    waits = waits.filter(w => { if (now >= w.at) { w.r(); return false; } return true; }); }
+  draw(); requestAnimationFrame(frame); }
+
+// ---------- controls ----------
+document.getElementById('play').onclick = e => { paused = !paused; e.target.textContent = paused ? 'Play' : 'Pause'; e.target.setAttribute('aria-pressed', paused); };
+document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+document.getElementById('lab').onclick = e => { showLabels = !showLabels; e.target.setAttribute('aria-pressed', showLabels); };
+document.getElementById('col').onclick = e => { useColor = !useColor; e.target.setAttribute('aria-pressed', useColor); };
+ATLAS.onload = () => { sheets = [tint(TEAM[0].col), tint(TEAM[1].col), tint(null)]; showScore(); requestAnimationFrame(frame); main(); };
+</script></body></html>
