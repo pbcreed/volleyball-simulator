@@ -1,6 +1,6 @@
 # Touch coaching prototypes
 
-Open [touch-coaching.html](touch-coaching.html) in a browser. Choose a touch, change the situation or the sample player’s ability, and make a call or delegate. **Try another choice** resets the same situation for comparison.
+Open [touch-coaching.html](touch-coaching.html) in a browser with the `assets/` folder beside it. Choose a touch, change the situation or the sample player’s ability, and make a call or delegate. **Try another choice** resets the same situation for comparison.
 
 | Touch | What the prototype exercises | Where it could connect to the game |
 | --- | --- | --- |
@@ -11,3 +11,5 @@ Open [touch-coaching.html](touch-coaching.html) in a browser. Choose a touch, ch
 | Dig | Hold base, cover short or deep, or use a learned tomahawk on a hard ball. | `attack()` before the dig resolves. Coverage choices need a gameplay design. |
 
 The court, delegation choices and contact paths are scripted for review. Tests of actual timing, eligibility, and odds belong in each future engine integration. This page runs by itself and has no access to career data or saves.
+
+The palette and typography follow the v107 clean style. The court and generic player sprites were rendered from the game at [revision 8c738bc](https://github.com/pbcreed/Volleyball-Simulator/commit/8c738bc1d7fb3e265a71427843d0d9aabb11247e).

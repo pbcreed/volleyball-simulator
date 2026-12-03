@@ -4,73 +4,74 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Volleyball Simulator · Touch coaching prototypes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
 <style>
   :root {
-    color-scheme: dark;
-    --bg: #121920;
-    --panel: #1b242d;
-    --raised: #24303b;
-    --border: #3b4853;
-    --text: #fbf4e7;
-    --muted: #b9c4c9;
-    --sand: #f4c476;
-    --dark-ink: #241b13;
-    font: 16px/1.45 system-ui, sans-serif;
+    color-scheme: light;
+    --bg: #F3E9D2;
+    --panel: #FFF8E6;
+    --panel2: #EADFC3;
+    --ink: #1B2340;
+    --mute: #5C6485;
+    --sand: #E2A93B;
+    --up: #1F8FC4;
+    --ball: #F7F3E8;
+    --border: color-mix(in srgb, var(--ink) 18%, transparent);
+    --strong-border: color-mix(in srgb, var(--ink) 32%, transparent);
+    --shadow: 0 1px 2px #1B234019, 0 8px 22px -12px #1B234066;
+    --title: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+    font: 14px/1.45 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
     background: var(--bg);
-    color: var(--text);
+    color: var(--ink);
   }
   * { box-sizing: border-box; }
   body { margin: 0; }
-  main { max-width: 1220px; margin: auto; padding: 46px 28px; }
+  main { max-width: 1220px; margin: auto; padding: 20px 16px 56px; }
   h1, h2, p { margin: 0; }
-  h1 { font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.06; letter-spacing: -.045em; }
-  h2 { font-size: 1.25rem; }
-  header p { margin-top: 12px; color: var(--muted); }
-  button { color: inherit; font: inherit; }
-  button { cursor: pointer; }
-  :focus-visible { outline: 2px solid var(--sand); outline-offset: 3px; }
-  nav { display: flex; flex-wrap: wrap; gap: 7px; margin: 24px 0 16px; }
-  nav button, .secondary {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 7px;
-    padding: 8px 15px; min-height: 44px;
+  h1, h2 { font-family: var(--title); }
+  h1 { font-size: 23px; line-height: 1.2; }
+  h2 { font-size: 17px; }
+  header { background: var(--ink); color: var(--ball); border-radius: 12px; padding: 13px 16px; }
+  header p { margin-top: 4px; color: #E2DCCF; font-size: 13px; }
+  button { color: inherit; font: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--up); outline-offset: 2px; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  nav button, .secondary, .choice {
+    background: var(--panel2); border: 1px solid var(--strong-border); border-radius: 9px;
+    box-shadow: 0 1px 0 var(--strong-border); padding: 7px 12px; min-height: 42px; font-weight: 700;
   }
-  nav button[aria-pressed="true"] { background: var(--sand); color: var(--dark-ink); border-color: var(--sand); font-weight: 700; }
-  .board { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
-  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-  .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 14px; }
+  button[aria-pressed="true"], #delegate { background: var(--sand); color: var(--ink); }
+  .board { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 12px; align-items: start; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 12px; }
   .toolbar fieldset { flex: 1; min-width: 195px; border: 0; margin: 0; padding: 0; }
-  .toolbar legend { margin-bottom: 5px; color: var(--muted); font-size: .84rem; }
-  .toolbar fieldset div, #targets { display: flex; gap: 5px; flex-wrap: wrap; }
-  .toolbar button { background: var(--raised); padding: 7px 9px; font-size: .9rem; }
-  .toolbar button[aria-pressed="true"] { border-color: var(--sand); color: var(--sand); }
-  canvas { display: block; width: 100%; height: auto; background: #d9ac6c; image-rendering: pixelated; }
-  .under-court { padding: 15px; display: grid; gap: 5px; min-height: 84px; }
+  legend { margin-bottom: 5px; color: var(--mute); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .toolbar fieldset div, #targets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .toolbar button { padding: 6px 9px; font-size: 13px; }
+  canvas { display: block; width: 100%; height: auto; background: #E7C27D; image-rendering: pixelated; }
+  .under-court { padding: 12px; display: grid; gap: 5px; min-height: 72px; }
   #reset { justify-self: start; margin-top: 4px; }
-  #result { color: var(--sand); font-weight: 650; }
-  #note, #context { color: var(--muted); }
-  .decision { padding: 17px; }
-  .decision p { margin: 6px 0 14px; }
-  #aims { display: flex; gap: 6px; flex-wrap: wrap; padding: 0; border: 0; margin: 0 0 12px; }
-  #aims[hidden] { display: none; }
-  #aims legend { margin-bottom: 5px; color: var(--muted); font-size: .85rem; }
-  #aims button { min-height: 44px; font-size: .92rem; padding: 5px 9px; }
-  #aims button[aria-pressed="true"] { border-color: var(--sand); color: var(--sand); }
+  #result { color: var(--ink); font-weight: 700; }
+  #note, #context { color: var(--mute); }
+  .decision { padding: 14px 16px; }
+  .decision p { margin: 5px 0 12px; }
+  #aims { border: 0; margin: 0 0 10px; padding: 0; }
+  #aims button { padding: 5px 9px; font-size: 13px; }
   .choice {
-    display: grid; gap: 3px; text-align: left; width: 100%; padding: 9px 11px; margin-bottom: 7px;
-    min-height: 48px; background: var(--raised); border: 1px solid var(--border); border-radius: 7px;
+    display: grid; gap: 2px; text-align: left; width: 100%; padding: 8px 11px; margin-bottom: 7px; min-height: 47px;
   }
-  .choice span { color: var(--muted); font-size: .88rem; }
-  .choice[aria-pressed="true"] { border-color: var(--sand); box-shadow: inset 3px 0 var(--sand); }
+  .choice span { color: var(--mute); font-size: 12px; font-weight: 400; }
+  .choice[aria-pressed="true"] span { color: var(--ink); }
   .choice:disabled { cursor: default; }
-  .actions { display: flex; gap: 7px; flex-wrap: wrap; padding-top: 7px; }
-  button:hover:enabled { border-color: var(--sand); }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 6px; }
+  button:hover:enabled { border-color: var(--ink); }
   [hidden] { display: none !important; }
   @media (max-width: 760px) {
-    main { padding: 22px 12px; }
+    main { padding: 12px 10px 36px; }
     .board { grid-template-columns: 1fr; }
-    nav { gap: 5px; margin-top: 15px; }
     nav button { padding: 6px 9px; }
-    .toolbar, .under-court, .decision { padding: 12px; }
+    .toolbar, .under-court, .decision { padding: 10px 12px; }
+    button { min-height: 44px; }
   }
 </style>
 </head>
@@ -90,7 +91,7 @@
           <button class="secondary" type="button" data-ability="experienced" aria-pressed="false">Experienced</button>
         </div></fieldset>
       </div>
-      <canvas id="court" width="640" height="336" role="img" aria-label="Beach volleyball court"></canvas>
+      <canvas id="court" width="640" height="320" role="img" aria-label="Beach volleyball court"></canvas>
       <div class="under-court">
         <div aria-live="polite"><div id="result"></div><div id="note"></div></div>
         <button class="secondary" id="reset" type="button" hidden>Try another choice</button>
@@ -158,7 +159,7 @@ const skills = {
       { id: 'cross', label: 'Cross swing', note: 'Drive diagonally toward the far corner.', result: 'Cross swing to the far corner', landing: [518, 239], arc: 20 },
       { id: 'middle', label: 'Middle swing', note: 'Drive through the center of the defense.', result: 'Swing through the middle', landing: [505, 167], arc: 15 },
       { id: 'roll', label: 'Roll shot', note: 'Send an arcing ball behind the blocker.', result: 'Roll behind the block', landing: [486, 200], arc: 63 },
-      { id: 'cut', label: 'Cut shot', note: 'Drop the ball sharply across the net.', result: 'Cut shot to the short angle', landing: [363, 233], arc: 50, learned: true },
+      { id: 'cut', label: 'Cut shot', note: 'Drop the ball sharply across the net.', result: 'Cut shot to the short angle', landing: [391, 233], arc: 50, learned: true },
       { id: 'poke', label: 'Poke / cobra', note: 'Place the ball short using a legal rigid-finger contact.', result: 'Poke into the short court', landing: [365, 151], arc: 44, learned: true },
       { id: 'highline', label: 'High line shot', note: 'Arc the ball over the block down the line.', result: 'High line over the block', landing: [529, 110], arc: 74, learned: true },
     ],
@@ -193,9 +194,14 @@ const lineup = {
   attack: [[282, 143], [248, 164], [346, 125], [485, 217]],
   dig: [[198, 220], [283, 139], [360, 148], [443, 186]],
 };
-const theme = { own: '#127d88', opp: '#b04f45' };
 const cv = byId('court');
 const ctx = cv.getContext('2d');
+const courtImage = new Image();
+const playerImage = new Image();
+courtImage.addEventListener('load', draw);
+playerImage.addEventListener('load', draw);
+courtImage.src = 'assets/beach-court.png';
+playerImage.src = 'assets/players.png';
 let skill = 'serve';
 let situationIndex = 0;
 let ability = 'developing';
@@ -257,7 +263,7 @@ function reset() {
   animation = null;
   progress = 0;
   byId('result').textContent = 'Waiting for your call';
-  byId('note').textContent = 'Teal is your team. The yellow marker shows the ball.';
+  byId('note').textContent = 'Coral is your team. Purple is the opposition.';
   render();
 }
 
@@ -302,53 +308,13 @@ function rect(x, y, w, h, color) {
   ctx.fillRect(Math.round(x), Math.round(y), w, h);
 }
 
-function court() {
-  const sky = ctx.createLinearGradient(0, 0, 0, 100);
-  sky.addColorStop(0, '#70a8ad');
-  sky.addColorStop(1, '#c5d6bb');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, 640, 100);
-  rect(466, 16, 28, 24, '#fff0ac');
-  rect(0, 64, 640, 7, '#699f9c');
-  rect(0, 71, 640, 8, '#83b0a3');
-  rect(0, 79, 640, 7, '#b4c8ae');
-  rect(0, 86, 640, 250, '#d1a263');
-  rect(66, 95, 508, 175, '#e7bc7f');
-  for (let i = 0; i < 245; i++) {
-    const x = (i * 131 + 11) % 640;
-    const y = 89 + (i * 83 + 5) % 244;
-    rect(x, y, 2 + i % 5, 1, i % 2 ? '#dfb477' : '#c99a61');
+function player(x, y, index) {
+  ctx.fillStyle = '#1B234033';
+  ctx.fillRect(Math.round(x) - 9, Math.round(y), 18, 3);
+  if (index === 0) marker(x, y + 3, '#B4681C');
+  if (playerImage.naturalWidth) {
+    ctx.drawImage(playerImage, index * 72, 0, 72, 80, Math.round(x) - 36, Math.round(y) - 76, 72, 80);
   }
-  ctx.strokeStyle = '#fdf0cf';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(69, 96, 502, 174);
-  ctx.strokeStyle = '#403947';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(73, 100, 494, 166);
-  rect(313, 91, 14, 184, '#342f3b');
-  rect(315, 92, 10, 182, '#bfc9bc');
-  for (let y = 95; y < 269; y += 7) rect(316, y, 8, 2, '#5d6868');
-  rect(312, 87, 16, 5, '#252531');
-  rect(312, 273, 16, 5, '#252531');
-}
-
-function player(x, y, team, active) {
-  const shadow = '#9b754a';
-  rect(x - 13, y + 1, 26, 4, shadow);
-  if (active) {
-    ctx.strokeStyle = '#fff2be';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x - 15, y - 42, 30, 51);
-  }
-  rect(x - 10, y - 37, 20, 15, '#2c2630');
-  rect(x - 8, y - 34, 16, 12, '#8d5344');
-  rect(x - 6, y - 33, 13, 10, '#cf906b');
-  rect(x - 10, y - 24, 20, 14, team);
-  rect(x - 12, y - 22, 3, 10, '#b87354');
-  rect(x + 9, y - 22, 3, 10, '#b87354');
-  rect(x - 9, y - 13, 18, 7, '#2e3545');
-  rect(x - 7, y - 6, 5, 7, '#c88962');
-  rect(x + 2, y - 6, 5, 7, '#c88962');
 }
 
 function marker(x, y, color) {
@@ -361,7 +327,9 @@ function marker(x, y, color) {
 }
 
 function draw() {
-  court();
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (courtImage.naturalWidth) ctx.drawImage(courtImage, 0, 0);
   const positions = lineup[skill].map((pos) => pos.slice());
   if (skill === 'serve' && situationIndex === 1) {
     positions[2][0] += 48;
@@ -375,8 +343,8 @@ function draw() {
     positions[0][0] += animation.move[0] * progress;
     positions[0][1] += animation.move[1] * progress;
   }
-  if (skill === 'serve' && !animation) marker(...targets[target].at, '#eefff0');
-  positions.forEach(([x, y], i) => player(x, y, i < 2 ? theme.own : theme.opp, i === 0));
+  if (skill === 'serve' && !animation) marker(...targets[target].at, '#1B2340');
+  positions.forEach(([x, y], i) => player(x, y, i));
   let [x, y] = ballStart[skill];
   if (skill === 'receive' && situationIndex === 1) y += 23;
   if (skill === 'set' && situationIndex === 1) x += 43;
@@ -385,7 +353,7 @@ function draw() {
   if (animation) {
     const [ex, ey] = animation.end;
     const t = progress;
-    ctx.strokeStyle = '#fff6c9';
+    ctx.strokeStyle = '#6A4FB3';
     ctx.lineWidth = 2;
     ctx.setLineDash([5, 5]);
     ctx.beginPath();
@@ -393,13 +361,13 @@ function draw() {
     ctx.quadraticCurveTo((x + ex) / 2, (y + ey) / 2 - 2 * animation.arc, ex, ey);
     ctx.stroke();
     ctx.setLineDash([]);
-    marker(ex, ey, '#fbf5d5');
+    marker(ex, ey, '#6A4FB3');
     bx = x + (ex - x) * t;
     by = y + (ey - y) * t - 4 * animation.arc * t * (1 - t);
   }
-  rect(bx - 4, by - 5, 9, 9, '#2d2630');
-  rect(bx - 3, by - 4, 7, 7, '#ffe684');
-  rect(bx + 1, by - 3, 2, 4, '#b96d37');
+  rect(bx - 4, by - 5, 9, 9, '#1B2340');
+  rect(bx - 3, by - 4, 7, 7, '#F7F3E8');
+  rect(bx + 1, by - 3, 2, 4, '#E2A93B');
 }
 
 byId('skills').replaceChildren(...Object.entries(skills).map(([key, data]) => button(data.name, 'skill', key)));
