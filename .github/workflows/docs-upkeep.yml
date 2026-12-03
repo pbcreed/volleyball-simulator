@@ -1,0 +1,61 @@
+name: Docs upkeep
+# Keeps .md files from ever blocking a merge (decided by Eli, 2026-12-03).
+# 1. Whenever main changes, every open pull request whose only conflicts with main are
+#    in .md files gets main merged in, keeping both sides. Code conflicts are never
+#    touched; the pull request gets a comment instead.
+# 2. A pull request that changes only .md files is merged automatically once the
+#    save check passes. Drafts are skipped.
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Save check"]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+concurrency:
+  group: docs-upkeep
+  cancel-in-progress: false
+jobs:
+  merge-docs-only:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Merge if the pull request only changes .md files
+        run: |
+          pr=$(gh api "repos/$REPO/pulls?state=open&per_page=100" --paginate \
+            --jq ".[] | select(.head.sha == \"$SHA\" and .draft == false and .head.repo.full_name == \"$REPO\") | .number" | head -1)
+          if [ -z "$pr" ]; then echo "No open pull request at this commit."; exit 0; fi
+          other=$(gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[].filename' | grep -v '\.md$' || true)
+          if [ -n "$other" ]; then echo "PR #$pr changes non-.md files; Eli or the merge rules decide."; exit 0; fi
+          if gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=merge -f sha="$SHA" >/dev/null; then
+            gh api "repos/$REPO/issues/$pr/comments" -f body="Docs-only change: merged automatically after the save check passed." >/dev/null
+            # A merge made by this workflow doesn't start other workflows, so start the conflict fixer.
+            gh workflow run docs-upkeep.yml --ref main
+          else
+            echo "Merge refused (probably already merged or main moved)."
+          fi
+
+  fix-doc-conflicts:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Bring main into pull requests with .md-only conflicts
+        run: |
+          git config user.name "docs-upkeep[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash tools/docs-upkeep/fix-doc-conflicts.sh
