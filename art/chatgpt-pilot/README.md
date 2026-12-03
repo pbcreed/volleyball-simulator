@@ -68,7 +68,7 @@ The outline is `#1b2340`. Each layer is drawn in one set of colors, and code swa
 | 2 | approach step A, step B, penultimate, plant, rise, cock, big wind-up |
 | 3 | whip, contact, swing ×3, swing, landing |
 | 4 | poke, roll shot, cut shot, block, jump, serve, kneel |
-| 5 | run ×6, dive start |
+| 5 | run ×6, dive in flight |
 | 6 | shuffle ×4, idle frames 2–4 |
-| 7 | celebrate ×2, flex, high five, hands on knees, brushing sand ×2 |
-| 8 | hands on hips, holding a sign, pointing, dejected ×2, full dive |
+| 7 | celebrate ×2, fists up, high five, hands on knees, brushing sand ×2 |
+| 8 | hands on hips, holding a sign, pointing, dejected ×2 (bent over), dive on the sand |

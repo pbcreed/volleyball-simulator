@@ -30,7 +30,7 @@ Cell 2 POKE: copy master 19 (contact). Arm straight up, fist with knuckles leadi
 Cell 3 ROLL SHOT: copy master 19. Arm slightly bent, wrist snapping over the top of the ball, slower and softer than a hit.
 Cell 4 CUT SHOT: copy master 19. Hitting hand moves across in front of the body, the wrist turned sharply.
 Cell 5 BLOCK: copy master 14 (rise). Both arms straight up and slightly forward, hands wide and firm, the head between the arms and still visible, body tall and not arched.
-Cell 6 JUMP: copy master 14. A neutral jump: knees slightly tucked, arms down at the sides for balance.
+Cell 6 JUMP: copy master 14. Jumping for the ball: the front arm reaching straight up, the back arm forward and low, legs nearly straight, toes pointed.
 Cell 7 SERVE: copy master 15 (cock). Jump serve: the hitting arm drawn back high (bow and arrow), the other arm pointing up at the ball.
 Cell 8 KNEEL: copy master 4 (pass). One knee down in the sand, the platform still forward, low.
 ```
@@ -39,7 +39,7 @@ Cell 8 KNEEL: copy master 4 (pass). One knee down in the sand, the platform stil
 
 ```
 Cells 2–7 RUN, frames 1–6: copy master 10 and 11 (approach steps). A side-view run cycle in 6 steps: contact, down, push, float (both feet low, not truly off the ground), contact on the other leg, down. Arms swing opposite to the legs, slight forward lean. The head stays at the same height ±1 px.
-Cell 8 DIVE START: copy master 8 (lunge). Lower and further forward, both arms reaching out straight ahead, the back leg pushing.
+Cell 8 DIVE IN FLIGHT: copy master 8 (lunge). The body almost flat in the air, chest up, both arms stretched forward, the legs trailing behind and slightly lower, head up looking ahead. Lowest pixel still on row 37 (the game lifts it).
 ```
 
 ## Batch 6: shuffle and idle
@@ -52,9 +52,9 @@ Cells 6–8 IDLE, frames 2–4: copy master 1. Breathing: the shoulders and arms
 ## Batch 7: celebrations
 
 ```
-Cell 2 CELEBRATE 1: copy master 1. Both fists up above the head, still a side view facing right (do not turn to the camera).
-Cell 3 CELEBRATE 2: copy cell 2. A small hop: knees bent, fists pumping down to shoulder height.
-Cell 4 FLEX: copy master 1. Front arm bent with the bicep flexed at shoulder height, side view.
+Cell 2 CELEBRATE 1: copy master 2 (ready). Crouched, knees bent, both fists pumping at chest height, happy face.
+Cell 3 CELEBRATE 2: copy master 1. Jumping: both arms straight up, fists, legs straight, toes pointed, happy face. Side view facing right (do not turn to the camera).
+Cell 4 FISTS UP: copy master 1. Standing, both fists up beside the head, elbows bent, happy face.
 Cell 5 HIGH FIVE: copy master 5 (pass finish). One arm reaching up and forward with an open hand, a step forward.
 Cell 6 HANDS ON KNEES: copy master 3 (ready). Bent over, both hands resting on the knees, head down slightly (tired).
 Cells 7–8 BRUSHING SAND, frames 1–2: copy master 1. One hand brushing down the front of the thigh, frame 2 the hand 3 px lower.
@@ -66,9 +66,9 @@ Cells 7–8 BRUSHING SAND, frames 1–2: copy master 1. One hand brushing down t
 Cell 2 HANDS ON HIPS: copy master 1. Both hands on the hips, elbows out.
 Cell 3 HOLDING A SIGN: copy master 1. Both hands up in front of the chest as if holding a sign. Draw no sign; the game adds it.
 Cell 4 POINTING: copy master 5. Front arm straight out, pointing with one finger.
-Cell 5 DEJECTED 1: copy master 1. Shoulders slumped, head down 1–2 px, arms hanging.
-Cell 6 DEJECTED 2: copy cell 5. Hands on the head.
-Cell 7 FULL DIVE: copy master 8 (lunge). The body almost flat, chest just above the sand, both arms stretched forward, the lowest pixel on row 37. It may be wider than other frames; still 1 px inside the cell.
+Cell 5 DEJECTED 1: copy master 1. Bent far over from the hips (about half way to horizontal), arms hanging straight down, legs nearly straight.
+Cell 6 DEJECTED 2: copy cell 5. The same, the head 1 px lower.
+Cell 7 DIVE ON THE SAND: copy master 8 (lunge). Lying flat on the sand after the dive, both arms stretched forward, eyes shut, the lowest pixel on row 37. It may be wider than other frames; still 1 px inside the cell.
 Cell 8: leave empty (transparent).
 ```
 
@@ -97,7 +97,7 @@ Cell 2 POKE: make the hand a clear fist (knuckles up), 1 px wider than the arm.
 Cell 3 ROLL SHOT: bend the elbow more; the open hand curls over the top, palm forward.
 Cell 4 CUT SHOT: the forearm sweeps across in front of the forehead, the wrist turned; keep the head visible.
 Cell 5 BLOCK: keep both arms straight and up; the hands open and wide, thumbs up. Show the face; move the front arm 1 px forward if it covers it.
-Cell 6 JUMP: make it read as airborne: knees tucked higher, toes pointed down, arms swinging up and back.
+Cell 6 JUMP: jumping for the ball: the front arm reaching straight up, the back arm forward and low, toes pointed. Show the face.
 Cell 7 SERVE: hitting arm drawn back high (bow and arrow), toss arm straight up.
 Cell 8 KNEEL: one knee in the sand, the platform forward. Polish only.
 ```
@@ -106,7 +106,7 @@ Cell 8 KNEEL: one knee in the sand, the platform forward. Polish only.
 
 ```
 Cells 2–7 RUN: one smooth cycle. Bend the knees and elbows clearly (about 90 degrees on the forward leg and arms), the forward foot lands heel first. Keep the head at the same height ±1 px through the cycle.
-Cell 8 DIVE START: polish only.
+Cell 8 DIVE IN FLIGHT: the body flat in the air, chest up, head up looking ahead, arms stretched forward, legs trailing slightly lower. Clean up the neck.
 ```
 
 ## Batch 6 notes
@@ -119,8 +119,9 @@ Cells 6–7 IDLE breathing: make the rise visible: shoulders and arms 1 px up, t
 ## Batch 7 notes
 
 ```
-Cells 2–3 CELEBRATE: clear fists. Show both arms in cell 2; the back arm is hidden behind the head right now.
-Cell 4 FLEX: polish; the bicep bulge 1 px bigger.
+Cell 2 CELEBRATE 1: crouched, knees bent, both fists pumping at chest height, happy face.
+Cell 3 CELEBRATE 2: jumping, both arms straight up with clear fists, toes pointed, happy face. Show both arms.
+Cell 4 FISTS UP: standing, both fists up beside the head, elbows bent, happy face; keep the face visible.
 Cell 5 HIGH FIVE: an open hand with spread fingers.
 Cell 6 HANDS ON KNEES: currently doesn't read. Bend over more from the hips, head forward and down, both straight arms clearly visible from the shoulder to the hands resting on the bent knees.
 Cells 7–8 BRUSHING SAND: the brushing hand must be clearly visible in front of the thigh; frame 2 moves it 3 px lower.
@@ -132,8 +133,8 @@ Cells 7–8 BRUSHING SAND: the brushing hand must be clearly visible in front of
 Cell 2 HANDS ON HIPS: elbows clearly out, hands on the hips.
 Cell 3 HOLDING A SIGN: both hands at chest height, in front, as if gripping a board's edges. No sign.
 Cell 4 POINTING: polish; one finger extended.
-Cell 5 DEJECTED 1: shoulders slumped forward, head down.
-Cell 6 DEJECTED 2: hands on top of the head, elbows forward; keep the face visible.
-Cell 7 FULL DIVE: the body flat with the chest just above the sand, arms reaching far forward, the head up looking ahead. Clean up the neck.
+Cell 5 DEJECTED 1: bend far over from the hips (about half way to horizontal; the draft isn't bent enough), arms hanging straight down, legs nearly straight.
+Cell 6 DEJECTED 2: the same as cell 5, the head 1 px lower.
+Cell 7 DIVE ON THE SAND: lying flat on the sand, arms stretched far forward, head down, eyes shut. Clean up the neck.
 Cell 8: leave empty.
 ```
