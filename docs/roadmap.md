@@ -3,7 +3,7 @@
 > **While you were away (December 3, 2026, nightly upkeep by Claude):**
 > - Published `main` (`37b9dd3`) to the live claude.ai page. The live page had no changes of its own, so nothing was brought in or dropped. Save check passed first.
 > - Nothing merged: `main` has no "Who merges" rule yet, so only Claude's own small fixes could merge, and the one open Claude pull request (#18) changes the rules and waits for Eli.
-> - Found while publishing: Options > Save file > Export uses a download link, which the claude.ai viewer blocks. Export works in the downloadable builds, not on the live page.
+> - Found while publishing: on the live page, Options > Save file > Export can't save a file (claude.ai blocks page downloads), though it still says "exported". The Copy button that appears next to it does work. The downloadable builds aren't affected.
 
 **Updated:** December 3, 2026, by Claude. Nothing here is decided until Eli says so; Eli's decisions go in the decision log in `AGENTS.md`. Not logged there yet: Eli chose to make blocks easier to see without adding text, starting with the jump timing, and to test readability at computer size first.
 **Kept current by:** every assistant. When a pull request merges, update the item's status here.
