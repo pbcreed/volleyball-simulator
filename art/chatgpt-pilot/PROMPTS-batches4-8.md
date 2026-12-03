@@ -124,12 +124,13 @@ Cells 6–7 IDLE breathing: make the rise visible: shoulders and arms 1 px up, t
 ## Batch 7 notes
 
 ```
-Cell 2 CELEBRATE 1: crouched, knees bent, both fists pumping at chest height, happy face.
-Cell 3 CELEBRATE 2: jumping, both arms straight up with clear fists, toes pointed, happy face. Show both arms.
-Cell 4 FISTS UP: standing, both fists up beside the head, elbows bent, happy face; keep the face visible.
-Cell 5 HIGH FIVE: an open hand with spread fingers.
-Cell 6 HANDS ON KNEES: currently doesn't read. Bend over more from the hips, head forward and down, both straight arms clearly visible from the shoulder to the hands resting on the bent knees.
-Cells 7–8 BRUSHING SAND: the brushing hand must be clearly visible in front of the thigh; frame 2 moves it 3 px lower.
+Every side-view cell: keep the face visible, eye on the right side of the head like master cell 1. Never show the back of the head.
+Cell 2 CELEBRATE 1: crouched, both fists pumping at chest height, happy face (eyes closed in a smile). Polish the arms and fists; keep the body.
+Cell 3 CELEBRATE 2: the turned jump, both arms straight up. Close both hands into clear fists and give it a happy face. Keep the body.
+Cell 4 FISTS UP: standing, both arms bent up with fists beside the face (the far arm shows above the head). Polish the arms; the face must stay visible.
+Cell 5 HIGH FIVE: the front arm reaching up and forward with an open hand, fingers spread. Polish the arm; keep the face visible.
+Cell 6 HANDS ON KNEES: tired. Bend the upper body further forward from the hips and drop the head 1 px; both straight arms clearly visible, hands resting on the bent knees.
+Cells 7–8 BRUSHING SAND: the front hand brushing down the front of the thigh; cell 8 is 3 px lower. Make the hand clear.
 ```
 
 ## Batch 8 notes

@@ -34,3 +34,4 @@ function vjump() {
 }
 const sheet = [1, 2, 3, 4, 0, 0, 7, 8].map(n => n ? gcell(n) : null); sheet[4] = block(); sheet[5] = vjump(); sheet[7] = require('./tone')(gcell(8));
 module.exports = sheet; module.exports.batches = { '4-v2': sheet };
+module.exports.raisedArm = raisedArm; module.exports.shear = shear; module.exports.vjump = vjump;
