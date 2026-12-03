@@ -53,6 +53,12 @@ const instrumented = html.slice(0, scriptEnd) + `
     contactEffect: function () { return play.keyContact; },
     keyResult: keyContactResult,
     live: function () { return play; },
+    configuredTouches: function (preset) {
+      var prior = setup.coach;
+      setup.coach = preset;
+      try { return simCoachedTouches(); }
+      finally { setup.coach = prior; }
+    },
     seedScene: function (seed) { rnd = this.seeded(seed); },
     clock: function () { return arena.clock; },
     highlightedReceivers: function () {
@@ -225,6 +231,7 @@ async function engine(page) {
     const digs = [50, 60, 61].map((reading) => test.digRead(reading, 60, 'line', 0));
     const animatedDirections = digs.map((context) => test.leadRally(raw, { touch: 'dig', context }).ev[0].dir);
     return {
+      configs: ['auto', 'moments', 'manual', 'all', 'unknown'].map((preset) => test.configuredTouches(preset)),
       parity, prompted: [...prompted].sort(), sawMultiple, sawLocked, sawNewBlocker, firstOutcome, aimedServe,
       momentsPerSet, keyTouches: [...keyTouches].sort(),
       reads: [
@@ -245,6 +252,8 @@ async function engine(page) {
     };
   });
   assert.deepEqual(result.parity, [], 'Delegate should reproduce the complete Automatic match under the same seed');
+  assert.deepEqual(result.configs, [null, { key: true }, { block: true },
+    { serve: true, set: true, attack: true, block: true, dig: true }, null]);
   assert.deepEqual(result.keyTouches, ['block', 'serve']);
   assert(result.momentsPerSet.every((count) => count <= 5), 'The preset may open at most five prompts in a set');
   const typical = result.momentsPerSet.filter((count) => count >= 3).length;
@@ -502,6 +511,8 @@ async function keyMoments(browser) {
   });
   try {
     await page.locator('.mmList [data-mm="sim"]').click();
+    await page.getByRole('button', { name: 'Manual (custom)', exact: true }).click();
+    assert(await page.getByRole('group', { name: 'Auto-delegate' }).isVisible());
     const mode = page.getByRole('button', { name: 'Key Moments', exact: true });
     await mode.click();
     assert.equal(await mode.getAttribute('aria-pressed'), 'true');
@@ -511,9 +522,16 @@ async function keyMoments(browser) {
     await page.locator('#play').click();
     await page.locator('#spdSeg [data-s="8"]').click();
     await page.locator('#stBtn').click();
+    assert.equal(await page.locator('#matchCoach').textContent(), 'Key Moments');
     const panel = page.locator('#coachPanel');
     for (let i = 0; i < 5; i++) {
       await panel.waitFor({ timeout: 30000 });
+      const position = await page.evaluate(() => {
+        const play = window.volleyTest.live();
+        return { point: play.M.rallies.length, touch: play.coachDecision.touch };
+      });
+      assert(position.point >= 10, 'Key Moments should allow ten points of scouting before the first choice');
+      assert(['serve', 'block'].includes(position.touch), 'Key Moments should never prompt for other touches');
       if (await panel.locator('[data-coach="short"]').isVisible()) break;
       await panel.getByRole('button', { name: 'Delegate' }).press('Space');
       await panel.waitFor({ state: 'hidden' });
@@ -557,6 +575,7 @@ async function keyMoments(browser) {
     assert(await review.isVisible());
     assert.equal(await page.locator('#score').textContent(), score);
     await page.locator('#stBtn').click();
+    assert.equal(await page.locator('#matchCoach').textContent(), 'Key Moments');
     const highlight = page.locator('#feed.done .hl[data-ri="' + point + '"]');
     assert.equal(await highlight.count(), 1);
     await highlight.click();

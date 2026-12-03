@@ -1346,7 +1346,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     <div class="gpp" id="gpPanel" hidden></div>
     <div class="board" aria-live="polite">
       <div class="tside"><div class="faces" id="usFaces"></div><div class="tn" id="usName">Eli + team</div></div>
-      <div><div class="sc num" id="score">0 - 0</div><div class="sets num" id="setsTxt">Set 1</div></div>
+      <div><div class="sc num" id="score">0 - 0</div><div class="sets num" id="setsTxt">Set 1</div><div class="sets" id="matchCoach" hidden></div></div>
       <div class="tside r"><div class="tn r" id="themName">Opponents</div><div class="faces" id="themFaces"></div></div>
     </div>
     <div class="mini" id="envTxt"></div>
@@ -2098,9 +2098,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   segInit('fmtSeg', 'f', 'fmt', function () { setup.mates = setup.mates.slice(0, setup.fmt); setup.oppMates = setup.oppMates.slice(0, setup.fmt); $('coachSetup').hidden = setup.fmt !== 2; $('planLen').options[0].textContent = setup.fmt === 6 ? '2 of 3 sets (25-25-15)' : '2 of 3 sets (21-21-15)'; renderMates(); renderOpps(); });
   segInit('planCoach', 'coaching', 'coach', function () { $('coachDelegates').hidden = setup.coach !== 'all'; });
   function simCoachedTouches() {
-    if (setup.fmt !== 2 || setup.coach === 'auto') return null;
+    if (setup.fmt !== 2) return null;
     if (setup.coach === 'moments') return { key: true };
     if (setup.coach === 'manual') return { block: true };
+    if (setup.coach !== 'all') return null;
     var touches = {};
     $('coachDelegates').querySelectorAll('input:not(:checked)').forEach(function (input) { touches[input.value] = true; });
     return Object.keys(touches).length ? touches : null;
@@ -4283,6 +4284,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     pl.wasAir = pl.air; pl.lastPose = pl.pose;
   }
   var lead = function (h) { return Math.sqrt(2 * h / GRAV) * 1000; };
+  // beach wind pushes a high, slow ball sideways along the court, most at the top of its arc
+  function windX(sg, k) { var EW = arena.env; return EW && EW.beach && EW.str && (sg.h || 0) >= 24 && sg.bs !== 'hard' ? (arena.flip ? -1 : 1) * EW.wind * EW.str * 2.4 * Math.sin(Math.PI * k) * Math.min(1.8, sg.h / 40) : 0; }
+  // ms into a segment when the ball crosses the net, flown the way step() flies it; a ball that never crosses ends at the tape
+  function netT(sg, fx, tx) {
+    for (var i = 1; i <= 200; i++) { var k = i / 200, x = fx + (tx - fx) * k + windX(sg, k); if ((x - NETX) * (fx - NETX) <= 0) return sg.dur * k; }
+    return sg.dur;
+  }
+  var BLOCK_READ = 60;   // ms: the soonest a blocker leaves the sand after the hitter (reading the approach and arm)
   // what the contact looks like: big arms get a flash, a freeze and a crack; pokes are a knuckle tick
   function contactFx(ap, e, big, pf) {
     var b = arena.ball; if (!b) return; var nw = performance.now();
@@ -4390,17 +4399,33 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       // remember where the real block goes so the fake can slide there late
       if (atk) atk._realD = clamp(bz === 'line' ? lineD : bz === 'angle' ? angD : hd, 0.1, 0.9);
     };
+    // a fake: the blocker shows one side, then slides to the real one before the hitter swings
     var blockCue = function (atk, res) {
-      if (!atk || !res || atk.shot === 'free') return null;
+      if (!atk || !res || atk.shot === 'free' || (atk.call !== 'fake3' && atk.call !== 'fake4') || atk.late) return null;
+      var b2 = sides[1 - atk.s][atk.bi != null ? atk.bi : blkI(1 - atk.s)];
+      return [{ at: -(lead(12) + 170), fn: function () { if (atk._realD != null) b2.td = atk._realD; } }];
+    };
+    // The block jump is timed from the ball, not the set: the blocker reads the hitter, leaves the sand after them,
+    // and is at the top of the jump with the hands over the tape as the ball gets to the block.
+    // pv is the segment that ends on the hitter's contact (null when it was played in an earlier build); at is the attack segment.
+    var blockJump = function (atk, res, hp, pv, at, estX, dive) {
+      if (!atk || !res || atk.shot === 'free' || (atk.call === 'pull' && !atk.miss)) return;
       var bi = atk.bi != null ? atk.bi : blkI(1 - atk.s), b2 = sides[1 - atk.s][bi];
-      if (atk.call === 'pull' && !atk.miss) return null;
-      var cues = [];
-      if ((atk.call === 'fake3' || atk.call === 'fake4') && !atk.late) cues.push({ at: -(lead(12) + 170), fn: function () { if (atk._realD != null) b2.td = atk._realD; } });
-      if (res.a === 'dig' && res.i === bi && !res.touch) return cues.length ? cues : null;
-      var hgt = res.a === 'block' || res.touch ? 14 : 10;
-      cues.push({ at: -(lead(hgt) - 50), fn: function () { b2.jump = hgt; b2.pose = 'block'; b2.tx = NETX + sg(1 - atk.s) * 5; } });   // hands press over the tape
-      return cues;
-      
+      if (res.a === 'dig' && res.i === bi && !res.touch) return;
+      var hgt = res.a === 'block' || res.touch ? 14 : 10, up = function () { b2.jump = hgt; b2.pose = 'block'; b2.tx = NETX + sg(1 - atk.s) * 5; };   // hands press over the tape
+      var atBlock = res.a === 'block' || res.touch || (res.a === 'kill' && res.tool) || (res.a === 'aerr' && res.ant) || (res.a === 'net' && res.hitter);
+      var hitUp = -(lead(jumpOf(hp)) + 10), early = null, late = null;   // the hitter's takeoff (hitCue), in ms from contact
+      // ms from contact to takeoff: the ball's flight to the net (or the hands) minus the time to rise, never sooner than a read after the hitter
+      var when = function (cx, tx) {
+        var t = atBlock ? at.dur : netT(at, cx, tx);
+        // a dive that starts mid-flight snaps the ball toward the diver's hands (a dive from the first frames has lunged back to the dig spot by then)
+        if (dive && dive.t >= 60 && t > dive.t) t = Math.max(dive.t, netT(at, cx, dive.x()));
+        return Math.round(Math.max(t - lead(hgt), hitUp + BLOCK_READ));
+      };
+      var NEVER = 1e9;
+      // before contact the landing spot is an estimate; a jump due after contact waits for the real flight (read on its first frame, as a dive moves the target later)
+      if (pv) pv.cues = (pv.cues || []).concat([{ at: function () { if (early == null) early = when(play.to.x, estX()); return early < 0 ? Math.max(early, -pv.dur) : NEVER; }, fn: up }]);
+      at.cues = (at.cues || []).concat([{ at: function () { if (pv && early != null && early < 0) return NEVER; if (late == null) late = Math.max(0, when(play.from.x, play.to.x)); return late; }, fn: up }]);
     };
     // a 12-year-old barely leaves the sand and pushes the ball over; a pro is way above the tape and the ball comes off the arm
     // every attack has its own approach: a big swing backs way off the net and explodes in with a long, low last step;
@@ -4637,6 +4662,15 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           from: bnow, to: tgt, track: blkTrack,
           post: function () { if (arena.ball && !free) { r.land = r.land || {}; r.land[k] = { x: arena.ball.x, d: arena.ball.d }; } sides.forEach(function (sd) { sd.forEach(function (pl) { if (pl.pose !== 'ready' && pl.pose !== 'dive') pl.pose = 'idle'; }); }); if (res.a === 'dig') { toBase(e.s); if (!res.touch && !res.free && gp) digFx(gp, res); } },
           dust: res.a !== 'dig' && res.a !== 'block' && !free && !res.cover && !res.tool && !res.ant && !res.tch, impact: ST.bs === 'hard' && (res.a === 'kill' || res.a === 'aerr') && !res.ant && !res.tch, boom: bigA && res.a === 'kill' && !res.tool && !res.tch && !res.close, boomA: 0.8 + 0.5 * pfA, cues: [].concat(killCue ? [{ at: -Math.min(ST.dur - 10, Math.round(ST.dur * 0.4), 420), fn: killCue }] : [], diveCue ? [{ at: -Math.min(ST.dur - 10, 390), fn: diveCue }] : [], res.a === 'dig' && !res.dive && !res.touch && gp ? [{ at: -Math.min(ST.dur - 10, 200), fn: function () { gp.bumpPrepT = arena.clock; } }] : []) });   // dives launch so the ball arrives as they land
+        blockJump(e, res, ap, k > start && s0 > 0 ? segs[s0 - 1] : null, segs[segs.length - 1], function () {   // where the ball is headed, without spending playback randomness
+          if (res.a === 'dig' && !res.touch) return dp ? dp.x : gp.tx + (zone().x - gp.tx) * (res.dive ? 0.85 : 0.55);
+          if (res.a === 'aerr') return outT().x;
+          if (res.a === 'net') return NETX + dir * 30;
+          return kSpot ? kSpot.x : zone().x;
+        }, dv && !res.touch ? { t: ST.dur - Math.min(ST.dur - 10, 390), x: function () {   // diveCue's start and the hands' spot (tgt) once the dive is on
+          var tx2 = dp ? dp.x - (dp.x > gp.x ? 1 : -1) * 15 : gp.x, ddx = tx2 - gp.x;
+          return gp.x + (Math.abs(ddx) > 5 ? (ddx > 0 ? 1 : -1) : gp.side === 0 ? 1 : -1) * 15;
+        } } : null);
         if (res.a === 'aerr' && !res.ant && D !== 'poke') { var oc = segs[segs.length - 1], opre = oc.pre; oc.pre = function () { opre(); var nd = sides[1 - e.s].reduce(function (b, pl) { return !b || Math.abs(pl.x - NETX) > Math.abs(b.x - NETX) ? pl : b; }, null); say(nd, oneOf(['Out!', 'No!', 'Out!'])); if (nd) { nd.tx = nd.x; nd.td = nd.d; } }; }
         if (res.close) segs[segs.length - 1].post = (function (pf) { return function () { pf(); arena.msg = res.a === 'kill' ? 'IN!' : 'OUT'; }; })(segs[segs.length - 1].post);
         if (res.a === 'kill' && res.tool) {   // off the fingers and out of the court
@@ -4915,6 +4949,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     coachHide(); musPlay('match'); momentHide(); $('gpPanel').hidden = true; $('gpBtn').setAttribute('aria-expanded', 'false');
     loopId++; lastTs = 0; ambStop(); ambStart(M.env && M.env.beach, M.env && M.env.str);
     play = { M: M, driver: driver, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1 };
+    var mode = $('matchCoach');
+    mode.hidden = !driver;
+    mode.textContent = driver ? (driver.keyMoments ? 'Key Moments' : setup.coach === 'manual' ? 'Manual (blocks)' : 'Manual (custom)') : '';
     $('coachStatus').textContent = '';
     $('live').open = window.innerWidth > 560;
     arena.flip = false; arena.env = M.env; BGV = { venue: (M.env && M.env.venue) || 'beach', tod: (M.env && M.env.tod) || null }; $('envTxt').textContent = envText(M.env); updTO();
@@ -5075,12 +5112,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       var to = play.to;
       arena.ball = { x: play.from.x + (to.x - play.from.x) * k, d: play.from.d + (to.d - play.from.d) * k, z: Math.max(0, play.from.z + (to.z - play.from.z) * k + (sg.h || 0) * 4 * k * (1 - k)) };
       if (sg.wob && k < 0.97) { var wb = Math.sin(k * Math.PI); arena.ball.x += Math.sin(play.t / 52) * 2.4 * wb; arena.ball.d += Math.cos(play.t / 75) * 0.025 * wb; }   // shanked ball knuckles
-      var EW = arena.env; if (EW && EW.beach && EW.str && (sg.h || 0) >= 24 && sg.bs !== 'hard') arena.ball.x += (arena.flip ? -1 : 1) * EW.wind * EW.str * 2.4 * Math.sin(Math.PI * k) * Math.min(1.8, sg.h / 40);
+      arena.ball.x += windX(sg, k);
       if (sg.bs === 'float' && k < 0.95) { var wa = Math.sin(k * Math.PI); arena.ball.d += Math.sin(play.t / 34) * 0.04 * wa; arena.ball.z += Math.sin(play.t / 50) * 3.2 * wa; }
       if (sg.bs === 'hard') { arena.trail.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z }); if (arena.trail.length > 10) arena.trail.shift(); }
       else if (sg.bs && sg.bs !== 'normal' && play.t - (play.lastDot || 0) >= 30) { play.lastDot = play.t; arena.path.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: performance.now(), bs: sg.bs }); }
     } else if (arena.trail.length) arena.trail.shift();
-    if (sg.cues) sg.cues.forEach(function (c) { if (!c.done && play.t >= (c.at < 0 ? sg.dur + c.at : c.at)) { c.done = true; c.fn(); } });
+    if (sg.cues) sg.cues.forEach(function (c) { if (c.done) return; var ca = typeof c.at === 'function' ? c.at() : c.at; if (play.t >= (ca < 0 ? sg.dur + ca : ca)) { c.done = true; c.fn(); } });
     if (k >= 1) {
       if (sg.post) sg.post();
       if (sg.keyResult) showKeyContact(sg.keyResult);

@@ -2,6 +2,32 @@
 
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
+## Block jump timing and block readability · December 3, 2026
+
+**Author:** Claude
+**Status:** Timing fix built for review (Eli chose "make the block easier to see"; timing is the first step). Visibility options below are proposals only, not built.
+**Version:** v107 plus tactical coaching (`codex/tactical-block-coaching`)
+
+### Observed (measured frame by frame, seeded doubles)
+Before the fix, the blocker's jump was timed from the hitter's contact, not from the ball. Blockers left the sand 33 to 117 ms (game time) after the hitter, which is fine, but peaked about 50 ms after contact. In 6 seeded matches, 58 of 73 stuffs and 10 of 11 block touches reached a blocker who had already landed. The rest met a blocker on the way down, at 8% of jump height at most. The readability test found blocks the hardest action to read, and this is a likely reason.
+
+After the fix, the jump is timed from when the ball reaches the block, and the blocker still leaves after the hitter. Across 10 seeded matches (792 blocker jumps), all 128 stuffs and 19 touches meet the ball at the top of the jump, and 790 of 792 jumps are within 10% of the top. The two exceptions are pokes, at 82% and 88%. Blockers now leave the sand 50 to 1,050 ms after the hitter: the floor is a 60 ms read, and slow shots get a later jump. Match results are unchanged.
+
+### Found while measuring (from the source, not changed)
+- **Dive digs move the ball mid-flight.** When a dive starts, the ball's target jumps to the diver's hands, so the ball's path snaps partway through. This is most visible on pokes. The block timing now allows for it, but the snap itself is a separate visual issue.
+- **Coaching dig decisions.** When the rally pauses for a dig decision, the set has already played before the attack is known. The blocker now jumps at the start of the attack, where before it didn't jump at all. On a fast spike the hands are still rising when the ball arrives.
+
+### Ways to make a block easier to see (for Eli to choose; none are built)
+| Option | For | Against |
+|---|---|---|
+| **Hands visibly over the net**: a block pose whose forearms reach past the tape at the top of the jump | Matches what real blocks look like (legal reach over the net). Works for stuffs, touches and swings past the block without adding effects. | New sprite frames for every body size. The net runs diagonally in this camera view, so "over" may read as overlapping. Very small on a phone. |
+| **Short deflection pause or pop on contact** | The game already uses this language for spikes and hard digs. Strong blockers' stuffs already get one; weak blockers' stuffs and block touches get almost nothing, so this extends what's there. Cheap. | Every pause slows the rally. The more things pop, the less each pop means. Touches need to look different from stuffs. |
+| **Net shakes** when the ball or hands hit it | Realistic: the net moves on block contact. Puts the cue exactly at the net. | The net also moves on net faults and balls into the net, which could confuse. Needs new net-drawing code. Subtle on a phone. |
+| **Deflection color**: a short trail color for balls coming off the block, like the shot colors | Uses the existing trail-color system. Clear at a glance. | Doesn't help with helpers off (round A of the readability test). One more color to learn. |
+
+### Next
+After this merges, re-capture and re-run the readability test in `tools/readability/` (PR #11) to see whether blocks are easier to identify before choosing a visibility option.
+
 ## Manual block coaching · December 2, 2026
 
 **Author:** Codex
@@ -27,6 +53,8 @@ Eli approved a preset with a handful of serve and block calls per set, plus colo
 Eli asked for a modest chance increase and more impact when a coached contact lands or fails. The playtest applies the boost within the existing contact odds and gives successful contacts, live balls, and misses different feedback. In matched seeded contacts, the seam serve produced 90 aces or shanks out of 1,400 with the boost, up from 46. The line call produced 396 block contacts out of 1,231, up from 366. Pull produced 323 digs out of 1,231, up from 310. These are fixed-fixture checks for the bonus. Playtest feedback is still needed on how the reward feels across a full set.
 
 In a seeded desktop and phone playtest, the same 13–21 set produced four coached points. The serve scout still said it was gathering passes at all three serve decisions, and the result screen had no direct replay links for those contacts. The follow-up exposes partial scouting observations and puts the four calls and their outcomes in the result, with one-tap replays.
+
+After Eli reported seeing wheels on every touch, PR #12 integrated the block jump timing from PR #13 and retested a switch from Manual (custom) to Key Moments. The scoreboard now names the active preset and the engine reserves all-touch coaching for the explicit Manual (custom) selection.
 
 ## Clover career playtest · December 2, 2026
 
