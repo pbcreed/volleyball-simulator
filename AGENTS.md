@@ -70,7 +70,7 @@ Claim a row before starting; remove it when your pull request merges.
 | Codex | `codex/phone-career-controls` | Phone career dashboard controls | Tested, awaiting review |
 | Codex | `codex/defer-measurement-sheet` | Legacy measurements during watched matches | Tested, awaiting review |
 | Codex | `codex/reference-screenshots` | Reference captures in `docs/screenshots` | Captured, awaiting review |
-| Claude | `claude/upbeat-johnson-y143zo` | 16-bit characters test (`sprite()`, wardrobe previews, Visuals), sprite gallery and tools; ChatGPT sprite pilot (`art/chatgpt-pilot/`) | Test built; pilot in progress |
+| Claude | `claude/upbeat-johnson-y143zo` | 16-bit characters test (`sprite()`, wardrobe previews, Visuals), sprite gallery and tools; ChatGPT sprite pilot (`art/chatgpt-pilot/`) | Test built; pilot: all pose batches 1–8 approved |
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
