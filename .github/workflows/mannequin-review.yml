@@ -1,0 +1,47 @@
+name: Mannequin review captures
+on:
+  push:
+    branches: [codex/mannequin-atlas-refinement]
+    paths:
+      - art/mannequin-review/candidate.png
+      - art/mannequin-review/build-match.js
+      - art/mannequin-review/match-renderer.js
+      - art/mannequin-review/capture-match.js
+      - .github/workflows/mannequin-review.yml
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node art/mannequin-review/build-match.js /tmp/match.html
+      - run: node art/mannequin-review/capture-match.js /tmp/match.html /tmp/review-captures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mannequin-match-captures
+          path: |
+            /tmp/review-captures/*.png
+            /tmp/review-captures/*.webm
+            /tmp/match.html
+      - name: Exercise old careers and the readability quiz with the candidate enabled
+        run: |
+          # Only the runner's disposable copy receives the 24 px review default.
+          sed "s/get('atlas') || 0/get('atlas') || 24/" /tmp/match.html > game/index.html
+          npm test
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
+          node tools/readability/capture.js --per 5 --out /tmp/mannequin-quiz
+          node tools/readability/build.js --out /tmp/mannequin-quiz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mannequin-blind-quiz
+          path: |
+            /tmp/mannequin-quiz/site
+            /tmp/mannequin-quiz/manifest.json
