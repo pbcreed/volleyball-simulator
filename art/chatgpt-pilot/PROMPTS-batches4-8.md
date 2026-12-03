@@ -105,7 +105,12 @@ Cell 8 KNEEL: one knee in the sand, the platform forward. Polish only.
 ## Batch 5 notes
 
 ```
-Cells 2–7 RUN: one smooth cycle. Bend the knees and elbows clearly (about 90 degrees on the forward leg and arms), the forward foot lands heel first. Keep the head at the same height ±1 px through the cycle.
+Every cell: keep the face visible, side view facing right, eye on the right side of the head like master cell 1. Never show the back of the head.
+Cells 2–7 RUN: one smooth 6-step cycle, slight forward lean. Bend the knees and elbows clearly (about 90 degrees); arms swing opposite to the legs.
+  Cell 2: front foot landing ahead, back leg trailing. Cell 3: weight over the front foot, back knee swinging through.
+  Cell 4: front leg pushing off behind, back knee high in front. Cell 5: both feet low, legs apart (float).
+  Cell 6: back foot landing ahead, front leg trailing. Cell 7: weight over that foot, front knee swinging through.
+  Keep the head at the same height ±1 px through the cycle.
 Cell 8 DIVE IN FLIGHT: the body flat in the air, chest up, head up looking ahead, arms stretched forward, legs trailing slightly lower. Clean up the neck.
 ```
 
