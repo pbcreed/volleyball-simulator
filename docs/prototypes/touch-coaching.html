@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volleyball Simulator · Touch coaching prototypes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #F3E9D2;
+    --panel: #FFF8E6;
+    --panel2: #EADFC3;
+    --ink: #1B2340;
+    --mute: #5C6485;
+    --sand: #E2A93B;
+    --up: #1F8FC4;
+    --ball: #F7F3E8;
+    --border: color-mix(in srgb, var(--ink) 18%, transparent);
+    --strong-border: color-mix(in srgb, var(--ink) 32%, transparent);
+    --shadow: 0 1px 2px #1B234019, 0 8px 22px -12px #1B234066;
+    --title: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+    font: 14px/1.45 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1220px; margin: auto; padding: 20px 16px 56px; }
+  h1, h2, p { margin: 0; }
+  h1, h2 { font-family: var(--title); }
+  h1 { font-size: 23px; line-height: 1.2; }
+  h2 { font-size: 17px; }
+  header { background: var(--ink); color: var(--ball); border-radius: 12px; padding: 13px 16px; }
+  header p { margin-top: 4px; color: #E2DCCF; font-size: 13px; }
+  button { color: inherit; font: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--up); outline-offset: 2px; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  nav button, .secondary, .choice {
+    background: var(--panel2); border: 1px solid var(--strong-border); border-radius: 9px;
+    box-shadow: 0 1px 0 var(--strong-border); padding: 7px 12px; min-height: 42px; font-weight: 700;
+  }
+  button[aria-pressed="true"], #delegate { background: var(--sand); color: var(--ink); }
+  .board { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 12px; align-items: start; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 12px; }
+  .toolbar fieldset { flex: 1; min-width: 195px; border: 0; margin: 0; padding: 0; }
+  legend { margin-bottom: 5px; color: var(--mute); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .toolbar fieldset div, #targets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .toolbar button { padding: 6px 9px; font-size: 13px; }
+  canvas { display: block; width: 100%; height: auto; background: #E7C27D; image-rendering: pixelated; }
+  .under-court { padding: 12px; display: grid; gap: 5px; min-height: 72px; }
+  #reset { justify-self: start; margin-top: 4px; }
+  #result { color: var(--ink); font-weight: 700; }
+  #note, #context { color: var(--mute); }
+  .decision { padding: 14px 16px; }
+  .decision p { margin: 5px 0 12px; }
+  #aims { border: 0; margin: 0 0 10px; padding: 0; }
+  #aims button { padding: 5px 9px; font-size: 13px; }
+  .choice {
+    display: grid; gap: 2px; text-align: left; width: 100%; padding: 8px 11px; margin-bottom: 7px; min-height: 47px;
+  }
+  .choice span { color: var(--mute); font-size: 12px; font-weight: 400; }
+  .choice[aria-pressed="true"] span { color: var(--ink); }
+  .choice:disabled { cursor: default; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 6px; }
+  button:hover:enabled { border-color: var(--ink); }
+  [hidden] { display: none !important; }
+  @media (max-width: 760px) {
+    main { padding: 12px 10px 36px; }
+    .board { grid-template-columns: 1fr; }
+    nav button { padding: 6px 9px; }
+    .toolbar, .under-court, .decision { padding: 10px 12px; }
+    button { min-height: 44px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Touch coaching</h1>
+    <p>Choose what your team does before contact. These prototypes play out scripted touches.</p>
+  </header>
+  <nav id="skills" aria-label="Touch to coach"></nav>
+  <div class="board">
+    <section class="card" aria-label="Court and situation">
+      <div class="toolbar">
+        <fieldset><legend>Situation</legend><div id="situation"></div></fieldset>
+        <fieldset><legend>Player ability</legend><div id="ability">
+          <button class="secondary" type="button" data-ability="developing" aria-pressed="true">Developing</button>
+          <button class="secondary" type="button" data-ability="experienced" aria-pressed="false">Experienced</button>
+        </div></fieldset>
+      </div>
+      <canvas id="court" width="640" height="320" role="img" aria-label="Beach volleyball court"></canvas>
+      <div class="under-court">
+        <div aria-live="polite"><div id="result"></div><div id="note"></div></div>
+        <button class="secondary" id="reset" type="button" hidden>Try another choice</button>
+      </div>
+    </section>
+    <section class="card decision" aria-labelledby="prompt">
+      <h2 id="prompt"></h2>
+      <p id="context"></p>
+      <fieldset id="aims" hidden><legend>Serve target</legend><div id="targets"></div></fieldset>
+      <div id="choices" role="group" aria-labelledby="prompt"></div>
+      <div class="actions">
+        <button class="secondary" id="delegate" type="button">Delegate</button>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+'use strict';
+
+const byId = (id) => document.getElementById(id);
+const ballStart = {
+  serve: [55, 182], receive: [177, 177], set: [246, 162],
+  attack: [282, 128], dig: [198, 206],
+};
+const skills = {
+  serve: {
+    name: 'Serve', prompt: 'Choose a serve', choices: [
+      { id: 'basic', label: 'Basic serve', note: 'A higher arc with a simple contact.', arc: 59, result: 'Basic serve toward' },
+      { id: 'float', label: 'Float serve', note: 'A flatter ball that can drift late.', arc: 34, result: 'Float serve toward' },
+      { id: 'jumpfloat', label: 'Jump float', note: 'Contact higher and send the ball flatter.', arc: 24, result: 'Jump float toward', learned: true },
+      { id: 'topspin', label: 'Jump topspin', note: 'Drive the ball down into the target area.', arc: 13, result: 'Jump topspin toward', learned: true },
+      { id: 'sky', label: 'Skyball', note: 'Make the receivers track a much higher ball.', arc: 102, result: 'Skyball toward', learned: true },
+    ],
+    situations: [
+      { name: 'Receivers spread wide', context: 'Both receivers are near the sidelines. The seam is open between them.', ai: 'float', target: 'seam' },
+      { name: 'Receivers start deep', context: 'Both receivers are near the end line. A short serve makes them move forward.', ai: 'basic', target: 'short' },
+    ],
+  },
+  receive: {
+    name: 'Receive', prompt: 'Choose a receive position', choices: [
+      { id: 'base', label: 'Hold base', note: 'Wait in the starting lane and read the flight.', result: 'Receiver holds base', landing: [242, 176], arc: 42 },
+      { id: 'short', label: 'Step short', note: 'Move forward to meet a short serve.', result: 'Receiver steps in', landing: [251, 166], arc: 31, move: [32, -17] },
+      { id: 'seam', label: 'Take the seam', note: 'Commit to the space between you and your partner.', result: 'Receiver calls the seam', landing: [232, 182], arc: 47, move: [5, 36] },
+    ],
+    situations: [
+      { name: 'Short float', context: 'The serve is falling inside the court. Decide where your receiver commits.', ai: 'short' },
+      { name: 'Serve to the seam', context: 'The ball is tracking between your two players. The receiver can call it early.', ai: 'seam' },
+    ],
+  },
+  set: {
+    name: 'Set', prompt: 'Choose a set', choices: [
+      { id: 'bump', label: 'Bump set', note: 'Use the platform and give your hitter time to approach.', result: 'Bump set to the hitter', landing: [279, 116], arc: 75 },
+      { id: 'hand', label: 'Hand set', note: 'Use hands to place a cleaner ball for the hitter.', result: 'Hand set to the hitter', landing: [292, 115], arc: 58, learned: true },
+      { id: 'jump', label: 'Jump set', note: 'Meet the ball higher to set from a tight pass.', result: 'Jump set to the hitter', landing: [305, 109], arc: 47, learned: true },
+      { id: 'option', label: 'Attack on two', note: 'Send the tight pass over on the second contact.', result: 'Setter attacks on two', landing: [407, 154], arc: 33, learned: true, only: 'tight' },
+    ],
+    situations: [
+      { name: 'Good pass', context: 'The pass is on target. Your hitter has room to start an approach.', ai: 'hand' },
+      { name: 'Pass tight to the net', context: 'The ball is drifting close to the tape. Choose how your setter handles it.', ai: 'jump', id: 'tight' },
+    ],
+  },
+  attack: {
+    name: 'Attack', prompt: 'Choose an attack', choices: [
+      { id: 'line', label: 'Line swing', note: 'Drive the ball along the sideline.', result: 'Line swing down the sideline', landing: [519, 110], arc: 16 },
+      { id: 'cross', label: 'Cross swing', note: 'Drive diagonally toward the far corner.', result: 'Cross swing to the far corner', landing: [518, 239], arc: 20 },
+      { id: 'middle', label: 'Middle swing', note: 'Drive through the center of the defense.', result: 'Swing through the middle', landing: [505, 167], arc: 15 },
+      { id: 'roll', label: 'Roll shot', note: 'Send an arcing ball behind the blocker.', result: 'Roll behind the block', landing: [486, 200], arc: 63 },
+      { id: 'cut', label: 'Cut shot', note: 'Drop the ball sharply across the net.', result: 'Cut shot to the short angle', landing: [391, 233], arc: 50, learned: true },
+      { id: 'poke', label: 'Poke / cobra', note: 'Place the ball short using a legal rigid-finger contact.', result: 'Poke into the short court', landing: [365, 151], arc: 44, learned: true },
+      { id: 'highline', label: 'High line shot', note: 'Arc the ball over the block down the line.', result: 'High line over the block', landing: [529, 110], arc: 74, learned: true },
+    ],
+    situations: [
+      { name: 'Block takes line', context: 'The blocker is showing line. The partner is deeper across the court.', ai: 'cut' },
+      { name: 'Blocker pulls off', context: 'The blocker has dropped into defense. Your hitter can see both defenders.', ai: 'middle' },
+    ],
+  },
+  dig: {
+    name: 'Dig', prompt: 'Choose defensive coverage', choices: [
+      { id: 'base', label: 'Hold base', note: 'Stay balanced in the starting lane.', result: 'Defender holds base', landing: [246, 165], arc: 59 },
+      { id: 'short', label: 'Cover short', note: 'Move in behind the block for a tip or short shot.', result: 'Defender moves in', landing: [260, 152], arc: 43, move: [33, -25] },
+      { id: 'deep', label: 'Cover deep', note: 'Give yourself more time against a driven ball.', result: 'Defender drops deeper', landing: [229, 168], arc: 67, move: [-29, 9] },
+      { id: 'tomahawk', label: 'Tomahawk dig', note: 'Use a trained overhead contact on a high, hard ball.', result: 'Defender uses a tomahawk dig', landing: [248, 153], arc: 73, learned: true, only: 'drive' },
+    ],
+    situations: [
+      { name: 'Hard-driven ball', context: 'The attacker has a clean approach. Your defender is behind the block.', ai: 'deep', id: 'drive' },
+      { name: 'Short roll', context: 'The attacker is slowing the arm. Space is opening just behind the blocker.', ai: 'short', id: 'roll' },
+    ],
+  },
+};
+const targets = {
+  deep: { label: 'Deep corner', at: [523, 229] },
+  seam: { label: 'Seam', at: [479, 172] },
+  short: { label: 'Short', at: [365, 150] },
+  line: { label: 'Sideline', at: [463, 105] },
+};
+const lineup = {
+  serve: [[54, 203], [255, 143], [472, 128], [477, 223]],
+  receive: [[177, 195], [245, 167], [512, 176], [364, 154]],
+  set: [[246, 177], [279, 135], [357, 126], [485, 202]],
+  attack: [[282, 143], [248, 164], [346, 125], [485, 217]],
+  dig: [[198, 220], [283, 139], [360, 148], [443, 186]],
+};
+const cv = byId('court');
+const ctx = cv.getContext('2d');
+const courtImage = new Image();
+const playerImage = new Image();
+courtImage.addEventListener('load', draw);
+playerImage.addEventListener('load', draw);
+courtImage.src = 'assets/beach-court.png';
+playerImage.src = 'assets/players.png';
+let skill = 'serve';
+let situationIndex = 0;
+let ability = 'developing';
+let target = skills.serve.situations[0].target;
+let chosen = null;
+let frame = 0;
+let animation = null;
+let progress = 0;
+
+function situation() {
+  return skills[skill].situations[situationIndex];
+}
+
+function available() {
+  const experienced = ability === 'experienced';
+  return skills[skill].choices.filter((choice) => (!choice.learned || experienced) && (!choice.only || choice.only === situation().id));
+}
+
+function button(text, attr, value, className) {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.textContent = text;
+  el.dataset[attr] = value;
+  if (className) el.className = className;
+  return el;
+}
+
+function render() {
+  const info = skills[skill];
+  byId('prompt').textContent = info.prompt;
+  byId('context').textContent = situation().context;
+  byId('aims').hidden = skill !== 'serve';
+  byId('targets').replaceChildren(...Object.entries(targets).map(([key, data]) => {
+    const el = button(data.label, 'target', key, 'secondary');
+    el.setAttribute('aria-pressed', String(key === target));
+    el.disabled = !!chosen;
+    return el;
+  }));
+  byId('choices').replaceChildren(...available().map((choice) => {
+    const el = button(choice.label, 'choice', choice.id, 'choice');
+    const detail = document.createElement('span');
+    detail.textContent = choice.note;
+    el.append(detail);
+    el.setAttribute('aria-pressed', String(chosen === choice.id));
+    el.disabled = !!chosen;
+    return el;
+  }));
+  byId('delegate').hidden = !!chosen;
+  byId('reset').hidden = !chosen;
+  Array.from(byId('skills').children).forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.skill === skill)));
+  Array.from(byId('situation').children).forEach((el) => el.setAttribute('aria-pressed', String(Number(el.dataset.situation) === situationIndex)));
+  Array.from(byId('ability').children).forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.ability === ability)));
+  draw();
+}
+
+function reset() {
+  cancelAnimationFrame(frame);
+  chosen = null;
+  animation = null;
+  progress = 0;
+  byId('result').textContent = 'Waiting for your call';
+  byId('note').textContent = 'Coral is your team. Purple is the opposition.';
+  render();
+}
+
+function setSkill(key) {
+  skill = key;
+  situationIndex = 0;
+  byId('situation').replaceChildren(...skills[key].situations.map((entry, i) => button(entry.name, 'situation', i, 'secondary')));
+  if (key === 'serve') target = situation().target;
+  reset();
+}
+
+function choose(id, delegated = false) {
+  if (chosen) return;
+  const choices = available();
+  const choice = choices.find((entry) => entry.id === id) || (delegated ? choices[0] : null);
+  if (!choice) return;
+  chosen = choice.id;
+  if (skill === 'serve' && delegated) target = situation().target;
+  const end = choice.landing || targets[target].at;
+  animation = { end, arc: choice.arc, move: choice.move };
+  byId('result').textContent = (delegated ? 'Delegated · ' : '') + (skill === 'serve' ? choice.result + ' the ' + targets[target].label.toLowerCase() : choice.result);
+  byId('note').textContent = choice.note;
+  render();
+  byId('reset').focus({ preventScroll: true });
+  if (matchMedia('(max-width: 760px)').matches) cv.scrollIntoView({ block: 'start' });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    progress = 1;
+    draw();
+    return;
+  }
+  const start = performance.now();
+  function animate(time) {
+    progress = Math.min(1, (time - start) / 1050);
+    draw();
+    if (progress < 1) frame = requestAnimationFrame(animate);
+  }
+  frame = requestAnimationFrame(animate);
+}
+
+function rect(x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), w, h);
+}
+
+function player(x, y, index) {
+  ctx.fillStyle = '#1B234033';
+  ctx.fillRect(Math.round(x) - 9, Math.round(y), 18, 3);
+  if (index === 0) marker(x, y + 3, '#B4681C');
+  if (playerImage.naturalWidth) {
+    ctx.drawImage(playerImage, index * 72, 0, 72, 80, Math.round(x) - 36, Math.round(y) - 76, 72, 80);
+  }
+}
+
+function marker(x, y, color) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(x, y, 15, 7, 0, 0, 2 * Math.PI);
+  ctx.stroke();
+  rect(x - 2, y - 1, 4, 2, color);
+}
+
+function draw() {
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (courtImage.naturalWidth) ctx.drawImage(courtImage, 0, 0);
+  const positions = lineup[skill].map((pos) => pos.slice());
+  if (skill === 'serve' && situationIndex === 1) {
+    positions[2][0] += 48;
+    positions[3][0] += 48;
+  }
+  if (skill === 'attack' && situationIndex === 1) positions[2][0] += 55;
+  if (skill === 'receive' && situationIndex === 1) positions[1][1] += 75;
+  if (skill === 'set' && situationIndex === 1) positions[0][0] += 43;
+  if (skill === 'dig' && situationIndex === 1) positions[0][0] += 27;
+  if (animation?.move) {
+    positions[0][0] += animation.move[0] * progress;
+    positions[0][1] += animation.move[1] * progress;
+  }
+  if (skill === 'serve' && !animation) marker(...targets[target].at, '#1B2340');
+  positions.forEach(([x, y], i) => player(x, y, i));
+  let [x, y] = ballStart[skill];
+  if (skill === 'receive' && situationIndex === 1) y += 23;
+  if (skill === 'set' && situationIndex === 1) x += 43;
+  if (skill === 'dig' && situationIndex === 1) { x += 30; y -= 10; }
+  let bx = x, by = y;
+  if (animation) {
+    const [ex, ey] = animation.end;
+    const t = progress;
+    ctx.strokeStyle = '#6A4FB3';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo((x + ex) / 2, (y + ey) / 2 - 2 * animation.arc, ex, ey);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    marker(ex, ey, '#6A4FB3');
+    bx = x + (ex - x) * t;
+    by = y + (ey - y) * t - 4 * animation.arc * t * (1 - t);
+  }
+  rect(bx - 4, by - 5, 9, 9, '#1B2340');
+  rect(bx - 3, by - 4, 7, 7, '#F7F3E8');
+  rect(bx + 1, by - 3, 2, 4, '#E2A93B');
+}
+
+byId('skills').replaceChildren(...Object.entries(skills).map(([key, data]) => button(data.name, 'skill', key)));
+byId('skills').addEventListener('click', (event) => {
+  const el = event.target.closest('[data-skill]');
+  if (el) setSkill(el.dataset.skill);
+});
+byId('situation').addEventListener('click', (event) => {
+  const el = event.target.closest('[data-situation]');
+  if (!el) return;
+  situationIndex = Number(el.dataset.situation);
+  if (skill === 'serve') target = situation().target;
+  reset();
+});
+byId('ability').addEventListener('click', (event) => {
+  const el = event.target.closest('[data-ability]');
+  if (!el) return;
+  ability = el.dataset.ability;
+  reset();
+});
+byId('targets').addEventListener('click', (event) => {
+  const el = event.target.closest('[data-target]');
+  if (!el || chosen) return;
+  target = el.dataset.target;
+  render();
+  byId('targets').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+});
+byId('choices').addEventListener('click', (event) => {
+  const el = event.target.closest('[data-choice]');
+  if (el) choose(el.dataset.choice);
+});
+byId('delegate').addEventListener('click', () => choose(situation().ai, true));
+byId('reset').addEventListener('click', () => {
+  reset();
+  byId('choices').firstElementChild.focus({ preventScroll: true });
+});
+setSkill('serve');
+</script>
+</body>
+</html>

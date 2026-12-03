@@ -14,12 +14,15 @@ Owner: **Eli** (GitHub `pbcreed`). Eli makes every decision. Assistants propose;
 |---|---|
 | `game/index.html` | The whole game: one self-contained HTML file, ES5, a single IIFE. This is the source of truth. |
 | `docs/handoff.md` | Technical handoff: systems, data model, balance tables, tuning knobs. Read it before changing game logic. |
+| `docs/suggestions.md` | Shared feedback log for playtest findings, proposals, and design questions awaiting Eli's review. |
+| `docs/roadmap.md` | What's planned, in order, who does each item, and the decisions waiting on Eli. Update an item's status when its pull request merges. |
 | `tests/save-reload.js` | Save-compatibility check (Playwright). |
 | `tests/play-career.js` | Plays Clover's whole career (age 12 to retirement) through the real screen. See **Playing the game** below. |
 | `reports/nightly/` (branch `claude/nightly-playtest` only) | Nightly playtest reports: bugs found and suggested features, one file per night. |
 | `tests/fixtures/*.json` | Saved careers from older versions, used by the check. Anonymized. Add one whenever the save format changes. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop wrappers (test builds). Both load `game/index.html` unchanged. |
 | `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. |
+| `tools/readability/` | Readability test: a blind quiz of real match clips (block, roll shot, scramble dig) with helpers off and on. Re-run it after any sprite, animation or court-effect change. See its README. |
 
 The live claude.ai version is at https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C. Only Claude can publish there. It runs the same file plus a claude.ai database for saves and the real-life sync.
 
@@ -30,6 +33,7 @@ The live claude.ai version is at https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA
 4. **The save check must pass.** Run `npm install` then `npm test` locally if you can; GitHub runs it on every push anyway. A red check means don't merge. If you changed game logic or screens, also run `npm run play -- --until-age 16` (or a full `npm run play`) and report the result.
 5. **Describe changes in plain language.** Eli isn't a programmer. Pull request descriptions say what changes for the player, then how it was tested.
 6. **Update the handoff.** If you change a system, number or data shape, update `docs/handoff.md` in the same pull request.
+7. **Record proposed feedback in `docs/suggestions.md`.** Claude, Codex, and other assistants should add their playtest findings, improvement ideas, and design questions there. Include the author, date, game version when relevant, supporting evidence, and review status. Distinguish observed behavior from findings based on reading the source. Update the existing entry when Eli decides. Get Eli's approval before implementing a proposal.
 
 ## Playing the game (any assistant)
 Any assistant that can run commands (Claude Code, ChatGPT/Codex, others) can play the game with `tests/play-career.js`. It opens `game/index.html` in a headless Chromium and plays like a person: it clicks only buttons that are on screen, picks partners and recruiting offers, answers story choices, learns abilities and specializations, enters every event, and retires her as a pro. It reloads the page on each birthday to check that the save comes back.
@@ -89,17 +93,28 @@ Every night at about 3am Central, a scheduled Claude session plays two careers w
 - Whether a generic "log your real training" mode stays in the public version.
 - App signing (removes "unknown developer" warnings; needs paid developer accounts).
 - Bundling the fonts so offline play looks identical.
+- Final art for the public release: commission a pixel artist, buy an asset pack, or Eli draws it. Sprites are code-drawn today. See R6 in `docs/roadmap.md`.
 
 ## Work in progress
 Claim a row before starting; remove it when your pull request merges.
 
 | Who | Branch | Area | Status |
 |---|---|---|---|
-| | | | |
+| Codex | `codex/touch-coaching-prototypes` | Standalone coaching prototypes for the remaining touches | Ready for playtest review |
+| Codex | `codex/phone-career-controls` | Phone career dashboard controls | Tested, awaiting review |
+| Codex | `codex/tactical-block-coaching` | Simulator tactical coaching, including Key Moments and wheel recommendations | Tested, awaiting review |
+| Codex | `codex/defer-measurement-sheet` | Legacy measurements during watched matches | Tested, awaiting review |
+| Codex | `codex/reference-screenshots` | Reference captures in `docs/screenshots` | Captured, awaiting review |
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
 - 2026-12-03: Nightly playtest at 3am Central, reports committed to the `claude/nightly-playtest` branch. Eli.
+- 2026-12-02: Playtest Key Moments for serve targets and blocks. Use wheel text color to indicate the suggested choice. Eli.
+- 2026-12-02: Outline both serve receivers and keep setting to the technique. Use the first ten points to scout and reveal the incoming shot on digs only when Reading beats Hit. Eli.
+- 2026-12-02: Test untimed coaching and per-touch delegation in Simulator doubles. Keep serve receive automatic and offer serve targets. Eli.
+- 2026-12-02: Start manual coaching with block calls in Simulator doubles. Use Block skill and the current set to inform the blocker’s read. Eli.
+- 2026-12-02: Use `docs/suggestions.md` as the shared log for proposed feedback. Eli.
+- 2026-12-02: Body measurements are asked only when a career starts (or once, the first time an older career is opened), never on launch. Eli.
 - 2026-12-02: Added `npm run play`, a script that plays a whole career, so every assistant can play-test the game. Eli asked.
 - 2026-12-02: Save files can be exported and imported (Options > Save file). Eli.
 - 2026-12-02: Moved the code to GitHub (`pbcreed/volleyball-simulator`), private. Shared guide is this file. Eli.
