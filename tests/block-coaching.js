@@ -299,6 +299,7 @@ async function allTouches(browser) {
     await page.locator('#spdSeg [data-s="8"]').click();
     const panel = page.locator('#coachPanel');
     await panel.waitFor();
+    assert.equal(await page.locator('#feed .idnline').count(), 0, 'A coached match starts without the opponent strategy briefing');
     // Wait for the slowed approach to finish, then verify the same unresolved decision still holds.
     await page.evaluate(() => { window.firstDecision = window.volleyTest.live().coachDecision; });
     await page.waitForFunction(() => {

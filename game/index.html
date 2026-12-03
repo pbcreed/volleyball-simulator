@@ -4672,7 +4672,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     $('coachScout').setAttribute('aria-label', technique ? aimTitle + ' help' : 'Read ' + (coachScoutPlayer(d).name || 'player'));
     var keys = technique ? Object.keys(d.aims) : d.options;
     choices.innerHTML = keys.map(function (key) {
-      var full = technique ? d.aims[key] : names[1][key], short = technique ? full : names[2][key] || full;
+      var full = technique ? d.aims[key] : names[1][key], short = technique ? (key === 'deep' ? 'Deep' : full) : names[2][key] || full;
       return '<button type="button" class="btn ghost" aria-label="' + esc(full) + '" title="' + esc(full) + '" data-coach="' + key + '">' + esc(short) + '</button>';
     }).join('') + (technique ? '<button type="button" class="btn ghost" data-coach="auto-aim">Auto aim</button><button type="button" class="btn ghost" data-coach="back">Back</button>' :
       '<button type="button" class="btn" data-coach="delegate">Delegate</button>');
@@ -4699,7 +4699,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var centerX = clamp(at[0], rx + 34, lw - rx - 34), centerY = clamp(at[1], ry + 22, lh - ry - 22);
     if (d.touch === 'serve' && lw < 500) {
       // Keep the aim buttons on the server's half, below the heading at phone widths.
-      rx = clamp(lw * 0.21, 65, 78); ry = Math.min(lh * 0.26, 52);
+      rx = clamp(lw * 0.2, 60, 78); ry = Math.min(lh * 0.26, 52);
       centerX = at[0] < lw / 2 ? rx + 34 : lw - rx - 34;
       centerY = clamp(at[1], ry + 46, lh - ry - 22);
     }
@@ -4771,7 +4771,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     $('live').open = window.innerWidth > 560;
     arena.flip = false; arena.env = M.env; BGV = { venue: (M.env && M.env.venue) || 'beach', tod: (M.env && M.env.tod) || null }; $('envTxt').textContent = envText(M.env); updTO();
     $('feed').innerHTML = ''; $('feed2').innerHTML = ''; $('feed').classList.remove('done'); xpInit();
-    var OPI = current && current.plan && current.plan.opp && OPP_ID[current.plan.opp.id]; if (OPI) addFeed('<div class="setline idnline"><b>' + OPI.n + '.</b> ' + OPI.d + ' <i>Counter: ' + OPI.tip + '</i></div>'); $('result').hidden = true; $('live').hidden = false; renderLive(M, -1); setMorale([0, 0]); sayPlay(' '); sayCall('');
+    var OPI = !driver && current && current.plan && current.plan.opp && OPP_ID[current.plan.opp.id];
+    if (OPI) addFeed('<div class="setline idnline"><b>' + OPI.n + '.</b> ' + OPI.d + ' <i>Counter: ' + OPI.tip + '</i></div>');
+    $('result').hidden = true; $('live').hidden = false; renderLive(M, -1); setMorale([0, 0]); sayPlay(' '); sayCall('');
     var myId = loopId;
     requestAnimationFrame(function (ts) { tick(ts, myId); });
   }
@@ -4884,8 +4886,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         return;
       }
       if (r.oadj && !r.oadjShown) {
-        r.oadjShown = true; arena.msg = 'THEY ADJUST'; play.wait = 1500; addFeed('<div class="setline adjline">' + esc(r.oadj) + '</div>');
-        if (!current.auto && !play.replay) momentShow(r.oadj);
+        var adjustment = driver ? 'The opponents change their approach.' : r.oadj;
+        r.oadjShown = true; arena.msg = 'THEY ADJUST'; play.wait = 1500; addFeed('<div class="setline adjline">' + esc(adjustment) + '</div>');
+        if (!current.auto && !play.replay) momentShow(adjustment);
         return;
       }
       arena.msg = '';
