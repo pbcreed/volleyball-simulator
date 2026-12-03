@@ -12,6 +12,7 @@ A test of whether ChatGPT can draw the game's characters as layers (body, top, s
 | `clothes-pilot-1.png`, `-combos.png` | ChatGPT's first clothes sheet and every combination stacked and recolored by code. |
 | `poses-batch1-v1.png` … `-v3.png`, reviews | Pose mannequins, batch 1 (ready, pass, set, lunge). v3 is approved. |
 | `poses-batch2-v1.png`, `-v2.png` | Batch 2 (attack approach). v2 is approved: reshaded to match batch 1, no holes. |
+| `poses-batches1-3.png` | Combined sheet, batches 1–3 (24 cells, 192×288). Batch 3 (attack finish) poses pass; its shading is flatter (almost no highlights). |
 
 ## Template colors
 
