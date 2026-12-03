@@ -29,6 +29,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
 - 2026-12-03: Loosened small-fix merging. Any assistant may merge any assistant's small fixes and polish, plus art fixes to approved frames. A nightly Claude run applies this. When the live page has changes `main` doesn't, they are merged into the repo and published the same night (Option B). Eli.
+- 2026-12-03: Morning digest: a nightly Claude run sends one plain-language message listing what was merged and published and what's waiting on Eli. Every pull request states what it needs from Eli in its first line. Eli.
 - 2026-12-03: Make blocks easier to see without adding text, starting with the jump timing. Test readability at computer size first. Eli.
 - 2026-12-03: Never draw a body from scratch. Every body comes from the universal atlas, and new poses are edited from the closest atlas frame. Eli.
 - 2026-12-03: Slimmed `AGENTS.md` to the rules only. Decisions moved here; the Work in progress table moved to `docs/work-in-progress.md`. Eli.

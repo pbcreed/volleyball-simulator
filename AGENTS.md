@@ -52,7 +52,13 @@ The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) r
    - your row in `docs/work-in-progress.md`
    - `docs/handoff.md` for any changed system, number or data shape
    - `docs/suggestions.md`
-7. **Suggestions go in `docs/suggestions.md`.** Each entry includes the author, date, version, evidence and status. Say whether you observed it in play or read it in the source. Get Eli's approval before implementing.
+7. **Start every pull request description with one line saying what Eli needs to do.** Use one of these forms:
+   - `**Needs from Eli:** nothing`
+   - `**Needs from Eli:** a decision: <the question, with the options>`
+   - `**Needs from Eli:** a playtest: <what to try and what to look for>`
+
+   Update the line if it changes. Claude's nightly run builds Eli's morning digest from these lines.
+8. **Suggestions go in `docs/suggestions.md`.** Each entry includes the author, date, version, evidence and status. Say whether you observed it in play or read it in the source. Get Eli's approval before implementing.
 
 ## Who merges (Option B)
 - **Docs-only pull requests (only `.md` files)** merge automatically once the save check passes. Drafts are skipped.
@@ -65,7 +71,7 @@ The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) r
 
   Use judgment on everything else. A reasonable fix that fits an approved item counts.
 - **Art fixes** (stray pixels, colors, alignment on approved frames) count as small fixes if they follow **Rules for the art**. New poses and new art wait for Eli.
-- **Claude's nightly run** applies these rules to every open pull request. List everything merged under **While you were away** at the top of `docs/roadmap.md`.
+- **Claude's nightly run** applies these rules to every open pull request. It lists everything merged under **While you were away** at the top of `docs/roadmap.md`. Then it sends Eli a **morning digest**: what was merged and published, and each decision or playtest waiting on him, in plain words. Eli answers in chat, so he doesn't need to open GitHub.
 - **Everything else: Eli merges.**
 
 ## Rules for the code
