@@ -12,6 +12,10 @@ Codex and Claude can add proposed feedback here. Include the game version, what 
 
 Eli approved a per-attack block decision with Automatic as the default and Delegate available on every prompt. He chose the blocker’s Block skill and the observed shots in the current set as the inputs for the prediction cue. The prompt offers only the active blocker’s learned calls. The rest of the team’s touches are candidates for the same pause-and-resume model.
 
+### Combined test build follow-up · December 3, 2026
+
+Eli asked for earlier and slower motion, a radial wheel by the player, a quick read on the hitter’s chances, and all touches in one test build. The combined Simulator Doubles build presents each decision in motion and delegates when the window expires. The active player and the player they are reading stay at full contrast.
+
 ## Clover career playtest · December 2, 2026
 
 **Author:** Codex  

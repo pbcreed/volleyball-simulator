@@ -64,12 +64,13 @@ Claim a row before starting; remove it when your pull request merges.
 | Who | Branch | Area | Status |
 |---|---|---|---|
 | Codex | `codex/phone-career-controls` | Phone career dashboard controls | Tested, awaiting review |
-| Codex | `codex/tactical-block-coaching` | Simulator block coaching and resumable match playback | Tested, awaiting review |
+| Codex | `codex/tactical-block-coaching` | Simulator tactical coaching and radial prompts for all touches | Tested, awaiting review |
 | Codex | `codex/defer-measurement-sheet` | Legacy measurements during watched matches | Tested, awaiting review |
 | Codex | `codex/reference-screenshots` | Reference captures in `docs/screenshots` | Captured, awaiting review |
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-03: Test all six touches in Simulator doubles with a radial wheel and continuous slow motion. Eli.
 - 2026-12-02: Start manual coaching with block calls in Simulator doubles. Use Block skill and the current set to inform the blocker’s read. Eli.
 - 2026-12-02: Use `docs/suggestions.md` as the shared log for proposed feedback. Eli.
 - 2026-12-02: Body measurements are asked only when a career starts (or once, the first time an older career is opened), never on launch. Eli.

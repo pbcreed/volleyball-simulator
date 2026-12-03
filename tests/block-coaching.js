@@ -20,8 +20,8 @@ const instrumented = html.slice(0, scriptEnd) + `
       try { return simMatch(us, them, 2, plan, 'best3'); }
       finally { rnd = original; }
     },
-    manual: function (seed, us, them, plan) {
-      return coachedMatch(us, them, 2, plan, 'best3', this.seeded(seed));
+    manual: function (seed, us, them, plan, allTouches) {
+      return coachedMatch(us, them, 2, plan, 'best3', this.seeded(seed), allTouches);
     },
     live: function () { return play; },
     seedScene: function (seed) { rnd = this.seeded(seed); },
@@ -52,6 +52,7 @@ async function engine(page) {
     }));
     const plan = () => ({ serve: 'safe', off: 'balanced', blocker: 'p0', calls: ['read'], venue: 'beach' });
     const parity = [];
+    const prompted = new Set();
     const simulation = (match) => JSON.stringify(match, (key, value) => key === 'spotScore' ? undefined : value);
     let sawMultiple = false;
     let sawLocked = false;
@@ -72,7 +73,17 @@ async function engine(page) {
         driver.next('delegate');
         if (driver.M.rallies.length !== completed) prompts = 0;
       }
-      if (simulation(expected) !== simulation(driver.M)) parity.push(seed);
+      if (simulation(expected) !== simulation(driver.M)) parity.push('blocks/' + seed);
+      const all = test.manual(seed, us(), them(), plan(), true);
+      while (!all.M.res) {
+        const prompt = all.pending();
+        if (prompt) {
+          prompted.add(prompt.touch);
+          if (!prompt.context.details || !prompt.options.length) throw new Error('Missing context or choices');
+        }
+        all.next('delegate');
+      }
+      if (simulation(expected) !== simulation(all.M)) parity.push('all/' + seed);
       if (!firstOutcome) {
         const outcome = (choice) => {
           const trial = test.manual(seed, us(), them(), plan());
@@ -118,7 +129,7 @@ async function engine(page) {
     const early = { set: 1, ev: [shot('line'), shot('line')] };
     const late = { set: 1, ev: Array.from({ length: 7 }, () => shot('line')) };
     return {
-      parity, sawMultiple, sawLocked, sawNewBlocker, firstOutcome,
+      parity, prompted: [...prompted].sort(), sawMultiple, sawLocked, sawNewBlocker, firstOutcome,
       reads: [
         test.read({ block: 95 }, 0, oldSet, { set: 1, ev: [] }),
         test.read({ block: 95 }, 0, oldSet, early),
@@ -129,6 +140,7 @@ async function engine(page) {
     };
   });
   assert.deepEqual(result.parity, [], 'Delegate should reproduce the complete Automatic match under the same seed');
+  assert.deepEqual(result.prompted, ['attack', 'block', 'dig', 'receive', 'serve', 'set']);
   assert(result.sawMultiple, 'A single rally should support repeated coaching decisions');
   assert(result.sawLocked && result.sawNewBlocker, 'The active blocker determines unlocks at the point boundary');
   assert.deepEqual(result.reads, ['', 'Leaning line', '', 'Leaning line', '']);
@@ -154,8 +166,8 @@ async function controls(browser, options, stadium) {
     await page.locator('#fmtSeg [data-f="4"]').click();
     assert(await page.locator('#coachSetup').isHidden());
     await page.locator('#fmtSeg [data-f="2"]').click();
-    await coaching.getByRole('button', { name: 'Manual' }).click();
-    assert.equal(await coaching.getByRole('button', { name: 'Manual' }).getAttribute('aria-pressed'), 'true');
+    await coaching.getByRole('button', { name: 'Blocks' }).click();
+    assert.equal(await coaching.getByRole('button', { name: 'Blocks' }).getAttribute('aria-pressed'), 'true');
     await page.evaluate(() => window.volleyTest.seedScene(107));
     await page.locator('[data-u="rand"]').click();
     await page.locator('#play').click();
@@ -163,7 +175,7 @@ async function controls(browser, options, stadium) {
     if (stadium) await page.locator('#stBtn').click();
     const panel = page.locator('#coachPanel');
     await panel.waitFor({ timeout: 25000 });
-    await page.waitForFunction(() => !window.volleyTest.live().seg);
+    await page.waitForFunction(() => !!window.volleyTest.live().seg?.coachLead);
     const pending = await page.evaluate(() => {
       const play = window.volleyTest.live();
       return { n: play.M.rallies.length, ev: play.driver.pending().ev.length, clock: window.volleyTest.clock() };
@@ -176,10 +188,17 @@ async function controls(browser, options, stadium) {
       assert(box.y >= 0 && box.y + box.height <= height, 'The phone Stadium prompt fits inside the viewport');
     }
     await page.waitForTimeout(250);
-    assert.deepEqual(await page.evaluate(() => {
+    const advanced = await page.evaluate(() => {
       const play = window.volleyTest.live();
       return { n: play.M.rallies.length, ev: play.driver.pending().ev.length, clock: window.volleyTest.clock() };
-    }), pending, 'Holding for a call must leave the attack unresolved and the court clock frozen');
+    });
+    assert.equal(advanced.n, pending.n);
+    assert.equal(advanced.ev, pending.ev);
+    assert(advanced.clock > pending.clock, 'Slow motion should advance the court clock before the call');
+    if (stadium) await page.locator('#coachScout').tap({ force: true });
+    else await page.locator('#coachScout').hover({ force: true });
+    assert(await page.locator('#coachDetails').isVisible());
+    assert.match(await page.locator('#coachRead').textContent(), /[0-9]+%/);
     await call.evaluate((button) => { button.click(); button.click(); });
     await page.waitForFunction(({ n, ev }) => {
       const play = window.volleyTest.live();
@@ -209,6 +228,39 @@ async function controls(browser, options, stadium) {
   }
 }
 
+async function allTouches(browser) {
+  const { context, page, errors } = await open(browser, { viewport: { width: 1280, height: 800 } });
+  try {
+    await page.locator('.mmList [data-mm="sim"]').click();
+    await page.locator('[data-coaching="all"]').click();
+    await page.evaluate(() => window.volleyTest.seedScene(107));
+    await page.locator('[data-u="rand"]').click();
+    await page.locator('#play').click();
+    await page.locator('#spdSeg [data-s="8"]').click();
+    const panel = page.locator('#coachPanel');
+    await panel.waitFor();
+    // Let the entire first window elapse. A newly rendered wheel proves the match kept moving.
+    await page.evaluate(() => { window.firstDecision = window.volleyTest.live().coachDecision; });
+    await page.waitForFunction(() => window.volleyTest.live().coachDecision !== window.firstDecision,
+      null, { timeout: 15000 });
+    const seen = new Set();
+    for (let i = 0; i < 60 && seen.size < 6; i++) {
+      await panel.waitFor({ timeout: 10000 });
+      const touch = await page.evaluate(() => window.volleyTest.live().coachDecision.touch);
+      seen.add(touch);
+      await panel.locator('[data-coach="delegate"]').press('Space');
+      await panel.waitFor({ state: 'hidden' });
+    }
+    assert.deepEqual([...seen].sort(), ['attack', 'block', 'dig', 'receive', 'serve', 'set']);
+    await page.locator('#skip').click();
+    await page.locator('#result').waitFor();
+    assert.deepEqual(errors, []);
+    console.log('One watched match presented all six touch wheels and advanced an unanswered wheel');
+  } finally {
+    await context.close();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -221,6 +273,7 @@ async function controls(browser, options, stadium) {
     }
     await controls(browser, { viewport: { width: 1366, height: 860 } }, false);
     await controls(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, true);
+    await allTouches(browser);
   } finally {
     await browser.close();
   }
