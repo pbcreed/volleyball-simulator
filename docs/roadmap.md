@@ -83,7 +83,8 @@ N2 and N3 come first because ordinary buttons can change career progress.
 | R3 | Remove or make generic the personal features: real-life sync, Eli's body numbers, the Quest Log link, personal names in game text. | Claude | Whether a generic "log your real training" mode stays. |
 | R4 | Lock the save format before strangers play. Add fixtures for every save shape and check that saves from the claude.ai page import cleanly into the download. | Claude | None. |
 | R5 | Name, store (itch.io, Steam, both), price, app signing. Claude gathers costs and requirements. | Claude (research) | All four. |
-| R6 | Final playtest pass on both layouts. | ChatGPT | Go or no-go. |
+| R6 | **Final art.** The sprites are currently drawn by code in `game/index.html`, with no image files. Three routes: commission a pixel artist (original and owned under contract, but the most expensive), buy an asset pack (cheap, but shared with other games and rarely has volleyball moves), or Eli draws them (free, but the most time). Order the art after touch coaching settles the full set of actions. New art must keep the automatic recoloring for team colors, looks and wardrobe. Pass/fail test: at normal match size and speed, a block touch, a roll shot behind the blocker, and a scramble dig can each be named without reading the play-by-play. Until then, Claude maintains the code-drawn sprites, and concept art can come from ChatGPT's image tool or Eli. | Eli, with the artist | Commission, asset pack or self-made. |
+| R7 | Final playtest pass on both layouts. | ChatGPT | Go or no-go. |
 
 ## 5. Later: phones
 A phone release comes after the computer download. The phone layout already exists. What's open is the wrapper (app stores or an installable web app), touch controls for coaching, and store accounts. Options will be written up when Release is done.
@@ -99,3 +100,5 @@ A phone release comes after the computer download. The phone layout already exis
 6. Electron or Tauri (R1).
 7. Keep a generic real-training mode? (R3)
 8. Name, store, price, signing (R5).
+9. Final art: commission, asset pack, or self-made (R7).
+9. Final art: commission, asset pack or self-made (R6).

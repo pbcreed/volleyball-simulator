@@ -58,6 +58,8 @@ The live claude.ai version is at https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA
 - Whether a generic "log your real training" mode stays in the public version.
 - App signing (removes "unknown developer" warnings; needs paid developer accounts).
 - Bundling the fonts so offline play looks identical.
+- Final art for the public release: commission a pixel artist, buy an asset pack, or Eli draws them. Sprites are currently drawn by code.
+- Final art for the public release: commission a pixel artist, buy an asset pack, or Eli draws it. Sprites are code-drawn today. See R6 in `docs/roadmap.md`.
 
 ## Work in progress
 Claim a row before starting; remove it when your pull request merges.
