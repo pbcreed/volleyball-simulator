@@ -1,5 +1,5 @@
 // Draft base bodies made from the master idle with row and column edits (feet stay on row 37).
-const fs = require('fs'); const M = require(__dirname + '/mannequin.json');
+const fs = require('fs'); const M = require(__dirname + '/master-idle.json');
 const base = () => M.rows.map(r => r.split(''));
 const H = 48, W = 48;
 function delRows(g, ys) { ys.slice().sort((a, b) => b - a).forEach(y => { g.splice(y, 1); g.unshift(Array(W).fill('.')); }); return g; }

@@ -13,8 +13,8 @@ A test of whether ChatGPT can draw the game's characters as layers (body, top, s
 | `poses-batch1-v1.png` … `-v3.png`, reviews | Pose mannequins, batch 1 (ready, pass, set, lunge). v3 is approved. |
 | `poses-batch2-v1.png`, `-v2.png` | Batch 2 (attack approach). v2 is approved: reshaded to match batch 1, no holes. |
 | `poses-batches1-3.png` | Combined sheet, batches 1–3 (24 cells, 192×288). Batch 3 (attack finish) poses pass; its shading is flatter (almost no highlights). |
-| `bases-draft.png`, `-preview.png` | Draft base bodies made from the master idle by code (row and column edits): adult female and male (short, average, tall, lean, sturdy) and kid (short, average, tall). 5×3 grid of 48×48 cells. Their 9–13 "holes" are the gaps between arms and hips and between the legs. Awaiting Eli. |
-| `poses-on-4png-master.png` | The same 24 frames re-mastered on 4.png: every frame moved 2 px right (best fit), idle cells replaced by the mannequin traced from ChatGPT's sprite. Awaiting Eli. |
+| `bases-draft.png`, `-preview.png` | Draft base bodies made from ChatGPT's master idle by code (row and column edits): adult female and male (short, average, tall, lean, sturdy) and kid (short, average, tall). 5×3 grid of 48×48 cells. Their 9–13 "holes" are the gaps between arms and hips and between the legs. Awaiting Eli. |
+| `poses-on-4png-master.png` | The same 24 frames re-mastered on 4.png: every frame moved 2 px right (best fit), idle kept as ChatGPT drew it, so every frame shares one style. Approved. |
 
 ## Template colors
 
