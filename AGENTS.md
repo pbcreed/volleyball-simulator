@@ -70,7 +70,8 @@ Claim a row before starting; remove it when your pull request merges.
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
-- 2026-12-03: Test untimed coaching and per-touch delegation in Simulator doubles. Keep serve receive automatic and add placement choices for serves and sets. Eli.
+- 2026-12-02: Outline both serve receivers and keep setting to the technique. Use the first ten points to scout and reveal the incoming shot on digs only when Reading beats Hit. Eli.
+- 2026-12-02: Test untimed coaching and per-touch delegation in Simulator doubles. Keep serve receive automatic and offer serve targets. Eli.
 - 2026-12-02: Start manual coaching with block calls in Simulator doubles. Use Block skill and the current set to inform the blocker’s read. Eli.
 - 2026-12-02: Use `docs/suggestions.md` as the shared log for proposed feedback. Eli.
 - 2026-12-02: Body measurements are asked only when a career starts (or once, the first time an older career is opened), never on launch. Eli.

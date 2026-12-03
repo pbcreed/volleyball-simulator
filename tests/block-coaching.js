@@ -29,8 +29,15 @@ const instrumented = html.slice(0, scriptEnd) + `
     live: function () { return play; },
     seedScene: function (seed) { rnd = this.seeded(seed); },
     clock: function () { return arena.clock; },
-    landing: function (event, point, index) { return atkZone(event, point, index, 0.3); },
-    read: blockRead
+    highlightedReceivers: function () {
+      return arena.sides[1].filter(function (player) {
+        return coachReceiverOutline(player.side, play.coachDecision, play.seg);
+      }).length;
+    },
+    read: blockRead,
+    serveRead: serveRead,
+    digRead: digRead,
+    leadRally: coachLeadRally
   };
 ` + html.slice(scriptEnd);
 
@@ -146,47 +153,35 @@ async function engine(page) {
       const rally = match.M.rallies[pointIndex];
       return { rally, eventIndex };
     }
-    let aimedServe, aimedSet;
-    const lineUs = () => ['Hitter one', 'Hitter two'].map((name) => player(name, { line: 1 }, {
-      atk: { can: ['line'], pri: ['line'], fav: 'line', style: 'power' },
-    }));
-    function setAttack(trial) {
-      if (!trial) return null;
-      const { rally, eventIndex } = trial;
-      const attack = rally.ev[eventIndex + 1];
-      if (rally.ev[eventIndex].a !== 'set' || !attack || attack.a !== 'attack' || attack.dir !== 'line') return null;
-      return {
-        lane: attack.lane, depth: test.landing(attack, rally, eventIndex + 1).d,
-        next: rally.ev[eventIndex + 2]?.a,
-      };
-    }
-    for (let seed = 1; seed <= 128 && (!aimedServe || !aimedSet); seed++) {
-      if (!aimedServe) {
-        const body = placedTouch(seed, 'serve', ['basic', 'body']);
-        const seam = placedTouch(seed, 'serve', ['basic', 'seam']);
-        if (body && seam && body.rally.ev[1].a !== seam.rally.ev[1].a) {
-          aimedServe = { seed, body: body.rally.ev[0].zone, seam: seam.rally.ev[0].zone };
-        }
-      }
-      if (!aimedSet) {
-        const middle = setAttack(placedTouch(seed, 'set', ['bump', 'middle'], lineUs()));
-        const outside = setAttack(placedTouch(seed, 'set', ['bump', 'outside'], lineUs()));
-        if (middle && outside && middle.next !== outside.next) aimedSet = { seed, middle, outside };
+    let aimedServe;
+    for (let seed = 1; seed <= 128 && !aimedServe; seed++) {
+      const body = placedTouch(seed, 'serve', ['basic', 'body']);
+      const seam = placedTouch(seed, 'serve', ['basic', 'seam']);
+      if (body && seam && body.rally.ev[1].a !== seam.rally.ev[1].a) {
+        aimedServe = { seed, body: body.rally.ev[0].zone, seam: seam.rally.ev[0].zone };
       }
     }
     const shot = (dir) => ({ a: 'attack', s: 1, i: 0, dir });
-    const oldSet = [{ set: 0, ev: Array.from({ length: 9 }, () => shot('cross')) }];
-    const early = { set: 1, ev: [shot('line'), shot('line')] };
-    const late = { set: 1, ev: Array.from({ length: 7 }, () => shot('line')) };
+    const points = (dirs) => Array.from({ length: 10 }, (_, i) => ({ ev: i < dirs.length ? [shot(dirs[i])] : [] }));
+    const limited = points(['line', 'line']);
+    const consistent = points(Array(7).fill('line'));
+    const received = (i, q) => ({ ev: [{ a: 'serve', s: 0, ti: i }, { a: 'pass', q }] });
+    const onServe = [received(0, 0), received(1, 2), received(0, 0), received(1, 2), received(0, 1), received(1, 2)];
+    const raw = { ev: [shot('line')] };
+    const digs = [50, 60, 61].map((reading) => test.digRead(reading, 60, 'line'));
+    const animatedDirections = digs.map((context) => test.leadRally(raw, { touch: 'dig', context }).ev[0].dir);
     return {
-      parity, prompted: [...prompted].sort(), sawMultiple, sawLocked, sawNewBlocker, firstOutcome, aimedServe, aimedSet,
+      parity, prompted: [...prompted].sort(), sawMultiple, sawLocked, sawNewBlocker, firstOutcome, aimedServe,
       reads: [
-        test.read({ block: 95 }, 0, oldSet, { set: 1, ev: [] }),
-        test.read({ block: 95 }, 0, oldSet, early),
-        test.read({ block: 20 }, 0, oldSet, early),
-        test.read({ block: 20 }, 0, oldSet, late),
-        test.read({ block: 95 }, 0, oldSet, { set: 1, ev: [shot('line'), shot('cross'), shot('line'), shot('cross')] }),
+        test.read(95, 0, consistent.slice(0, 9)),
+        test.read(95, 0, limited),
+        test.read(20, 0, limited),
+        test.read(20, 0, consistent),
+        test.read(95, 0, points(['line', 'cross', 'line', 'cross'])),
+        test.read(95, 1, consistent),
       ],
+      receivers: [test.serveRead(onServe.slice(0, -1), them()), test.serveRead(onServe, them())],
+      digs, animatedDirections, rawDirection: raw.ev[0].dir,
     };
   });
   assert.deepEqual(result.parity, [], 'Delegate should reproduce the complete Automatic match under the same seed');
@@ -196,13 +191,14 @@ async function engine(page) {
   assert(result.aimedServe, 'Aiming the same serve differently can change the first contact');
   assert.equal(result.aimedServe.body, 'body');
   assert.equal(result.aimedServe.seam, 'seam');
-  assert(result.aimedSet, 'Middle and outside can produce different outcomes on a seeded straight swing');
-  assert.equal(result.aimedSet.middle.lane, 'middle');
-  assert(result.aimedSet.middle.depth > 0.4 && result.aimedSet.middle.depth < 0.6);
-  assert.equal(result.aimedSet.outside.lane, 'outside');
-  assert(result.aimedSet.outside.depth < 0.2);
-  console.log('Serve and set aim changes contacts:', result.aimedServe, result.aimedSet);
-  assert.deepEqual(result.reads, ['', 'Leaning line', '', 'Leaning line', '']);
+  console.log('Serve aim changes reception:', result.aimedServe);
+  assert.deepEqual(result.reads, ['', 'Has favored line this set.', '', 'Has favored line this set.', '', '']);
+  assert.deepEqual(result.receivers, ['Still gathering passes on both receivers.', 'Hitter A has struggled more with serves this set.']);
+  assert.deepEqual(result.digs.map((read) => read.readDirection), [false, false, true]);
+  assert.deepEqual(result.digs.slice(0, 2).map((read) => read.details.includes('hard to read')), [true, true]);
+  assert.match(result.digs[2].details, /line/i);
+  assert.deepEqual(result.animatedDirections, [null, null, 'line']);
+  assert.equal(result.rawDirection, 'line');
   const outcome = result.firstOutcome;
   assert(outcome, 'The same line attack and random stream should yield a block and a different rally winner');
   assert.equal(outcome.line.call, 'line');
@@ -257,7 +253,8 @@ async function controls(browser, options, stadium) {
     if (stadium) await page.locator('#coachScout').tap({ force: true });
     else await page.locator('#coachScout').hover({ force: true });
     assert(await page.locator('#coachDetails').isVisible());
-    assert.match(await page.locator('#coachRead').textContent(), /[0-9]+%/);
+    assert.doesNotMatch(await page.locator('#coachRead').textContent(), /[0-9]+%/);
+    assert.match(await page.locator('#coachReadNote').textContent(), /first ten points/);
     await call.evaluate((button) => { button.click(); button.click(); });
     await page.waitForFunction(({ n, ev }) => {
       const play = window.volleyTest.live();
@@ -329,15 +326,28 @@ async function allTouches(browser) {
       assert.notEqual(touch, 'receive');
       const first = !seen.has(touch);
       seen.add(touch);
-      if (first && (touch === 'serve' || touch === 'set')) {
-        await panel.locator('[data-coach="' + (touch === 'serve' ? 'basic' : 'bump') + '"]').press('Space');
-        await page.waitForFunction((prefix) => document.getElementById('coachTitle').textContent.startsWith(prefix),
-          touch === 'serve' ? 'Serve target' : 'Set location');
-        assert(await panel.isVisible());
+      if (first && touch === 'serve') {
+        assert.equal(await page.evaluate(() => window.volleyTest.highlightedReceivers()), 2);
+        await panel.locator('[data-coach="basic"]').press('Space');
+        await page.waitForFunction(() => document.getElementById('coachTitle').textContent.startsWith('Serve target'));
+        assert.equal(await page.evaluate(() => window.volleyTest.highlightedReceivers()), 2);
         await panel.getByRole('button', { name: 'Back' }).press('Space');
-        await panel.locator('[data-coach="' + (touch === 'serve' ? 'basic' : 'bump') + '"]').press('Space');
-        await panel.getByRole('button', { name: touch === 'serve' ? 'Short' : 'Outside', exact: true }).press('Space');
+        await panel.locator('[data-coach="basic"]').press('Space');
+        await panel.getByRole('button', { name: 'Short', exact: true }).press('Space');
+        await page.waitForFunction(() => !!window.volleyTest.live().seg?.serveFocus);
+        assert.equal(await page.evaluate(() => window.volleyTest.highlightedReceivers()), 2);
+      } else if (first && touch === 'set') {
+        assert.equal(await panel.getByRole('button', { name: /Middle|Outside/ }).count(), 0);
+        await panel.locator('[data-coach="bump"]').press('Space');
       } else {
+        if (first && touch === 'dig') {
+          const read = await page.evaluate(() => {
+            const decision = window.volleyTest.live().coachDecision;
+            return { shown: document.getElementById('coachRead').textContent, strong: decision.player._rd > decision.opponent.hit };
+          });
+          assert.equal(read.shown.includes('hard to read'), !read.strong);
+          assert.doesNotMatch(read.shown, /[0-9]+%/);
+        }
         await panel.locator('[data-coach="delegate"]').press('Space');
       }
       await panel.waitFor({ state: 'hidden' });
@@ -351,10 +361,10 @@ async function allTouches(browser) {
     assert(await page.evaluate(() => {
       const events = window.volleyTest.live().M.rallies.flatMap((point) => point.ev);
       return events.some((e) => e.a === 'serve' && e.s === 0 && e.type === 'basic' && e.zone === 'short') &&
-        events.some((e) => e.a === 'set' && e.s === 0 && e.lane === 'outside');
-    }), 'The aim choices should be reflected in the resulting match events');
+        events.some((e) => e.a === 'set' && e.s === 0 && !e.hand);
+    }), 'Serve target and set technique should be reflected in the resulting match events');
     assert.deepEqual(errors, []);
-    console.log('Watched match held an unanswered call, aimed serves and sets, and handled serve receive automatically');
+    console.log('Watched match held an unanswered call, highlighted both receivers, and used one set wheel');
   } finally {
     await context.close();
   }

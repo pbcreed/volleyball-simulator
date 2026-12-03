@@ -2822,9 +2822,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   var SHOT_RM = [3.2, 2.2, 1.7, 1.35, 1.15, 1.05, 1];
   function shotMul(AK, t) { if (AK.pri && AK.pri.length) { var i = AK.pri.indexOf(t); return i < 0 ? 0.5 : SHOT_RM[i] || 1; } return t === AK.fav ? 3 : 1; }
   function pick(arr, wf) { var tot = 0, w = arr.map(function (x) { var v = Math.max(0.01, wf(x)); tot += v; return v; }); var r = rnd() * tot; for (var i = 0; i < arr.length; i++) { r -= w[i]; if (r <= 0) return i; } return arr.length - 1; }
-  function percent(p) { return Math.round(clamp(p, 0, 1) * 100) + '%'; }
+  function digRead(reading, hitting, direction) {
+    var read = reading > hitting;
+    return {
+      title: 'Incoming shot', readDirection: read,
+      details: read ? ATL[direction] : 'The swing is hard to read. Hold base or use the tendencies you’ve seen.'
+    };
+  }
   var SERVE_AIMS = { body: 'Body', deep: 'Deep corner', short: 'Short', seam: 'Seam', line: 'Sideline' };
-  var SET_AIMS = { middle: 'Middle', outside: 'Outside' };
   function touchDecision(touch, ev, player, other, options, context, resume, aims) {
     return { decision: {
       touch: touch, ev: ev, player: player, opponent: other, options: options, aims: aims,
@@ -2836,15 +2841,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       }
     } };
   }
-  function serveTendencies(SR, spri, mode) {
-    return SR.can.map(function (k, i) {
-      var top = spri.indexOf(k), n = SR.can.length, share;
-      if (spri.length) share = n === 1 ? 1 : 0.1 / n + (top < 0 ? 0 : 0.9 * priShare(spri.length, top));
-      else if (mode === 'safe' || mode === 'tough') share = i === (mode === 'safe' ? 0 : n - 1) ? 1 : 0;
-      else share = 0.15 / n + (SR.pref === k ? 0.85 : 0);
-      return SVL[k] + ' ' + percent(share);
-    }).join(' · ');
-  }
   function rally(T, sv, rotIdx, fmt, plan, streak, line, manual) {
     var A = T[sv], B = T[1 - sv], ev = [], text = '';
     var si = rotIdx % A.ps.length, server = A.ps[si];
@@ -2852,9 +2848,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var SR = server._sr || server.sr || DEF_SR, OPX = plan.opp || {}, mode = sv === 0 ? plan.serve : (OPX.serve || 'normal'), stype;
     var spri = SR.pri && SR.pri.length ? SR.pri.filter(function (t) { return SR.can.indexOf(t) >= 0; }) : [];
     if (manual && manual.serve && sv === 0) {
-      var target = B.ps.reduce(function (weak, p) { return p.pass < weak.pass ? p : weak; });
-      return touchDecision('serve', ev, server, target, SR.can, {
-        title: 'Automatic serve mix', details: serveTendencies(SR, spri, mode) + ' · ' + nm(target) + ' pass ' + target.pass
+      return touchDecision('serve', ev, server, B.ps[0], SR.can, {
+        title: 'Serve selection', details: 'Pick a serve you can control in these conditions, then choose where to aim.'
       }, resolveServe, SERVE_AIMS);
     }
     return resolveServe(null);
@@ -3052,18 +3047,22 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         if (abM(setter, 'jset')) setOptions.push('jump');
       }
       if (tightP && opM) setOptions.push('option');
-      var detail = (tightP ? 'Tight pass' : ['Scramble pass', 'Playable pass', 'Perfect pass'][q]) + ' · Bump fault ' + percent(handlingRisk(false, false, 0, q, 0));
-      if (mastery) detail += ' · Hand-set fault ' + percent(handlingRisk(ENV.wx === 'drizzle', true, eff(setter, 'set', side, streak) - (ENV.sun && Tm.cs === 0 ? 2 : 0), q, mastery));
-      return touchDecision('set', ev, setter, ps[fromI], setOptions, { title: 'Set options', details: detail }, resolveSet, SET_AIMS);
+      var detail = 'Bump set is available from this pass.';
+      if (mastery) {
+        var setSkill = eff(setter, 'set', side, streak) - (ENV.sun && Tm.cs === 0 ? 2 : 0);
+        var handRisk = handlingRisk(ENV.wx === 'drizzle', true, setSkill, q, mastery);
+        // Use the actual handling risk to pick a hint without showing the odds.
+        detail = q === 0 ? 'Bump gives you more control on a scramble.' : handRisk >= 0.06
+          ? 'Hands risk a whistle here. Bump gives you more handling margin.'
+          : 'Hands can give the hitter a cleaner ball. Your setter has a good look at this pass.';
+      }
+      return touchDecision('set', ev, setter, ps[fromI], setOptions, {
+        title: tightP ? 'Tight pass' : ['Scramble pass', 'Playable pass', 'Perfect pass'][q], details: detail
+      }, resolveSet);
     }
     return resolveSet(null);
 
-    function resolveSet(setChoice, setLane) {
-      if (setChoice === 'option') setLane = null;
-      function setEvent(event) {
-        if (setLane) event.lane = setLane;
-        ev.push(event);
-      }
+    function resolveSet(setChoice) {
       if (!over) {
         // tight to the net: the setter may attack it on two (an option) instead of setting
         var optGo = setChoice === 'option' || (!setChoice && optionChance > 0 && rnd() < optionChance);
@@ -3079,7 +3078,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           var pBhe = handlingRisk(wetB, hand, sk, q, hm);
           var jsm = tightP ? abM(setter, 'jset') : 0, bsm = q === 0 ? abM(setter, 'bset') : 0; if (jsm) abU(setter, 'jset'); if (bsm) abU(setter, 'bset');
           if (rnd() < pBhe) {
-            setEvent({ a: 'set', s: side, i: setterI, sq: 'bhe', hand: hand }); ev.push({ a: 'whistle', s: side });
+            ev.push({ a: 'set', s: side, i: setterI, sq: 'bhe', hand: hand }); ev.push({ a: 'whistle', s: side });
             setter.st.bhe++; if (setter.isEli) line.bhe = (line.bhe || 0) + 1;
             return { win: 1 - side, ev: ev, text: 'Whistle: ' + oneOf(['double contact on ', 'lift called on ', 'ball-handling call on ']) + nm(setter) + (q === 0 ? ' trying to hand set a scramble.' : '.') };
           }
@@ -3091,7 +3090,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           if (sq === 'perfect' || sq === 'good') setter.st.sg++;
           if (sq === 'overset') {
             var oh = bestHit(dps);
-            setEvent({ a: 'set', s: side, i: setterI, sq: 'overset', hand: hand, oi: oh });
+            ev.push({ a: 'set', s: side, i: setterI, sq: 'overset', hand: hand, oi: oh });
             return afterDecision(attack(T, 1 - side, oh, 2, fmt, plan, streak, line, ev, depth + 1, true, false, manual), function (ro) {
               ro.text = nm(setter) + ' oversets it. ' + ro.text;
               return ro;
@@ -3114,7 +3113,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       // jump set: a setter who has learned it rises to save tight passes, and good setters sometimes jump a clean pass to set it higher and faster
       var jsGo = !over && sq !== 'option' && hand && fmt !== 6 && (setChoice === 'jump' ||
         (!setChoice && jsm > 0 && (tightP || (q === 2 && setter.set >= 62 && rnd() < 0.18 + 0.4 * jsm))));
-      if (!over && sq !== 'option') setEvent({ a: 'set', s: side, i: setterI, sq: sq, hand: hand, js: jsGo || undefined });
+      if (!over && sq !== 'option') ev.push({ a: 'set', s: side, i: setterI, sq: sq, hand: hand, js: jsGo || undefined });
       var hitter = ps[hitI];
       // who digs: in doubles the blocker only gets a touch now and then; bigger lineups never use the blocker
       // scramble with an off-the-net set: just send a free ball over
@@ -3134,21 +3133,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if (PRESS.on) pShot = clamp(pShot + 0.08, 0.02, 0.95);
       var BW = { cross: 5, middle: 3, line: 2, roll: 4, poke: 3, highline: 2, cut: 1.5 };
       function shotWeight(t) { return BW[t] * shotMul(AK, t); }
-      function shotTendencies() {
-        function shares(pool, chance) {
-          var total = pool.reduce(function (sum, t) { return sum + Math.max(0.01, shotWeight(t)); }, 0);
-          return pool.map(function (t) { return ATL[t] + ' ' + percent(Math.max(0.01, shotWeight(t)) * chance / total); });
-        }
-        return shares(swings, shots.length ? 1 - pShot : 1).concat(shares(shots, swings.length ? pShot : 1)).join(' · ');
-      }
-      function coverageDirection(shotDir) {
-        return setLane === 'middle' && (shotDir === 'line' || shotDir === 'highline') ? 'middle' : shotDir;
-      }
-      function shotContext() {
-        return { title: 'Initial shot tendencies', details: shotTendencies(),
-          subtitle: setLane === 'middle' ? 'A straight swing from the middle goes through the seam.' : 'Before the hitter reacts to the block' };
-      }
-      if (manual && manual.attack && side === 0) return touchDecision('attack', ev, hitter, dps[blI], AK.can, shotContext(), resolveShot);
+      if (manual && manual.attack && side === 0) return touchDecision('attack', ev, hitter, dps[blI], AK.can, {
+        title: ({ perfect: 'Perfect set', good: 'Good set', option: 'Attack on two', tight: 'Tight set', off: 'Off-net set', over: 'Overpass' })[sq],
+        details: sq === 'tight' ? 'The ball is close to the tape. Read the hands in front of you.' :
+          sq === 'off' ? 'The ball is off the net. A placed shot can keep the rally under control.' :
+          'Choose the shot from the approach and the space on court.'
+      }, resolveShot);
       return resolveShot(null);
 
       function resolveShot(chosenDir) {
@@ -3160,7 +3150,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         var autoCall = function () { return over ? 'line' : chooseCall(side === 1 ? planCalls(plan) : ((plan.opp && plan.opp.calls) || 'read'), hitter, dps[blI], sq); };
         if (manual && manual.block && side === 1 && !over) {
           var calls = CALLS.filter(function (c) { return abM(dps[blI], CALLAB[c]) > 0; });
-          return touchDecision('block', ev, dps[blI], hitter, calls, shotContext(), function (choice) { return resolveAttack(choice || autoCall(), shot, dir); });
+          return touchDecision('block', ev, dps[blI], hitter, calls, {
+            title: 'Block call', details: sq === 'off' ? 'The set is off the net. There is space behind the block.' :
+              sq === 'tight' ? 'The ball is tight to the tape.' : 'Watch the hitter’s approach and choose your coverage.'
+          }, function (choice) { return resolveAttack(choice || autoCall(), shot, dir); });
         }
         return resolveAttack(autoCall(), shot, dir);
       }
@@ -3197,12 +3190,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         if (!over && rnd() < pAdj) {
           var seenB = faked ? (bz === 'line' ? 'angle' : 'line') : bz, seenD = faked ? (dz === 'cross' ? 'line' : 'cross') : dz;
           var bestV = -99, bestT = dir;
-          AK.can.forEach(function (t) { var c = cover(seenB, seenD, coverageDirection(t), false), v = -(c.b - 1) * 0.6 - c.d / 8 + c.a / 8 + DIRQ[t].k / 10; if (v > bestV) { bestV = v; bestT = t; } });
+          AK.can.forEach(function (t) { var c = cover(seenB, seenD, t, false), v = -(c.b - 1) * 0.6 - c.d / 8 + c.a / 8 + DIRQ[t].k / 10; if (v > bestV) { bestV = v; bestT = t; } });
           if (bestT !== dir) { dir = bestT; shot = SWINGS.indexOf(dir) >= 0 ? 'swing' : 'shot'; adjusted = true; fooled = faked; if (vsm) abU(hitter, 'vision'); }
         }
         // power has to be earned: weak arms mostly get the ball over with a soft swing. A real spike is rare until Hit is about 40, routine from about 50.
         var pPow = Math.max(0.03, Math.pow(clamp((hitter.hit + (hitter._bm ? hitter._bm.pw : 0) - 18) / 32, 0, 1), 2))   /* raw Hit rating, not the morale-blended one */, soft = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && rnd() > pPow;
-        var coveredDir = coverageDirection(dir), CQ = cover(bz, dz, coveredDir, late);
+        var CQ = cover(bz, dz, dir, late);
         // who digs depends on the call
         var digI;
         if (dps.length === 2) {
@@ -3231,9 +3224,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         var ers = bz !== 'none' ? spk(dps[blI], 'eraser') : 0, ldd = hitter._ld || []; if (ers && ldd[0] === dir && ldd[1] === dir) pBlk *= 1 + 1.6 * ers; hitter._ld = [dir, ldd[0]];
         var pKill = sig((a - dig) / 10 - 0.5) * (shot === 'shot' ? 0.9 : 1);
         var r = rnd(), pre = sq === 'option' ? 'Option off a tight pass: ' : sq === 'tight' ? 'Tight set, ' : sq === 'off' ? 'Set off the net, ' : '';
-        var attackEvent = { a: 'attack', s: side, i: hitI, shot: shot, soft: soft, dir: dir, bi: blI, over: !!over, call: call, adj: adjusted, miss: miss, faked: faked, late: late, opt: sq === 'option' };
-        if (setLane) attackEvent.lane = setLane;
-        ev.push(attackEvent);
+        ev.push({ a: 'attack', s: side, i: hitI, shot: shot, soft: soft, dir: dir, bi: blI, over: !!over, call: call, adj: adjusted, miss: miss, faked: faked, late: late, opt: sq === 'option' });
         hitter.st.att++;
         var cs = null;
         if (side === 1) { line.calls = line.calls || {}; cs = line.calls[call] = line.calls[call] || { n: 0, stuff: 0, dig: 0, kill: 0, err: 0, miss: 0, nf: 0 }; cs.n++; if (miss) cs.miss++; }
@@ -3260,12 +3251,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           }
         }
         var cnm = bz === 'none' ? 'the pull' : 'the ' + bz + ' block', blkr = nm(dps[blI]), dgr = nm(dps[1 - blI] || dps[0]);
-        var missTxt = miss && DIG[dz][coveredDir] < 0 ? (bz === 'line' ? ' Mix-up on the call: ' + blkr + ' took line and ' + dgr + ' stayed line too.' : bz === 'angle' ? ' Mix-up on the call: ' + blkr + ' took angle and ' + dgr + ' slid cross too.' : ' Mix-up on the pull: ' + blkr + ' stayed up.') : '';
+        var missTxt = miss && DIG[dz][dir] < 0 ? (bz === 'line' ? ' Mix-up on the call: ' + blkr + ' took line and ' + dgr + ' stayed line too.' : bz === 'angle' ? ' Mix-up on the call: ' + blkr + ' took angle and ' + dgr + ' slid cross too.' : ' Mix-up on the pull: ' + blkr + ' stayed up.') : '';
         if (r < pErr) {
           if (cs) cs.err++; hitter.st.ae++; if (hitter.isEli) line.aerr++;
           var ant = beach && (dir === 'cross' || dir === 'cut') && rnd() < 0.15, hair = !ant && dir !== 'poke' && rnd() < 0.2;
           ev.push({ a: 'aerr', ant: ant, close: hair });
-          return { win: 1 - side, ev: ev, text: pre + nm(hitter) + (ant ? oneOf([' clips the antenna.', ' catches the antenna on the cut.']) : hair ? oneOf([' just misses: out by a hair.', ' paints the sand an inch outside the line.', ' lands it just long. So close.']) : oneOf(AERR_T[coveredDir])) + (fooled ? ' The fake got them.' : '') };
+          return { win: 1 - side, ev: ev, text: pre + nm(hitter) + (ant ? oneOf([' clips the antenna.', ' catches the antenna on the cut.']) : hair ? oneOf([' just misses: out by a hair.', ' paints the sand an inch outside the line.', ' lands it just long. So close.']) : oneOf(AERR_T[dir])) + (fooled ? ' The fake got them.' : '') };
         }
         if (r < pErr + pBlk && ps.length === 2 && rnd() < clamp(0.14 + (ps[1 - hitI].def - 50) / 250, 0.06, 0.26)) {
           var cvI = 1 - hitI, cvq = rnd() < 0.35 ? 1 : 0;
@@ -3279,10 +3270,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         if (r < pErr + pBlk) { if (cs) cs.stuff++; ev.push({ a: 'block', s: 1 - side, i: blI }); hitter.st.ae++; dps[blI].st.blk++; if (dps[blI].isEli) line.blocks++; return { win: 1 - side, ev: ev, text: pre + nm(dps[blI]) + oneOf([' stuffs ', ' roofs ', ' blocks ']) + nm(hitter) + ' at the net!' + (fooled ? ' Sold the fake perfectly.' : '') }; }
         if (manual && manual.dig && side === 1 && (digI !== blI || bz === 'none')) {
           var digs = ['base', 'line', 'cross', 'split'];
-          if (hardB && abM(dP, 'tomahawk')) digs.push('tomahawk');
-          return touchDecision('dig', ev, dP, hitter, digs, {
-            title: 'Incoming shot', details: ATL[dir] + ' · Kill against base coverage ' + percent(pKill / Math.max(0.001, 1 - pErr - pBlk))
-          }, resolveDig);
+          if (abM(dP, 'tomahawk')) digs.push('tomahawk');
+          return touchDecision('dig', ev, dP, hitter, digs, digRead(Rd, hitter.hit, dir), resolveDig);
         }
         return resolveDig(null);
 
@@ -3291,8 +3280,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           if (shift) {
             var ease = 1 - clamp((Rd - 45) / 80, 0, 0.5);
             var bonus = function (v) { return v < 0 ? v * ease : v; };
-            dig += bonus(shift[coveredDir]) - bonus(CQ.d);
-            CQ.d = shift[coveredDir];
+            dig += bonus(shift[dir]) - bonus(CQ.d);
+            CQ.d = shift[dir];
             pKill = sig((a - dig) / 10 - 0.5) * (shot === 'shot' ? 0.9 : 1);
           }
           if (r < pErr + pBlk + pKill) {
@@ -3313,7 +3302,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
             if (tch && dps.length === 2 && rnd() < clamp((Fd - 58) / 160, 0, 0.12)) return shankChase(true);
             var onLine = !tool && (dir === 'line' || dir === 'cross' || dir === 'highline' || dir === 'cut') && rnd() < 0.12;
             ev.push({ a: 'kill', s: 1 - side, ti: digI, tool: tool, close: onLine, tch: tch }); hitter.st.k++; if (setter && sq !== 'option') setter.st.ast++; if (hitter.isEli) line.kills++;
-            var kt = (tch ? nm(dP) + ' gets a hand on it, but ' : '') + nm(hitter) + (tool ? oneOf([' wipes it off ' + blkr + "'s hands and out.", ' tools the block. Off ' + blkr + "'s fingers, into the stands.", ' swings off the block on purpose and it sails out.']) : soft ? oneOf(SOFT_T) : dir === 'highline' && coveredDir === 'middle' ? ' lofts it deep through the middle.' : oneOf(KILL_T[coveredDir])) + (onLine ? oneOf([' Right on the line.', ' Kicks up chalk... well, sand. In.', ' The line judge says in.']) : '') + (over ? ' Free swing on a ball that came over.' : missTxt ? missTxt : late ? ' ' + blkr + ' was late off the fake.' : adjusted && !fooled ? ' Saw ' + cnm + ' and went around it.' : '');
+            var kt = (tch ? nm(dP) + ' gets a hand on it, but ' : '') + nm(hitter) + (tool ? oneOf([' wipes it off ' + blkr + "'s hands and out.", ' tools the block. Off ' + blkr + "'s fingers, into the stands.", ' swings off the block on purpose and it sails out.']) : soft ? oneOf(SOFT_T) : oneOf(KILL_T[dir])) + (onLine ? oneOf([' Right on the line.', ' Kicks up chalk... well, sand. In.', ' The line judge says in.']) : '') + (over ? ' Free swing on a ball that came over.' : missTxt ? missTxt : late ? ' ' + blkr + ' was late off the fake.' : adjusted && !fooled ? ' Saw ' + cnm + ' and went around it.' : '');
             if (sq === 'perfect' && rnd() < 0.35) kt += ' Perfect set from ' + nm(setter) + '.';
             else if (sq === 'off' || sq === 'tight') kt = nm(hitter) + ' saves a ' + (sq === 'tight' ? 'tight' : 'bad') + ' set and' + kt.slice(nm(hitter).length).replace(/^ /, ' ');
             if (sq === 'option') kt = 'Option! ' + kt + ' ' + oneOf(['Caught them off guard.', 'Nobody was home.', 'Straight off the tight pass.']);
@@ -3425,7 +3414,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   var SPR_LEG = { astepA: [-2, 1, 1, 0], astepB: [-1, 0, 2, 1], load: [-2, 0, 2, 0], plant: [0, 0, 1, 0], land: [-1, 0, 1, 0], rise: [0, 1, 0, 1], cock: [-2, 2, -1, 1], bow: [-3, 2, -2, 2],
     whip: [-1, 1, 0, 1], contact: [-1, 1, 0, 0], swing1: [0, 1, 0, 1], swing1b: [0, 0, 1, 1], swing2: [1, 1, 2, 2], jump: [-1, 1, 0, 1], poke: [-1, 1, 0, 1], rollh: [-1, 1, 0, 1], cutp: [-1, 1, 0, 1] };
   var SPR_LEAN = { astepA: 1, astepB: 1, load: 2, plant: 1, land: 1, cock: -1, bow: -2, swing1: 1, swing1b: 1, swing2: 2, poke: 1 };
-  function sprite(g, X, Y, look, J, SOx, pose, f, isEli, t) {
+  function sprite(g, X, Y, look, J, SOx, pose, f, isEli, t, outline) {
     if (!TSB) { var ca = document.createElement('canvas'), cb = document.createElement('canvas'); ca.width = cb.width = 36; ca.height = cb.height = 40; TSB = { a: ca, b: cb }; }
     var b = TSB.a.getContext('2d'), o = TSB.b.getContext('2d'), OX = 18, OY = 38;
     b.clearRect(0, 0, 36, 40);
@@ -3621,8 +3610,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     }
     // chunky outline, then place at world-pixel size (mirrored when facing left)
     o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, 36, 40);
-    o.drawImage(TSB.a, -1, 0); o.drawImage(TSB.a, 1, 0); o.drawImage(TSB.a, 0, -1); o.drawImage(TSB.a, 0, 1);
-    o.globalCompositeOperation = 'source-in'; o.fillStyle = L; o.fillRect(0, 0, 36, 40);
+    var edge = outline ? 2 : 1;
+    o.drawImage(TSB.a, -edge, 0); o.drawImage(TSB.a, edge, 0); o.drawImage(TSB.a, 0, -edge); o.drawImage(TSB.a, 0, edge);
+    o.globalCompositeOperation = 'source-in'; o.fillStyle = outline || L; o.fillRect(0, 0, 36, 40);
     o.globalCompositeOperation = 'source-over'; o.drawImage(TSB.a, 0, 0);
     var m = g.getTransform();
     g.save(); g.setTransform(m.a * (f > 0 ? 1 : -1), 0, 0, m.d, m.a * X + m.e, m.d * Y + m.f); g.imageSmoothingEnabled = false;
@@ -3633,7 +3623,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     for (var i = 0; i <= n; i++) px(cx, Math.round(x0 + (x1 - x0) * i / (n || 1)), Math.round(y0 + (y1 - y0) * i / (n || 1)), 1, 1, col);
   }
   var DIGITS = { 1: ['010', '110', '010', '010', '111'], 2: ['111', '001', '111', '100', '111'], 3: ['111', '001', '111', '001', '111'], 4: ['101', '101', '111', '001', '001'], 5: ['111', '100', '111', '001', '111'] };
-  function drawPerson(pl, J) {
+  function drawPerson(pl, J, outline) {
     var t = performance.now(), f = (pl.side === 0) !== !!arena.flip ? 1 : -1;
     var g = proj(pl.x, pl.d, 0), X = Math.round(g.x), Y = Math.round(g.y) - Math.round(pl.jh || 0);
     var spd2 = Math.sqrt((pl.vx || 0) * (pl.vx || 0) + (pl.vd || 0) * (pl.vd || 0) * 19044);
@@ -3689,7 +3679,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (pose === 'idle' && Math.sin(t / 380 + pl.hx) > 0.75) Y -= 1;
     var tArg = pose === 'run' || pose === 'shuffle' ? (pl.stride || 0) * 12 : t;
     if (arena.fmt === 6) { cx.save(); cx.globalAlpha = 0.2; cx.transform(1, 0, 0, -1, 0, 2 * Y); sprite(cx, X, Y, pl.p.look, J, null, pose, f, false, tArg); cx.restore(); }   // glossy indoor floor reflection
-    sprite(cx, X, Y, pl.p.look, J, pl.p.isEli ? tok('--up') : tok('--line'), pose, f, !!pl.p.isEli, tArg);   // legs step with distance covered, not the clock
+    sprite(cx, X, Y, pl.p.look, J, pl.p.isEli ? tok('--up') : tok('--line'), pose, f, !!pl.p.isEli, tArg, outline);   // legs step with distance covered, not the clock
     moodFx(pl, X, Y - (pose === 'dive' || pose === 'diveF' ? 11 : pose === 'kneel' ? 20 : 23), t);
     // swing smear: a hard arm whips through a fast arc over the top of the ball
     if (!pl.diveOn && pl.swingT != null && (pl.swK === 'hard') && ck - pl.swingT >= 0 && ck - pl.swingT < 150) {
@@ -3923,6 +3913,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     cx.globalAlpha = 1;
   }
   var FXC = { call: '--hc-gray', good: '--good', hard: '--fx-hard', roll: '--fx-roll', float: '--fx-float', cut: '--fx-cut', tip: '--fx-cut', lob: '--fx-lob' };
+  function coachReceiverOutline(side, decision, segment) {
+    return side === 1 && ((decision && decision.touch === 'serve') || (segment && segment.serveFocus));
+  }
   function drawScene() {
     if (!arena) return; var nowW0 = performance.now();
     var indoor = arena.fmt === 6, L = tok('--line'), lineCol = indoor ? tok('--ball') : (LINEC[scene().lines] || tok('--up'));
@@ -3964,15 +3957,16 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var coachedTouch = play && play.coachDecision;
     arena.sides.forEach(function (sd, s) { sd.forEach(function (pl) { items.push({ d: pl.d, draw: function () {
       var jersey = tok(s === 0 ? '--leg' : '--opp');
-      if (!coachedTouch) { drawPerson(pl, jersey); return; }
+      var outlined = coachReceiverOutline(s, coachedTouch, play && play.seg);
+      if (!coachedTouch) { drawPerson(pl, jersey, outlined ? tok('--sand') : null); return; }
       cx.save();
-      if (coachedTouch && pl.p !== coachedTouch.player && pl.p !== coachedTouch.opponent) cx.globalAlpha = 0.32;
+      if (!outlined && pl.p !== coachedTouch.player && pl.p !== coachedTouch.opponent) cx.globalAlpha = 0.32;
       if (coachedTouch && pl.p === coachedTouch.player) {
         var focus = proj(pl.x, pl.d, 0);
         cx.strokeStyle = tok('--sand'); cx.lineWidth = 2;
         cx.beginPath(); cx.ellipse(focus.x, focus.y + 1, 9, 4, 0, 0, 2 * Math.PI); cx.stroke();
       }
-      drawPerson(pl, jersey);
+      drawPerson(pl, jersey, outlined ? tok('--sand') : null);
       cx.restore();
     } }); }); });
     if (!indoor) items.push({ d: 1.045, draw: function () { drawFlag(Math.round(nn.x), Math.round(nnt.y), nowW, EV); } });
@@ -4188,19 +4182,15 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   // seeded per rally + contact, so the replay, the live view and the analysis court all put the ball in the same place
   function srng(seed) { var a = seed >>> 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function spotR(r, k, tag) { var R = srng(hashN(tag + r.set + ':' + (r.spotScore || r.score).join('-') + ':' + k)); return function (a, b) { return a + R() * (b - a); }; }
-  function setLaneDepth(lane, home) {
-    return lane === 'middle' ? 0.5 : home < 0.5 ? 0.22 : 0.78;
-  }
   function atkZone(e, r, k, hd) {
-    if (e.lane === 'outside') hd = setLaneDepth(e.lane, hd);
-    var q = spotR(r, k, 'z'), dir = e.s === 0 ? 1 : -1, D = e.dir || 'middle', lineD = e.lane === 'middle' ? q(0.42, 0.58) : hd < 0.5 ? q(0.08, 0.15) : q(0.85, 0.92), crossD = hd < 0.5 ? q(0.72, 0.92) : q(0.08, 0.28), X = function (a1, b1) { return NETX + dir * q(a1, b1); };
-    var Z = { line: { x: X(90, 130), d: lineD }, middle: { x: X(80, 125), d: q(0.42, 0.58) }, cross: { x: X(70, 120), d: crossD }, roll: { x: X(105, 132), d: q(0, 1) < 0.5 ? q(0.4, 0.6) : lineD }, cut: { x: X(18, 45), d: crossD }, poke: { x: X(10, 26), d: clamp((e.lane === 'middle' ? 0.5 : hd) + q(-0.12, 0.12), 0.1, 0.9) }, highline: { x: X(100, 132), d: lineD } };
+    var q = spotR(r, k, 'z'), dir = e.s === 0 ? 1 : -1, D = e.dir || 'middle', lineD = hd < 0.5 ? q(0.08, 0.15) : q(0.85, 0.92), crossD = hd < 0.5 ? q(0.72, 0.92) : q(0.08, 0.28), X = function (a1, b1) { return NETX + dir * q(a1, b1); };
+    var Z = { line: { x: X(90, 130), d: lineD }, middle: { x: X(80, 125), d: q(0.42, 0.58) }, cross: { x: X(70, 120), d: crossD }, roll: { x: X(105, 132), d: q(0, 1) < 0.5 ? q(0.4, 0.6) : lineD }, cut: { x: X(18, 45), d: crossD }, poke: { x: X(10, 26), d: clamp(hd + q(-0.12, 0.12), 0.1, 0.9) }, highline: { x: X(100, 132), d: lineD } };
     return Z[D] || Z.middle;
   }
   function atkOut(e, r, k, hd) {
     var q = spotR(r, k, 'o'), dir = e.s === 0 ? 1 : -1, D = e.dir || 'middle', near = hd < 0.5 ? -0.12 : 1.12, far = hd < 0.5 ? 1.12 : -0.12;
     if (D === 'poke') return { x: NETX - dir * 2, d: hd, z: NETH - 8 };
-    if (D === 'middle' || D === 'roll' || (e.lane === 'middle' && (D === 'line' || D === 'highline'))) return { x: e.s === 0 ? W - 8 : 8, d: q(0.3, 0.7), z: 0 };
+    if (D === 'middle' || D === 'roll') return { x: e.s === 0 ? W - 8 : 8, d: q(0.3, 0.7), z: 0 };
     if (D === 'line' || D === 'highline') return { x: NETX + dir * q(70, 120), d: near, z: 0 };
     return { x: NETX + dir * q(30, 100), d: far, z: 0 };
   }
@@ -4432,7 +4422,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
             var off = { perfect: rr(12, 18), good: rr(18, 28), tight: rr(3, 6), off: rr(36, 54) }[e.sq] || 16;
             var hx = e.s === 0 ? NETX - off : NETX + off, hd = 0.5, setMid = rnd() < 0.45, sj = rr(-0.06, 0.06);
             var pickD = function () {
-              if (e.lane) return setLaneDepth(e.lane, hp.hd);
               if (arena.fmt === 6) return clamp(hp.hd + sj, 0.12, 0.88);
               var cur = hp.d;
               if (e.sq !== 'off' && (nx.dir === 'line' || nx.dir === 'highline')) return cur < 0.5 ? rr(0.17, 0.3) : rr(0.7, 0.83);
@@ -4496,8 +4485,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           tgt = function () { var zH = ((stB.jh || 0) + 20) / (0.9 + 0.1 * stB.d); return { x: stB.x - dir * 0.5, d: clamp(stB.d + bOff, 0.05, 0.95), z: Math.max(NETH + 2, zH) }; }; }
         else if (res.a === 'kill') {
           var placed = !free && ['roll', 'highline', 'cut', 'poke'].indexOf(D) >= 0, kSpot = null;
-          var straightMiddle = e.lane === 'middle' && D === 'highline';
-          tgt = function () { kSpot = placed && !straightMiddle ? openSpot() : zone(); if (res.close) kSpot.d = kSpot.d < 0.5 ? 0.064 : 0.936; return { x: kSpot.x, d: kSpot.d, z: res.tch ? 3 : 0 }; };
+          tgt = function () { kSpot = placed ? openSpot() : zone(); if (res.close) kSpot.d = kSpot.d < 0.5 ? 0.064 : 0.936; return { x: kSpot.x, d: kSpot.d, z: res.tch ? 3 : 0 }; };
           if (res.tch) { var tP = P(1 - e.s, res.ti); killCue = function () { tP.tx = kSpot.x - (tP.side === 0 ? 4 : -4) * 2; tP.td = kSpot.d; tP.pose = 'dive'; tP.sprint = arena.clock + 700; }; }
           else if (placed) killCue = function () { lateLunge(kSpot); };
         }
@@ -4578,7 +4566,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       } else if (e.a === 'floor') { segs.push({ dur: 300, from: bnow, to: function () { return { x: arena.ball.x, d: arena.ball.d, z: 0 }; }, h: 0, dust: true }); }
       var made = segs.slice(s0);
       if (made.length) {
-        if (e.a === 'serve') { made[0].snd = 'tweet'; var fl = made[made.length - 1]; fl.snd = 'serve'; fl.sndA = e.type === 'topspin' ? 1.25 : e.type === 'basic' || e.type === 'sky' ? 0.6 : 0.9; }
+        if (e.a === 'serve') {
+          if (r.spotScore && e.s === 0) made.forEach(function (seg) { seg.serveFocus = true; });
+          made[0].snd = 'tweet'; var fl = made[made.length - 1]; fl.snd = 'serve'; fl.sndA = e.type === 'topspin' ? 1.25 : e.type === 'basic' || e.type === 'sky' ? 0.6 : 0.9;
+        }
         else if (e.a === 'pass' || e.a === 'dig') { made[0].snd = e.a === 'dig' && !e.free ? 'dig' : 'bump'; made[0].sndA = e.hard ? 1.35 : 1; }
         else if (e.a === 'set') made[0].snd = e.hand ? 'set' : 'bump';
         else if (e.a === 'attack') { var apS = P(e.s, e.i), pfS = powOf(apS); made[0].snd = e.shot === 'free' ? 'bump' : e.dir === 'poke' && !e.soft ? 'knuck' : e.soft || e.shot === 'shot' ? 'shot' : 'spike'; made[0].sndA = made[0].snd === 'spike' ? 0.6 + 0.7 * pfS : e.soft ? 0.7 : 1; if (nx && nx.a === 'block' && nx.cover) made[0].sndEnd = 'block'; if (nx && nx.a === 'kill' && nx.tool && made[1]) made[1].snd = 'block'; }
@@ -4606,22 +4597,41 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if ((q[1] || []).length > 2) { var mo = document.createElement('span'); mo.className = 'fmore'; mo.textContent = '+' + (q[1].length - 2); el.appendChild(mo); }
     });
   }
-  function blockRead(player, hitter, rallies, point) {
+  function blockRead(skill, hitter, points) {
+    if (points.length < 10) return '';
     var line = 0, cross = 0, seen = 0;
-    function observe(ev) {
-      ev.forEach(function (e) {
-        if (e.a !== 'attack' || e.s !== 1 || e.i !== hitter || !e.dir) return;
-        seen++;
-        if (e.dir === 'line' || e.dir === 'highline') line++;
-        if (e.dir === 'cross' || e.dir === 'cut') cross++;
-      });
-    }
-    for (var i = rallies.length - 1; i >= 0 && rallies[i].set === point.set; i--) observe(rallies[i].ev);
-    observe(point.ev);
-    // Stronger blockers need fewer observations. A mixed shot chart keeps the read uncertain.
-    var min = Math.round(clamp(7 - player.block / 14, 2, 6));
+    points.forEach(function (point) { point.ev.forEach(function (e) {
+      if (e.a !== 'attack' || e.s !== 1 || e.i !== hitter || !e.dir) return;
+      seen++;
+      if (e.dir === 'line' || e.dir === 'highline') line++;
+      if (e.dir === 'cross' || e.dir === 'cut') cross++;
+    }); });
+    // Stronger readers need fewer observations from this specific hitter.
+    var min = Math.round(clamp(7 - skill / 14, 2, 6));
     if (seen < min || Math.abs(line - cross) <= seen / 4 || Math.max(line, cross) <= seen / 2) return '';
-    return line > cross ? 'Leaning line' : 'Leaning cross-court';
+    return line > cross ? 'Has favored line this set.' : 'Has favored cross-court this set.';
+  }
+  function serveRead(points, opponents) {
+    var samples = [0, 0], trouble = [0, 0];
+    points.forEach(function (point) {
+      var serve = point.ev[0], contact = point.ev[1];
+      if (serve.s !== 0 || !contact || contact.a === 'serr') return;
+      samples[serve.ti]++;
+      if (contact.a === 'shank' || contact.a === 'ace' || (contact.a === 'pass' && contact.q === 0)) trouble[serve.ti]++;
+    });
+    if (samples[0] < 3 || samples[1] < 3) return 'Still gathering passes on both receivers.';
+    var gap = trouble[0] / samples[0] - trouble[1] / samples[1];
+    if (Math.abs(gap) < 0.25) return 'Both receivers have handled serves about equally so far.';
+    return (opponents[gap > 0 ? 0 : 1].name || 'One receiver') + ' has struggled more with serves this set.';
+  }
+  function coachObservation(d) {
+    if (d.touch === 'set' || d.touch === 'attack') return '';
+    var set = play.driver.point().set;
+    var points = play.M.rallies.filter(function (point) { return point.set === set; });
+    if (points.length < 10) return 'Use the first ten points to scout this set.';
+    if (d.touch === 'serve') return serveRead(points, play.M.them);
+    var skill = d.touch === 'block' ? d.player.block : d.player._rd;
+    return blockRead(skill, play.M.them.indexOf(d.opponent), points) || 'Still looking for a clear tendency from this hitter.';
   }
   var COACH_NAMES = {
     serve: ['Serve type', SVL, { basic: 'Basic', float: 'Float', jumpfloat: 'Jump float', topspin: 'Topspin', sky: 'Skyball' }],
@@ -4635,12 +4645,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     $('coachDetails').hidden = !on;
     $('coachScout').setAttribute('aria-expanded', String(on));
   }
+  function coachScoutPlayer(d) {
+    return d.touch === 'block' || d.touch === 'dig' ? d.opponent : d.player;
+  }
   function coachShow(d) {
     var box = $('coachPanel');
     if (!box.hidden) return;
-    var read = d.touch === 'block' ? blockRead(d.player, play.M.them.indexOf(d.opponent), play.M.rallies, play.driver.point()) : '';
     play.coachDecision = d;
-    play.blockRead = read;
+    play.coachObservation = coachObservation(d);
     play.coachTechnique = null;
     play.scoutPinned = false;
     coachScoutShow(false);
@@ -4650,20 +4662,19 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   }
   function coachRenderChoices() {
     var d = play.coachDecision, technique = play.coachTechnique, choices = $('coachChoices'), names = COACH_NAMES[d.touch];
-    var aimTitle = d.touch === 'serve' ? 'Serve target' : 'Set location';
-    var aimDetail = d.touch === 'serve' ? 'Body has the most margin. Deep and sideline risk more misses. Seam tests both passers.' :
-      'Middle attacks the seam with a straight swing. Outside opens the line and cross-court angles.';
+    var aimTitle = 'Serve target';
+    var aimDetail = 'Body has the most margin. Deep and sideline risk more misses. Seam tests both passers.';
     $('coachTitle').textContent = (technique ? aimTitle : names[0]) + ' · ' + (d.player.name || 'Eli') +
-      (technique ? ' · ' + names[1][technique] : play.blockRead ? ' · ' + play.blockRead : '');
+      (technique ? ' · ' + names[1][technique] : '');
     $('coachReadTitle').textContent = technique ? aimTitle : d.context.title;
     $('coachRead').textContent = technique ? aimDetail : d.context.details;
-    $('coachReadNote').textContent = technique ? '' : d.context.subtitle || '';
-    $('coachScout').setAttribute('aria-label', technique ? aimTitle + ' help' : 'Read ' + ((d.touch === 'attack' ? d.player : d.opponent).name || 'player'));
+    $('coachReadNote').textContent = play.coachObservation;
+    $('coachScout').setAttribute('aria-label', technique ? aimTitle + ' help' : 'Read ' + (coachScoutPlayer(d).name || 'player'));
     var keys = technique ? Object.keys(d.aims) : d.options;
     choices.innerHTML = keys.map(function (key) {
       var full = technique ? d.aims[key] : names[1][key], short = technique ? full : names[2][key] || full;
       return '<button type="button" class="btn ghost" aria-label="' + esc(full) + '" title="' + esc(full) + '" data-coach="' + key + '">' + esc(short) + '</button>';
-    }).join('') + (technique ? '<button type="button" class="btn ghost" data-coach="auto-aim">' + (d.touch === 'serve' ? 'Auto aim' : 'Auto location') + '</button><button type="button" class="btn ghost" data-coach="back">Back</button>' :
+    }).join('') + (technique ? '<button type="button" class="btn ghost" data-coach="auto-aim">Auto aim</button><button type="button" class="btn ghost" data-coach="back">Back</button>' :
       '<button type="button" class="btn" data-coach="delegate">Delegate</button>');
     play.coachButtonSizes = Array.prototype.map.call(choices.children, function (button) { return [button.offsetWidth / 2, button.offsetHeight / 2]; });
     coachPosition();
@@ -4683,7 +4694,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       var at = proj(pl.x, pl.d, (pl.jh || 0) + 14);
       return [at.x / W * lw, at.y / H * lh];
     }
-    var at = position(d.player), peer = position(d.touch === 'attack' ? d.player : d.opponent);
+    var at = position(d.player), peer = position(coachScoutPlayer(d));
     var rx = Math.min(lw * 0.29, 105), ry = Math.min(lh * 0.33, 72);
     var centerX = clamp(at[0], rx + 34, lw - rx - 34), centerY = clamp(at[1], ry + 22, lh - ry - 22);
     var buttons = $('coachChoices').children;
@@ -4735,7 +4746,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       return;
     }
     if (play.coachTechnique) play.choice = [play.coachTechnique, key];
-    else if (play.coachDecision.aims && key !== 'delegate' && key !== 'option') {
+    else if (play.coachDecision.aims && key !== 'delegate') {
       play.coachTechnique = key;
       coachRenderChoices();
       return;
@@ -4924,10 +4935,20 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       play.seg = null;
     }
   }
+  function coachLeadRally(rally, pending) {
+    if (!pending || pending.touch !== 'dig' || pending.context.readDirection) return rally;
+    var events = rally.ev.slice(), i = events.length - 1;
+    if (i >= 0 && events[i].a === 'attack') {
+      // The set animation looks ahead to the attack for its approach and pose.
+      events[i] = Object.assign({}, events[i], { dir: null, shot: 'swing', soft: true, adj: false });
+    }
+    return Object.assign({}, rally, { ev: events });
+  }
   function setRallySegments(r) {
     var pending = play.driver && play.driver.pending();
     // Save the set (or the tight pass for an attack on two) for the chosen call's approach.
-    play.segs = buildSegs(r, play.sceneCursor, pending ? Math.max(0, r.ev.length - 1) : r.ev.length);
+    var end = pending ? Math.max(0, r.ev.length - 1) : r.ev.length;
+    play.segs = buildSegs(coachLeadRally(r, pending), play.sceneCursor, end);
     if (pending) {
       if (!play.segs.length) play.segs.push({ dur: 850, pre: function () {
         var actor = coachSprite(pending.player);
@@ -5049,7 +5070,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       else if (e.a === 'ace') line(null, tag(['g0', 'Ace']) + ' (pass grade 0)');
       else if (e.a === 'shank') line(null, tag(['g0', 'Shanked pass']) + ' (pass grade 0)');
       else if (e.a === 'pass') line(e.s, '<b>' + who(e.s, e.i) + '</b> ' + tag(PB_PASS[e.q] || PB_PASS[1]) + (e.tight ? ' <i>tight to the net</i>' : '') + (e.short ? ' <i>off a short serve</i>' : ''));
-      else if (e.a === 'set') line(e.s, '<b>' + who(e.s, e.i) + '</b> ' + tag(PB_SET[e.sq] || ['g2', 'Set']) + (e.sq !== 'option' ? ' <i>' + (e.js ? 'jump set' : e.hand ? 'hand set' : 'bump set') + (e.lane ? ' · ' + e.lane : '') + '</i>' : ''));
+      else if (e.a === 'set') line(e.s, '<b>' + who(e.s, e.i) + '</b> ' + tag(PB_SET[e.sq] || ['g2', 'Set']) + (e.sq !== 'option' ? ' <i>' + (e.js ? 'jump set' : e.hand ? 'hand set' : 'bump set') + '</i>' : ''));
       else if (e.a === 'attack') { lastA = e; line(e.s, '<b>' + who(e.s, e.i) + '</b> ' + (e.shot === 'free' ? 'sends a free ball' : (e.soft ? 'soft ' : '') + (ATL[e.dir] || 'attack').toLowerCase() + (e.over ? ' on the overpass' : '')) + (e.call ? ' <i>vs ' + (CALLL[e.call] || e.call) + (e.miss ? ', signal missed' : '') + '</i>' : '')); }
       else if (e.a === 'dig') line(e.s, '<b>' + who(e.s, e.i) + '</b> ' + (e.shank ? tag(['g0', 'Shanked dig']) : e.touch ? tag(['g2', 'Block touch, kept alive']) : tag(PB_DIG[e.q] || PB_DIG[1])) + (e.pancake ? ' <i>pancake!</i>' : e.dive ? ' <i>diving</i>' : '') + (e.cover ? ' <i>covers the block</i>' : '') + (e.hard ? ' <i>off a hard swing</i>' : '') + (e.free ? ' <i>free ball</i>' : '') + (e.lost ? ' <i>can\'t keep it in</i>' : ''));
       else if (e.a === 'block') line(e.s, '<b>' + who(e.s, e.i) + '</b> ' + tag(['g3', 'STUFF BLOCK']));
@@ -5425,7 +5446,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       else if (e.a === 'ace') t = 'Ace' + (e.let ? ' off the tape' : '');
       else if (e.a === 'shank') t = 'Shanked pass: point to the server';
       else if (e.a === 'pass') t = nm(e.s, e.i) + ' passes: ' + Q3[e.q] + (e.tight ? ', drifts tight' : '');
-      else if (e.a === 'set') t = nm(e.s, e.i) + ' sets: ' + (SQL[e.sq] || e.sq) + (e.js ? ' (jump set)' : e.hand ? ' (hands)' : ' (bump)') + (e.lane ? ' to ' + e.lane : '');
+      else if (e.a === 'set') t = nm(e.s, e.i) + ' sets: ' + (SQL[e.sq] || e.sq) + (e.js ? ' (jump set)' : e.hand ? ' (hands)' : ' (bump)');
       else if (e.a === 'attack') t = e.shot === 'free' ? nm(e.s, e.i) + ' sends a free ball over' : nm(e.s, e.i) + ': ' + (e.opt ? 'option, ' : '') + (e.soft ? 'soft ' : '') + ATL[e.dir].toLowerCase() + (e.call ? ' vs ' + CALLL[e.call] : '') + (e.adj ? ', read the block' : '') + (e.faked ? ', fooled by the fake' : '') + (e.miss ? ', defense had a mix-up' : '');
       else if (e.a === 'dig') t = nm(e.s, e.i) + (e.pancake ? ' pancakes it' : e.shank ? (e.lost ? ' gets to it but shanks it; ' + nm(e.s, e.sv) + " can't run it down" : ' shanks it; ' + nm(e.s, e.sv) + ' runs it down') : e.touch ? ' gets a block touch' : ' digs it: ' + Q3[e.q] + (e.dive ? ', diving' : '') + (e.read ? ', read it early' : ''));
       else if (e.a === 'block') t = nm(e.s, e.i) + (e.cover ? ' blocks it, covered' : ' stuffs it');
