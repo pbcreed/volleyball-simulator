@@ -58,13 +58,14 @@ The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) r
 - **Docs-only pull requests (only `.md` files)** merge automatically once the save check passes. Drafts are skipped.
 - **`.md`-only conflicts** are fixed automatically whenever `main` changes. Both sides are kept, and a comment is left on the pull request. The owning assistant then pulls, removes duplicate lines and keeps the newest status. Locally, `.gitattributes` does the same.
 - **Code conflicts** are never resolved automatically. The owning assistant merges `main` into its branch, fixes the conflict, and says in the pull request which side it kept.
-- **Small fixes while Eli is away.** An assistant may merge its own pull request if:
-  - the check passes,
-  - it fixes a bug in an item Eli already approved,
-  - it stays in the assistant's own area,
-  - it doesn't change the save format, balance numbers or career progress.
+- **Small fixes and polish while Eli is away.** An assistant may merge its own pull request, or another assistant's, if the save check passes and the pull request doesn't:
+  - change the save format, balance numbers or career progress,
+  - add a new feature or new screen,
+  - touch a decision on the "waiting on Eli" list.
 
-  List it under **While you were away** at the top of `docs/roadmap.md`.
+  Use judgment on everything else. A reasonable fix that fits an approved item counts.
+- **Art fixes** (stray pixels, colors, alignment on approved frames) count as small fixes if they follow **Rules for the art**. New poses and new art wait for Eli.
+- **Claude's nightly run** applies these rules to every open pull request. List everything merged under **While you were away** at the top of `docs/roadmap.md`.
 - **Everything else: Eli merges.**
 
 ## Rules for the code
