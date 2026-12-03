@@ -130,7 +130,7 @@ Cell 3 CELEBRATE 2: the turned jump, both arms straight up. Close both hands int
 Cell 4 FISTS UP: standing, both arms bent up with fists beside the face (the far arm shows above the head). Polish the arms; the face must stay visible.
 Cell 5 HIGH FIVE: the front arm reaching up and forward with an open hand, fingers spread. Polish the arm; keep the face visible.
 Cell 6 HANDS ON KNEES: tired. Bend the upper body further forward from the hips and drop the head 1 px; both straight arms clearly visible, hands resting on the bent knees.
-Cells 7–8 BRUSHING SAND: the front hand brushing down the front of the thigh; cell 8 is 3 px lower. Make the hand clear.
+Cells 7–8 BRUSHING SAND: bent a little forward from the hips, the front hand brushing down the front of the thigh; cell 8 is 3 px lower. Make the hand clear.
 ```
 
 ## Batch 8 notes

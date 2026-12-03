@@ -19,7 +19,9 @@ function knees() { const g = cell(3); clear(g, (x, y) => x >= 26 && y >= 22 && y
   // head down 1 px: move the head rows into place over the neck
   limb(o, [[26, 23], [28.5, 27], [30, 30.5]], 1.6, 'front', 1.9); return ground(prune(seal(o))); }
 // 7-8 BRUSHING SAND: idle, the front hand brushing down the front of the thigh
-function brush(d) { const g = cell(1); clear(g, (x, y) => y >= 23 && y <= 28 && x >= 30); const b = seal(g), o = blank(); paste(o, b);
-  limb(o, [[28, 22], [31, 25.5 + d / 2], [31, 28.5 + d]], 1.6, 'front', 1.9); return ground(prune(seal(o))); }
+function brush(d) { const g = cell(1); clear(g, (x, y) => y >= 23 && y <= 28 && x >= 30); const sg = seal(g), b = blank(), k = 0.27; for (let y = 0; y < 48; y++) { const dx = y <= 19 ? Math.round(10 * k) : Math.round(Math.max(0, 29 - y) * k), dy = y <= 19 ? 1 : 0; for (let x = 0; x < 48; x++) if (sg[y][x] !== '.' && (y <= 19 || b[y][x + dx] === '.' || true)) { if (y + dy < 48 && x + dx < 48) b[y + dy][x + dx] = sg[y][x]; } }
+  const o = blank(); paste(o, b);
+  // bent a little forward from the hips; the front hand brushes down the front of the thigh
+  limb(o, [[31.5, 22.5], [33.5, 26.5 + d / 2], [32.5, 30.5 + d]], 1.6, 'front', 1.9); return ground(prune(seal(o))); }
 const B7 = [cell(1), cel1(), cel2(), fists(), five(), knees(), brush(0), brush(2.5)];
 module.exports = B7;
