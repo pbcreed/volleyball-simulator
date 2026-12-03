@@ -74,12 +74,6 @@ The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) r
 - **Claude's nightly run** applies these rules to every open pull request. It lists everything merged under **While you were away** at the top of `docs/roadmap.md`. Then it sends Eli a **morning digest**: what was merged and published, and each decision or playtest waiting on him, in plain words. Eli answers in chat, so he doesn't need to open GitHub.
 - **Everything else: Eli merges.**
 
-| Who | Branch | Area | Status |
-|---|---|---|---|
-| Codex | `codex/phone-career-controls` | Phone career dashboard controls | Tested, awaiting review |
-| Codex | `codex/defer-measurement-sheet` | Legacy measurements during watched matches | Tested, awaiting review |
-| Codex | `codex/reference-screenshots` | Reference captures in `docs/screenshots` | Captured, awaiting review |
-| Codex | `codex/ui-theme-review` | UI review and theme proposals | Documented, awaiting review |
 ## Rules for the code
 - **Old saves must always load.**
   - The save is `localStorage['eli-career']`.

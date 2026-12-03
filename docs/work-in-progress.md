@@ -5,3 +5,4 @@ Two rows touching the same part of `game/index.html` means wait or coordinate th
 
 | Who | Branch | Area | Status |
 |---|---|---|---|
+| Codex | `codex/ui-theme-review` | UI review and theme proposals | Documented, awaiting review |
