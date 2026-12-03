@@ -19,7 +19,7 @@ Owner: **Eli** (GitHub `pbcreed`). Eli makes every decision. Assistants propose;
 | `art/volley-character/` | Source pack for the 16-bit characters (reference; the game draws them itself). |
 | `docs/sprites.md` | How to edit the 16-bit characters: letter codes, PNG colors, pose angles. Read it before touching sprite art. |
 | `tools/` | `sprite-sheet.js` saves sprite-gallery pictures; `sprite-png.js` turns hairstyles, headwear and faces into PNGs and back. |
-| `art/chatgpt-pilot/` | ChatGPT sprite pilot: mannequins, ChatGPT sheets, and the tools that check and stack them. Not used by the game yet. |
+| `art/chatgpt-pilot/` | ChatGPT sprite pilot: mannequins, ChatGPT sheets, and the tools that check and stack them. Not used by the game yet. `RULES.md` there is the rulebook for all new character art. |
 | `tests/fixtures/*.json` | Saved careers from older versions, used by the check. Anonymized. Add one whenever the save format changes. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop wrappers (test builds). Both load `game/index.html` unchanged. |
 | `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads (from a branch, run it by hand; it posts to its own `test-builds-<branch>` pre-release). |
@@ -74,6 +74,7 @@ Claim a row before starting; remove it when your pull request merges.
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-03: Character art follows `art/chatgpt-pilot/RULES.md` (strict, close and free tiers). The bases don't need to match 4.png pixel for pixel; it is a style reference. Eli.
 - 2026-12-03: ChatGPT sprites will have body classes (height and build), ages (kid and adult) and male and female bodies. Start with a sharply reduced set of poses and wardrobe, and grow it once the pipeline works. The re-mastered pose sheet (`art/chatgpt-pilot/poses-on-4png-master.png`) is the master. Eli.
 - 2026-12-03: Two sizes of character art: small match sprites (32 px tall) and detailed portrait icons (scoreboard faces, career avatar, wardrobe). Eli.
 - 2026-12-03: ChatGPT draws the characters as layers (body, top, shorts, hair) that the game stacks and recolors; piloting first. The set frames turn toward the camera. Eli.
