@@ -1,7 +1,7 @@
 # Roadmap
 
 **Status:** Proposal by Claude, December 2, 2026. Nothing here is decided until Eli says so.
-**Kept current by:** every assistant. When a pull request merges, update the item's status here. Eli's decisions go in the decision log in `AGENTS.md`.
+**Kept current by:** every assistant. When a pull request merges, update the item's status here. Eli's decisions go in `docs/decisions.md`.
 
 The plan runs in four stages: **Now** (keep careers safe), **Next** (touch coaching and career design), **Release** (computer download), and **Later** (phones). Each item lists who would do it, what it depends on, and any decision Eli needs to make.
 
