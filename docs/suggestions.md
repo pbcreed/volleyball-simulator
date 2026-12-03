@@ -50,3 +50,12 @@ These come from building the test, from screenshots and from reading the source.
 - **Side view hides part of the shirt.** The near arm covers the middle of the torso, so designs and numbers show fully only with the arms raised. One option: shift the near shoulder slightly back, a small break from the pack's anatomy.
 - **Sprite gallery in the public game.** Options > Sprite gallery is a tool for checking art. For the public release it could stay (players who like to mod), move behind a hidden key, or be removed.
 - **Default.** The test starts on 16-bit for every save, old ones included. After the playtest, decide whether 16-bit becomes the only style (and Classic is removed) or stays a choice.
+
+## 2026-12-03 — 16-bit character touch-up options (Codex)
+
+**Status:** Awaiting Eli’s choice. **Build:** v107 16-bit test branch.
+
+- **A — Softer expressions.** Tried a lighter brow, a catchlight, a small smile and a rounder chin. The catchlight reads most clearly on darker skin at match size. The mouth and chin changes are easier to see in close-ups. Finish by refining all four expressions on all six skin tones and checking face paint, eyewear, headwear and each pose.
+- **B — Livelier hair and headwear.** Tried brighter grouped highlights on the short cap, ponytail, curly hair, bun, afro, wavy hair, cap, bucket hat and sun hat. These give the wardrobe more depth. Subtle highlights can blend together at match size. Finish by tuning highlights for every hairstyle, hair color and headwear option and checking how they layer in motion.
+
+Both studies use the existing palette, body proportions and pose angles. The comparisons were rendered from temporary copies of the game. See [match size](sprite-proposals/comparison-1x.png) and [close-up](sprite-proposals/comparison-3x.png). Eli’s choice is pending.
