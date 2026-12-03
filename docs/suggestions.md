@@ -35,3 +35,17 @@ Tested the Simulator and Clover's first 12U tournament in Chromium. Watched the 
 **Version:** v107
 
 The play-by-play showed the previous set winner opening the next set in beach doubles and indoor sixes. The source carries both the serving team and player rotation across the score reset. In one indoor match, the opponents opened sets one and two. FIVB indoor rules alternate the opening team for nondeciding sets. FIVB beach rules give the first toss loser the second-set choice and call for a fresh toss before the decider. The Simulator's indoor best-of-three is a shortened format, so the deciding-set convention is a separate design choice. [Indoor rules, §12.1](https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN.pdf#page=34) · [Beach rules, §7.1](https://www.fivb.com/wp-content/uploads/2025/02/FIVB-BeachVolleyball_Rules2025_2028-EN-v01.pdf#page=23)
+
+## 16-bit characters: open questions · December 3, 2026
+
+**Author:** Claude  
+**Status:** Awaiting Eli's playtest and decisions  
+**Version:** v107 plus the 16-bit test build
+
+These come from building the test, from screenshots and from reading the source.
+
+- **Two build settings.** Eli's wardrobe Build (`eliLook.body`, default Average) and his measured build (`eliBody.build`, Lean) are separate. The 16-bit body follows the wardrobe, so the wardrobe stays responsive, the same as Classic. Options: keep it; make the measurements win and hide the wardrobe Build row; or link the two so changing one changes the other.
+- **Height row hidden.** With 16-bit on, the wardrobe's Tall / Average / Short row is hidden for Eli, Clover and anyone else with a real height. Lori and roster players without measurements still get it. The alternative is a small cosmetic offset on top of real height, which would be less realistic.
+- **Referee and crowd** are still Classic. The referee could be redrawn with the same engine. The crowd is too small to benefit.
+- **Side view hides part of the shirt.** The near arm covers the middle of the torso, so designs and numbers show fully only with the arms raised. One option: shift the near shoulder slightly back, a small break from the pack's anatomy.
+- **Default.** The test starts on 16-bit for every save, old ones included. After the playtest, decide whether 16-bit becomes the only style (and Classic is removed) or stays a choice.

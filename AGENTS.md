@@ -16,6 +16,7 @@ Owner: **Eli** (GitHub `pbcreed`). Eli makes every decision. Assistants propose;
 | `docs/handoff.md` | Technical handoff: systems, data model, balance tables, tuning knobs. Read it before changing game logic. |
 | `docs/suggestions.md` | Shared feedback log for playtest findings, proposals, and design questions awaiting Eli's review. |
 | `tests/save-reload.js` | Save-compatibility check (Playwright). |
+| `art/volley-character/` | Source pack for the 16-bit characters (reference; the game draws them itself). |
 | `tests/fixtures/*.json` | Saved careers from older versions, used by the check. Anonymized. Add one whenever the save format changes. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop wrappers (test builds). Both load `game/index.html` unchanged. |
 | `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. |
@@ -66,9 +67,11 @@ Claim a row before starting; remove it when your pull request merges.
 | Codex | `codex/phone-career-controls` | Phone career dashboard controls | Tested, awaiting review |
 | Codex | `codex/defer-measurement-sheet` | Legacy measurements during watched matches | Tested, awaiting review |
 | Codex | `codex/reference-screenshots` | Reference captures in `docs/screenshots` | Captured, awaiting review |
+| Claude | `claude/upbeat-johnson-y143zo` | 16-bit characters test (`sprite()`, wardrobe previews, Visuals) | Built, awaiting Eli's playtest |
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-03: 16-bit characters test: Visuals toggle (16-bit by default), every wardrobe option redrawn, real height and build, all players everywhere; the referee and crowd stay classic. Eli.
 - 2026-12-02: Use `docs/suggestions.md` as the shared log for proposed feedback. Eli.
 - 2026-12-02: Body measurements are asked only when a career starts (or once, the first time an older career is opened), never on launch. Eli.
 - 2026-12-02: Save files can be exported and imported (Options > Save file). Eli.

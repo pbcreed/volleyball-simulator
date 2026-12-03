@@ -1,0 +1,76 @@
+{
+ "skin": {
+  "1": "#F3CFAE",
+  "2": "#E3B48A",
+  "3": "#C38A5E",
+  "4": "#8A5A3C",
+  "5": "#6E4630",
+  "6": "#4B2E20"
+ },
+ "hair": {
+  "dark": "#2A2630",
+  "black": "#1E1B22",
+  "brown": "#5E3B22",
+  "blonde": "#D9B45C",
+  "red": "#A6492C",
+  "gray": "#A3A3AE",
+  "platinum": "#EDE6CF",
+  "auburn": "#7A2E1E",
+  "pink": "#E58FB0",
+  "blue": "#3D7BD9",
+  "green": "#2E9E5B",
+  "purple": "#7B4FC4",
+  "teal": "#1FA39A"
+ },
+ "kit": {
+  "coral": "#E2574A",
+  "red": "#D8463B",
+  "orange": "#E8862E",
+  "gold": "#E2A93B",
+  "yellow": "#F2D24B",
+  "green": "#2E9E5B",
+  "teal": "#1E9E95",
+  "blue": "#1F8FC4",
+  "navy": "#1B2340",
+  "purple": "#6A4FB3",
+  "pink": "#E58FB0",
+  "white": "#F7F3E8",
+  "gray": "#9A9AA6",
+  "black": "#1E1B22"
+ },
+ "looks": {
+  "Eli": {
+   "hair": "short",
+   "gear": "headband",
+   "colors": {
+    "skin": "#E3B48A",
+    "hair": "#2A2630",
+    "top": "#E2574A",
+    "shorts": "#1F8FC4",
+    "gear": "#E2A93B"
+   }
+  },
+  "Partner": {
+   "hair": "ponytail",
+   "gear": "visor",
+   "colors": {
+    "skin": "#C38A5E",
+    "hair": "#5E3B22",
+    "top": "#E2574A",
+    "shorts": "#1B2340",
+    "gear": "#F7F3E8"
+   }
+  },
+  "Rival": {
+   "hair": "curly",
+   "gear": "none",
+   "colors": {
+    "skin": "#6E4630",
+    "hair": "#1E1B22",
+    "top": "#6A4FB3",
+    "shorts": "#1E1B22",
+    "gear": "#F2D24B"
+   }
+  }
+ }
+}
