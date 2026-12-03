@@ -19,6 +19,7 @@ A test of whether ChatGPT can draw the game's characters as layers (body, top, s
 | `poses-batch4-v1.png`, `poses-batch4-v2.png` | Batch 4 (poke, roll shot, cut shot, block, jump, serve, kneel). v1 is ChatGPT's polish of Claude's draft; v2 is v1 with Claude's fixes (block rebuilt; jump turned to camera, toes pointed). v2 approved. |
 | `poses-batch5-v1.png`, `poses-batch5-v2.png` | Batch 5 (run ×6, dive in flight). Strides are master 10 and 11 (and 1 px lower); passing frames have hand-drawn legs. v1 is ChatGPT's polish; v2 is Claude's draft with ChatGPT's cell 4. v2 approved. |
 | `poses-batch6-v1.png` | Batch 6 (shuffle ×4, idle 2–4), made from master frames only (ready legs spread or closed; idle breathing and a blink). No ChatGPT pass. Approved. |
+| `poses-batch7-v1.png` | Batch 7 (celebrate ×2, fists up, high five, hands on knees, brushing sand ×2). Claude's draft on master bodies, no ChatGPT pass; brushing is crouched and bent forward; the jumping celebration is turned. Approved. |
 | `poses-batch4-claude.png` … `poses-batch8-claude.png`, `poses-batches4-8-claude-preview.png` | Draft: batches 4–8 made by Claude with code instead of ChatGPT. Shots, serve and dives edit master frames; the rest use a rig (idle head and shoulders, drawn torso and limbs in the master shades). `tools/rig/` makes them (`MASTER_JSON=master.json node tools/rig/sheets.js <outdir>`). Not approved. |
 
 ## Template colors
