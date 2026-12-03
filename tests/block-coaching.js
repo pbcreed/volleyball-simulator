@@ -10,6 +10,17 @@ const game = 'http://127.0.0.1:3982/index.html';
 const html = fs.readFileSync(path.join(__dirname, '..', 'game', 'index.html'), 'utf8');
 const scriptEnd = html.lastIndexOf('\n})();');
 const instrumented = html.slice(0, scriptEnd) + `
+  var replayTrace = null, originalStep = step, originalShowContact = showKeyContact;
+  step = function (dt) {
+    originalStep(dt);
+    if (replayTrace && play.seg && play.seg.keyFlight && !replayTrace.flight) {
+      replayTrace.flight = { at: performance.now(), motion: !!(play.keyAction && play.keyAction.motion) };
+    }
+  };
+  showKeyContact = function (result, highlight) {
+    originalShowContact(result, highlight);
+    if (replayTrace) replayTrace.contacts.push({ effect: play.keyContact, label: $('coachStatus').textContent });
+  };
   window.volleyTest = {
     seeded: function (seed) {
       return function () { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 4294967296; };
@@ -31,10 +42,10 @@ const instrumented = html.slice(0, scriptEnd) + `
       if (withBonus === false) {
         var next = driver.next;
         driver.next = function (choice) {
-          var serve = KEY_SERVE_EDGE, block = KEY_BLOCK_EDGE;
-          KEY_SERVE_EDGE = KEY_BLOCK_EDGE = 0;
+          var serve = KEY_SERVE_EDGE, block = KEY_BLOCK_EDGE, attack = KEY_ATTACK_EDGE;
+          KEY_SERVE_EDGE = KEY_BLOCK_EDGE = KEY_ATTACK_EDGE = 0;
           try { return next(choice); }
-          finally { KEY_SERVE_EDGE = serve; KEY_BLOCK_EDGE = block; }
+          finally { KEY_SERVE_EDGE = serve; KEY_BLOCK_EDGE = block; KEY_ATTACK_EDGE = attack; }
         };
       }
       return driver;
@@ -47,10 +58,12 @@ const instrumented = html.slice(0, scriptEnd) + `
       arena.env = M.env;
       $('arena').hidden = false;
       current = { fmt: 2 };
-      play = { M: M, done: true };
+      play = { M: M, done: true, keyMoments: !!sample.natural };
+      replayTrace = { flight: null, contacts: [] };
       replayRally(0);
     },
     contactEffect: function () { return play.keyContact; },
+    replayTrace: function () { return replayTrace; },
     keyResult: keyContactResult,
     live: function () { return play; },
     configuredTouches: function (preset) {
@@ -104,6 +117,7 @@ async function engine(page) {
     let sawMultiple = false;
     let sawLocked = false;
     let sawNewBlocker = false;
+    let blockAfterOwnServe = false;
     let firstOutcome;
     for (let seed = 1; seed <= 64; seed++) {
       const expected = test.automatic(seed, us(), them(), plan());
@@ -149,6 +163,7 @@ async function engine(page) {
           if (moments.M.rallies.length === lastPrompt) throw new Error('Repeated prompt in one key point');
           lastPrompt = moments.M.rallies.length;
           keyTouches.add(prompt.touch);
+          blockAfterOwnServe ||= prompt.touch === 'block' && prompt.ev[0].s === 0;
           counts[set] = (counts[set] || 0) + 1;
         }
         moments.next('delegate');
@@ -233,7 +248,7 @@ async function engine(page) {
     return {
       configs: ['auto', 'moments', 'manual', 'all', 'unknown'].map((preset) => test.configuredTouches(preset)),
       parity, prompted: [...prompted].sort(), sawMultiple, sawLocked, sawNewBlocker, firstOutcome, aimedServe,
-      momentsPerSet, keyTouches: [...keyTouches].sort(),
+      momentsPerSet, keyTouches: [...keyTouches].sort(), blockAfterOwnServe,
       reads: [
         test.read(95, 0, consistent.slice(0, 9)),
         test.read(95, 0, limited),
@@ -254,7 +269,8 @@ async function engine(page) {
   assert.deepEqual(result.parity, [], 'Delegate should reproduce the complete Automatic match under the same seed');
   assert.deepEqual(result.configs, [null, { key: true }, { block: true },
     { serve: true, set: true, attack: true, block: true, dig: true }, null]);
-  assert.deepEqual(result.keyTouches, ['block', 'serve']);
+  assert.deepEqual(result.keyTouches, ['attack', 'block', 'serve']);
+  assert(result.blockAfterOwnServe, 'Key Moments can offer a block after our own team served');
   assert(result.momentsPerSet.every((count) => count <= 5), 'The preset may open at most five prompts in a set');
   const typical = result.momentsPerSet.filter((count) => count >= 3).length;
   assert(typical >= result.momentsPerSet.length * 0.9, 'Typical sets should open three to five prompts');
@@ -294,7 +310,8 @@ async function keyRewards(page) {
     const test = window.volleyTest;
     const base = { serve: 53, pass: 61, hit: 62, block: 65, def: 62, set: 62, mental: 59 };
     const teams = () => [
-      [{ ...base, name: 'Blocker', ab: { pull: 0.8 } }, { ...base, name: 'Defender' }],
+      ['Blocker', 'Defender'].map((name) => ({ ...base, name, ab: { pull: 0.8, line: 1 },
+        atk: { can: ['line'], fav: 'line', style: 'power' } })),
       [{ ...base, name: 'Hitter A', ab: { line: 1 }, atk: { can: ['line'], fav: 'line', style: 'power' } },
         { ...base, name: 'Hitter B', ab: { line: 1 }, atk: { can: ['line'], fav: 'line', style: 'power' } }],
     ];
@@ -313,12 +330,13 @@ async function keyRewards(page) {
     }
     const counts = {};
     const clips = {};
-    for (const [touch, choice, good] of [
-      ['serve', 'seam', (e) => e.a === 'ace' || e.a === 'shank'],
-      ['block', 'line', (e) => e.a === 'block'],
-      ['block', 'pull', (e) => e.a === 'dig' && !e.lost],
+    for (const [label, touch, choice, good] of [
+      ['seam', 'serve', 'seam', (e) => e.a === 'ace' || e.a === 'shank'],
+      ['block line', 'block', 'line', (e) => e.a === 'block'],
+      ['pull', 'block', 'pull', (e) => e.a === 'dig' && !e.lost],
+      ['hit line', 'attack', 'line', (e) => e.a === 'kill' || (e.a === 'dig' && !!e.lost)],
     ]) {
-      const summary = counts[choice] = { total: 0, before: 0, after: 0 };
+      const summary = counts[label] = { total: 0, before: 0, after: 0 };
       for (let seed = 1; seed <= 1400; seed++) {
         const before = sample(seed, touch, choice, false), after = sample(seed, touch, choice, true);
         if (!before || !after) continue;
@@ -327,9 +345,16 @@ async function keyRewards(page) {
         summary.after += Number(good(after.outcome));
         if (good(before.outcome) && !good(after.outcome)) throw new Error('Bonus worsened a favorable contact');
         if (touch === 'serve' && (before.outcome.a === 'serr') !== (after.outcome.a === 'serr')) throw new Error('Bonus changed serve-error risk');
+        if (touch === 'attack' && after.contact.dir !== choice) throw new Error('Key Moments changed the chosen shot');
         if (!after.contact.coached || after.rally.keyMoment !== touch) throw new Error('Manual contact lost its replay marker');
         if (touch === 'serve' && after.effect[1] === 'miss') clips.miss ||= after;
-        if (choice === 'line' && after.effect[1] === 'point') clips.point ||= after;
+        if (touch === 'serve' && after.effect[1] === 'live') clips.live ||= after;
+        if (touch === 'block' && after.effect[1] === 'point') clips.block ||= after;
+        if (touch === 'attack' && after.effect[1] === 'point') clips.hit ||= after;
+        if (touch === 'block' && !clips.dig && after.outcome.a === 'dig' && after.outcome.great && !after.outcome.pancake) {
+          const events = after.rally.ev.map(({ coached, ...event }) => event);
+          clips.dig = { ...after, natural: true, effect: ['Great dig!', 'edge'], rally: { ...after.rally, keyMoment: null, ev: events } };
+        }
       }
     }
     return { counts, clips };
@@ -339,7 +364,7 @@ async function keyRewards(page) {
     assert(summary.total >= 1000 && summary.after > summary.before, 'Key Moment should improve contact for ' + choice);
     assert((summary.after - summary.before) / summary.total <= 0.05, 'Observed bonus should stay modest for ' + choice);
   }
-  assert(result.clips.point && result.clips.miss);
+  assert(result.clips.block && result.clips.miss && result.clips.live && result.clips.hit && result.clips.dig);
   return result.clips;
 }
 
@@ -531,7 +556,7 @@ async function keyMoments(browser) {
         return { point: play.M.rallies.length, touch: play.coachDecision.touch };
       });
       assert(position.point >= 10, 'Key Moments should allow ten points of scouting before the first choice');
-      assert(['serve', 'block'].includes(position.touch), 'Key Moments should never prompt for other touches');
+      assert(['serve', 'block', 'attack'].includes(position.touch), 'Key Moments should never prompt for other touches');
       if (await panel.locator('[data-coach="short"]').isVisible()) break;
       await panel.getByRole('button', { name: 'Delegate' }).press('Space');
       await panel.waitFor({ state: 'hidden' });
@@ -550,6 +575,7 @@ async function keyMoments(browser) {
     const point = await page.evaluate(() => window.volleyTest.live().M.rallies.length);
     await panel.locator('[data-coach="short"]').press('Space');
     await panel.waitFor({ state: 'hidden' });
+    assert.match(await page.locator('#coachStatus').textContent(), /^Locked in/);
     await page.waitForFunction((index) => window.volleyTest.live().M.rallies[index]?.ev[0].zone === 'short', point);
     await page.waitForFunction(() => document.getElementById('coachStatus').textContent.startsWith('Key Moment.'));
     assert.equal(await page.evaluate(() => window.volleyTest.contactEffect().motion), false);
@@ -591,16 +617,22 @@ async function keyContactPlayback(browser, clips) {
   const { context, page, errors } = await open(browser, { viewport: { width: 1366, height: 860 }, reducedMotion: 'no-preference' });
   try {
     await page.locator('.mmList [data-mm="sim"]').click();
-    for (const [tone, clip] of Object.entries(clips)) {
+    for (const clip of Object.values(clips)) {
       await page.evaluate((sample) => window.volleyTest.replayContact(sample), clip);
       await page.locator('#spdSeg [data-s="8"]').click();
-      await page.waitForFunction((expected) => window.volleyTest.contactEffect()?.tone === expected, tone);
-      assert.equal(await page.locator('#coachStatus').textContent(), 'Key Moment. ' + clip.effect[0]);
-      assert.equal(await page.evaluate(() => window.volleyTest.contactEffect().motion), true);
       await page.waitForFunction(() => window.volleyTest.live().done);
+      const trace = await page.evaluate(() => window.volleyTest.replayTrace());
+      const contact = trace.contacts.find(({ effect }) => effect.text === clip.effect[0]);
+      assert(contact, 'Replay did not show ' + clip.effect[0] + ' (' + JSON.stringify(trace) + ')');
+      assert.equal(contact.label, (clip.natural ? 'Highlight. ' : 'Key Moment. ') + clip.effect[0]);
+      assert.equal(contact.effect.motion, true);
+      if (!clip.natural) {
+        assert(trace.flight?.motion, 'The authored contact should play a slowed lead-in for ' + clip.effect[0]);
+        if (clip.contact.a === 'serve') assert(contact.effect.at - trace.flight.at > 300, 'A serve should get a legible lead-in at 8×');
+      }
     }
     assert.deepEqual(errors, []);
-    console.log('Desktop replay played the stuff block and the service miss with their contact cues');
+    console.log('Desktop replays showed contact cues for a routine pass, a miss, a stuff block, a kill, and an automatic great dig');
   } finally {
     await context.close();
   }

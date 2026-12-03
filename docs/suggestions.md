@@ -56,6 +56,10 @@ In a seeded desktop and phone playtest, the same 13–21 set produced four coach
 
 After Eli reported seeing wheels on every touch, PR #12 integrated the block jump timing from PR #13 and retested a switch from Manual (custom) to Key Moments. The scoreboard now names the active preset and the engine reserves all-touch coaching for the explicit Manual (custom) selection.
 
+Eli reported seeing only serves and said coached contacts felt like ordinary play. The new preset looks for blocks on either team's serve, adds attack choices, and gives calls a visible lock-in before the slowed ball flight and outcome cue. Great digs, pancake saves, and big kills can get a highlight as the rally continues. A seeded 15–21 set at both desktop and phone sizes offered five calls across all three types, including contacts that stayed playable and a missed serve. Each call appeared in the result with a replay.
+
+With the current tuning, 1,400 matched line attacks produced 879 kills with the bonus and 871 without it. The same fixture size yielded 81 versus 35 aces or shanks for seam serves, 376 versus 333 line-block contacts, and 248 versus 228 digs behind a pull. These counts measure the contact bonus with choices and situations held fixed.
+
 ## Clover career playtest · December 2, 2026
 
 **Author:** Codex  

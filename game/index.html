@@ -1244,7 +1244,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       <div class="field" id="coachSetup"><span class="label">Tactical coaching</span>
         <div class="seg" id="planCoach" role="group" aria-label="Tactical coaching">
           <button type="button" class="btn ghost" data-coaching="auto" aria-pressed="true">Automatic</button>
-          <button type="button" class="btn ghost" data-coaching="moments" aria-pressed="false" title="Coach a few serves and blocks after scouting the first ten points">Key Moments</button>
+          <button type="button" class="btn ghost" data-coaching="moments" aria-pressed="false" title="Coach a few serves, blocks and attacks after scouting the first ten points">Key Moments</button>
           <button type="button" class="btn ghost" data-coaching="manual" aria-pressed="false">Manual (blocks)</button>
           <button type="button" class="btn ghost" data-coaching="all" aria-pressed="false" aria-controls="coachDelegates">Manual (custom)</button>
         </div>
@@ -2648,7 +2648,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var snap = function (p) { return Object.assign({}, p.st); };
     var prev = [us.map(snap), them.map(snap)], forceTO = !!(from && from.forceTO), TOT = { early: 2, auto: 3, late: 4, never: 99 };
     var M = { rallies: rallies, sets: S.sets, res: null, line: S.line, us: us, them: them, env: S.env };
-    var pending = null, point = null, moments = manual && manual.key ? { set: -1, count: 0, last: -Infinity } : null;
+    var pending = null, point = null, moments = manual && manual.key ? { set: -1, count: 0, last: -Infinity, touch: '' } : null;
     function next(choice) {
       if (M.res) return M;
       if (pending) {
@@ -2704,7 +2704,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       point = manual ? { set: S.s, spotScore: sc.slice(), to: toSide, oadj: adjT, sp: spT, mp: mpT } : null;
       var pointTouches = moments ? keyMomentTouches(moments, S.s, sc, goal, S.srv) : manual;
       var r = rally(T, S.srv, S.rot[S.srv], fmt, S.oadj ? Object.assign({}, pointPlan, { opp: Object.assign({}, pointPlan.opp || {}, S.oadj) }) : pointPlan, S.streak, S.line, pointTouches);
-      if (moments && r.decision) { moments.count++; moments.last = sc[0] + sc[1]; }
+      if (moments && r.decision) { moments.count++; moments.last = sc[0] + sc[1]; moments.touch = r.decision.touch; }
       return afterDecision(r, commitPoint);
 
       function commitPoint(r) {
@@ -2744,13 +2744,16 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     };
   }
   function keyMomentTouches(moments, set, score, goal, server) {
-    if (moments.set !== set) { moments.set = set; moments.count = 0; moments.last = -Infinity; }
+    if (moments.set !== set) { moments.set = set; moments.count = 0; moments.last = -Infinity; moments.touch = ''; }
     var elapsed = score[0] + score[1], leader = Math.max(score[0], score[1]);
     var closing = leader >= goal - 4 && (Math.abs(score[0] - score[1]) <= 3 || leader >= goal - 2);
     // Give each set a scouting stretch and save up to two prompts for the closing points.
     var gap = closing ? 2 : Math.max(2, Math.round((goal - 10) / 3));
     if (elapsed < 10 || moments.count >= (closing ? 5 : 3) || elapsed - moments.last < gap) return null;
-    return { key: true, serve: server === 0, block: server === 1 };
+    // An opponent can attack off either serve. Give the next opportunity to another touch.
+    if (moments.touch === 'serve') return { key: true, block: true };
+    if (moments.touch === 'block') return { key: true, attack: true };
+    return server === 0 ? { key: true, serve: true } : { key: true, block: true };
   }
   // Carry the work after a touch across any decision reached deeper in that rally.
   function afterDecision(result, done) {
@@ -2868,7 +2871,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     };
   }
   var SERVE_AIMS = { body: 'Body', deep: 'Deep corner', short: 'Short', seam: 'Seam', line: 'Sideline' };
-  var KEY_SERVE_EDGE = 0.025, KEY_BLOCK_EDGE = 0.03;
+  var KEY_SERVE_EDGE = 0.025, KEY_BLOCK_EDGE = 0.03, KEY_ATTACK_EDGE = 0.025;
   function touchDecision(touch, ev, player, other, options, context, resume, aims) {
     return { decision: {
       touch: touch, ev: ev, player: player, opponent: other, options: options, aims: aims,
@@ -3184,13 +3187,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       var BW = { cross: 5, middle: 3, line: 2, roll: 4, poke: 3, highline: 2, cut: 1.5 };
       function shotWeight(t) { return BW[t] * shotMul(AK, t); }
       if (manual && manual.attack && side === 0) {
+        if (manual.key) manual.attack = false;
         var safeShot = sq === 'off' && shots.reduce(function (best, t) { return !best || DIRQ[t].e < DIRQ[best].e ? t : best; }, null);
         return touchDecision('attack', ev, hitter, dps[blI], AK.can, {
           title: ({ perfect: 'Perfect set', good: 'Good set', option: 'Attack on two', tight: 'Tight set', off: 'Off-net set', over: 'Overpass' })[sq],
           details: sq === 'tight' ? 'The ball is close to the tape. Read the hands in front of you.' :
             sq === 'off' ? 'The ball is off the net. A placed shot can keep the rally under control.' :
             'Choose the shot from the approach and the space on court.',
-          recommend: safeShot
+          recommend: safeShot, keyMoment: manual.key
         }, resolveShot);
       }
       return resolveShot(null);
@@ -3211,7 +3215,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
             recommend: sq === 'off' ? 'pull' : null, keyMoment: manual.key
           }, function (choice) { return resolveAttack(choice || autoCall(), shot, dir, manual.key && !!choice); });
         }
-        return resolveAttack(autoCall(), shot, dir);
+        return resolveAttack(autoCall(), shot, dir, manual && manual.key && !!chosenDir);
       }
 
       function resolveAttack(call, shot, dir, coached) {
@@ -3243,7 +3247,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         // a sharp hitter may read the block and go to the open spot (a good fake makes them read it wrong)
         var vsm = abM(hitter, 'vision'), hsk = eff(hitter, 'hit', side, streak), pAdj = clamp(0.08 + (hsk - 50) / 70 + (sq === 'perfect' ? 0.08 : 0), 0.04, 0.45) * (0.3 + 0.7 * vsm);
         var adjusted = false, fooled = false;
-        if (!over && rnd() < pAdj) {
+        if (!over && rnd() < pAdj && !(coached && side === 0)) {
           var seenB = faked ? (bz === 'line' ? 'angle' : 'line') : bz, seenD = faked ? (dz === 'cross' ? 'line' : 'cross') : dz;
           var bestV = -99, bestT = dir;
           AK.can.forEach(function (t) { var c = cover(seenB, seenD, t, false), v = -(c.b - 1) * 0.6 - c.d / 8 + c.a / 8 + DIRQ[t].k / 10; if (v > bestV) { bestV = v; bestT = t; } });
@@ -3279,7 +3283,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         var pBlk = 0.15 * Math.exp((blk - a) / 22) * Q.blk * DQ.b * CQ.b * (1 + 0.25 * slm);
         var ers = bz !== 'none' ? spk(dps[blI], 'eraser') : 0, ldd = hitter._ld || []; if (ers && ldd[0] === dir && ldd[1] === dir) pBlk *= 1 + 1.6 * ers; hitter._ld = [dir, ldd[0]];
         var pKill = sig((a - dig) / 10 - 0.5) * (shot === 'shot' ? 0.9 : 1);
-        if (coached && !miss) {
+        if (coached && side === 0) {
+          pKill += Math.min(KEY_ATTACK_EDGE, 0.15 * Math.max(0, 1 - pErr - pBlk - pKill));
+        } else if (coached && !miss) {
           if (bz === 'none') {
             pKill -= Math.min(KEY_BLOCK_EDGE, Math.max(0, CQ.d) * 0.006, pKill);
           } else {
@@ -3982,6 +3988,23 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function coachReceiverOutline(side, decision, segment) {
     return side === 1 && ((decision && decision.touch === 'serve') || (segment && segment.serveFocus));
   }
+  var KEY_HOLD = 1350;
+  var KEY_LOOK = {
+    point: { color: '--sand', zoom: 0.21, stop: 160, rays: 16, reach: 35 },
+    edge: { color: '--good', zoom: 0.15, stop: 115, rays: 10, reach: 27 },
+    live: { color: '--up', zoom: 0.11, stop: 85, rays: 6, reach: 19 },
+    miss: { color: '--leg', zoom: 0.15, stop: 120 }
+  };
+  function keyChoiceLabel(touch, choice) {
+    if (touch === 'serve') return 'Serve · ' + SERVE_AIMS[choice];
+    if (touch === 'attack') return 'Attack · ' + ATL[choice];
+    var call = CALLS2[choice];
+    return call.charAt(0).toUpperCase() + call.slice(1);
+  }
+  function keyPlayLabel(e) {
+    if (e.a === 'serve') return keyChoiceLabel('serve', e.zone);
+    return e.s === 0 ? keyChoiceLabel('attack', e.dir) : keyChoiceLabel('block', e.call);
+  }
   function keyContactResult(contact, result) {
     if (!contact || !contact.coached || !result) return null;
     if (contact.a === 'serve') {
@@ -3990,34 +4013,93 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if (result.a === 'serr') return ['Serve missed', 'miss'];
       return result.q === 0 ? ['Tough pass', 'edge'] : ['Passed in play', 'live'];
     }
+    if (contact.s === 0) {
+      if (result.a === 'kill' || (result.a === 'dig' && result.lost)) return [result.tool ? 'Off the block!' : 'Kill!', 'point'];
+      if (result.a === 'block') return result.cover ? ['Covered the block', 'live'] : ['Blocked', 'miss'];
+      if (result.a === 'dig') return ['The defense dug it', 'live'];
+      if (result.a === 'net' && !result.hitter) return ['Block fault', 'live'];
+      return ['Attack missed', 'miss'];
+    }
     if (result.a === 'block') return result.cover ? ['Block touch', 'edge'] : ['Stuff block!', 'point'];
-    if (result.a === 'dig') return result.lost ? ['Dig lost', 'miss'] : [result.touch ? 'Block touch' : 'Dug it up', 'edge'];
+    if (result.a === 'dig') {
+      if (result.lost) return ['Dig lost', 'miss'];
+      if (result.pancake) return ['Pancake save!', 'edge'];
+      return [result.touch ? 'Block touch' : result.great ? 'Great dig!' : 'Dug it up', 'edge'];
+    }
     if (result.a === 'kill') return [result.tool ? 'Tooled off hands' : 'Shot got through', 'miss'];
     if (result.a === 'net' && !result.hitter) return ['Block fault', 'miss'];
     return ['Hitter error', 'live'];
   }
-  function showKeyContact(result) {
+  function showKeyAction(text) {
+    play.keyContact = null;
+    play.keyAction = { text: text, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+    $('coachStatus').textContent = 'Locked in. ' + text;
+    sfx('key-call');
+  }
+  function showKeyContact(result, highlight) {
     var now = performance.now(), b = arena.ball;
     var motion = !!b && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    play.keyContact = { text: result[0], tone: result[1], at: now, ball: b, motion: motion };
-    $('coachStatus').textContent = 'Key Moment. ' + result[0];
-    if (!motion) return;
-    if (result[1] === 'point') {
-      arena.impact = { x: b.x, d: b.d, z: b.z, t0: now, big: false };
-      arena.hitstop = Math.max(arena.hitstop || 0, now + 85);
-    } else if (result[1] === 'edge') arena.hitstop = Math.max(arena.hitstop || 0, now + 40);
+    play.keyAction = null;
+    var until = motion ? now + KEY_LOOK[result[1]].stop : now;
+    play.keyContact = { text: result[0], tone: result[1], at: now, ball: b, motion: motion, highlight: !!highlight, stopUntil: until };
+    $('coachStatus').textContent = (highlight ? 'Highlight. ' : 'Key Moment. ') + result[0];
+    sfx('key-' + result[1]);
+    if (motion) arena.hitstop = Math.max(arena.hitstop || 0, until);
+  }
+  function drawKeyBeat(action, key, age, ink) {
+    var look = key && KEY_LOOK[key.tone], color = tok(look ? look.color : '--sand');
+    if (key && key.motion && age < 470) {
+      var at = proj(key.ball.x, key.ball.d, key.ball.z), fade = 1 - age / 470;
+      var x = clamp(Math.round(at.x), 8, W - 8), y = clamp(Math.round(at.y), 8, H - 8);
+      cx.globalAlpha = 0.8 * fade + 0.15;
+      if (key.tone === 'miss') {
+        var yy = y + Math.round(age / 63);
+        line(x - 8, yy - 8, x + 8, yy + 8, ink); line(x + 8, yy - 8, x - 8, yy + 8, ink);
+        line(x - 7, yy - 8, x + 9, yy + 8, color); line(x + 9, yy - 8, x - 7, yy + 8, color);
+      } else {
+        for (var i = 0; i < look.rays; i++) {
+          var angle = i * 2 * Math.PI / look.rays, dx = Math.cos(angle), dy = Math.sin(angle) * 0.72;
+          var start = 6 + age * 0.035, end = start + look.reach * fade * (i % 2 ? 0.66 : 1);
+          line(x + dx * start, y + dy * start, x + dx * end, y + dy * end, i % 2 ? tok('--ball') : color);
+        }
+        if (age < 160) px(cx, x - 2, y - 2, 5, 5, tok('--ball'));
+      }
+      cx.globalAlpha = 1;
+    }
+    // Keep the scoreboard-sized label and frame steady while the court moves underneath.
+    cx.setTransform(2, 0, 0, 2, 0, 0);
+    var inset = 3, bar = key ? 25 : 16;
+    [inset, W - inset - bar].forEach(function (x) {
+      px(cx, x, inset, bar, 2, color); px(cx, x, H - inset - 2, bar, 2, color);
+    });
+    var head = key && key.highlight ? 'HIGHLIGHT' : 'KEY MOMENT', label = String(key ? key.text : action.text).toUpperCase();
+    cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
+    var width = Math.max(105, Math.ceil(cx.measureText(label).width) + 16);
+    var left = Math.round((W - width) / 2), y0 = 5;
+    px(cx, left, y0, width, 25, ink);
+    px(cx, left + 1, y0 + 12, width - 2, 12, color);
+    cx.font = '6px "Press Start 2P", monospace'; cx.fillStyle = color; cx.fillText(head, W / 2, y0 + 9);
+    cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = '#0D1427'; cx.fillText(label, W / 2, y0 + 21);
   }
   function drawScene() {
     if (!arena) return; var nowW0 = performance.now();
     var indoor = arena.fmt === 6, L = tok('--line'), lineCol = indoor ? tok('--ball') : (LINEC[scene().lines] || tok('--up'));
     var shkBig = arena.shakeBig && performance.now() - arena.shakeBig < 300, shk = shkBig ? (Math.floor(performance.now() / 28) % 2 ? 3 : -3) : arena.shake && performance.now() - arena.shake < 160 ? (Math.floor(performance.now() / 30) % 2 ? 2 : -2) : 0;
     var key = play && !play.done && play.keyContact, keyAge = key ? nowW0 - key.at : Infinity;
-    if (keyAge >= 900) key = null;
-    var punch = key && key.motion ? ({ point: 0.10, edge: 0.055 })[key.tone] || 0 : 0;
-    var zoom = 1 + punch * Math.pow(Math.max(0, 1 - keyAge / 400), 2);
+    if (keyAge >= KEY_HOLD) key = null;
+    var action = play && !play.done && play.keyAction;
+    var inFlight = action && play.seg && play.seg.keyFlight && arena.ball;
+    var zoom = 1, focusBall = null;
+    if (key && key.motion) {
+      zoom += KEY_LOOK[key.tone].zoom * Math.pow(Math.max(0, 1 - keyAge / 680), 1.4);
+      focusBall = key.ball;
+    } else if (inFlight && action.motion) {
+      zoom += 0.10 * Math.sin(Math.min(1, play.t / play.seg.dur) * Math.PI / 2);
+      focusBall = arena.ball;
+    }
     cx.setTransform(2, 0, 0, 2, 0, 0); cx.imageSmoothingEnabled = false; px(cx, 0, 0, W, H, indoor ? tok('--panel2') : tok('--sky'));
     if (zoom > 1) {
-      var focus = proj(key.ball.x, key.ball.d, key.ball.z);
+      var focus = proj(focusBall.x, focusBall.d, focusBall.z);
       var zx = clamp(focus.x, 24, W - 24), zy = clamp(focus.y, 16, H - 16);
       cx.setTransform(2 * zoom, 0, 0, 2 * zoom, Math.round((shk - zx * (zoom - 1)) * 2), Math.round((shk / 2 - zy * (zoom - 1)) * 2));
     } else if (shk) cx.setTransform(2, 0, 0, 2, shk * 2, Math.round(shk / 2) * 2);
@@ -4210,19 +4292,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         cx.globalAlpha = 1;
       }
     }
-    if (key) {
-      var keyColor = tok(({ point: '--sand', edge: '--good', miss: '--leg' })[key.tone] || '--ball');
-      if (key.motion && key.tone === 'miss' && keyAge < 240) {
-        var lost = proj(key.ball.x, key.ball.d, key.ball.z), xk = clamp(Math.round(lost.x), 6, W - 6), yk = clamp(Math.round(lost.y), 6, H - 6);
-        line(xk - 5, yk - 5, xk + 5, yk + 5, keyColor); line(xk + 5, yk - 5, xk - 5, yk + 5, keyColor);
-      }
-      cx.setTransform(2, 0, 0, 2, 0, 0);
-      cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
-      var ky = arena.msg ? 43 : 24, keyLabel = key.text.toUpperCase(), kw = Math.ceil(cx.measureText(keyLabel).width) + 12;
-      px(cx, W / 2 - kw / 2 - 1, ky, kw + 2, 16, L);
-      px(cx, W / 2 - kw / 2, ky + 1, kw, 14, keyColor);
-      cx.fillStyle = '#0D1427'; cx.fillText(keyLabel, W / 2, ky + 11);
-    }
+    if (action || key) drawKeyBeat(action, key, keyAge, L);
     if (play && play.replay && !play.done) { cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'left'; px(cx, 4, 4, 70, 14, L); cx.fillStyle = tok('--sand'); cx.fillText('REPLAY', 9, 14); cx.textAlign = 'center'; }
     if (paused && play && !play.done) {
       cx.globalAlpha = 0.35; px(cx, 0, 0, W, 160, '#000'); cx.globalAlpha = 1;
@@ -4231,7 +4301,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     }
     if (arena.msg) {
       cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
-      var mw = Math.max(128, Math.ceil(cx.measureText(arena.msg).width) + 16); px(cx, W / 2 - mw / 2, 24, mw, 16, L); cx.fillStyle = tok('--sand'); cx.fillText(arena.msg, W / 2, 36);
+      var mw = Math.max(128, Math.ceil(cx.measureText(arena.msg).width) + 16), my = action || key ? 32 : 24;
+      px(cx, W / 2 - mw / 2, my, mw, 16, L); cx.fillStyle = tok('--sand'); cx.fillText(arena.msg, W / 2, my + 12);
     }
     cx.setTransform(2, 0, 0, 2, 0, 0);
   }
@@ -4366,6 +4437,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var segs = [], ev = r.ev, sides = arena.sides, last = cursor && cursor.last;
     var start = cursor ? cursor.index : 0;
     if (end == null) end = ev.length;
+    var organic = play && play.keyMoments && end === ev.length;
     var P = function (s, i) { return sides[s][i]; };
     var bnow = function () { return { x: arena.ball.x, d: arena.ball.d, z: arena.ball.z }; };
     var sg = function (s) { return s === 0 ? -1 : 1; };
@@ -4712,9 +4784,19 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       var made = segs.slice(s0);
       if (made.length) {
         var keyResult = keyContactResult(e, nx);
-        if (e.a === 'ace' && e.let) made[0].keyResult = keyContactResult(ev[0], e);
-        else if (keyResult && !(e.a === 'serve' && nx.a === 'ace' && nx.let)) {
-          made[e.a === 'serve' ? made.length - 1 : 0].keyResult = keyResult;
+        if (keyResult) {
+          var flight = made[e.a === 'serve' ? made.length - 1 : 0];
+          made[0].keyStart = keyPlayLabel(e);
+          flight.keyFlight = true;
+          if (!(e.a === 'serve' && nx.a === 'ace' && nx.let)) flight.keyResult = keyResult;
+        } else if (e.a === 'ace' && e.let && ev[0].coached) {
+          made[0].keyFlight = true;
+          made[0].keyResult = keyContactResult(ev[0], e);
+        } else if (organic && e.a === 'attack' && nx) {
+          if (nx.a === 'dig' && nx.s === 0 && nx.great && !nx.lost) {
+            made[0].keyResult = [nx.pancake ? 'Pancake save!' : 'Great dig!', 'edge'];
+          } else if (e.s === 0 && nx.a === 'kill' && bigA) made[0].keyResult = ['Power kill!', 'point'];
+          if (made[0].keyResult) { made[0].keyHighlight = true; organic = false; }
         }
         if (e.a === 'serve') {
           if (r.spotScore && e.s === 0) made.forEach(function (seg) { seg.serveFocus = true; });
@@ -4823,6 +4905,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var box = $('coachPanel');
     if (!box.hidden) return;
     play.coachDecision = d;
+    play.keyAction = null;
     play.keyContact = null;
     $('coachStatus').textContent = '';
     var set = play.driver.point().set;
@@ -4845,7 +4928,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     $('coachTitle').textContent = (aim ? aimTitle : names[0]) + ' · ' + (d.player.name || 'Eli') +
       (technique ? ' · ' + names[1][technique] : '');
     $('coachReadTitle').textContent = aim ? aimTitle : d.context.title;
-    var perk = d.context.keyMoment ? (aim ? ' Your target adds a little serve pressure.' : ' Your call gives the defense a small edge.') : '';
+    var perk = d.context.keyMoment ? (aim ? ' Your target adds a little serve pressure.' : d.touch === 'attack' ? ' Your shot choice gives you a small edge at contact.' : ' Your call gives the defense a small edge.') : '';
     $('coachRead').textContent = (aim ? why + ' ' + aimDetail : d.context.details) + perk;
     $('coachReadNote').textContent = play.coachAdvice.note;
     $('coachScout').setAttribute('aria-label', aim ? aimTitle + ' help' : 'Read ' + (coachScoutPlayer(d).name || 'player'));
@@ -4938,6 +5021,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       coachRenderChoices();
       return;
     } else play.choice = key;
+    var d = play.coachDecision;
+    if (d.context.keyMoment && d.options.indexOf(key) >= 0) showKeyAction(keyChoiceLabel(d.touch, key));
     coachHide();
   });
   function updateCoachedResult() {
@@ -4948,7 +5033,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     paused = false; if ($('pauseBtn')) { $('pauseBtn').setAttribute('aria-pressed', 'false'); $('pauseBtn').textContent = 'Pause'; }
     coachHide(); musPlay('match'); momentHide(); $('gpPanel').hidden = true; $('gpBtn').setAttribute('aria-expanded', 'false');
     loopId++; lastTs = 0; ambStop(); ambStart(M.env && M.env.beach, M.env && M.env.str);
-    play = { M: M, driver: driver, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1 };
+    play = { M: M, driver: driver, keyMoments: !!(driver && driver.keyMoments), ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1 };
     var mode = $('matchCoach');
     mode.hidden = !driver;
     mode.textContent = driver ? (driver.keyMoments ? 'Key Moments' : setup.coach === 'manual' ? 'Manual (blocks)' : 'Manual (custom)') : '';
@@ -4968,6 +5053,11 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var lead = !play.choice && play.seg && play.seg.coachLead;
     var pace = lead === 'contact' ? 0.035 + 0.095 * (1 - clamp(play.t / play.seg.dur, 0, 1)) : 0.22;
     var coachSpeed = lead ? Math.min(speed, pace) : speed;
+    var flight = play.seg || (play.segs && play.segs[play.si]);
+    if (flight && flight.keyFlight && play.keyAction && play.keyAction.motion) {
+      var approach = play.seg === flight ? play.t / flight.dur : 0;
+      coachSpeed = Math.min(coachSpeed, approach > 0.58 ? 0.6 : 1.2);
+    }
     var waitingForCall = play.coachDecision && !play.choice && !play.seg && play.si >= play.segs.length;
     var dt = paused || waitingForCall || (arena.hitstop && ts < arena.hitstop) ? 0 : Math.min(64, lastTs ? ts - lastTs : 16) * coachSpeed; lastTs = ts;
     arena.clock = (arena.clock || 0) + dt;
@@ -5045,6 +5135,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (play && !(play.done && !arena.dust)) requestAnimationFrame(function (t) { tick(t, id); }); else lastTs = 0;
   }
   function step(dt) {
+    if (play.keyContact && performance.now() < play.keyContact.stopUntil) return;
     var M = play.M;
     if (play.wait > 0) {
       if (play.swAt && (arena.clock || 0) >= play.swAt) { play.swAt = 0; arena.flip = !arena.flip; arena.fade = performance.now(); arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.tx = pl.hx; pl.td = pl.hd; }); }); }
@@ -5094,6 +5185,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       }
       var s = play.segs[play.si++]; play.seg = s; play.t = 0;
       if (s.pre) s.pre();
+      if (s.keyStart && !play.keyAction) showKeyAction(s.keyStart);
       if (s.coachLead && !play.choice) {
         coachShow(driver.pending());
         dt = Math.min(dt, 6);
@@ -5120,7 +5212,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (sg.cues) sg.cues.forEach(function (c) { if (c.done) return; var ca = typeof c.at === 'function' ? c.at() : c.at; if (play.t >= (ca < 0 ? sg.dur + ca : ca)) { c.done = true; c.fn(); } });
     if (k >= 1) {
       if (sg.post) sg.post();
-      if (sg.keyResult) showKeyContact(sg.keyResult);
+      if (sg.keyResult) showKeyContact(sg.keyResult, sg.keyHighlight);
       if (sg.dust && arena.ball && arena.ball.z < 2) { pressSand(arena.ball.x, arena.ball.d, 'ball', rnd()); emitSand(arena.ball.x, arena.ball.d, sg.small ? 12 : sg.bs === 'hard' ? 40 : 22, sg.small ? 0.7 : sg.bs === 'hard' ? 1.45 : 0.95); if (speed < 8) sfx('sand', sg.small ? 0.6 : 1); }
       if (sg.sndEnd && speed < 8) sfx(sg.sndEnd);
       if (sg.dust && arena.ball) arena.dust = { x: arena.ball.x, d: arena.ball.d, t: 0, big: !!sg.impact };
@@ -5181,7 +5273,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (r.win === 0) arena.cheer = performance.now();
     if (!play.replay) renderLive(M, play.ri);
     play.ri++; play.segs = null; play.nAtk = 0; play.wait = play.replay ? 700 : 950;
-    if (play.keyContact) play.wait = Math.max(play.wait, (play.keyContact.at + 900 - performance.now()) * speed);
+    if (play.keyContact) play.wait = Math.max(play.wait, (play.keyContact.at + KEY_HOLD - performance.now()) * speed);
+    play.keyAction = null;
     arena.ref = { pose: 'point', f: ((r.win === 0) !== !!arena.flip) ? -1 : 1, until: (arena.clock || 0) + 1000 };
     if (speed < 8) {
       var bigS = r.ev.filter(function (x) { return x.a === 'attack'; }).length >= 3 || r.ev.some(function (x) { return x.a === 'ace' || x.a === 'joust' || (x.a === 'block' && !x.cover && roofPw(r, x) >= 0.5) || (x.a === 'kill' && x.tool); }), nearS = r.ev.some(function (x) { return (x.a === 'aerr' && (x.close || x.ant)); });
@@ -5638,7 +5731,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var r = M.rallies[ri], ev = r.ev, nm = function (s, i) { return anNm(M, s, i); }, L = [], keyNote = '';
     ev.forEach(function (e, k) {
       var feedback = keyContactResult(e, ev[k + 1]);
-      if (feedback) keyNote = ' · Coached ' + (e.a === 'serve' ? 'serve' : 'block') + ' · ' + feedback[0];
+      if (feedback) keyNote = ' · Coached ' + (e.a === 'serve' ? 'serve' : e.s === 0 ? 'attack' : 'block') + ' · ' + feedback[0];
       var t = '';
       if (e.a === 'serve') t = nm(e.s, e.i) + ' serves a ' + SVL[e.type].toLowerCase() + ' at ' + nm(e.ts, e.ti) + (e.zone ? ' (' + ({ body: 'at the body', deep: 'deep', short: 'short', seam: 'the seam', line: 'down the line' })[e.zone] + ')' : '');
       else if (e.a === 'serr') t = 'Service error' + (e.out ? ' (' + e.out + ')' : '');
@@ -5667,7 +5760,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var showResultAfter = !$('result').hidden;
     $('result').hidden = true;
     if (ST.on && ST.dr) stDrawer(ST.dr);
-    play = { M: { rallies: [r2], us: M.us, them: M.them, env: M.env, sets: M.sets, res: M.res, line: M.line }, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 300, done: false, lastSet: r.set, replay: { M: M, ri: ri, returnTo: returnTo, showResultAfter: showResultAfter, speed: speed } };
+    play = { M: { rallies: [r2], us: M.us, them: M.them, env: M.env, sets: M.sets, res: M.res, line: M.line }, keyMoments: play.keyMoments, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 300, done: false, lastSet: r.set, replay: { M: M, ri: ri, returnTo: returnTo, showResultAfter: showResultAfter, speed: speed } };
     $('coachStatus').textContent = '';
     arena.flip = ri ? !!M.rallies[ri - 1].state.flip : false; arena.ball = null; arena.msg = ''; arena.cheerAll = false;
     arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.x = pl.tx = pl.hx; pl.d = pl.td = pl.hd; pl.vx = pl.vd = 0; pl.jump = 0; pl.air = false; pl.jh = 0; pl.vz = 0; pl.apr = null; pl.pose = 'idle'; pl.ritual = null; pl.diveOn = false; pl.swingT = pl.atkT = pl.loadT = pl.drawT = null; pl._hx = null; pl.sprint = 0; }); });
@@ -5920,7 +6013,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       var result = keyContactResult(contact, r.ev[k + 1]);
       if (!result) return;
       if (r.win === 0) won++;
-      var choice = contact.a === 'serve' ? 'Serve · ' + SERVE_AIMS[contact.zone] : CALLL[contact.call];
+      var choice = keyPlayLabel(contact);
       items.push('<li class="anrow"><span><b>' + esc(choice) + '</b><span class="mini">Set ' + (r.set + 1) + ' · ' + r.spotScore.join('–') + ' · ' + esc(result[0]) + '</span></span>' +
         '<button type="button" class="clip" data-rp="' + i + '" aria-label="Replay point ' + (i + 1) + '">▶ Replay</button></li>');
     });
@@ -6153,6 +6246,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       else if (k === 'ooh') { var f2 = nz(t, 0.9, 'bandpass', 620, 2, 0.2 * a, 0.12); f2.frequency.exponentialRampToValueAtTime(360, t + 0.8); }
       else if (k === 'clap') { for (var j = 0; j < 12; j++) nz(t + Math.random() * 0.9, 0.03, 'bandpass', 1500 + Math.random() * 900, 1.5, 0.12 * a); }
       else if (k === 'build') { var fb = nz(t, 1.6, 'bandpass', 500, 0.9, 0.11 * a, 0.9); fb.frequency.exponentialRampToValueAtTime(1300, t + 1.5); }   // the crowd leans in during a long rally
+      else if (k === 'key-call') { tone(t, 0.12, 'triangle', 220, 0, 0.12); tone(t + 0.07, 0.2, 'triangle', 440, 0, 0.09); }
+      else if (k === 'key-point') { tone(t, 0.23, 'sine', 145, 55, 0.36, 0.004); tone(t + 0.07, 0.3, 'triangle', 660, 880, 0.13); }
+      else if (k === 'key-edge' || k === 'key-live') { tone(t, 0.16, 'sine', 165, 75, 0.22, 0.004); tone(t + 0.065, 0.18, 'triangle', k === 'key-edge' ? 530 : 385, 0, 0.095); }
+      else if (k === 'key-miss') { tone(t, 0.22, 'triangle', 230, 115, 0.18, 0.005); nz(t, 0.13, 'lowpass', 620, 0.8, 0.12); }
       else if (k === 'chant') { [0, 0.28, 0.56, 0.7, 0.84].forEach(function (d0) { for (var m = 0; m < 7; m++) nz(t + d0 + Math.random() * 0.025, 0.035, 'bandpass', 1400 + Math.random() * 800, 1.4, 0.07 * a); }); }   // clap, clap, clap-clap-clap
       else if (k === 'blip') tone(t, 0.06, 'square', 660, 0, 0.05 * a);
       else if (k === 'tap') tone(t, 0.05, 'square', 880, 0, 0.06 * a);

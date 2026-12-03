@@ -68,12 +68,13 @@ Claim a row before starting; remove it when your pull request merges.
 |---|---|---|---|
 | Codex | `codex/touch-coaching-prototypes` | Standalone coaching prototypes for the remaining touches | Ready for playtest review |
 | Codex | `codex/phone-career-controls` | Phone career dashboard controls | Tested, awaiting review |
-| Codex | `codex/key-moments-polish` | Key Moments contact bonus, Stadium feedback, replay, and merged block jump timing | Compatibility checked, awaiting review |
+| Codex | `codex/key-moments-polish` | Key Moments contact variety, impact, and replay | Tested, awaiting review |
 | Codex | `codex/defer-measurement-sheet` | Legacy measurements during watched matches | Tested, awaiting review |
 | Codex | `codex/reference-screenshots` | Reference captures in `docs/screenshots` | Captured, awaiting review |
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-03: Include hitting in Key Moments and give great digs a contact highlight. Eli.
 - 2026-12-03: Reward manually played Key Moments with a small contact advantage and distinct feedback for the actual outcome. Eli.
 - 2026-12-02: Playtest Key Moments for serve targets and blocks. Use wheel text color to indicate the suggested choice. Eli.
 - 2026-12-02: Outline both serve receivers and keep setting to the technique. Use the first ten points to scout and reveal the incoming shot on digs only when Reading beats Hit. Eli.
