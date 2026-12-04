@@ -79,6 +79,33 @@ SET_ARM_OVER_FRINGE = {
   'set': {11: (33,), 12: (33, 34), 13: (34,), 15: (34,), 16: (33,)},
   'set-finish': {9: (31, 32), 10: (31, 32, 33), 11: (31, 32, 33), 12: (31, 32, 33), 13: (32, 33), 14: (32,)},
 }
+# Inclusive x-ranges of the near arm, traced against the approved atlas.
+# These overlap the head silhouette, where the shade-based test alone
+# cannot distinguish the hitting arm from the head behind it.
+SWING_ARM_OVER_HAIR = {
+  'jump-rise': {9: (30, 33), 10: (29, 35), 11: (28, 34), 12: (28, 33),
+                13: (27, 32), 14: (26, 31), 15: (25, 30), 16: (24, 29), 17: (23, 28)},
+  'arm-cock': {14: (16, 17), 15: (15, 19), 16: (14, 19), 17: (13, 19),
+               18: (13, 21), 19: (13, 22), 20: (14, 23), 21: (15, 20)},
+  'wind-up': {13: (16, 19), 14: (14, 19), 15: (14, 19), 16: (13, 19),
+              17: (13, 22), 18: (13, 24), 19: (14, 24), 20: (15, 23), 21: (18, 22)},
+  'swing-whip': {13: (16, 19), 14: (15, 19), 15: (14, 20), 16: (14, 21),
+                 17: (14, 21), 18: (14, 22), 19: (15, 22), 20: (17, 21)},
+  'swing-contact': {6: (29, 35), 7: (29, 34), 8: (28, 33), 9: (28, 32),
+                    10: (27, 32), 11: (27, 32), 12: (27, 31), 13: (26, 31)},
+  'serve': {14: (15, 17), 15: (14, 19), 16: (13, 19), 17: (13, 19),
+            18: (13, 21), 19: (13, 22), 20: (14, 23), 21: (15, 20)},
+}
+def swing_arm_over_hair(f, before_hair, hair, offset, n):
+  dx, dy = offset
+  for y, (left, right) in SWING_ARM_OVER_HAIR.get(n, {}).items():
+    for x in range(left, right + 1):
+      hx, hy = x - dx, y - dy
+      if 0 <= hx < 48 and 0 <= hy < 48 and hair.getpixel((hx, hy))[3]:
+        pixel = before_hair.getpixel((x, y))
+        if pixel[3]:
+          f.putpixel((x, y), pixel)
+
 def dressed(n):
   b = cell(M, n); f = b.copy(); px = f.load()
   for y in range(48):
@@ -86,8 +113,13 @@ def dressed(n):
       p = px[x, y]
       if p[3] > 128 and p[:3] in SK: px[x, y] = SK[p[:3]] + (255,)
   f.alpha_composite(cell(S, n)); f.alpha_composite(cell(T, n))
-  ci, o = HAIR[n]; paste(f, HK.crop((ci * 48, 0, ci * 48 + 48, 48)), o)
+  ci, o = HAIR[n]
+  hair = HK.crop((ci * 48, 0, ci * 48 + 48, 48))
+  before_hair = f.copy() if n in SWING_ARM_OVER_HAIR else None
+  paste(f, hair, o)
   f = near_over_hair(f, b, ci, o)
+  if before_hair is not None:
+    swing_arm_over_hair(f, before_hair, hair, o, n)
   for y, xs in SET_ARM_OVER_FRINGE.get(n, {}).items():
     for x in xs:
       v = b.getpixel((x, y))[:3]
