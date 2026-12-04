@@ -28,6 +28,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-04: Claude is in charge of the career screens (Home, Train, Calendar, Team, Career), including their stage looks. Eli.
 - 2026-12-04: Clover's look follows her stage: beach club in youth, varsity in college (her school's colors), TV broadcast as a pro. Layout and controls stay the same; only the skin changes. It switches at season end, so the transition year keeps the old look. Highlights replay in the look of the stage they happened in, like archive footage. Default is "Follow Clover's stage", with an Options setting to lock one look. Polish Clover's career to the max first: Rec, the main menu and the Simulator are not part of this. Eli.
 - 2026-12-03: Loosened small-fix merging. Any assistant may merge any assistant's small fixes and polish, plus art fixes to approved frames. A nightly Claude run applies this. When the live page has changes `main` doesn't, they are merged into the repo and published the same night (Option B). Eli.
 - 2026-12-03: Morning digest: a nightly Claude run sends one plain-language message listing what was merged and published and what's waiting on Eli. Every pull request states what it needs from Eli in its first line. Eli.
