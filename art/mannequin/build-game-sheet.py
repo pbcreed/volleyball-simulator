@@ -76,7 +76,7 @@ def near_over_hair(f, b, ci, o):
 # In these side-view sets the near arm crosses the fringe. These spans
 # mark the overlapping arm pixels, including their original body outlines.
 SET_ARM_OVER_FRINGE = {
-  'set': {11: (33,), 12: (32, 33, 34), 13: (33, 34), 14: (33, 34), 15: (33, 34), 16: (33,)},
+  'set': {11: (33,), 12: (33, 34), 13: (34,), 14: (34,), 15: (33, 34), 16: (33,)},
   'set-finish': {9: (31, 32), 10: (31, 32, 33), 11: (31, 32, 33), 12: (31, 32, 33), 13: (32, 33), 14: (32,)},
 }
 def dressed(n):
