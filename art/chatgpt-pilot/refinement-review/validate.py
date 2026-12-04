@@ -46,10 +46,15 @@ for i,(name,p) in enumerate(meta['frames'].items()):
   knees=crop(master,meta['frames']['hands-on-knees'])
   assert list(new.crop((0,35,48,38)).getdata())==list(knees.crop((0,35,48,38)).getdata()), name+' feet shifted'
 assert changes=={'brush-sand-1':278,'brush-sand-2':303},changes
+brush1=crop(candidate,meta['frames']['brush-sand-1'])
+brush2=crop(candidate,meta['frames']['brush-sand-2'])
+assert brush1.tobytes()==crop(master,meta['frames']['hands-on-knees']).tobytes()
+assert all(brush1.getpixel((x,y))==brush2.getpixel((x,y)) for y in range(48) for x in range(48) if not (26<=x<=32 and 23<=y<=35)), 'brush movement exceeds arm region'
 assert not candidate.crop((48,336,384,384)).getbbox(), 'unused cells contain pixels'
 for name,seq in {**meta['animations'],'brush-entry':['hands-on-knees','brush-sand-1','brush-sand-2'],'pass':['ready-1','pass','pass-finish'],'set':['ready-1','set','set-finish'],'celebration':['celebrate-1','celebrate-2']}.items():
  im=Image.open(HERE/'candidate-animations'/f'{name}.gif');assert im.n_frames==len(seq),(name,im.n_frames,len(seq))
 print('PASS: 57 cells, five colors, binary transparency, margin and ground row; 55 cells unchanged')
 print('PASS: changed frames:', changes)
-print('PASS: no enclosed holes or isolated pixels in edited frames; feet match approved hands-on-knees')
+print('PASS: no enclosed holes or isolated pixels in edited frames; planted feet match approved hands-on-knees')
+print('PASS: between brush frames, changed pixels are confined to the near-arm region')
 print('PASS: every labeled candidate cell is an exact 8x reproduction; all animation GIFs contain expected frames')
