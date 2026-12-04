@@ -1238,6 +1238,61 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   color-scheme: dark;
 }
 [data-look] > .lkS { color: var(--ink); font-family: var(--f-body); }
+/* ---- highlights (Career page) and Coach's Corner ---- */
+.hlTabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0 8px; }
+.hlTab { font: inherit; font-weight: 700; font-size: 13px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; min-height: 32px; }
+.hlTab[aria-selected="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.hlTab:disabled { opacity: .45; cursor: default; }
+.hlTab small { font-size: 11px; opacity: .8; margin-left: 2px; }
+.hlWrap > .lkS { background: var(--panel); color: var(--ink); }
+.hlEraBox > .hlIn { border: 2px solid var(--lk-bar); border-radius: 8px; padding: 2px 10px; }
+.hlEraBox[data-look="youth"] > .hlIn { border-radius: 14px; border-color: var(--bd); }
+.hlEraBox[data-look="pro"] > .hlIn { border-radius: 2px; border-left: 4px solid var(--lk-acc); }
+.hlCats { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
+.hlCat:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.hlCat { padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); min-width: 0; }
+.hlCatH { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.hlCn { font-family: var(--f-ui2, inherit); font-size: 13px; letter-spacing: .02em; color: var(--lk-bar, var(--ink)); font-weight: 700; }
+[data-look="pro"] .hlCn { color: var(--lk-acc); text-transform: uppercase; }
+.hlMore { font: inherit; font-size: 12px; background: none; border: 0; color: var(--mute); cursor: pointer; padding: 4px 6px; min-height: 28px; }
+.hlRow { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; padding: 3px 0; }
+.hlRow.sub { opacity: .92; }
+.hlRk { font-weight: 800; color: var(--mute); text-align: right; }
+.hlW { min-width: 0; display: flex; flex-direction: column; }
+.hlW b { font-size: 13px; overflow-wrap: anywhere; }
+.hlW small { color: var(--mute); font-size: 12px; overflow-wrap: anywhere; }
+.hlNone { color: var(--mute); font-size: 12px; }
+.hlGo { white-space: nowrap; padding: 4px 10px; font-size: 12px; min-height: 30px; }
+.hlWrap .btn.ghost.hlGo { background: var(--panel2); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+.hlWrap[data-look="youth"] .hlGo { border-radius: 999px; }
+.hlWrap[data-look="pro"] .hlGo { border-radius: 2px; transform: skewX(-8deg); }
+.ccRow { display: grid; grid-template-columns: 82px 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
+.ccRow.empty { grid-template-columns: 82px 1fr; }
+.ccL { font-size: 10px; color: var(--mute); }
+.ccB { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.ccRow .good { color: var(--good); } .ccRow .bad { color: var(--leg); }
+.hlSaved { font-size: 12px; font-weight: 700; color: var(--good); }
+.ccAsk { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 0; }
+.ccAsk > span { flex-basis: 100%; font-weight: 700; font-size: 13px; }
+.ccSave { margin: 8px 0; display: flex; justify-content: center; }
+/* archive frame around a replay: the bars wear the look of the stage it was played in */
+#arena > .hlWrap > .hlBar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; background: var(--lk-bar); color: var(--lk-bar-ink); font-family: var(--f-body); border-radius: 6px; }
+#arena > .hlWrap[data-look="youth"] > .hlBar { border-radius: 12px; }
+#arena > .hlWrap[data-look="pro"] > .hlBar { border-radius: 0; border-bottom: 3px solid var(--lk-acc); }
+#arena > .hlWrap[data-look="college"] > .hlBar { border-radius: 3px; border-bottom: 3px solid var(--lk-acc); }
+.hlBar .hlTag { font-family: var(--f-ui2); background: var(--lk-acc); color: var(--lk-acc-ink); padding: 2px 8px; border-radius: 3px; letter-spacing: .06em; font-size: 13px; }
+.hlBar .hlEra { font-family: var(--f-ui2); font-size: 13px; letter-spacing: .04em; }
+.hlBar .hlT { flex: 1 1 260px; min-width: 0; }
+.hlBar .hlM { flex-basis: 100%; font-size: 12px; opacity: .9; }
+.hlBtns { justify-content: flex-end; }
+#arena > .hlWrap > .hlBtns .btn { background: var(--lk-acc); color: var(--lk-acc-ink); border: 0; box-shadow: none; }
+#arena > .hlWrap > .hlBtns .btn.ghost { background: var(--panel); color: var(--ink); }
+:root[data-lay="phone"] .hlCats { grid-template-columns: 1fr; }
+:root[data-lay="phone"] .ccRow { grid-template-columns: 1fr auto; }
+:root[data-lay="phone"] .ccRow .ccL { grid-column: 1 / -1; }
+:root[data-lay="phone"] .ccRow .ccB { grid-column: 1 / -1; justify-content: flex-start; }
+:root[data-lay="phone"] .hlGo, :root[data-lay="phone"] .hlTab, :root[data-lay="phone"] .hlMore { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .hlWrap[data-look="pro"] .hlGo { transform: none; } }
 :root[data-cmlook] main[data-tab="cm"] > .tabs { color: var(--ink); }
 :root[data-cmlook="youth"] body { background: #F2DDB0 repeating-linear-gradient(115deg, rgba(255, 255, 255, .18) 0 2px, transparent 2px 14px) fixed; }
 :root[data-cmlook="college"] body { background: #F4EEE2; }
@@ -5717,7 +5772,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     $('score').textContent = r.score[0] + ' - ' + r.score[1];
     var done = M.sets.filter(function (s, i) { return i < r.set; }).map(function (s) { return s[0] + '-' + s[1]; });
     $('setsTxt').textContent = 'Set ' + (r.set + 1) + (done.length ? ' · ' + done.join(', ') : '');
-    if (!play.replay) addRallyLogs(r, play.ri, M);
+    if (!play.replay) addRallyLogs(r, play.ri, M); else if (play.replay.hl) hlLog(r, play.ri, M);
     if (r.win === 0) arena.cheer = performance.now();
     if (!play.replay) renderLive(M, play.ri);
     play.ri++; play.segs = null; play.nAtk = 0; play.wait = play.replay ? 700 : 950;
@@ -6226,6 +6281,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var myId = loopId; requestAnimationFrame(function (ts) { tick(ts, myId); });
   }
   function replayDone() {
+    if (play.replay.hl) { hlDone(); return; }
     var replay = play.replay, M = replay.M, last = M.sets[M.sets.length - 1];
     play.done = true; arena.ball = null; arena.msg = ''; play.M = M;
     $('result').hidden = !replay.showResultAfter;
@@ -6489,7 +6545,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       '<span class="label">The beach triangle</span>' + phaseTable(M) +
       '<span class="label">Box score: ' + esc(current.usLabel || (current.team || ['Eli'].concat(current.mates)).join(' + ')) + '</span>' + boxTable(M.us) +
       '<span class="label">Box score: ' + esc(current.opp || 'Opponents') + '</span>' + boxTable(M.them) +
-      (current.cm ? '<div class="row"><button type="button" class="btn big" id="cmDone">Continue</button></div>' : '<div class="row"><button type="button" class="btn" id="saveM">Save to history</button><button type="button" class="btn ghost" id="again">' + (current.stage ? (C.tour && C.tour.done ? 'New tournament' : 'Next tournament match') : 'Play again') + '</button></div>');
+      (current.cm ? hlResultHtml() + '<div class="row"><button type="button" class="btn big" id="cmDone">Continue</button></div>' : '<div class="row"><button type="button" class="btn" id="saveM">Save to history</button><button type="button" class="btn ghost" id="again">' + (current.stage ? (C.tour && C.tour.done ? 'New tournament' : 'Next tournament match') : 'Play again') + '</button></div>');
     $('anBtn').addEventListener('click', function () { var bx = $('anBox'), op = bx.hidden; bx.hidden = !op; this.setAttribute('aria-expanded', String(op)); if (op) { AN.M = M; anRender(); } });
     if (current.cm) { $('cmDone').addEventListener('click', function () { var cb = current.onDone; $('arena').hidden = true; play = null; if (cb) cb(M); }); return; }
     $('saveM').addEventListener('click', function () {
@@ -7163,7 +7219,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function launchMatch(o) {
     $(o.slot || 'cmArenaSlot').appendChild($('arena'));
     var M = simMatch(o.us, o.them, o.fmt, o.plan, o.len);
-    current = { date: today(), fmt: o.fmt, ev: o.evName, oppTV: 0, opp: o.themLabel, mates: [], plan: o.plan, res: M.res, sets: M.sets, line: M.line, len: o.len, stage: null, cm: true, usLabel: o.usLabel, onDone: o.onDone, onPlan: o.onPlan, xp: o.xp || null, auto: !!o.auto };
+    current = { date: today(), fmt: o.fmt, ev: o.evName, oppTV: 0, opp: o.themLabel, mates: [], plan: o.plan, res: M.res, sets: M.sets, line: M.line, len: o.len, stage: null, cm: true, usLabel: o.usLabel, onDone: o.onDone, onPlan: o.onPlan, xp: o.xp || null, auto: !!o.auto, hl: o.hl ? { base: o.hl.base } : null };
     $('arena').hidden = false; $('usName').textContent = o.usLabel; $('themName').textContent = o.themLabel;
     $('score').textContent = '0 - 0'; $('setsTxt').textContent = 'Set 1';
     CROWD_NOW = o.crowd != null ? o.crowd : null; sceneInit(o.us, o.them, o.fmt); arena.cm = true;
@@ -7220,7 +7276,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     // the opponent was already scouted for this round (sometimes it's one of Clover's rivals)
     var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri], O = cmNextOpp(), base = O.base, riv = O.riv != null ? (c.rivals || []).filter(function (r2) { return r2.id === O.riv; })[0] || null : null;
     var oppN = O.oppN, them = JSON.parse(JSON.stringify(O.them)), pp = E.sub || c.partner, us = [cmAsPlayer(c, true), cmAsPlayer(pp, false)];
-    E.opp = null;
+    E.opp = null; hlNewMatch();
     var chem = E.sub ? 0 : Math.round(pp.chem || 0);
     var fb = (E.sub ? 0 : ({ great: 4, poor: -4 })[cmFit(c.arch, pp.arch)] || 0) + Math.floor(chem / 25);   // fit and chemistry: communication and morale
     if (fb) us.forEach(function (p) { p.mental = clamp(p.mental + fb, 1, 99); p.set = clamp(p.set + Math.round(fb * 0.75), 1, 99); p.pass = clamp(p.pass + Math.round(fb * 0.5), 1, 99); });
@@ -7228,12 +7284,13 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var ps = cmPS(c), plan = { net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: !watch, big: stk.big, opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, serve: ps.smode, tgs: ps.tgs.slice(), calls: ps.calls.slice(), off: ps.off, setStyle: ps.set, opt: ps.opt, to: ps.to || 'auto', blocker: ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' };
     if (watch) {
       cmBusy = true; renderCM();
-      launchMatch({ xp: { kind: 'cm', mult: cmMatchMul(base), who: 'Clover' }, crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, fmt: 2, len: len, plan: plan, usLabel: 'Clover + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name, onPlan: function (pl) { var P2 = cmPS(C.cm); P2.smode = pl.serve; P2.tgs = planTgs(pl).slice(); P2.calls = planCalls(pl).slice(); P2.off = pl.off; P2.set = pl.setStyle; P2.opt = pl.opt; P2.to = pl.to; P2.blk = pl.blocker === 'p0' ? 'clover' : pl.blocker === 'p1' ? 'partner' : 'auto'; save(); }, onDone: function (M) { cmBusy = false; var pre = cmSnap(); cmAfterMatch(M, base, riv); cmPost(pre); } });
+      launchMatch({ hl: { base: base }, xp: { kind: 'cm', mult: cmMatchMul(base), who: 'Clover' }, crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, fmt: 2, len: len, plan: plan, usLabel: 'Clover + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name, onPlan: function (pl) { var P2 = cmPS(C.cm); P2.smode = pl.serve; P2.tgs = planTgs(pl).slice(); P2.calls = planCalls(pl).slice(); P2.off = pl.off; P2.set = pl.setStyle; P2.opt = pl.opt; P2.to = pl.to; P2.blk = pl.blocker === 'p0' ? 'clover' : pl.blocker === 'p1' ? 'partner' : 'auto'; save(); }, onDone: function (M) { cmBusy = false; var pre = cmSnap(); cmAfterMatch(M, base, riv); cmPost(pre); } });
     } else cmAfterMatch(simMatch(us, them, 2, plan, len), base, riv);
   }
   // XP from what she actually did in the match
   function cmAfterMatch(M, base, riv) {
     var c = CM = C.cm, E = c.ev; if (!E) { renderCM(); return; }
+    hlAfterMatch(M, base);   // highlights: no randomness, so results are unchanged
     var st = M.us[0].st, win = M.res === 'W', sets = M.sets.map(function (s) { return s[0] + '-' + s[1]; }).join(', '), rd = E.kind === 'dual' ? '' : evRd(E);
     if (win && c.stage === 'college') c.nil = (c.nil || 0) + 40;
     var close = M.sets.filter(function (s) { return Math.abs(s[0] - s[1]) <= 3; }).length;
@@ -7833,6 +7890,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function pastTip(fx) { var t = []; if (fx.vj) t.push('jump ceiling +' + fx.vj + ' cm'); if (fx.str) t.push('strength ceiling +' + fx.str); if (fx.spd) t.push('speed +' + fx.spd); if (fx.cond) t.push('conditioning +' + fx.cond); if (fx.ski) Object.keys(fx.ski).forEach(function (k) { t.push(SKL[k] + ' +' + fx.ski[k]); }); return t.length ? t.join(', ') + '.' : 'No head start.'; }
   function cmPastProj() { var mp = (PAST.mom + PAST.dad) / 2 - 6.5; return 'Projected adult height: about ' + fLen(mp - 8.5) + ' to ' + fLen(mp + 8.5) + '. It narrows as she grows.'; }
   function cmStart(P) {
+    hlReset();
     if (typeof P === 'string') P = Object.assign({}, PAST, { asp: P });
     var c = cmNew(P.asp, P); C.cm = c; CM = c;
     cmNews('Happy 12th birthday, Clover! Mom and Dad signed her up for her first beach club season.', true);
@@ -8137,7 +8195,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var tbl = '<div class="box"><table><thead><tr><th>Year</th><th>Age</th><th>Level</th><th>W-L</th><th>Titles</th><th>Best</th><th>Rank</th></tr></thead><tbody>' + rows.slice().reverse().map(function (r) { return '<tr' + (r.cur ? ' class="me"' : '') + '><td>' + r.y + '</td><td>' + r.age + '</td><td>' + esc(r.st) + '</td><td>' + r.w + '-' + r.l + '</td><td>' + r.t + '</td><td>' + esc(r.best) + '</td><td>#' + r.rank + '</td></tr>'; }).join('') + '</tbody></table></div>';
     return '<section class="panel profile"><div class="ptitle px">' + icon('star', 12) + ' PLAYER CARD</div><div class="pcard">' + sprC(c.look, tok('--leg'), 'idle', 'big', 1, 0) + '<div class="pinfo"><div class="dname">Clover</div><span class="rchip px">' + esc(cmIdTxt(c).toUpperCase()) + '</span><div class="mini">Potential ' + pot + ' · est. TruVolley ' + tvOf(o).toFixed(1) + '</div><div class="ovrbig px">' + Math.round(o) + '<small>OVR</small></div></div></div><div class="sgrid">' + bars + '</div>' + (c.stage === 'youth' && !c.retired ? '<label class="lk"><span>Aspiration (dream role)' + infoChip('Aspiration', '+10% XP in its skills (All-around: +3% in everything). No stat jump and no higher ceiling. It can change any time before college.') + '</span><select data-cm="asp">' + Object.keys(CM_ARCH).map(function (k) { return '<option value="' + k + '"' + (c.arch === k ? ' selected' : '') + '>' + CM_ARCH[k].l + '</option>'; }).join('') + '</select></label>' : '') + '</section>' +
       (c.bd ? '<section class="panel"><div class="ptitle px">' + icon('star', 12) + ' BODY</div>' + cmBodyHtml(c) + '</section>' : '') + (c.retired ? '' : specPanelHtml(c)) +
-      '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' TROPHY SHELF</div>' + shelf + '<div class="tstats"><div><b class="px">' + c.rec.w + '</b><span>wins</span></div><div><b class="px">' + c.titles.length + '</b><span>titles</span></div><div><b class="px">' + money(c.money) + '</b><span>prize money</span></div></div></section>' +
+      '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' TROPHY SHELF</div>' + shelf + '<div class="tstats"><div><b class="px">' + c.rec.w + '</b><span>wins</span></div><div><b class="px">' + c.titles.length + '</b><span>titles</span></div><div><b class="px">' + money(c.money) + '</b><span>prize money</span></div></div></section>' + hlCareerHtml() +
       '<section class="panel"><details class="fold"' + (cmFold.ach ? ' open' : '') + ' data-fold="ach"><summary><span class="ptitle px">' + icon('medal', 12) + ' ACHIEVEMENTS ' + Object.keys(c.ach).filter(function (k) { return k.indexOf('a_') === 0; }).length + '/' + CM_ACH.length + '</span></summary>' + achv + '</details></section>' +
       '<section class="panel"><details class="fold"' + (cmFold.seasons ? ' open' : '') + ' data-fold="seasons"><summary><span class="ptitle px">' + icon('cal', 12) + ' SEASON HISTORY</span></summary>' + tbl + '</details></section>' +
       '<section class="panel"><details class="fold"' + (cmFold.msgs ? ' open' : '') + ' data-fold="msgs"><summary><span class="ptitle px">' + icon('chat', 12) + ' ALL MESSAGES</span></summary><div class="msgs">' + c.news.slice(0, 40).map(bubble).join('') + '</div></details></section>' +
@@ -8514,6 +8572,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 
   /* ---- glossary for nested tooltips: [[key]] or [[key|label]] inside any tooltip text opens its own tooltip ---- */
   var GLOSS = {
+    hlnotable: { l: 'Notable play', d: 'Highlights only count Clover\'s own plays. A notable play is one of hers: a kill (including a joust she wins outright), an ace or service winner, a stuff block, or a great dig, a pancake, or a clean (OK or perfect) dig that is diving or on a hard-driven ball. A point her partner wins on her own never counts.' },
     energy: { l: 'Energy', d: 'How fresh she is, 0 to 100. Training costs energy, [[recovery]] gives some back. Low energy means less XP (x0.45 when drained, up to x1.1 fresh), worse play in matches, and three times the [[injury]] risk under 25.' },
     injury: { l: 'injury risk', d: 'The chance of getting hurt this week. Jumping work (plyos, blocking, hitting, sand) loads the knees; hitting and serving load the shoulder. It climbs steeply past the [[budget|hours budget]], when [[energy]] is under 25 and during growth spurts. [[recovery|Recovery]] lowers it.' },
     recovery: { l: 'Recovery', d: 'Sleep, mobility and easy days. Each hour (up to 3) cuts injury risk by 10% and gives back about 2.5 [[energy]]. In your Quest Log, sleep and mobility sessions count here.' },
@@ -8827,6 +8886,395 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   // the page background and the mode bar follow the look only while Clover's career is on screen
   function lookSync() { var R = $('cmRoot'), lk = typeof tab !== 'undefined' && tab === 'cm' && R ? R.getAttribute('data-look') : ''; if (lk) document.documentElement.setAttribute('data-cmlook', lk); else document.documentElement.removeAttribute('data-cmlook'); }
   function lookCrestHtml(c, small) { var S = lookSchool(cmSchoolOf(c)); return '<div class="lkCrest"><span class="shield" aria-hidden="true">' + esc(S.ini) + '</span>' + (small ? '' : '<span class="sname">' + esc(S.n) + '</span>') + '</div>'; }
+
+  /* ---------- highlights (P5): Clover's best rallies per era, and Coach's Corner ----------
+     Saved under their own storage keys (eli-hl-*), never inside eli-career, so the weekly save stays small.
+     A highlight keeps the rally itself (its contact events), the four players' looks and names, the venue,
+     the score at that point and the stage look, so it replays like archive footage. Never a match seed. */
+  var HL_ERAS = ['youth', 'college', 'pro'], HL_ERAN = { youth: 'Youth', college: 'College', pro: 'Pro' }, HL_N = 5;
+  // [key, name, kind, tooltip]. "contact": Clover's own touch. "moment": her team wins the point and she made a notable play in it.
+  var HL_CATS = [
+    ['rally', 'Longest rally', 'moment', 'The rallies with the most contacts (serves, passes, sets, attacks, digs, blocks). Only points her team won with a [[hlnotable|notable play]] from Clover.'],
+    ['dig', 'Best dig', 'contact', 'Clover\'s own digs, scored on difficulty: a hard-driven ball, a dive, a great dig, a pancake, reading it early, and how clean the dig was.'],
+    ['ace', 'Aces', 'contact', 'Clover\'s own aces and service winners. Set point and match point aces rank higher, then aces against stronger teams.'],
+    ['stuff', 'Stuff blocks', 'contact', 'Clover\'s own stuff blocks (point straight off her block). Set point and match point stuffs rank higher.'],
+    ['mpsave', 'Match points saved', 'moment', 'The other team had match point and Clover\'s team won the point, with a [[hlnotable|notable play]] from Clover. Ranked higher if they went on to win the match.'],
+    ['comeback', 'Comeback sets', 'moment', 'Sets won after trailing by 4 or more (3 in a set to 15). The clip is the last point of the comeback where Clover made a [[hlnotable|notable play]]. Ranked by the deficit.'],
+    ['potm', 'Play of the match', 'moment', 'One rally per match: Clover\'s best [[hlnotable|notable play]] in a point her team won, by the play, the rally\'s length and the pressure.'],
+    ['swing', 'Hardest swing', 'contact', 'Hidden until attacks carry a power number.']
+  ];
+  var HL_CONTACT = { serve: 1, pass: 1, set: 1, attack: 1, dig: 1, block: 1, joust: 1 };
+  var HL_PARTS = ['youth', 'college', 'pro', 'c0', 'c1', 'c2', 'last'];
+  var HL_DOC = { youth: 'highlights/youth', college: 'highlights/college', pro: 'highlights/pro', c0: 'corner/slot1', c1: 'corner/slot2', c2: 'corner/slot3', last: 'corner/last' };
+  function hlLsKey(part) { return 'eli-hl-' + part; }
+  function hlFin(v, d) { v = +v; return isFinite(v) ? v : d; }
+  function hlStr(v, n) { return String(v == null ? '' : v).slice(0, n || 60); }
+  function hlP(p) {   // the bits of a player the playback reads: name, look, gender, ratings, partner trait
+    var o = { name: hlStr(p && p.name, 24), look: cleanLook(p && p.look, BASE_LOOK), g: p && p.g === 'm' ? 'm' : 'f' };
+    if (p && p.isEli) o.isEli = true; if (p && typeof p.trait === 'string') o.trait = p.trait.slice(0, 16);
+    SK.forEach(function (k) { o[k] = clamp(Math.round(hlFin(p && p[k], 50)), 1, 99); });
+    return o;
+  }
+  function hlPs(ps) { return Array.isArray(ps) && ps.length === 2 && ps.every(function (s) { return Array.isArray(s) && s.length >= 1 && s.length <= 6; }) ? ps.map(function (s) { return s.map(hlP); }) : null; }
+  function hlEnv(e) { e = e || {}; var o = { wind: e.wind === -1 ? -1 : 1, str: clamp(Math.round(hlFin(e.str, 0)), 0, 2), sun: !!e.sun, beach: e.beach !== false }; if (e.wx) o.wx = hlStr(e.wx, 12); if (e.venue) o.venue = e.venue === 'gym' ? 'gym' : 'beach'; if (e.tod) o.tod = hlStr(e.tod, 10); return o; }
+  // one rally, compact: set, score before the point, winner, contact events, set/match point, side switch, court sides at the start
+  function hlRl(M, i) {
+    var r = M.rallies[i], pv = i ? M.rallies[i - 1] : null, pre = r.score.slice(); pre[r.win]--;
+    var o = { s: r.set, p: pre, w: r.win, e: JSON.parse(JSON.stringify(r.ev)), fl: !!(pv && pv.state && pv.state.flip) };
+    if (r.sp >= 0) o.sp = r.sp; if (r.mp) o.mp = 1; if (r.sw) o.sw = 1; if (r.tto) o.tto = 1; if (r.text) o.t = String(r.text).slice(0, 300);
+    return o;
+  }
+  function hlRlClean(q) {
+    if (!q || !Array.isArray(q.e) || !q.e.length || !Array.isArray(q.p) || q.p.length !== 2) return null;
+    var o = { s: clamp(Math.round(hlFin(q.s, 0)), 0, 4), p: q.p.map(function (v) { return clamp(Math.round(hlFin(v, 0)), 0, 99); }), w: q.w === 1 ? 1 : 0, e: q.e.filter(function (x) { return x && typeof x.a === 'string'; }), fl: !!q.fl };
+    if (q.sp === 0 || q.sp === 1) o.sp = q.sp; if (q.mp) o.mp = 1; if (q.sw) o.sw = 1; if (q.tto) o.tto = 1; if (typeof q.t === 'string') o.t = q.t.slice(0, 300);
+    return o.e.length ? o : null;
+  }
+  // where and when: shared by a highlight and a saved match
+  function hlMeta(o, q) {
+    o.era = HL_ERAN[q.era] ? q.era : 'youth'; o.lk = LOOK_N[q.lk] ? q.lk : o.era; o.sch = hlStr(q.sch, 40); o.y = Math.round(hlFin(q.y, CM_Y0)); o.wk = clamp(Math.round(hlFin(q.wk, 1)), 1, 52); o.age = Math.round(hlFin(q.age, 12));
+    o.evn = hlStr(q.evn, 60); o.rd = hlStr(q.rd, 30); o.opp = hlStr(q.opp, 60); o.mate = hlStr(q.mate, 24); o.res = q.res === 'L' ? 'L' : 'W';
+    o.sets = Array.isArray(q.sets) ? q.sets.slice(0, 5).map(function (s) { return [clamp(Math.round(hlFin(s && s[0], 0)), 0, 99), clamp(Math.round(hlFin(s && s[1], 0)), 0, 99)]; }) : [];
+    o.ob = hlFin(q.ob, 0); o.mn = Math.round(hlFin(q.mn, 0)); o.cr = clamp(hlFin(q.cr, 0.5), 0, 1); o.env = hlEnv(q.env); o.ps = hlPs(q.ps);
+    return o.ps ? o : null;
+  }
+  function hlClipClean(q) { if (!q || typeof q.id !== 'string') return null; var o = hlMeta({ id: q.id.slice(0, 40) }, q); if (!o) return null; o.r = hlRlClean(q.r); return o.r ? o : null; }
+  function hlMatchClean(q) {
+    if (!q || typeof q.id !== 'string' || !Array.isArray(q.rl)) return null;
+    var o = hlMeta({ id: q.id.slice(0, 40) }, q); if (!o) return null;
+    o.rl = q.rl.map(hlRlClean).filter(Boolean); if (!o.rl.length) return null;
+    var L = q.line || {}; o.line = {}; ['k', 'dig', 'ace', 'blk', 'gd'].forEach(function (k) { o.line[k] = Math.max(0, Math.round(hlFin(L[k], 0))); });
+    if (q.saved) o.saved = hlStr(q.saved, 10);
+    return o;
+  }
+  function hlEraClean(r) {
+    var o = { cats: {}, clips: {} }, src = r && r.clips && typeof r.clips === 'object' ? r.clips : {};
+    HL_CATS.forEach(function (k) {
+      var L = r && r.cats && Array.isArray(r.cats[k[0]]) ? r.cats[k[0]] : [];
+      o.cats[k[0]] = L.filter(function (x) { return x && typeof x.id === 'string' && isFinite(+x.sc); }).slice(0, HL_N).map(function (x) {
+        if (!o.clips[x.id]) { var cl = hlClipClean(src[x.id]); if (!cl) return null; o.clips[x.id] = cl; }
+        return { id: x.id, sc: +x.sc, ob: hlFin(x.ob, 0), why: hlStr(x.why, 80) };
+      }).filter(Boolean);
+    });
+    return o;
+  }
+  // old saves (and careers started before highlights) get empty reels
+  function hlClean(raw) {
+    var o = { v: 1, eras: {}, corner: [null, null, null], last: null };
+    HL_ERAS.forEach(function (e) { o.eras[e] = hlEraClean(raw && raw.eras && raw.eras[e]); });
+    var cr = raw && Array.isArray(raw.corner) ? raw.corner : [];
+    for (var i = 0; i < 3; i++) o.corner[i] = hlMatchClean(cr[i]);
+    o.last = hlMatchClean(raw && raw.last);
+    return o;
+  }
+  function hlPart(part) { return HL_ERAN[part] ? HL.eras[part] : part === 'last' ? HL.last : HL.corner[+part.slice(1)]; }
+  function hlPartSet(part, v) { if (HL_ERAN[part]) HL.eras[part] = hlEraClean(v); else if (part === 'last') HL.last = hlMatchClean(v); else HL.corner[+part.slice(1)] = hlMatchClean(v); }
+  function hlLoad() {
+    var raw = { eras: {}, corner: [] };
+    HL_PARTS.forEach(function (part) {
+      var v = null; try { var s = localStorage.getItem(hlLsKey(part)); if (s) v = JSON.parse(s); } catch (e) {}
+      if (HL_ERAN[part]) raw.eras[part] = v; else if (part === 'last') raw.last = v; else raw.corner[+part.slice(1)] = v;
+    });
+    return hlClean(raw);
+  }
+  var HL = hlLoad(), HLDB = { db: null, wr: {}, n: {}, t: {} };
+  // write one part: this device first, then (on claude.ai) its own db document, one write at a time per document
+  function hlStore(part) {
+    var v = hlPart(part);
+    try { if (v) localStorage.setItem(hlLsKey(part), JSON.stringify(v)); else localStorage.removeItem(hlLsKey(part)); } catch (e) {}
+    if (!HLDB.db) return;
+    clearTimeout(HLDB.t[part]); HLDB.n[part] = (HLDB.n[part] || 0) + 1;
+    HLDB.t[part] = setTimeout(function () {
+      var body = { v: 1, d: hlPart(part) || null };
+      HLDB.wr[part] = (HLDB.wr[part] || Promise.resolve()).then(function () { return HLDB.db.doc(HL_DOC[part]).set(body); })
+        .catch(function () {}).then(function () { HLDB.n[part] = Math.max(0, HLDB.n[part] - 1); });
+    }, 700);
+  }
+  function hlStoreAll() { HL_PARTS.forEach(hlStore); }
+  function hlReset() { HL = hlClean(null); hlStoreAll(); }
+  function hlDbStart(db) {
+    HLDB.db = db;
+    HL_PARTS.forEach(function (part) {
+      db.doc(HL_DOC[part]).onSnapshot(function (snap) {
+        if (HLDB.n[part] > 0 || snap.metadata.hasPendingWrites) return;
+        if (snap.exists) { var d = snap.data(); hlPartSet(part, d && d.d); try { var v = hlPart(part); if (v) localStorage.setItem(hlLsKey(part), JSON.stringify(v)); else localStorage.removeItem(hlLsKey(part)); } catch (e) {} if (typeof tab !== 'undefined' && tab === 'cm' && C.cm && !cmBusy) renderCM(); }
+        else if (hlPart(part)) hlStore(part);   // reels kept on this device before the account had any: send them up
+      }, function () {});
+    });
+  }
+
+  /* ---- what counts: Clover's own contacts, and "notable plays" ----
+     A notable play by Clover (index ci on team 0) in a rally is any of:
+       a kill (her attack ends the rally on the other side, including a dig they shank and can't run down; or a joust she wins outright),
+       an ace or service winner off her serve, a stuff block (no cover dig after it),
+       or a dig that is great, a pancake, or a controlled (OK or perfect) dig that is diving or on a hard-driven ball. */
+  function hlPlays(ev, ci) {
+    var out = [];
+    ev.forEach(function (e, j) {
+      var nx = ev[j + 1] || {}, nx2 = ev[j + 2] || {};
+      if (e.a === 'serve' && e.s === 0 && e.i === ci && (nx.a === 'ace' || nx.a === 'shank')) out.push({ k: 'ace', v: nx.a === 'ace' ? 2.5 : 2, why: nx.a === 'ace' ? 'Ace' : 'Service winner', e: e });
+      else if (e.a === 'attack' && e.s === 0 && e.i === ci && e.shot !== 'free' && ((nx.a === 'kill' && !nx.shankLost) || (nx.a === 'dig' && nx.lost && nx2.a === 'kill'))) out.push({ k: 'kill', v: 2 + (nx.tool ? 0.3 : 0), why: nx.tool ? 'Kill off the block' : 'Kill', e: e });
+      else if (e.a === 'joust' && e.w === 0 && e.up < 0 && ((e.s === 0 && e.i === ci) || (e.s === 1 && e.bi === ci))) out.push({ k: 'kill', v: 2.5, why: 'Won the joust', e: e });
+      else if (e.a === 'block' && e.s === 0 && e.i === ci && !e.cover) out.push({ k: 'stuff', v: 3, why: 'Stuff block', e: e });
+      else if (e.a === 'dig' && e.s === 0 && e.i === ci && !e.shank && !e.touch && !e.free && (e.great || e.pancake || ((e.q || 0) >= 1 && (e.dive || e.hard)))) {
+        var w = [e.pancake ? 'Pancake' : e.great ? 'Great' : '', e.dive && !e.pancake ? 'diving' : '', 'dig', e.hard ? 'on a hard-driven ball' : '', e.read ? '(read it early)' : ''].filter(Boolean).join(' ');
+        out.push({ k: 'dig', v: hlDigV(e), why: w.charAt(0).toUpperCase() + w.slice(1), e: e });
+      }
+    });
+    return out;
+  }
+  function hlDigV(e) { return (e.q || 0) + (e.hard ? 2 : 0) + (e.dive ? 1.5 : 0) + (e.great ? 2 : 0) + (e.pancake ? 2.5 : 0) + (e.read ? 0.5 : 0); }
+  function hlContacts(ev) { return ev.filter(function (e) { return HL_CONTACT[e.a]; }).length; }
+  function hlPress(r) { return (r.sp >= 0 ? 1 : 0) + (r.mp ? 1 : 0); }
+  function hlAt(r) { return (r.sp === 1 ? 'facing ' : '') + (r.mp ? 'match point, ' : r.sp >= 0 ? 'set point, ' : '') + 'set ' + (r.set + 1) + ' at ' + (r.score[0] - (r.win === 0 ? 1 : 0)) + '-' + (r.score[1] - (r.win === 1 ? 1 : 0)); }
+  function hlBest(pl) { return pl.reduce(function (b, p) { return !b || p.v > b.v ? p : b; }, null); }
+  // every candidate in one match: { cat, ri, sc, why }. No randomness is used, so recording never changes a match or a career.
+  function hlScan(M, ci) {
+    var C2 = [], R = M.rallies, won = M.res === 'W', perMatch = null;
+    R.forEach(function (r, ri) {
+      var pl = hlPlays(r.ev, ci), mine = pl.length > 0, n = hlContacts(r.ev), P = hlPress(r), at = hlAt(r), b = hlBest(pl);
+      pl.forEach(function (p) {
+        if (p.k === 'dig') C2.push({ cat: 'dig', ri: ri, sc: p.v + (r.win === 0 ? 1 : 0) + P * 0.5, why: p.why });
+        if (p.k === 'ace') C2.push({ cat: 'ace', ri: ri, sc: 10 + 2 * P + (p.v > 2 ? 1 : 0), why: p.why + ', ' + at });
+        if (p.k === 'stuff') C2.push({ cat: 'stuff', ri: ri, sc: 10 + 2 * P, why: 'Stuff block, ' + at });
+        if (p.k === 'kill' && typeof p.e.pw === 'number' && isFinite(p.e.pw)) C2.push({ cat: 'swing', ri: ri, sc: p.e.pw, why: 'Kill' });   // hardest swing: waits for a power number on attack events
+      });
+      if (r.win !== 0 || !mine) return;   // moments: her team wins the point and she made a notable play in it
+      C2.push({ cat: 'rally', ri: ri, sc: n + P * 0.01, why: n + ' contacts, ' + b.why.toLowerCase() + ' from Clover' });
+      if (r.sp === 1 && r.mp) C2.push({ cat: 'mpsave', ri: ri, sc: 10 + (won ? 3 : 0) + b.v * 0.1, why: 'Saved match point at ' + (r.score[0] - 1) + '-' + r.score[1] + ': ' + b.why.toLowerCase() + (won ? '. Won the match' : '') });
+      var pv = b.v + n * 0.15 + P * 1.5;
+      if (!perMatch || pv > perMatch.sc) perMatch = { cat: 'potm', ri: ri, sc: pv, why: b.why + ', ' + at };
+    });
+    if (perMatch) C2.push(perMatch);
+    // comeback sets: trailing by 4+ (3+ in a set to 15) and won the set; clip = her last notable winning point after the low point
+    var bySet = {};
+    R.forEach(function (r, ri) { (bySet[r.set] = bySet[r.set] || []).push(ri); });
+    Object.keys(bySet).forEach(function (s) {
+      var L = bySet[s], last = R[L[L.length - 1]]; if (last.win !== 0 || last.score[0] <= last.score[1]) return;
+      var deep = 0, lowAt = -1; L.forEach(function (ri) { var d = R[ri].score[1] - R[ri].score[0]; if (d > deep) { deep = d; lowAt = ri; } });
+      var to = Math.max(last.score[0], last.score[1]), need = to <= 17 ? 3 : 4; if (deep < need) return;
+      var pick = -1; L.forEach(function (ri) { if (ri > lowAt && R[ri].win === 0 && hlPlays(R[ri].ev, ci).length) pick = ri; });
+      if (pick < 0) return;
+      var b2 = hlBest(hlPlays(R[pick].ev, ci));
+      C2.push({ cat: 'comeback', ri: pick, sc: deep + (pick === L[L.length - 1] ? 0.5 : 0), why: 'Came back from ' + deep + ' down to win set ' + (+s + 1) + ' ' + last.score[0] + '-' + last.score[1] + '. ' + b2.why });
+    });
+    return C2;
+  }
+  // context of the match being recorded, read from the career before the result moves the event on
+  function hlCtx(M, base) {
+    var c = C.cm, E = c && c.ev; if (!c) return null;
+    var nm = function (p) { return (p && p.name ? String(p.name) : '').split(' ')[0]; };
+    return { era: c.stage === 'college' || c.stage === 'pro' ? c.stage : 'youth', lk: cmLookStage(c), sch: (cmSchoolOf(c) || {}).n || '', y: c.year, wk: c.week, age: c.age,
+      evn: E ? E.name : '', rd: E && E.kind !== 'dual' ? evRd(E) : '', opp: M.them.map(nm).join(' / '), mate: nm(M.us[1]), res: M.res, sets: M.sets.map(function (s) { return s.slice(); }),
+      ob: Math.round(hlFin(base, 0) * 10) / 10, mn: (c.rec.w || 0) + (c.rec.l || 0) + 1, cr: E ? clamp((CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (evRd(E) === 'Final' ? 0.15 : evRd(E) === 'Semifinal' ? 0.07 : 0), 0, 1) : 0.5, env: M.env, ps: [M.us, M.them] };
+  }
+  function hlIns(era, cat, entry, clip) {
+    var L = HL.eras[era].cats[cat], better = function (a, b) { return a.sc > b.sc || (a.sc === b.sc && a.ob > b.ob); };
+    if (L.some(function (x) { return x.id === entry.id; })) return false;
+    var at = L.length; while (at > 0 && better(entry, L[at - 1])) at--;
+    if (at >= HL_N) return false;
+    L.splice(at, 0, entry); if (L.length > HL_N) L.length = HL_N;
+    HL.eras[era].clips[entry.id] = HL.eras[era].clips[entry.id] || clip;
+    return true;
+  }
+  function hlPrune(era) { var E = HL.eras[era], keep = {}; HL_CATS.forEach(function (k) { E.cats[k[0]].forEach(function (x) { keep[x.id] = 1; }); }); Object.keys(E.clips).forEach(function (id) { if (!keep[id]) delete E.clips[id]; }); }
+  function hlMatchPack(M, ctx) {
+    var o = hlMeta({ id: 'm' + ctx.mn }, ctx); if (!o) return null;
+    o.rl = M.rallies.map(function (r, i) { return hlRl(M, i); });
+    var st = (M.us[0] && M.us[0].st) || {}; o.line = { k: st.k || 0, dig: st.dig || 0, ace: st.ace || 0, blk: st.blk || 0, gd: st.gd || 0 };
+    return o;
+  }
+  // after each of Clover's matches (watched or simulated): keep the era's top 5 per category, and keep the match on hand
+  function hlAfterMatch(M, base) {
+    try {
+      if (!M || !M.rallies || !M.rallies.length || !M.us || !M.us[0] || M.us[0].name !== 'Clover') return;
+      var ctx = hlCtx(M, base); if (!ctx) return;
+      var era = ctx.era, hit = false, mid = 'm' + ctx.mn;
+      hlScan(M, 0).forEach(function (cd) {
+        var id = mid + 'r' + cd.ri, clip = HL.eras[era].clips[id] || hlMeta({ id: id }, ctx);
+        if (!clip) return; if (!clip.r) clip.r = hlRl(M, cd.ri);
+        if (hlIns(era, cd.cat, { id: id, sc: Math.round(cd.sc * 1000) / 1000, ob: ctx.ob, why: cd.why }, clip)) hit = true;
+      });
+      if (hit) { hlPrune(era); hlStore(era); }
+      HL.last = hlMatchPack(M, ctx); hlStore('last');
+    } catch (e) {}
+  }
+  function hlNewMatch() { if (HL.last) { HL.last = null; hlStore('last'); } }   // the last match stays on hand until the next one starts
+
+  /* ---- Coach's Corner: up to 3 whole matches, plus the last match until the next one starts ---- */
+  // save a match into a free slot, or into the given slot (replacing it). Returns the slot, or 'full' / 'dup' / 'none'.
+  function hlCornerSave(m, slot) {
+    if (!m) return 'none';
+    for (var j = 0; j < 3; j++) if (HL.corner[j] && HL.corner[j].id === m.id && j !== slot) return 'dup';
+    var i = slot != null ? slot : HL.corner.indexOf(null); if (i < 0) return 'full';
+    var cp = hlMatchClean(JSON.parse(JSON.stringify(m))); if (!cp) return 'none';
+    HL.corner[i] = cp; hlStore('c' + i); return i;
+  }
+  function hlCornerDrop(i) { if (HL.corner[i]) { HL.corner[i] = null; hlStore('c' + i); } }
+  function hlInCorner(m) { if (!m) return -1; for (var j = 0; j < 3; j++) if (HL.corner[j] && HL.corner[j].id === m.id) return j; return -1; }
+
+  /* ---- replay a stored rally (or a whole stored match) in the match playback, wrapped in the stage look it was played in ----
+     The only new entry point: it feeds the saved events and players to the same playback replayRally uses. Nothing is simulated. */
+  var HLR = null;
+  function hlPlayer(p) { return Object.assign({}, p, { look: Object.assign({}, p.look) }); }
+  function hlRallyOf(q) { var post = q.p.slice(); post[q.w]++; return { set: q.s, score: post, ev: JSON.parse(JSON.stringify(q.e)), text: q.t || '', win: q.w, sp: q.sp != null ? q.sp : -1, mp: !!q.mp, sw: !!q.sw, tto: !!q.tto, to: -1, toShown: true }; }
+  function hlWhen(o) { return cmMon(o.wk) + ' ' + o.y; }
+  function hlEvTxt(o) { return o.evn + (o.rd && o.rd !== 'Match' ? ' · ' + o.rd : ''); }
+  function hlPlay(src, opts) {
+    if (!src || !src.ps || (play && !play.done && !play.replay) || cmBusy && !HLR) return;
+    var one = !!opts.clip, rl = one ? [src.r] : src.rl; if (!rl || !rl.length) return;
+    if (HLR) hlStop(true);
+    HLR = { src: src, opts: opts, back: opts.back || null };
+    var us = src.ps[0].map(hlPlayer), them = src.ps[1].map(hlPlayer), rallies = rl.map(hlRallyOf), A = $('arena');
+    cmBusy = true; renderCM();
+    $('cmArenaSlot').appendChild(A);
+    CROWD_NOW = src.cr; sceneInit(us, them, us.length); arena.cm = true;
+    arena.env = src.env; BGV = { venue: src.env.venue || 'beach', tod: src.env.tod || null }; $('envTxt').textContent = envText(src.env);
+    $('usName').textContent = 'Clover + ' + src.mate; $('themName').textContent = src.opp;
+    try { boardFaces({ us: us, them: them }); } catch (e) {}
+    current = { date: today(), fmt: us.length, ev: src.evn, opp: src.opp, usLabel: 'Clover + ' + src.mate, cm: false, plan: {}, auto: false, hlView: true };
+    loopId++; lastTs = 0; paused = false; coachHide(); momentHide(); $('gpPanel').hidden = true;
+    ambStop(); ambStart(src.env.beach, src.env.str);
+    var M = { rallies: rallies, us: us, them: them, env: src.env, sets: src.sets.length ? src.sets : [rallies[rallies.length - 1].score], res: src.res, line: {} };
+    var first = rallies[0], pre = rl[0].p;
+    play = { M: M, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 400, done: false, lastSet: one ? first.set : -1, replay: { hl: true, M: M, speed: speed } };
+    arena.flip = !!rl[0].fl; arena.ball = null; arena.msg = ''; arena.cheerAll = false;
+    $('score').textContent = one ? pre[0] + ' - ' + pre[1] : '0 - 0';
+    var done = src.sets.filter(function (s, i) { return i < first.set; }).map(function (s) { return s[0] + '-' + s[1]; });
+    $('setsTxt').textContent = 'Set ' + (first.set + 1) + (one && done.length ? ' · ' + done.join(', ') : '');
+    $('feed').innerHTML = ''; $('feed2').innerHTML = ''; $('xpBar').hidden = true; $('result').hidden = true; $('live').hidden = true; $('coachStatus').textContent = ''; $('matchCoach').hidden = true;
+    ['gpBtn', 'toBtn', 'fireBtn'].forEach(function (id) { var b = $(id); if (b) { b.dataset.hlHid = b.hidden ? '1' : ''; b.hidden = true; } });
+    addFeed('<div class="setline">' + esc(one ? (opts.title || 'Highlight') + ': ' + (opts.why || '') : 'Coach\'s Corner: ' + hlEvTxt(src) + ' vs ' + src.opp) + '</div>');
+    hlBar(); A.hidden = false;
+    setSpeed(one ? 0.5 : 1); $('pauseBtn').textContent = 'Pause'; $('pauseBtn').setAttribute('aria-pressed', 'false');
+    sayPlay(one ? 'Archive: ' + (opts.title || 'highlight') + ' at ½ speed' : 'Coach\'s Corner: ' + hlEvTxt(src)); sayCall('');
+    var bk = $('hlBack'); if (bk) bk.focus({ preventScroll: true });
+    A.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    var myId = loopId; requestAnimationFrame(function (ts) { tick(ts, myId); });
+  }
+  // the archive frame: two bars in the stage look the clip was played in (the court itself keeps the game look)
+  function hlBar() {
+    var A = $('arena'), R = HLR; if (!A || !R) return; var src = R.src, one = !!R.opts.clip, old = $('hlTop'); if (old) old.remove(); old = $('hlBot'); if (old) old.remove();
+    var S = src.lk === 'college' ? lookSchool({ n: src.sch }) : null, sty = S ? ' style="--sc-p:' + S.p + ';--sc-s:' + S.s + ';--sc-hi:' + S.hi + '"' : '';
+    var top = document.createElement('div'); top.id = 'hlTop'; top.className = 'hlWrap'; top.setAttribute('data-look', src.lk); if (S) top.setAttribute('style', sty.slice(8, -1)); lookFonts(src.lk);
+    var sc = one ? 'Set ' + (src.r.s + 1) + ' · ' + src.r.p[0] + '-' + src.r.p[1] : (src.res === 'W' ? 'Won ' : 'Lost ') + src.sets.map(function (s) { return s[0] + '-' + s[1]; }).join(', ');
+    top.innerHTML = '<div class="lkS hlBar"><span class="hlTag">' + (one ? 'ARCHIVE' : 'COACH\'S CORNER') + '</span><span class="hlEra">' + esc(HL_ERAN[src.era] + (src.lk === 'college' && src.sch ? ' · ' + src.sch : '')) + '</span>' +
+      '<span class="hlT"><b>' + esc(one ? R.opts.title || 'Highlight' : hlEvTxt(src)) + '</b>' + (one && R.opts.why ? ' · ' + esc(R.opts.why) : '') + '</span>' +
+      '<span class="hlM">' + esc(hlWhen(src)) + ' · ' + esc(one ? hlEvTxt(src) + ' · ' : '') + 'vs ' + esc(src.opp) + ' · ' + esc(sc) + '</span></div>';
+    var bot = document.createElement('div'); bot.id = 'hlBot'; bot.className = 'hlWrap'; bot.setAttribute('data-look', src.lk); if (S) bot.setAttribute('style', sty.slice(8, -1));
+    bot.innerHTML = '<div class="lkS hlBar hlBtns">' + (R.over ? '<button type="button" class="btn" data-hl="again">' + (one ? 'Watch again' : 'Watch from the start') + '</button>' : '') + '<button type="button" class="btn ghost" id="hlBack" data-hl="close">Back to Career</button></div>';
+    A.insertBefore(top, A.firstChild); A.appendChild(bot);
+    if (ST.on) requestAnimationFrame(stFit);
+  }
+  function hlLog(r, i, M) { if (r.text) addFeed('<div class="' + (r.win === 0 ? 'us' : 'them') + ' hl">' + r.score[0] + '-' + r.score[1] + ' · ' + esc(r.text) + '</div>'); addFeed2(pbpHtml(r, i, M)); }
+  function hlDone() {
+    var M = play.M, last = M.rallies[M.rallies.length - 1];
+    play.done = true; arena.ball = null; arena.msg = ''; ambStop();
+    $('score').textContent = last.score[0] + ' - ' + last.score[1]; sayPlay('Replay over.');
+    if (HLR) { setSpeed(play.replay.speed); HLR.over = true; hlBar(); var b = $('arena').querySelector('[data-hl="again"]'); if (b) b.focus({ preventScroll: true }); }
+  }
+  function hlStop(keep) {
+    if (!HLR) return; var back = HLR.back; HLR = null;
+    loopId++; ambStop(); play = null; current = null; arena.ball = null;
+    ['hlTop', 'hlBot'].forEach(function (id) { var el = $(id); if (el) el.remove(); });
+    ['gpBtn', 'toBtn', 'fireBtn'].forEach(function (id) { var b = $(id); if (b) { b.hidden = b.dataset.hlHid === '1'; delete b.dataset.hlHid; } });
+    if (keep) return;
+    $('arena').hidden = true; cmBusy = false; renderCM();
+    var f = back && $(back); if (f) { f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'nearest' }); }
+  }
+
+  /* ---- Career > Highlights and Coach's Corner ---- */
+  var HLUI = { tab: null, open: {}, ask: null, arm: -1, msg: '' };
+  function hlCatsShown() { return HL_CATS.filter(function (k) { return k[0] !== 'swing' || HL_ERAS.some(function (e) { return HL.eras[e].cats.swing.length; }); }); }
+  function hlCount(era) { return Object.keys(HL.eras[era].clips).length; }
+  // career bests come from the three eras' top 5, never stored on their own
+  function hlBestOf(cat) {
+    var all = []; HL_ERAS.forEach(function (e) { HL.eras[e].cats[cat].forEach(function (x) { all.push({ x: x, era: e }); }); });
+    return all.sort(function (a, b) { return b.x.sc - a.x.sc || b.x.ob - a.x.ob; }).slice(0, HL_N);
+  }
+  function hlRowHtml(cat, x, era, rank, best) {
+    var cl = HL.eras[era].clips[x.id]; if (!cl) return '';
+    var id = 'hlp-' + era + '-' + cat + '-' + rank;
+    return '<div class="hlRow' + (rank ? ' sub' : '') + '"><span class="hlRk num">' + (rank + 1) + '</span><span class="hlW"><b>' + esc(x.why) + '</b><small>' + esc(hlWhen(cl)) + ' · ' + esc(hlEvTxt(cl)) + ' · vs ' + esc(cl.opp) + (best ? ' · ' + HL_ERAN[era] : '') + '</small></span>' +
+      '<button type="button" class="btn ghost hlGo" id="' + id + '" data-hl="play" data-era="' + era + '" data-cat="' + cat + '" data-i="' + x.id + '" aria-label="Replay: ' + esc(x.why) + ', ' + esc(hlWhen(cl)) + '">' + '&#9654; Replay</button></div>';
+  }
+  function hlEraHtml(era) {
+    var best = era === 'best', rows = hlCatsShown().map(function (k) {
+      var L = best ? hlBestOf(k[0]) : HL.eras[era].cats[k[0]].map(function (x) { return { x: x, era: era }; });
+      var key = era + ':' + k[0], open = !!HLUI.open[key];
+      var head = '<div class="hlCatH"><span class="hlCn tt" tabindex="0"' + tipA(k[1], k[3]) + '>' + esc(k[1]) + '</span>' + (L.length > 1 ? '<button type="button" class="hlMore" data-hl="more" data-k="' + key + '" aria-expanded="' + open + '">Top ' + L.length + ' ' + (open ? '&#9652;' : '&#9662;') + '</button>' : '') + '</div>';
+      if (!L.length) return '<div class="hlCat empty">' + head + '<span class="hlNone">None yet</span></div>';
+      return '<div class="hlCat">' + head + L.map(function (y, i) { return i && !open ? '' : hlRowHtml(k[0], y.x, y.era, i, best); }).join('') + '</div>';
+    }).join('');
+    return '<div class="hlCats">' + rows + '</div>';
+  }
+  function hlMatchRow(m, label, slot) {
+    var sets = m.sets.map(function (s) { return s[0] + '-' + s[1]; }).join(', '), L = m.line;
+    var btns = '<button type="button" class="btn ghost hlGo" id="hlw-' + slot + '" data-hl="watch" data-s="' + slot + '">' + '&#9654; Watch</button>';
+    if (slot === 'last') { var inC = hlInCorner(m); btns += inC >= 0 ? '<span class="hlSaved">In slot ' + (inC + 1) + '</span>' : '<button type="button" class="btn hlGo" data-hl="save" data-from="last">Save to Coach\'s Corner</button>'; }
+    else btns += '<button type="button" class="btn ghost hlGo" data-hl="drop" data-s="' + slot + '">' + (HLUI.arm === slot ? 'Tap again to remove' : 'Remove') + '</button>';
+    return '<div class="ccRow"><span class="ccL px">' + esc(label) + '</span><span class="hlW"><b class="' + (m.res === 'W' ? 'good' : 'bad') + '">' + (m.res === 'W' ? 'Won' : 'Lost') + ' ' + esc(sets) + '</b> vs ' + esc(m.opp) + '<small>' + esc(hlWhen(m)) + ' · ' + esc(hlEvTxt(m)) + ' · ' + HL_ERAN[m.era] + ' · Clover ' + [[L.k, 'kill'], [L.dig, 'dig'], [L.ace, 'ace'], [L.blk, 'block']].map(function (q) { return q[0] + ' ' + q[1] + (q[0] === 1 ? '' : 's'); }).join(', ') + '</small></span><span class="ccB">' + btns + '</span></div>';
+  }
+  function hlAskHtml(from) {
+    return '<div class="ccAsk" role="group" aria-label="Replace which match?"><span>Coach\'s Corner is full. Replace which match?</span>' + HL.corner.map(function (m, i) { return '<button type="button" class="btn ghost" data-hl="replace" data-s="' + i + '" data-from="' + from + '">Slot ' + (i + 1) + ': ' + esc(m ? hlWhen(m) + ' vs ' + m.opp : 'empty') + '</button>'; }).join('') + '<button type="button" class="btn ghost" data-hl="cancel">Cancel</button></div>';
+  }
+  function hlCareerHtml() {
+    var c = C.cm, cur = c && (c.stage === 'college' || c.stage === 'pro') ? c.stage : 'youth', tab = HLUI.tab || cur;
+    var tabs = HL_ERAS.concat(['best']).map(function (e) {
+      var n = e === 'best' ? 0 : hlCount(e), off = e !== 'best' && !n && HL_ERAS.indexOf(e) > HL_ERAS.indexOf(cur);
+      return '<button type="button" role="tab" class="hlTab" data-hl="tab" data-v="' + e + '" aria-selected="' + (tab === e) + '"' + (off ? ' disabled' : '') + '>' + (e === 'best' ? 'Career best' : HL_ERAN[e]) + (n ? ' <small class="num">' + n + '</small>' : '') + '</button>';
+    }).join('');
+    var lk = tab === 'best' ? '' : tab, S = lk === 'college' ? lookSchool(cmSchoolOf(c)) : null;
+    if (lk === 'college') { var any = HL.eras.college.clips[Object.keys(HL.eras.college.clips)[0]]; if (any && any.sch) S = lookSchool({ n: any.sch }); }
+    var body = hlEraHtml(tab), wrap = lk ? '<div class="hlWrap hlEraBox" data-look="' + lk + '"' + (S ? ' style="--sc-p:' + S.p + ';--sc-s:' + S.s + ';--sc-hi:' + S.hi + '"' : '') + '><div class="lkS hlIn">' + body + '</div></div>' : '<div class="hlIn">' + body + '</div>';
+    if (lk) lookFonts(lk);
+    var slots = HL.corner.map(function (m, i) { return m ? hlMatchRow(m, 'Slot ' + (i + 1), i) : '<div class="ccRow empty"><span class="ccL px">Slot ' + (i + 1) + '</span><span class="hlNone">Empty</span></div>'; }).join('');
+    var last = HL.last ? hlMatchRow(HL.last, 'Last match', 'last') + (HLUI.ask === 'last' ? hlAskHtml('last') : '') : '';
+    return '<section class="panel hlP" id="hlPanel"><div class="ptitle px">' + icon('ball', 12) + ' HIGHLIGHTS' + infoChip('Highlights', 'Clover\'s best plays, saved as real rallies after every match she plays (watched or simulated): the top ' + HL_N + ' in each category for each stage of her career. Replays play in the look of the stage they happened in. See [[hlnotable|notable play]].') + '</div>' +
+      '<div class="hlTabs" role="tablist" aria-label="Career stage">' + tabs + '</div>' + wrap + '</section>' +
+      '<section class="panel ccP" id="ccPanel"><div class="ptitle px">' + icon('star', 12) + ' COACH\'S CORNER' + infoChip('Coach\'s Corner', 'Keep up to 3 whole matches to watch again. Save one from the result screen, or save the last match from here until her next match starts.') + '</div>' + slots + last + (HLUI.msg ? '<div class="mini" role="status">' + esc(HLUI.msg) + '</div>' : '') + '</section>';
+  }
+  function hlClipFind(era, id) { return HL.eras[era] && HL.eras[era].clips[id]; }
+  function hlClick(e) {
+    var b = e.target.closest('[data-hl]'); if (!b) return; var a = b.dataset.hl;
+    if (a === 'close') { sfx('blip', 0.8); hlStop(false); return; }
+    if (a === 'again') { if (HLR) { var R0 = HLR; hlPlay(R0.src, R0.opts); } return; }
+    if (a === 'rsave' || a === 'rreplace' || a === 'rcancel') { hlResultSave(a, b); return; }
+    if (!C.cm) return;
+    HLUI.msg = '';
+    if (a === 'tab') { sfx('blip', 0.8); HLUI.tab = b.dataset.v; }
+    else if (a === 'more') HLUI.open[b.dataset.k] = !HLUI.open[b.dataset.k];
+    else if (a === 'play') {
+      var cl = hlClipFind(b.dataset.era, b.dataset.i), cat = HL_CATS.filter(function (k) { return k[0] === b.dataset.cat; })[0], x = cl && HL.eras[b.dataset.era].cats[b.dataset.cat].filter(function (q) { return q.id === b.dataset.i; })[0];
+      if (cl) hlPlay(cl, { clip: true, title: cat ? cat[1] : 'Highlight', why: x ? x.why : '', back: b.id });
+      return;
+    }
+    else if (a === 'watch') { var m = b.dataset.s === 'last' ? HL.last : HL.corner[+b.dataset.s]; if (m) hlPlay(m, { back: b.id }); return; }
+    else if (a === 'save') { var r = hlCornerSave(HL.last); if (r === 'full') HLUI.ask = 'last'; else if (typeof r === 'number') { HLUI.ask = null; HLUI.msg = 'Saved to slot ' + (r + 1) + '.'; } }
+    else if (a === 'replace') { var r2 = hlCornerSave(HL.last, +b.dataset.s); HLUI.ask = null; if (typeof r2 === 'number') HLUI.msg = 'Saved to slot ' + (r2 + 1) + '.'; }
+    else if (a === 'cancel') HLUI.ask = null;
+    else if (a === 'drop') { var s = +b.dataset.s; if (HLUI.arm !== s) { HLUI.arm = s; renderCM(); hlFocus('[data-hl="drop"][data-s="' + s + '"]'); return; } HLUI.arm = -1; hlCornerDrop(s); }
+    if (a !== 'drop') HLUI.arm = -1;
+    renderCM(); hlFocus(a === 'tab' ? '[data-hl="tab"][data-v="' + b.dataset.v + '"]' : a === 'more' ? '[data-hl="more"][data-k="' + b.dataset.k + '"]' : a === 'save' && HLUI.ask ? '[data-hl="replace"]' : '#ccPanel');
+  }
+  function hlFocus(sel) { var el = document.querySelector('#cmScreen ' + sel) || (sel.charAt(0) === '#' && $(sel.slice(1))); if (el) { if (!el.hasAttribute('tabindex') && !/BUTTON|A|INPUT/.test(el.tagName)) el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } }
+  document.addEventListener('click', hlClick);
+
+  /* ---- result screen: Save to Coach's Corner ---- */
+  function hlResultHtml() { return current && current.cm && current.hl && !current.hlView ? '<div class="ccSave" id="hlSaveBox">' + hlResultInner() + '</div>' : ''; }
+  function hlResultInner() {
+    var R = current && current.hl; if (!R) return '';
+    if (R.slot != null) return '<span class="hlSaved" role="status">Saved to Coach\'s Corner, slot ' + (R.slot + 1) + '.</span>';
+    if (R.ask) return '<div class="ccAsk" role="group" aria-label="Replace which match?"><span>Coach\'s Corner is full. Replace which match?</span>' + HL.corner.map(function (m, i) { return '<button type="button" class="btn ghost" data-hl="rreplace" data-s="' + i + '">Slot ' + (i + 1) + ': ' + esc(m ? hlWhen(m) + ' vs ' + m.opp : 'empty') + '</button>'; }).join('') + '<button type="button" class="btn ghost" data-hl="rcancel">Cancel</button></div>';
+    return '<button type="button" class="btn" data-hl="rsave"' + tipA('Coach\'s Corner', 'Keep this whole match to watch again from Career. Up to 3 matches.') + '>Save to Coach\'s Corner</button>';
+  }
+  function hlResultSave(a, b) {
+    var R = current && current.hl, M = play && play.M; if (!R || !M || !C.cm) return;
+    if (a === 'rcancel') R.ask = false;
+    else { var m = hlMatchPack(M, hlCtx(M, R.base)), r = hlCornerSave(m, a === 'rreplace' ? +b.dataset.s : null); if (r === 'full') R.ask = true; else if (typeof r === 'number') { R.slot = r; R.ask = false; } else if (r === 'dup') { R.slot = hlInCorner(m); R.ask = false; } }
+    var box = $('hlSaveBox'); if (box) { box.innerHTML = hlResultInner(); var f = box.querySelector('button') || box.querySelector('.hlSaved'); if (f) { if (!/BUTTON/.test(f.tagName)) f.setAttribute('tabindex', '-1'); f.focus({ preventScroll: true }); } }
+  }
+
 
   /* ---- half-hour blocks: one cell per 0.5 h, with - and + (Clover's Train > Hours) ---- */
   function hTxt(v) { v = v || 0; return v === 1 ? '1 hour' : v + ' hours'; }
@@ -9507,7 +9955,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       '<div class="orow2"><span>Style' + infoChip('Style', 'Classic: thick pixel borders and hard shadows. Clean: the same colors and pixel art with thin borders, soft shadows and rounder corners. Switch any time.') + '</span><button type="button" class="btn ghost" data-mmo="style">' + (uiStyle === 'clean' ? 'Clean' : 'Classic') + '</button></div>' +
       '<div class="orow2"><span>Look' + infoChip('Look', 'Clover\'s career only. Follow Clover\'s stage: a beach club in youth, varsity in her school\'s colors in college, a TV broadcast as a pro. The look changes at the end of a season. Or pick one look to keep.') + '</span><button type="button" class="btn ghost" data-mmo="look">' + esc(lookPrefTxt()) + '</button></div>' +
       '<div class="orow2"><span>Court, scene and player looks</span><button type="button" class="btn ghost" data-mmo="vis">Visuals</button></div>' +
-      '<div class="orow2"><span>Save file' + infoChip('Save file', 'Export writes every career, the Simulator roster, match history and unlocks to a .json file you keep. Import loads a save file and replaces what is on this device. Use it to back up, or to move careers between the web game and the downloadable game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn ghost" data-mmo="export">Export</button><button type="button" class="btn ghost" data-mmo="import">Import</button></span></div>' +
+      '<div class="orow2"><span>Save file' + infoChip('Save file', 'Export writes every career, the Simulator roster, match history, unlocks, Clover\'s highlights and Coach\'s Corner to a .json file you keep. Import loads a save file and replaces what is on this device. Use it to back up, or to move careers between the web game and the downloadable game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn ghost" data-mmo="export">Export</button><button type="button" class="btn ghost" data-mmo="import">Import</button></span></div>' +
       (IO.pend ? '<div class="orow2"><span>' + esc(IO.pendTxt) + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn" data-mmo="impgo">Replace</button><button type="button" class="btn ghost" data-mmo="impno">Cancel</button></span></div>' : '') +
       (IO.msg ? '<div class="mini" id="ioMsg" aria-live="polite">' + esc(IO.msg) + (IO.copy ? ' <button type="button" class="btn ghost" data-mmo="copy">Copy save instead</button>' : '') + '</div>' : '') +
       '<button type="button" class="btn big" data-mmo="close">Back</button>';
@@ -9515,7 +9963,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   /* ---------- save file export / import ---------- */
   var IO = { msg: '', pend: null, pendTxt: '', copy: false };
   var SAVE_APP = 'eli-volley-career', SAVE_FMT = 1, GAME_VER = 107;
-  function ioPack() { return JSON.stringify({ app: SAVE_APP, format: SAVE_FMT, game: GAME_VER, exported: new Date().toISOString(), career: C }, null, 1); }
+  function ioPack() { return JSON.stringify({ app: SAVE_APP, format: SAVE_FMT, game: GAME_VER, exported: new Date().toISOString(), career: C, highlights: HL }, null, 1); }
   function ioRedraw() { if ($('mmOpt') && !$('mmOpt').hidden) $('mmOpt').innerHTML = mmOptHtml(); }
   function ioExport() {
     var txt = ioPack(), d = new Date(), stamp = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
@@ -9539,14 +9987,17 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (o.format && o.format > SAVE_FMT) return { err: 'That save comes from a newer version of the game. Update the game first.' };
     var c2; try { c2 = cleanC(car); } catch (e) { return { err: 'That save could not be loaded.' }; }
     var bits = []; if (car.cm) bits.push("Clover's career"); if (car.ec) bits.push("Eli's career"); bits.push((car.matches || []).length + ' Simulator matches');
-    return { c: c2, txt: 'Replace everything on this device with the save' + (o.exported ? ' from ' + String(o.exported).slice(0, 10) : '') + ' (' + bits.join(', ') + ')?' };
+    var h2; try { h2 = hlClean(o && o.app === SAVE_APP ? o.highlights : null); } catch (e) { h2 = hlClean(null); }
+    var nh = HL_ERAS.reduce(function (a, e) { return a + Object.keys(h2.eras[e].clips).length; }, 0), nc = h2.corner.filter(Boolean).length;
+    if (nh || nc) bits.push(nh + ' highlight' + (nh === 1 ? '' : 's') + (nc ? ', ' + nc + ' Coach\'s Corner match' + (nc === 1 ? '' : 'es') : ''));
+    return { c: c2, h: h2, txt: 'Replace everything on this device with the save' + (o.exported ? ' from ' + String(o.exported).slice(0, 10) : '') + ' (' + bits.join(', ') + ')?' };
   }
   function ioImport() {
     var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json'; inp.style.display = 'none'; document.body.appendChild(inp);
     inp.addEventListener('change', function () {
       var f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
       var r = new FileReader();
-      r.onload = function () { var res = ioRead(String(r.result)); if (res.err) { IO.msg = res.err; IO.pend = null; } else { IO.pend = res.c; IO.pendTxt = res.txt; IO.msg = ''; } IO.copy = false; ioRedraw(); };
+      r.onload = function () { var res = ioRead(String(r.result)); if (res.err) { IO.msg = res.err; IO.pend = null; } else { IO.pend = res.c; IO.pendH = res.h; IO.pendTxt = res.txt; IO.msg = ''; } IO.copy = false; ioRedraw(); };
       r.onerror = function () { IO.msg = 'That file could not be opened.'; ioRedraw(); };
       r.readAsText(f);
     });
@@ -9554,12 +10005,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   }
   function ioApply() {
     if (!IO.pend) return; C = IO.pend; IO.pend = null;
+    HL = IO.pendH || hlClean(null); IO.pendH = null; hlStoreAll();
     save(); try { unlSync(); } catch (e) {} renderAll(); try { mmShowcase(mmCur); } catch (e) {}
     IO.msg = 'Save loaded.'; IO.copy = false; ioRedraw();
   }
   // Menu during a live match: the match pauses. Resume goes straight back; picking a different mode finishes the match first so the result still counts
   var MM_LIVE = null;
   function mmOpen() {
+    if (HLR) hlStop(false);
     var live = !!(play && !play.done && !play.replay);
     MM_LIVE = live ? { tab: tab, wasPaused: paused, bgv: BGV } : null;
     if (live) setPause(true);
@@ -9660,6 +10113,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       window.claude.use('db').then(function (db) {
         if (!db) { ASK_DB = false; return; }
         ref = db.doc('career/main');
+        try { hlDbStart(db); } catch (x) {}
         ref.onSnapshot(function (snap) {
           if (pending > 0 || snap.metadata.hasPendingWrites) return;
           ASK_DB = false;

@@ -22,6 +22,40 @@ Clover's career screens take the look of her stage (decided 2026-12-04, roadmap 
 - **Screenshots:** `docs/screenshots/stage-looks/`.
 - **Not done yet:** Home, Calendar, Team and Career inherit the chrome but haven't had their own pass (the youth Home hero header looks low in contrast). Inside the career, the look overrides the Dark/Light theme. The graduation-year header subline still says "Pro tour" (N9).
 
+## Highlights and Coach's Corner (Dec 4, open PR `claude/highlights`)
+Clover's career only (Rec is out). Every finished career match, watched, simulated or skipped, already has full rally events (`M.rallies[].ev`), so recording works for all of them. Recording never touches the dice: the seeded career from 12 to 40 is identical with recording on, off and on `main` (`tests/highlights.js`, section 1).
+
+**What is saved.** Never a match seed. A clip is the rally itself: `{s: set, p: score before the point, w: winning team, e: contact events, fl: sides switched at start, sp/mp/sw/tto, t: rally text}` plus the match meta: era, stage look `lk`, school colours `sch`, year/week/age, event name, round, opponents, partner (name, look, skills for the arena), result and set scores, opponent strength `ob`, match number `mn`, crowd, environment (venue, wind, sun, indoor), and the four players' looks and names. A Coach's Corner match keeps all its rallies (`rl`) plus a stat line `line {k, dig, ace, blk, gd}`.
+
+**Shape (`hlClean`).** `HL = {v:1, eras:{youth, college, pro}, corner:[3 slots], last}`. Each era is `{cats:{<cat>:[{id, sc, ob, why}] up to 5}, clips:{<id>: clip}}`. Clips are shared between categories in the same era and pruned when no list points at them. Career best is worked out from the three eras when the page draws (`hlBestOf`); it is never stored. Old saves load with empty reels.
+
+**Storage.** One key per part, not `eli-career`: `eli-hl-youth`, `eli-hl-college`, `eli-hl-pro`, `eli-hl-c0..c2` (Coach's Corner) and `eli-hl-last`. On claude.ai each part is its own db doc (`highlights/youth|college|pro`, `corner/slot1..3`, `corner/last`), written as `{v:1, d}` after a 0.7 s debounce, and listened to with onSnapshot. The claude.ai db limit is 256 KiB per document (25,000 docs, 100 MB total). After a full seeded career (12 to 40): youth 116 KB, college 100 KB, pro 125 KB; one Coach's Corner match is 22 to 50 KB. Every part stays well under the limit. Options > Save file export includes `highlights`, and import restores it.
+
+**Categories and score (top 5 kept, higher is better, ties go to the stronger opponent).**
+| Key | Name | Kind | Score |
+|---|---|---|---|
+| `rally` | Longest rally | moment | contacts (+0.01 per pressure level) |
+| `dig` | Best dig | contact | dig value + 1 if her team won the point + 0.5 x pressure |
+| `ace` | Aces | contact | 10 + 2 x pressure (+1 clean ace, no touch) |
+| `stuff` | Stuff blocks | contact | 10 + 2 x pressure |
+| `mpsave` | Match points saved | moment | facing match point: 10 (+3 if she then won the match) + 0.1 x play value |
+| `comeback` | Comeback sets | moment | won a set after trailing by 4+ (3+ in a set to 15); clip = her last notable winning rally after the low point; score = deficit (+0.5 if it clinched the set) |
+| `potm` | Play of the match | moment | one per match: best play value + 0.15 x contacts + 1.5 x pressure |
+| `swing` | Hardest swing | contact | hidden until attack events carry a power number `pw` (see roadmap P5) |
+
+Dig value = quality + hard-driven 2 + dive 1.5 + great 2 + pancake 2.5 + read early 0.5. Pressure = 1 when a set point is in play, +1 for match point.
+
+**The notable rule (`hlPlays`).** Contact categories only count Clover's own contact. Moment categories count only when Clover's team wins the point **and** Clover made at least one notable play in that rally. A notable play is one of:
+- a **kill**: her attack ends the rally (or the dig on it is lost), or she wins a joust at the net;
+- an **ace**: her serve is an ace, or the receiver shanks it;
+- a **stuff block**: her block with no cover;
+- a **great dig**: a dig that isn't a shank, a touch or a free ball, and is great, a pancake, or a good dig (quality 1+) that was diving or on a hard-driven ball.
+Her partner's play alone never counts.
+
+**Replay.** `hlPlay(src, opts)` is the only new entry point. It builds the arena from the saved players and environment and runs the existing playback in `play.replay` mode (no logs, no XP, no save). The Stadium is wrapped in the clip's stage look (`hlBar`). Clips play at half speed, whole matches at 1x. `replayDone` and `endRally` hand off to `hlDone` and `hlLog` when `play.replay.hl` is set.
+
+**Coach's Corner.** 3 slots plus `last` (the last match, cleared when the next match starts). Save from the result screen or the Career page. When all 3 are full, saving asks which slot to replace; removing takes two taps.
+
 ## Tactical coaching test build (v107)
 
 - Simulator doubles offers Automatic (default), Key Moments, Manual (blocks), and Manual (custom). In Manual (custom), check any coached touch under Auto-delegate to let the AI handle it throughout the match. Serve receive is automatic in every mode. The setup choices apply when the next match starts, and the scoreboard names the active coaching preset. An unrecognized preset uses Automatic.
@@ -74,6 +108,7 @@ Eli's decisions: strategy-game layout (option B) plus a "living layer" (option 2
 ## Where data lives
 - Career save: localStorage `eli-career` and (on claude.ai only) db doc `career/main`. Without `window.claude` the game saves to localStorage only ("Saved on this device only"), which is what the desktop builds use.
 - Simulator's Eli stats: db doc `stats/eli` (claude.ai only).
+- Highlights and Coach's Corner: localStorage `eli-hl-*` and db docs `highlights/*`, `corner/*` (see Highlights above).
 - Real-life sync: db doc `reallife/latest` (claude.ai only). It holds dates for logs, weigh-ins, and per-game 1-5 ratings. No notes and no chip answers. The page listens with onSnapshot.
 
 ## v106: physicality update

@@ -2,6 +2,20 @@
 
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
+## Highlights build: things found in the source · December 4, 2026
+
+**Author:** Claude
+**Status:** Proposed. Nothing here is built; it is for Eli to decide.
+**Version:** v107 plus stage looks and highlights (`claude/highlights`)
+
+### Found while building (from the source, not changed)
+- **Rival ids use the clock.** New rivals get an id from `Date.now()`, so two seeded runs of the same career are not byte-identical even though every result is. The highlights seeded check ignores rival ids for this reason. A counter would make seeded comparisons simpler. It would change the save's id values only, not results.
+- **Drawing a character preview rolls the match dice.** `sprC()` calls `rnd()`, so opening a screen that draws a preview can change later random results in the same session. The highlights screens avoid it. Worth fixing if seeded tests ever cover screens that draw previews.
+
+### Design questions to check in playtest
+- **Is the "notable play" rule right?** Moment categories (longest rally, match points saved, comeback sets, play of the match) need Clover to make a kill, ace, stuff block or great dig in a rally her team wins. A long rally where she only passes and sets doesn't count. Option: also count a great set (the engine has no "great set" event today).
+- **Comeback threshold:** trailing by 4 in a set to 21 (3 in a set to 15). Lower it to see more, raise it to keep them rare.
+
 ## Block jump timing and block readability · December 3, 2026
 
 **Author:** Claude
