@@ -9,6 +9,7 @@ These are the rules for Claude, ChatGPT/Codex and any other assistant here. Read
 | `docs/roadmap.md` | You're picking what to do next, or a pull request merged and its status needs updating |
 | `docs/handoff.md` | Before you change game logic: systems, data model, balance tables and tuning knobs |
 | `docs/suggestions.md` | You have playtest findings, ideas or design questions for Eli |
+| `docs/playing.md` | You want to play the game yourself with `npm run play` |
 
 Owner: **Eli** (GitHub `pbcreed`). Assistants propose; Eli decides. Eli isn't a programmer, so write for him in plain language.
 
@@ -28,6 +29,8 @@ The goal is a downloadable game, computer first (Windows and Mac), then phones. 
 |---|---|
 | `game/index.html` | The whole game: one self-contained HTML file, ES5, a single IIFE. Source of truth. |
 | `tests/save-reload.js`, `tests/fixtures/*.json` | Save-compatibility check, and anonymized saves from older versions. |
+| `tests/play-career.js` | Plays Clover's whole career (age 12 to retirement) through the real screens. How to run it: `docs/playing.md`. |
+| `reports/nightly/` (branch `claude/nightly-playtest` only) | Nightly playtest reports: bugs found and suggested features, one file per night. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop test builds. Both load `game/index.html` unchanged. |
 | `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. `docs-upkeep.yml` merges docs-only pull requests and fixes `.md`-only conflicts. |
 | `tools/docs-upkeep/` | The conflict fixer. Try it with `DRY_RUN=1 bash tools/docs-upkeep/fix-doc-conflicts.sh <branch>`. |
@@ -44,7 +47,7 @@ The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) r
    - For anything bigger than a fix, lay out the options and trade-offs in a pull request or issue.
    - Give every option and every side, unbiased.
    - Build only after Eli says go.
-4. **The save check must pass.** Run `npm install` and `npm test` locally when you can. Red means don't merge.
+4. **The save check must pass.** Run `npm install` and `npm test` locally when you can. Red means don't merge. If you changed game logic or screens, also run `npm run play -- --until-age 16` (or a full `npm run play`) and report the result.
 5. **Plain-language pull requests.** Say what changes for the player first, then how it was tested.
 6. **Keep the docs current without being asked.** Every pull request updates the docs it affects:
    - roadmap status
@@ -97,6 +100,11 @@ Newest first. One line each: date, decision, who decided.
 - 2026-12-02: Moved the code to GitHub (`pbcreed/volleyball-simulator`), private. Shared guide is this file. Eli.
 - 2026-12-02: Computer download first. Eli.
 - 2026-12-02: v107 UI overhaul shipped. Eli.
+## Nightly playtest
+- Every night a scheduled Claude session plays two careers with different strategies (one computer, one phone) using `npm run play`, runs `npm test`, and commits a plain-language report to `reports/nightly/YYYY-MM-DD.md` on the `claude/nightly-playtest` branch.
+- The script lives on `main`, so the nightly run always tests the newest game. The branch holds only the reports and takes `main` in before each run.
+- The nightly session never edits `game/index.html`. Eli reads the reports and decides; any assistant may pick up a reported bug in its own pull request.
+
 ## Rules for the code
 - **Old saves must always load.**
   - The save is `localStorage['eli-career']`.

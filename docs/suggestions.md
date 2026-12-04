@@ -142,3 +142,32 @@ Taken by Eli, who has played the game, so the scores are a best case. Five clips
 **Questions for Eli:** make the helpers name the result (for example "BLOCKED" or "DUG"), make the block itself easier to see (hands over the net, a deflection or pause on contact, a net shake), both, or neither until more people take the test.
 
 Clips captured after this run drop a capture artifact from the round-2 ticker ("Replay over…").
+
+## Extreme training playtest · December 4, 2026
+
+**Author:** Codex
+
+**Status:** Findings and suggestions for Eli's review
+
+**Version:** v107 ([tested main revision](https://github.com/pbcreed/Volleyball-Simulator/commit/a5ec7df6a6bf1c9f2dc699bdf6937233dea12bbc))
+
+Ran separate copies of one fresh age-12 Clover career in standalone Chromium, with the same starting partner and auto-taper on. Advanced three weeks using Train → Hours → Train 1 week only, then entered and simulated the 12U Spring Club Open. The table shows one desktop run per plan. A phone Recovery run reproduced the training results and also went 0–2, with different point scores. The short runs illustrate trade-offs and are too small to estimate win rates.
+
+| Plan | Energy entering the event (started at 90) | Conditioning entering the event (started at 46) | Training gains before the event | Event |
+| --- | ---: | ---: | --- | --- |
+| 8 h Recovery only | 100 | 45.0 | No skill XP | 0–2, out in pools |
+| 8 h Serve only | 92 | 47.8 | Serve 11 → 12, plus about 38 XP toward the next point | 1–2, semifinal |
+| Balanced preset (6 h work + 1 h Recovery) | 100 | 49.2 | About 18 XP in each skill, with ratings still at their starting values | 2–2, runner-up |
+
+No injuries occurred in these three training weeks. The Serve plan earned less than half a point of XP per week in each untrained skill. The source spreads a small amount of XP across all skills, and the UI rounds those tiny gains out of the preview.
+
+### Reproduced bugs
+
+- **The training strip shows the old allocation after a slider edit.** Open Clover → Train → Hours, choose Rest, then raise Recovery from 2 to 8 hours. The row and save show 8 h while the strip still says “Most hours: Recovery · 2 h.” From Rest, zero Recovery and set Serve to 8 h to see the strip name the wrong drill. The stale Recovery label reproduced at desktop and phone widths. Refresh the strip label and animation when the highest-hours drill changes. [Slider refresh](https://github.com/pbcreed/Volleyball-Simulator/blob/a5ec7df6a6bf1c9f2dc699bdf6937233dea12bbc/game/index.html#L7369)
+- **The pre-event week preview uses the untapered plan.** Leave auto-taper on and set 8 h of Serve before the Spring Club Open. At week 17, Hours shows 8 / 8 h and predicts energy 83 → 80. Click Train 1 week only. The week actually uses 5 h and ends at 92 energy. Show the effective training plan for that week while retaining the player's saved allocations. [Week calculation](https://github.com/pbcreed/Volleyball-Simulator/blob/a5ec7df6a6bf1c9f2dc699bdf6937233dea12bbc/game/index.html#L7015)
+
+### Feature suggestion
+
+- **Mark the effective Recovery limit on the slider.** At 3 and 8 h, the row displayed the same rounded +8 energy. Recovery is outside the workload budget, and the source caps its benefit at 3 h, as the glossary already notes. Consider a visible 3 h marker with tooltip detail if the slider should still record larger amounts, or cap manual entry at 3 h if the field is only for effective recovery. The marker preserves the player's planned hours. The cap makes the control simpler. [Recovery calculation](https://github.com/pbcreed/Volleyball-Simulator/blob/a5ec7df6a6bf1c9f2dc699bdf6937233dea12bbc/game/index.html#L1848)
+
+Checked open PRs #10, #21, #22 and #25. The Train screen stage looks in #25 overlap the affected screen, so coordinate any later UI fix with the career-screen owner. This entry records observations only.
