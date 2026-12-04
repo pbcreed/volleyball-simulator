@@ -1,6 +1,6 @@
 // Quick preview: dresses the master atlas as one character by code (no ChatGPT), so a look can be seen on all 57 poses.
 //   node art/chatgpt-pilot/tools/dress.js [out.png]   -> art/chatgpt-pilot/characters/clover-preview-atlas.png
-// Hair: an overlay drawn for the master head (top and back of the head, a ponytail with a tie), carried to every frame
+// Hair: 4.png's hair (ponytail and scrunchie) copied onto the master head, carried to every frame
 //   by finding the head there (shape match on the idle head; turned frames match the set or set-finish head).
 // Body: the torso is the thick part below the neck (arms and legs are thinner): its first rows are the top, the next the shorts;
 //   everything else is skin. Every pixel keeps its shade (dark, mid, light, highlight) in its new colour ramp. Barefoot, as on sand.
@@ -12,9 +12,15 @@ const readPng = new Function('fs', 'zlib', src.slice(src.indexOf('function paeth
 const DIR = path.join(__dirname, '..'), OUT = process.argv[2] || path.join(DIR, 'characters', 'clover-preview-atlas.png');
 const J = JSON.parse(fs.readFileSync(path.join(DIR, 'master-atlas.json'), 'utf8')), A = readPng(path.join(DIR, 'master-atlas.png'));
 const OL = '#1b2340', LV = { '#535363': 0, '#74747f': 1, '#a4a4b0': 2, '#d4d4dc': 3 };
-// Clover's starting look: brown ponytail with a red tie, medium skin, red tank top, black shorts (ramps from tools/characters.js)
-const LOOK = { skin: ['#ac6949', '#e59a69', '#ffc18d', '#ffd9b5'], top: ['#8e3039', '#d8463b', '#f46a55', '#ff8f78'], shorts: ['#24242c', '#24242c', '#3a3a44', '#4a4a56'],
-  hair: ['#38232b', '#57332d', '#814a36', '#ac6949'], tie: '#d8463b', topRows: 8, shortsRows: 4 };
+// Clover's look is 4.png (chatgpt-sprite-4.png, approved by Eli 2026-12-04): its big ponytail and red scrunchie are copied pixel for pixel
+// onto every side-view head; tank top, shorts and skin use its colours. Barefoot (4.png's knee sleeves and shoes are left off on sand).
+const LOOK = { skin: ['#ac6949', '#e59a69', '#ffc18d', '#ffc18d'], top: ['#8e3039', '#d8463b', '#d8463b', '#f46a55'], shorts: ['#303957', '#303957', '#303957', '#46516e'],
+  hair: ['#38232b', '#57332d', '#814a36', '#ac6949'], tie: '#d8463b', topRows: 7, shortsRows: 3 };
+// 4.png's hair: its hair, scrunchie and their outline pixels above the neck (4.png and the master idle share one position)
+const S4 = readPng(path.join(DIR, 'chatgpt-sprite-4.png')), HAIRC = ['#ac6949', '#814a36', '#57332d', '#38232b', '#d8463b'];
+const s4 = (x, y) => { if (x < 0 || y < 0 || x > 47 || y > 47) return null; const i = (y * S4.W + x) * 4; return S4.d[i + 3] < 128 ? null : '#' + [0, 1, 2].map(k => S4.d[i + k].toString(16).padStart(2, '0')).join(''); };
+const HAIR4 = []; for (let y = 4; y <= 19; y++) for (let x = 0; x < 48; x++) { const c = s4(x, y); if (!c) continue;
+  if (HAIRC.includes(c)) HAIR4.push([x, y, c]); else if (c === OL && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => HAIRC.includes(s4(x + a, y + b)))) HAIR4.push([x, y, c]); }
 
 const hx = i => '#' + [0, 1, 2].map(k => A.d[i + k].toString(16).padStart(2, '0')).join('');
 function cell(f) { const g = []; for (let y = 0; y < 48; y++) { g.push([]); for (let x = 0; x < 48; x++) { const i = ((f.y + y) * A.W + f.x + x) * 4; g[y].push(A.d[i + 3] < 128 ? null : hx(i)); } } return g; }
@@ -31,7 +37,6 @@ const TURNED = { set: 'set', 'set-finish': 'set-finish', jump: 'set-finish', 'ce
 const TT = { set: tmpl(cell(J.frames.set), 3, 16, 19, 34), 'set-finish': tmpl(cell(J.frames['set-finish']), 6, 16, 22, 32) };
 // hair on the idle head (side view, facing right: the back of the head is on the left)
 const sideHair = (x, y) => y <= 9 || (y <= 10 && x <= 29) || (y <= 13 && x <= 25) || (y <= 16 && x <= 23);
-const TAIL = ['...oo...', '..o32oo.', '.o3221t.', '.o2211t.', 'o2211o..', 'o211o...', 'o21o....', '.oo.....'];   // x 13-20, rows 8-15
 
 function dress(name) {
   const g = cell(J.frames[name]), mat = g.map(r => r.map(() => null));   // mat: 'hair' | 'head' | 'top' | 'shorts' | 'skin' per pixel
@@ -45,8 +50,9 @@ function dress(name) {
     const m = HEAD_AT[name] || matchShape(g, HEAD, 14); hd = m;   // by shape: the heads of the later frames are redrawn, so their shading differs
     for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { const x0 = x - m.dx, y0 = y - m.dy, e = ((x0 - 25.5) / 8.2) ** 2 + ((y0 - 12.5) / 7.2) ** 2;
       if (e > 1 || !g[y][x]) continue; mat[y][x] = g[y][x] !== OL && sideHair(x0, y0) ? 'hair' : 'head'; }
-    TAIL.forEach((row, j) => row.split('').forEach((ch, i) => { const x = 13 + i + m.dx, y = 8 + j + m.dy; if (ch === '.' || !g[y] || x < 0 || x > 47) return; if (g[y][x] && mat[y][x] !== 'head') return;
-      if (g[y][x] && ch === 'o') return; g[y][x] = ch === 'o' ? OL : ch === 't' ? LOOK.tie : LOOK.hair[+ch]; mat[y][x] = 'tail'; }));
+    // 4.png's hair on top (its outline only where the frame has no face pixel, so the eye and face stay the frame's own)
+    for (const [x0, y0, c] of HAIR4) { const x = x0 + m.dx, y = y0 + m.dy; if (!g[y] || x < 0 || x > 47) continue;
+      if (c === OL && g[y][x] && g[y][x] !== OL && mat[y][x] === 'head') continue; g[y][x] = c; mat[y][x] = 'tail'; }
     headBottom = 19 + m.dy; neckX = 26 + m.dx;
   }
   // torso: pixels whose 5x5 neighbourhood is all body (limbs are thinner), grown back by 2 inside the body

@@ -1,8 +1,8 @@
 # ChatGPT prompts: Clover's layers on the master atlas
 
-Clover's look as separate layers that the game stacks on the master body and recolors: **hair** (ponytail with a scrunchie), **top** (tank) and **shorts**. Barefoot, no visor. The quick code-made preview of the same look is `characters/clover-preview-atlas.png` (made by `tools/dress.js`). It shows the target, but its arms in front of the torso and its turned heads are rough. These layers replace it.
+Clover's look is **4.png** (`chatgpt-sprite-4.png`, approved by Eli 2026-12-04): its big ponytail with the red scrunchie, red tank top with a white stripe, navy shorts. These prompts ask for it as separate layers that the game stacks on the master body and recolors: **hair** (ponytail with a scrunchie), **top** (tank) and **shorts**. Barefoot on sand, so 4.png's knee sleeves and shoes are left off; no visor. The quick code-made preview of the same look is `characters/clover-preview-atlas.png` (made by `tools/dress.js`). It shows the target, but its arms in front of the torso and its turned heads are rough. These layers replace it.
 
-Attach `RULES.md` and `master-atlas.png` to every message. Do one message at a time. Give each PNG ChatGPT returns to Claude, who runs `check-clothes.js` and `check-coverage.js`, stacks the layers on the atlas, and sends Eli a review picture.
+Attach `RULES.md`, `master-atlas.png` and `chatgpt-sprite-4.png` to every message. Do one message at a time. Give each PNG ChatGPT returns to Claude, who runs `check-clothes.js` and `check-coverage.js`, stacks the layers on the atlas, and sends Eli a review picture.
 
 ## What gets made
 
@@ -29,6 +29,7 @@ Follow the attached RULES.md. Strict: S1–S11.
 The attached master-atlas.png is the approved master body: 384×384, 8×8 cells of 48×48, read left to right, then top to bottom. Never change it.
 You are drawing ONE LAYER that sits on top of that body. Output only the layer's own pixels: everything else transparent. Do not copy the body into the output.
 Every pixel of the layer sits exactly where it belongs on that frame of the body (same cell position, same 48×48 grid), so the game can stack it with no offset.
+The attached chatgpt-sprite-4.png is the approved look: match its hair, tank top and shorts (shapes, colors, shading, outline). It shares one position with atlas frame idle-1.
 Write the PNG with code, pixel by pixel, 1 art pixel = 1 pixel. No soft edges, no holes, no loose pixels. Facing right. Outline #1b2340; inner lines allowed where a limb crosses the garment or the garment ends.
 ```
 
@@ -36,10 +37,10 @@ Write the PNG with code, pixel by pixel, 1 art pixel = 1 pixel. No soft edges, n
 
 ```
 Make: pieces/hair/ponytail.png, 144×48, 3 cells of 48×48.
-Cell 1: hair on the side head of atlas frame idle-1 (row 1, cell 1), in the same place in the cell.
+Cell 1: copy 4.png's hair, scrunchie and their outline EXACTLY, pixel for pixel, at the same position (it fits the side head of atlas frame idle-1).
 Cell 2: hair on the turned head of atlas frame set (row 1, cell 6).
 Cell 3: hair on the turned head of atlas frame set-finish (row 1, cell 7).
-Style: a girl's high ponytail. Hair covers the top and back of the bald head completely (S9) and stops at the hairline above the eye; the face, eye and ear stay visible. The ponytail hangs from the back of the head, tied with a red scrunchie. On the turned heads the ponytail shows behind the head (a little on each side or behind one shoulder), with a straight fringe line across the forehead.
+Cells 2–3: the same hair seen from the front, same colors and shading. Hair covers the top and back of the bald head completely (S9) and stops at the hairline above the eye; the face, eye and ear stay visible. The ponytail hangs from the back of the head, tied with a red scrunchie. On the turned heads the ponytail shows behind the head (a little on each side or behind one shoulder), with a straight fringe line across the forehead.
 Hair may extend up to 7 px past the head (S8), never into the face.
 Colors: #ac6949 #814a36 #57332d #38232b, scrunchie #d8463b, outline #1b2340. Shade like the body: light from the upper right.
 ```
@@ -49,10 +50,10 @@ Colors: #ac6949 #814a36 #57332d #38232b, scrunchie #d8463b, outline #1b2340. Sha
 ```
 Make: pieces/top/tank/master-r<N>.png, 192×96, 4×2 cells of 48×48.
 Cells 1–8 = atlas row <N>, cells 1–8 in order: <frame names>.
-On each frame: a fitted sleeveless tank top on the torso, from the shoulders to the top of the hips, with a round neck. Arms stay bare. Where an arm passes IN FRONT of the torso, the arm stays skin: do not paint the top over it (leave those pixels transparent). Where the torso is hidden behind an arm, draw nothing there.
+On each frame: 4.png's tank top: fitted, sleeveless on the torso, from the shoulders to the top of the hips, with a round neck. Arms stay bare. Where an arm passes IN FRONT of the torso, the arm stays skin: do not paint the top over it (leave those pixels transparent). Where the torso is hidden behind an arm, draw nothing there.
 It completely hides the base sports bra (S9). It may stand out up to 2 px from the body (S8), never more.
 On the turned frames (set, set-finish, jump, celebrate-2) it is seen from the front: draw both straps and the neckline facing the camera.
-Colors: #f46a55 #d8463b #8e3039, trim #f7f3e8 (neckline and armholes only, 1 px), outline #1b2340. Shade like the body underneath: the body's light pixels become #f46a55, its mid pixels #d8463b, its dark pixels #8e3039.
+Colors: #f46a55 #d8463b #8e3039, trim #f7f3e8 (the short white stripe on the chest, as on 4.png), outline #1b2340. Shade like the body underneath: the body's light pixels become #f46a55, its mid pixels #d8463b, its dark pixels #8e3039.
 ```
 
 ## Shorts: beach shorts (same rows as the top)
@@ -60,7 +61,7 @@ Colors: #f46a55 #d8463b #8e3039, trim #f7f3e8 (neckline and armholes only, 1 px)
 ```
 Make: pieces/shorts/short/master-r<N>.png, 192×96, 4×2 cells of 48×48.
 Cells 1–8 = atlas row <N>, cells 1–8 in order: <frame names>.
-On each frame: short, fitted beach shorts from the hips to the upper thigh (about a third of the way to the knee). The waistband meets the bottom of the tank top with no gap of skin. Where a hand or arm passes in front of the hips, it stays skin (transparent here).
+On each frame: 4.png's navy shorts, short and fitted, from the hips to the upper thigh (about a third of the way to the knee). The waistband meets the bottom of the tank top with no gap of skin. Where a hand or arm passes in front of the hips, it stays skin (transparent here).
 It completely hides the base briefs (S9). Up to 2 px past the body (S8).
 On the turned frames (set, set-finish, jump, celebrate-2) it is seen from the front: both legs' openings face the camera.
 Colors: #46516e #303957, stripe #f7f3e8 (one 1 px stripe down the outer side), outline #1b2340. Light pixels of the body become #46516e, mid and dark become #303957.
