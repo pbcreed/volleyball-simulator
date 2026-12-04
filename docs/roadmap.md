@@ -99,6 +99,7 @@ Eli wants a major update to every career page: Home, Train, Calendar, Team and C
 
 **Highlights, in three parts:**
 - **P5a Start recording highlights.** After a match the game keeps only a summary line, not the rallies. To replay a highlight later, the game has to save a compact copy of that rally: its contacts, the players' looks and the venue. A few kilobytes each, kept as career bests and season bests per category. **Matches played before this ships can't be replayed**, so it is worth shipping early, even before the page redesign. It is a new save shape, so it needs migration defaults and a fixture. It covers Clover's career and the Rec career. Who: Claude, with ChatGPT reviewing the rally format.
+- **Decided 2026-12-04:** see `docs/decisions.md` (top 5 per category per era, Clover's plays only, Coach's Corner for 3 matches, hardest swing in km/h later via ChatGPT). Next: a Claude Code build of P5a, P5b and a first P5c, without hardest swing.
 - **P5b Define the categories.** Longest rally: by contacts or by seconds. Hardest swing: the engine has attack power, but showing a speed needs a realistic scale checked against real beach volleyball. Best dig: a difficulty score combining attack power, dive, distance and read. Other candidates: aces, stuff blocks, match points saved, comeback sets. Eli picks.
 - **P5c Replay in the Stadium,** using the existing match playback (ChatGPT's area), from the Career page's highlights reel.
 
