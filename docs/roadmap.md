@@ -73,7 +73,7 @@ N2 and N3 come first because ordinary buttons can change career progress.
 | V3 | Further block cues: hands over the net, a short pause or deflection on contact, the net shaking. #12 adds camera and impact cues for stuff blocks in Key Moments only. | ChatGPT | Proposed. Eli picks which cues, if any, apply everywhere. |
 | V4 | Re-run the readability test after #12 merges, to see whether blocks read better. | Claude | Not started. #12 is in `main`, so it can run now. |
 | V5 | Readability test at phone size. | Claude | Not started. Lower priority: computer first (Eli). |
-| V6 | **UI look.** The current UI reads as bland. Two sets of options: ChatGPT's four themes (#10: Beach Club, Night Broadcast, Coach's Clipboard, Boardwalk Arcade) and Claude's four mockups of Clover's dashboard (the "Volley UI Directions" canvas on claude.ai: Beach club, TV broadcast, Pixel-native, Polish what's here). | Builder depends on UI ownership | Proposed. Eli picks a direction, or a mix. |
+| V6 | **UI look: decided 2026-12-04.** Clover's look follows her stage: beach club (youth), varsity in her school's colors (college), TV broadcast (pro). Same layout and controls in all three. Switches at season end. Highlights replay in their original stage's look. "Follow Clover's stage" is the default, with an option to lock one look. Clover's career only for now. Next: mock up Train, the densest screen, in all three looks. | Claude (look owner, pending confirmation) | Decided. Mockups next. |
 | V7 | **16-bit characters.** A test option under Visuals plus a sprite editing kit (`claude/upbeat-johnson-y143zo`), and ChatGPT's two touch-up studies (#14). | Claude (branch), ChatGPT (#14) | Proposed. Eli decides whether the 16-bit characters go ahead (that branch gets a pull request) and which study to finish. |
 
 ---
@@ -143,7 +143,7 @@ A phone release comes after the computer download. Still open: the wrapper (app 
 
 ## Decisions waiting on Eli, most urgent first
 1. **Approve the career-safety fixes** (N2, N4–N9) and pick the remedy for N6.
-2. **UI look:** compare #10 and the "Volley UI Directions" mockups, then pick a direction or a mix (V6).
+2. **UI look (V6):** decided. Review the Train mockups in the three stage looks when they're ready.
 3. **Characters:** go ahead with the 16-bit characters (that branch gets a pull request), and pick study A or B in #14 (V7).
 4. **Career pages:** which page first (P1–P5). Whether highlight recording (P5a) ships early. Which highlight categories to keep (P5b). Which partner features to explore (P4).
 5. **More block cues** beyond the timing fix (V3).
