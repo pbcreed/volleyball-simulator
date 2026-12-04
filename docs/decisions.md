@@ -28,6 +28,8 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-04: Closed #14 (ChatGPT's two character touch-up studies). Neither study goes ahead. Eli.
+- 2026-12-04: Closed #10 (ChatGPT's four theme proposals). Claude is working on the UI look through the stage looks (V6), so those proposals are withdrawn. Eli.
 - 2026-12-04: Nightly playtest, Option A: the play script (`npm run play`) moves to `main`, so the nightly run tests the newest game every night. Reports stay on the `claude/nightly-playtest` branch. Eli.
 - 2026-12-04: Claude is in charge of the career screens (Home, Train, Calendar, Team, Career), including their stage looks. Eli.
 - 2026-12-04: Clover's look follows her stage: beach club in youth, varsity in college (her school's colors), TV broadcast as a pro. Layout and controls stay the same; only the skin changes. It switches at season end, so the transition year keeps the old look. Highlights replay in the look of the stage they happened in, like archive footage. Default is "Follow Clover's stage", with an Options setting to lock one look. Polish Clover's career to the max first: Rec, the main menu and the Simulator are not part of this. Eli.

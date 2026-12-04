@@ -1,5 +1,9 @@
 # Roadmap
 
+> **December 4, decisions carried out by Claude:**
+> - Nightly playtest Option A: the play script (`npm run play`) is now on `main` (#27), and `main` was merged into `claude/nightly-playtest`, so tonight's run tests the newest game.
+> - Closed #10 (ChatGPT's theme proposals) and #14 (ChatGPT's character studies), as Eli asked. Both branches are kept.
+
 > **While you were away (December 3, 2026, nightly upkeep by Claude):**
 > - **Published** `main` to the live claude.ai page twice: first at `37b9dd3` (#1–#6, #8, #11), then at `56ab8ff` after #12 merged (Key Moments polish plus the block-timing fix from #13). The live page was still the original v107 import with no changes of its own, so nothing was brought in or dropped. The save check passed first.
 > - **Merged:** #7 (ChatGPT's follow-up playtest findings, docs only; the docs bot merged it once the save check passed). Eli merged #18 (rules: Option B merging, the art rule, `docs/decisions.md`) and #12 (Key Moments polish, with the block-timing fix).
@@ -24,8 +28,8 @@ Two facts shape every option:
 
 | PR | What it is | Before merging |
 |---|---|---|
-| **#10** UI theme review (ChatGPT) | Four proposed themes with preview images. | A decision: which theme direction, if any. Not docs-only (it adds images), so it waits for Eli. |
-| **#14** Character studies (ChatGPT) | Two touch-ups for the 16-bit players: softer expressions, or livelier hair and hats. | Built on `claude/upbeat-johnson-y143zo` (below), not on `main`, so it can't merge until that branch does. |
+
+**Closed by Eli (December 4):** #10 (ChatGPT's theme proposals; Claude's stage looks replace them) and #14 (ChatGPT's character studies).
 
 **Branch with no pull request:** `claude/upbeat-johnson-y143zo` (from another Claude session) adds 16-bit characters as a test option under Visuals, a sprite editing kit (in-game gallery, PNG export and import), and a desktop-build tweak. It needs a pull request before it, or #14, can reach `main`. It also conflicts with `main` in `game/index.html`, because #6 merged after the branch was made, so it needs updating first.
 
@@ -74,7 +78,7 @@ N2 and N3 come first because ordinary buttons can change career progress.
 | V4 | Re-run the readability test after #12 merges, to see whether blocks read better. | Claude | Not started. #12 is in `main`, so it can run now. |
 | V5 | Readability test at phone size. | Claude | Not started. Lower priority: computer first (Eli). |
 | V6 | **UI look: decided 2026-12-04.** Clover's look follows her stage: beach club (youth), varsity in her school's colors (college), TV broadcast (pro). Same layout and controls in all three. Switches at season end. Highlights replay in their original stage's look. "Follow Clover's stage" is the default, with an option to lock one look. Clover's career only for now. Next: mock up Train, the densest screen, in all three looks. | Claude (in charge of career screens, Eli 2026-12-04) | Decided. Mockups next. |
-| V7 | **16-bit characters.** A test option under Visuals plus a sprite editing kit (`claude/upbeat-johnson-y143zo`), and ChatGPT's two touch-up studies (#14). | Claude (branch), ChatGPT (#14) | Proposed. Eli decides whether the 16-bit characters go ahead (that branch gets a pull request) and which study to finish. |
+| V7 | **16-bit characters.** A test option under Visuals plus a sprite editing kit (`claude/upbeat-johnson-y143zo`). ChatGPT's touch-up studies (#14) were closed by Eli on December 4. | Claude (branch) | Proposed. Eli decides whether the 16-bit characters go ahead (that branch gets a pull request). |
 
 ---
 
@@ -144,9 +148,9 @@ A phone release comes after the computer download. Still open: the wrapper (app 
 ## Decisions waiting on Eli, most urgent first
 1. **Approve the career-safety fixes** (N2, N4–N9) and pick the remedy for N6.
 2. **UI look (V6):** decided. Review the Train mockups in the three stage looks when they're ready.
-3. **Characters:** go ahead with the 16-bit characters (that branch gets a pull request), and pick study A or B in #14 (V7).
+3. **Characters:** go ahead with the 16-bit characters (that branch gets a pull request) (V7).
 4. **Career pages:** which page first (P1–P5). Whether highlight recording (P5a) ships early. Which highlight categories to keep (P5b). Which partner features to explore (P4).
 5. **More block cues** beyond the timing fix (V3).
-6. **Who does what:** confirm Option A, and who owns the UI look.
+6. **Who does what:** confirm Option A for the rest of the game. Claude owns the career screens and their looks (decided December 4).
 9. Coaching beyond the Simulator (T3), and the opening-serve rule (D7).
 10. Release: Electron or Tauri (R1), generic training mode (R3), name, store, price, signing (R5), final art (R6).
