@@ -81,3 +81,25 @@ Colors: #46516e #303957, stripe #f7f3e8 (one 1 px stripe down the outer side), o
 | 8 | dive-sand (cell 1 only; leave cells 2–8 empty) |
 
 Suggested order: hair first (3 cells, quickest to judge), then top and shorts for row 1 together. If row 1 passes review, the other rows follow the same prompt.
+
+---
+
+## One prompt to copy (no attachments: ChatGPT reads the files from GitHub)
+
+Needs ChatGPT's GitHub connection to `pbcreed/volleyball-simulator` (Codex, or ChatGPT with the GitHub connector). This is the first test: hair plus row 1. After it passes review, the same prompt with `r2` … `r8` and that row's frames does the rest.
+
+```
+Repo pbcreed/volleyball-simulator, branch claude/upbeat-johnson-y143zo. Work in art/chatgpt-pilot/. Read these files there first:
+- RULES.md (the art rules; Strict: S1–S11)
+- PROMPTS-clover-layers.md (this task in full, with colors and frame lists)
+- master-atlas.png + master-atlas.json (the approved gray body: 57 frames, 8×8 cells of 48×48, facing right, ground row 37)
+- chatgpt-sprite-4.png (the approved look for Clover: ponytail with red scrunchie, red tank with a white chest stripe, navy shorts; barefoot, so no knee sleeves or shoes). It sits at the same position as atlas frame idle-1.
+
+Make three layer PNGs. Each holds ONLY that layer's pixels, everything else transparent, placed exactly where it sits on that atlas frame, so it stacks on the body with no offset. Write them with code, pixel by pixel, 1 art pixel = 1 pixel: no soft edges, no holes, no loose pixels. Outline #1b2340.
+
+1. pieces/hair/ponytail.png, 144×48 (3 cells). Cell 1: 4.png's hair, scrunchie and their outline copied exactly. Cell 2: the same hair on the turned head of frame "set"; cell 3: on the turned head of "set-finish" (front view: fringe across the forehead, ponytail showing behind the head). Hides the bald head fully; at most 7 px past the head; never over the face or eye. Colors #ac6949 #814a36 #57332d #38232b, scrunchie #d8463b.
+2. pieces/top/tank/master-r1.png, 192×96 (4×2 cells) = atlas row 1: idle-1, ready-1, ready-2, pass, pass-finish, set, set-finish, lunge. 4.png's tank: sleeveless, bare shoulders with straps, round neck, shoulders to top of hips, white chest stripe as on 4.png. Arms in front of the torso stay skin (transparent here). Hides the base sports bra. At most 2 px past the body. Set and set-finish face the camera: draw it from the front. Colors #f46a55 #d8463b #8e3039, stripe #f7f3e8; the body's light pixels become #f46a55, mid #d8463b, dark #8e3039.
+3. pieces/shorts/short/master-r1.png, 192×96, same 8 frames. 4.png's navy shorts: hips to upper thigh, two separate short legs (not a leotard V), waistband meeting the tank with no skin gap, a 1 px white stripe down the outer side. Hands or arms in front stay skin. Hides the base briefs. At most 2 px past the body. Front view on set and set-finish. Colors #46516e (light) #303957 (mid and dark), stripe #f7f3e8.
+
+Commit the three PNGs to a new branch chatgpt/clover-layers (from claude/upbeat-johnson-y143zo) and push it. Do not open a pull request and do not change any other file. Reply with the branch name and one line per PNG saying what you drew.
+```
