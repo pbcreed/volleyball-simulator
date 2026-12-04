@@ -22,12 +22,12 @@ Reviewed by Claude on the 50 live atlas frames: ChatGPT's ponytail, tank and sho
 | set | Shorts much longer and wider than every other frame (seen; 60 px vs 41 in idle) | Shorts to the upper thigh, as in set-finish |
 | all | 1–3 single-pixel gaps per frame (measured) | Fill them; invisible at match size, low priority |
 
-## Needs a body edit (changes approved poses: Eli decides)
+## Body edits (approved by Eli, 2026-12-04, and done)
 
 | Frame | Bug | Fix |
 |---|---|---|
-| set, set-finish, jump | The front-facing head has no eyes, so the face is a blank oval under the fringe (it's blank on the gray body too) | Two dot eyes looking up, 1 px below the fringe line |
-| hands-on-knees | The forearm and the thigh share one outline and merge into one shape (seen on the gray body) | A 1 px skin-highlight gap (or one outline pixel removed) between forearm and thigh, so the hand reads on the knee |
+| set, set-finish, jump | The front-facing head has no eyes, so the face is a blank oval under the fringe (it's blank on the gray body too) | Done: two 1×2 dot eyes (like the side view's eye), high on the face so they read as looking up, in `poses-on-4png-master.png` cells 6–7 and `poses-batch4-v2.png` cell 6 |
+| hands-on-knees | The forearm and the thigh share one outline and merge into one shape (seen on the gray body) | Done: a 1 px light gap through the outline cluster where hand meets knee, and a highlight on the hand (`poses-batch7-v1.png` cell 6). Subtle once dressed |
 
 ## Small, optional
 
