@@ -1,6 +1,7 @@
 # Roadmap
 
 > **December 4, decisions carried out by Claude:**
+> - Eli merged #29 (mannequin placeholder characters, art experiments archived). Published `main` at `653c05b` to the live claude.ai page. The live page matched `main` before the merge (stage looks, #25), so nothing was brought in or dropped.
 > - Nightly playtest Option A: the play script (`npm run play`) is now on `main` (#27), and `main` was merged into `claude/nightly-playtest`, so tonight's run tests the newest game.
 > - Closed #10 (ChatGPT's theme proposals) and #14 (ChatGPT's character studies), as Eli asked. Both branches are kept.
 
@@ -22,17 +23,16 @@ Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not 
 Two facts shape every option:
 - **Neither assistant works on its own.** Each one works only when Eli opens a session. Eli merges every code pull request; docs-only ones merge automatically (see **Who merges** in `AGENTS.md`). Eli's review time is the real limit, so smaller pull requests help.
 - **Almost all game code is in one file.** Two assistants editing the same part of `game/index.html` at once creates merge conflicts. Edits to different parts usually merge cleanly.
-**In `main`:** UI bug fixes (#1), the shared suggestions log (#2), phone career buttons (#3), measurements deferred during watched matches (#4), reference screenshots (#5), block coaching and Key Moments in Simulator doubles (#6), touch-coaching prototypes (#8), this roadmap (#9), the readability test (#11), the roadmap update (#15), the new working rules (#18), the follow-up playtest findings (#7), and Key Moments polish with the block-timing fix (#12, #13).
+**In `main`:** UI bug fixes (#1), the shared suggestions log (#2), phone career buttons (#3), measurements deferred during watched matches (#4), reference screenshots (#5), block coaching and Key Moments in Simulator doubles (#6), touch-coaching prototypes (#8), this roadmap (#9), the readability test (#11), the roadmap update (#15), the new working rules (#18), the follow-up playtest findings (#7), Key Moments polish with the block-timing fix (#12, #13), and the mannequin placeholder characters (#29).
 
 **Waiting for Eli:**
 
 | PR | What it is | Before merging |
 |---|---|---|
-| #29 | Four placeholder characters from the mannequin atlas in matches; classic sprites kept as a setting; art experiments archived. | A look in a match (Visuals > Characters switches between mannequin and classic). |
 
 **Closed by Eli (December 4):** #10 (ChatGPT's theme proposals; Claude's stage looks replace them) and #14 (ChatGPT's character studies).
 
-**Mannequin placeholder characters** (#29, open): the players in every match become four recolored copies of the mannequin atlas (Clover, her partner, two opponents). The classic sprites stay as a Visuals setting. The art experiments from `claude/upbeat-johnson-y143zo` (pilot batches, the code-drawn 16-bit option, the old sprite kit) moved to `art/archive/`, so that branch no longer needs its own pull request.
+**Mannequin placeholder characters** (#29, merged December 4): the players in every match (except matches with Eli) are now four recolored copies of the mannequin atlas (Clover, her partner, two opponents). The classic sprites stay as a Visuals setting. The art experiments from `claude/upbeat-johnson-y143zo` (pilot batches, the code-drawn 16-bit option, the old sprite kit) moved to `art/archive/`, so that branch no longer needs its own pull request.
 
 ---
 
@@ -79,7 +79,7 @@ N2 and N3 come first because ordinary buttons can change career progress.
 | V4 | Re-run the readability test after #12 merges, to see whether blocks read better. | Claude | Not started. #12 is in `main`, so it can run now. |
 | V5 | Readability test at phone size. | Claude | Not started. Lower priority: computer first (Eli). |
 | V6 | **UI look: decided 2026-12-04.** Clover's look follows her stage: beach club (youth), varsity in her school's colors (college), TV broadcast (pro). Same layout and controls in all three. Switches at season end. Highlights replay in their original stage's look. "Follow Clover's stage" is the default, with an option to lock one look. Clover's career only for now. Next: mock up Train, the densest screen, in all three looks. | Claude (in charge of career screens, Eli 2026-12-04) | Decided. Mockups next. |
-| V7 | **Placeholder characters.** The mannequin atlas, recolored into four characters, in matches and wherever players are drawn (`art/mannequin/`). Classic sprites kept as a Visuals setting. The code-drawn 16-bit option is archived (AGENTS.md rules out code-drawn bodies). | Claude | Open PR (#29). Known art issues listed in `art/mannequin/README.md`, left unfixed on purpose. |
+| V7 | **Placeholder characters.** The mannequin atlas, recolored into four characters, in matches and wherever players are drawn (`art/mannequin/`). Classic sprites kept as a Visuals setting. The code-drawn 16-bit option is archived (AGENTS.md rules out code-drawn bodies). | Claude | **Done** (#29). Known art issues listed in `art/mannequin/README.md`, left unfixed on purpose. |
 | V6 | **UI look: decided 2026-12-04.** Clover's look follows her stage: beach club (youth), varsity in her school's colors (college), TV broadcast (pro). Same layout and controls in all three. Switches at season end. Highlights replay in their original stage's look. "Follow Clover's stage" is the default, with an option to lock one look. Clover's career only for now. Mockups of Train in all three looks are done. The theme system, the shared career chrome and the Train screen are built in all three looks, with Options > Look. Home, Calendar, Team and Career come after Eli's playtest. | Claude (in charge of career screens, Eli 2026-12-04) | **Open PR** (`claude/stage-looks-train`): Train built, waiting for Eli's playtest. |
 | V7 | **16-bit characters.** A test option under Visuals plus a sprite editing kit (`claude/upbeat-johnson-y143zo`). ChatGPT's touch-up studies (#14) were closed by Eli on December 4. | Claude (branch) | Proposed. Eli decides whether the 16-bit characters go ahead (that branch gets a pull request). |
 
