@@ -5,3 +5,4 @@ Two rows touching the same part of `game/index.html` means wait or coordinate th
 
 | Who | Branch | Area | Status |
 |---|---|---|---|
+| Claude | `claude/stage-looks-train` | Stage looks: theme system, career chrome, Train screen (half-hour blocks, drill caption strip) | Open PR, waiting for Eli's playtest |
