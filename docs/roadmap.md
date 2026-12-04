@@ -24,6 +24,7 @@ Two facts shape every option:
 
 | PR | What it is | Before merging |
 |---|---|---|
+| **#22** Universal mannequin candidate | Pixel refinements to 13 approved poses, an offline comparison viewer and six real match recordings. | Review action readability at 20, 24 and 32 px. [Art review](../art/mannequin-review/README.md) |
 | **#10** UI theme review (ChatGPT) | Four proposed themes with preview images. | A decision: which theme direction, if any. Not docs-only (it adds images), so it waits for Eli. |
 | **#14** Character studies (ChatGPT) | Two touch-ups for the 16-bit players: softer expressions, or livelier hair and hats. | Built on `claude/upbeat-johnson-y143zo` (below), not on `main`, so it can't merge until that branch does. |
 

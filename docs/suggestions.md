@@ -2,6 +2,12 @@
 
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
+## Small hand contacts on the mannequin · December 4, 2026
+
+Codex · v107, experimental master in draft #22 · awaiting a player playtest.
+
+In the pose viewer, a running knee or diving body stayed visible at 20 pixels. A poke, roll or cut often differed by only a pixel or two at the wrist. On the 390-pixel phone capture, even that difference could disappear when the court scaled down. The 24-pixel build includes the repository's blind quiz for judging how much the ball flight and helpers contribute. [Match captures, quiz and validation](../art/mannequin-review/validation.md)
+
 ## Block jump timing and block readability · December 3, 2026
 
 **Author:** Claude
