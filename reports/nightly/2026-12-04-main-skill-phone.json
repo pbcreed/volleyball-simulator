@@ -1,0 +1,255 @@
+{
+  "strategy": "skill",
+  "layout": "phone",
+  "seed": 20261204,
+  "retireAge": 34,
+  "untilAge": 0,
+  "result": {
+    "age": 34,
+    "retired": true,
+    "wins": 441,
+    "losses": 200,
+    "titles": 33,
+    "abilities": 28,
+    "specs": {
+      "bruiser": 1,
+      "thief": 1,
+      "bedrock": 1
+    }
+  },
+  "injuries": 5,
+  "birthdays": [
+    {
+      "age": 12,
+      "stage": "youth",
+      "ovr": 14,
+      "record": "0-0",
+      "training": "6/8 h",
+      "energy": 90,
+      "injuries": 0,
+      "secs": 1
+    },
+    {
+      "age": 13,
+      "stage": "youth",
+      "ovr": 23,
+      "record": "13-8",
+      "training": "7.5/8 h",
+      "energy": 100,
+      "injuries": 1,
+      "secs": 30
+    },
+    {
+      "age": 14,
+      "stage": "youth",
+      "ovr": 30,
+      "record": "23-17",
+      "training": "7.5/12 h",
+      "energy": 100,
+      "injuries": 1,
+      "secs": 55
+    },
+    {
+      "age": 15,
+      "stage": "youth",
+      "ovr": 36,
+      "record": "27-29",
+      "training": "12/12 h",
+      "energy": 100,
+      "injuries": 2,
+      "secs": 80
+    },
+    {
+      "age": 16,
+      "stage": "youth",
+      "ovr": 41,
+      "record": "35-39",
+      "training": "12/12 h",
+      "energy": 76,
+      "injuries": 2,
+      "secs": 105
+    },
+    {
+      "age": 17,
+      "stage": "youth · bruiser I",
+      "ovr": 46,
+      "record": "46-47",
+      "training": "12/12 h",
+      "energy": 79,
+      "injuries": 2,
+      "secs": 123
+    },
+    {
+      "age": 18,
+      "stage": "college · bruiser I, thief I",
+      "ovr": 52,
+      "record": "63-57",
+      "training": "12/20 h",
+      "energy": 100,
+      "injuries": 2,
+      "secs": 151
+    },
+    {
+      "age": 19,
+      "stage": "college · bruiser I, thief I",
+      "ovr": 57,
+      "record": "74-65",
+      "training": "19/20 h",
+      "energy": 100,
+      "injuries": 2,
+      "secs": 179
+    },
+    {
+      "age": 20,
+      "stage": "college · bruiser I, thief I",
+      "ovr": 61,
+      "record": "91-72",
+      "training": "19/20 h",
+      "energy": 100,
+      "injuries": 2,
+      "secs": 208
+    },
+    {
+      "age": 21,
+      "stage": "college · bruiser I, thief I",
+      "ovr": 65,
+      "record": "113-75",
+      "training": "19/20 h",
+      "energy": 100,
+      "injuries": 2,
+      "secs": 235
+    },
+    {
+      "age": 22,
+      "stage": "pro · bruiser I, thief I, bedrock I",
+      "ovr": 68,
+      "record": "139-83",
+      "training": "19/25 h",
+      "energy": 100,
+      "injuries": 2,
+      "secs": 261
+    },
+    {
+      "age": 23,
+      "stage": "pro · bruiser I, thief I, bedrock I",
+      "ovr": 70,
+      "record": "160-92",
+      "training": "26/25 h",
+      "energy": 100,
+      "injuries": 3,
+      "secs": 291
+    },
+    {
+      "age": 24,
+      "stage": "pro · bruiser I, thief I, bedrock I",
+      "ovr": 72,
+      "record": "180-106",
+      "training": "26/25 h",
+      "energy": 100,
+      "injuries": 3,
+      "secs": 322
+    },
+    {
+      "age": 25,
+      "stage": "pro · bruiser I, thief I, bedrock I",
+      "ovr": 73,
+      "record": "211-114",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 3,
+      "secs": 350
+    },
+    {
+      "age": 26,
+      "stage": "pro · bruiser I, thief I, bedrock I",
+      "ovr": 74,
+      "record": "235-124",
+      "training": "26/25 h",
+      "energy": 100,
+      "injuries": 3,
+      "secs": 375
+    },
+    {
+      "age": 27,
+      "stage": "pro · bruiser I, thief I, bedrock I",
+      "ovr": 75,
+      "record": "257-132",
+      "training": "26/25 h",
+      "energy": 68,
+      "injuries": 3,
+      "secs": 394
+    },
+    {
+      "age": 28,
+      "stage": "pro · bruiser I, thief I, bedrock I",
+      "ovr": 75,
+      "record": "279-145",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 3,
+      "secs": 423
+    },
+    {
+      "age": 29,
+      "stage": "pro · bruiser I, thief I, bedrock I",
+      "ovr": 76,
+      "record": "309-154",
+      "training": "26/25 h",
+      "energy": 100,
+      "injuries": 4,
+      "secs": 447
+    },
+    {
+      "age": 30,
+      "stage": "pro · bruiser I, thief I, bedrock I",
+      "ovr": 76,
+      "record": "336-165",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 4,
+      "secs": 468
+    },
+    {
+      "age": 31,
+      "stage": "pro · bruiser I, thief I, bedrock I",
+      "ovr": 76,
+      "record": "364-172",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 4,
+      "secs": 490
+    },
+    {
+      "age": 32,
+      "stage": "pro · bruiser I, thief I, bedrock I",
+      "ovr": 76,
+      "record": "391-181",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 4,
+      "secs": 509
+    },
+    {
+      "age": 33,
+      "stage": "pro · bruiser I, thief I, bedrock I",
+      "ovr": 76,
+      "record": "414-192",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 5,
+      "secs": 530
+    },
+    {
+      "age": 34,
+      "stage": "pro · bruiser I, thief I, bedrock I",
+      "ovr": 76,
+      "record": "441-200",
+      "training": "25.5/25 h",
+      "energy": 85,
+      "injuries": 5,
+      "secs": 547
+    }
+  ],
+  "problems": [],
+  "secs": 550
+}

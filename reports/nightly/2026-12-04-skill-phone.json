@@ -1,0 +1,255 @@
+{
+  "strategy": "skill",
+  "layout": "phone",
+  "seed": 20261204,
+  "retireAge": 34,
+  "untilAge": 0,
+  "result": {
+    "age": 34,
+    "retired": true,
+    "wins": 381,
+    "losses": 201,
+    "titles": 26,
+    "abilities": 28,
+    "specs": {
+      "hound": 1,
+      "wind": 1,
+      "magician": 1
+    }
+  },
+  "injuries": 11,
+  "birthdays": [
+    {
+      "age": 12,
+      "stage": "youth",
+      "ovr": 15,
+      "record": "0-0",
+      "training": "6/8 h",
+      "energy": 90,
+      "injuries": 0,
+      "secs": 1
+    },
+    {
+      "age": 13,
+      "stage": "youth",
+      "ovr": 22,
+      "record": "8-8",
+      "training": "7.5/8 h",
+      "energy": 100,
+      "injuries": 0,
+      "secs": 29
+    },
+    {
+      "age": 14,
+      "stage": "youth",
+      "ovr": 30,
+      "record": "16-18",
+      "training": "7.5/12 h",
+      "energy": 100,
+      "injuries": 0,
+      "secs": 55
+    },
+    {
+      "age": 15,
+      "stage": "youth",
+      "ovr": 36,
+      "record": "27-24",
+      "training": "11.5/12 h",
+      "energy": 100,
+      "injuries": 2,
+      "secs": 71
+    },
+    {
+      "age": 16,
+      "stage": "youth",
+      "ovr": 41,
+      "record": "36-32",
+      "training": "11.5/12 h",
+      "energy": 100,
+      "injuries": 2,
+      "secs": 94
+    },
+    {
+      "age": 17,
+      "stage": "youth · hound I",
+      "ovr": 46,
+      "record": "42-44",
+      "training": "11.5/12 h",
+      "energy": 100,
+      "injuries": 3,
+      "secs": 118
+    },
+    {
+      "age": 18,
+      "stage": "college · hound I, wind I",
+      "ovr": 52,
+      "record": "60-54",
+      "training": "11.5/20 h",
+      "energy": 100,
+      "injuries": 3,
+      "secs": 150
+    },
+    {
+      "age": 19,
+      "stage": "college · hound I, wind I",
+      "ovr": 56,
+      "record": "68-64",
+      "training": "19.5/20 h",
+      "energy": 100,
+      "injuries": 3,
+      "secs": 183
+    },
+    {
+      "age": 20,
+      "stage": "college · hound I, wind I",
+      "ovr": 60,
+      "record": "83-71",
+      "training": "19.5/20 h",
+      "energy": 100,
+      "injuries": 4,
+      "secs": 210
+    },
+    {
+      "age": 21,
+      "stage": "college · hound I, wind I",
+      "ovr": 63,
+      "record": "106-72",
+      "training": "19.5/20 h",
+      "energy": 100,
+      "injuries": 5,
+      "secs": 236
+    },
+    {
+      "age": 22,
+      "stage": "pro · hound I, wind I, magician I",
+      "ovr": 67,
+      "record": "125-82",
+      "training": "19.5/25 h",
+      "energy": 100,
+      "injuries": 5,
+      "secs": 265
+    },
+    {
+      "age": 23,
+      "stage": "pro · hound I, wind I, magician I",
+      "ovr": 69,
+      "record": "143-90",
+      "training": "26/25 h",
+      "energy": 100,
+      "injuries": 6,
+      "secs": 286
+    },
+    {
+      "age": 24,
+      "stage": "pro · hound I, wind I, magician I",
+      "ovr": 70,
+      "record": "159-101",
+      "training": "26/25 h",
+      "energy": 100,
+      "injuries": 6,
+      "secs": 312
+    },
+    {
+      "age": 25,
+      "stage": "pro · hound I, wind I, magician I",
+      "ovr": 72,
+      "record": "178-111",
+      "training": "26/25 h",
+      "energy": 83,
+      "injuries": 6,
+      "secs": 333
+    },
+    {
+      "age": 26,
+      "stage": "pro · hound I, wind I, magician I",
+      "ovr": 73,
+      "record": "196-121",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 6,
+      "secs": 356
+    },
+    {
+      "age": 27,
+      "stage": "pro · hound I, wind I, magician I",
+      "ovr": 73,
+      "record": "222-129",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 6,
+      "secs": 379
+    },
+    {
+      "age": 28,
+      "stage": "pro · hound I, wind I, magician I",
+      "ovr": 74,
+      "record": "244-140",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 6,
+      "secs": 403
+    },
+    {
+      "age": 29,
+      "stage": "pro · hound I, wind I, magician I",
+      "ovr": 75,
+      "record": "268-149",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 8,
+      "secs": 427
+    },
+    {
+      "age": 30,
+      "stage": "pro · hound I, wind I, magician I",
+      "ovr": 75,
+      "record": "289-159",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 10,
+      "secs": 448
+    },
+    {
+      "age": 31,
+      "stage": "pro · hound I, wind I, magician I",
+      "ovr": 75,
+      "record": "313-168",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 10,
+      "secs": 475
+    },
+    {
+      "age": 32,
+      "stage": "pro · hound I, wind I, magician I",
+      "ovr": 75,
+      "record": "334-180",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 10,
+      "secs": 493
+    },
+    {
+      "age": 33,
+      "stage": "pro · hound I, wind I, magician I",
+      "ovr": 75,
+      "record": "358-190",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 10,
+      "secs": 518
+    },
+    {
+      "age": 34,
+      "stage": "pro · hound I, wind I, magician I",
+      "ovr": 75,
+      "record": "381-201",
+      "training": "25.5/25 h",
+      "energy": 100,
+      "injuries": 11,
+      "secs": 538
+    }
+  ],
+  "problems": [],
+  "secs": 541
+}

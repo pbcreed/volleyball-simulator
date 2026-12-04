@@ -1,0 +1,253 @@
+{
+  "strategy": "setonce",
+  "layout": "computer",
+  "seed": 20261204,
+  "retireAge": 34,
+  "untilAge": 0,
+  "result": {
+    "age": 34,
+    "retired": true,
+    "wins": 52,
+    "losses": 288,
+    "titles": 0,
+    "abilities": 0,
+    "specs": {
+      "pogo": 3
+    }
+  },
+  "injuries": 4,
+  "birthdays": [
+    {
+      "age": 12,
+      "stage": "12U club",
+      "ovr": 13,
+      "record": "0-0",
+      "training": "6/8 h",
+      "energy": 90,
+      "injuries": 0,
+      "secs": 1
+    },
+    {
+      "age": 13,
+      "stage": "14U club",
+      "ovr": 21,
+      "record": "6-11",
+      "training": "6/8 h",
+      "energy": 82,
+      "injuries": 0,
+      "secs": 26
+    },
+    {
+      "age": 14,
+      "stage": "14U club",
+      "ovr": 27,
+      "record": "11-21",
+      "training": "6/12 h",
+      "energy": 100,
+      "injuries": 0,
+      "secs": 41
+    },
+    {
+      "age": 15,
+      "stage": "16U club",
+      "ovr": 31,
+      "record": "14-31",
+      "training": "6/12 h",
+      "energy": 100,
+      "injuries": 0,
+      "secs": 55
+    },
+    {
+      "age": 16,
+      "stage": "16U club",
+      "ovr": 36,
+      "record": "20-43",
+      "training": "6/12 h",
+      "energy": 100,
+      "injuries": 0,
+      "secs": 70
+    },
+    {
+      "age": 17,
+      "stage": "18U club · Pogo",
+      "ovr": 39,
+      "record": "23-53",
+      "training": "6/12 h",
+      "energy": 100,
+      "injuries": 0,
+      "secs": 89
+    },
+    {
+      "age": 18,
+      "stage": "Red River College · Year 1 · Pogo II",
+      "ovr": 43,
+      "record": "25-70",
+      "training": "6/20 h",
+      "energy": 100,
+      "injuries": 0,
+      "secs": 111
+    },
+    {
+      "age": 19,
+      "stage": "Red River College · Year 2 · Pogo II",
+      "ovr": 46,
+      "record": "26-85",
+      "training": "6/20 h",
+      "energy": 100,
+      "injuries": 0,
+      "secs": 131
+    },
+    {
+      "age": 20,
+      "stage": "Red River College · Year 3 · Pogo II",
+      "ovr": 49,
+      "record": "26-101",
+      "training": "6/20 h",
+      "energy": 100,
+      "injuries": 0,
+      "secs": 151
+    },
+    {
+      "age": 21,
+      "stage": "Red River College · Year 4 · Pogo II",
+      "ovr": 52,
+      "record": "28-116",
+      "training": "6/20 h",
+      "energy": 100,
+      "injuries": 0,
+      "secs": 172
+    },
+    {
+      "age": 22,
+      "stage": "Pro tour · Pogo III",
+      "ovr": 54,
+      "record": "29-129",
+      "training": "6/25 h",
+      "energy": 100,
+      "injuries": 0,
+      "secs": 194
+    },
+    {
+      "age": 23,
+      "stage": "Pro tour · Pogo III",
+      "ovr": 55,
+      "record": "30-141",
+      "training": "6/25 h",
+      "energy": 100,
+      "injuries": 1,
+      "secs": 211
+    },
+    {
+      "age": 24,
+      "stage": "Pro tour · Pogo III",
+      "ovr": 57,
+      "record": "30-155",
+      "training": "6/25 h",
+      "energy": 100,
+      "injuries": 1,
+      "secs": 227
+    },
+    {
+      "age": 25,
+      "stage": "Pro tour · Pogo III",
+      "ovr": 58,
+      "record": "32-169",
+      "training": "6/25 h",
+      "energy": 100,
+      "injuries": 2,
+      "secs": 247
+    },
+    {
+      "age": 26,
+      "stage": "Pro tour · Pogo III",
+      "ovr": 60,
+      "record": "33-183",
+      "training": "6/25 h",
+      "energy": 100,
+      "injuries": 2,
+      "secs": 262
+    },
+    {
+      "age": 27,
+      "stage": "Pro tour · Pogo III",
+      "ovr": 61,
+      "record": "36-195",
+      "training": "6/25 h",
+      "energy": 100,
+      "injuries": 2,
+      "secs": 283
+    },
+    {
+      "age": 28,
+      "stage": "Pro tour · Pogo III",
+      "ovr": 62,
+      "record": "39-209",
+      "training": "6/25 h",
+      "energy": 100,
+      "injuries": 2,
+      "secs": 298
+    },
+    {
+      "age": 29,
+      "stage": "Pro tour · Pogo III",
+      "ovr": 63,
+      "record": "40-223",
+      "training": "6/25 h",
+      "energy": 100,
+      "injuries": 3,
+      "secs": 320
+    },
+    {
+      "age": 30,
+      "stage": "Pro tour · Pogo III",
+      "ovr": 64,
+      "record": "40-237",
+      "training": "6/25 h",
+      "energy": 100,
+      "injuries": 3,
+      "secs": 342
+    },
+    {
+      "age": 31,
+      "stage": "Pro tour · Pogo III",
+      "ovr": 64,
+      "record": "40-247",
+      "training": "6/25 h",
+      "energy": 100,
+      "injuries": 4,
+      "secs": 359
+    },
+    {
+      "age": 32,
+      "stage": "Pro tour · Pogo III",
+      "ovr": 64,
+      "record": "43-261",
+      "training": "6/25 h",
+      "energy": 100,
+      "injuries": 4,
+      "secs": 377
+    },
+    {
+      "age": 33,
+      "stage": "Pro tour · Pogo III",
+      "ovr": 64,
+      "record": "48-275",
+      "training": "6/25 h",
+      "energy": 100,
+      "injuries": 4,
+      "secs": 393
+    },
+    {
+      "age": 34,
+      "stage": "Pro tour · Pogo III",
+      "ovr": 63,
+      "record": "52-288",
+      "training": "6/25 h",
+      "energy": 100,
+      "injuries": 4,
+      "secs": 413
+    }
+  ],
+  "problems": [],
+  "secs": 417
+}
