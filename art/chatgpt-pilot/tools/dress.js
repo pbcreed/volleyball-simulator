@@ -33,7 +33,7 @@ function matchShape(g, T, R) { let best = [-1e9, 0, 0]; for (let dy = -R; dy <= 
 const idle = cell(J.frames['idle-1']), HEAD = tmpl(idle, 6, 19, 17, 34);
 // heads the shape match misplaces (a fist or arm right beside the head), checked by eye
 const HEAD_AT = { landing: { dx: 1, dy: 5 }, 'fists-up': { dx: 0, dy: 0 } };
-const TURNED = { set: 'set', 'set-finish': 'set-finish', jump: 'set-finish', 'celebrate-2': 'set-finish' };
+const TURNED = { set: 'set', 'set-finish': 'set-finish', jump: 'set-finish' };
 const TT = { set: tmpl(cell(J.frames.set), 3, 16, 19, 34), 'set-finish': tmpl(cell(J.frames['set-finish']), 6, 16, 22, 32) };
 // hair on the idle head (side view, facing right: the back of the head is on the left)
 const sideHair = (x, y) => y <= 9 || (y <= 10 && x <= 29) || (y <= 13 && x <= 25) || (y <= 16 && x <= 23);

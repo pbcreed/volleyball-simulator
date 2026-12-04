@@ -9,12 +9,14 @@ J=json.load(open('master-atlas.json'));M=Image.open('master-atlas.png').convert(
 HP=Image.open('pieces/hair/ponytail.png').convert('RGBA')
 PAL={'top':{(0xf4,0x6a,0x55),(0xd8,0x46,0x3b),(0x8e,0x30,0x39),(0xf7,0xf3,0xe8),(0x1b,0x23,0x40)},'shorts':{(0x46,0x51,0x6e),(0x30,0x39,0x57),(0xf7,0xf3,0xe8),(0x1b,0x23,0x40)}}
 SK={(0x53,0x53,0x63):(0xac,0x69,0x49),(0x74,0x74,0x7f):(0xe5,0x9a,0x69),(0xa4,0xa4,0xb0):(0xff,0xc1,0x8d),(0xd4,0xd4,0xdc):(0xff,0xc1,0x8d)}
-# assemble row sheets into atlas-layout layers
+# assemble row sheets into atlas-layout layers (retired frames' cells are left empty)
+LIVE={(f['x'],f['y']) for f in J['frames'].values()}
 for L,p in (('top','pieces/top/tank'),('shorts','pieces/shorts/short')):
   a=Image.new('RGBA',(384,384))
   for r in range(8):
     s=Image.open(f'{p}/master-r{r+1}.png').convert('RGBA');assert s.size==(192,96),(p,r,s.size)
-    for i in range(8): a.alpha_composite(s.crop(((i%4)*48,(i//4)*48,(i%4)*48+48,(i//4)*48+48)),(i*48,r*48))
+    for i in range(8):
+      if (i*48,r*48) in LIVE: a.alpha_composite(s.crop(((i%4)*48,(i//4)*48,(i%4)*48+48,(i//4)*48+48)),(i*48,r*48))
   a.save(f'{p}/master.png')
 T=Image.open('pieces/top/tank/master.png');S=Image.open('pieces/shorts/short/master.png')
 def cell(im,n): f=J['frames'][n];return im.crop((f['x'],f['y'],f['x']+48,f['y']+48))
@@ -26,7 +28,7 @@ FIX={'landing':(1,5),'fists-up':(0,0)}
 def hair_for(n,o):
   if n=='set': return 1,(0,0)
   if n=='set-finish': return 2,(0,0)
-  if n in ('jump','celebrate-2'): return 2,best(TT,o,8)
+  if n=='jump': return 2,best(TT,o,8)
   return 0,FIX.get(n) or best(HT,o)
 def paste(dst,src,o):
   h=Image.new('RGBA',(48,48));h.paste(src.crop((max(0,-o[0]),max(0,-o[1]),48,48)),(max(0,o[0]),max(0,o[1])));dst.alpha_composite(h)
@@ -68,7 +70,7 @@ out.save('characters/clover-atlas.png')
 # the 8 female bodies (layers fitted by tools/fit-bases.js); the hair follows each body's head up or down
 from PIL import ImageDraw
 bases=['adult-f-short','adult-f-average','adult-f-tall','adult-f-lean','adult-f-sturdy','teen-f-short','teen-f-average','teen-f-tall']
-pick=['idle-1','pass','set','approach-plant','swing-contact','block','jump','serve','run-2','dive-flight','celebrate-2','hands-on-hips','dejected-1','dive-sand']
+pick=['idle-1','pass','set','approach-plant','swing-contact','block','jump','serve','run-2','dive-flight','fists-up','hands-on-hips','point','dive-sand']
 Z=5;c=Image.new('RGBA',(len(pick)*48*Z,len(bases)*(48*Z+14)+14),(236,232,222,255));d=ImageDraw.Draw(c)
 for i,n in enumerate(pick): d.text((i*48*Z+4,2),n,fill=(140,20,20))
 for r,b in enumerate(bases):

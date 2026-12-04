@@ -74,6 +74,7 @@ Claim a row before starting; remove it when your pull request merges.
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-04: Retire the brushing-sand, dejected, holding-a-sign and celebration frames from the atlas (too little detail fits). After a dive the player just gets up and walks back. Eli.
 - 2026-12-04: Clover's character look is 4.png (`art/chatgpt-pilot/chatgpt-sprite-4.png`): ponytail with a red scrunchie, red tank, navy shorts. Eli.
 - 2026-12-03: Put the master atlas into the game's match view as a test: Visuals > Characters > atlas (test). 16-bit stays the default. Eli.
 - 2026-12-03: The jumping celebration reuses the turned jump (both arms up, fists). Eli.

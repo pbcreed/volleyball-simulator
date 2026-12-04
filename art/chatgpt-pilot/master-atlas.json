@@ -3,7 +3,16 @@
  "cell": 48,
  "ground": 37,
  "facing": "right",
- "count": 57,
+ "count": 50,
+ "retired": [
+  "celebrate-1",
+  "celebrate-2",
+  "brush-sand-1",
+  "brush-sand-2",
+  "hold-sign",
+  "dejected-1",
+  "dejected-2"
+ ],
  "frames": {
   "idle-1": {
    "x": 0,
@@ -313,20 +322,6 @@
    "h": 48,
    "from": "poses-batch6-v1.png cell 8"
   },
-  "celebrate-1": {
-   "x": 192,
-   "y": 240,
-   "w": 48,
-   "h": 48,
-   "from": "poses-batch7-v1.png cell 2"
-  },
-  "celebrate-2": {
-   "x": 240,
-   "y": 240,
-   "w": 48,
-   "h": 48,
-   "from": "poses-batch7-v1.png cell 3"
-  },
   "fists-up": {
    "x": 288,
    "y": 240,
@@ -348,20 +343,6 @@
    "h": 48,
    "from": "poses-batch7-v1.png cell 6"
   },
-  "brush-sand-1": {
-   "x": 48,
-   "y": 288,
-   "w": 48,
-   "h": 48,
-   "from": "poses-batch7-v1.png cell 7"
-  },
-  "brush-sand-2": {
-   "x": 96,
-   "y": 288,
-   "w": 48,
-   "h": 48,
-   "from": "poses-batch7-v1.png cell 8"
-  },
   "hands-on-hips": {
    "x": 144,
    "y": 288,
@@ -369,33 +350,12 @@
    "h": 48,
    "from": "poses-batch8-v1.png cell 2"
   },
-  "hold-sign": {
-   "x": 192,
-   "y": 288,
-   "w": 48,
-   "h": 48,
-   "from": "poses-batch8-v1.png cell 3"
-  },
   "point": {
    "x": 240,
    "y": 288,
    "w": 48,
    "h": 48,
    "from": "poses-batch8-v1.png cell 4"
-  },
-  "dejected-1": {
-   "x": 288,
-   "y": 288,
-   "w": 48,
-   "h": 48,
-   "from": "poses-batch8-v1.png cell 5"
-  },
-  "dejected-2": {
-   "x": 336,
-   "y": 288,
-   "w": 48,
-   "h": 48,
-   "from": "poses-batch8-v1.png cell 6"
   },
   "dive-sand": {
    "x": 0,
@@ -447,14 +407,6 @@
    "follow-through-3",
    "follow-through-4",
    "landing"
-  ],
-  "dejected": [
-   "dejected-1",
-   "dejected-2"
-  ],
-  "brush-sand": [
-   "brush-sand-1",
-   "brush-sand-2"
   ],
   "dive": [
    "lunge",

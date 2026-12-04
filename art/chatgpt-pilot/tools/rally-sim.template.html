@@ -58,8 +58,8 @@ const lerp = (a, b, k) => a + (b - a) * k;
 // ---------- players ----------
 const seq = (p, n) => Array.from({ length: n }, (_, i) => p + '-' + (i + 1));
 const A = { idle: [seq('idle', 4), 300, 1], ready: [['ready-1', 'ready-2'], 340, 1], run: [seq('run', 6), 85, 1], shuffle: [seq('shuffle', 4), 110, 1],
-  dejected: [['dejected-1', 'dejected-2'], 480, 1], brush: [['brush-sand-1', 'brush-sand-2'], 170, 1], knees: [['hands-on-knees'], 500, 1], hips: [['hands-on-hips'], 500, 1],
-  cheer: [['celebrate-1', 'fists-up'], 240, 1], fists: [['fists-up'], 500, 1], point: [['point'], 500, 1], sign: [['hold-sign'], 500, 1] };
+  knees: [['hands-on-knees'], 500, 1], hips: [['hands-on-hips'], 500, 1],
+  cheer: [['fists-up', 'high-five'], 240, 1], fists: [['fists-up'], 500, 1], point: [['point'], 500, 1] };
 function mk(team, x, lane, num) { return { team, num, x, lane, dir: team ? -1 : 1, face: team ? -1 : 1, lift: 0, anim: null }; }
 function play(p, frames, ms, loop) { p.anim = { frames, ms, loop: !!loop, t0: now }; return loop ? Promise.resolve() : sleep(frames.length * ms); }
 function loopA(p, k) { const a = A[k]; return play(p, a[0], a[1], a[2]); }
@@ -217,8 +217,8 @@ async function afterPoint(R, setNo, won, done) {
   const c = done ? 2 : Math.floor(rnd(0, 3));
   if (c === 0) { const mid = (w1.x + w2.x) / 2; moveTo(w1, mid - w1.dir * 5, 300); await moveTo(w2, mid + w1.dir * 5, 300); w2.face = -w2.dir; play(w1, ['high-five'], 700); play(w2, ['high-five'], 700); }
   else if (c === 1) { loopA(w1, 'cheer'); loopA(w2, 'fists'); }
-  else { [w1, w2].forEach((p, i) => { play(p, ['celebrate-2'], 900); tween(900, k => { p.lift = 9 * Math.abs(Math.sin(k * Math.PI * 2 + i)); }).then(() => { p.lift = 0; }); }); }
-  [l1, l2].forEach(p => { p.lift = 0; if (p.dove) { play(p, ['kneel'], 300).then(() => loopA(p, 'brush')); } else loopA(p, pick(['dejected', 'hips', 'knees', 'dejected'])); });
+  else { [w1, w2].forEach((p, i) => { play(p, ['jump'], 900); tween(900, k => { p.lift = 9 * Math.abs(Math.sin(k * Math.PI * 2 + i)); }).then(() => { p.lift = 0; }); }); }
+  [l1, l2].forEach(p => { p.lift = 0; if (p.dove) { play(p, ['kneel'], 300).then(() => loopA(p, 'idle')); } else loopA(p, pick(['hips', 'knees', 'idle'])); });
   await sleep(Math.max(1700, Math.min(4000, R.t.length * 35)));
 }
 
@@ -236,7 +236,7 @@ async function playMatch(n) {
     showScore(R.sc, R.set, won);
     await afterPoint(R, R.set, won, setDone); if (my !== token) return;
     if (setDone) { won[R.w]++; tick(TEAM[R.w].name + ' win set ' + (R.set + 1) + ', ' + Math.max(...R.sc) + '–' + Math.min(...R.sc));
-      ALL().forEach(p => loopA(p, p.team === R.w ? 'cheer' : 'dejected')); await sleep(2400); if (my !== token) return;
+      ALL().forEach(p => loopA(p, p.team === R.w ? 'cheer' : 'hips')); await sleep(2400); if (my !== token) return;
       if (!next) { tick(TEAM[R.w].name + ' win the match ' + won[R.w] + '–' + won[1 - R.w]); await sleep(3000); if (my !== token) return; break; }
       flip = 1 - flip; faceNet(); showScore([0, 0], next.set, won); }
     else if (R.sw) { tick('Switch sides at ' + R.sc.join('–')); flip = 1 - flip; faceNet(); await sleep(900); }
