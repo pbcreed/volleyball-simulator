@@ -1539,6 +1539,46 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   #cmRoot[data-look="pro"] .lkStrip .tcam i, #cmRoot[data-look="pro"] .tick .tkl > * { animation: none; }
   #cmRoot[data-look="pro"] .tick .tkl { white-space: normal; flex-wrap: wrap; }
 }
+/* ---- Train polish (Dec 4): quiet empty cells, hours read as pairs, losses in amber, themed top bar, health value, short inbox ---- */
+/* blocks: a flex row so each hour (two cells) gets its own gap; --hbn cells per line, --hbg the gap between cells */
+.hbc { display: flex; flex-wrap: wrap; --hbg: 2px; gap: 3px var(--hbg); }
+.hbc i { flex: 0 0 calc((100% - (var(--hbn, 16) - 1) * var(--hbg) - (var(--hbn, 16) / 2 - 1) * 4px - 1px) / var(--hbn, 16)); margin: 0; }
+.hbc i:nth-child(2n) { margin-right: 0; }
+.hbc i.hp { margin-left: 4px; }
+.hbc s.hbr { flex: 0 0 100%; height: 0; text-decoration: none; }
+#cmRoot[data-look="pro"] .hbc { --hbg: 3px; }
+/* empty cells: a faint fill, no border, so the filled cells carry the row */
+#cmRoot[data-look] .hbc i { border: 0; }
+#cmRoot[data-look="youth"] > .lkS { --lk-off: rgba(43, 33, 24, .08); }
+#cmRoot[data-look="college"] > .lkS { --lk-off: rgba(36, 21, 46, .08); }
+#cmRoot[data-look="pro"] > .lkS { --lk-off: rgba(238, 242, 255, .07); }
+#cmRoot[data-look="youth"] .hbc i.on, #cmRoot[data-look="college"] .hbc i.on { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18); }
+/* body losses: amber with a real minus sign and a tooltip naming the cause */
+#cmRoot[data-look] > .lkS { --lk-loss: #8A4F00; }
+#cmRoot[data-look="pro"] > .lkS { --lk-loss: #FFB347; }
+#cmRoot[data-look] .trg .loss { color: var(--lk-loss); font-weight: 800; cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
+/* the top bar (Menu, music, theme, Visuals) wears the look while Clover's career is on screen */
+:root[data-cmlook] main[data-tab="cm"] > .tabs { background: var(--bg); }
+:root[data-cmlook] main[data-tab="cm"] > .tabs .btn { background: var(--panel); color: var(--ink); border: 2px solid var(--line); box-shadow: none; }
+:root[data-cmlook] main[data-tab="cm"] > .tabs .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); border-color: var(--sand); }
+:root[data-cmlook] main[data-tab="cm"] > .tabs .modeLbl { color: var(--line); font-family: var(--f-ui2); }
+:root[data-cmlook="youth"] main[data-tab="cm"] > .tabs .btn { border-radius: 999px; font-weight: 800; font-family: var(--f-body); }
+:root[data-cmlook="youth"] main[data-tab="cm"] > .tabs .modeLbl { font-weight: 400; letter-spacing: .02em; font-size: 15px; color: #1A5F6E; }
+:root[data-cmlook="college"] main[data-tab="cm"] > .tabs .btn { border-radius: 3px; font-family: var(--f-ui2); font-weight: 400; letter-spacing: .03em; }
+:root[data-cmlook="college"] main[data-tab="cm"] > .tabs .btn:not([aria-pressed="true"]) { background: transparent; }
+:root[data-cmlook="pro"] main[data-tab="cm"] > .tabs .btn { border-radius: 0; border-color: var(--bd2); font: italic 800 15px/1.2 var(--f-ui2); text-transform: uppercase; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); padding-left: 16px; padding-right: 16px; }
+:root[data-cmlook="pro"] main[data-tab="cm"] > .tabs .btn[aria-pressed="true"] { border-color: var(--sand); }
+:root[data-cmlook="pro"] main[data-tab="cm"] > .tabs .modeLbl { font-style: italic; font-weight: 800; font-size: 16px; color: var(--ink); }
+:root[data-lay="phone"][data-cmlook] main[data-tab="cm"] > .tabs .btn { font-size: 13px; padding: 6px 9px; letter-spacing: 0; }
+:root[data-lay="phone"][data-cmlook] main[data-tab="cm"] > .tabs .modeLbl { font-size: 13px; letter-spacing: 0; }
+:root[data-lay="phone"][data-cmlook="pro"] main[data-tab="cm"] > .tabs .btn { padding: 6px 12px; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+:root[data-cmlook] main[data-tab="cm"] > .tabs .btn:focus-visible { outline: 3px solid var(--up); outline-offset: 2px; clip-path: none; }
+/* health: a value like the other status cells */
+.hdot { display: inline-block; width: .55em; height: .55em; border-radius: 50%; background: var(--good); margin-right: .35em; vertical-align: .08em; }
+.bbar .hdot, .pstrip .hdot { background: #5BE38C; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .25); }
+/* inbox: newest five plus anything unread, the rest behind See all */
+.ibMore { align-self: flex-start; margin-top: 4px; font-size: 13px; min-height: 32px; }
+:root[data-lay="phone"] .ibMore { min-height: 44px; }
 
 </style>
 
@@ -7184,6 +7224,15 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     camp: { n: 'Sand camp', cost: 10000, wk: 0, d: 'One intense week away: +25 XP to every skill now, -15 energy.' }
   };
   function cmAbsW(c) { return c.year * 52 + c.week; }
+  // the current injury's name, read back from the inbox news it came with (only if that news is recent enough to be this injury)
+  function cmInjName(c) {
+    var L = c.news || [], now = cmAbsW(c);
+    for (var i = 0; i < L.length; i++) {
+      var x = L[i]; if (now - (x.y * 52 + x.w) > 10) break;
+      if (/^Injury: /.test(x.t)) { var n = x.t.slice(8).split('. Out')[0].split(' (')[0]; return n.charAt(0).toUpperCase() + n.slice(1); }
+    }
+    return 'Injured';
+  }
   function cmPerk(k) { var c = CM; return !!(c && c.perk && c.perk[k] && c.perk[k] > cmAbsW(c)); }
   // every level has somewhere to spend: the family's club budget, college NIL money, then pro prize money
   function cmShopCfg(c) {
@@ -7746,6 +7795,46 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   }
   function trGainTxt(k, v) { if (TRS.indexOf(k) >= 0) return v >= 0.5 ? '+' + Math.round(v) + ' XP' : '-'; if (k === 'rec') return v && (v.e || v.r) ? '+' + Math.round(v.e) + ' energy' : '-'; if (v == null) return '-'; return k === 'plyo' ? fDlt('vj', v) : fDlt(k, v); }
   function trMax(B) { return Math.max(8, Math.round(B * 0.5)); }
+  /* ---- body losses on Clover's Train: amber, with the cause bodyWeek() actually applies ---- */
+  // bodyWeek moves each trait toward a level the week's work supports: ceiling x age factor x (base + share from the work).
+  // A trait falls when it sits above that level: either the work is short of what holds it, or even full work can't hold it
+  // (her age past 28, a body still growing, or for the jump, too little strength for her weight).
+  function trHeInv(e, div) { var x = e * div / 2.4; return x >= 0.999 ? 99 : -2.4 * Math.log(1 - x); }   // hours whose trHe()/div equals e
+  function hUp(h) { return Math.max(0.5, Math.ceil(h * 2 - 1e-6) / 2); }
+  function bodyWhy(o, t, k) {
+    var b = o.bd, age = o.age, cF = ageCapF(age), mF = matF(age), cap = b.cap || { vj: b.vj + 6, str: b.str + 15, spd: b.spd + 10 }, hs = function (x) { return x + ' h'; };
+    var ageTxt = cF < 1 ? ' Past 28 her ceiling slowly drops with age.' : '', growTxt = mF < 1 ? ' Her body is still growing, so she can only hold so much at ' + age + '.' : '';
+    var lim = function (what, full, fmt) { return 'Even full ' + what + ' can\'t hold this level right now: it settles near ' + fmt(full) + '.' + ageTxt + growTxt; };
+    if (k === 'str') {
+      var sCap = cap.str * cF * (0.55 + 0.45 * mF), full = sCap, cur = b.str;
+      if (cur > full) return lim('strength work', full, function (v) { return Math.round(v); });
+      var need = hUp(trHeInv(clamp((cur / sCap - 0.58) / 0.42, 0, 1), 2.2));
+      return 'Not enough strength work to hold it: ' + hs(t.str || 0) + ' this week. About ' + hs(need) + ' a week holds ' + Math.round(cur) + '. Strength fades slowly.';
+    }
+    if (k === 'plyo') {
+      var relS = bodyStats(b).relS, vCap = cap.vj * cF * mF * (0.76 + 0.48 * clamp(relS, 0, 100) / 100), other = 0.2 * ((t.hit || 0) + (t.block || 0));
+      if (b.vj > vCap) return 'Her jump is above what her strength for her body weight supports right now (about ' + fLen(vCap, true) + '). More [[str|strength]] raises that ceiling.' + ageTxt + growTxt;
+      var e = trHeInv(clamp((b.vj / vCap - 0.8) / 0.2, 0, 1), 2.2), pn = hUp(Math.max(0, e - other));
+      return 'Not enough jump work to hold it: ' + hs(t.plyo || 0) + ' of plyos this week (hitting and blocking count a little). About ' + hs(pn) + ' of plyos holds ' + fLen(b.vj, true) + '.';
+    }
+    if (k === 'cond') {
+      var cT = 95 * cF, oth = 0.1 * trSkH(t) + 0.4 * (t.sand || 0);
+      if (b.cond > cT) return lim('conditioning', cT, function (v) { return Math.round(v); });
+      var cn = hUp(Math.max(0, trHeInv(clamp((b.cond / cT - 0.42) / 0.58, 0, 1), 2.3) - oth));
+      return 'Not enough conditioning to hold it: ' + hs(t.cond || 0) + ' this week (skill and sand hours count a little). About ' + hs(cn) + ' holds ' + Math.round(b.cond) + '. Conditioning is the first thing to fade.';
+    }
+    var pCap = cap.spd * cF * (0.8 + 0.2 * mF), oth2 = 0.2 * ((t.def || 0) + (t.pass || 0));
+    if (b.spd > pCap) return lim('sand speed work', pCap, function (v) { return Math.round(v); });
+    var sn = hUp(Math.max(0, trHeInv(clamp((b.spd / pCap - 0.74) / 0.26, 0, 1), 2.2) - oth2));
+    return 'Not enough sand speed work to hold it: ' + hs(t.sand || 0) + ' this week (defense and passing count a little). About ' + hs(sn) + ' holds ' + Math.round(b.spd) + '.';
+  }
+  function trGainHtml(w, k, v, o, t) {
+    var txt = trGainTxt(k, v);
+    if (w !== 'cm' || TRB.indexOf(k) < 0 || k === 'rec' || v == null || v > -0.005 || !o.bd) return esc(txt);
+    var nm = TRL[k] || k;
+    return '<span class="loss tt" tabindex="0"' + tipA(nm + ': losing ' + txt.replace(/^-/, ''), bodyWhy(o, t, k)) + '>&minus;' + esc(txt.replace(/^-/, '')) + '</span>';
+  }
+
   function trSumHtml(D) {
     var R = D.R, B = R.B, o = D.T.o, eA = clamp(o.energy + R.dE, 0, 100), rk = R.risk * 100;
     return '<div class="trm"><span class="trbar' + (R.over > 0 ? ' over' : '') + '"><i style="width:' + clamp(R.L / (B * 1.6) * 100, 0, 100) + '%"></i><s style="left:' + (100 / 1.6) + '%"></s></span><b>' + (Math.round(R.L * 2) / 2) + ' / ' + B + ' h</b></div>' +
@@ -7769,7 +7858,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   }
   function trLive(w) {
     var D = trRowsData(w), t = D.T.t; var s = $('trs-' + w); if (s) s.innerHTML = trSumHtml(D);
-    TRK.forEach(function (k) { var h = $('trh-' + w + '-' + k), g = $('trg-' + w + '-' + k); if (h) h.textContent = (t[k] || 0) + ' h'; if (g) g.textContent = trGainTxt(k, D.g[k]); });
+    TRK.forEach(function (k) { var h = $('trh-' + w + '-' + k), g = $('trg-' + w + '-' + k); if (h) h.textContent = (t[k] || 0) + ' h'; if (g) g.innerHTML = trGainHtml(w, k, D.g[k], D.T.o, t); });
     hbSync(w); if (w === 'cm') stripLive('cm', t);
     var pb = document.querySelectorAll('#trp-' + w + ' .trpre [data-v]'); for (var i = 0; i < pb.length; i++) pb[i].setAttribute('aria-pressed', String(trPresetOn(w, pb[i].dataset.v)));
   }
@@ -8710,11 +8799,19 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function bChip(lbl, val, h, tip, cls) { return '<span class="bchip' + (cls ? ' ' + cls : '') + '" tabindex="0"' + tipA(h, tip) + '>' + lbl + (val !== '' && val != null ? ' <b>' + val + '</b>' : '') + '</span>'; }
   function newsId(o) { o.nid = (o.nid || 0) + 1; return o.nid; }
   function unreadN(o) { var s = o.seenId || 0; return (o.news || []).filter(function (n) { return n.id && n.id > s; }).length; }
+  var ibAll = false;   // Clover's inbox: newest five plus anything unread, the rest behind "See all" (not saved)
   function inboxHtml(o, fmt, m) {
-    var s = o.seenId || 0, n = unreadN(o);
+    var s = o.seenId || 0, n = unreadN(o), all = (o.news || []).slice(0, 30), cut = m === 'cm' && all.length > 5;
+    var show = cut && !ibAll ? all.filter(function (x, i) { return i < 5 || (x.id && x.id > s); }) : all;
     return '<div class="ibHd"><h2 class="ibT">Inbox</h2><span class="mini">' + (n ? n + ' new' : 'All read') + '</span></div><div class="ibList">' +
-      (o.news || []).slice(0, 30).map(function (x) { return '<div class="ibIt' + (x.id && x.id > s ? ' new' : '') + '">' + fmt(x) + '</div>'; }).join('') + (o.news && o.news.length ? '' : '<div class="mini">Nothing yet.</div>') + '</div>';
+      show.map(function (x) { return '<div class="ibIt' + (x.id && x.id > s ? ' new' : '') + '">' + fmt(x) + '</div>'; }).join('') + (all.length ? '' : '<div class="mini">Nothing yet.</div>') +
+      (cut && (ibAll || show.length < all.length) ? '<button type="button" class="btn ghost ibMore" data-ibmore aria-expanded="' + ibAll + '">' + (ibAll ? 'Show fewer' : 'See all (' + all.length + ')') + '</button>' : '') + '</div>';
   }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-ibmore]'); if (!b) return;
+    ibAll = !ibAll; renderCM();
+    var nb = Array.prototype.filter.call(document.querySelectorAll('[data-ibmore]'), function (x) { return x.offsetParent !== null; })[0]; if (nb) nb.focus();
+  });
   function inboxSeen(o) { if (o && o.nid && o.seenId !== o.nid) { o.seenId = o.nid; save(); } }
   function contBtn(m, nd, ns) {
     var at = m === 'cm' ? 'data-act' : 'data-ec';
@@ -8767,7 +8864,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       bChip('Rank', '#' + cmRank(), cmRankLbl(), Math.round(c.pts) + ' [[rank|ranking points]] this season. ' + cmRankLbl() + '.'),
       bChip('Record', c.rec.w + '-' + c.rec.l, 'Career record', 'This season: ' + c.season.w + '-' + c.season.l + (c.season.best ? ', best finish ' + c.season.best : '') + '.'),
       bChip('Energy', E, 'Energy', E + ' of 100 now. See [[energy]].', E < 25 ? 'bad' : E < 45 ? 'warn' : ''),
-      c.inj ? bChip('Injured', c.inj + ' wk', 'Injured', 'Out ' + c.inj + ' more week' + (c.inj > 1 ? 's' : '') + '. Training turns into recovery until then.', 'bad') : bChip('Healthy', '', 'Healthy', 'No injuries. Keep the [[injury]] risk down with [[recovery]] hours and by staying near the [[budget|hours budget]].'),
+      c.inj ? bChip('Health', esc(cmInjName(c)) + ' · ' + c.inj + ' wk', 'Injured', 'Out ' + c.inj + ' more week' + (c.inj > 1 ? 's' : '') + '. Training turns into recovery until then.', 'bad') : bChip('Health', '<i class="hdot" aria-hidden="true"></i>Healthy', 'Healthy', 'No injuries. Keep the [[injury]] risk down with [[recovery]] hours and by staying near the [[budget|hours budget]].'),
       bChip(S.key === 'bud' ? 'Club budget' : S.key === 'nil' ? 'NIL' : 'Prize money', money(S.bal), S.title.charAt(0) + S.title.slice(1).toLowerCase(), S.intro + ' ' + S.tip),
       bChip('Wk ' + c.week, cmMon(c.week) + ' ' + c.year, 'Calendar', 'Week ' + c.week + ' of 52. Her birthday is week ' + CM_BDAY + '.')
     ];
@@ -8775,7 +8872,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var lk = cmLook(c);
     if (LAY() === 'phone') {
       var all = 'OVR ' + Math.round(o) + ' · ' + cmRankLbl() + '\nRecord ' + c.rec.w + '-' + c.rec.l + ' (this season ' + c.season.w + '-' + c.season.l + ')\n[[energy|Energy]] ' + E + (c.inj ? ' · injured, out ' + c.inj + ' wk' : ' · healthy') + '\n' + S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '\nWeek ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year;
-      return '<div class="pstrip tt" tabindex="0"' + tipA('Clover', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Clover</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : 'Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + contBtn('cm', nd, ns) + '</div>');
+      return '<div class="pstrip tt" tabindex="0"' + tipA('Clover', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Clover</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + contBtn('cm', nd, ns) + '</div>');
     }
     return '<div class="bbar">' + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : contBtn('cm', nd, ns)) + '</div>';
   }
@@ -8806,13 +8903,13 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function trTopAll(t) { var b = 'rec', bv = 0; TRK.forEach(function (k) { if ((t[k] || 0) > bv) { bv = t[k]; b = k; } }); return { k: b, h: bv }; }
   function stripHtml(m, t, who, extra) {
     var T = trTopAll(t || {}), nm = SKL[T.k] || TRL[T.k] || 'Recovery';
-    if (m === 'cm') return '<div class="strip lkStrip"><div class="stripH"><span class="nowT" id="stripNow-cm" data-k="' + T.k + '">' + stripCapHtml(T) + '</span><span class="stripR"><span class="mostH" id="stripMost-cm">' + stripMostHtml(T) + '</span>' + (extra || '') + '<span class="tcam" aria-hidden="true"><i></i>TRAINING CAM</span></span></div><canvas id="strip-' + m + '" width="720" height="120" role="img" aria-label="' + esc(who) + ' working on ' + esc(nm) + '"></canvas></div>';
+    if (m === 'cm') { var S = trSandTop(t), sm = stripMostHtml(S); return '<div class="strip lkStrip"><div class="stripH"><span class="nowT" id="stripNow-cm" data-k="' + S.k + '">' + stripCapHtml(S) + '</span><span class="stripR"><span class="mostH" id="stripMost-cm"' + (sm ? '' : ' hidden') + '>' + sm + '</span>' + (extra || '') + '<span class="tcam" aria-hidden="true"><i></i>TRAINING CAM</span></span></div><canvas id="strip-' + m + '" width="720" height="120" role="img" aria-label="' + esc(who) + ': ' + esc(DRILL_N[S.k] || DRILL_N.rec) + '"></canvas></div>'; }
     return '<div class="strip"><canvas id="strip-' + m + '" width="720" height="120" role="img" aria-label="' + esc(who) + ' working on ' + esc(nm) + '"></canvas><div class="stripL"><span>Most hours: <b>' + esc(nm) + '</b> · ' + T.h + ' h</span>' + (extra || '') + '</div></div>';
   }
   function stripStart(m) {
     cancelAnimationFrame(STRIP.raf); var el = $('strip-' + m); if (!el) return;
     var o = m === 'cm' ? C.cm : C.ec; if (!o) return;
-    var t = (m === 'ec' ? trCtx('ec').t : o.tr) || {}, key = trTopAll(t).k, look = m === 'cm' ? o.look : C.eliLook;
+    var t = (m === 'ec' ? trCtx('ec').t : o.tr) || {}, key = m === 'cm' ? trSandTop(t).k : trTopAll(t).k, look = m === 'cm' ? o.look : C.eliLook;
     var mate = m === 'cm' ? (o.partner ? o.partner.look : C.eliLook) : ((ecMate(o.partner) || {}).look || BASE_LOOK), g = el.getContext('2d'), J = tok(m === 'cm' ? '--leg' : '--up'), J2 = tok('--up');
     var fr = function () {
       if (!el.isConnected) return;
@@ -9279,8 +9376,13 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   /* ---- half-hour blocks: one cell per 0.5 h, with - and + (Clover's Train > Hours) ---- */
   function hTxt(v) { v = v || 0; return v === 1 ? '1 hour' : v + ' hours'; }
   function hbHtml(w, k, nm, v, mx, body) {
-    var n = Math.round(mx * 2), on = Math.round((v || 0) * 2), cells = '', per = LAY() === 'phone' && n > 16 ? Math.ceil(n / 2) : n;
-    for (var i = 1; i <= n; i++) cells += '<i data-hbv="' + (i / 2) + '"' + (i <= on ? ' class="on"' : '') + '></i>';
+    // one cell per half hour; each hour is a pair (a wider gap before every odd cell). Long rows on a phone break into two lines of whole hours.
+    var n = Math.round(mx * 2), on = Math.round((v || 0) * 2), cells = '', per = LAY() === 'phone' && n > 16 ? 2 * Math.ceil(n / 4) : n;
+    for (var i = 1; i <= n; i++) {
+      var first = (i - 1) % per === 0, cl = (i <= on ? 'on' : '') + (i % 2 === 1 && !first ? ' hp' : '');
+      if (first && i > 1) cells += '<s class="hbr" aria-hidden="true"></s>';
+      cells += '<i data-hbv="' + (i / 2) + '"' + (cl ? ' class="' + cl.replace(/^ /, '') + '"' : '') + '></i>';
+    }
     return '<div class="hb" data-hbw="' + w + '" data-hbk="' + k + '"><button type="button" class="hbb" data-hb="-1" aria-label="' + esc(nm) + ': half an hour less" aria-disabled="' + (on <= 0) + '">&minus;</button>' +
       '<div class="hbc' + (body ? ' body' : '') + '" id="hb-' + w + '-' + k + '" role="slider" tabindex="0" aria-label="' + esc(nm) + ' hours" aria-valuemin="0" aria-valuemax="' + mx + '" aria-valuenow="' + (v || 0) + '" aria-valuetext="' + hTxt(v) + '" style="--hbn:' + per + '">' + cells + '</div>' +
       '<button type="button" class="hbb p" data-hb="1" aria-label="' + esc(nm) + ': half an hour more" aria-disabled="' + (on >= n) + '">+</button></div>';
@@ -9288,8 +9390,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function hbSync(w) {
     var o = w === 'cm' ? C.cm : C.ec, t = (o && o.tr) || {};
     TRK.forEach(function (k) {
-      var el = $('hb-' + w + '-' + k); if (!el) return; var v = t[k] || 0, on = Math.round(v * 2), n = el.children.length;
-      for (var i = 0; i < n; i++) el.children[i].classList.toggle('on', i < on);
+      var el = $('hb-' + w + '-' + k); if (!el) return; var v = t[k] || 0, on = Math.round(v * 2), cs = el.querySelectorAll('i'), n = cs.length;
+      for (var i = 0; i < n; i++) cs[i].classList.toggle('on', i < on);
       el.setAttribute('aria-valuenow', v); el.setAttribute('aria-valuetext', hTxt(v));
       el.previousElementSibling.setAttribute('aria-disabled', String(on <= 0)); el.nextElementSibling.setAttribute('aria-disabled', String(on >= n));
     });
@@ -9301,7 +9403,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     trSet(w, k, v); trLive(w); save();
   }
   function hbCur(hb) { var o = hb.dataset.hbw === 'cm' ? C.cm : C.ec; return o && o.tr ? o.tr[hb.dataset.hbk] || 0 : 0; }
-  function hbMax(hb) { var c = hb.querySelector('.hbc'); return c ? c.children.length / 2 : 0; }
+  function hbMax(hb) { var c = hb.querySelector('.hbc'); return c ? c.querySelectorAll('i').length / 2 : 0; }
   var HBD = null, hbPT = 'mouse';
   // mouse and pen: press a cell and drag along the row. Touch: tap a cell (a swipe still scrolls the page).
   document.addEventListener('pointerdown', function (e) {
@@ -9334,12 +9436,20 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 
   /* ---- the court strip on Clover's Train: "Now drilling" sits in a bar above the scene ---- */
   var DRILL_N = { serve: 'serving at targets', pass: 'serve receive reps', set: 'hand sets to the hitter', hit: 'approach and swing', block: 'block footwork at the net', def: 'digging hard-driven balls', mental: 'film and reads', str: 'strength in the weight room', plyo: 'plyo jumps', cond: 'sand intervals', sand: 'sand sprints and footwork', rec: 'recovery and mobility' };
-  function stripCapHtml(T) { return '<b class="nowK">NOW</b><span><span class="nowP">Now drilling: </span><span class="nowD">' + esc(DRILL_N[T.k] || DRILL_N.rec) + '</span></span>'; }
-  function stripMostHtml(T) { return 'Most hours: <b>' + esc(SKL[T.k] || TRL[T.k] || 'Recovery') + '</b> · ' + T.h + ' h'; }
+  // the scene is always the sand, so the caption names the main drill done on it; weights, film and recovery go in an Also note
+  var SAND_K = ['serve', 'pass', 'set', 'hit', 'block', 'def', 'plyo', 'cond', 'sand'], OFF_K = [['str', 'weight room'], ['mental', 'film'], ['rec', 'recovery']];
+  function trSandTop(t) { var b = 'rec', bv = 0; t = t || {}; TRK.forEach(function (k) { if (SAND_K.indexOf(k) >= 0 && (t[k] || 0) > bv) { bv = t[k]; b = k; } }); return { k: b, h: bv, t: t }; }
+  function stripCapHtml(T) { return '<b class="nowK">NOW</b><span><span class="nowP">Now drilling: </span><span class="nowD">' + esc(DRILL_N[T.k] || DRILL_N.rec) + '</span>' + (T.h ? ' · ' + T.h + ' h' : '') + '</span>'; }
+  function stripMostHtml(T) {
+    var L = OFF_K.filter(function (o) { return (T.t[o[0]] || 0) > 0 && !(o[0] === 'rec' && T.k === 'rec'); }).sort(function (a, b) { return (T.t[b[0]] || 0) - (T.t[a[0]] || 0); });
+    if (LAY() === 'phone') L = L.slice(0, 2);
+    return L.length ? 'Also: ' + L.map(function (o) { return '<b>' + o[1] + '</b> ' + T.t[o[0]] + ' h'; }).join(' · ') : '';
+  }
   function stripLive(m, t) {
-    var T = trTopAll(t || {}), a = $('stripNow-' + m), b = $('stripMost-' + m), cv = $('strip-' + m); if (!a) return;
-    if (a.getAttribute('data-k') !== T.k) { a.innerHTML = stripCapHtml(T); a.setAttribute('data-k', T.k); if (cv) { cv.setAttribute('aria-label', 'Clover working on ' + (SKL[T.k] || TRL[T.k] || 'Recovery')); stripStart(m); } }
-    if (b) b.innerHTML = stripMostHtml(T);
+    var T = trSandTop(t), a = $('stripNow-' + m), b = $('stripMost-' + m), cv = $('strip-' + m); if (!a) return;
+    a.innerHTML = stripCapHtml(T);
+    if (a.getAttribute('data-k') !== T.k) { a.setAttribute('data-k', T.k); if (cv) { cv.setAttribute('aria-label', 'Clover: ' + (DRILL_N[T.k] || DRILL_N.rec)); stripStart(m); } }
+    if (b) { b.innerHTML = stripMostHtml(T); b.hidden = !b.innerHTML; }
   }
   function trPresetOn(w, kind) {
     var o = w === 'cm' ? C.cm : C.ec; if (!o || !o.tr || kind === 'real') return false;
@@ -9389,8 +9499,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         var rate = isS ? '<span class="rcap"><b>' + N.v + '</b><span class="cbar2" tabindex="0"' + tipA(nm + ' ' + N.v, 'Ceiling ' + N.cap + ' (the red tick). ' + N.nx + ' [[xp|XP]] to the next point.') + '><i style="width:' + N.v + '%"></i><s style="left:' + N.cap + '%"></s></span></span>' : '<span class="rnow">' + N.t + '</span>';
         if (w === 'cm') {
           var hb = hbHtml(w, k, nm, t[k] || 0, mx, TRB.indexOf(k) >= 0);
-          if (ph) return '<div class="trrow3"><span class="trn tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span>' + rate + '<b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</span>' + hb + '</div>';
-          return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span></th><td class="thb">' + hb + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</td><td>' + rate + '</td><td class="tnx">' + (isS ? N.nx + ' XP' : '') + '</td></tr>';
+          if (ph) return '<div class="trrow3"><span class="trn tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span>' + rate + '<b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</span>' + hb + '</div>';
+          return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span></th><td class="thb">' + hb + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</td><td>' + rate + '</td><td class="tnx">' + (isS ? N.nx + ' XP' : '') + '</td></tr>';
         }
         if (ph) return '<div class="trrow2"><span class="trn tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + (isS ? ' <small>' + N.v + '</small>' : '') + '</span>' + slider(k, nm) + '<b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</span></div>';
         return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span></th><td class="tsl">' + slider(k, nm) + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</td><td>' + rate + '</td><td class="tnx">' + (isS ? N.nx + ' XP' : '') + '</td></tr>';
