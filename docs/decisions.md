@@ -1,0 +1,49 @@
+# Decisions
+
+Eli makes every decision. Read this before you propose or brainstorm anything. Settled decisions don't get reopened without Eli.
+When Eli decides something, add a line to the **Decision log** in the same pull request. If it settles an open question, move that question to **Settled**.
+
+## Settled
+- Strategy-game UI (option B) with a "living layer"; separate phone layout; Football Manager-style Continue; nested tooltips; inbox plus a one-line ticker (no pop-ups).
+- Clover's career and Eli's career are separate sections reached from the main menu.
+- Idle Tour is hidden.
+- Training is measured in hours with diminishing returns; body traits (height, reach = 1.33 × height, vertical, strength, speed, conditioning) are real stats.
+- Specializations: 11 specs, tiers I to III.
+- The code lives on GitHub; the live claude.ai page keeps running for Eli until the downloadable version replaces it.
+- Downloadable game, computer first (Windows and Mac).
+- Personal features will be removed for the public release.
+- Merge rules: Option B (see **Who merges** in `AGENTS.md`).
+- Character bodies come only from the universal atlas; no assistant draws a body from scratch (see **Rules for the art** in `AGENTS.md`).
+- ChatGPT draws the character art; the engine stacks, recolors and plays the frames.
+
+## Open questions (Eli hasn't decided)
+- Who does what between assistants: Option A (areas) is drafted in `docs/roadmap.md` but not confirmed.
+- Desktop wrapper: Electron (bigger download, the usual route to Steam) or Tauri (small download, uses each system's own browser engine). Test builds of both exist for comparison.
+- Public name for the game.
+- Where to publish (itch.io, Steam, both) and whether it's free or paid.
+- Whether a generic "log your real training" mode stays in the public version.
+- App signing (removes "unknown developer" warnings; needs paid developer accounts).
+- Bundling the fonts so offline play looks identical.
+- Final art for the public release: commission a pixel artist, buy an asset pack, or Eli draws it. Sprites are code-drawn today. See R6 in `docs/roadmap.md`.
+
+## Decision log
+Newest first. One line each: date, decision, who decided.
+- 2026-12-04: Nightly playtest, Option A: the play script (`npm run play`) moves to `main`, so the nightly run tests the newest game every night. Reports stay on the `claude/nightly-playtest` branch. Eli.
+- 2026-12-04: Claude is in charge of the career screens (Home, Train, Calendar, Team, Career), including their stage looks. Eli.
+- 2026-12-04: Clover's look follows her stage: beach club in youth, varsity in college (her school's colors), TV broadcast as a pro. Layout and controls stay the same; only the skin changes. It switches at season end, so the transition year keeps the old look. Highlights replay in the look of the stage they happened in, like archive footage. Default is "Follow Clover's stage", with an Options setting to lock one look. Polish Clover's career to the max first: Rec, the main menu and the Simulator are not part of this. Eli.
+- 2026-12-03: Loosened small-fix merging. Any assistant may merge any assistant's small fixes and polish, plus art fixes to approved frames. A nightly Claude run applies this. When the live page has changes `main` doesn't, they are merged into the repo and published the same night (Option B). Eli.
+- 2026-12-03: Morning digest: a nightly Claude run sends one plain-language message listing what was merged and published and what's waiting on Eli. Every pull request states what it needs from Eli in its first line. Eli.
+- 2026-12-03: Make blocks easier to see without adding text, starting with the jump timing. Test readability at computer size first. Eli.
+- 2026-12-03: Never draw a body from scratch. Every body comes from the universal atlas, and new poses are edited from the closest atlas frame. Eli.
+- 2026-12-03: Slimmed `AGENTS.md` to the rules only. Decisions moved here; the Work in progress table moved to `docs/work-in-progress.md`. Eli.
+- 2026-12-03: Merge rules Option B: docs-only pull requests merge automatically, `.md` conflicts are fixed automatically, and assistants may merge small approved fixes while Eli is away. Docs are updated in every pull request without being asked. Eli.
+- 2026-12-02: Playtest Key Moments for serve targets and blocks. Use wheel text color to indicate the suggested choice. Eli.
+- 2026-12-02: Outline both serve receivers and keep setting to the technique. Use the first ten points to scout and reveal the incoming shot on digs only when Reading beats Hit. Eli.
+- 2026-12-02: Test untimed coaching and per-touch delegation in Simulator doubles. Keep serve receive automatic and offer serve targets. Eli.
+- 2026-12-02: Start manual coaching with block calls in Simulator doubles. Use Block skill and the current set to inform the blocker’s read. Eli.
+- 2026-12-02: Use `docs/suggestions.md` as the shared log for proposed feedback. Eli.
+- 2026-12-02: Body measurements are asked only when a career starts (or once, the first time an older career is opened), never on launch. Eli.
+- 2026-12-02: Save files can be exported and imported (Options > Save file). Eli.
+- 2026-12-02: Moved the code to GitHub (`pbcreed/volleyball-simulator`), private. Shared guide is `AGENTS.md`. Eli.
+- 2026-12-02: Computer download first. Eli.
+- 2026-12-02: v107 UI overhaul shipped. Eli.

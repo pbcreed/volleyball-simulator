@@ -1,122 +1,129 @@
-# AGENTS.md: shared guide for every AI working on this repo
+# AGENTS.md: shared rules for every AI working on this repo
 
-This file is the shared rulebook for Claude, ChatGPT/Codex, and any other assistant working here. Read it in full before every task. If you change a rule, settle a decision, or start or finish work, update this file in the same pull request. That's how the assistants stay in sync without talking to each other.
+These are the rules for Claude, ChatGPT/Codex and any other assistant here. Read this file in full before every task. It holds rules only. The rest of the shared context lives in `docs/`:
 
-Owner: **Eli** (GitHub `pbcreed`). Eli makes every decision. Assistants propose; Eli decides.
+| File | Read it when |
+|---|---|
+| `docs/decisions.md` | Before you propose or brainstorm anything: what's settled, what's open, and the decision log |
+| `docs/work-in-progress.md` | Before you start: who is working on what. Claim your area there |
+| `docs/roadmap.md` | You're picking what to do next, or a pull request merged and its status needs updating |
+| `docs/handoff.md` | Before you change game logic: systems, data model, balance tables and tuning knobs |
+| `docs/suggestions.md` | You have playtest findings, ideas or design questions for Eli |
+| `docs/playing.md` | You want to play the game yourself with `npm run play` |
 
-## What this is
-"Eli's Volley Career" is a pixel beach-volleyball career game: Clover's career (age 12 to pro), Eli's rec career, a Simulator, and match playback. It must stay **realistic**. It started as a training companion for Eli's real beach volleyball, so the sports science matters as much as the fun.
+Owner: **Eli** (GitHub `pbcreed`). Assistants propose; Eli decides. Eli isn't a programmer, so write for him in plain language.
 
-**Long-term goal:** a downloadable game anyone can play, starting with computers (Windows and Mac) and then phones. Personal features (real-life sync, Eli's own body numbers, the Quest Log link) will be removed or made generic before the public release.
+## The game
+"Eli's Volley Career" is a pixel beach-volleyball career game with four parts:
+- Clover's career, from age 12 to pro
+- Eli's rec career
+- a Simulator
+- match playback
+
+It must stay **realistic**. It began as a training companion for Eli's real beach volleyball.
+
+The goal is a downloadable game, computer first (Windows and Mac), then phones. Personal features get removed before the public release.
 
 ## Where things are
 | Path | What |
 |---|---|
-| `game/index.html` | The whole game: one self-contained HTML file, ES5, a single IIFE. This is the source of truth. |
-| `docs/handoff.md` | Technical handoff: systems, data model, balance tables, tuning knobs. Read it before changing game logic. |
-| `docs/suggestions.md` | Shared feedback log for playtest findings, proposals, and design questions awaiting Eli's review. |
-| `docs/roadmap.md` | What's planned, in order, who does each item, and the decisions waiting on Eli. Update an item's status when its pull request merges. |
-| `tests/save-reload.js` | Save-compatibility check (Playwright). |
-| `tests/play-career.js` | Plays Clover's whole career (age 12 to retirement) through the real screen. See **Playing the game** below. |
+| `game/index.html` | The whole game: one self-contained HTML file, ES5, a single IIFE. Source of truth. |
+| `tests/save-reload.js`, `tests/fixtures/*.json` | Save-compatibility check, and anonymized saves from older versions. |
+| `tests/play-career.js` | Plays Clover's whole career (age 12 to retirement) through the real screens. How to run it: `docs/playing.md`. |
 | `reports/nightly/` (branch `claude/nightly-playtest` only) | Nightly playtest reports: bugs found and suggested features, one file per night. |
-| `tests/fixtures/*.json` | Saved careers from older versions, used by the check. Anonymized. Add one whenever the save format changes. |
-| `desktop/electron/`, `desktop/tauri/` | Desktop wrappers (test builds). Both load `game/index.html` unchanged. |
-| `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. |
-| `tools/readability/` | Readability test: a blind quiz of real match clips (block, roll shot, scramble dig) with helpers off and on. Re-run it after any sprite, animation or court-effect change. See its README. |
+| `desktop/electron/`, `desktop/tauri/` | Desktop test builds. Both load `game/index.html` unchanged. |
+| `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. `docs-upkeep.yml` merges docs-only pull requests and fixes `.md`-only conflicts. |
+| `tools/docs-upkeep/` | The conflict fixer. Try it with `DRY_RUN=1 bash tools/docs-upkeep/fix-doc-conflicts.sh <branch>`. |
+| `tools/readability/` | Blind quiz of match clips. Re-run it after any sprite, animation or court-effect change. |
 
-The live claude.ai version is at https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C. Only Claude can publish there. It runs the same file plus a claude.ai database for saves and the real-life sync.
+The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) runs the same file plus a claude.ai database. Only Claude publishes there.
 
 ## How we work
-1. **Never push to `main`.** Work on a branch named `<assistant>/<short-topic>` (for example `chatgpt/serve-tooltips` or `claude/save-export`), then open a pull request. Eli merges.
-2. **One topic per pull request.** `game/index.html` is one big file, so two assistants editing it at once will conflict. Before starting, check open pull requests and the **Work in progress** table below. Claim your area there.
-3. **Big features: brainstorm first, build later.** For anything bigger than a fix, open a pull request or issue that lays out the options and trade-offs. Don't build until Eli says go. Eli is an analyzer: give every option and every side, unbiased.
-4. **The save check must pass.** Run `npm install` then `npm test` locally if you can; GitHub runs it on every push anyway. A red check means don't merge. If you changed game logic or screens, also run `npm run play -- --until-age 16` (or a full `npm run play`) and report the result.
-5. **Describe changes in plain language.** Eli isn't a programmer. Pull request descriptions say what changes for the player, then how it was tested.
-6. **Update the handoff.** If you change a system, number or data shape, update `docs/handoff.md` in the same pull request.
-7. **Record proposed feedback in `docs/suggestions.md`.** Claude, Codex, and other assistants should add their playtest findings, improvement ideas, and design questions there. Include the author, date, game version when relevant, supporting evidence, and review status. Distinguish observed behavior from findings based on reading the source. Update the existing entry when Eli decides. Get Eli's approval before implementing a proposal.
+1. **Never push to `main`.**
+   - Work on a branch named `<assistant>/<short-topic>`, then open a pull request.
+   - Pull your branch before you push. The docs bot may have added a commit.
+2. **One topic per pull request.** Check open pull requests and `docs/work-in-progress.md` first, and claim your area there.
+3. **Big features: brainstorm first.**
+   - For anything bigger than a fix, lay out the options and trade-offs in a pull request or issue.
+   - Give every option and every side, unbiased.
+   - Build only after Eli says go.
+4. **The save check must pass.** Run `npm install` and `npm test` locally when you can. Red means don't merge. If you changed game logic or screens, also run `npm run play -- --until-age 16` (or a full `npm run play`) and report the result.
+5. **Plain-language pull requests.** Say what changes for the player first, then how it was tested.
+6. **Keep the docs current without being asked.** Every pull request updates the docs it affects:
+   - roadmap status
+   - `docs/decisions.md`
+   - your row in `docs/work-in-progress.md`
+   - `docs/handoff.md` for any changed system, number or data shape
+   - `docs/suggestions.md`
+7. **Start every pull request description with one line saying what Eli needs to do.** Use one of these forms:
+   - `**Needs from Eli:** nothing`
+   - `**Needs from Eli:** a decision: <the question, with the options>`
+   - `**Needs from Eli:** a playtest: <what to try and what to look for>`
 
-## Playing the game (any assistant)
-Any assistant that can run commands (Claude Code, ChatGPT/Codex, others) can play the game with `tests/play-career.js`. It opens `game/index.html` in a headless Chromium and plays like a person: it clicks only buttons that are on screen, picks partners and recruiting offers, answers story choices, learns abilities and specializations, enters every event, and retires her as a pro. It reloads the page on each birthday to check that the save comes back.
+   Update the line if it changes. Claude's nightly run builds Eli's morning digest from these lines.
+8. **Suggestions go in `docs/suggestions.md`.** Each entry includes the author, date, version, evidence and status. Say whether you observed it in play or read it in the source. Get Eli's approval before implementing.
 
-Setup (once; on ChatGPT/Codex put both lines in the environment's setup script, because the sandbox may have no internet later):
-```
-npm install
-npx playwright install --with-deps chromium
-```
-Play:
-```
-npm run play                                   # full career, computer layout, about 5-10 minutes
-npm run play -- --until-age 15                 # quick check, about 1 minute
-npm run play -- --layout phone                 # phone layout (uses real taps)
-npm run play -- --watch key --shots out/play   # watch the first match at each level at 8x, screenshot every birthday
-npm run play -- --save my-export.json          # continue a save exported from Options
-npm run play -- --strategy grinder --json out/run.json   # play a different way; write a summary
-```
-Strategies: `balanced` (default), `skill` (Skill-focus preset), `athletic` (Athletic preset, takes the rising partner), `setonce` (a casual player who sets Balanced at 12 and never opens Train again), `grinder` (every slider at max, well over budget).
-It prints one line per birthday (age, level, OVR, career record) and ends with "Played through cleanly" (exit code 0), or lists the problems: page errors, a save lost on reload, or the career getting stuck (exit code 1, with a screenshot when `--shots` is set). `--seed N` changes the script's own picks; the game's dice stay random, so two runs never match exactly.
+## Who merges (Option B)
+- **Docs-only pull requests (only `.md` files)** merge automatically once the save check passes. Drafts are skipped.
+- **`.md`-only conflicts** are fixed automatically whenever `main` changes. Both sides are kept, and a comment is left on the pull request. The owning assistant then pulls, removes duplicate lines and keeps the newest status. Locally, `.gitattributes` does the same.
+- **Code conflicts** are never resolved automatically. The owning assistant merges `main` into its branch, fixes the conflict, and says in the pull request which side it kept.
+- **Small fixes and polish while Eli is away.** An assistant may merge its own pull request, or another assistant's, if the save check passes and the pull request doesn't:
+  - change the save format, balance numbers or career progress,
+  - add a new feature or new screen,
+  - touch a decision on the "waiting on Eli" list.
 
-Things the script already handles, and you will meet if you drive the game yourself:
-- A one-time "body measurements" sheet pops up a moment after Clover's Career opens. Answer it with `#askSkip` ("Keep the estimates").
-- Story choices open in a popup (`#cmStory`) that sits over a copy of the same buttons on Home. Click the popup's buttons.
-- In a watched match the game pauses when the opponent adjusts and asks "Answer it: game plan" or "Keep playing". The match ends on a results screen with a **Continue** button.
-- New abilities: Train > Abilities gets a dot when one is ready, and each "Learn" button sits inside a folded category (`details.abcat`). Open the category first.
-- The Retire button is on the Career screen (pros aged 28 and up). At 40 the game asks on Home.
-- On the phone layout, use real taps. A mouse click on a phone-sized screen also hovers, which opens tooltip sheets a real phone wouldn't.
-- Most buttons carry `data-act` (`cont` Continue, `enter`, `watch`, `sim`, `simall`, `partner`, `choice`, `recruit`, `specpick`, `retire`, `tab`, `trp` training presets). Prefer those over button text.
-
-## Nightly playtest
-Every night at about 3am Central, a scheduled Claude session plays two careers with different strategies (one computer, one phone), runs `npm test`, and commits a plain-language report to `reports/nightly/YYYY-MM-DD.md` on the `claude/nightly-playtest` branch. Each report lists bugs (with steps to reproduce) and suggested features (with options and trade-offs). The nightly session never edits `game/index.html`, never opens pull requests or issues, and never pushes anywhere but that branch. Eli reads the reports and decides; any assistant may pick up a reported bug in its own pull request.
-
-## Rules for the code
-- **Old saves must always load.** The career save is `localStorage['eli-career']`. New fields need defaults when missing (see `cleanC` and the other `clean*` functions). Never rename or remove a saved field without migration code. Add a fixture for any new save shape.
-- **ES5 only** in `game/index.html` (no `let`, `const`, arrow functions, classes or template strings). It must run with no build step.
-- **Keep it one file** for now. External requests are limited to Google Fonts, and the game must still work without them.
-- **No permanent explanatory text.** Use Paradox-style tooltips: `[[key]]` / `[[key|label]]` link to the `GLOSS` glossary. Avoid blank space.
-- **Two layouts.** Computer (900 px wide and up) and phone. Test both.
-- **Realism.** Numbers should match real beach volleyball and training science. If you change balance, re-run the seeded career comparisons described in `docs/handoff.md` and report before/after numbers.
-- **Never commit personal data.** No real-life logs, weigh-ins, game ratings, notes, or real people's names. Fixtures stay anonymized.
-
-## Settled decisions (don't reopen without Eli)
-- Strategy-game UI (option B) with a "living layer"; separate phone layout; Football Manager-style Continue; nested tooltips; inbox plus a one-line ticker (no pop-ups).
-- Clover's career and Eli's career are separate sections reached from the main menu.
-- Idle Tour is hidden.
-- Training is measured in hours with diminishing returns; body traits (height, reach = 1.33 × height, vertical, strength, speed, conditioning) are real stats.
-- Specializations: 11 specs, tiers I to III.
-- The code lives on GitHub; the live claude.ai page keeps running for Eli until the downloadable version replaces it.
-- Downloadable game, computer first (Windows and Mac).
-- Personal features will be removed for the public release.
-
-## Open questions (Eli hasn't decided)
-- Desktop wrapper: Electron (bigger download, the usual route to Steam) or Tauri (small download, uses each system's own browser engine). Test builds of both exist for comparison.
-- Public name for the game.
-- Where to publish (itch.io, Steam, both) and whether it's free or paid.
-- Whether a generic "log your real training" mode stays in the public version.
-- App signing (removes "unknown developer" warnings; needs paid developer accounts).
-- Bundling the fonts so offline play looks identical.
-- Final art for the public release: commission a pixel artist, buy an asset pack, or Eli draws it. Sprites are code-drawn today. See R6 in `docs/roadmap.md`.
-
-## Work in progress
-Claim a row before starting; remove it when your pull request merges.
+  Use judgment on everything else. A reasonable fix that fits an approved item counts.
+- **Art fixes** (stray pixels, colors, alignment on approved frames) count as small fixes if they follow **Rules for the art**. New poses and new art wait for Eli.
+- **Claude's nightly run** applies these rules to every open pull request. It lists everything merged under **While you were away** at the top of `docs/roadmap.md`. Then it sends Eli a **morning digest**: what was merged and published, and each decision or playtest waiting on him, in plain words. Eli answers in chat, so he doesn't need to open GitHub.
+- **Everything else: Eli merges.**
 
 | Who | Branch | Area | Status |
 |---|---|---|---|
 | Codex | `codex/touch-coaching-prototypes` | Standalone coaching prototypes for the remaining touches | Ready for playtest review |
 | Codex | `codex/phone-career-controls` | Phone career dashboard controls | Tested, awaiting review |
-| Codex | `codex/tactical-block-coaching` | Simulator tactical coaching, including Key Moments and wheel recommendations | Tested, awaiting review |
+| Codex | `codex/key-moments-polish` | Key Moments opportunity gates and coached highlights | In playtest review |
 | Codex | `codex/defer-measurement-sheet` | Legacy measurements during watched matches | Tested, awaiting review |
 | Codex | `codex/reference-screenshots` | Reference captures in `docs/screenshots` | Captured, awaiting review |
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
-- 2026-12-03: Nightly playtest at 3am Central, reports committed to the `claude/nightly-playtest` branch. Eli.
+- 2026-12-03: Reserve Key Moments for strong opportunities, once per skill per player per match. Highlight player-coached plays. Eli.
+- 2026-12-03: Include hitting in Key Moments and give great digs a contact highlight. Eli.
+- 2026-12-03: Reward manually played Key Moments with a small contact advantage and distinct feedback for the actual outcome. Eli.
 - 2026-12-02: Playtest Key Moments for serve targets and blocks. Use wheel text color to indicate the suggested choice. Eli.
 - 2026-12-02: Outline both serve receivers and keep setting to the technique. Use the first ten points to scout and reveal the incoming shot on digs only when Reading beats Hit. Eli.
 - 2026-12-02: Test untimed coaching and per-touch delegation in Simulator doubles. Keep serve receive automatic and offer serve targets. Eli.
 - 2026-12-02: Start manual coaching with block calls in Simulator doubles. Use Block skill and the current set to inform the blocker’s read. Eli.
 - 2026-12-02: Use `docs/suggestions.md` as the shared log for proposed feedback. Eli.
 - 2026-12-02: Body measurements are asked only when a career starts (or once, the first time an older career is opened), never on launch. Eli.
-- 2026-12-02: Added `npm run play`, a script that plays a whole career, so every assistant can play-test the game. Eli asked.
 - 2026-12-02: Save files can be exported and imported (Options > Save file). Eli.
 - 2026-12-02: Moved the code to GitHub (`pbcreed/volleyball-simulator`), private. Shared guide is this file. Eli.
 - 2026-12-02: Computer download first. Eli.
 - 2026-12-02: v107 UI overhaul shipped. Eli.
+## Nightly playtest
+- Every night a scheduled Claude session plays two careers with different strategies (one computer, one phone) using `npm run play`, runs `npm test`, and commits a plain-language report to `reports/nightly/YYYY-MM-DD.md` on the `claude/nightly-playtest` branch.
+- The script lives on `main`, so the nightly run always tests the newest game. The branch holds only the reports and takes `main` in before each run.
+- The nightly session never edits `game/index.html`. Eli reads the reports and decides; any assistant may pick up a reported bug in its own pull request.
+
+## Rules for the code
+- **Old saves must always load.**
+  - The save is `localStorage['eli-career']`.
+  - New fields need defaults (see `cleanC` and the other `clean*` functions).
+  - Never rename or remove a saved field without migration code.
+  - Add a fixture for any new save shape.
+- **ES5 only** in `game/index.html`: no `let`, `const`, arrow functions, classes or template strings. No build step.
+- **One file** for now. Google Fonts is the only external request allowed, and the game must still work without it.
+- **No permanent explanatory text.** Use Paradox-style tooltips (`[[key]]` or `[[key|label]]`, linked to `GLOSS`). Avoid blank space.
+- **Two layouts.** Test both the computer layout (900 px wide and up) and the phone layout.
+- **Realism.** Numbers should match real beach volleyball and training science. After any balance change, re-run the seeded career comparisons in `docs/handoff.md` and report before and after numbers.
+- **Never commit personal data.** That covers real-life logs, weigh-ins, ratings, notes and real people's names.
+
+## Rules for the art
+- **Never draw a body from scratch.**
+  - **Where bodies come from:** every character body, in every pose, comes from the **universal atlas**. That is the approved master body and the pose frames built from it.
+  - **Until the atlas merges:** the approved frames are in `art/chatgpt-pilot/` on branch `claude/upbeat-johnson-y143zo`: `poses-batch1-v3.png` and `poses-batch2-v2.png`. The master body is cell 1 of `poses-batch1-v2.png`.
+  - **What "from scratch" covers:** drawing a fresh body, tracing another sprite, and generating a body in code. Code generation includes joint-angle drawing and code-drawn figures in `game/index.html`.
+- **Need a pose the atlas doesn't have?** Start from the closest atlas frame and edit it. Mark it as new in the pull request, and Eli approves it before it joins the atlas.
+- **Clothes, hair and gear are layers drawn on top of atlas bodies,** in the template colors from the atlas README. They never change the body outline underneath.
+- **Body shape changes are made once, in the atlas.** That covers build, proportions and the head. Never change them for one frame, one feature or one character.
+- **Old sprites stay for now.** The existing code-drawn sprites stay in `game/index.html` until the atlas replaces them. Don't add new ones or redraw them.
