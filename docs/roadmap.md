@@ -1,6 +1,7 @@
 # Roadmap
 
 > **December 4, decisions carried out by Claude:**
+> - Eli asked Claude to publish highlights and Coach's Corner (#38) to the live claude.ai page **before** the pull request merges. Merged `main` (#37, Train polish) into `claude/highlights` first. The live page matched `main` (#37 included), so nothing was brought in or dropped. `npm test` passed on the merged file. Published. #38 still waits for Eli to merge on GitHub.
 > - Eli asked Claude to fix and merge #32 (Clover's idle tank straps) and #34 (hitting arm in front of the ponytail; serve arm and face). Both clashed only in the generated sprite sheet: merged the layers (no pixel overlapped), rebuilt the sheet, and checked that each PR changed only its own frames. `npm test` passed locally. Published `main` at `cabff6f` (also includes #33, side-view setting poses). GitHub's save check can't run at the moment: Actions reports a billing or spending-limit problem on the account.
 > - Eli merged #29 (mannequin placeholder characters, art experiments archived). Published `main` at `653c05b` to the live claude.ai page. The live page matched `main` before the merge (stage looks, #25), so nothing was brought in or dropped.
 > - Nightly playtest Option A: the play script (`npm run play`) is now on `main` (#27), and `main` was merged into `claude/nightly-playtest`, so tonight's run tests the newest game.
