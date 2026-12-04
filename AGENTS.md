@@ -32,7 +32,7 @@ The goal is a downloadable game, computer first (Windows and Mac), then phones. 
 | `tests/play-career.js` | Plays Clover's whole career (age 12 to retirement) through the real screens. How to run it: `docs/playing.md`. |
 | `reports/nightly/` (branch `claude/nightly-playtest` only) | Nightly playtest reports: bugs found and suggested features, one file per night. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop test builds. Both load `game/index.html` unchanged. |
-| `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. `docs-upkeep.yml` merges docs-only pull requests and fixes `.md`-only conflicts. |
+| `.github/workflows/` | `check.yml` runs the save check once per change: on pull requests, on merges to `main`, and when started by hand (`docs-upkeep.yml` does this). `desktop.yml` builds Windows and Mac downloads only when someone presses "Run workflow". `docs-upkeep.yml` runs after each save check (merges docs-only pull requests) and on every change to `main` (fixes `.md`-only conflicts). |
 | `tools/docs-upkeep/` | The conflict fixer. Try it with `DRY_RUN=1 bash tools/docs-upkeep/fix-doc-conflicts.sh <branch>`. |
 | `art/mannequin/` | The mannequin atlas, ChatGPT's hair, tank and shorts layers, and the tool that builds the game's character sheet. **Placeholder art.** |
 | `art/archive/` | Old art experiments (pilot batches, reviews, the code-drawn 16-bit option, old sprite kits). The game loads nothing from it. |
@@ -63,7 +63,10 @@ The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) r
    - `**Needs from Eli:** a playtest: <what to try and what to look for>`
 
    Update the line if it changes. Claude's nightly run builds Eli's morning digest from these lines.
-8. **Suggestions go in `docs/suggestions.md`.** Each entry includes the author, date, version, evidence and status. Say whether you observed it in play or read it in the source. Get Eli's approval before implementing.
+8. **GitHub Actions minutes cost money.** The repo has a small free allowance, and Mac minutes count about 10 times Linux minutes.
+   - Start desktop builds (`desktop.yml`) only when Eli asks or before a release test.
+   - Don't add workflows or triggers without Eli's approval.
+9. **Suggestions go in `docs/suggestions.md`.** Each entry includes the author, date, version, evidence and status. Say whether you observed it in play or read it in the source. Get Eli's approval before implementing.
 
 ## Who merges (Option B)
 - **Docs-only pull requests (only `.md` files)** merge automatically once the save check passes. Drafts are skipped.
@@ -89,6 +92,7 @@ The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) r
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-04: Save check runs once per change with a cached test browser; desktop builds run only on request; to stay within GitHub's free Actions allowance. Eli.
 - 2026-12-04: Setting frames are side-on like every other pose. Eli.
 - 2026-12-04: The mannequin atlas is placeholder art: four recolored characters in matches, classic sprites kept as a setting. Final art will be human-made. Assistants still never draw bodies. Matches with Eli, and Eli's screens, stay classic. Eli.
 - 2026-12-03: Reserve Key Moments for strong opportunities, once per skill per player per match. Highlight player-coached plays. Eli.

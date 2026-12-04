@@ -2,6 +2,40 @@
 
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
+## Faster save check (fewer GitHub minutes) · December 4, 2026
+
+**Author:** Claude
+**Status:** Proposed for review. Not built: it changes what the check tests, so it waits for Eli.
+**Version:** v107 (`main` at `df533f1`), with the Actions changes in `claude/actions-cost`
+
+### Found in GitHub's run history and a local run
+- Each save check run on GitHub takes 7 to 10 minutes. Downloading the test browser takes only 12 to 28 seconds of that; `npm test` takes 6 to 9 minutes.
+- Locally, `npm test` took 6 min 25 s but used only about 15 seconds of computer time. The tests spend most of their time waiting on fixed timers inside the game, not working.
+- So after `claude/actions-cost` (one run per change instead of two), the tests themselves are the main remaining cost: roughly 7 to 10 Linux minutes for every pull request update and every merge.
+
+### Options (unbiased)
+1. **Keep it as is.** Every change gets the full check. It costs about 7 to 10 minutes per change.
+2. **Speed up the game clock in tests.** Fake the game's timers so waits finish at once. The run should drop to a few minutes, and the tests stay the same. Some timing bugs could hide, because the game never runs at real speed in the check.
+3. **Split the check.** Run only `save-reload` (the save-compatibility test) on every pull request, and run the longer block and stage-look tests on merges to `main` and before a release. Pull requests cost much less, but a broken block or look test shows up only after merging.
+4. **Run the long tests only when files they cover change.** For example, skip them when only `.md` or `art/` files change. It's free for docs pull requests, but adds a rule that assistants have to keep up to date.
+
+## Shorter block rows in college and pro · December 4, 2026
+
+**Author:** Claude
+**Status:** Proposed for review. Not built: the row maximum is a game rule (`trMax`), so it waits for Eli.
+**Version:** v107 plus stage looks (#25) and Train polish (`claude/train-polish`)
+
+### Found in the source and in play
+- Each Train row draws one cell per half hour up to the row maximum: 16 cells (8 h) in youth and high school, 20 (10 h) in college, 26 (13 h) as a pro.
+- The fullest row any preset makes is about 2.5 h in youth, 6 h in college and 8 h as a pro. In the pro test save, the biggest row is Mental at 8 h, so 10 of its 26 cells sit empty, and the other rows leave 22 empty.
+- Hours in one skill fade fast: the game gives 81% of a skill's weekly effect by 4 h, 92% by 6 h and 96% by 8 h. Hours 9 to 13 in one row add almost nothing.
+
+### Options (unbiased)
+1. **Keep it as is (today, after the polish).** The quieter empty cells and hour pairs make long rows easier to read. Every hour you can choose is always visible. The rows still look mostly empty in pro.
+2. **Show 8 hours of blocks, and grow a row when it passes 7 h.** Rows are shorter and fuller, and the cells get bigger. The maximum stays the same, but you can't see how far a row can go until you get near the end, and rows change length as you add hours.
+3. **Lower the row maximum to 8 h in every stage.** The rows are simplest, and it matches where extra hours stop paying off. It's a rule change, so players lose the option to pile 9+ hours into one skill (allowed today, though inefficient).
+4. **Show one cell per hour instead of per half hour on the computer.** Rows are half as long, but you lose half-hour precision on the blocks (the − and + buttons would still step by half an hour).
+
 ## Block jump timing and block readability · December 3, 2026
 
 **Author:** Claude
