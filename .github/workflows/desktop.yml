@@ -1,15 +1,11 @@
 name: Desktop builds
 # Builds test downloads of the game for Windows and Mac, two ways (Electron and Tauri),
 # and posts them to the "test-builds" pre-release on the Releases page.
-# Runs when the game or the desktop wrappers change on main, or by hand from the Actions tab.
+# Runs only by hand ("Run workflow" on the Actions tab, or an assistant starting it), never on
+# its own, to stay within GitHub's free Actions allowance; Mac minutes count about 10x Linux
+# (decided by Eli, 2026-12-04).
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'game/**'
-      - 'desktop/**'
-      - '.github/workflows/desktop.yml'
 permissions:
   contents: write
 concurrency:

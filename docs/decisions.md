@@ -28,6 +28,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-04: Save check runs once per change with a cached test browser; desktop builds run only on request; to stay within GitHub's free Actions allowance. Eli.
 - 2026-12-04: Setting frames are side-on like every other pose. Eli.
 - 2026-12-04: The mannequin atlas is placeholder art: four recolored characters in matches, classic sprites kept as a setting. Final art will be human-made. Assistants still never draw bodies. Old art experiments go to `art/archive/`. Matches with Eli, and Eli's screens, stay classic. Eli.
 - 2026-12-04: Closed #14 (ChatGPT's two character touch-up studies). Neither study goes ahead. Eli.
