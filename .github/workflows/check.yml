@@ -1,10 +1,17 @@
 name: Save check
-# Runs on every push and pull request: loads the game with old saved careers on a
-# computer and a phone layout, reloads, and fails on page errors or lost saves.
+# Loads the game with old saved careers on a computer and a phone layout, reloads, and
+# fails on page errors or lost saves. Runs once per change (decided by Eli, 2026-12-04):
+# on pull requests, on merges to main, and by hand. docs-upkeep starts it by hand on
+# branches it updates, because its own pushes don't start checks.
 on:
-  push:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
+# A newer push to the same branch or pull request cancels the older run.
+concurrency:
+  group: save-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   saves:
     runs-on: ubuntu-latest
@@ -15,5 +22,19 @@ jobs:
         with:
           node-version: 20
       - run: npm install --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      - name: Read the Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('./package.json').devDependencies.playwright")" >> "$GITHUB_OUTPUT"
+      - name: Restore the cached test browser
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
+      - name: Download the test browser (cache miss)
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Install the browser's system packages (cache hit)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
       - run: npm test
