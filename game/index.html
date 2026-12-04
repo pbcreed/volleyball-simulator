@@ -3838,9 +3838,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function player(ci, g, X, Y, look, J, SOx, pose, f, isEli, t, outline) {
     if (!mqDraw(g, X, Y, ci, pose, f, t, outline, isEli)) sprite(g, X, Y, look, J, SOx, pose, f, isEli, t, outline);
   }
-  // court slot of a match player: our side 0 (the career player) and 1, their side 2 and 3; bigger formats repeat the pairs
-  function mqSlot(pl) { if (!arena || !pl) return null; var i = arena.sides[pl.side].indexOf(pl); return pl.side * 2 + (i < 0 ? 0 : i % 2); }
-  function mqSlotOfP(p) { if (!arena) return null; for (var s = 0; s < 2; s++) for (var i = 0; i < arena.sides[s].length; i++) if (arena.sides[s][i].p === p) return s * 2 + i % 2; return null; }
+  // court slot of a match player: our side 0 (the career player) and 1, their side 2 and 3; bigger formats repeat the pairs; null (classic) in any match with Eli
+  function mqEli() { return !!arena && arena.sides.some(function (sd) { return sd.some(function (q) { return q.p && q.p.isEli; }); }); }   // matches with Eli in them stay classic (Eli, 2026-12-04)
+  function mqSlot(pl) { if (!arena || !pl || mqEli()) return null; var i = arena.sides[pl.side].indexOf(pl); return pl.side * 2 + (i < 0 ? 0 : i % 2); }
+  function mqSlotOfP(p) { if (!arena || mqEli()) return null; for (var s = 0; s < 2; s++) for (var i = 0; i < arena.sides[s].length; i++) if (arena.sides[s][i].p === p) return s * 2 + i % 2; return null; }
   function line(x0, y0, x1, y1, col) {
     var n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0;
     for (var i = 0; i <= n; i++) px(cx, Math.round(x0 + (x1 - x0) * i / (n || 1)), Math.round(y0 + (y1 - y0) * i / (n || 1)), 1, 1, col);
@@ -7247,8 +7248,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       g.setTransform(5, 0, 0, 5, 0, 0); g.imageSmoothingEnabled = false;
       var talkA = speaking === 0 && Math.floor(t / 170) % 2, talkB = speaking === 1 && Math.floor(t / 170) % 2;
       g.globalAlpha = 0.25; g.fillStyle = '#1B2340'; g.fillRect(34, 57, 13, 1); g.fillRect(82, 57, 13, 1); g.globalAlpha = 1;
-      if (L1) player(who === 'Partner' || who === 'Tavren' ? 1 : null, g, 40, 57 - (talkA ? 1 : 0), L1, who === 'Partner' || who === 'Tavren' ? tok('--up') : tok('--opp'), null, talkA && Math.floor(t / 700) % 3 === 0 ? 'point' : 'idle', 1, false, t);
-      player(0, g, 88, 57 - (talkB ? 1 : 0), L2, mode === 'cm' ? tok('--leg') : tok('--up'), null, talkB && Math.floor(t / 600) % 2 ? 'hips' : 'idle', L1 ? -1 : 1, false, t);
+      if (L1) player(mode === 'cm' && who === 'Partner' ? 1 : null, g, 40, 57 - (talkA ? 1 : 0), L1, who === 'Partner' || who === 'Tavren' ? tok('--up') : tok('--opp'), null, talkA && Math.floor(t / 700) % 3 === 0 ? 'point' : 'idle', 1, false, t);
+      player(mode === 'cm' ? 0 : null, g, 88, 57 - (talkB ? 1 : 0), L2, mode === 'cm' ? tok('--leg') : tok('--up'), null, talkB && Math.floor(t / 600) % 2 ? 'hips' : 'idle', L1 ? -1 : 1, false, t);
       stRAF = requestAnimationFrame(loop);
     };
     loop();
@@ -7669,8 +7670,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var near = function (side) { return (toB && side === 'A' && k < 0.18) || (!toB && side === 'A' && k > 0.82) || (toB && side === 'B' && k > 0.82) || (!toB && side === 'B' && k < 0.18); };
     var sh = function (x, y, w) { g.globalAlpha = 0.22; px(g, x - w / 2, y, w, 2, tok('--line')); g.globalAlpha = 1; };
     sh(A.x, A.y, 10); sh(B.x, B.y, 10); sh(bx, A.y + (B.y - A.y) * (toB ? k : 1 - k) + 1, 4);
-    player(0, g, A.x, A.y, me, tok('--leg'), null, near('A') ? (toB ? 'ready' : 'set') : 'idle', 1, false, t);
-    player(1, g, B.x, B.y, mate, tok('--up'), null, near('B') ? (toB ? 'set' : 'ready') : 'idle', -1, false, t);
+    player(HERO_EC ? null : 0, g, A.x, A.y, me, tok('--leg'), null, near('A') ? (toB ? 'ready' : 'set') : 'idle', 1, false, t);
+    player(HERO_EC ? null : 1, g, B.x, B.y, mate, tok('--up'), null, near('B') ? (toB ? 'set' : 'ready') : 'idle', -1, false, t);
     if (HERO_EC) { var L2 = C.fans.lori; sprite(g, 100, 95, L2, tok(SHIRTS[L2.shirt] || '--good'), null, Math.floor(t / 900) % 5 === 0 ? 'block' : 'idle', 1, false, t); }
     if (c) { var L = C.fans.lori; sprite(g, 94, 95, L, tok(SHIRTS[L.shirt] || '--good'), null, Math.floor(t / 900) % 5 === 0 ? 'block' : 'idle', 1, false, t); if (c.partner) sprite(g, 106, 95, C.eliLook, tok('--leg'), null, 'idle', 1, false, t); }
     var BB = ballPal(); px(g, Math.round(bx) - 2, Math.round(by) - 2, 4, 4, BB.m); px(g, Math.round(bx) - 2, Math.round(by) - 2, 2, 1, BB.a); px(g, Math.round(bx), Math.round(by) + 1, 2, 1, BB.b);
@@ -8469,12 +8470,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if (!el.isConnected) return;
       var now = performance.now(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 720, 120);
       g.setTransform(3, 0, 0, 3, -36 * 3, -44 * 3); g.imageSmoothingEnabled = false; g.drawImage(bgCanvas(false), 0, 0);
-      try { stripDraw(g, key, now, look, mate, J, J2); } catch (e) {}
+      try { stripDraw(g, key, now, look, mate, J, J2, m === 'cm'); } catch (e) {}
       g.setTransform(1, 0, 0, 1, 0, 0); STRIP.raf = requestAnimationFrame(fr);
     };
     fr();
   }
-  function stripDraw(g, k, now, look, mate, J, J2) {
+  function stripDraw(g, k, now, look, mate, J, J2, cm) {   // cm: Clover's strip uses the mannequins; Eli's stays classic
     var Y = 82, BB = ballPal(), ball = function (x, y) { px(g, Math.round(x) - 1, Math.round(y) - 1, 3, 3, BB.m); px(g, Math.round(x) - 1, Math.round(y) - 1, 2, 1, BB.a); };
     var sh = function (x, w) { g.globalAlpha = 0.22; px(g, Math.round(x - w / 2), Y, w, 2, tok('--line')); g.globalAlpha = 1; };
     var P = function (per) { return (now % per) / per; }, arc = function (x0, y0, x1, y1, h, u) { return { x: x0 + (x1 - x0) * u, y: y0 + (y1 - y0) * u - h * 4 * u * (1 - u) }; };
@@ -8491,8 +8492,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     else if (k === 'sand') { withMate = false; var ua = P(1400); cx = 110 + Math.sin(ua * Math.PI * 2) * 22; pose = 'shuffle'; }
     else if (k === 'mental') { var ub = P(2600); pose = ub < 0.8 ? 'idle' : 'five'; mp = ub < 0.8 ? 'idle' : 'five'; mx = 128; }
     else { withMate = false; var uc = P(3000); pose = uc < 0.6 ? 'kneel' : 'idle'; }
-    if (withMate) { sh(mx, 9); player(1, g, mx, Y, mate, J2, null, mp, -1, false, now); }
-    sh(cx, 9); player(0, g, Math.round(cx), Math.round(Y - jh), look, J, null, pose, f, false, now);
+    if (withMate) { sh(mx, 9); player(cm ? 1 : null, g, mx, Y, mate, J2, null, mp, -1, false, now); }
+    sh(cx, 9); player(cm ? 0 : null, g, Math.round(cx), Math.round(Y - jh), look, J, null, pose, f, false, now);
     if (b) { sh(b.x, 4); ball(b.x, b.y); }
   }
 

@@ -22,6 +22,8 @@ One sheet, recolored only. Same body, same ponytail, same poses. Each character 
 | 2 | Opponent 1 | fair | blonde, teal scrunchie | teal tank | white |
 | 3 | Opponent 2 | tan | auburn, gold scrunchie | white tank | teal |
 
+Matches with Eli in them, and Eli's own screens, stay classic (Eli, 2026-12-04).
+
 ## Known art issues (not fixed: placeholder, no pixel edits)
 - Dive frames (dive-flight, dive-sand) reach the right edge of their cell, so the hand or foot can clip.
 - Airborne frames (jump-rise, arm-cock, wind-up, swing frames, block, jump) sit left of the cell center, so players shift slightly when they leave the ground.
