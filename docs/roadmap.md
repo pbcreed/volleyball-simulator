@@ -28,11 +28,11 @@ Two facts shape every option:
 
 | PR | What it is | Before merging |
 |---|---|---|
-| `claude/mannequin-placeholders` | Four placeholder characters from the mannequin atlas in matches; classic sprites kept as a setting; art experiments archived. | A look in a match (Visuals > Characters switches between mannequin and classic). |
+| #29 | Four placeholder characters from the mannequin atlas in matches; classic sprites kept as a setting; art experiments archived. | A look in a match (Visuals > Characters switches between mannequin and classic). |
 
 **Closed by Eli (December 4):** #10 (ChatGPT's theme proposals; Claude's stage looks replace them) and #14 (ChatGPT's character studies).
 
-**Mannequin placeholder characters** (branch `claude/mannequin-placeholders`, open PR): the players in every match become four recolored copies of the mannequin atlas (Clover, her partner, two opponents). The classic sprites stay as a Visuals setting. The art experiments from `claude/upbeat-johnson-y143zo` (pilot batches, the code-drawn 16-bit option, the old sprite kit) moved to `art/archive/`, so that branch no longer needs its own pull request.
+**Mannequin placeholder characters** (#29, open): the players in every match become four recolored copies of the mannequin atlas (Clover, her partner, two opponents). The classic sprites stay as a Visuals setting. The art experiments from `claude/upbeat-johnson-y143zo` (pilot batches, the code-drawn 16-bit option, the old sprite kit) moved to `art/archive/`, so that branch no longer needs its own pull request.
 
 ---
 
@@ -79,7 +79,7 @@ N2 and N3 come first because ordinary buttons can change career progress.
 | V4 | Re-run the readability test after #12 merges, to see whether blocks read better. | Claude | Not started. #12 is in `main`, so it can run now. |
 | V5 | Readability test at phone size. | Claude | Not started. Lower priority: computer first (Eli). |
 | V6 | **UI look: decided 2026-12-04.** Clover's look follows her stage: beach club (youth), varsity in her school's colors (college), TV broadcast (pro). Same layout and controls in all three. Switches at season end. Highlights replay in their original stage's look. "Follow Clover's stage" is the default, with an option to lock one look. Clover's career only for now. Next: mock up Train, the densest screen, in all three looks. | Claude (in charge of career screens, Eli 2026-12-04) | Decided. Mockups next. |
-| V7 | **Placeholder characters.** The mannequin atlas, recolored into four characters, in matches and wherever players are drawn (`art/mannequin/`). Classic sprites kept as a Visuals setting. The code-drawn 16-bit option is archived (AGENTS.md rules out code-drawn bodies). | Claude | Open PR (`claude/mannequin-placeholders`). Known art issues listed in `art/mannequin/README.md`, left unfixed on purpose. |
+| V7 | **Placeholder characters.** The mannequin atlas, recolored into four characters, in matches and wherever players are drawn (`art/mannequin/`). Classic sprites kept as a Visuals setting. The code-drawn 16-bit option is archived (AGENTS.md rules out code-drawn bodies). | Claude | Open PR (#29). Known art issues listed in `art/mannequin/README.md`, left unfixed on purpose. |
 
 ---
 

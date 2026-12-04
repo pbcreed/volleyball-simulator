@@ -5,4 +5,4 @@ Two rows touching the same part of `game/index.html` means wait or coordinate th
 
 | Who | Branch | Area | Status |
 |---|---|---|---|
-| Claude | `claude/mannequin-placeholders` | Mannequin placeholder characters in `game/index.html` (`MQ*`, `player()`, match drawing), `art/mannequin/`, `art/archive/` | Open PR, waiting for Eli |
+| Claude | `claude/mannequin-placeholders` | Mannequin placeholder characters in `game/index.html` (`MQ*`, `player()`, match drawing), `art/mannequin/`, `art/archive/` | Open PR #29, waiting for Eli |
