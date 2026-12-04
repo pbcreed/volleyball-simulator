@@ -28,6 +28,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-04: Setting frames are side-on like every other pose. Eli.
 - 2026-12-04: The mannequin atlas is placeholder art: four recolored characters in matches, classic sprites kept as a setting. Final art will be human-made. Assistants still never draw bodies. Old art experiments go to `art/archive/`. Matches with Eli, and Eli's screens, stay classic. Eli.
 - 2026-12-04: Closed #14 (ChatGPT's two character touch-up studies). Neither study goes ahead. Eli.
 - 2026-12-04: Closed #10 (ChatGPT's four theme proposals). Claude is working on the UI look through the stage looks (V6), so those proposals are withdrawn. Eli.
@@ -50,3 +51,4 @@ Newest first. One line each: date, decision, who decided.
 - 2026-12-02: Moved the code to GitHub (`pbcreed/volleyball-simulator`), private. Shared guide is `AGENTS.md`. Eli.
 - 2026-12-02: Computer download first. Eli.
 - 2026-12-02: v107 UI overhaul shipped. Eli.
+
