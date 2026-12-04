@@ -73,6 +73,14 @@ def near_over_hair(f, b, ci, o):
     for q in comp + [r for r in ring if r in hid and b.getpixel(r)[:3] == OLC]:
       v = b.getpixel(q)[:3]; px[q] = SK.get(v, v) + (255,)
   return f
+# In these side-view sets the near arm crosses the fringe. These spans
+# mark the overlapping arm pixels, including their original body outlines.
+SET_ARM_OVER_FRINGE = {
+  'set': {9: (29, 30), 10: (30, 31, 32), 11: (31, 32, 33), 12: (32, 33, 34),
+          13: (32, 33, 34), 14: (30, 32, 33, 34), 15: (33, 34), 16: (27, 33),
+          17: (26,), 18: (25,), 19: (25, 26)},
+  'set-finish': {11: (33,), 12: (31, 32, 33), 13: (32, 33), 14: (32,)},
+}
 def dressed(n):
   b = cell(M, n); f = b.copy(); px = f.load()
   for y in range(48):
@@ -80,7 +88,13 @@ def dressed(n):
       p = px[x, y]
       if p[3] > 128 and p[:3] in SK: px[x, y] = SK[p[:3]] + (255,)
   f.alpha_composite(cell(S, n)); f.alpha_composite(cell(T, n))
-  ci, o = HAIR[n]; paste(f, HK.crop((ci * 48, 0, ci * 48 + 48, 48)), o); return near_over_hair(f, b, ci, o)
+  ci, o = HAIR[n]; paste(f, HK.crop((ci * 48, 0, ci * 48 + 48, 48)), o)
+  f = near_over_hair(f, b, ci, o)
+  for y, xs in SET_ARM_OVER_FRINGE.get(n, {}).items():
+    for x in xs:
+      v = b.getpixel((x, y))[:3]
+      f.putpixel((x, y), SK.get(v, v) + (255,))
+  return f
 out = Image.new('RGBA', (384, 384))
 for n in names: f = J['frames'][n]; out.alpha_composite(dressed(n), (f['x'], f['y']))
 out.save('game-sheet.png', optimize=True)
@@ -90,3 +104,4 @@ pat = re.compile(r"(src: 'data:image/png;base64,)[A-Za-z0-9+/=]*(' \}; /\* manne
 assert len(pat.findall(src)) == 1, 'marker not found in game/index.html'
 open(G, 'w', encoding='utf8').write(pat.sub(lambda m: m.group(1) + b64 + m.group(2), src))
 print('Saved art/mannequin/game-sheet.png (%d live frames, %d bytes) and embedded it in game/index.html' % (len(names), len(buf.getvalue())))
+
