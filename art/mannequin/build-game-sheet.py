@@ -105,9 +105,11 @@ SERVE_FAR_SKIN = {
   hx('#a4a4b0'): hx('#e59a69'),
   hx('#74747f'): hx('#ac6949'),
 }
-# Preserve the profile in front of the raised serving arm, including the eye.
-SERVE_FACE = {11: (26, 27), 12: (25, 27), 13: (25, 28),
-              14: (25, 27), 15: (25, 27), 16: (25, 27), 17: (25, 26)}
+# The head profile, including its outline, sits in front of the far arm.
+# Keep the brow-to-chin edge continuous where it crosses the upper arm.
+SERVE_FACE = {10: (27, 28), 11: (26, 28), 12: (25, 28), 13: (25, 29),
+              14: (25, 28), 15: (25, 28), 16: (25, 28), 17: (25, 27),
+              18: (27, 27), 19: (27, 27)}
 def swing_arm_over_hair(f, before_hair, hair, offset, n):
   dx, dy = offset
   for y, (left, right) in SWING_ARM_OVER_HAIR[n].items():
