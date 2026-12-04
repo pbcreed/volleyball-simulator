@@ -98,7 +98,7 @@ SWING_ARM_OVER_HAIR = {
 }
 # The head profile, including its outline, sits in front of the far arm.
 # Keep the brow-to-chin edge continuous where it crosses the upper arm.
-SERVE_FACE = {10: (26, 28), 11: (26, 28), 12: (25, 29), 13: (25, 29), 14: (25, 29), 15: (25, 29), 16: (25, 29), 17: (25, 28), 18: (26, 27)}
+SERVE_FACE = {10: (27, 28), 11: (26, 28), 12: (25, 29), 13: (25, 29), 14: (25, 30), 15: (25, 30), 16: (25, 29), 17: (25, 28), 18: (23, 27), 19: (21, 26)}
 def swing_arm_over_hair(f, before_hair, hair, offset, n):
   dx, dy = offset
   for y, (left, right) in SWING_ARM_OVER_HAIR[n].items():
