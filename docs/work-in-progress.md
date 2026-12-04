@@ -5,5 +5,4 @@ Two rows touching the same part of `game/index.html` means wait or coordinate th
 
 | Who | Branch | Area | Status |
 |---|---|---|---|
-| Claude | `claude/train-polish` | Train polish after the stage looks: blocks, caption, body losses, health cell, inbox, top bar | Open PR; may self-merge (polish on an approved item) |
 
