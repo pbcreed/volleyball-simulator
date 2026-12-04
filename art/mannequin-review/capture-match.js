@@ -37,7 +37,8 @@ async function capture(browser, html, out, layout, height) {
     await page.waitForTimeout(2200);
     const name = layout + '-' + height;
     await page.screenshot({path:path.join(out,name+'.png')});
-    await court.screenshot({path:path.join(out,name+'-court.png')});
+    const png = await court.evaluate(canvas => canvas.toDataURL('image/png').split(',')[1]);
+    fs.writeFileSync(path.join(out,name+'-court.png'), Buffer.from(png,'base64'));
     await page.waitForTimeout(4200);
     const draws = await page.evaluate(() => window.atlasDraws);
     assert(draws.every(d => d[2] === 48 * height / 64 && d[3] === false), 'Unexpected sampling');
