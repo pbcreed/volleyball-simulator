@@ -54,10 +54,10 @@ LIGHT = {hx('#a4a4b0'), hx('#d4d4dc')}; DARK = {hx('#535363'), hx('#74747f')}
 IDLEHEAD = {p for p in occ(cell(M, 'idle-1')) if p[1] <= 19}
 def paste(dst, src, o):
   h = Image.new('RGBA', (48, 48)); h.paste(src.crop((max(0, -o[0]), max(0, -o[1]), 48, 48)), (max(0, o[0]), max(0, o[1]))); dst.alpha_composite(h)
-def near_over_hair(f, b, ci, o, hair, behind):
+def near_over_hair(f, b, ci, o, hair):
   bo = occ(b); hp = {(x + o[0], y + o[1]) for (x, y) in occ(hair)}
   head = {(x + o[0], y + o[1]) for (x, y) in IDLEHEAD} if ci == 0 else {p for p in bo if p[1] <= max(y for _, y in hp)}
-  hid = {p for p in hp if p in bo and p not in head and p not in behind and 0 <= p[0] < 48 and 0 <= p[1] < 48}; fill = {p for p in hid if b.getpixel(p)[:3] != OLC}; seen = set(); px = f.load()
+  hid = {p for p in hp if p in bo and p not in head and 0 <= p[0] < 48 and 0 <= p[1] < 48}; fill = {p for p in hid if b.getpixel(p)[:3] != OLC}; seen = set(); px = f.load()
   for p0 in fill:
     if p0 in seen: continue
     comp = []; st = [p0]; seen.add(p0)
@@ -96,15 +96,6 @@ SWING_ARM_OVER_HAIR = {
   'serve': {14: (15, 17), 15: (14, 19), 16: (13, 19), 17: (13, 19),
             18: (13, 23), 19: (13, 26), 20: (14, 27), 21: (15, 20)},
 }
-# Left edge of the raised far arm on rows 2 through 21. The head and
-# ponytail overlap this arm, and its lighter grays use the far skin ramp.
-SERVE_FAR_ARM_LEFT = (33, 32, 32, 32, 31, 31, 31, 30, 30, 30,
-                      30, 29, 28, 28, 28, 27, 27, 27, 28, 29)
-SERVE_FAR_SKIN = {
-  hx('#d4d4dc'): hx('#e59a69'),
-  hx('#a4a4b0'): hx('#e59a69'),
-  hx('#74747f'): hx('#ac6949'),
-}
 # The head profile, including its outline, sits in front of the far arm.
 # Keep the brow-to-chin edge continuous where it crosses the upper arm.
 SERVE_FACE = {10: (27, 28), 11: (26, 28), 12: (25, 28), 13: (25, 29),
@@ -132,14 +123,6 @@ def dressed(n):
     for x in range(48):
       p = px[x, y]
       if p[3] > 128 and p[:3] in SK: px[x, y] = SK[p[:3]] + (255,)
-  behind = set()
-  if n == 'serve':
-    behind = {(x, y) for y, left in enumerate(SERVE_FAR_ARM_LEFT, 2)
-              for x in range(left, 36) if b.getpixel((x, y))[3]}
-    for x, y in behind:
-      gray = b.getpixel((x, y))[:3]
-      if gray in SERVE_FAR_SKIN:
-        px[x, y] = SERVE_FAR_SKIN[gray] + (255,)
   f.alpha_composite(cell(S, n)); f.alpha_composite(cell(T, n))
   ci, o = HAIR[n]
   hair = HK.crop((ci * 48, 0, ci * 48 + 48, 48))
@@ -147,7 +130,7 @@ def dressed(n):
     hair = hair.rotate(SWING_HAIR_TILT[n], resample=Image.Resampling.NEAREST, center=(26, 13))
   before_hair = f.copy() if n in SWING_ARM_OVER_HAIR else None
   paste(f, hair, o)
-  f = near_over_hair(f, b, ci, o, hair, behind)
+  f = near_over_hair(f, b, ci, o, hair)
   if before_hair is not None:
     swing_arm_over_hair(f, before_hair, hair, o, n)
     if n == 'serve':
