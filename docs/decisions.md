@@ -14,7 +14,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 - Personal features will be removed for the public release.
 - Merge rules: Option B (see **Who merges** in `AGENTS.md`).
 - Character bodies come only from the universal atlas; no assistant draws a body from scratch (see **Rules for the art** in `AGENTS.md`).
-- ChatGPT draws the character art; the engine stacks, recolors and plays the frames.
+- The players are placeholder art: the mannequin atlas (`art/mannequin/`), recolored into four characters. ChatGPT draws the layers; the engine stacks, recolors and plays the frames. The final art will be made by a person, and assistants never draw bodies.
 
 ## Open questions (Eli hasn't decided)
 - Who does what between assistants: Option A (areas) is drafted in `docs/roadmap.md` but not confirmed.
@@ -24,10 +24,11 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 - Whether a generic "log your real training" mode stays in the public version.
 - App signing (removes "unknown developer" warnings; needs paid developer accounts).
 - Bundling the fonts so offline play looks identical.
-- Final art for the public release: commission a pixel artist, buy an asset pack, or Eli draws it. Sprites are code-drawn today. See R6 in `docs/roadmap.md`.
+- Final art for the public release will be human-made (decided 2026-12-04). Still open: who makes it (a commissioned pixel artist, or Eli), or whether a bought asset pack counts. See R6 in `docs/roadmap.md`.
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-04: The mannequin atlas is placeholder art: four recolored characters in matches, classic sprites kept as a setting. Final art will be human-made. Assistants still never draw bodies. Old art experiments go to `art/archive/`. Matches with Eli, and Eli's screens, stay classic. Eli.
 - 2026-12-04: Closed #14 (ChatGPT's two character touch-up studies). Neither study goes ahead. Eli.
 - 2026-12-04: Closed #10 (ChatGPT's four theme proposals). Claude is working on the UI look through the stage looks (V6), so those proposals are withdrawn. Eli.
 - 2026-12-04: Nightly playtest, Option A: the play script (`npm run play`) moves to `main`, so the nightly run tests the newest game every night. Reports stay on the `claude/nightly-playtest` branch. Eli.

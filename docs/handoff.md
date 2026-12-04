@@ -102,6 +102,16 @@ Picking the same spec again (up to III): ability strength ×1 / ×1.5 / ×1.9, X
 
 **Spec tier I, change in win %:** Read & Erase +4.5, Third-Set Legs +4.1, Perfect Feed +3.8, Trouble Ball +3.0, Steal +3.0, Target Lock +2.6, No-Look +2.1, Lost Cause +1.8, Wind Whisperer +1.5, Lockdown +1.2, Double Up +0.8.
 
+## Mannequin placeholder characters (Dec 4)
+- **Placeholder art** until the human-made final art. Source and build: `art/mannequin/` (README there). `python3 art/mannequin/build-game-sheet.py` stacks body, shorts, tank and ponytail and embeds the sheet as base64 in `MQS.src`.
+- **Recolor, not redraw:** the sheet's pixels are key colors (`MQK`, 15 of them: skin 3, hair 4 + scrunchie, top 4, shorts 3). `MQC` holds the four characters' colors in the same order. `mqSheet(ci)` builds and caches each recolored sheet.
+- **Who is who:** court slot = side x 2 + (index in side mod 2): 0 Clover (or whoever is first on our side), 1 partner, 2 and 3 the opponents (`mqSlot`, `mqSlotOfP`). Bigger formats repeat the pairs.
+- **Eli stays classic** (Eli, 2026-12-04): any match with Eli on court (`mqEli()`: rec matches, and Simulator matches where Eli plays) draws everyone classic, and so do Eli's own screens (home scene, training strip, talk scenes).
+- **Where:** `player(slot, ...)` wraps `sprite()`. It's used for match players (and the indoor floor reflection), scoreboard portraits, the career home training scene, the training strips, and the talk scenes' Clover/Eli and partner. Also Clover's own portraits (top bar, player card, menu, stat strip; `sprC(..., f, 0)`), her current partner's card (slot 1) and the rival pair (2, 3). Portraits drawn before the sheet loads are redrawn when it has (`MQS.wait`). The referee, fans, Lori, coaches, family, Eli's own screens, partner-draft and opponent scouting cards (several people would look identical), roster previews and the look editor stay classic (the mannequin can't wear the look options).
+- **Poses:** `MQP` maps game poses to sheet cells; unknown poses use idle. `brush` and `hold` (retired frames) borrow hands-on-knees and hands-on-hips.
+- **Size:** `MQ_H` = 24 world pixels for the 32-pixel idle frame, about the classic sprites' height. The coaching highlight outline is one sheet pixel wide.
+- **Setting:** Visuals > Characters (`C.scene.chars`): `mannequin` (default) or `classic`. Old saves with no value or a retired value (`16-bit`, `atlas (test)`) get the default. Fixtures: `scene-classic-characters.json`, `scene-retired-16bit-setting.json`.
+
 ## Tuning knobs
 - `SPEC_T [41,51,63]`; conditioning thresholds [74,82,89]; vertical [34,44,51]; Sand Hound = skill threshold + 3.
 - Clover `cap.vj` 52. Eli's vertical cap = vj/0.85 + 4, so his current routine holds about 27".

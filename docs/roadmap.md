@@ -28,10 +28,11 @@ Two facts shape every option:
 
 | PR | What it is | Before merging |
 |---|---|---|
+| #29 | Four placeholder characters from the mannequin atlas in matches; classic sprites kept as a setting; art experiments archived. | A look in a match (Visuals > Characters switches between mannequin and classic). |
 
 **Closed by Eli (December 4):** #10 (ChatGPT's theme proposals; Claude's stage looks replace them) and #14 (ChatGPT's character studies).
 
-**Branch with no pull request:** `claude/upbeat-johnson-y143zo` (from another Claude session) adds 16-bit characters as a test option under Visuals, a sprite editing kit (in-game gallery, PNG export and import), and a desktop-build tweak. It needs a pull request before it, or #14, can reach `main`. It also conflicts with `main` in `game/index.html`, because #6 merged after the branch was made, so it needs updating first.
+**Mannequin placeholder characters** (#29, open): the players in every match become four recolored copies of the mannequin atlas (Clover, her partner, two opponents). The classic sprites stay as a Visuals setting. The art experiments from `claude/upbeat-johnson-y143zo` (pilot batches, the code-drawn 16-bit option, the old sprite kit) moved to `art/archive/`, so that branch no longer needs its own pull request.
 
 ---
 
@@ -77,6 +78,8 @@ N2 and N3 come first because ordinary buttons can change career progress.
 | V3 | Further block cues: hands over the net, a short pause or deflection on contact, the net shaking. #12 adds camera and impact cues for stuff blocks in Key Moments only. | ChatGPT | Proposed. Eli picks which cues, if any, apply everywhere. |
 | V4 | Re-run the readability test after #12 merges, to see whether blocks read better. | Claude | Not started. #12 is in `main`, so it can run now. |
 | V5 | Readability test at phone size. | Claude | Not started. Lower priority: computer first (Eli). |
+| V6 | **UI look: decided 2026-12-04.** Clover's look follows her stage: beach club (youth), varsity in her school's colors (college), TV broadcast (pro). Same layout and controls in all three. Switches at season end. Highlights replay in their original stage's look. "Follow Clover's stage" is the default, with an option to lock one look. Clover's career only for now. Next: mock up Train, the densest screen, in all three looks. | Claude (in charge of career screens, Eli 2026-12-04) | Decided. Mockups next. |
+| V7 | **Placeholder characters.** The mannequin atlas, recolored into four characters, in matches and wherever players are drawn (`art/mannequin/`). Classic sprites kept as a Visuals setting. The code-drawn 16-bit option is archived (AGENTS.md rules out code-drawn bodies). | Claude | Open PR (#29). Known art issues listed in `art/mannequin/README.md`, left unfixed on purpose. |
 | V6 | **UI look: decided 2026-12-04.** Clover's look follows her stage: beach club (youth), varsity in her school's colors (college), TV broadcast (pro). Same layout and controls in all three. Switches at season end. Highlights replay in their original stage's look. "Follow Clover's stage" is the default, with an option to lock one look. Clover's career only for now. Mockups of Train in all three looks are done. The theme system, the shared career chrome and the Train screen are built in all three looks, with Options > Look. Home, Calendar, Team and Career come after Eli's playtest. | Claude (in charge of career screens, Eli 2026-12-04) | **Open PR** (`claude/stage-looks-train`): Train built, waiting for Eli's playtest. |
 | V7 | **16-bit characters.** A test option under Visuals plus a sprite editing kit (`claude/upbeat-johnson-y143zo`). ChatGPT's touch-up studies (#14) were closed by Eli on December 4. | Claude (branch) | Proposed. Eli decides whether the 16-bit characters go ahead (that branch gets a pull request). |
 
@@ -137,7 +140,7 @@ Eli's decisions so far: block calls first; untimed coaching with per-touch deleg
 | R3 | Remove or make generic the personal features: real-life sync, Eli's body numbers, the Quest Log link, personal names in game text. | Claude | Whether a generic "log your real training" mode stays. |
 | R4 | Lock the save format, with fixtures for every save shape and an import check from the claude.ai page. | Claude | None. |
 | R5 | Name, store (itch.io, Steam, both), price, app signing. Claude gathers costs and requirements. | Claude (research) | All four. |
-| R6 | **Final art.** Sprites are drawn by code. Routes: commission a pixel artist, buy an asset pack, or draw them yourself. The 16-bit characters (V7) and the sprite kit could become the starting point for any of them. New art must keep automatic recoloring and pass the readability test. | Eli | Which route. |
+| R6 | **Final art.** Will be made by a person (Eli, 2026-12-04). The mannequin characters (V7) are placeholders until then, and their atlas layout and recolor keys can be the brief. New art must keep automatic recoloring and pass the readability test. | Eli | Who makes it. |
 | R7 | Final playtest pass on both layouts. | ChatGPT | Go or no-go. |
 
 ## 8. Later: phones
