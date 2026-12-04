@@ -1,6 +1,7 @@
 # Roadmap
 
 > **December 4, decisions carried out by Claude:**
+> - Eli asked Claude to publish highlights and Coach's Corner (#38) to the live claude.ai page **before** the pull request merges. Merged `main` (#37, Train polish) into `claude/highlights` first. The live page matched `main` (#37 included), so nothing was brought in or dropped. `npm test` passed on the merged file. Published. #38 still waits for Eli to merge on GitHub.
 > - Eli asked Claude to fix and merge #32 (Clover's idle tank straps) and #34 (hitting arm in front of the ponytail; serve arm and face). Both clashed only in the generated sprite sheet: merged the layers (no pixel overlapped), rebuilt the sheet, and checked that each PR changed only its own frames. `npm test` passed locally. Published `main` at `cabff6f` (also includes #33, side-view setting poses). GitHub's save check can't run at the moment: Actions reports a billing or spending-limit problem on the account.
 > - Eli merged #29 (mannequin placeholder characters, art experiments archived). Published `main` at `653c05b` to the live claude.ai page. The live page matched `main` before the merge (stage looks, #25), so nothing was brought in or dropped.
 > - Nightly playtest Option A: the play script (`npm run play`) is now on `main` (#27), and `main` was merged into `claude/nightly-playtest`, so tonight's run tests the newest game.
@@ -101,6 +102,9 @@ Eli wants a major update to every career page: Home, Train, Calendar, Team and C
 
 **Highlights, in three parts:**
 - **P5a Start recording highlights.** After a match the game keeps only a summary line, not the rallies. To replay a highlight later, the game has to save a compact copy of that rally: its contacts, the players' looks and the venue. A few kilobytes each, kept as career bests and season bests per category. **Matches played before this ships can't be replayed**, so it is worth shipping early, even before the page redesign. It is a new save shape, so it needs migration defaults and a fixture. It covers Clover's career and the Rec career. Who: Claude, with ChatGPT reviewing the rally format.
+- **Decided 2026-12-04:** see `docs/decisions.md` (top 5 per category per era, Clover's plays only, Coach's Corner for 3 matches, hardest swing in km/h later via ChatGPT). Next: a Claude Code build of P5a, P5b and a first P5c, without hardest swing.
+- **Status: Open PR** (`claude/highlights`, Claude). First version of P5a–P5c: recording, seven categories, era tabs plus Career best, Stadium replay in the clip's stage look, Coach's Corner (3 matches plus the last match). Hardest swing is in the data shape but hidden.
+- **Hand-off to ChatGPT (hardest swing):** attack events need a power number (`pw` on the `attack` event, without changing any dice roll or outcome) and a realistic km/h scale checked against real beach volleyball (elite women's spikes are roughly 70–90 km/h). Once `pw` exists, the `swing` category fills and shows itself; no save change is needed.
 - **P5b Define the categories.** Longest rally: by contacts or by seconds. Hardest swing: the engine has attack power, but showing a speed needs a realistic scale checked against real beach volleyball. Best dig: a difficulty score combining attack power, dive, distance and read. Other candidates: aces, stuff blocks, match points saved, comeback sets. Eli picks.
 - **P5c Replay in the Stadium,** using the existing match playback (ChatGPT's area), from the Career page's highlights reel.
 
