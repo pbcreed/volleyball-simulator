@@ -94,11 +94,17 @@ SWING_ARM_OVER_HAIR = {
   'swing-contact': {6: (29, 35), 7: (29, 34), 8: (28, 33), 9: (28, 32),
                     10: (27, 32), 11: (27, 32), 12: (27, 31), 13: (26, 31)},
   'serve': {14: (15, 17), 15: (14, 19), 16: (13, 19), 17: (13, 19),
-            18: (13, 21), 19: (13, 22), 20: (14, 23), 21: (15, 20)},
+            18: (13, 23), 19: (13, 26), 20: (14, 27), 21: (15, 20)},
 }
+# The raised serving arm has a second overlap on the face side.
+SERVE_REACH_OVER_HAIR = {12: (30, 34), 13: (29, 33), 14: (28, 33),
+                         15: (28, 33), 16: (28, 32), 17: (27, 32), 18: (27, 31)}
 def swing_arm_over_hair(f, before_hair, hair, offset, n):
   dx, dy = offset
-  for y, (left, right) in SWING_ARM_OVER_HAIR.get(n, {}).items():
+  rows = list(SWING_ARM_OVER_HAIR[n].items())
+  if n == 'serve':
+    rows.extend(SERVE_REACH_OVER_HAIR.items())
+  for y, (left, right) in rows:
     for x in range(left, right + 1):
       hx, hy = x - dx, y - dy
       if 0 <= hx < 48 and 0 <= hy < 48 and hair.getpixel((hx, hy))[3]:
