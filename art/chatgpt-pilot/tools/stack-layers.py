@@ -11,12 +11,18 @@ PAL={'top':{(0xf4,0x6a,0x55),(0xd8,0x46,0x3b),(0x8e,0x30,0x39),(0xf7,0xf3,0xe8),
 SK={(0x53,0x53,0x63):(0xac,0x69,0x49),(0x74,0x74,0x7f):(0xe5,0x9a,0x69),(0xa4,0xa4,0xb0):(0xff,0xc1,0x8d),(0xd4,0xd4,0xdc):(0xff,0xc1,0x8d)}
 # assemble row sheets into atlas-layout layers (retired frames' cells are left empty)
 LIVE={(f['x'],f['y']) for f in J['frames'].values()}
+LOCK={'idle-2':'idle-1','idle-3':'idle-1','idle-4':'idle-1','stand':'idle-1'}
 for L,p in (('top','pieces/top/tank'),('shorts','pieces/shorts/short')):
   a=Image.new('RGBA',(384,384))
   for r in range(8):
     s=Image.open(f'{p}/master-r{r+1}.png').convert('RGBA');assert s.size==(192,96),(p,r,s.size)
     for i in range(8):
       if (i*48,r*48) in LIVE: a.alpha_composite(s.crop(((i%4)*48,(i//4)*48,(i%4)*48+48,(i//4)*48+48)),(i*48,r*48))
+  # frames whose torso is pixel-identical to another frame wear that frame's clothes, so a loop doesn't flicker
+  # (idle 2-4 and stand only blink or breathe; ChatGPT drew their shorts 2-3 rows longer than idle-1's)
+  for dst,src in LOCK.items():
+    fs,fd=J['frames'][src],J['frames'][dst];piece=a.crop((fs['x'],fs['y'],fs['x']+48,fs['y']+48))
+    a.paste(Image.new('RGBA',(48,48)),(fd['x'],fd['y']));a.paste(piece,(fd['x'],fd['y']))
   a.save(f'{p}/master.png')
 T=Image.open('pieces/top/tank/master.png');S=Image.open('pieces/shorts/short/master.png')
 def cell(im,n): f=J['frames'][n];return im.crop((f['x'],f['y'],f['x']+48,f['y']+48))
@@ -56,6 +62,31 @@ for n in names:
   HAIR[n]=hair_for(n,bo);rep[n]=issues
 json.dump(HAIR,open('pieces/hair/offsets.json','w'))
 for n in names: print('%-22s %s'%(n,'; '.join(rep[n]) or 'ok'))
+
+# Z-order: the hair goes on top, except over the NEAR arm. Where the hair covers body pixels outside the head, each covered patch
+# is judged by the gray body's shading: the near arm is drawn in the light shades (#a4a4b0, #d4d4dc), the far arm in the darker ones.
+# A light patch is the near arm, so the body (recolored skin) and the outline around it are drawn over the hair; a dark patch stays under it.
+LIGHT={(0xa4,0xa4,0xb0),(0xd4,0xd4,0xdc)};DARK={(0x53,0x53,0x63),(0x74,0x74,0x7f)};OLC=(0x1b,0x23,0x40)
+IDLEHEAD={p for p in occ(cell(M,'idle-1')) if p[1]<=19}
+def near_over_hair(f,b,ci,o):
+  bo=occ(b);hp={(x+o[0],y+o[1]) for (x,y) in occ(HP.crop((ci*48,0,ci*48+48,48)))}
+  head={(x+o[0],y+o[1]) for (x,y) in IDLEHEAD} if ci==0 else {p for p in bo if p[1]<=max(y for _,y in hp)}
+  hid={p for p in hp if p in bo and p not in head and 0<=p[0]<48 and 0<=p[1]<48};fill={p for p in hid if b.getpixel(p)[:3]!=OLC};seen=set();px=f.load()
+  for p0 in fill:
+    if p0 in seen: continue
+    comp=[];st=[p0];seen.add(p0)
+    while st:
+      q=st.pop();comp.append(q)
+      for a in (-1,0,1):
+        for c in (-1,0,1):
+          r=(q[0]+a,q[1]+c)
+          if r in fill and r not in seen: seen.add(r);st.append(r)
+    lt=sum(b.getpixel(q)[:3] in LIGHT for q in comp);dk=sum(b.getpixel(q)[:3] in DARK for q in comp)
+    if lt<=dk: continue
+    ring={(q[0]+a,q[1]+c) for q in comp for a in (-1,0,1) for c in (-1,0,1)}
+    for q in comp+[r for r in ring if r in hid and b.getpixel(r)[:3]==OLC]:
+      v=b.getpixel(q)[:3];px[q]=(SK.get(v,v))+(255,)
+  return f
 def dressed(body,n,top,sh):
   f=cell(body,n).copy();px=f.load()
   for y in range(48):
@@ -63,7 +94,7 @@ def dressed(body,n,top,sh):
       p=px[x,y]
       if p[3]>128 and p[:3] in SK: px[x,y]=SK[p[:3]]+(255,)
   f.alpha_composite(cell(sh,n));f.alpha_composite(cell(top,n))
-  ci,o=HAIR[n];paste(f,HP.crop((ci*48,0,ci*48+48,48)),o);return f
+  ci,o=HAIR[n];paste(f,HP.crop((ci*48,0,ci*48+48,48)),o);return near_over_hair(f,cell(body,n),ci,o)
 out=Image.new('RGBA',(384,384))
 for n in names: f=J['frames'][n];out.alpha_composite(dressed(M,n,T,S),(f['x'],f['y']))
 out.save('characters/clover-atlas.png')
@@ -84,7 +115,7 @@ for r,b in enumerate(bases):
       for x in range(48):
         p=px[x,y]
         if p[3]>128 and p[:3] in SK: px[x,y]=SK[p[:3]]+(255,)
-    f.alpha_composite(cell(Sb,n));f.alpha_composite(cell(Tb,n));paste(f,hp,(o[0],o[1]+sy))
+    f.alpha_composite(cell(Sb,n));f.alpha_composite(cell(Tb,n));paste(f,hp,(o[0],o[1]+sy));f=near_over_hair(f,cell(B,n),ci,(o[0],o[1]+sy))
     F=J['frames'][n];full.alpha_composite(f,(F['x'],F['y']))
     if n in pick: c.alpha_composite(f.resize((48*Z,48*Z),Image.NEAREST),(pick.index(n)*48*Z,28+r*(48*Z+14)))
   full.save(f'characters/clover-{b}.png');d.text((4,14+r*(48*Z+14)),b,fill=(140,20,20))
