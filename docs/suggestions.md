@@ -2,6 +2,23 @@
 
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
+## Faster save check (fewer GitHub minutes) · December 4, 2026
+
+**Author:** Claude
+**Status:** Proposed for review. Not built: it changes what the check tests, so it waits for Eli.
+**Version:** v107 (`main` at `df533f1`), with the Actions changes in `claude/actions-cost`
+
+### Found in GitHub's run history and a local run
+- Each save check run on GitHub takes 7 to 10 minutes. Downloading the test browser takes only 12 to 28 seconds of that; `npm test` takes 6 to 9 minutes.
+- Locally, `npm test` took 6 min 25 s but used only about 15 seconds of computer time. The tests spend most of their time waiting on fixed timers inside the game, not working.
+- So after `claude/actions-cost` (one run per change instead of two), the tests themselves are the main remaining cost: roughly 7 to 10 Linux minutes for every pull request update and every merge.
+
+### Options (unbiased)
+1. **Keep it as is.** Every change gets the full check. It costs about 7 to 10 minutes per change.
+2. **Speed up the game clock in tests.** Fake the game's timers so waits finish at once. The run should drop to a few minutes, and the tests stay the same. Some timing bugs could hide, because the game never runs at real speed in the check.
+3. **Split the check.** Run only `save-reload` (the save-compatibility test) on every pull request, and run the longer block and stage-look tests on merges to `main` and before a release. Pull requests cost much less, but a broken block or look test shows up only after merging.
+4. **Run the long tests only when files they cover change.** For example, skip them when only `.md` or `art/` files change. It's free for docs pull requests, but adds a rule that assistants have to keep up to date.
+
 ## Shorter block rows in college and pro · December 4, 2026
 
 **Author:** Claude
