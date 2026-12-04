@@ -103,3 +103,24 @@ Make three layer PNGs. Each holds ONLY that layer's pixels, everything else tran
 
 Commit the three PNGs to a new branch chatgpt/clover-layers (from claude/upbeat-johnson-y143zo) and push it. Do not open a pull request and do not change any other file. Reply with the branch name and one line per PNG saying what you drew.
 ```
+
+---
+
+## All at once (Eli, 2026-12-04): every row on the master; code fits it to all 8 female bodies
+
+ChatGPT draws the tank and shorts on the master body only (57 frames). `tools/fit-bases.js` then makes the same height and build edits to the layers as to the bodies, so the clothes land on all 8 female bodies with no extra drawing (8 bodies × 57 frames × 2 layers would otherwise be about 900 more drawings). The hair needs no fitting: heads are the same on every body.
+
+```
+Repo pbcreed/volleyball-simulator, branch chatgpt/clover-layers (pull it first: it has Claude's latest files). Work in art/chatgpt-pilot/.
+Read first: RULES.md (Strict: S1–S11), PROMPTS-clover-layers.md, master-atlas.png + master-atlas.json (57 frames, 8×8 cells of 48×48, facing right, ground row 37), chatgpt-sprite-4.png (Clover's approved look), and your own approved pieces: pieces/hair/ponytail.png, pieces/shorts/short/master-r1.png, pieces/top/tank/master-r1.png.
+
+Your hair, your shorts on row 1, and your set and set-finish tanks are APPROVED: keep them exactly. Now finish the tank and shorts on every frame of the master body, in the same style.
+
+1. Fix pieces/top/tank/master-r1.png, cells 2 (ready-1), 3 (ready-2) and 4 (pass), and fill out cells 1 (idle-1) and 8 (lunge): there the tank shrank to its straps and the torso shows as bare skin. The tank covers the whole torso from the neckline to the shorts' waistband, front and back, everywhere the torso is visible. Only the pixels of the arm itself stay skin; the chest and belly beside and behind an arm are tank.
+2. Make pieces/top/tank/master-r2.png … master-r8.png and pieces/shorts/short/master-r2.png … master-r8.png: one 192×96 sheet (4×2 cells) per atlas row, cells in the same order as that row (row 8 has only dive-sand in cell 1; leave its other cells empty). The frame list per row is in PROMPTS-clover-layers.md.
+3. Same rules as row 1: only the layer's own pixels, everything else transparent, placed exactly on that frame of the body (no offset). Tank: sleeveless, straps, round neck, white chest stripe where the chest faces the viewer; colors #f46a55 #d8463b #8e3039, stripe #f7f3e8. Shorts: two short legs to the upper thigh, waistband meeting the tank with no skin gap, 1 px white stripe down the outer side; colors #46516e #303957, stripe #f7f3e8. Outline #1b2340. At most 2 px past the body, no holes, no loose pixels, no soft edges, 1 art pixel = 1 pixel, written with code pixel by pixel.
+4. Turned frames face the camera: draw their tank and shorts from the front like your set and set-finish: jump (row 4, cell 4) and celebrate-2 (row 6, cell 6).
+5. Dives and the kneel: the clothes follow the body even when it is horizontal (dive-flight, dive-sand, lunge, kneel); the shorts still end at the upper thigh.
+
+Commit everything to chatgpt/clover-layers and push. No pull request; change no other file. Reply with one line per sheet, and name any frame you were unsure about.
+```
