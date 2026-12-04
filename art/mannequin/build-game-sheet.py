@@ -2,8 +2,8 @@
 # every frame in the master-atlas layout, and embeds it in game/index.html.
 #   python3 art/mannequin/build-game-sheet.py      (from the repo root; needs Pillow)
 #
-# Compositing only. No pixel of the body or of any layer is drawn, moved or touched up here: each layer's pixels are copied as they
-# are, and only their colors are swapped for "key" colors, so the game can recolor skin, hair, top and shorts per character.
+# The approved source layers stay unchanged. The builder positions and orients the hair and maps each layer’s palette
+# to "key" colors, so the game can recolor skin, hair, top and shorts per character.
 # The keys are the layer template colors, except where two layers share a color: then one of them is nudged by 1 in the blue channel
 # (hair's lightest shade, the scrunchie, the shorts stripe), so every pixel says which layer and shade it came from.
 #
@@ -54,8 +54,8 @@ LIGHT = {hx('#a4a4b0'), hx('#d4d4dc')}; DARK = {hx('#535363'), hx('#74747f')}
 IDLEHEAD = {p for p in occ(cell(M, 'idle-1')) if p[1] <= 19}
 def paste(dst, src, o):
   h = Image.new('RGBA', (48, 48)); h.paste(src.crop((max(0, -o[0]), max(0, -o[1]), 48, 48)), (max(0, o[0]), max(0, o[1]))); dst.alpha_composite(h)
-def near_over_hair(f, b, ci, o):
-  bo = occ(b); hp = {(x + o[0], y + o[1]) for (x, y) in occ(HP.crop((ci * 48, 0, ci * 48 + 48, 48)))}
+def near_over_hair(f, b, ci, o, hair):
+  bo = occ(b); hp = {(x + o[0], y + o[1]) for (x, y) in occ(hair)}
   head = {(x + o[0], y + o[1]) for (x, y) in IDLEHEAD} if ci == 0 else {p for p in bo if p[1] <= max(y for _, y in hp)}
   hid = {p for p in hp if p in bo and p not in head and 0 <= p[0] < 48 and 0 <= p[1] < 48}; fill = {p for p in hid if b.getpixel(p)[:3] != OLC}; seen = set(); px = f.load()
   for p0 in fill:
@@ -79,6 +79,42 @@ SET_ARM_OVER_FRINGE = {
   'set': {11: (33,), 12: (33, 34), 13: (34,), 15: (34,), 16: (33,)},
   'set-finish': {9: (31, 32), 10: (31, 32, 33), 11: (31, 32, 33), 12: (31, 32, 33), 13: (32, 33), 14: (32,)},
 }
+# Inclusive x-ranges of the near arm, traced against the approved atlas.
+# These overlap the head silhouette, where the shade-based test alone
+# cannot distinguish the hitting arm from the head behind it.
+SWING_ARM_OVER_HAIR = {
+  'jump-rise': {9: (30, 33), 10: (29, 35), 11: (28, 34), 12: (28, 33),
+                13: (27, 32), 14: (26, 31), 15: (25, 30), 16: (24, 29), 17: (23, 28)},
+  'arm-cock': {14: (16, 17), 15: (15, 19), 16: (14, 19), 17: (13, 19),
+               18: (13, 21), 19: (13, 22), 20: (14, 23), 21: (15, 20)},
+  'wind-up': {13: (16, 19), 14: (14, 19), 15: (14, 19), 16: (13, 19),
+              17: (13, 22), 18: (13, 24), 19: (14, 24), 20: (15, 23), 21: (18, 22)},
+  'swing-whip': {13: (16, 19), 14: (15, 19), 15: (14, 20), 16: (14, 21),
+                 17: (14, 21), 18: (14, 22), 19: (15, 22), 20: (17, 21)},
+  'swing-contact': {6: (29, 35), 7: (29, 34), 8: (28, 33), 9: (28, 32),
+                    10: (27, 32), 11: (27, 32), 12: (27, 31), 13: (26, 31)},
+  'serve': {14: (15, 17), 15: (14, 19), 16: (13, 19), 17: (13, 19),
+            18: (13, 23), 19: (13, 26), 20: (14, 27), 21: (15, 20)},
+}
+# The head profile, including its outline, sits in front of the far arm.
+# Keep the brow-to-chin edge continuous where it crosses the upper arm.
+SERVE_FACE = {10: (26, 28), 11: (26, 28), 12: (25, 29), 13: (25, 29), 14: (25, 29), 15: (25, 29), 16: (25, 29), 17: (25, 28), 18: (26, 27)}
+def swing_arm_over_hair(f, before_hair, hair, offset, n):
+  dx, dy = offset
+  for y, (left, right) in SWING_ARM_OVER_HAIR[n].items():
+    for x in range(left, right + 1):
+      hx, hy = x - dx, y - dy
+      if 0 <= hx < 48 and 0 <= hy < 48 and hair.getpixel((hx, hy))[3]:
+        pixel = before_hair.getpixel((x, y))
+        if pixel[3]:
+          f.putpixel((x, y), pixel)
+
+# The approved side-view ponytail follows the upward pitch of the head.
+# Rotate around the head, using whole-pixel sampling to keep the palette.
+SWING_HAIR_TILT = {
+  'jump-rise': 22, 'arm-cock': 25, 'wind-up': 27, 'swing-whip': 8,
+  'swing-contact': 34, 'serve': 28,
+}
 def dressed(n):
   b = cell(M, n); f = b.copy(); px = f.load()
   for y in range(48):
@@ -86,8 +122,19 @@ def dressed(n):
       p = px[x, y]
       if p[3] > 128 and p[:3] in SK: px[x, y] = SK[p[:3]] + (255,)
   f.alpha_composite(cell(S, n)); f.alpha_composite(cell(T, n))
-  ci, o = HAIR[n]; paste(f, HK.crop((ci * 48, 0, ci * 48 + 48, 48)), o)
-  f = near_over_hair(f, b, ci, o)
+  ci, o = HAIR[n]
+  hair = HK.crop((ci * 48, 0, ci * 48 + 48, 48))
+  if n in SWING_HAIR_TILT:
+    hair = hair.rotate(SWING_HAIR_TILT[n], resample=Image.Resampling.NEAREST, center=(26, 13))
+  before_hair = f.copy() if n in SWING_ARM_OVER_HAIR else None
+  paste(f, hair, o)
+  f = near_over_hair(f, b, ci, o, hair)
+  if before_hair is not None:
+    swing_arm_over_hair(f, before_hair, hair, o, n)
+    if n == 'serve':
+      for y, (left, right) in SERVE_FACE.items():
+        for x in range(left, right + 1):
+          f.putpixel((x, y), before_hair.getpixel((x, y)))
   for y, xs in SET_ARM_OVER_FRINGE.get(n, {}).items():
     for x in xs:
       v = b.getpixel((x, y))[:3]
