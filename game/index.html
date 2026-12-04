@@ -1201,6 +1201,290 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 :root[data-lay="phone"] .plant th:last-child, :root[data-lay="phone"] .plant td.mini { display: none; }
 :root[data-lay="phone"] .plant th, :root[data-lay="phone"] .plant td { padding: 6px 5px; }
 
+/* ================= Clover's career: stage looks (data-look on #cmRoot) =================
+   One layout, three skins. The career root carries data-look="youth|college|pro"; the chrome children carry .lkS.
+   Each look sets the game's palette variables (so every panel, chip and button follows) plus a few signature pieces.
+   The match arena, story scenes and overlays inside #cmRoot are not .lkS, so they keep the game's own look.
+   A highlight replay can reuse a look later: wrap it in any element with data-look and give the inner box .lkS.
+   College colors come from the school (--sc-p primary, --sc-s secondary, --sc-hi highlight), set by lookApply(). */
+[data-look="youth"] > .lkS, :root[data-cmlook="youth"] main[data-tab="cm"] > .tabs {
+  --bg: #F2DDB0; --panel: #FFF8EC; --panel2: #F7E3C0; --ink: #2B2118; --mute: #6B5A48; --line: #1F6F80; --ball: #FFF8EC;
+  --sand: #F6B93B; --leg: #A83A22; --up: #1F6F80; --good: #2E7D4F; --on-accent: #2B2118; --opp: #1F6F80; --sky: #CFE3EE;
+  --bd: #E2C48F; --bd2: #D9B77B; --sh: 0 3px 0 rgba(138, 90, 59, .18);
+  --lk-bar: #1F6F80; --lk-bar-ink: #FFF8EC; --lk-acc: #C4482D; --lk-acc-ink: #FFF8EC; --lk-acc-sh: #8F321F;
+  --lk-cell: #E8664A; --lk-cell2: #1F6F80; --lk-off: #F7E3C0; --lk-off-bd: #E2C48F; --lk-wood: #8A5A3B; --lk-coral: #E8664A;
+  --f-body: 'Nunito', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  --f-ui2: 'Lilita One', 'Arial Rounded MT Bold', 'Trebuchet MS', 'Segoe UI', sans-serif; --f-display: var(--f-ui2);
+  color-scheme: light;
+}
+[data-look="college"] > .lkS, :root[data-cmlook="college"] main[data-tab="cm"] > .tabs {
+  --bg: #F4EEE2; --panel: #FBF6EC; --panel2: #EFE6D4; --ink: #24152E; --mute: #615070; --line: var(--sc-p, #3A1E4D); --ball: #FBF6EC;
+  --sand: var(--sc-hi, #E3B23C); --leg: #B23A2E; --up: var(--sc-p, #3A1E4D); --good: #2E7D4F; --on-accent: #24152E; --opp: var(--sc-p, #3A1E4D); --sky: #DCE6EE;
+  --bd: color-mix(in srgb, var(--sc-p, #3A1E4D) 55%, transparent); --bd2: var(--sc-p, #3A1E4D); --sh: none;
+  --lk-bar: var(--sc-p, #3A1E4D); --lk-bar-ink: #FBF6EC; --lk-acc: var(--sc-s, #B54A17); --lk-acc-ink: #FBF6EC; --lk-acc-sh: color-mix(in srgb, var(--sc-s, #B54A17) 70%, #000);
+  --lk-cell: var(--sc-s, #B54A17); --lk-cell2: var(--sc-p, #3A1E4D); --lk-off: transparent; --lk-off-bd: #D2C2A4;
+  --f-body: 'Source Sans 3', 'Source Sans Pro', 'Segoe UI', system-ui, sans-serif;
+  --f-ui2: 'Graduate', 'Rockwell', 'Roboto Slab', Georgia, serif; --f-display: var(--f-ui2);
+  color-scheme: light;
+}
+[data-look="pro"] > .lkS, :root[data-cmlook="pro"] main[data-tab="cm"] > .tabs {
+  --bg: #0B1229; --panel: #18234A; --panel2: #22305E; --ink: #EEF2FF; --mute: #8EA0D8; --line: #2B3A6E; --ball: #EEF2FF;
+  --sand: #FFC93C; --leg: #FF6B5E; --up: #FFC93C; --good: #5BE38C; --on-accent: #0B1229; --opp: #8EA0D8; --sky: #1D2A5A;
+  --bd: #2B3A6E; --bd2: #33437A; --sh: none;
+  --lk-bar: #18234A; --lk-bar-ink: #EEF2FF; --lk-acc: #FFC93C; --lk-acc-ink: #0B1229; --lk-acc-sh: transparent; --lk-plate: #C2362A;
+  --lk-cell: #FFC93C; --lk-cell2: #3FD0E0; --lk-off: #1B2750; --lk-off-bd: transparent; --lk-red: #E84A3C;
+  --f-body: 'Barlow', 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif;
+  --f-ui2: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', sans-serif; --f-display: var(--f-ui2);
+  color-scheme: dark;
+}
+[data-look] > .lkS { color: var(--ink); font-family: var(--f-body); }
+:root[data-cmlook] main[data-tab="cm"] > .tabs { color: var(--ink); }
+:root[data-cmlook="youth"] body { background: #F2DDB0 repeating-linear-gradient(115deg, rgba(255, 255, 255, .18) 0 2px, transparent 2px 14px) fixed; }
+:root[data-cmlook="college"] body { background: #F4EEE2; }
+:root[data-cmlook="pro"] body { background: #0B1229; }
+#cmRoot[data-look] > .lkS .panel, #cmRoot[data-look] > .lkS .inbox { background: var(--panel); color: var(--ink); box-shadow: var(--sh); }
+#cmRoot[data-look] > .lkS .btn { color: var(--on-accent); }
+#cmRoot[data-look] > .lkS .btn.ghost { background: var(--panel2); color: var(--ink); }
+#cmRoot[data-look] > .lkS :focus-visible { outline: 3px solid var(--up); outline-offset: 2px; }
+#cmRoot[data-look] .scrT { font-family: var(--f-ui2); }
+#cmRoot[data-look] .ptitle { font-family: var(--f-ui2); }
+#cmRoot[data-look] .contb { background: var(--lk-acc); color: var(--lk-acc-ink); }
+#cmRoot[data-look] .contb.need { background: var(--leg); color: var(--ball); }
+#cmRoot[data-look] .bbar, #cmRoot[data-look] .pstrip { background: var(--lk-bar); color: var(--lk-bar-ink); }
+#cmRoot[data-look] .bbar .bchip { background: color-mix(in srgb, var(--lk-bar-ink) 13%, transparent); color: var(--lk-bar-ink); }
+#cmRoot[data-look] .bbar .bchip.warn b { color: var(--sand); }
+#cmRoot[data-look] .bsub { color: var(--lk-bar-ink); }
+#cmRoot[data-look] .mav { box-shadow: inset 0 0 0 99px rgba(0, 0, 0, .25); }
+:root[data-lay="phone"] #cmRoot[data-look] #cmNav .nb { color: var(--ball); }
+:root[data-lay="phone"] #cmRoot[data-look] #cmNav .nb.on { color: var(--on-accent); }
+
+/* ---- the court strip: caption above the scene (never over the players) ---- */
+.lkStrip { display: flex; flex-direction: column; }
+.lkStrip .stripH { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 6px 10px; background: var(--line); color: var(--ball); font-size: 13px; }
+.lkStrip .nowT { display: flex; align-items: stretch; min-width: 0; font-weight: 700; }
+.lkStrip .nowK { display: none; }
+.lkStrip .stripR { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lkStrip .mostH { background: color-mix(in srgb, var(--ball) 14%, transparent); padding: 3px 9px; border-radius: 999px; font-size: 12.5px; white-space: nowrap; }
+.lkStrip .tcam { display: none; }
+.lkStrip .nowD { display: inline-block; }
+#cmRoot[data-look="college"] .lkStrip .nowD::first-letter, #cmRoot[data-look="pro"] .lkStrip .nowD::first-letter { text-transform: uppercase; }
+.pstrip .lkCrest .shield { width: 28px; height: 32px; font-size: 14px; padding-bottom: 6px; }
+.lkStrip .stripH .bchip { background: var(--panel); color: var(--ink); }
+
+/* ---- half-hour blocks (Clover's Train > Hours) ---- */
+.hb { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.hbb { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 8px; border: 2px solid var(--line); background: var(--panel); color: var(--line); font: 800 17px/1 var(--f-body); display: grid; place-items: center; cursor: pointer; }
+.hbb.p { background: var(--line); color: var(--ball); }
+.hbb[aria-disabled="true"] { opacity: .4; cursor: default; }
+.hbc { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(var(--hbn, 16), minmax(0, 1fr)); gap: 3px 2px; padding: 3px; border-radius: 8px; cursor: pointer; touch-action: pan-y; }
+.hbc i { display: block; height: 20px; border-radius: 4px; background: var(--lk-off, var(--panel2)); border: 1.5px dashed var(--lk-off-bd, var(--bd2, var(--line))); box-sizing: border-box; }
+.hbc i.on { background: var(--hbcol, var(--lk-cell, var(--up))); border: 0; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18); }
+.hbc i:nth-child(2n) { margin-right: 2px; }
+.hbc i.bud { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18), 0 0 0 1px var(--leg); }
+.hbc:focus-visible { outline: 3px solid var(--up); outline-offset: 2px; }
+.hbc.body { --hbcol: var(--lk-cell2, var(--opp)); }
+.trt .thb { width: 44%; }
+.trt.hbt { min-width: 700px; }
+.trt.hbt .thr b { font-variant-numeric: tabular-nums; }
+.trrow3 { display: grid; grid-template-columns: minmax(0, 1fr) auto 3em 4.4em; grid-template-areas: "n r h g" "b b b b"; align-items: center; gap: 4px 8px; padding: 6px 0 8px; border-bottom: 1px solid color-mix(in srgb, var(--line) 12%, transparent); }
+.trrow3 .trn { grid-area: n; font-weight: 700; font-size: 14px; } .trrow3 .rcap, .trrow3 .rnow { grid-area: r; font-size: 12.5px; } .trrow3 .rcap .cbar2 { width: 64px; flex: none; }
+.trrow3 > b { grid-area: h; text-align: right; font-size: 14px; } .trrow3 .trg { grid-area: g; text-align: right; font-size: 12px; color: var(--good); font-weight: 700; white-space: nowrap; }
+.trrow3 .hb { grid-area: b; }
+:root[data-lay="phone"] .hbb, .hbb.big { width: 44px; height: 44px; font-size: 20px; }
+:root[data-lay="phone"] .hbc i { height: 18px; }
+@media (pointer: coarse) { .hbb { width: 44px; height: 44px; } }
+#cmRoot[data-look] .trp > .ptitle { flex-wrap: wrap; row-gap: 8px; }
+:root[data-lay="phone"] #cmRoot[data-look="pro"] .subtabs { flex-wrap: wrap; overflow: visible; }
+:root[data-lay="phone"] #cmRoot[data-look="pro"] .stab, :root[data-lay="phone"] #cmRoot[data-look="pro"] .trpre .btn { padding: 6px 14px; }
+:root[data-lay="phone"] #cmRoot[data-look] .trp .trpre { flex-wrap: wrap; overflow: visible; row-gap: 6px; }
+:root[data-lay="phone"] #cmRoot[data-look="college"] .subtabs { flex-wrap: wrap; overflow: visible; }
+#cmRoot[data-look="pro"] .echip { white-space: nowrap; }
+.trpre .btn[aria-pressed="true"], #cmRoot[data-look] > .lkS .trpre .btn[aria-pressed="true"] { background: var(--line); color: var(--ball); }
+
+/* ================= YOUTH: beach club ================= */
+#cmRoot[data-look="youth"] .bbar { border-radius: 14px; padding: 12px 18px; }
+#cmRoot[data-look="youth"] .bnm, #cmRoot[data-look="youth"] .pstrip .psm b { font-family: var(--f-ui2); font-size: 20px; font-weight: 400; letter-spacing: .01em; }
+#cmRoot[data-look="youth"] .bchip { border-radius: 999px; }
+#cmRoot[data-look="youth"] .bbar .bchip { background: rgba(0, 0, 0, .16); }
+#cmRoot[data-look="youth"] .contb { border-radius: 26px 26px 26px 6px; box-shadow: 0 4px 0 var(--lk-acc-sh); padding: 8px 22px; }
+#cmRoot[data-look="youth"] .contb span { font-family: var(--f-ui2); font-weight: 400; font-size: 19px; }
+#cmRoot[data-look="youth"] .contb:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--lk-acc-sh); }
+:root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav { background: transparent; border: 0; box-shadow: none; padding: 0; gap: 8px; }
+:root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav .nb { background: var(--lk-wood) repeating-linear-gradient(0deg, var(--lk-wood) 0 9px, #7C5034 9px 10px); color: var(--ball); font-family: var(--f-ui2); font-weight: 400; font-size: 18px; border-radius: 4px; padding: 9px 14px; min-height: 44px; transform: rotate(-1deg); box-shadow: 0 3px 0 rgba(60, 35, 20, .35); }
+:root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav .nb:nth-child(2n) { transform: rotate(.8deg); }
+:root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav .nb:nth-child(3n) { transform: rotate(-.5deg); }
+:root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav .nb.on { box-shadow: 0 0 0 3px var(--lk-coral), 0 3px 0 rgba(60, 35, 20, .35); }
+:root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav .nb em { background: var(--sand); }
+:root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav .wlT { color: var(--mute); }
+:root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav .wli:hover { background: var(--panel); }
+:root[data-lay="phone"] #cmRoot[data-look="youth"] #cmNav { background: var(--lk-wood) repeating-linear-gradient(0deg, var(--lk-wood) 0 9px, #7C5034 9px 10px); }
+#cmRoot[data-look="youth"] .subtabs { background: transparent; padding: 0; gap: 8px; flex-wrap: wrap; overflow: visible; }
+#cmRoot[data-look="youth"] .stab { background: var(--panel); border-radius: 999px; padding: 7px 16px; font-weight: 700; min-height: 36px; }
+#cmRoot[data-look="youth"] .stab.on { background: var(--lk-bar); color: var(--ball); box-shadow: none; }
+#cmRoot[data-look="youth"] > .lkS .panel { border: 3px solid var(--bd); border-radius: 14px; }
+#cmRoot[data-look="youth"] > .lkS .btn { border-radius: 999px; border: 0; box-shadow: none; font-weight: 800; }
+#cmRoot[data-look="youth"] > .lkS .btn.big { font-family: var(--f-ui2); font-weight: 400; font-size: 15px; }
+#cmRoot[data-look="youth"] .ptitle { font-size: 20px; font-weight: 400; }
+#cmRoot[data-look="youth"] .scrT { font-weight: 400; font-size: 26px; }
+#cmRoot[data-look="youth"] .lkStrip { border: 3px solid var(--lk-bar); border-radius: 14px; }
+#cmRoot[data-look="youth"] .lkStrip .stripH { background: var(--lk-bar); padding: 7px 10px; }
+#cmRoot[data-look="youth"] .lkStrip .nowT { background: var(--lk-acc); color: var(--lk-acc-ink); padding: 4px 24px; clip-path: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%); font-family: var(--f-ui2); font-weight: 400; font-size: 17px; }
+#cmRoot[data-look="youth"] .lkStrip .mostH { background: var(--panel); color: var(--ink); font-weight: 800; }
+#cmRoot[data-look="youth"] .coachN { position: relative; background: #FFFBEF; color: var(--ink); border-radius: 2px; transform: rotate(-2deg); box-shadow: 0 3px 0 rgba(0, 0, 0, .18); padding: 5px 12px 5px 18px; font-weight: 800; text-decoration: none; }
+#cmRoot[data-look="youth"] .coachN::before { content: ''; position: absolute; left: 6px; top: 50%; width: 7px; height: 7px; margin-top: -4px; border-radius: 50%; background: var(--lk-coral); box-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+#cmRoot[data-look="youth"] .trt thead th { border-bottom: 2px dashed var(--bd); color: var(--mute); }
+#cmRoot[data-look="youth"] .trt tbody th { font-size: 15px; }
+#cmRoot[data-look="youth"] .trt .thr b, #cmRoot[data-look="youth"] .trrow3 > b { font-family: var(--f-ui2); font-weight: 400; font-size: 16px; }
+#cmRoot[data-look="youth"] .trm b { font-family: var(--f-ui2); font-weight: 400; font-size: 19px; }
+#cmRoot[data-look="youth"] .trbar { border: 0; border-radius: 999px; height: 14px; background: var(--panel2); }
+#cmRoot[data-look="youth"] .trbar i { background: var(--lk-bar); }
+#cmRoot[data-look="youth"] .trbar.over i { background: var(--leg); }
+#cmRoot[data-look="youth"] .echip { border-radius: 999px; border: 0; background: #D6EFD3; font-weight: 700; }
+#cmRoot[data-look="youth"] .echip.warn { background: #FCE7B4; } #cmRoot[data-look="youth"] .echip.bad { background: #F9D3C8; color: #8F321F; }
+#cmRoot[data-look="youth"] .echip.dark { background: var(--lk-bar); color: var(--ball); }
+#cmRoot[data-look="youth"] .cbar2 { height: 8px; border-radius: 999px; background: var(--panel2); } #cmRoot[data-look="youth"] .cbar2 i { background: var(--sand); border-radius: 999px; } #cmRoot[data-look="youth"] .cbar2 s { background: var(--lk-coral); width: 3px; }
+#cmRoot[data-look="youth"] .hbb { border-radius: 50%; }
+#cmRoot[data-look="youth"] .hbc i { border-radius: 6px; height: 22px; }
+:root[data-lay="phone"] #cmRoot[data-look="youth"] .hbc i { height: 18px; }
+#cmRoot[data-look="youth"] .tick { background: var(--panel); border: 2px solid var(--bd); border-radius: 14px; }
+#cmRoot[data-look="youth"] .tick .tkl .tl { background: var(--lk-bar); color: var(--ball); font-family: var(--f-ui2); font-size: 12px; border-radius: 999px; padding: 3px 10px; }
+#cmRoot[data-look="youth"] .inbox { border: 3px solid var(--bd); border-radius: 14px; }
+#cmRoot[data-look="youth"] .ibT { font-family: var(--f-ui2); font-weight: 400; font-size: 20px; }
+
+/* ================= COLLEGE: varsity, in her school's colors ================= */
+#cmRoot[data-look="college"] .bbar { position: relative; border-radius: 3px 3px 0 0; margin-bottom: 6px; padding: 10px 16px; }
+#cmRoot[data-look="college"] .bbar::after, #cmRoot[data-look="college"] .pstrip::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 6px; background: repeating-linear-gradient(90deg, var(--lk-acc) 0 18px, var(--lk-bar) 18px 24px); }
+#cmRoot[data-look="college"] .pstrip { position: relative; border-radius: 3px 3px 0 0; margin-bottom: 6px; }
+.lkCrest { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lkCrest .shield { flex: none; width: 40px; height: 46px; background: var(--lk-acc); color: var(--lk-acc-ink); clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%); display: grid; place-items: center; font: 400 19px/1 var(--f-ui2); padding-bottom: 8px; }
+.lkCrest .sname { font: 400 19px/1.15 var(--f-ui2); letter-spacing: .04em; text-transform: uppercase; }
+.lkCrest small { display: block; font: 700 12px/1.3 var(--f-body); color: var(--sand); letter-spacing: .02em; text-transform: none; }
+#cmRoot[data-look="college"] .bnm { font-family: var(--f-ui2); font-weight: 400; letter-spacing: .04em; text-transform: uppercase; font-size: 15px; }
+#cmRoot[data-look="college"] .bsub { color: var(--sand); }
+#cmRoot[data-look="college"] .bchip { border-radius: 2px; }
+#cmRoot[data-look="college"] .contb { border-radius: 3px; box-shadow: 0 4px 0 var(--lk-acc-sh); }
+#cmRoot[data-look="college"] .contb span { font-family: var(--f-ui2); font-weight: 400; letter-spacing: .05em; text-transform: uppercase; font-size: 16px; }
+:root[data-lay="desk"] #cmRoot[data-look="college"] #cmNav { background: var(--panel); border: 2px solid var(--lk-bar); border-radius: 4px; box-shadow: none; }
+:root[data-lay="desk"] #cmRoot[data-look="college"] #cmNav .nb { font-family: var(--f-ui2); font-weight: 400; letter-spacing: .05em; text-transform: uppercase; font-size: 13.5px; border-radius: 0; }
+:root[data-lay="desk"] #cmRoot[data-look="college"] #cmNav .nb.on { background: var(--lk-bar); color: var(--sand); box-shadow: inset 6px 0 0 var(--lk-acc); }
+:root[data-lay="desk"] #cmRoot[data-look="college"] #cmNav .wli { border-radius: 0; }
+:root[data-lay="phone"] #cmRoot[data-look="college"] #cmNav { border-radius: 0; box-shadow: inset 0 4px 0 var(--lk-acc); }
+#cmRoot[data-look="college"] .subtabs { background: transparent; border-radius: 0; padding: 0; gap: 0; border-bottom: 3px solid var(--lk-bar); }
+#cmRoot[data-look="college"] .stab { border-radius: 0; font-family: var(--f-ui2); font-weight: 400; letter-spacing: .05em; text-transform: uppercase; font-size: 13px; }
+#cmRoot[data-look="college"] .stab.on { background: var(--lk-bar); color: var(--sand); box-shadow: none; }
+#cmRoot[data-look="college"] .stab .sdot { background: var(--lk-acc); }
+#cmRoot[data-look="college"] > .lkS .panel { border: 2px solid var(--lk-bar); border-radius: 4px; }
+#cmRoot[data-look="college"] > .lkS .btn { border-radius: 3px; box-shadow: none; border: 2px solid var(--lk-bar); }
+#cmRoot[data-look="college"] > .lkS .btn.ghost { background: transparent; }
+#cmRoot[data-look="college"] > .lkS .btn.big { font-family: var(--f-ui2); font-weight: 400; letter-spacing: .04em; }
+#cmRoot[data-look="college"] .ptitle { font-weight: 400; letter-spacing: .05em; text-transform: uppercase; font-size: 17px; }
+#cmRoot[data-look="college"] .scrT { font-weight: 400; letter-spacing: .04em; text-transform: uppercase; font-size: 24px; }
+#cmRoot[data-look="college"] .alertp { background: var(--lk-acc); color: var(--lk-acc-ink); border-radius: 3px; }
+#cmRoot[data-look="college"] .lkStrip { border: 3px solid var(--lk-bar); border-radius: 3px; }
+#cmRoot[data-look="college"] .lkStrip .stripH { background: var(--lk-bar); padding: 0 10px 0 0; border-bottom: 3px solid var(--lk-acc); }
+#cmRoot[data-look="college"] .lkStrip .nowK { display: flex; align-items: center; background: var(--lk-acc); color: var(--lk-acc-ink); font: 400 14px/1 var(--f-ui2); letter-spacing: .06em; padding: 8px 12px; margin-right: 10px; }
+#cmRoot[data-look="college"] .lkStrip .nowT { align-items: center; }
+#cmRoot[data-look="college"] .lkStrip .nowP { display: none; }
+#cmRoot[data-look="college"] .lkStrip .mostH { background: none; color: var(--sand); font-weight: 800; border-radius: 0; }
+#cmRoot[data-look="college"] .trt thead th { border-bottom: 2px solid var(--lk-bar); letter-spacing: .08em; }
+#cmRoot[data-look="college"] .trt tbody th { font-family: var(--f-ui2); font-weight: 400; letter-spacing: .04em; text-transform: uppercase; font-size: 13px; }
+#cmRoot[data-look="college"] .trrow3 .trn { font-family: var(--f-ui2); font-weight: 400; letter-spacing: .04em; text-transform: uppercase; font-size: 13px; }
+#cmRoot[data-look="college"] .trt .thr b, #cmRoot[data-look="college"] .trrow3 > b, #cmRoot[data-look="college"] .trm b, #cmRoot[data-look="college"] .rcap b { font-family: var(--f-ui2); font-weight: 400; }
+#cmRoot[data-look="college"] .trbar { border: 2px solid var(--lk-bar); border-radius: 0; background: #E8DCC6; }
+#cmRoot[data-look="college"] .trbar i { background: var(--lk-acc); }
+#cmRoot[data-look="college"] .echip { border: 2px solid var(--lk-bar); border-radius: 0; background: transparent; }
+#cmRoot[data-look="college"] .echip.ok { background: var(--sand); border-color: var(--sand); color: var(--on-accent); }
+#cmRoot[data-look="college"] .echip.dark { background: var(--lk-bar); color: var(--ball); }
+#cmRoot[data-look="college"] .cbar2 { border-radius: 0; background: #E8DCC6; height: 8px; } #cmRoot[data-look="college"] .cbar2 i { background: var(--lk-bar); border-radius: 0; } #cmRoot[data-look="college"] .cbar2 s { background: var(--lk-acc); width: 3px; }
+#cmRoot[data-look="college"] .hbb { border-radius: 3px; border-color: var(--lk-bar); color: var(--lk-bar); }
+#cmRoot[data-look="college"] .hbb.p { background: var(--lk-bar); color: var(--ball); }
+#cmRoot[data-look="college"] .hbc { border-radius: 0; }
+#cmRoot[data-look="college"] .hbc i { border-radius: 0; border: 2px solid var(--lk-off-bd); }
+#cmRoot[data-look="college"] .hbc i.on { border: 0; box-shadow: none; }
+#cmRoot[data-look="college"] .trpre .btn[aria-pressed="true"] { background: var(--lk-bar); color: var(--ball); }
+#cmRoot[data-look="college"] .coachN { background: var(--lk-bar); color: var(--ball); border-radius: 2px; font-family: var(--f-ui2); letter-spacing: .05em; text-transform: uppercase; font-size: 12px; }
+#cmRoot[data-look="college"] .tick { background: var(--panel); border: 2px solid var(--lk-bar); border-radius: 3px; }
+#cmRoot[data-look="college"] .tick .tkl .tl { background: var(--lk-acc); color: var(--lk-acc-ink); font-family: var(--f-ui2); font-size: 11px; border-radius: 0; }
+#cmRoot[data-look="college"] .inbox { border: 2px solid var(--lk-bar); border-radius: 4px; }
+#cmRoot[data-look="college"] .ibT { font-family: var(--f-ui2); font-weight: 400; text-transform: uppercase; letter-spacing: .05em; font-size: 15px; }
+
+/* ================= PRO: TV broadcast ================= */
+#cmRoot[data-look="pro"] .bbar { border-radius: 0; padding: 0; gap: 0; align-items: stretch; background: transparent; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+#cmRoot[data-look="pro"] .bwho { background: var(--lk-plate); color: #fff; padding: 6px 30px 6px 12px; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+#cmRoot[data-look="pro"] .bwho .hudav { border-color: rgba(255, 255, 255, .5); }
+#cmRoot[data-look="pro"] .bnm { font: italic 800 26px/1 var(--f-ui2); text-transform: uppercase; letter-spacing: .01em; }
+#cmRoot[data-look="pro"] .bnm .bovr { font-style: normal; }
+#cmRoot[data-look="pro"] .bsub { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #fff; }
+#cmRoot[data-look="pro"] .bchips { flex: 1 1 380px; display: flex; flex-wrap: wrap; gap: 0; background: var(--lk-bar); margin-left: -12px; padding-left: 20px; align-items: stretch; }
+#cmRoot[data-look="pro"] .bbar .bchip { background: transparent; border-radius: 0; display: inline-flex; flex-direction: column; justify-content: center; padding: 5px 14px; border-right: 1px solid var(--line); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); text-decoration: none; line-height: 1.2; }
+#cmRoot[data-look="pro"] .bbar .bchip b { font: 800 22px/1.05 var(--f-ui2); letter-spacing: .01em; color: var(--ink); }
+#cmRoot[data-look="pro"] .bbar .bchip.bad { background: color-mix(in srgb, var(--lk-red) 22%, transparent); }
+#cmRoot[data-look="pro"] .bbar .bchip.bad b, #cmRoot[data-look="pro"] .bbar .bchip.warn b { color: var(--sand); }
+#cmRoot[data-look="pro"] .contb { border-radius: 0; padding: 6px 26px 6px 24px; clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); margin-left: 0; }
+#cmRoot[data-look="pro"] .contb span { font: italic 800 22px/1 var(--f-ui2); text-transform: uppercase; }
+#cmRoot[data-look="pro"] .contb.need { background: var(--lk-plate); color: #fff; }
+#cmRoot[data-look="pro"] .pstrip { border-radius: 0; background: var(--lk-bar); border-left: 6px solid var(--lk-plate); }
+#cmRoot[data-look="pro"] .pstrip .psm b { font: italic 800 19px/1 var(--f-ui2); text-transform: uppercase; }
+#cmRoot[data-look="pro"] .phone-cont .contb { clip-path: none; }
+:root[data-lay="desk"] #cmRoot[data-look="pro"] #cmNav { background: transparent; border: 0; box-shadow: none; padding: 0; }
+:root[data-lay="desk"] #cmRoot[data-look="pro"] #cmNav .nb { font: italic 800 19px/1.1 var(--f-ui2); text-transform: uppercase; border-radius: 0; box-shadow: inset 4px 0 0 var(--line); color: var(--ink); }
+:root[data-lay="desk"] #cmRoot[data-look="pro"] #cmNav .nb.on { background: var(--ink); color: var(--bg); box-shadow: none; }
+:root[data-lay="desk"] #cmRoot[data-look="pro"] #cmNav .wli { border-radius: 0; }
+:root[data-lay="phone"] #cmRoot[data-look="pro"] #cmNav { background: var(--lk-bar); border-radius: 0; box-shadow: inset 0 2px 0 var(--sand); }
+#cmRoot[data-look="pro"] .subtabs { background: transparent; padding: 0; gap: 4px; }
+#cmRoot[data-look="pro"] .stab, #cmRoot[data-look="pro"] .trpre .btn { border-radius: 0; background: var(--panel); color: var(--ink); clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); padding: 6px 20px; font: italic 800 16px/1.2 var(--f-ui2); text-transform: uppercase; border: 0; box-shadow: none; }
+#cmRoot[data-look="pro"] .stab.on, #cmRoot[data-look="pro"] .trpre .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
+#cmRoot[data-look="pro"] .trpre .btn { font-style: normal; }
+#cmRoot[data-look="pro"] .stab .sdot { background: var(--lk-red); }
+#cmRoot[data-look="pro"] > .lkS .panel { border: 1px solid var(--line); border-radius: 0; }
+#cmRoot[data-look="pro"] > .lkS .panel.trp { background: #121B3D; border: 0; border-top: 3px solid var(--sand); }
+#cmRoot[data-look="pro"] > .lkS .btn { border-radius: 0; border: 1px solid var(--bd2); box-shadow: none; }
+#cmRoot[data-look="pro"] > .lkS .btn.big { font: italic 800 17px/1.1 var(--f-ui2); text-transform: uppercase; }
+#cmRoot[data-look="pro"] .ptitle { font: italic 800 22px/1.1 var(--f-ui2); text-transform: uppercase; }
+#cmRoot[data-look="pro"] .scrT { font: italic 800 30px/1 var(--f-ui2); text-transform: uppercase; }
+#cmRoot[data-look="pro"] .alertp { background: var(--lk-plate); color: #fff; border-radius: 0; }
+#cmRoot[data-look="pro"] .alertp .btn { background: var(--ink); color: var(--bg); }
+#cmRoot[data-look="pro"] .lkStrip { border: 1px solid var(--line); border-radius: 0; }
+#cmRoot[data-look="pro"] .lkStrip .stripH { background: var(--bg); padding: 0 12px 0 0; border-bottom: 1px solid var(--line); }
+#cmRoot[data-look="pro"] .lkStrip .nowK { display: flex; align-items: center; background: var(--sand); color: var(--on-accent); font: italic 800 21px/1 var(--f-ui2); padding: 5px 14px; margin-right: 12px; }
+#cmRoot[data-look="pro"] .lkStrip .nowT { align-items: center; font-weight: 600; }
+#cmRoot[data-look="pro"] .lkStrip .nowP { display: none; }
+#cmRoot[data-look="pro"] .lkStrip .mostH { background: none; color: var(--mute); border-radius: 0; padding: 0; }
+#cmRoot[data-look="pro"] .lkStrip .tcam { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .14em; }
+#cmRoot[data-look="pro"] .lkStrip .tcam i { width: 8px; height: 8px; border-radius: 50%; background: var(--lk-red); animation: lkLive 1.6s ease-in-out infinite; }
+@keyframes lkLive { 50% { opacity: .25; } }
+#cmRoot[data-look="pro"] .lkStrip canvas { filter: brightness(.92); }
+#cmRoot[data-look="pro"] .trt thead th { font-size: 10.5px; letter-spacing: .14em; color: var(--mute); border-bottom: 1px solid var(--line); }
+#cmRoot[data-look="pro"] .trt tbody th, #cmRoot[data-look="pro"] .trrow3 .trn { font: italic 800 18px/1.1 var(--f-ui2); text-transform: uppercase; }
+#cmRoot[data-look="pro"] .trt .thr b, #cmRoot[data-look="pro"] .trrow3 > b, #cmRoot[data-look="pro"] .rcap b { font: 800 19px/1 var(--f-ui2); }
+#cmRoot[data-look="pro"] .trm b { font: 800 28px/1 var(--f-ui2); }
+#cmRoot[data-look="pro"] .trbar { border: 0; border-radius: 0; height: 10px; background: var(--panel2); }
+#cmRoot[data-look="pro"] .trbar i { background: var(--sand); }
+#cmRoot[data-look="pro"] .trbar.over i { background: var(--lk-red); }
+#cmRoot[data-look="pro"] .trbar s { background: var(--ink); }
+#cmRoot[data-look="pro"] .echip { border: 0; border-radius: 0; background: transparent; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); padding: 3px 4px; }
+#cmRoot[data-look="pro"] .echip.warn, #cmRoot[data-look="pro"] .echip.ok { color: var(--sand); } #cmRoot[data-look="pro"] .echip.bad { color: var(--leg); }
+#cmRoot[data-look="pro"] .cbar2 { border-radius: 0; height: 6px; background: var(--panel2); } #cmRoot[data-look="pro"] .cbar2 i { background: var(--ink); border-radius: 0; } #cmRoot[data-look="pro"] .cbar2 s { background: var(--lk-red); width: 3px; }
+#cmRoot[data-look="pro"] .hbb { border-radius: 0; border: 1px solid var(--bd2); background: var(--panel); color: var(--ink); }
+#cmRoot[data-look="pro"] .hbb.p { background: var(--sand); color: var(--on-accent); border-color: var(--sand); }
+#cmRoot[data-look="pro"] .hbc { border-radius: 0; gap: 3px; padding: 3px 6px; }
+#cmRoot[data-look="pro"] .hbc i { border-radius: 0; border: 0; transform: skewX(-14deg); height: 18px; }
+#cmRoot[data-look="pro"] .hbc i.on { box-shadow: none; }
+#cmRoot[data-look="pro"] .coachN { background: var(--panel); color: var(--ink); border-radius: 0; border-top: 3px solid var(--lk-red); font: italic 800 14px/1.2 var(--f-ui2); text-transform: uppercase; text-decoration: none; }
+#cmRoot[data-look="pro"] .tick { background: var(--lk-bar); border: 0; border-top: 1px solid var(--line); border-radius: 0; overflow: hidden; padding: 0 10px 0 0; }
+#cmRoot[data-look="pro"] .tick::before { content: 'TICKER'; flex: none; align-self: stretch; display: flex; align-items: center; background: var(--sand); color: var(--on-accent); font: italic 800 16px/1 var(--f-ui2); padding: 0 14px; }
+#cmRoot[data-look="pro"] .tick .tkl { flex: 1; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+#cmRoot[data-look="pro"] .tick .tkl > * { flex: none; animation: lkCrawl 14s linear infinite; }
+#cmRoot[data-look="pro"] .tick .tkl:hover > *, #cmRoot[data-look="pro"] .tick .tkl:focus-visible > * { animation-play-state: paused; }
+#cmRoot[data-look="pro"] .tick .tkl .tl { background: var(--panel2); color: var(--sand); font-family: var(--f-ui2); font-style: italic; font-size: 13px; border-radius: 0; }
+@keyframes lkCrawl { from { transform: translateX(40vw); } to { transform: translateX(-60vw); } }
+#cmRoot[data-look="pro"] .inbox { border: 1px solid var(--line); border-radius: 0; }
+#cmRoot[data-look="pro"] .ibT { font: italic 800 20px/1 var(--f-ui2); text-transform: uppercase; }
+@media (prefers-reduced-motion: reduce) {
+  #cmRoot[data-look="pro"] .lkStrip .tcam i, #cmRoot[data-look="pro"] .tick .tkl > * { animation: none; }
+  #cmRoot[data-look="pro"] .tick .tkl { white-space: normal; flex-wrap: wrap; }
+}
+
 </style>
 
 <div id="wipe" aria-hidden="true"><b></b></div>
@@ -6639,7 +6923,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       look: Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', sk: 2, top: 'tank', shorts: 'black', head: 'visor', headc: 'gold', body: P.build || 'average' }),
       stage: 'youth', school: null, committed: null, recruited: false, collegeYr: 0, partner: null, pts: 0, money: 0,
       rec: { w: 0, l: 0 }, season: { w: 0, l: 0, titles: 0, best: '' }, seasons: [], titles: [], ach: {}, news: [], ev: null, evDone: {}, pending: null, retired: false,
-      g: 'f', bd: cmBodyNew(P), past: { bg: P.bg, kid: P.kid }, spec: {}, specMode: 'auto', tr: trPreset('bal', 8), trTaper: true };
+      g: 'f', bd: cmBodyNew(P), past: { bg: P.bg, kid: P.kid }, spec: {}, specMode: 'auto', tr: trPreset('bal', 8), trTaper: true, lk: 'youth' };
     if (c.bd.adultH - c.bd.mpH >= 5) c.look.height = 'tall'; else if (c.bd.adultH - c.bd.mpH <= -5) c.look.height = 'short';
     return c;
   }
@@ -6965,7 +7249,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var c = CM, s = c.season;
     var y0 = c.yr0 || { s: c.s, ab: Object.keys(c.ab || {}), rank: cmRank(), ovr: cmOvr(c.s) };
     c.recap = { y: c.year, age: c.age, st: cmStageLbl(), w: s.w, l: s.l, t: s.titles, best: s.best || '-', bw: s.bw || null, s0: y0.s, s1: Object.assign({}, c.s), ab: Object.keys(c.ab || {}).filter(function (k) { return y0.ab.indexOf(k) < 0; }), rank0: y0.rank, rank1: cmRank(), chem: c.partner ? Math.round(c.partner.chem || 0) : 0, pn: c.partner ? c.partner.name : '' };
-    c.seasons.push({ y: c.year, age: c.age, st: c.stage === 'college' && c.collegeYr ? c.school.n + ' \u00b7 Year ' + c.collegeYr : cmStageLbl(), w: s.w, l: s.l, t: s.titles, best: s.best || '-', rank: cmRank() });
+    c.seasons.push({ y: c.year, age: c.age, st: c.stage === 'college' && c.collegeYr ? c.school.n + ' \u00b7 Year ' + c.collegeYr : cmStageLbl(), w: s.w, l: s.l, t: s.titles, best: s.best || '-', rank: cmRank(), lk: cmLookStage(c) });
     c.year++; c.week = 1; c.pts = Math.round(c.pts * 0.4); c.season = { w: 0, l: 0, titles: 0, best: '' };
     if (c.stage === 'youth') c.bud = Math.min(600, (c.bud == null ? 300 : c.bud) + 300);
     // (partners no longer get a free yearly bump; they grow week by week on the same XP rules as Clover)
@@ -6977,6 +7261,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       cmRivals();
     } else if (c.stage === 'college') c.pending = { type: 'partner', opts: cmPartnerChoice() };
     if (c.stage !== 'youth') cmNewGoals();
+    c.lk = c.stage;   // the look changes here, at season end (a mid-season move up keeps the old look until now)
     c.yr0 = { s: Object.assign({}, c.s), ab: Object.keys(c.ab || {}), rank: cmRank(), ovr: cmOvr(c.s) };
   }
   function cmRecapHtml() {
@@ -7368,6 +7653,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function trLive(w) {
     var D = trRowsData(w), t = D.T.t; var s = $('trs-' + w); if (s) s.innerHTML = trSumHtml(D);
     TRK.forEach(function (k) { var h = $('trh-' + w + '-' + k), g = $('trg-' + w + '-' + k); if (h) h.textContent = (t[k] || 0) + ' h'; if (g) g.textContent = trGainTxt(k, D.g[k]); });
+    hbSync(w); if (w === 'cm') stripLive('cm', t);
+    var pb = document.querySelectorAll('#trp-' + w + ' .trpre [data-v]'); for (var i = 0; i < pb.length; i++) pb[i].setAttribute('aria-pressed', String(trPresetOn(w, pb[i].dataset.v)));
   }
   function trSet(w, k, v) {
     var o = w === 'cm' ? C.cm : C.ec; if (!o) return; if (!o.tr) o.tr = trPreset('bal', w === 'cm' ? trBudgetCM(o) : ecBudget(o));
@@ -7576,7 +7863,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (/Entered|: (Champion|Runner-up|Semifinalist|Quarterfinalist|3rd place|4th place|Out early|Out in pool|Won the dual|Lost the dual)/.test(t)) return ['Tournament desk', '#1F8FC4'];
     return ['News', '#5C6485'];
   }
-  function bubble(n) { var w = cmWho(n.t); return '<div class="msg' + (n.big ? ' big' : '') + '"><span class="mav px" style="background:' + w[1] + '">' + esc(w[0].charAt(0)) + '</span><div class="mbody"><div class="mwho"><b>' + esc(w[0]) + '</b><span>' + cmMon(n.w) + ' ' + n.y + '</span></div><div>' + esc(n.t) + '</div></div></div>'; }
+  function bubble(n) { var w = cmWho(n.t); return '<div class="msg' + (n.big ? ' big' : '') + '"><span class="mav px" aria-hidden="true" style="background:' + w[1] + '">' + esc(w[0].charAt(0)) + '</span><div class="mbody"><div class="mwho"><b>' + esc(w[0]) + '</b><span>' + cmMon(n.w) + ' ' + n.y + '</span></div><div>' + esc(n.t) + '</div></div></div>'; }
 
   /* ---- HUD ---- */
   function cmHudHtml() {
@@ -8365,11 +8652,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       bChip('Wk ' + c.week, cmMon(c.week) + ' ' + c.year, 'Calendar', 'Week ' + c.week + ' of 52. Her birthday is week ' + CM_BDAY + '.')
     ];
     var who = '<div class="bwho">' + sprC(c.look, tok('--leg'), 'idle', 'hudav') + '<div><div class="bnm">Clover <span class="bovr"' + tipA('OVR ' + Math.round(o), SK.map(function (k) { return SKL[k] + ' ' + c.s[k]; }).join(' · ') + '\nSee [[ovr|OVR]].') + ' tabindex="0">' + Math.round(o) + '</span></div><div class="bsub">Age ' + c.age + ' · ' + esc(cmStageLbl()) + (c.spec && specTxt(c.spec) ? ' · ' + esc(specTxt(c.spec)) : '') + '</div></div></div>';
+    var lk = cmLook(c);
     if (LAY() === 'phone') {
       var all = 'OVR ' + Math.round(o) + ' · ' + cmRankLbl() + '\nRecord ' + c.rec.w + '-' + c.rec.l + ' (this season ' + c.season.w + '-' + c.season.l + ')\n[[energy|Energy]] ' + E + (c.inj ? ' · injured, out ' + c.inj + ' wk' : ' · healthy') + '\n' + S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '\nWeek ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year;
-      return '<div class="pstrip tt" tabindex="0"' + tipA('Clover', all) + '>' + sprC(c.look, tok('--leg'), 'idle', 'hudav') + '<span class="psm"><b>Clover</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : 'Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + contBtn('cm', nd, ns) + '</div>');
+      return '<div class="pstrip tt" tabindex="0"' + tipA('Clover', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav') + '<span class="psm"><b>Clover</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : 'Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + contBtn('cm', nd, ns) + '</div>');
     }
-    return '<div class="bbar">' + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : contBtn('cm', nd, ns)) + '</div>';
+    return '<div class="bbar">' + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : contBtn('cm', nd, ns)) + '</div>';
   }
   function cmWatch(c) {
     var L = [], at = 'data-act', nd = cmNeedsYou(c);
@@ -8398,6 +8686,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function trTopAll(t) { var b = 'rec', bv = 0; TRK.forEach(function (k) { if ((t[k] || 0) > bv) { bv = t[k]; b = k; } }); return { k: b, h: bv }; }
   function stripHtml(m, t, who, extra) {
     var T = trTopAll(t || {}), nm = SKL[T.k] || TRL[T.k] || 'Recovery';
+    if (m === 'cm') return '<div class="strip lkStrip"><div class="stripH"><span class="nowT" id="stripNow-cm" data-k="' + T.k + '">' + stripCapHtml(T) + '</span><span class="stripR"><span class="mostH" id="stripMost-cm">' + stripMostHtml(T) + '</span>' + (extra || '') + '<span class="tcam" aria-hidden="true"><i></i>TRAINING CAM</span></span></div><canvas id="strip-' + m + '" width="720" height="120" role="img" aria-label="' + esc(who) + ' working on ' + esc(nm) + '"></canvas></div>';
     return '<div class="strip"><canvas id="strip-' + m + '" width="720" height="120" role="img" aria-label="' + esc(who) + ' working on ' + esc(nm) + '"></canvas><div class="stripL"><span>Most hours: <b>' + esc(nm) + '</b> · ' + T.h + ' h</span>' + (extra || '') + '</div></div>';
   }
   function stripStart(m) {
@@ -8439,6 +8728,115 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   /* ---- Clover: Train with sub-tabs ---- */
   var ecSubV = 'plan'; try { ecSubV = localStorage.getItem('eli-ec-sub') || 'plan'; } catch (e) {}
   var cmSubV = 'hours'; try { cmSubV = localStorage.getItem('eli-cm-sub') || 'hours'; } catch (e) {}
+
+  /* ---- Clover's look follows her stage: beach club (youth), varsity (college), TV broadcast (pro). Options > Look can lock one. ----
+     Only the skin changes (CSS in the "stage looks" block); every screen keeps the same layout and controls. */
+  var LOOK_N = { youth: 'Beach club', college: 'Varsity', pro: 'Broadcast' }, LOOK_PREF = ['auto', 'youth', 'college', 'pro'];
+  var cmLookPref = 'auto'; try { var lkp = localStorage.getItem('eli-look'); if (LOOK_N[lkp]) cmLookPref = lkp; } catch (e) {}
+  // The stage whose look this season wears (CM.lk). It changes only at season end, so the year she graduates stays varsity.
+  // Saves from before v108 have no CM.lk: a pro with a school and no finished pro season is still in her graduation year.
+  function cmLookGuess(c) { if (!c || c.stage === 'youth') return 'youth'; if (c.stage === 'college') return 'college'; return c.school && !(c.seasons || []).some(function (s) { return s && s.st === 'Pro tour'; }) ? 'college' : 'pro'; }
+  function cmLookStage(c) { return c && LOOK_N[c.lk] ? c.lk : cmLookGuess(c); }
+  function cmLook(c) { return LOOK_N[cmLookPref] ? cmLookPref : cmLookStage(c); }
+  function lookPrefTxt() { return LOOK_N[cmLookPref] || 'Follow Clover\'s stage'; }
+  // school colors: [primary, secondary]. lookSchool() darkens either one until text on it (and it, as text) passes 4.5:1
+  var SCHOOL_COL = { 'Pacific Tech': ['#12355B', '#1F8A8A'], 'Sunset State': ['#3A1E4D', '#C8551E'], 'Gulf Coast University': ['#0E5A44', '#C98A12'], 'Red River College': ['#8C1C26', '#3B5A78'], 'Prairie A&M': ['#5A1F2B', '#B8913A'], 'Lakeshore University': ['#1D4E89', '#4F8FBF'] };
+  var SCHOOL_ALT = [['#1E2A4F', '#B8432F'], ['#0F4C3A', '#C9A227'], ['#4B1E5A', '#D27D2D'], ['#7A1F1F', '#5C6B7A'], ['#123E6B', '#E08A2E']];
+  var LOOK_PAPER = '#FBF6EC', LOOK_CBG = '#F4EEE2', LOOK_GOLD = '#E3B23C';
+  function hexRgb(h) { h = String(h || '').replace('#', ''); if (h.length === 3) h = h.replace(/(.)/g, '$1$1'); var n = parseInt(h, 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function rgbHex(r) { return '#' + r.map(function (v) { v = clamp(Math.round(v), 0, 255); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
+  function relLum(h) { var c = hexRgb(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  function conRatio(a, b) { var x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function conFit(bg, inks, min) { var c = hexRgb(bg), h = rgbHex(c), i = 0; while (i++ < 60 && inks.some(function (t) { return conRatio(h, t) < (min || 4.5); })) { c = c.map(function (v) { return v * 0.95; }); h = rgbHex(c); } return h; }
+  function cmSchoolOf(c) { return c ? c.school || (c.committed && !c.committed.pro ? c.committed : null) : null; }
+  function lookSchool(s) {
+    var nm = s && s.n ? String(s.n) : '', col = SCHOOL_COL[nm] || SCHOOL_ALT[nm ? hashN(nm) % SCHOOL_ALT.length : 0];
+    return { n: nm || 'Clover', ini: (nm || 'C').charAt(0).toUpperCase(), p: conFit(col[0], [LOOK_PAPER, LOOK_CBG, LOOK_GOLD]), s: conFit(col[1], [LOOK_PAPER, LOOK_CBG]), hi: LOOK_GOLD };
+  }
+  var LOOK_FONT = { youth: 'family=Lilita+One&family=Nunito:wght@500;700;800', college: 'family=Graduate&family=Source+Sans+3:wght@400;600;700;800', pro: 'family=Barlow+Condensed:ital,wght@0,600;0,800;1,800&family=Barlow:wght@400;600;700' }, lookFontDone = {};
+  // each look's fonts load the first time it is shown; offline, the fallback stacks in the CSS take over
+  function lookFonts(lk) { if (!LOOK_FONT[lk] || lookFontDone[lk]) return; lookFontDone[lk] = 1; try { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?' + LOOK_FONT[lk] + '&display=swap'; document.head.appendChild(l); } catch (e) {} }
+  function lookApply() {
+    var R = $('cmRoot'); if (!R) return; var c = C.cm, lk = c ? cmLook(c) : '';
+    ['cmHud', 'cmTick', 'cmNav', 'cmScreen', 'cmInbox'].forEach(function (id) { var el = $(id); if (el) el.classList.add('lkS'); });
+    if (lk) { R.setAttribute('data-look', lk); lookFonts(lk); } else R.removeAttribute('data-look');
+    if (lk === 'college') { var S = lookSchool(cmSchoolOf(c)); R.style.setProperty('--sc-p', S.p); R.style.setProperty('--sc-s', S.s); R.style.setProperty('--sc-hi', S.hi); }
+    lookSync();
+  }
+  // the page background and the mode bar follow the look only while Clover's career is on screen
+  function lookSync() { var R = $('cmRoot'), lk = typeof tab !== 'undefined' && tab === 'cm' && R ? R.getAttribute('data-look') : ''; if (lk) document.documentElement.setAttribute('data-cmlook', lk); else document.documentElement.removeAttribute('data-cmlook'); }
+  function lookCrestHtml(c, small) { var S = lookSchool(cmSchoolOf(c)); return '<div class="lkCrest"><span class="shield" aria-hidden="true">' + esc(S.ini) + '</span>' + (small ? '' : '<span class="sname">' + esc(S.n) + '</span>') + '</div>'; }
+
+  /* ---- half-hour blocks: one cell per 0.5 h, with - and + (Clover's Train > Hours) ---- */
+  function hTxt(v) { v = v || 0; return v === 1 ? '1 hour' : v + ' hours'; }
+  function hbHtml(w, k, nm, v, mx, body) {
+    var n = Math.round(mx * 2), on = Math.round((v || 0) * 2), cells = '', per = LAY() === 'phone' && n > 16 ? Math.ceil(n / 2) : n;
+    for (var i = 1; i <= n; i++) cells += '<i data-hbv="' + (i / 2) + '"' + (i <= on ? ' class="on"' : '') + '></i>';
+    return '<div class="hb" data-hbw="' + w + '" data-hbk="' + k + '"><button type="button" class="hbb" data-hb="-1" aria-label="' + esc(nm) + ': half an hour less" aria-disabled="' + (on <= 0) + '">&minus;</button>' +
+      '<div class="hbc' + (body ? ' body' : '') + '" id="hb-' + w + '-' + k + '" role="slider" tabindex="0" aria-label="' + esc(nm) + ' hours" aria-valuemin="0" aria-valuemax="' + mx + '" aria-valuenow="' + (v || 0) + '" aria-valuetext="' + hTxt(v) + '" style="--hbn:' + per + '">' + cells + '</div>' +
+      '<button type="button" class="hbb p" data-hb="1" aria-label="' + esc(nm) + ': half an hour more" aria-disabled="' + (on >= n) + '">+</button></div>';
+  }
+  function hbSync(w) {
+    var o = w === 'cm' ? C.cm : C.ec, t = (o && o.tr) || {};
+    TRK.forEach(function (k) {
+      var el = $('hb-' + w + '-' + k); if (!el) return; var v = t[k] || 0, on = Math.round(v * 2), n = el.children.length;
+      for (var i = 0; i < n; i++) el.children[i].classList.toggle('on', i < on);
+      el.setAttribute('aria-valuenow', v); el.setAttribute('aria-valuetext', hTxt(v));
+      el.previousElementSibling.setAttribute('aria-disabled', String(on <= 0)); el.nextElementSibling.setAttribute('aria-disabled', String(on >= n));
+    });
+  }
+  function hbSet(w, k, v) {
+    var o = w === 'cm' ? C.cm : C.ec; if (!o || (w === 'cm' && cmBusy)) return;
+    var mx = trMax(w === 'cm' ? trBudgetCM(o) : ecBudget(o)); v = clamp(Math.round((+v || 0) * 2) / 2, 0, mx);
+    if (o.tr && (o.tr[k] || 0) === v) return;
+    trSet(w, k, v); trLive(w); save();
+  }
+  function hbCur(hb) { var o = hb.dataset.hbw === 'cm' ? C.cm : C.ec; return o && o.tr ? o.tr[hb.dataset.hbk] || 0 : 0; }
+  function hbMax(hb) { var c = hb.querySelector('.hbc'); return c ? c.children.length / 2 : 0; }
+  var HBD = null, hbPT = 'mouse';
+  // mouse and pen: press a cell and drag along the row. Touch: tap a cell (a swipe still scrolls the page).
+  document.addEventListener('pointerdown', function (e) {
+    hbPT = e.pointerType || 'mouse'; if (hbPT === 'touch' || e.button) return;
+    var cell = e.target.closest && e.target.closest('.hbc i'); if (!cell) return;
+    var hb = cell.closest('.hb'), v = +cell.dataset.hbv; if (v === hbCur(hb)) v -= 0.5;   // pressing the last filled block takes it away
+    HBD = { hb: hb, row: cell.parentNode }; e.preventDefault(); cell.parentNode.focus({ preventScroll: true }); hbSet(hb.dataset.hbw, hb.dataset.hbk, v);
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!HBD) return; if (!(e.buttons & 1)) { HBD = null; return; }
+    var el = document.elementFromPoint(e.clientX, e.clientY), cell = el && el.closest && el.closest('.hbc i');
+    if (cell && cell.parentNode === HBD.row) hbSet(HBD.hb.dataset.hbw, HBD.hb.dataset.hbk, +cell.dataset.hbv);
+  });
+  document.addEventListener('pointerup', function () { HBD = null; });
+  document.addEventListener('pointercancel', function () { HBD = null; });
+  document.addEventListener('click', function (e) {
+    var hb = e.target.closest && e.target.closest('.hb'); if (!hb) return;
+    var b = e.target.closest('[data-hb]');
+    if (b) { if (b.getAttribute('aria-disabled') !== 'true') hbSet(hb.dataset.hbw, hb.dataset.hbk, hbCur(hb) + 0.5 * +b.dataset.hb); return; }
+    var cell = e.target.closest('.hbc i'); if (!cell || hbPT !== 'touch') return;
+    var v = +cell.dataset.hbv; if (v === hbCur(hb)) v -= 0.5; hbSet(hb.dataset.hbw, hb.dataset.hbk, v);
+  });
+  // arrow keys change the focused row by half an hour (on the blocks or on its - and + buttons)
+  document.addEventListener('keydown', function (e) {
+    var hb = e.target.closest && e.target.closest('.hb'); if (!hb || e.altKey || e.ctrlKey || e.metaKey) return;
+    var d = { ArrowRight: 0.5, ArrowUp: 0.5, ArrowLeft: -0.5, ArrowDown: -0.5, PageUp: 2, PageDown: -2 }[e.key], cur = hbCur(hb), v;
+    if (d != null) v = cur + d; else if (e.key === 'Home') v = 0; else if (e.key === 'End') v = hbMax(hb); else return;
+    e.preventDefault(); hbSet(hb.dataset.hbw, hb.dataset.hbk, v);
+  });
+
+  /* ---- the court strip on Clover's Train: "Now drilling" sits in a bar above the scene ---- */
+  var DRILL_N = { serve: 'serving at targets', pass: 'serve receive reps', set: 'hand sets to the hitter', hit: 'approach and swing', block: 'block footwork at the net', def: 'digging hard-driven balls', mental: 'film and reads', str: 'strength in the weight room', plyo: 'plyo jumps', cond: 'sand intervals', sand: 'sand sprints and footwork', rec: 'recovery and mobility' };
+  function stripCapHtml(T) { return '<b class="nowK">NOW</b><span><span class="nowP">Now drilling: </span><span class="nowD">' + esc(DRILL_N[T.k] || DRILL_N.rec) + '</span></span>'; }
+  function stripMostHtml(T) { return 'Most hours: <b>' + esc(SKL[T.k] || TRL[T.k] || 'Recovery') + '</b> · ' + T.h + ' h'; }
+  function stripLive(m, t) {
+    var T = trTopAll(t || {}), a = $('stripNow-' + m), b = $('stripMost-' + m), cv = $('strip-' + m); if (!a) return;
+    if (a.getAttribute('data-k') !== T.k) { a.innerHTML = stripCapHtml(T); a.setAttribute('data-k', T.k); if (cv) { cv.setAttribute('aria-label', 'Clover working on ' + (SKL[T.k] || TRL[T.k] || 'Recovery')); stripStart(m); } }
+    if (b) b.innerHTML = stripMostHtml(T);
+  }
+  function trPresetOn(w, kind) {
+    var o = w === 'cm' ? C.cm : C.ec; if (!o || !o.tr || kind === 'real') return false;
+    var B = w === 'cm' ? trBudgetCM(o) : ecBudget(o), weak = w === 'cm' ? cmRoleWeak(o) : SK.slice().sort(function (a, b) { return o.s[a] - o.s[b]; })[0], P = trPreset(kind, B, weak);
+    return TRK.every(function (k) { return (P[k] || 0) === (o.tr[k] || 0); });
+  }
   function subTabs(list, cur, at) { return '<div class="subtabs" role="tablist">' + list.map(function (s) { return '<button type="button" role="tab" class="stab' + (cur === s[0] ? ' on' : '') + '" aria-selected="' + (cur === s[0]) + '" ' + at + '="sub" data-v="' + s[0] + '">' + s[1] + (s[2] ? '<i class="sdot" aria-label="needs attention"></i>' : '') + '</button>'; }).join('') + '</div>'; }
   function scrHead(title, tabs) { return '<div class="scrhd"><h1 class="scrT">' + title + '</h1>' + (tabs || '') + '</div>'; }
   function cmTrainScreen() {
@@ -8451,7 +8849,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     else if (sub === 'spec') body = specPanelHtml(c);
     else if (sub === 'prac') { var SS = CM_SESS[c.plan.focus] || CM_SESS.balanced; body = c.inj || rest ? '<section class="panel"><div class="mini">No practice this week (' + (c.inj ? 'injured' : 'rest week') + ').</div></section>' : PF ? cmPracDoneHtml() : '<section class="panel sess"><div class="ptitle">' + cmMon(c.week) + ' practice · ' + SS[0].charAt(0) + SS[0].slice(1).toLowerCase() + '</div><div class="mini">' + SS[1] + '</div>' + cmGradeHtml(SS[2]) + '<button type="button" class="btn big wide" data-act="practice">' + icon('ball', 14) + ' Watch practice</button></section>'; }
     else if (sub === 'shop') body = cmShopHtml();
-    else body = stripHtml('cm', c.tr, 'Clover', '<span class="bchip" tabindex="0"' + tipA('Coach', cmCoachTip(c)) + '>Coach\'s note</span>') + trPanelHtml('cm');
+    else body = stripHtml('cm', c.tr, 'Clover', '<span class="bchip coachN" tabindex="0"' + tipA('Coach', cmCoachTip(c)) + '>Coach\'s note</span>') + trPanelHtml('cm');
     return cmAlertHtml('train') + scrHead('Training', subTabs(subs, sub, 'data-act')) + body;
   }
   function cmInboxScreen() { var h = '<section class="panel inboxp">' + inboxHtml(CM, bubble, 'cm') + '</section>'; inboxSeen(CM); return h; }
@@ -8480,6 +8878,11 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       return list.map(function (k) {
         var nm = SKL[k] || TRL[k], N = trNow(o, k), isS = N.v != null;
         var rate = isS ? '<span class="rcap"><b>' + N.v + '</b><span class="cbar2" tabindex="0"' + tipA(nm + ' ' + N.v, 'Ceiling ' + N.cap + ' (the red tick). ' + N.nx + ' [[xp|XP]] to the next point.') + '><i style="width:' + N.v + '%"></i><s style="left:' + N.cap + '%"></s></span></span>' : '<span class="rnow">' + N.t + '</span>';
+        if (w === 'cm') {
+          var hb = hbHtml(w, k, nm, t[k] || 0, mx, TRB.indexOf(k) >= 0);
+          if (ph) return '<div class="trrow3"><span class="trn tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span>' + rate + '<b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</span>' + hb + '</div>';
+          return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span></th><td class="thb">' + hb + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</td><td>' + rate + '</td><td class="tnx">' + (isS ? N.nx + ' XP' : '') + '</td></tr>';
+        }
         if (ph) return '<div class="trrow2"><span class="trn tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + (isS ? ' <small>' + N.v + '</small>' : '') + '</span>' + slider(k, nm) + '<b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</span></div>';
         return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span></th><td class="tsl">' + slider(k, nm) + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</td><td>' + rate + '</td><td class="tnx">' + (isS ? N.nx + ' XP' : '') + '</td></tr>';
       }).join('');
@@ -8488,8 +8891,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (he && REAL && realAvgHours()) pre.push(['real', 'My real week', 'The average of your last four logged weeks from the Quest Log.']);
     var realC = ro ? '<div class="realc"><b>Real week</b> · uses what you logged: ' + (Math.round(trLoad(t) * 2) / 2) + ' h (' + Object.keys(T.real.n).filter(function (k) { return REAL_MAP[k]; }).map(function (k) { return T.real.n[k] + ' ' + ({ full: 'full-body', court: 'court', mob: 'stretch', vert: 'vertical', rope: 'rope', sleep: 'sleep' })[k]; }).join(', ') + ')' + infoChip('Real week', 'From your Quest Log, synced on request. See [[realweek|real week]]. How logs turn into hours:\n' + Object.keys(REAL_ML).map(function (k) { return '· ' + REAL_ML[k]; }).join('\n')) + '<button type="button" class="btn ghost" ' + at + '="realoff">Use the sliders instead</button></div>' : (he && C.ec.realOn === false && realWeek(o.year, o.week) ? '<div class="realc">Real data exists for this week. <button type="button" class="btn ghost" ' + at + '="realon">Use my real week</button></div>' : '');
     var table = ph ? '<div class="trlist"><div class="trlh"><span>Skills</span><span>Hours · this week</span></div>' + rows(TRS) + '<div class="trlh"><span>Body</span><span></span></div>' + rows(TRB) + '</div>'
-      : '<div class="trtw"><table class="trt"><thead><tr><th scope="col">Skills</th><th scope="col">Hours</th><th scope="col"></th><th scope="col">This week</th><th scope="col">Rating · ceiling</th><th scope="col">To next point</th></tr></thead><tbody>' + rows(TRS) + '</tbody><thead><tr><th scope="col">Body</th><th></th><th></th><th scope="col">This week</th><th scope="col">Now</th><th></th></tr></thead><tbody>' + rows(TRB) + '</tbody></table></div>';
-    return '<section class="panel trp" id="trp-' + w + '"><div class="ptitle">Weekly hours' + infoChip('Weekly hours', (w === 'cm' ? trStageTxt(o) + '. ' : 'Eli\'s volleyball time depends on the week plan (more in summer). ') + 'Split the hours however you like; the split carries over week to week. Spreading hours usually beats piling them on. See [[budget|hours budget]] and [[xp|XP]].') + (ro ? '' : '<div class="trpre">' + pre.map(function (p) { return '<button type="button" class="btn ghost" ' + at + '="trp" data-v="' + p[0] + '"' + tipA(p[1], p[2]) + '>' + p[1] + '</button>'; }).join('') + '</div>') + '</div>' + realC +
+      : '<div class="trtw"><table class="trt' + (w === 'cm' ? ' hbt' : '') + '"><thead><tr><th scope="col">Skills</th><th scope="col">' + (w === 'cm' ? 'Half-hours' : 'Hours') + '</th><th scope="col"></th><th scope="col">This week</th><th scope="col">Rating · ceiling</th><th scope="col">To next point</th></tr></thead><tbody>' + rows(TRS) + '</tbody><thead><tr><th scope="col">Body</th><th></th><th></th><th scope="col">This week</th><th scope="col">Now</th><th></th></tr></thead><tbody>' + rows(TRB) + '</tbody></table></div>';
+    return '<section class="panel trp" id="trp-' + w + '"><div class="ptitle">Weekly hours' + infoChip('Weekly hours', (w === 'cm' ? trStageTxt(o) + '. ' : 'Eli\'s volleyball time depends on the week plan (more in summer). ') + 'Split the hours however you like; the split carries over week to week. Spreading hours usually beats piling them on. See [[budget|hours budget]] and [[xp|XP]].') + (ro ? '' : '<div class="trpre">' + pre.map(function (p) { return '<button type="button" class="btn ghost" ' + at + '="trp" data-v="' + p[0] + '"' + (w === 'cm' ? ' aria-pressed="' + trPresetOn(w, p[0]) + '"' : '') + tipA(p[1], p[2]) + '>' + p[1] + '</button>'; }).join('') + '</div>') + '</div>' + realC +
       '<div id="trs-' + w + '">' + trSumHtml(D) + '</div>' + table +
       (w === 'cm' ? '<div class="trfoot"><label class="mochk"><input type="checkbox" data-cm="taper"' + (o.trTaper ? ' checked' : '') + '> Taper the week before an event' + infoChip('Auto-taper', 'The week before an event: no lifting or plyos and 40% fewer skill hours. Heavy leg work right before a tournament lowers that week\'s [[vert|vertical]].') + '</label><button type="button" class="btn ghost" data-act="week">' + (o.inj ? 'Rest 1 week' : 'Train 1 week only') + '</button></div>' : '') + '</section>';
   }
@@ -8521,6 +8924,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (t === 'cm') renderCM();
     if (t === 'ec') renderEC();
     if (t === 'idle') idleEnter(); else idleLeave();
+    lookSync();
     try { askMaybe(); } catch (e) {}
   }
   function musToggle() {
@@ -8898,6 +9302,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (CM && !CM.retired && !CM.rivals) { cmRivals(); cmNewGoals(); save(); }
     cancelAnimationFrame(heroRAF); cancelAnimationFrame(STRIP.raf); SPRQ = [];
     var R = $('cmRoot'), ph = LAY() === 'phone'; shEnsure('cm');
+    if (CM && !LOOK_N[CM.lk]) CM.lk = cmLookGuess(CM);
+    lookApply();
     R.classList.toggle('watching', !!cmBusy); R.classList.toggle('nocar', !CM || !!CM.retired);
     HERO_ID = 'hero'; HERO_EC = false;
     if (!CM) { $('cmHud').innerHTML = ''; $('cmNav').innerHTML = ''; $('cmInbox').innerHTML = ''; $('cmScreen').innerHTML = cmStartHtml(); sprFlush(); heroLoop(); return; }
@@ -9038,6 +9444,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     return '<div class="ptitle px">OPTIONS</div>' + tg('music', MUS.on, 'Music') + tg('sound', SND.on, 'Sound effects') +
       '<div class="orow2"><span>Theme</span><button type="button" class="btn ghost" data-mmo="theme">' + ({ auto: 'Auto', dark: 'Dark', light: 'Light' })[theme] + '</button></div>' +
       '<div class="orow2"><span>Style' + infoChip('Style', 'Classic: thick pixel borders and hard shadows. Clean: the same colors and pixel art with thin borders, soft shadows and rounder corners. Switch any time.') + '</span><button type="button" class="btn ghost" data-mmo="style">' + (uiStyle === 'clean' ? 'Clean' : 'Classic') + '</button></div>' +
+      '<div class="orow2"><span>Look' + infoChip('Look', 'Clover\'s career only. Follow Clover\'s stage: a beach club in youth, varsity in her school\'s colors in college, a TV broadcast as a pro. The look changes at the end of a season. Or pick one look to keep.') + '</span><button type="button" class="btn ghost" data-mmo="look">' + esc(lookPrefTxt()) + '</button></div>' +
       '<div class="orow2"><span>Court, scene and player looks</span><button type="button" class="btn ghost" data-mmo="vis">Visuals</button></div>' +
       '<div class="orow2"><span>Save file' + infoChip('Save file', 'Export writes every career, the Simulator roster, match history and unlocks to a .json file you keep. Import loads a save file and replaces what is on this device. Use it to back up, or to move careers between the web game and the downloadable game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn ghost" data-mmo="export">Export</button><button type="button" class="btn ghost" data-mmo="import">Import</button></span></div>' +
       (IO.pend ? '<div class="orow2"><span>' + esc(IO.pendTxt) + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn" data-mmo="impgo">Replace</button><button type="button" class="btn ghost" data-mmo="impno">Cancel</button></span></div>' : '') +
@@ -9124,6 +9531,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       else if (k === 'sound') $('sndBtn').click();
       else if (k === 'theme') $('themeBtn').click();
       else if (k === 'style') { uiStyle = uiStyle === 'clean' ? 'classic' : 'clean'; try { localStorage.setItem('eli-style', uiStyle); } catch (x) {} applyStyle(); }
+      else if (k === 'look') { cmLookPref = LOOK_PREF[(LOOK_PREF.indexOf(cmLookPref) + 1) % LOOK_PREF.length]; try { localStorage.setItem('eli-look', cmLookPref); } catch (x) {} if (C.cm) renderCM(); }
       else if (k === 'vis') { mmClose(); if ($('visPanel').hidden) $('visBtn').click(); return; }
       else if (k === 'close') { $('mmOpt').hidden = true; IO.msg = ''; IO.pend = null; return; }
       else if (k === 'export') { ioExport(); return; }
@@ -9131,7 +9539,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       else if (k === 'import') { IO.msg = ''; ioImport(); return; }
       else if (k === 'impgo') { ioApply(); return; }
       else if (k === 'impno') { IO.pend = null; IO.msg = 'Import cancelled. Nothing changed.'; ioRedraw(); return; }
-      $('mmOpt').innerHTML = mmOptHtml(); return;
+      $('mmOpt').innerHTML = mmOptHtml(); var fb = $('mmOpt').querySelector('[data-mmo="' + k + '"]'); if (fb) fb.focus({ preventScroll: true }); return;
     }
     var b = e.target.closest('[data-mm]'); if (!b) return;
     var m = b.dataset.mm; sfx('blip');
