@@ -5,6 +5,6 @@ Two rows touching the same part of `game/index.html` means wait or coordinate th
 
 | Who | Branch | Area | Status |
 |---|---|---|---|
-| Claude | `claude/stage-looks-train` | Stage looks: theme system, career chrome, Train screen (half-hour blocks, drill caption strip) | Open PR, waiting for Eli's playtest |
+| Claude | `claude/train-polish` | Train polish after the stage looks: blocks, caption, body losses, health cell, inbox, top bar | Open PR; may self-merge (polish on an approved item) |
 
 | Codex | `codex/side-view-set` | Side-view setting poses and matching mannequin layers | Awaiting Eli’s playtest |

@@ -2,6 +2,23 @@
 
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
+## Shorter block rows in college and pro · December 4, 2026
+
+**Author:** Claude
+**Status:** Proposed for review. Not built: the row maximum is a game rule (`trMax`), so it waits for Eli.
+**Version:** v107 plus stage looks (#25) and Train polish (`claude/train-polish`)
+
+### Found in the source and in play
+- Each Train row draws one cell per half hour up to the row maximum: 16 cells (8 h) in youth and high school, 20 (10 h) in college, 26 (13 h) as a pro.
+- The fullest row any preset makes is about 2.5 h in youth, 6 h in college and 8 h as a pro. In the pro test save, the biggest row is Mental at 8 h, so 10 of its 26 cells sit empty, and the other rows leave 22 empty.
+- Hours in one skill fade fast: the game gives 81% of a skill's weekly effect by 4 h, 92% by 6 h and 96% by 8 h. Hours 9 to 13 in one row add almost nothing.
+
+### Options (unbiased)
+1. **Keep it as is (today, after the polish).** The quieter empty cells and hour pairs make long rows easier to read. Every hour you can choose is always visible. The rows still look mostly empty in pro.
+2. **Show 8 hours of blocks, and grow a row when it passes 7 h.** Rows are shorter and fuller, and the cells get bigger. The maximum stays the same, but you can't see how far a row can go until you get near the end, and rows change length as you add hours.
+3. **Lower the row maximum to 8 h in every stage.** The rows are simplest, and it matches where extra hours stop paying off. It's a rule change, so players lose the option to pile 9+ hours into one skill (allowed today, though inefficient).
+4. **Show one cell per hour instead of per half hour on the computer.** Rows are half as long, but you lose half-hour precision on the blocks (the − and + buttons would still step by half an hour).
+
 ## Block jump timing and block readability · December 3, 2026
 
 **Author:** Claude

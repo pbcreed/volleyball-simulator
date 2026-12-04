@@ -5,6 +5,9 @@
 //  2. Season end: a save in the year Clover graduates (from before looks existed) must keep the varsity look until
 //     the season ends, then switch to the broadcast look, and remember which look each finished season used.
 //  3. Half-hour blocks: + and -, a tap on a block, and the arrow keys change the hours by half an hour.
+//  4. Train polish: hours read as pairs, quiet empty cells, the caption names a drill done on the sand, body losses
+//     are amber with a cause, the health cell has a value, and Clover's inbox shows five plus "See all".
+//     The top bar (Menu, music, theme, Visuals) is measured for contrast with the rest of the chrome.
 // Run: node tests/stage-looks.js [--report]   (--report prints every measured pair below 7:1)
 'use strict';
 const path = require('path');
@@ -54,7 +57,7 @@ function measure() {
     let base = [255, 255, 255, 1]; for (let i = stack.length - 1; i >= 0; i--) base = over(stack[i], base); return base;
   };
   const out = [];
-  document.querySelectorAll('#cmRoot > .lkS *').forEach((el) => {
+  document.querySelectorAll('#cmRoot > .lkS *, main[data-tab="cm"] > .tabs *').forEach((el) => {
     const own = Array.prototype.some.call(el.childNodes, (n) => n.nodeType === 3 && n.textContent.trim());
     if (!own || !el.getClientRects().length || el.closest('[aria-hidden="true"], [hidden], canvas, .tick')) return;
     const st = getComputedStyle(el); if (st.visibility === 'hidden') return;
@@ -153,11 +156,55 @@ async function blocks(browser) {
   }
 }
 
+async function polish(browser) {
+  const save = fs.readFileSync(path.join(FIX, 'v107-clover-career.json'), 'utf8');
+  for (const phone of [false, true]) for (const look of ['youth', 'college', 'pro']) {
+    const label = 'train polish / ' + look + ' / ' + (phone ? 'phone' : 'computer');
+    const { ctx, page, errs } = await open(browser, { phone, look, save });
+    // hours as pairs: cells on a line are the same width, the gap inside an hour is small, between hours it is wider
+    const g = await page.evaluate(() => {
+      // layout boxes (offset*), not getBoundingClientRect: the broadcast look skews its cells
+      const row = document.getElementById('hb-cm-serve'), cs = Array.prototype.slice.call(row.querySelectorAll('i')), r = cs.map((c) => ({ left: c.offsetLeft, right: c.offsetLeft + c.offsetWidth, top: c.offsetTop, width: c.offsetWidth })), same = cs[0].offsetParent === row.offsetParent, box = { right: (same ? row.offsetLeft + row.clientLeft : 0) + row.clientWidth - (same ? 0 : parseFloat(getComputedStyle(row).paddingLeft)) };
+      const line = r.filter((x) => Math.abs(x.top - r[0].top) < 2), w = line.map((x) => x.width);
+      const off = cs.filter((c) => !c.classList.contains('on'))[0];
+      return { n: cs.length, perLine: line.length, inPair: r[1].left - r[0].right, between: r[2].left - r[1].right, wMin: Math.min.apply(null, w), wMax: Math.max.apply(null, w), over: Math.max.apply(null, r.map((x) => x.right)) - box.right, offBorder: off ? getComputedStyle(off).borderTopWidth : '0px' };
+    });
+    if (g.between - g.inPair < 3) fail(label + ': hour gap ' + g.between.toFixed(1) + ' px vs ' + g.inPair.toFixed(1) + ' px inside an hour');
+    if (g.wMax - g.wMin > 1) fail(label + ': cells differ in width (' + g.wMin.toFixed(1) + '-' + g.wMax.toFixed(1) + ' px)');
+    if (g.over > 1) fail(label + ': cells spill ' + g.over.toFixed(1) + ' px past the row');
+    if (g.perLine % 2) fail(label + ': a line holds ' + g.perLine + ' cells, splitting an hour');
+    if (g.offBorder !== '0px') fail(label + ': empty cells still have a ' + g.offBorder + ' border');
+    // a body loss: amber, a real minus sign and a tooltip with the cause
+    const loss = await page.evaluate(() => { const l = document.querySelector('.trg .loss'); if (!l) return null; const good = getComputedStyle(document.querySelector('.trg')).color; return { t: l.textContent, c: getComputedStyle(l).color, good: good, tip: l.getAttribute('data-tip') || '' }; });
+    if (!loss) fail(label + ': no body loss shown (the fixture has one)');
+    else { if (loss.t.charAt(0) !== '−' || loss.c === loss.good || !/hold|ceiling|settles|supports/.test(loss.tip)) fail(label + ': loss ' + JSON.stringify(loss)); }
+    // caption: pile hours into strength; the caption must still name a drill on the sand and mention the weight room
+    await page.locator('#hb-cm-str').focus(); await page.keyboard.press('End'); await page.waitForTimeout(150);
+    const cap = await page.evaluate(() => ({ d: document.querySelector('#stripNow-cm .nowD').textContent, also: document.getElementById('stripMost-cm').textContent }));
+    if (/weight room/.test(cap.d) || !/weight room/.test(cap.also)) fail(label + ': caption "' + cap.d + '" / "' + cap.also + '"');
+    // health: a value, not just a label
+    const hp = await page.evaluate((ph) => { const el = ph ? document.querySelector('.pstrip .psr') : Array.prototype.filter.call(document.querySelectorAll('#cmHud .bchip'), (b) => /Health/.test(b.textContent))[0]; return el ? el.textContent.trim() : ''; }, phone);
+    if (!/Healthy|wk/.test(hp) || (!phone && !/Health\s+\S/.test(hp))) fail(label + ': health cell reads "' + hp + '"');
+    // inbox: newest five (plus unread) and See all
+    if (phone) { await page.evaluate(() => { const b = Array.prototype.filter.call(document.querySelectorAll('.nb'), (x) => /Inbox/.test(x.textContent) && x.offsetParent)[0]; if (b) b.click(); }); await page.waitForTimeout(300); }
+    const ib = () => page.evaluate(() => ({ n: Array.prototype.filter.call(document.querySelectorAll('.ibIt'), (x) => x.offsetParent).length, more: (Array.prototype.filter.call(document.querySelectorAll('[data-ibmore]'), (x) => x.offsetParent)[0] || {}).textContent || '' }));
+    const a = await ib();
+    if (a.n > 5 || !/See all \(30\)/.test(a.more)) fail(label + ': inbox shows ' + a.n + ' items, button "' + a.more + '"');
+    await page.evaluate(() => Array.prototype.filter.call(document.querySelectorAll('[data-ibmore]'), (x) => x.offsetParent)[0].click()); await page.waitForTimeout(200);
+    const b = await ib(), foc = await page.evaluate(() => document.activeElement && document.activeElement.hasAttribute('data-ibmore'));
+    if (b.n !== 30 || !/Show fewer/.test(b.more) || !foc) fail(label + ': expanded inbox shows ' + b.n + ', button "' + b.more + '", focus kept ' + foc);
+    if (errs.length) fail(label + ': page errors: ' + errs.slice(0, 3).join(' | '));
+    console.log(label + ': ' + g.n + ' cells, ' + g.perLine + ' a line, gaps ' + g.inPair.toFixed(1) + '/' + g.between.toFixed(1) + ' px; caption "' + cap.d + '", ' + cap.also + '; loss ' + (loss && loss.t) + '; ' + hp.replace(/\s+/g, ' ') + '; inbox ' + a.n + ' -> ' + b.n);
+    await ctx.close();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch();
   const worst = await contrast(browser);
   await seasonEnd(browser);
   await blocks(browser);
+  await polish(browser);
   await browser.close();
   console.log('\nLowest contrast per look:'); Object.keys(worst).forEach((k) => console.log('  ' + k + ': ' + worst[k][1] + ':1 (needs ' + worst[k][2] + ') "' + worst[k][0] + '"' + (worst[k][5] ? ' at ' + worst[k][5] : '')));
   console.log(fails.length ? '\n' + fails.length + ' problem(s) found' : '\nstage-looks: ok');
