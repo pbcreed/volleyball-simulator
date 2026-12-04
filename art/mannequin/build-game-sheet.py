@@ -99,6 +99,9 @@ SWING_ARM_OVER_HAIR = {
 # The raised serving arm has a second overlap on the face side.
 SERVE_REACH_OVER_HAIR = {12: (30, 34), 13: (29, 33), 14: (28, 33),
                          15: (28, 33), 16: (28, 32), 17: (27, 32), 18: (27, 31)}
+# Preserve the profile in front of the raised serving arm, including the eye.
+SERVE_FACE = {11: (26, 27), 12: (25, 27), 13: (25, 28),
+              14: (25, 27), 15: (25, 27), 16: (25, 27), 17: (25, 26)}
 def swing_arm_over_hair(f, before_hair, hair, offset, n):
   dx, dy = offset
   rows = list(SWING_ARM_OVER_HAIR[n].items())
@@ -134,6 +137,10 @@ def dressed(n):
   f = near_over_hair(f, b, ci, o, hair)
   if before_hair is not None:
     swing_arm_over_hair(f, before_hair, hair, o, n)
+    if n == 'serve':
+      for y, (left, right) in SERVE_FACE.items():
+        for x in range(left, right + 1):
+          f.putpixel((x, y), before_hair.getpixel((x, y)))
   for y, xs in SET_ARM_OVER_FRINGE.get(n, {}).items():
     for x in xs:
       v = b.getpixel((x, y))[:3]
