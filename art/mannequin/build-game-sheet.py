@@ -1,0 +1,92 @@
+# Builds the game's mannequin sheet: Clover's approved gray body with ChatGPT's ponytail, tank and shorts layers stacked on top,
+# every frame in the master-atlas layout, and embeds it in game/index.html.
+#   python3 art/mannequin/build-game-sheet.py      (from the repo root; needs Pillow)
+#
+# Compositing only. No pixel of the body or of any layer is drawn, moved or touched up here: each layer's pixels are copied as they
+# are, and only their colors are swapped for "key" colors, so the game can recolor skin, hair, top and shorts per character.
+# The keys are the layer template colors, except where two layers share a color: then one of them is nudged by 1 in the blue channel
+# (hair's lightest shade, the scrunchie, the shorts stripe), so every pixel says which layer and shade it came from.
+#
+# Stacking rules (from the Clover audit, tools/stack-layers.py on the pilot branch):
+#   body (gray shades -> skin), then shorts, then tank, then ponytail (cell and offset per frame from layers/hair/offsets.json);
+#   where the ponytail covers the NEAR arm (light gray shades), that arm is drawn back over the hair;
+#   idle-2..4 and stand wear idle-1's clothes, so the idle loop doesn't flicker (their torsos are pixel-identical to idle-1's).
+#   Retired frames (master-atlas.json "retired") stay empty.
+import os, json, base64, io, re
+from PIL import Image
+HERE = os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)
+J = json.load(open('master-atlas.json')); M = Image.open('master-atlas.png').convert('RGBA'); names = list(J['frames'])
+HP = Image.open('layers/hair/ponytail.png').convert('RGBA'); HAIR = json.load(open('layers/hair/offsets.json'))
+def hx(h): return (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16))
+OLC = hx('#1b2340')
+# body gray -> skin key (shade 0 dark, 1 mid, 2 and 3 light; the same mapping Clover's approved preview uses)
+SK = {hx('#535363'): hx('#ac6949'), hx('#74747f'): hx('#e59a69'), hx('#a4a4b0'): hx('#ffc18d'), hx('#d4d4dc'): hx('#ffc18d')}
+KEY = {
+  'hair':   {hx('#ac6949'): hx('#ac6948'), hx('#814a36'): hx('#814a36'), hx('#57332d'): hx('#57332d'), hx('#38232b'): hx('#38232b'), hx('#d8463b'): hx('#d8463a'), OLC: OLC},
+  'top':    {hx('#f46a55'): hx('#f46a55'), hx('#d8463b'): hx('#d8463b'), hx('#8e3039'): hx('#8e3039'), hx('#f7f3e8'): hx('#f7f3e8'), OLC: OLC},
+  'shorts': {hx('#46516e'): hx('#46516e'), hx('#303957'): hx('#303957'), hx('#f7f3e8'): hx('#f7f3e9'), OLC: OLC},
+}
+def keyed(im, L):
+  im = im.copy(); px = im.load()
+  for y in range(im.size[1]):
+    for x in range(im.size[0]):
+      p = px[x, y]
+      if p[3]:
+        assert p[:3] in KEY[L], (L, x, y, p)   # an off-template color would recolor wrongly: stop rather than guess
+        px[x, y] = KEY[L][p[:3]] + (255,)
+  return im
+LIVE = {(f['x'], f['y']) for f in J['frames'].values()}
+LOCK = {'idle-2': 'idle-1', 'idle-3': 'idle-1', 'idle-4': 'idle-1', 'stand': 'idle-1'}
+def rows(path, L):
+  a = Image.new('RGBA', (384, 384))
+  for r in range(8):
+    s = Image.open('%s/master-r%d.png' % (path, r + 1)).convert('RGBA'); assert s.size == (192, 96), (path, r, s.size)
+    for i in range(8):
+      if (i * 48, r * 48) in LIVE: a.alpha_composite(s.crop(((i % 4) * 48, (i // 4) * 48, (i % 4) * 48 + 48, (i // 4) * 48 + 48)), (i * 48, r * 48))
+  for dst, src in LOCK.items():
+    fs, fd = J['frames'][src], J['frames'][dst]; piece = a.crop((fs['x'], fs['y'], fs['x'] + 48, fs['y'] + 48))
+    a.paste(Image.new('RGBA', (48, 48)), (fd['x'], fd['y'])); a.paste(piece, (fd['x'], fd['y']))
+  return keyed(a, L)
+T = rows('layers/top/tank', 'top'); S = rows('layers/shorts/short', 'shorts'); HK = keyed(HP, 'hair')
+def cell(im, n): f = J['frames'][n]; return im.crop((f['x'], f['y'], f['x'] + 48, f['y'] + 48))
+def occ(im): return {(x, y) for y in range(48) for x in range(48) if im.getpixel((x, y))[3] > 128}
+LIGHT = {hx('#a4a4b0'), hx('#d4d4dc')}; DARK = {hx('#535363'), hx('#74747f')}
+IDLEHEAD = {p for p in occ(cell(M, 'idle-1')) if p[1] <= 19}
+def paste(dst, src, o):
+  h = Image.new('RGBA', (48, 48)); h.paste(src.crop((max(0, -o[0]), max(0, -o[1]), 48, 48)), (max(0, o[0]), max(0, o[1]))); dst.alpha_composite(h)
+def near_over_hair(f, b, ci, o):
+  bo = occ(b); hp = {(x + o[0], y + o[1]) for (x, y) in occ(HP.crop((ci * 48, 0, ci * 48 + 48, 48)))}
+  head = {(x + o[0], y + o[1]) for (x, y) in IDLEHEAD} if ci == 0 else {p for p in bo if p[1] <= max(y for _, y in hp)}
+  hid = {p for p in hp if p in bo and p not in head and 0 <= p[0] < 48 and 0 <= p[1] < 48}; fill = {p for p in hid if b.getpixel(p)[:3] != OLC}; seen = set(); px = f.load()
+  for p0 in fill:
+    if p0 in seen: continue
+    comp = []; st = [p0]; seen.add(p0)
+    while st:
+      q = st.pop(); comp.append(q)
+      for a in (-1, 0, 1):
+        for c in (-1, 0, 1):
+          r = (q[0] + a, q[1] + c)
+          if r in fill and r not in seen: seen.add(r); st.append(r)
+    lt = sum(b.getpixel(q)[:3] in LIGHT for q in comp); dk = sum(b.getpixel(q)[:3] in DARK for q in comp)
+    if lt <= dk: continue
+    ring = {(q[0] + a, q[1] + c) for q in comp for a in (-1, 0, 1) for c in (-1, 0, 1)}
+    for q in comp + [r for r in ring if r in hid and b.getpixel(r)[:3] == OLC]:
+      v = b.getpixel(q)[:3]; px[q] = SK.get(v, v) + (255,)
+  return f
+def dressed(n):
+  b = cell(M, n); f = b.copy(); px = f.load()
+  for y in range(48):
+    for x in range(48):
+      p = px[x, y]
+      if p[3] > 128 and p[:3] in SK: px[x, y] = SK[p[:3]] + (255,)
+  f.alpha_composite(cell(S, n)); f.alpha_composite(cell(T, n))
+  ci, o = HAIR[n]; paste(f, HK.crop((ci * 48, 0, ci * 48 + 48, 48)), o); return near_over_hair(f, b, ci, o)
+out = Image.new('RGBA', (384, 384))
+for n in names: f = J['frames'][n]; out.alpha_composite(dressed(n), (f['x'], f['y']))
+out.save('game-sheet.png', optimize=True)
+buf = io.BytesIO(); out.save(buf, 'PNG', optimize=True); b64 = base64.b64encode(buf.getvalue()).decode()
+G = os.path.join(HERE, '..', '..', 'game', 'index.html'); src = open(G, encoding='utf8').read()
+pat = re.compile(r"(src: 'data:image/png;base64,)[A-Za-z0-9+/=]*(' \}; /\* mannequin sheet)")
+assert len(pat.findall(src)) == 1, 'marker not found in game/index.html'
+open(G, 'w', encoding='utf8').write(pat.sub(lambda m: m.group(1) + b64 + m.group(2), src))
+print('Saved art/mannequin/game-sheet.png (%d live frames, %d bytes) and embedded it in game/index.html' % (len(names), len(buf.getvalue())))

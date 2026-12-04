@@ -34,6 +34,8 @@ The goal is a downloadable game, computer first (Windows and Mac), then phones. 
 | `desktop/electron/`, `desktop/tauri/` | Desktop test builds. Both load `game/index.html` unchanged. |
 | `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. `docs-upkeep.yml` merges docs-only pull requests and fixes `.md`-only conflicts. |
 | `tools/docs-upkeep/` | The conflict fixer. Try it with `DRY_RUN=1 bash tools/docs-upkeep/fix-doc-conflicts.sh <branch>`. |
+| `art/mannequin/` | The mannequin atlas, ChatGPT's hair, tank and shorts layers, and the tool that builds the game's character sheet. **Placeholder art.** |
+| `art/archive/` | Old art experiments (pilot batches, reviews, the code-drawn 16-bit option, old sprite kits). The game loads nothing from it. |
 | `tools/readability/` | Blind quiz of match clips. Re-run it after any sprite, animation or court-effect change. |
 
 The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) runs the same file plus a claude.ai database. Only Claude publishes there.
@@ -87,6 +89,7 @@ The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) r
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-04: The mannequin atlas is placeholder art: four recolored characters in matches, classic sprites kept as a setting. Final art will be human-made. Assistants still never draw bodies. Eli.
 - 2026-12-03: Reserve Key Moments for strong opportunities, once per skill per player per match. Highlight player-coached plays. Eli.
 - 2026-12-03: Include hitting in Key Moments and give great digs a contact highlight. Eli.
 - 2026-12-03: Reward manually played Key Moments with a small contact advantage and distinct feedback for the actual outcome. Eli.
@@ -119,11 +122,12 @@ Newest first. One line each: date, decision, who decided.
 - **Never commit personal data.** That covers real-life logs, weigh-ins, ratings, notes and real people's names.
 
 ## Rules for the art
+- **The mannequin characters are placeholder art.** The players in the game are the mannequin atlas (`art/mannequin/`), recolored into four characters. The final art will be made by a person. Until then, assistants keep stacking, recoloring and checking the layers, and still never draw bodies.
 - **Never draw a body from scratch.**
   - **Where bodies come from:** every character body, in every pose, comes from the **universal atlas**. That is the approved master body and the pose frames built from it.
-  - **Until the atlas merges:** the approved frames are in `art/chatgpt-pilot/` on branch `claude/upbeat-johnson-y143zo`: `poses-batch1-v3.png` and `poses-batch2-v2.png`. The master body is cell 1 of `poses-batch1-v2.png`.
+  - **Where the atlas lives:** `art/mannequin/master-atlas.png` (with `master-atlas.json`). Its first frame (`idle-1`) is the master body. The pilot batches it was built from are in `art/archive/chatgpt-pilot/`.
   - **What "from scratch" covers:** drawing a fresh body, tracing another sprite, and generating a body in code. Code generation includes joint-angle drawing and code-drawn figures in `game/index.html`.
 - **Need a pose the atlas doesn't have?** Start from the closest atlas frame and edit it. Mark it as new in the pull request, and Eli approves it before it joins the atlas.
 - **Clothes, hair and gear are layers drawn on top of atlas bodies,** in the template colors from the atlas README. They never change the body outline underneath.
 - **Body shape changes are made once, in the atlas.** That covers build, proportions and the head. Never change them for one frame, one feature or one character.
-- **Old sprites stay for now.** The existing code-drawn sprites stay in `game/index.html` until the atlas replaces them. Don't add new ones or redraw them.
+- **Old sprites stay for now.** The classic code-drawn sprites stay in `game/index.html` as the "classic" Characters setting (Visuals) and the fallback, and still draw the referee, fans and look previews. Don't add new ones or redraw them.
