@@ -17,7 +17,7 @@
 > - **Tidied:** the docs bot's automatic conflict fix on #7 and #10 had put the old Work in progress table back inside `AGENTS.md`. Moved each branch's row to `docs/work-in-progress.md` instead.
 > - **Found while publishing:** on the live page, Options > Save file > Export can't save a file (claude.ai blocks page downloads), though it still says "exported". The Copy button that appears next to it does work. The downloadable builds aren't affected.
 
-**Updated:** December 3, 2026, by Claude. Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
+**Updated:** December 5, 2026, by Claude (Key Rallies, section 5a). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** every assistant. When a pull request merges, update the item's status here.
 
 Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not started**, **Proposed** (needs Eli's go-ahead before anyone builds it).
@@ -112,13 +112,36 @@ Eli wants a major update to every career page: Home, Train, Calendar, Team and C
 
 ## 5. Touch coaching
 
+**Key Moments is being replaced by Key Rallies** (Eli, 2026-12-05; section 5a). Until Key Rallies retires it, Key Moments keeps working as below.
+
 Eli's decisions so far: block calls first; untimed coaching with per-touch delegation; serve receive stays automatic; offer serve targets; setting follows the setter's technique; the first ten points are for scouting; on digs, the incoming shot is revealed only when Reading beats Hit; Key Moments for serve targets and blocks, with the suggested choice shown in the wheel's text color.
 
 | # | Item | Who | Status |
 |---|---|---|---|
 | T1 | Coaching prototypes for serve, receive, set, attack and dig. | ChatGPT | **Done** (#8). |
 | T2 | Block calls, serve targets and attack choices in Simulator doubles, with Key Moments. | ChatGPT | **Done** (#6, polish in #12). |
-| T3 | Coaching beyond the Simulator: Clover's watched matches, Rec, fours and sixes. | ChatGPT (engine), Claude (career screens) | Proposed. Eli decides whether, and for which modes. |
+| T3 | Coaching beyond the Simulator: Clover's watched matches, Rec, fours and sixes. | ChatGPT (engine), Claude (career screens) | **Replaced** by Key Rallies (section 5a, K8 and Q7). |
+
+---
+
+## 5a. Key Rallies (approved December 5; replaces Key Moments)
+
+Eli approved the design on December 5 (worked out with ChatGPT). It is an optional, turn-based tactical rally for the career character only. It starts before the serve, gives free positioning within her physical limits, offers techniques from her learned abilities, includes "what if" predictions that never touch the real dice, has no manual-control bonus and no coaching recommendations, and ends with a cinematic replay of what actually happened. Automatic play stays fully viable. Everything is in `docs/key-rallies.md`: the 18 design points, the audit of today's engine (what is reused, extended or replaced), the risks, the plan and eight questions for Eli.
+
+| # | Step | Status |
+|---|---|---|
+| K | Design record, engine audit, phased plan | **Open PR** (#6, Claude, docs only). Eli answered Q1–Q8 on December 5; Claude builds every step. |
+| KM | Key Moments clean-up: remove the manual bonus and the suggestions (Q4) | Next (Claude), after #6 merges |
+| K0 | Groundwork: a stats yardstick for today's engine, safe per-match dice, a realism sheet with sources | Planned (Claude) |
+| K1 | Spatial rally model, hidden: metres, movement limits from the body, ball flight, an event clock; must match today's rates with every player on AI | Planned (Claude) |
+| K2 | Decision points, perception, commitment, techniques and aiming, hidden; a "human" making the AI's choices gets the AI's results | Planned (Claude) |
+| K3 | First playable slice in Simulator doubles (plain overhead court), for Eli's playtest | Planned (Claude) |
+| K4 | Partner and opponent intelligence: IQ, tendencies, adaptation, deception, communication | Planned (Claude) |
+| K5 | Predictions that provably never touch the real dice | Planned (Claude) |
+| K6 | Full tactical interface on computer and phone | Planned (Claude) |
+| K7 | Cinematic replay of the recorded rally | Planned (Claude) |
+| K8 | Career integration (watched matches step by step, offers, XP and stats); Key Moments retired | Planned (Claude) |
+| K9 | Realism and balance: automatic play against tactical play, career tables before and after | Planned (Claude) |
 
 ---
 
@@ -157,11 +180,12 @@ A phone release comes after the computer download. Still open: the wrapper (app 
 ---
 
 ## Decisions waiting on Eli, most urgent first
+0. **Key Rallies (5a):** answered December 5. Next decisions come as playtests (K3, K6, K7, K8) and approvals (K0 realism numbers, any rate shift in K4, the KM merge).
 1. **Approve the career-safety fixes** (N2, N4–N9) and pick the remedy for N6.
 2. **UI look (V6):** decided. Playtest the polished Train in each look (Options > Look) on the live page. Optional: whether long rows should show only 8 hours of blocks until you go past them (see `docs/suggestions.md`).
 3. **Characters:** go ahead with the 16-bit characters (that branch gets a pull request) (V7).
 4. **Career pages:** which page first (P1–P5). Whether highlight recording (P5a) ships early. Which highlight categories to keep (P5b). Which partner features to explore (P4).
 5. **More block cues** beyond the timing fix (V3).
 6. **Who does what:** confirm Option A for the rest of the game. Claude owns the career screens and their looks (decided December 4).
-9. Coaching beyond the Simulator (T3), and the opening-serve rule (D7).
+9. The opening-serve rule (D7). (Coaching beyond the Simulator, T3, is now part of Key Rallies.)
 10. Release: Electron or Tauri (R1), generic training mode (R3), name, store, price, signing (R5), final art (R6).
