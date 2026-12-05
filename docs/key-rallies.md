@@ -219,19 +219,19 @@ The phases follow Eli's suggested list, reordered to fit the code. Claude builds
 
 *The five parts, as Claude would build them:*
 1. **IQ.** One number per player (`aiIQ`), from existing data only: Mental, Reading and, for youth matches, age. Level comes through the skills.
-2. **Reads.** Every AI decision that depends on the other side reads it through the same perception as Clover (`krSigma`, `krBlur`): sharper with IQ, blurred by disguise. Smart players act on the read more often; the rest play their habits (today's rules).
+2. **Reads.** Every AI decision that depends on the other side reads it through the same perception as Lily (`krSigma`, `krBlur`): sharper with IQ, blurred by disguise. Smart players act on the read more often; the rest play their habits (today's rules).
    - blocker: the call that takes away what she reads the hitter will do;
    - server: the receiver she reads as weaker;
    - hitter: seeing the block (`pAdj` from IQ and Vision instead of hitting skill);
-   - defender and receiver: shading their spot toward what they read, through the same hooks that make Clover's spot count (`spCoverAdj`, `spRecvAdj`).
+   - defender and receiver: shading their spot toward what they read, through the same hooks that make Lily's spot count (`spCoverAdj`, `spRecvAdj`).
 3. **Adaptation.** A per-player memory for the match: each player's shots, serves, calls and options so far. Reads lean on it more as it grows, and faster for smart players. It lives in the match state, so a timeout replay resumes it exactly.
 4. **Deception.** Disguise blurs the other side's read: Magician and blocker fakes today, plus a small amount from IQ (a smart hitter hides her shot a little). New fakes (hitter hesitation, setter's option fake) come in a second step.
 5. **Communication.** Seam serves and lost block signals already depend on chemistry. A second step adds seam calls (who takes the ball between two players: both, neither or the right one) from chemistry and IQ.
 
 *Choice 1: where IQ comes from.*
-- **A. Mental, Reading and age** (existing data). For: no save change; Clover's IQ grows as she trains Mental and Defense; matches the approved row. Against: smart and skilled always go together; Mental and Reading already count elsewhere.
+- **A. Mental, Reading and age** (existing data). For: no save change; Lily's IQ grows as she trains Mental and Defense; matches the approved row. Against: smart and skilled always go together; Mental and Reading already count elsewhere.
 - **B. A new hidden IQ stat** that grows with matches played. For: a weak but clever player can exist; experience literally counts. Against: a save change, a new training lever and a new balance question.
-- **C. A plus a fixed personal offset** (±8, from the player's identity). For: individuality without a save change. Against: Clover can't train it, and it's invisible.
+- **C. A plus a fixed personal offset** (±8, from the player's identity). For: individuality without a save change. Against: Lily can't train it, and it's invisible.
 - Claude's lean: **A** now (C can be added later without breaking anything).
 
 *Choice 2: what happens to the match numbers.* Smarter choices change results through today's tables (a call that matches the shot stuffs and digs more), with no new odds. They will move rates, and the row above says those moves go to Eli.
@@ -246,7 +246,7 @@ The phases follow Eli's suggested list, reordered to fit the code. Claude builds
 - **B. Replace it:** the per-player memory does the adjusting, and the message reports what they changed. For: one system. Against: more work, and the coaching texts change.
 - Claude's lean: **A** in this step, then decide with Choice 2.
 
-*Fairness, tested:* the AI never uses what it can't see (the shot isn't known before it's hit; a call can't depend on it), never moves toward a ball before the contact plus its reaction time, and reads through the same function as Clover. With the switch off, every result stays identical (harness "exact").
+*Fairness, tested:* the AI never uses what it can't see (the shot isn't known before it's hit; a call can't depend on it), never moves toward a ball before the contact plus its reaction time, and reads through the same function as Lily. With the switch off, every result stays identical (harness "exact").
 
 *Choice 4: how much smarts are worth.* As built, a smart team (Mental +25, Reading +15) gains about 1 point in 100 more from IQ than a dull one (Mental −25, Reading −15): within the noise of 10,000 rallies. Sharper settings (`IQ.tau` 0.012, `tauH` 0.025, or the ramp `lo` 40, `span` 40) make it about 1.7.
 - **A. As built** (small edge). For: no big swing from one stat. Against: a clever player barely shows.
