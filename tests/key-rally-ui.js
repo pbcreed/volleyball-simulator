@@ -21,7 +21,7 @@ const instrumented = html.slice(0, scriptEnd) + `
       var K = play && play.kr, d = K && K.d;
       return { kr: !!K, req: !!(play && play.krReq), can: krCan(), held: krHeld(), to: toLeft(), ri: play ? play.ri : -1, n: play ? play.M.rallies.length : 0, res: play ? play.M.res : null, done: !!(play && play.done),
         d: d ? { kind: d.kind, n: d.n, options: d.options.map(function (o) { return o.id; }), area: d.area ? d.area.kind : null, aims: d.aims ? (Array.isArray(d.aims) ? 'list' : Object.keys(d.aims)) : null,
-          role: d.info && d.info.role, sel: JSON.parse(JSON.stringify(K.sel)), committed: K.n } : null };
+          role: d.info && d.info.role, sel: JSON.parse(JSON.stringify(K.sel)), committed: K.n, age: performance.now() - (K.at || 0) } : null };
     },
     // the marker is inside the reachable area, and the area is on her side of the net
     spotOk: function () { var K = play.kr, d = K.d; return !K.sel.spot || krInArea(d.area, K.sel.spot); },
@@ -128,7 +128,7 @@ async function slice(browser, options, label) {
     // request, cancel, request again
     await btn.click(); assert((await state(page)).req, 'Take rally queues the next rally');
     await btn.click(); assert(!(await state(page)).req, 'a second press cancels it');
-    let rallies = 0, decisions = 0, handBack = false;
+    let rallies = 0, decisions = 0, handBack = false, instant = false;
     const want = ['receive', 'serve', 'set', 'attack', 'defend'], mine = new Set();
     for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k))); round++) {
       // right after a key rally is decided, before it plays back, it can't be taken again and no timeout can simulate over it
@@ -148,7 +148,16 @@ async function slice(browser, options, label) {
         const s = await state(page);
         if (!s.kr) break;
         if (rallies === 4 && step === 0) {
-          await page.locator('#krBack').click(); handBack = true; break;
+          // a press right as the decision appears is ignored (a double click from the last decision); a later one hands back
+          const age = (await state(page)).d.age;
+          await page.locator('#krBack').click();
+          const early = await state(page);
+          if (age < 200) { assert(early.kr && early.d && early.d.n === s.d.n, 'Hand back pressed right as the decision appears is ignored'); instant = true; }
+          if (early.kr) {
+            await page.waitForFunction(() => { const x = window.krTest.state(); return !x.kr || x.d.age > 320; });
+            await page.locator('#krBack').click();
+          }
+          handBack = true; break;
         }
         mine.add(s.d.kind); if (process.env.KR_DEBUG) console.log("    round", round, "rally", start.ri, "step", step, s.d.kind, s.d.options.join("/"));
         await decide(page, touch, label, decisions);
@@ -169,7 +178,7 @@ async function slice(browser, options, label) {
     assert((await state(page)).res, 'the match has a result');
     assert(await page.locator('#result').isVisible(), 'the result shows');
     assert.deepEqual(errors, [], 'no page errors');
-    console.log(`  ok   ${label}: ${rallies} key rallies, ${decisions} decisions made on the court (${[...mine].sort().join(', ')}), Hand back, match finished, no page errors`);
+    console.log(`  ok   ${label}: ${rallies} key rallies, ${decisions} decisions made on the court (${[...mine].sort().join(', ')}), Hand back${instant ? ' (an instant press ignored)' : ''}, match finished, no page errors`);
   } finally {
     await context.close();
   }
