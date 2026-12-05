@@ -156,6 +156,9 @@ Picking the same spec again (up to III): ability strength ×1 / ×1.5 / ×1.9, X
 
 **Spec tier I, change in win %:** Read & Erase +4.5, Third-Set Legs +4.1, Perfect Feed +3.8, Trouble Ball +3.0, Steal +3.0, Target Lock +2.6, No-Look +2.1, Lost Cause +1.8, Wind Whisperer +1.5, Lockdown +1.2, Double Up +0.8.
 
+## Court camera (Dec 5)
+- `CZ` (0.75) in `game/index.html` shrinks ground positions in `proj` toward the court's center (`CZY`). Heights (`z`, jumps, `NETH`) and sprite sizes are not scaled, so a player (24 tall) is about 1.85 m and the net (30) about 2.3 m against the 16 m court. Every court drawing goes through `proj`, so changing `CZ` is the one knob. Gameplay is untouched.
+
 ## Mannequin placeholder characters (Dec 4)
 - **Placeholder art** until the human-made final art. Source and build: `art/mannequin/` (README there). `python3 art/mannequin/build-game-sheet.py` stacks body, shorts, tank and ponytail and embeds the sheet as base64 in `MQS.src`.
 - **Recolor, not redraw:** the sheet's pixels are key colors (`MQK`, 15 of them: skin 3, hair 4 + scrunchie, top 4, shorts 3). `MQC` holds the four characters' colors in the same order. `mqSheet(ci)` builds and caches each recolored sheet.
