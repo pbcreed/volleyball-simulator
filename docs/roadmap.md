@@ -3,7 +3,7 @@
 > **December 5, tidied by Claude:** the docs bot's automatic conflict fix (when #12, Key Moments polish, merged) had again put the old Work in progress table and a copy of the Decision log back inside `AGENTS.md`. All five Codex branches in that table are already merged, so their rows were dropped. Three December 3 Key Moments decisions were only in that copy; they're now in `docs/decisions.md`. `AGENTS.md` holds rules only again.
 
 **Updated:** December 5, 2026, by Claude (Key Rallies, section 5a). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
-**Kept current by:** the assistant whose pull request changes an item's status. The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
+**Kept current by:** the nightly run, or a Claude session in the Project when Eli asks. Pull requests don't edit statuses (`AGENTS.md`, rule 5). The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
 
 Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not started**, **Proposed** (needs Eli's go-ahead before anyone builds it).
 
@@ -23,13 +23,13 @@ Two facts shape every option:
 
 **Closed by Eli (December 4):** #10 (ChatGPT's theme proposals; Claude's stage looks replace them) and #14 (ChatGPT's character studies).
 
-**Mannequin placeholder characters** (#29, merged December 4): the players in every match (except matches with Eli) are now four recolored copies of the mannequin atlas (Clover, her partner, two opponents). The classic sprites stay as a Visuals setting. The art experiments from `claude/upbeat-johnson-y143zo` (pilot batches, the code-drawn 16-bit option, the old sprite kit) moved to `art/archive/`, so that branch no longer needs its own pull request.
+**Mannequin placeholder characters** (#29, merged December 4): the players in every match (except matches with Bare) are now four recolored copies of the mannequin atlas (Lily, her partner, two opponents). The classic sprites stay as a Visuals setting. The art experiments from `claude/upbeat-johnson-y143zo` (pilot batches, the code-drawn 16-bit option, the old sprite kit) moved to `art/archive/`, so that branch no longer needs its own pull request.
 
 ---
 
 ## 1. Who does what
 
-**In practice:** Option A. ChatGPT works on the match (rallies, coaching, replays, the Simulator, sprites in play). Claude works on the career (Clover's and Rec screens, training, calendar), release work, the live claude.ai page, and real-life sync. **Eli hasn't confirmed this**; it's an open question in `docs/decisions.md`.
+**In practice:** Option A. ChatGPT works on the match (rallies, coaching, replays, the Simulator, sprites in play). Claude works on the career (Lily's and Rec screens, training, calendar), release work, the live claude.ai page, and real-life sync. **Eli hasn't confirmed this**; it's an open question in `docs/decisions.md`.
 
 | Option | How it works | For | Against |
 |---|---|---|---|
@@ -71,7 +71,7 @@ N2 and N3 come first because ordinary buttons can change career progress.
 | V5 | Readability test at phone size. | Claude | Not started. Lower priority: computer first (Eli). |
 | V8 | **Court zoom-out.** The match camera pulls back on the court floor so players and the net are realistically sized against the court (Eli, 2026-12-05). | Claude | **Done** (#5). |
 | V7 | **Placeholder characters.** The mannequin atlas, recolored into four characters, in matches and wherever players are drawn (`art/mannequin/`). Classic sprites kept as a Visuals setting. The code-drawn 16-bit option is archived (AGENTS.md rules out code-drawn bodies). | Claude | **Done** (#29). Eli's hand-drawn set and set-finish frames replace the atlas set frames: **Done** (#4). Known art issues listed in `art/mannequin/README.md`, left unfixed on purpose. |
-| V6 | **UI look: decided 2026-12-04.** Clover's look follows her stage: beach club (youth), varsity in her school's colors (college), TV broadcast (pro). Same layout and controls in all three. Switches at season end. Highlights replay in their original stage's look. "Follow Clover's stage" is the default, with an option to lock one look. Clover's career only for now. Mockups of Train in all three looks are done. The theme system, the shared career chrome and the Train screen are built in all three looks, with Options > Look. Home, Calendar, Team and Career come after Eli's playtest. | Claude (in charge of career screens, Eli 2026-12-04) | **Done** for Train (#25, published). Train polish **Done** (#37, published). Home, Calendar, Team and Career next. |
+| V6 | **UI look: decided 2026-12-04.** Lily's look follows her stage: beach club (youth), varsity in her school's colors (college), TV broadcast (pro). Same layout and controls in all three. Switches at season end. Highlights replay in their original stage's look. "Follow Lily's stage" is the default, with an option to lock one look. Lily's career only for now. Mockups of Train in all three looks are done. The theme system, the shared career chrome and the Train screen are built in all three looks, with Options > Look. Home, Calendar, Team and Career come after Eli's playtest. | Claude (in charge of career screens, Eli 2026-12-04) | **Done** for Train (#25, published). Train polish **Done** (#37, published). Home, Calendar, Team and Career next. |
 | V7 | **16-bit characters.** A test option under Visuals plus a sprite editing kit (`claude/upbeat-johnson-y143zo`). ChatGPT's touch-up studies (#14) were closed by Eli on December 4. | Claude (branch) | Proposed. Eli decides whether the 16-bit characters go ahead (that branch gets a pull request). |
 
 ---
@@ -83,14 +83,14 @@ Eli wants a major update to every career page: Home, Train, Calendar, Team and C
 | # | Page | Today | What Eli asked for | Options to write up | Who |
 |---|---|---|---|---|---|
 | P1 | **Home** | Training-week scene, Continue, hours, goals, rivals, season record, inbox. Plain, with dead space. | A major update. | Comes from the V6 look decision. The four mockups already show Home in each style. | Claude |
-| P2 | **Train** | Weekly-hours sliders for 7 skills and 5 body areas, presets, a static scene of Clover. Plus Body, Abilities, Specialization, Practice and Club shop tabs. | **The sliders look ugly. The animation needs more life.** | Hours controls: half-hour blocks you tap to add or remove, a Mon–Sun schedule grid, steppers, or restyled bars. Animation: the scene plays the drill with the most hours (serving at targets, plyo jumps, sand sprints, pepper with the partner) and changes as the plan changes; body changes visible over seasons. | Claude. **Done** (#25): half-hour blocks replace the sliders, and the caption sits in a strip above the scene. **Done** (#37, published): hours read as pairs with quiet empty cells, the caption names the drill done on the sand (weights, film and recovery in an "Also" note), body losses in amber with their cause, a health value in the status bar, a shorter inbox, and a themed top bar. Still to do: drill animation and the other Train tabs' own layouts. |
+| P2 | **Train** | Weekly-hours sliders for 7 skills and 5 body areas, presets, a static scene of Lily. Plus Body, Abilities, Specialization, Practice and Club shop tabs. | **The sliders look ugly. The animation needs more life.** | Hours controls: half-hour blocks you tap to add or remove, a Mon–Sun schedule grid, steppers, or restyled bars. Animation: the scene plays the drill with the most hours (serving at targets, plyo jumps, sand sprints, pepper with the partner) and changes as the plan changes; body changes visible over seasons. | Claude. **Done** (#25): half-hour blocks replace the sliders, and the caption sits in a strip above the scene. **Done** (#37, published): hours read as pairs with quiet empty cells, the caption names the drill done on the sand (weights, film and recovery in an "Also" note), body losses in amber with their cause, a health value in the status bar, a shorter inbox, and a themed top bar. Still to do: drill animation and the other Train tabs' own layouts. |
 | P3 | **Calendar** | Season event list and "Coming up". | A major update. | A month or season timeline showing events, taper weeks, training blocks, travel and where rivals will play. Tapping an event shows its draw and entry. A peaking plan across the season. | Claude |
 | P4 | **Team** | Partner card (archetype fit, traits, growth, chemistry +3 per match), partner draft, rivals, playstyle and game plan. | **Partner interactivity: "ginormous" for the game.** | Conversations with choices (goals, roles, court side). Joint drills that build chemistry. Partner morale and opinions. Requests ("more blocking reps"). Disagreements and breakups. Other teams trying to poach the partner. On-court communication (calls and hand signals) tied into coaching. Each needs realism checks. | Claude (design), ChatGPT (any in-match part) |
-| P5 | **Career** | Player card, body, trophy shelf, achievements, season history, all messages, Clover's look. | **A highlights reel of actual replays,** such as longest rally, hardest swing and best dig, not just which match it was in. | See P5a–P5c. | Claude (page), ChatGPT (replay player) |
+| P5 | **Career** | Player card, body, trophy shelf, achievements, season history, all messages, Lily's look. | **A highlights reel of actual replays,** such as longest rally, hardest swing and best dig, not just which match it was in. | See P5a–P5c. | Claude (page), ChatGPT (replay player) |
 
 **Highlights, in three parts:**
-- **P5a Start recording highlights.** After a match the game keeps only a summary line, not the rallies. To replay a highlight later, the game has to save a compact copy of that rally: its contacts, the players' looks and the venue. A few kilobytes each, kept as career bests and season bests per category. **Matches played before this ships can't be replayed**, so it is worth shipping early, even before the page redesign. It is a new save shape, so it needs migration defaults and a fixture. It covers Clover's career and the Rec career. Who: Claude, with ChatGPT reviewing the rally format.
-- **Decided 2026-12-04:** see `docs/decisions.md` (top 5 per category per era, Clover's plays only, Coach's Corner for 3 matches, hardest swing in km/h later via ChatGPT). Next: a Claude Code build of P5a, P5b and a first P5c, without hardest swing.
+- **P5a Start recording highlights.** After a match the game keeps only a summary line, not the rallies. To replay a highlight later, the game has to save a compact copy of that rally: its contacts, the players' looks and the venue. A few kilobytes each, kept as career bests and season bests per category. **Matches played before this ships can't be replayed**, so it is worth shipping early, even before the page redesign. It is a new save shape, so it needs migration defaults and a fixture. It covers Lily's career and the Rec career. Who: Claude, with ChatGPT reviewing the rally format.
+- **Decided 2026-12-04:** see `docs/decisions.md` (top 5 per category per era, Lily's plays only, Coach's Corner for 3 matches, hardest swing in km/h later via ChatGPT). Next: a Claude Code build of P5a, P5b and a first P5c, without hardest swing.
 - **Status: Open PR** (`claude/highlights`, Claude). First version of P5a–P5c: recording, seven categories, era tabs plus Career best, Stadium replay in the clip's stage look, Coach's Corner (3 matches plus the last match). Hardest swing is in the data shape but hidden.
 - **Hand-off to ChatGPT (hardest swing):** attack events need a power number (`pw` on the `attack` event, without changing any dice roll or outcome) and a realistic km/h scale checked against real beach volleyball (elite women's spikes are roughly 70–90 km/h). Once `pw` exists, the `swing` category fills and shows itself; no save change is needed.
 - **P5b Define the categories.** Longest rally: by contacts or by seconds. Hardest swing: the engine has attack power, but showing a speed needs a realistic scale checked against real beach volleyball. Best dig: a difficulty score combining attack power, dive, distance and read. Other candidates: aces, stuff blocks, match points saved, comeback sets. Eli picks.
@@ -106,7 +106,7 @@ Eli's decisions so far: block calls first; untimed coaching with per-touch deleg
 |---|---|---|---|
 | T1 | Coaching prototypes for serve, receive, set, attack and dig. | ChatGPT | **Done** (#8). |
 | T2 | Block calls, serve targets and attack choices in Simulator doubles, with Key Moments. | ChatGPT | **Done** (#6, polish in #12). |
-| T3 | Coaching beyond the Simulator: Clover's watched matches, Rec, fours and sixes. | ChatGPT (engine), Claude (career screens) | **Replaced** by Key Rallies (section 5a, K8 and Q7). |
+| T3 | Coaching beyond the Simulator: Lily's watched matches, Rec, fours and sixes. | ChatGPT (engine), Claude (career screens) | **Replaced** by Key Rallies (section 5a, K8 and Q7). |
 
 ---
 
@@ -124,7 +124,7 @@ Eli approved the design on December 5 (worked out with ChatGPT). It is an option
 | K3 | First playable slice in Simulator doubles (plain overhead court), for Eli's playtest | Planned (Claude) |
 | K3R | Basic recorded replay of the resolved rally, so the whole planning → replay loop can be playtested before K4 | Planned (Claude) |
 | K4 | Partner and opponent intelligence: IQ, tendencies, adaptation, deception, communication | Planned (Claude) |
-| K5 | Predictions from Clover's perceived information only: they never touch the real dice, and repeating them reveals nothing beyond her attributes | Planned (Claude) |
+| K5 | Predictions from Lily's perceived information only: they never touch the real dice, and repeating them reveals nothing beyond her attributes | Planned (Claude) |
 | K6 | Full tactical interface on computer and phone | Planned (Claude) |
 | K7 | Full cinematic replay, building on K3R | Planned (Claude) |
 | K8 | Career integration (watched matches step by step, offers, XP and stats); Key Moments retired | Planned (Claude) |
@@ -136,7 +136,7 @@ Eli approved the design on December 5 (worked out with ChatGPT). It is an option
 
 | # | Item | Who | Status |
 |---|---|---|---|
-| D1 | Training review when Clover moves up a level (her 6-hour plan carried into the 25-hour pro budget). | Claude | Proposed |
+| D1 | Training review when Lily moves up a level (her 6-hour plan carried into the 25-hour pro budget). | Claude | Proposed |
 | D2 | Show intended vs. actual serve targets. | ChatGPT | Proposed |
 | D3 | Scouting recommends only counters the team has learned. | ChatGPT | Proposed |
 | D4 | Link post-match findings to example rallies. | ChatGPT | Partly done in #12 (replay links on the result screen). |

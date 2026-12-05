@@ -1,6 +1,6 @@
-# Clover layers: audit (2026-12-04)
+# Lily layers: audit (2026-12-04)
 
-Reviewed by Claude on the 50 live atlas frames: ChatGPT's ponytail, tank and shorts stacked on the master body (`characters/clover-atlas.png`). Each finding says whether it was **measured** (a script over the pixels) or **seen** (by eye at 6×). The 7 retired frames (celebrate ×2, brush-sand ×2, hold-sign, dejected ×2) are not audited.
+Reviewed by Claude on the 50 live atlas frames: ChatGPT's ponytail, tank and shorts stacked on the master body (`characters/lily-atlas.png`). Each finding says whether it was **measured** (a script over the pixels) or **seen** (by eye at 6×). The 7 retired frames (celebrate ×2, brush-sand ×2, hold-sign, dejected ×2) are not audited.
 
 ## Fixed in code (no redrawing)
 

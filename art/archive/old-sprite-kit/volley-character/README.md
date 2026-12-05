@@ -12,7 +12,7 @@
 ## Layers (character creator)
 Draw in this order: `layer_base`, `layer_hair_<style>`, `layer_gear_<style>` (optional), `layer_arm`.
 Hair: short, buzz, ponytail, long, curly, bun. Headwear: headband, visor, cap.
-`volley-player.png` is all layers pre-stacked with Eli's look (short hair, gold headband, coral tank, blue shorts).
+`volley-player.png` is all layers pre-stacked with Bare's look (short hair, gold headband, coral tank, blue shorts).
 
 ## Colors
 Every PNG is indexed with the same 18-slot palette (outline, 3 skin, 3 hair, 3 top, 3 shorts, 2 headwear, white, eye).
