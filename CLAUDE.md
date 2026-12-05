@@ -6,5 +6,5 @@
   - If the two versions clash, keep both changes where possible; otherwise keep `main`'s version and report what was dropped.
   - If `npm test` passes, merge the pull request, then publish.
   - If the tests fail, don't merge or publish; report it.
-- The claude.ai Project ("Volleyball Sim") keeps copies of the docs: `claude/roadmap.md`, `claude/volley-game-handoff.md`, `claude/github-and-desktop.md` and `claude/project-instructions.md`. After anything merges, refresh those copies from `main`. `docs/` on `main` wins if they differ.
+- The claude.ai Project ("Volleyball Sim") keeps copies of the docs: `claude/roadmap.md`, `claude/volley-game-handoff.md`, `claude/github-and-desktop.md` and `claude/project-instructions.md`. When a merge changes one of the docs those copies come from, refresh that copy from `main`; leave the others alone. `docs/` on `main` wins if they differ.
 - "Sync my real week" is a claude.ai task (Quest Log + Postgame Report into the `reallife/latest` db doc). It never touches this repo.

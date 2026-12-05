@@ -2,6 +2,13 @@
 
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
+
+## The highlights check's browser grows to about 2.7 GB · December 5, 2026
+**Author:** Claude · **Status:** for Eli's review · **Version:** `main` at c83200f
+- **Observed:** while timing the tests, running two checks side by side ran out of memory on an 8 GB machine. The operating system killed the `highlights` check's browser at about 2.7 GB. That check simulates a whole career, age 12 to 40.
+- **Why it matters:** if the game itself holds that much memory over a long career, phones and smaller computers could struggle late in a career. It may be the test (40 years simulated in one page without reloading) and not normal play. Not investigated.
+- **Next, if Eli wants:** measure memory at each birthday in `npm run play` to see whether it keeps climbing.
+
 ## Key Rallies audit: things found in the source · December 5, 2026
 
 **Author:** Claude

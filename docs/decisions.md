@@ -4,7 +4,7 @@ Eli makes every decision. Read this before you propose or brainstorm anything. S
 When Eli decides something, add a line to the **Decision log** in the same pull request. If it settles an open question, move that question to **Settled**.
 
 ## Settled
-- Strategy-game UI (option B) with a "living layer"; separate phone layout; Football Manager-style Continue; nested tooltips; inbox plus a one-line ticker (no pop-ups).
+- Strategy-game UI (option B) with a "living layer"; separate phone layout; Football Manager-style Continue (being replaced by a clock: see the 2026-12-04 decision); nested tooltips; inbox plus a one-line ticker (no pop-ups).
 - Clover's career and Eli's career are separate sections reached from the main menu.
 - Idle Tour is hidden.
 - Training is measured in hours with diminishing returns; body traits (height, reach = 1.33 × height, vertical, strength, speed, conditioning) are real stats.
@@ -20,7 +20,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 - Real volleyball is the ultimate reference for Key Rallies and the match engine. Today's engine is a regression benchmark; where it differs from real volleyball, document it and propose a correction (2026-12-05).
 
 ## Open questions (Eli hasn't decided)
-- Who does what between assistants: Option A (areas) is drafted in `docs/roadmap.md` but not confirmed.
+- Who does what between assistants, beyond what's decided (Claude: the career screens and Key Rallies; ChatGPT: the art layers). Option A (areas) is drafted in `docs/roadmap.md`.
 - Desktop wrapper: Electron (bigger download, the usual route to Steam) or Tauri (small download, uses each system's own browser engine). Test builds of both exist for comparison.
 - Public name for the game.
 - Where to publish (itch.io, Steam, both) and whether it's free or paid.
