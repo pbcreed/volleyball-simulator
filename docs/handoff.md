@@ -1,8 +1,8 @@
-# Eli's Volley Career: handoff (v107, Dec 2 2026)
+# Technical handoff
 
-Live: https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C (Version 107, id 1796240084-54d5). One self-contained HTML file, ES5 in one IIFE. Declares the `db` capability (contract 0.2.99): when republishing, leave `capabilities` out so it carries forward.
+How the game's systems work, for anyone changing them. One self-contained HTML file, ES5 in one IIFE. Publishing to the live claude.ai page: see `CLAUDE.md`. Status and priorities: `docs/roadmap.md`.
 
-## Stage looks: theme system and Train (Dec 4, #25, merged and published)
+## Stage looks: theme system and Train (Dec 4, #25)
 Clover's career screens take the look of her stage (decided 2026-12-04, roadmap V6): **Beach club** (youth), **Varsity** in her school's colors (college), **Broadcast** (pro). Same layout and controls in all three; only the skin changes. Rec, the main menu and the Simulator keep the normal look.
 - **How it's switched:** `#cmRoot` gets `data-look="youth|college|pro"` (`lookApply()`, called from `renderCM`). The chrome children (`#cmHud`, `#cmTick`, `#cmNav`, `#cmScreen`, `#cmInbox`) get class `lkS`, and the CSS block `[data-look="X"] > .lkS` sets the game's own variables (`--bg`, `--panel`, `--ink`, `--line`, `--ball`, `--sand`, `--leg`, fonts...) plus look tokens (`--lk-bar`, `--lk-acc`, `--lk-cell`...). Component variants are prefixed `#cmRoot[data-look="..."]`. The match arena, story scenes, overlays and toasts are left out on purpose, so matches keep the game look. `<html data-cmlook>` mirrors the look only while the career tab is open (`lookSync()`, also called from `setTab`), for the page background and the top tabs.
 - **Which look:** `cmLook(c)` = the player's preference if set, else `CM.lk`.
@@ -22,7 +22,7 @@ Clover's career screens take the look of her stage (decided 2026-12-04, roadmap 
 - **Screenshots:** `docs/screenshots/stage-looks/`.
 - **Not done yet:** Home, Calendar, Team and Career inherit the chrome but haven't had their own pass (the youth Home hero header looks low in contrast). Inside the career, the look overrides the Dark/Light theme. The graduation-year header subline still says "Pro tour" (N9).
 
-## Highlights and Coach's Corner (Dec 4, open PR `claude/highlights`)
+## Highlights and Coach's Corner (Dec 4)
 Clover's career only (Rec is out). Every finished career match, watched, simulated or skipped, already has full rally events (`M.rallies[].ev`), so recording works for all of them. Recording never touches the dice: the seeded career from 12 to 40 is identical with recording on, off and on `main` (`tests/highlights.js`, section 1).
 
 **What is saved.** Never a match seed. A clip is the rally itself: `{s: set, p: score before the point, w: winning team, e: contact events, fl: sides switched at start, sp/mp/sw/tto, t: rally text}` plus the match meta: era, stage look `lk`, school colours `sch`, year/week/age, event name, round, opponents, partner (name, look, skills for the arena), result and set scores, opponent strength `ob`, match number `mn`, crowd, environment (venue, wind, sun, indoor), and the four players' looks and names. A Coach's Corner match keeps all its rallies (`rl`) plus a stat line `line {k, dig, ace, blk, gd}`.
@@ -55,7 +55,7 @@ Her partner's play alone never counts.
 **Replay.** `hlPlay(src, opts)` is the only new entry point. It builds the arena from the saved players and environment and runs the existing playback in `play.replay` mode (no logs, no XP, no save). The Stadium is wrapped in the clip's stage look (`hlBar`). Clips play at half speed, whole matches at 1x. `replayDone` and `endRally` hand off to `hlDone` and `hlLog` when `play.replay.hl` is set.
 
 **Coach's Corner.** 3 slots plus `last` (the last match, cleared when the next match starts). Save from the result screen or the Career page. When all 3 are full, saving asks which slot to replace; removing takes two taps.
-## Train polish (Dec 4, `claude/train-polish`; Eli approved the eight items)
+## Train polish (Dec 4)
 - **Blocks read as hours:** `.hbc` is now a flex row. Each cell is `calc((100% - gaps) / --hbn)` wide, with `--hbg` (2 px, 3 px in Broadcast) between cells and an extra 4 px before each new hour (class `hp`, so about 6 px between hours). On a phone, rows over 16 cells break into two lines of whole hours (`per = 2 * ceil(n / 4)`, with an `s.hbr` line break). `hbSync` and `hbMax` count `i` cells, not children. Empty cells have no border and a faint fill (`--lk-off`).
 - **Rules unchanged:** `trMax(B)` = max(8, round(B / 2)) still sets the cells: 16 in youth and high school (8 h), 20 in college (10 h), 26 as a pro (13 h). The fullest preset row is about 2.5 h (youth), 6 h (college) and 8 h (pro), and `trHe` gives 92% of a skill's weekly effect by 6 h and 96% by 8 h. A shorter display is proposed in `docs/suggestions.md`, not built.
 - **Caption matches the scene:** `trSandTop(t)` picks the most hours among the on-sand keys (`SAND_K`: the six court skills, plyo, conditioning and sand speed). The caption ("Now drilling: <drill> · N h") and the animation (`stripStart`) both use it, so the scene and its words always match. If there's no sand work, the stretching (`rec`) scene plays. Weight room, film and recovery (`OFF_K`) go in an "Also:" note, biggest first (two at most on a phone). Rec's strip is unchanged.
@@ -144,7 +144,11 @@ The first playable slice. Code: the "Key rally screen" block before `updateCoach
 - **The overhead court**, `#krCourt`:
   - Global frame, 40 px per metre at 760 px wide, redrawn at its on-screen size: x along the court, net at 0, y up. Same orientation as the match view.
   - It shows everyone now (`spPosAt` at `d.now.t`, or `d.now.form` before the serve), her gold ring, the ball, her reachable area (box or `spReach` polygon), the shot areas (circles) or serve targets, her marker or aim, and rings at her previous decision.
-  - Trails (on by default) add paths and ball flights so far.
+  - Trails (on by default) add paths and ball flights so far. The newest flight is bright with an arrowhead; older ones are faded.
+  - The block (`krShades`): the part of the defending court behind the hands, from the contact point through the hands' edges (`spBlockPt`, ±0.45 m, as `spShadow`) to the end line. Defend: the call in play (hers as blocker, her partner's as defender; a pull draws none). Adjust: the block she sees. Attack: her read of their block, line and angle each shaded by its perceived share (`d.see.calls`).
+  - The contact point (`krContact`): where the attack will be hit from (`spHitPt` of the hitter's side and index), with a dashed line from the hitter. Players attack from their own side, so after blocking on the far side she can be a few metres from it.
+  - The key (`#krKey`, `krKeyHtml`): only what is drawn right now, each entry with its explanation in a tooltip (Ball so far, Paths, Last decision, You can reach, Your spot, Shot area, Serve targets, Contact, Block or No block).
+  - Technique buttons explain each choice in their tooltip (`krTip`: block calls, sets, and the ability text for shots and serves).
   - Tap or drag sets the spot (`krClamp` into the area) or the aim (`krAimClamp`); a tap inside a shot's circle picks that shot. Arrow keys nudge by 0.25 m.
 - **Commit** (`krCommit`) sends `{ tech, aim, spot }` to `driver.commit` (one-shot) and moves to the next decision of the rally.
 - **Hand back** (`krHandBack`) commits `{}` for the rest (the AI's choices).
@@ -155,7 +159,8 @@ The first playable slice. Code: the "Key rally screen" block before `updateCoach
 - **Engine helpers added (no result changes):**
   - `spForm` (the serve formation, shared with `spBuild`);
   - `krForm` (the `now` of the receive and serve decisions);
-  - aim areas on the adjust decision.
+  - aim areas on the adjust decision;
+  - the attack and adjust decisions carry `hitter` (and adjust the set quality) in `info`, for the screen.
 - **Stadium view:** a side sheet next to the court on wide screens (`stFit` makes room), a bottom sheet under the dock on phones.
 - **Saves:** nothing new is saved (Simulator matches save only the result).
 

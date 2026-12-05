@@ -1,6 +1,6 @@
 # Key Rallies
 
-**Status:** the design is **approved** (Eli, 2026-12-05, worked out with ChatGPT). The plan in section 5 stands, with Eli's answers to Q1–Q8 (section 6, 2026-12-05). **Claude builds every step.** KM is done (#11, merged and published December 5). K0 is done, in three pull requests: **K0a** the match-stats harness and the baseline report (`tools/match-stats/`, `reports/match-stats/`, merged in #12), **K0b** safe per-match dice (the match context, stored seeds, screens off the match dice; merged in #14), **K0c** the realism sheet and gap report (`docs/realism.md`, merged in #15), waiting on Eli's answers in its section 7. **K1** (the hidden spatial rally) is in an open pull request (#16), built "anchored" (see "K1 as built" in section 5). **K2** (decision points, perception, commitment) is in an open pull request (#17); see "K2 as built". **K3** (the first playable slice, Simulator doubles) is in an open pull request (#18), **waiting for Eli's playtest**; see "K3 as built". Nothing after K3 is started.
+**Status:** the design is **approved** (Eli, 2026-12-05, worked out with ChatGPT). The plan in section 5 stands, with Eli's answers to Q1–Q8 (section 6, 2026-12-05). **Claude builds every step.** KM is done (#11, merged and published December 5). K0 is done, in three pull requests: **K0a** the match-stats harness and the baseline report (`tools/match-stats/`, `reports/match-stats/`, merged in #12), **K0b** safe per-match dice (the match context, stored seeds, screens off the match dice; merged in #14), **K0c** the realism sheet and gap report (`docs/realism.md`, merged in #15), waiting on Eli's answers in its section 7. **K1** (the hidden spatial rally) is in an open pull request (#16), built "anchored", which Eli kept (option C; see "K1 as built" in section 5). **K2** (decision points, perception, commitment) is in an open pull request (#17); Eli kept aiming as built (option A); see "K2 as built". **K3** (the first playable slice, Simulator doubles) is in an open pull request (#18); Eli playtested it, see "K3 as built". **K3R** (the basic replay) is next, then K4 (Eli, December 5).
 **Real volleyball is the ultimate reference** (Eli, 2026-12-05). Today's engine is a regression benchmark, not the truth: where it differs from real volleyball, the difference is documented and a correction is proposed to Eli instead of being copied.
 **Replaces:** Key Moments (Simulator doubles, `codex/key-moments-polish`, merged as #12 before the move to this repository). Key Moments keeps working until the step that retires it (section 5, K8).
 **Audit by:** Claude, December 5, 2026, against `main` at `1014a2f` (v107 plus stage looks, Train polish, highlights and mannequins).
@@ -163,9 +163,11 @@ The phases follow Eli's suggested list, reordered to fit the code. Claude builds
 - *B. Pure geometry, as the plan wrote it.* Block and dig odds come from where players are and how far they reach, for everyone. For: one model, and positions matter for AI players too. Against: today's rates move, so all 108 harness cells must be re-tuned to the benchmark (a large job with career-balance risk), and it is slower.
 - *C. Anchored now, revisit with Q1 after K4* (whether the spatial engine plays every rally). For: K2 and K3 build on a stable base, and the choice is made with playtest evidence. Against: if B wins later, some K2–K3 tuning is redone.
 - Claude's lean: **C**.
+- **Eli's choice (December 5): C.** Anchored now; revisit after K4.
 
 **K2 as built (December 5).** Her six decision points, perception and commitment work as the plan says (details: `handoff.md`, "Key rally decisions"). Choices Claude made that Eli should see:
 - *Aim inside a shot's area doesn't change the odds yet.* The ball lands where she aims, but making the spot count needs a rule for aiming close to the lines (more errors). Without one, aiming at the corners would be a free manual bonus. Options: A keep it as it is until K4 (Claude's lean); B add line-error risk and the same reach rule as positioning now; C let the AI aim too (K4, "partner and opponent intelligence").
+  - **Eli's choice (December 5): A.** Keep it until K4.
 - *Perception numbers* (how blurred a reading is by skill and disguise) are a first guess; the K3 playtest is the place to judge them.
 - *The adjust decision* only comes up when she sees the block commit, with the same chance the AI hitter has, so it can be rare (46 times in 10 matches in the test).
 - *Positions that change the odds:* receiving and defending (and the block's hands), as in K1. Serve target, set and shot choices change the odds through today's tables, exactly as the AI's choices do.
@@ -182,6 +184,13 @@ The phases follow Eli's suggested list, reordered to fit the code. Claude builds
   - A timeout or "they adjust" message that belongs to the key rally shows after her decisions, not before.
   - Career matches don't have it yet (K8).
   - Key Moments still exists as a separate coaching mode.
+- **Eli's playtest (December 5):** the pace is right, the reads help, the phone is fine. The overhead court was a little confusing: what the trails show, what the choices do, and why the white line showed something other than the block call (it was the ball's path so far). Changes:
+  - a small key under the court, with each entry explained in its tooltip;
+  - the ball's newest flight bright with an arrowhead, older ones faded;
+  - the block's shadow for the call in play (or, when she attacks, her read of their block);
+  - the hit's contact point, with a dashed line from the hitter;
+  - tooltips on the technique buttons that say what each choice does.
+- **Found in the playtest fix:** players always attack from their own side (`spHitPt`), so after blocking on the far side she runs up to about 4 m along the net to hit. In real beach volleyball a blocker usually attacks from about where she blocked. Positions only today (anchored), but it matters for K4 and for Q1. Logged in `docs/suggestions.md`.
 
 **Why this order differs from the suggested one**
 - **The yardstick comes first (K0).** The biggest risk is the two ways of playing drifting apart, and every later step needs to measure that. Real volleyball is the reference; today's engine is the regression benchmark.

@@ -4,7 +4,7 @@ Eli makes every decision. Read this before you propose or brainstorm anything. S
 When Eli decides something, add a line to the **Decision log** in the same pull request. If it settles an open question, move that question to **Settled**.
 
 ## Settled
-- Strategy-game UI (option B) with a "living layer"; separate phone layout; Football Manager-style Continue; nested tooltips; inbox plus a one-line ticker (no pop-ups).
+- Strategy-game UI (option B) with a "living layer"; separate phone layout; Football Manager-style Continue (being replaced by a clock: see the 2026-12-04 decision); nested tooltips; inbox plus a one-line ticker (no pop-ups).
 - Clover's career and Eli's career are separate sections reached from the main menu.
 - Idle Tour is hidden.
 - Training is measured in hours with diminishing returns; body traits (height, reach = 1.33 × height, vertical, strength, speed, conditioning) are real stats.
@@ -20,10 +20,8 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 - Real volleyball is the ultimate reference for Key Rallies and the match engine. Today's engine is a regression benchmark; where it differs from real volleyball, document it and propose a correction (2026-12-05).
 
 ## Open questions (Eli hasn't decided)
+- Who does what between assistants, beyond what's decided (Claude: the career screens and Key Rallies; ChatGPT: the art layers). Option A (areas) is drafted in `docs/roadmap.md`.
 - Key Rallies K0c: the realism sheet and which gap corrections to make (level gaps and upsets, attacks ending too few rallies at the top levels, a men's profile, youth numbers, the match dataset, the K1 physical defaults). The questions are in `docs/realism.md` section 7. Until Eli answers, Key Rallies copies today's engine exactly.
-- Key Rallies K3 playtest (Claude, December 5): go or no-go on the planning loop, plus pace, pauses and what the screen shows. The choices to judge are listed in `docs/key-rallies.md` section 5, "K3 as built".
-- Key Rallies K1/K2 build choices (Claude, December 5): K1 is "anchored" (positions change the odds only relative to the AI's spots; options A keep, B pure geometry, C revisit after K4); in K2 aiming inside a shot's area doesn't change the odds yet (options A keep until K4, B line-error risk now, C AI aims too in K4). Details in `docs/key-rallies.md` section 5.
-- Who does what between assistants: Option A (areas) is drafted in `docs/roadmap.md` but not confirmed.
 - Desktop wrapper: Electron (bigger download, the usual route to Steam) or Tauri (small download, uses each system's own browser engine). Test builds of both exist for comparison.
 - Public name for the game.
 - Where to publish (itch.io, Steam, both) and whether it's free or paid.
@@ -34,6 +32,9 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-05: Key Rallies K3 playtest: the pace is right, the reads help, nothing confusing on the phone; the overhead court was a little confusing (what the trails show, what the choices do, the ball's path next to a block call). Next is K3R (the basic replay), then K4. Eli.
+- 2026-12-05: Key Rallies K2 aiming stays as built (option A): inside a shot's area the exact aim doesn't change the odds until K4, so aiming at the lines isn't a free bonus. Eli.
+- 2026-12-05: Key Rallies K1 stays "anchored" (option C): positions change the odds only relative to the AI's spot, so matches with every player on AI play exactly as before. Revisit after K4, together with Q1 (whether the spatial engine plays every rally). The K1 physical defaults (`docs/realism.md` section 6) are fine. Eli.
 - 2026-12-05: Eli's hand-drawn trophies, medal and ball go in the game: the trophy and medal icons, the big trophy for major titles (Nationals, NCAA, Tour Finals), and his ball as the new default match ball (the old balls stay in Visuals). Eli.
 - 2026-12-05: The match court zooms out (players keep their size, the court floor shrinks) so players and the net are realistically sized against the court. Eli.
 - 2026-12-05: Key Rallies plan changes from ChatGPT's review: parity with today's engine is a regression benchmark, not a realism requirement (document differences, propose corrections); a basic recorded replay comes right after K3 (new step K3R), full cinematic polish stays in K7; predictions respect Clover's perceived information, so repeated "what if" runs reveal nothing beyond her attributes. Keep the phase-by-phase tests and approval gates. Eli.
