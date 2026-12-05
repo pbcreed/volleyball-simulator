@@ -136,6 +136,7 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 .krSide { flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .krRead { display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; }
 .krRead .kc { padding: 2px 6px; border-radius: 4px; background: var(--panel2); }
+.krRead .krcv { display: inline-block; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid; margin: 0 3px 0 1px; vertical-align: -1px; }
 .krOpts { display: flex; flex-wrap: wrap; gap: 4px; }
 .krOpts .btn { padding: 4px 8px; font-size: 12px; min-height: 34px; }
 .krOpts .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
@@ -3420,9 +3421,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     return spGain(spSlack(B, spP(cs, at.u, at.v), tg, T0, 0.9), 4, 12) - spGain(spSlack(B, spRecvPt(cs, ri), tg, T0, 0.9), 4, 12);
   }
   // A blocker or digger who stands somewhere else than the AI's spot for this call (K2-K3): dig points and a block multiplier. {d: 0, b: 1} for AI players.
-  function spCoverAdj(sp, T, side, hitI, digI, blI, bz, dz, dir, hard, soft) {
+  // sq: the set's quality, as spHitPt takes it (default perfect): the AI's spot and hers are judged from the same contact point.
+  function spCoverAdj(sp, T, side, hitI, digI, blI, bz, dz, dir, hard, soft, sq) {
     var out = { d: 0, b: 1 }, at = sp && (sp.once ? Object.assign({}, sp.at || {}, sp.once) : sp.at); if (!at) return out;
-    var ds = 1 - side, dcs = T[ds].cs, hp = spHitPt(T[side].cs, hitI, 'perfect'), hB = spBody(T[side].ps[hitI], sp.plan || {}); hp.z = hB.touch * 0.97;
+    var ds = 1 - side, dcs = T[ds].cs, hp = spHitPt(T[side].cs, hitI, sq || 'perfect'), hB = spBody(T[side].ps[hitI], sp.plan || {}); hp.z = hB.touch * 0.97;
     var tp = spShotPt(dcs, hp.y, dir), Tf = spShotT(hp, tp, dir, soft, ((sp.plan && sp.plan.net) || NETS.f) / 100, hB);
     var dAt = at['d' + ds + digI];
     if (dAt) {
@@ -3837,6 +3839,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var R = srng(hashN('krsee:' + m.seed + ':' + m.n)), d = { kr: true, kind: kind, touch: kind, ev: ev, n: m.n, player: info.player, opponent: info.opponent || null,
       options: info.options || [], aims: info.aims || null, area: info.area || null, now: info.now || null, info: info.facts || {}, _ai: info.ai };
     d.see = info.see ? info.see(R) : null;   // drawn once, here, and then fixed
+    d.cover = info.cover || null;
     d.resume = function (choice) {
       var ch = choice && typeof choice === 'object' ? choice : {}, ai = info.ai || {}, ok = {};
       ok.tech = d.options.some(function (o) { return o.id === ch.tech; }) ? ch.tech : ai.tech;
@@ -4388,6 +4391,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
             options: (isBl ? okCalls : [ac]).map(function (c) { return { id: c, label: CALLL[c], m: abM(dps[blI], CALLAB[c]) }; }),
             facts: { role: isBl ? 'block' : 'defend', sq: sq, hitter: hitI, call: ac, bases: basesD },
             ai: { tech: ac, spot: null },
+            cover: function (c, spot) {   // the coverage view: what each of the hitter's shots meets for call c with her at spot (the tables and her spot, no dice)
+              var CSc = CALLSET[c], o = {}, spC = { plan: plan, at: {} }; if (spot) spC.at['d' + dsd + dme] = spot;
+              AK.can.forEach(function (t) {
+                var sw = SWINGS.indexOf(t) >= 0, digC = CSc[0] === 'none' ? dme : 1 - blI, A = spot ? spCoverAdj(spC, T, side, hitI, digC, blI, CSc[0], CSc[1], t, sw, false, sq === 'option' ? 'tight' : sq) : { d: 0, b: 1 };
+                o[t] = { b: BLK[CSc[0]][t] * A.b, d: DIG[CSc[1]][t] + A.d * (CSc[0] === 'none' ? 0.5 : 1), a: CSc[0] === 'none' && sw ? 3 : 0 };   // after a pull either of them may dig
+              });
+              return o;
+            },
             see: function (R) {   // the hitter's shot mix, as she reads it; disguise blurs it
               var mx = {}, tw = 0, th = 0;
               swings.forEach(function (t) { tw += shotWeight(t); }); shots.forEach(function (t) { th += shotWeight(t); });
@@ -4489,7 +4500,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         var pErr = hitError(DQ, shot === 'swing', soft, dm);
         if (seal && bz !== 'none') abU(dps[blI], 'seal');
         var pBlk = blockChance(dir, a, CQ, bz !== 'none');
-        var spA = ev.sp ? spCoverAdj(ev.sp, T, side, hitI, digI, blI, bz, dz, dir, hardB, soft) : null;
+        var spA = ev.sp ? spCoverAdj(ev.sp, T, side, hitI, digI, blI, bz, dz, dir, hardB, soft, sq === 'option' ? 'tight' : over ? 'off' : sq) : null;
         if (spA && spA.d) dig += spA.d;
         if (spA && spA.b !== 1) pBlk *= spA.b;
         var blAway = spA ? spAway(ev.sp, 1 - side, blI) : false;
@@ -6551,9 +6562,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var f = $('krPanel').querySelector('[data-krt]') || $('krCommit');
     if ($('menu').hidden) f.focus({ preventScroll: true });
   }
-  function krPct(o, L) {
+  function krPct(o, L, cv) {
     return Object.keys(o || {}).filter(function (k) { return o[k] >= 0.05; }).sort(function (a, b) { return o[b] - o[a]; })
-      .map(function (k) { return esc(String(L[k] || k).replace(/^\d · /, '')) + ' ' + Math.round(o[k] * 100) + '%'; }).join(' · ');
+      .map(function (k) { var C = cv && cv[k] && KR_COV[cv[k]]; return (C ? '<i class="krcv" style="background:' + C[0] + ';border-color:' + C[1] + '" title="' + C[2] + '"></i>' : '') + esc(String(L[k] || k).replace(/^\d · /, '')) + ' ' + Math.round(o[k] * 100) + '%'; }).join(' · ');
   }
   function krChip(h, th, t) { return '<span class="kc"' + (th ? tipA(th, t) : '') + '>' + h + '</span>'; }
   function krNm(p) { var n = (p && p.name) || 'Eli'; return esc(/^Opp\b/.test(n) ? n : n.split(' ')[0]); }
@@ -6566,7 +6577,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     else if (d.kind === 'set') { o.push(krChip('Pass: ' + (['poor', 'good', 'perfect'][f.q] || 'good'))); if (f.tight) o.push(krChip('tight to the net')); if (f.wet) o.push(krChip('wet ball')); }
     else if (d.kind === 'attack') { o.push(krChip('Set: ' + (KR_SQ[f.sq] || f.sq)), rd); if (s) o.push(krChip('Block: ' + krPct(s.calls, CALLL))); }
     else if (d.kind === 'adjust') o.push(krChip('You see: block ' + (KR_SIDE[f.block] || f.block) + ', defender ' + (KR_SIDE[f.def] || f.def)));
-    else if (d.kind === 'defend') { o.push(krChip(f.role === 'block' ? 'You block' : 'You defend')); if (f.role === 'defend') o.push(krChip('Call: ' + esc(String(CALLL[f.call] || f.call).replace(/^\d · /, '')))); o.push(rd); if (s) o.push(krChip('Shots: ' + krPct(s.shots, ATL))); }
+    else if (d.kind === 'defend') { o.push(krChip(f.role === 'block' ? 'You block' : 'You defend')); if (f.role === 'defend') o.push(krChip('Call: ' + esc(String(CALLL[f.call] || f.call).replace(/^\d · /, '')))); o.push(rd); if (s) o.push(krChip('Shots: ' + krPct(s.shots, ATL, krCover(d)))); }
     return o.filter(Boolean).join('');
   }
   function krLab(d, id) { var o = d.options.filter(function (x) { return x.id === id; })[0]; return o ? o.label : id; }
@@ -6625,6 +6636,21 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     }
     return o;
   }
+  // Coverage: for each shot the hitter has, where it lands and what it meets there. The block takes it away (block), a defender
+  // is there (cover), nobody is (open), or in between (part). From the same tables the rally uses: BLK, DIG and, in defense, her spot.
+  // Defense: their shots against your call and spot. Her attack: her read of their call. Adjust: the block and defense she sees.
+  var KR_COV = { block: ['#1b2340', '#fffaf0', 'Blocked'], cover: ['#2e9e5b', '#fffaf0', 'Covered'], part: ['#efe3c4', '#8a7650', 'Partly covered'], open: ['rgba(226,87,74,0.2)', '#c0392b', 'Open'] };
+  function krCovK(v) { return v.b >= 2 ? 'block' : v.d - v.a >= 3 ? 'cover' : v.d - v.a <= -3 ? 'open' : 'part'; }
+  function krCover(d) {
+    var K = play.kr, f = d.info || {}, s = K.sel, ct = krContact(d), val = {}, o = {};
+    if (!ct) return o;
+    var tb = function (bz, dz, t, w) { var v = val[t] = val[t] || { b: 0, d: 0, a: 0 }; if (!BLK[bz] || !DIG[dz]) return; v.b += w * BLK[bz][t]; v.d += w * DIG[dz][t]; v.a += w * (bz === 'none' && SWINGS.indexOf(t) >= 0 ? 3 : 0); };
+    if (d.kind === 'defend') { var c = f.role === 'block' ? s.tech : f.call; if (c && d.cover) val = d.cover(c, d.area ? s.spot : null); }   // no spot yet: the AI's spot for the call, as the rally plays it
+    else if (d.kind === 'adjust' && d.aims) Object.keys(d.aims).forEach(function (t) { tb(f.block === 'line' || f.block === 'angle' ? f.block : 'none', f.def || 'split', t, 1); });
+    else if (d.kind === 'attack' && d.aims && d.see && d.see.calls) Object.keys(d.aims).forEach(function (t) { Object.keys(d.see.calls).forEach(function (c2) { var z = CALLSET[c2]; if (z) tb(z[0], z[1], t, d.see.calls[c2]); }); });
+    Object.keys(val).forEach(function (t) { o[t] = krCovK(val[t]); });
+    return o;
+  }
   // where the attack will be hit from: hers (attack, adjust) or their hitter's (defend), with the hitter's side and index
   function krContact(d) {
     var K = play.kr, f = d.info || {};
@@ -6647,9 +6673,18 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (d.aims && !Array.isArray(d.aims)) it('<circle cx="8" cy="5" r="3.8" fill="rgba(226,87,74,0.22)" stroke="#a83a22" stroke-width="1.4"/>', 'Shot area', 'Where each shot can land. Tap inside one to aim; tapping a circle also picks that shot.');
     if (d.kind === 'serve') it('<circle cx="5" cy="5" r="2.2" fill="#fffaf0" stroke="#a83a22"/><circle cx="11" cy="5" r="2.2" fill="#e2574a" stroke="#a83a22"/>', 'Serve targets', 'Tap a dot to choose who you serve and where. The red one is your choice.');
     if (krContact(d)) it('<path d="M2 8 L9 4" stroke="#1b2340" stroke-width="1" stroke-dasharray="1.5 1.5"/><circle cx="11" cy="4" r="3" fill="none" stroke="#1b2340" stroke-width="1.4"/><circle cx="11" cy="4" r="0.9" fill="#1b2340"/>', 'Contact', d.kind === 'defend' ? 'Where their hitter will hit the ball from (she gets there while the set is up). The block is drawn from this point.' : 'Where you will hit the ball from (you get there while the set is up). The shot areas and the block are drawn from this point.');
-    var sh = krShades(d);
-    if (sh.length) it('<path d="M2 1 L6 1 L15 9 L5 9 Z" fill="rgba(27,35,64,0.3)"/><path d="M2 1 H6" stroke="#1b2340" stroke-width="2"/>', 'Block', d.kind === 'defend' ? 'What the block takes away for this call. Behind the hands, a hard swing can\'t get through cleanly; the defender covers the rest of the court.' : d.kind === 'adjust' ? 'The block you see in the air. Behind the hands, a swing gets stuffed or slowed; shots can go over or around it.' : 'Your read of their block: the darker, the more likely. Behind the hands, a swing gets stuffed or slowed; shots can go over or around it.');
+    var sh = krShades(d), away = d.kind === 'defend' && f.role === 'block' && K.sel.spot && K.sel.spot.u > 1.2;
+    if (away && sh.length) it('<path d="M2 5 H14" stroke="#1b2340" stroke-width="1.4" stroke-dasharray="2 2"/>', 'No block', 'Your spot is away from the net: you can\'t block from there, so you defend.');
+    else if (sh.length) it('<path d="M8 1 V9" stroke="#1b2340" stroke-width="2.4" stroke-linecap="round"/>', 'Block', d.kind === 'defend' ? 'Where the blocker\'s hands will be for this call.' : d.kind === 'adjust' ? 'The block you see in the air.' : 'Your read of their block: the darker, the more likely.');
     else if (d.kind === 'defend' && (f.role === 'block' ? K.sel.tech : f.call) === 'pull') it('<path d="M2 5 H14" stroke="#1b2340" stroke-width="1.4" stroke-dasharray="2 2"/>', 'No block', 'Pull: the blocker drops off the net, and both of you defend.');
+    var cv = krCover(d), seen = {};
+    Object.keys(cv).forEach(function (t) { if (d.kind === 'defend' || !K.sel.tech || K.sel.tech === t) seen[cv[t]] = 1; });   // only the shot areas on the court
+    var cvTip = d.kind === 'defend' ? { block: 'A hard swing there runs into the block.', cover: 'A defender gets there in time.', part: 'A defender can get there, but not easily.', open: 'Nobody gets there in time: the hitter\'s best chance.' }
+      : { block: 'As you read it, their block takes this shot away.', cover: 'As you read it, a defender is there.', part: 'As you read it, a defender can get there, but not easily.', open: 'As you read it, nobody is there: your best chance.' };
+    ['block', 'cover', 'part', 'open'].forEach(function (k) {
+      if (!seen[k]) return; var C = KR_COV[k];
+      it('<circle cx="8" cy="5" r="3.4" fill="' + C[0] + '" stroke="' + C[1] + '" stroke-width="1.3"/>', C[2], cvTip[k] + (d.kind === 'defend' ? ' One dot for each of their shots, where it lands; the bigger, the more likely, as you read the hitter.' : ' Shown as a badge on each shot area.'));
+    });
     return o.join('');
   }
   // positions (global frame) of everyone at time t of the rally so far
@@ -6680,20 +6715,25 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       else [[A.u0, A.v0], [A.u1, A.v0], [A.u1, A.v1], [A.u0, A.v1]].forEach(function (uv, k2) { var q2 = G(c0, uv[0], uv[1]); if (k2) g.lineTo(q2[0], q2[1]); else g.moveTo(q2[0], q2[1]); });
       g.closePath(); g.fillStyle = 'rgba(46,158,91,0.2)'; g.fill(); g.setLineDash([5 * u, 3 * u]); g.strokeStyle = 'rgba(30,110,60,0.9)'; g.lineWidth = 1.5 * u; g.stroke(); g.setLineDash([]);
     }
-    // the block: the part of the defending court behind the hands, from the hit point through the hands' edges to the end line
+    // the block: the hands at the net (a read: the darker, the more likely)
     krShades(d).forEach(function (B) {
-      var bp = spBlockPt(B.dcs, B.hp, B.z), xe = spS(B.dcs) * 8, ye = [bp.y - 0.45, bp.y + 0.45].map(function (yn) { return B.hp.y + (yn - B.hp.y) * (xe - B.hp.x) / (0 - B.hp.x); });
-      var r0 = P(0, 4), r1 = P(xe, -4);
-      g.save(); g.beginPath(); g.rect(Math.min(r0[0], r1[0]), r0[1], Math.abs(r1[0] - r0[0]), r1[1] - r0[1]); g.clip();
-      g.beginPath(); [P(0, bp.y - 0.45), P(0, bp.y + 0.45), P(xe, ye[1]), P(xe, ye[0])].forEach(function (q, k) { if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); });
-      g.closePath(); g.fillStyle = 'rgba(27,35,64,' + (0.24 * B.a).toFixed(3) + ')'; g.fill(); g.restore();
+      var bp = spBlockPt(B.dcs, B.hp, B.z), mine = d.kind === 'defend' && (d.info || {}).role === 'block' && s.spot;
+      if (mine) { if (s.spot.u > 1.2) return; bp = spP(c0, s.spot.u, s.spot.v); }   // her hands go where she stands; away from the net, no block
       g.strokeStyle = 'rgba(27,35,64,' + Math.min(1, 0.3 + 0.7 * B.a).toFixed(3) + ')'; g.lineWidth = 4 * u; g.lineCap = 'round'; line(P(bp.x, bp.y - 0.45), P(bp.x, bp.y + 0.45)); g.lineCap = 'butt';
+    });
+    // coverage (defense): a dot where each of their shots lands, coloured by what meets it; the bigger, the more likely as she reads the hitter
+    var cov = krCover(d), ctC = krContact(d);
+    if (d.kind === 'defend' && ctC) Object.keys(cov).forEach(function (t) {
+      var q = spShotPt(K.cs[0], ctC.p.y, t), nx = cov.line && cov.highline ? (t === 'line' ? -0.35 : t === 'highline' ? 0.35 : 0) : 0, C = KR_COV[cov[t]], pr = d.see && d.see.shots ? d.see.shots[t] || 0 : 0.15;
+      dot(P(q.x + spS(K.cs[0]) * nx, q.y), 3.5 + 5 * Math.sqrt(pr), C[0], C[1], cov[t] === 'open' ? 2 : 1.5);
     });
     // where her shots can go (attack), or the serve targets
     if (d.aims && !Array.isArray(d.aims)) Object.keys(d.aims).forEach(function (id) {
       var Ar = d.aims[id], cp = G(c1, Ar.u, Ar.v), on = s.tech === id;
       if (s.tech && !on) return;
       dot(cp, Ar.r * S / u, on ? 'rgba(226,87,74,0.22)' : null, on ? 'rgba(168,58,34,0.95)' : 'rgba(168,58,34,0.45)', on ? 2.5 : 1.5);
+      var Cv = cov[id] && KR_COV[cov[id]], rr = Ar.r * S * 0.7071;   // her coverage read, as a badge on the circle's rim
+      if (Cv) dot([cp[0] + rr, cp[1] - rr], 4.5, cov[id] === 'open' ? '#fbe3dc' : Cv[0], Cv[1], 1.5);
     });
     if (d.kind === 'serve') d.aims.forEach(function (a) {
       if (a.weak && a.zone !== 'line') return;
