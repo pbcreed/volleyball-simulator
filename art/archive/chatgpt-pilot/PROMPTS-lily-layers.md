@@ -1,6 +1,6 @@
-# ChatGPT prompts: Clover's layers on the master atlas
+# ChatGPT prompts: Lily's layers on the master atlas
 
-Clover's look is **4.png** (`chatgpt-sprite-4.png`, approved by Eli 2026-12-04): its big ponytail with the red scrunchie, red tank top with a white stripe, navy shorts. These prompts ask for it as separate layers that the game stacks on the master body and recolors: **hair** (ponytail with a scrunchie), **top** (tank) and **shorts**. Barefoot on sand, so 4.png's knee sleeves and shoes are left off; no visor. The quick code-made preview of the same look is `characters/clover-preview-atlas.png` (made by `tools/dress.js`). It shows the target, but its arms in front of the torso and its turned heads are rough. These layers replace it.
+Lily's look is **4.png** (`chatgpt-sprite-4.png`, approved by Eli 2026-12-04): its big ponytail with the red scrunchie, red tank top with a white stripe, navy shorts. These prompts ask for it as separate layers that the game stacks on the master body and recolors: **hair** (ponytail with a scrunchie), **top** (tank) and **shorts**. Barefoot on sand, so 4.png's knee sleeves and shoes are left off; no visor. The quick code-made preview of the same look is `characters/lily-preview-atlas.png` (made by `tools/dress.js`). It shows the target, but its arms in front of the torso and its turned heads are rough. These layers replace it.
 
 Attach `RULES.md`, `master-atlas.png` and `chatgpt-sprite-4.png` to every message. Do one message at a time. Give each PNG ChatGPT returns to Claude, who runs `check-clothes.js` and `check-coverage.js`, stacks the layers on the atlas, and sends Eli a review picture.
 
@@ -14,7 +14,7 @@ Attach `RULES.md`, `master-atlas.png` and `chatgpt-sprite-4.png` to every messag
 
 The atlas has 57 frames in 8 rows of 8 (row 8 has only `dive-sand`, so its sheet is 1 cell, the rest left empty). All side-view heads in the atlas are the same head, so one side hair piece fits every side frame; the game places it by finding the head. There is no separate "looking up" head in the atlas, so no piece for it.
 
-Template colors (the game swaps them for Clover's colors or any player's):
+Template colors (the game swaps them for Lily's colors or any player's):
 
 - Hair: `#ac6949` `#814a36` `#57332d` `#38232b`, scrunchie `#d8463b`
 - Tops: `#f46a55` `#d8463b` `#8e3039`, trim `#f7f3e8`
@@ -91,9 +91,9 @@ Needs ChatGPT's GitHub connection to `pbcreed/volleyball-simulator` (Codex, or C
 ```
 Repo pbcreed/volleyball-simulator, branch claude/upbeat-johnson-y143zo. Work in art/chatgpt-pilot/. Read these files there first:
 - RULES.md (the art rules; Strict: S1–S11)
-- PROMPTS-clover-layers.md (this task in full, with colors and frame lists)
+- PROMPTS-lily-layers.md (this task in full, with colors and frame lists)
 - master-atlas.png + master-atlas.json (the approved gray body: 57 frames, 8×8 cells of 48×48, facing right, ground row 37)
-- chatgpt-sprite-4.png (the approved look for Clover: ponytail with red scrunchie, red tank with a white chest stripe, navy shorts; barefoot, so no knee sleeves or shoes). It sits at the same position as atlas frame idle-1.
+- chatgpt-sprite-4.png (the approved look for Lily: ponytail with red scrunchie, red tank with a white chest stripe, navy shorts; barefoot, so no knee sleeves or shoes). It sits at the same position as atlas frame idle-1.
 
 Make three layer PNGs. Each holds ONLY that layer's pixels, everything else transparent, placed exactly where it sits on that atlas frame, so it stacks on the body with no offset. Write them with code, pixel by pixel, 1 art pixel = 1 pixel: no soft edges, no holes, no loose pixels. Outline #1b2340.
 
@@ -101,7 +101,7 @@ Make three layer PNGs. Each holds ONLY that layer's pixels, everything else tran
 2. pieces/top/tank/master-r1.png, 192×96 (4×2 cells) = atlas row 1: idle-1, ready-1, ready-2, pass, pass-finish, set, set-finish, lunge. 4.png's tank: sleeveless, bare shoulders with straps, round neck, shoulders to top of hips, white chest stripe as on 4.png. Arms in front of the torso stay skin (transparent here). Hides the base sports bra. At most 2 px past the body. Set and set-finish face the camera: draw it from the front. Colors #f46a55 #d8463b #8e3039, stripe #f7f3e8; the body's light pixels become #f46a55, mid #d8463b, dark #8e3039.
 3. pieces/shorts/short/master-r1.png, 192×96, same 8 frames. 4.png's navy shorts: hips to upper thigh, two separate short legs (not a leotard V), waistband meeting the tank with no skin gap, a 1 px white stripe down the outer side. Hands or arms in front stay skin. Hides the base briefs. At most 2 px past the body. Front view on set and set-finish. Colors #46516e (light) #303957 (mid and dark), stripe #f7f3e8.
 
-Commit the three PNGs to a new branch chatgpt/clover-layers (from claude/upbeat-johnson-y143zo) and push it. Do not open a pull request and do not change any other file. Reply with the branch name and one line per PNG saying what you drew.
+Commit the three PNGs to a new branch chatgpt/lily-layers (from claude/upbeat-johnson-y143zo) and push it. Do not open a pull request and do not change any other file. Reply with the branch name and one line per PNG saying what you drew.
 ```
 
 ---
@@ -111,16 +111,16 @@ Commit the three PNGs to a new branch chatgpt/clover-layers (from claude/upbeat-
 ChatGPT draws the tank and shorts on the master body only (57 frames). `tools/fit-bases.js` then makes the same height and build edits to the layers as to the bodies, so the clothes land on all 8 female bodies with no extra drawing (8 bodies × 57 frames × 2 layers would otherwise be about 900 more drawings). The hair needs no fitting: heads are the same on every body.
 
 ```
-Repo pbcreed/volleyball-simulator, branch chatgpt/clover-layers (pull it first: it has Claude's latest files). Work in art/chatgpt-pilot/.
-Read first: RULES.md (Strict: S1–S11), PROMPTS-clover-layers.md, master-atlas.png + master-atlas.json (57 frames, 8×8 cells of 48×48, facing right, ground row 37), chatgpt-sprite-4.png (Clover's approved look), and your own approved pieces: pieces/hair/ponytail.png, pieces/shorts/short/master-r1.png, pieces/top/tank/master-r1.png.
+Repo pbcreed/volleyball-simulator, branch chatgpt/lily-layers (pull it first: it has Claude's latest files). Work in art/chatgpt-pilot/.
+Read first: RULES.md (Strict: S1–S11), PROMPTS-lily-layers.md, master-atlas.png + master-atlas.json (57 frames, 8×8 cells of 48×48, facing right, ground row 37), chatgpt-sprite-4.png (Lily's approved look), and your own approved pieces: pieces/hair/ponytail.png, pieces/shorts/short/master-r1.png, pieces/top/tank/master-r1.png.
 
 Your hair, your shorts on row 1, and your set and set-finish tanks are APPROVED: keep them exactly. Now finish the tank and shorts on every frame of the master body, in the same style.
 
 1. Fix pieces/top/tank/master-r1.png, cells 2 (ready-1), 3 (ready-2) and 4 (pass), and fill out cells 1 (idle-1) and 8 (lunge): there the tank shrank to its straps and the torso shows as bare skin. The tank covers the whole torso from the neckline to the shorts' waistband, front and back, everywhere the torso is visible. Only the pixels of the arm itself stay skin; the chest and belly beside and behind an arm are tank.
-2. Make pieces/top/tank/master-r2.png … master-r8.png and pieces/shorts/short/master-r2.png … master-r8.png: one 192×96 sheet (4×2 cells) per atlas row, cells in the same order as that row (row 8 has only dive-sand in cell 1; leave its other cells empty). The frame list per row is in PROMPTS-clover-layers.md.
+2. Make pieces/top/tank/master-r2.png … master-r8.png and pieces/shorts/short/master-r2.png … master-r8.png: one 192×96 sheet (4×2 cells) per atlas row, cells in the same order as that row (row 8 has only dive-sand in cell 1; leave its other cells empty). The frame list per row is in PROMPTS-lily-layers.md.
 3. Same rules as row 1: only the layer's own pixels, everything else transparent, placed exactly on that frame of the body (no offset). Tank: sleeveless, straps, round neck, white chest stripe where the chest faces the viewer; colors #f46a55 #d8463b #8e3039, stripe #f7f3e8. Shorts: two short legs to the upper thigh, waistband meeting the tank with no skin gap, 1 px white stripe down the outer side; colors #46516e #303957, stripe #f7f3e8. Outline #1b2340. At most 2 px past the body, no holes, no loose pixels, no soft edges, 1 art pixel = 1 pixel, written with code pixel by pixel.
 4. Turned frames face the camera: draw their tank and shorts from the front like your set and set-finish: jump (row 4, cell 4) and celebrate-2 (row 6, cell 6).
 5. Dives and the kneel: the clothes follow the body even when it is horizontal (dive-flight, dive-sand, lunge, kneel); the shorts still end at the upper thigh.
 
-Commit everything to chatgpt/clover-layers and push. No pull request; change no other file. Reply with one line per sheet, and name any frame you were unsure about.
+Commit everything to chatgpt/lily-layers and push. No pull request; change no other file. Reply with one line per sheet, and name any frame you were unsure about.
 ```

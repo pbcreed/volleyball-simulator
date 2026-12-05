@@ -1,7 +1,7 @@
-# Stacks Clover's layers (pieces/) on the master body and the 8 female bodies, checks them, and writes the dressed atlases.
+# Stacks Lily's layers (pieces/) on the master body and the 8 female bodies, checks them, and writes the dressed atlases.
 #   python3 art/chatgpt-pilot/tools/stack-layers.py   (run from the repo root after node tools/fit-bases.js for each layer; needs Pillow)
 # Writes pieces/top/tank/master.png and pieces/shorts/short/master.png (the row sheets in atlas layout), pieces/hair/offsets.json,
-# characters/clover-atlas.png, characters/clover-<base>.png and pieces/review-all-bases.png. Prints the per-frame checks.
+# characters/lily-atlas.png, characters/lily-<base>.png and pieces/review-all-bases.png. Prints the per-frame checks.
 import os; os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import json
 from PIL import Image, ImageDraw
@@ -97,7 +97,7 @@ def dressed(body,n,top,sh):
   ci,o=HAIR[n];paste(f,HP.crop((ci*48,0,ci*48+48,48)),o);return near_over_hair(f,cell(body,n),ci,o)
 out=Image.new('RGBA',(384,384))
 for n in names: f=J['frames'][n];out.alpha_composite(dressed(M,n,T,S),(f['x'],f['y']))
-out.save('characters/clover-atlas.png')
+out.save('characters/lily-atlas.png')
 # the 8 female bodies (layers fitted by tools/fit-bases.js); the hair follows each body's head up or down
 from PIL import ImageDraw
 bases=['adult-f-short','adult-f-average','adult-f-tall','adult-f-lean','adult-f-sturdy','teen-f-short','teen-f-average','teen-f-tall']
@@ -118,5 +118,5 @@ for r,b in enumerate(bases):
     f.alpha_composite(cell(Sb,n));f.alpha_composite(cell(Tb,n));paste(f,hp,(o[0],o[1]+sy));f=near_over_hair(f,cell(B,n),ci,(o[0],o[1]+sy))
     F=J['frames'][n];full.alpha_composite(f,(F['x'],F['y']))
     if n in pick: c.alpha_composite(f.resize((48*Z,48*Z),Image.NEAREST),(pick.index(n)*48*Z,28+r*(48*Z+14)))
-  full.save(f'characters/clover-{b}.png');d.text((4,14+r*(48*Z+14)),b,fill=(140,20,20))
-c.save('pieces/review-all-bases.png');print('Saved characters/clover-atlas.png, 8 characters/clover-<base>.png and pieces/review-all-bases.png')
+  full.save(f'characters/lily-{b}.png');d.text((4,14+r*(48*Z+14)),b,fill=(140,20,20))
+c.save('pieces/review-all-bases.png');print('Saved characters/lily-atlas.png, 8 characters/lily-<base>.png and pieces/review-all-bases.png')

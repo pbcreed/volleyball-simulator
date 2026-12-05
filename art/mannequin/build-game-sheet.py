@@ -1,4 +1,4 @@
-# Builds the game's mannequin sheet: Clover's approved gray body with ChatGPT's ponytail, tank and shorts layers stacked on top,
+# Builds the game's mannequin sheet: Lily's approved gray body with ChatGPT's ponytail, tank and shorts layers stacked on top,
 # every frame in the master-atlas layout, and embeds it in game/index.html.
 #   python3 art/mannequin/build-game-sheet.py      (from the repo root; needs Pillow)
 #
@@ -7,7 +7,7 @@
 # The keys are the layer template colors, except where two layers share a color: then one of them is nudged by 1 in the blue channel
 # (hair's lightest shade, the scrunchie, the shorts stripe), so every pixel says which layer and shade it came from.
 #
-# Stacking rules (from the Clover audit, tools/stack-layers.py on the pilot branch):
+# Stacking rules (from the Lily audit, tools/stack-layers.py on the pilot branch):
 #   body (gray shades -> skin), then shorts, then tank, then ponytail (cell and offset per frame from layers/hair/offsets.json);
 #   where the ponytail covers the NEAR arm (light gray shades), that arm is drawn back over the hair;
 #   idle-2..4 and stand wear idle-1's clothes, so the idle loop doesn't flicker (their torsos are pixel-identical to idle-1's).
@@ -19,7 +19,7 @@ J = json.load(open('master-atlas.json')); M = Image.open('master-atlas.png').con
 HP = Image.open('layers/hair/ponytail.png').convert('RGBA'); HAIR = json.load(open('layers/hair/offsets.json'))
 def hx(h): return (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16))
 OLC = hx('#1b2340')
-# body gray -> skin key (shade 0 dark, 1 mid, 2 and 3 light; the same mapping Clover's approved preview uses)
+# body gray -> skin key (shade 0 dark, 1 mid, 2 and 3 light; the same mapping Lily's approved preview uses)
 SK = {hx('#535363'): hx('#ac6949'), hx('#74747f'): hx('#e59a69'), hx('#a4a4b0'): hx('#ffc18d'), hx('#d4d4dc'): hx('#ffc18d')}
 KEY = {
   'hair':   {hx('#ac6949'): hx('#ac6948'), hx('#814a36'): hx('#814a36'), hx('#57332d'): hx('#57332d'), hx('#38232b'): hx('#38232b'), hx('#d8463b'): hx('#d8463a'), OLC: OLC},
