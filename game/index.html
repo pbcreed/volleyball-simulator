@@ -3351,7 +3351,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   // how much of a shot's path the blocker's hands cover: 1 squarely in front, 0 well wide or under the ball
   function spShadow(bp, top, hp, tp) {
     var f = (0 - hp.x) / ((tp.x - hp.x) || 1e-6), yn = hp.y + (tp.y - hp.y) * f, zn = hp.z + (tp.z - hp.z) * f;
-    var off = Math.abs(yn - bp.y) - 0.45 - Math.max(0, Math.abs(bp.x) - 0.6);
+    var off = Math.abs(yn - bp.y) - 0.45 + Math.max(0, Math.abs(bp.x) - 0.6);   // off to the side, or away from the net
     return clamp(1 - off / 0.35, 0, 1) * clamp((top - zn) / 0.3 + 0.5, 0, 1);
   }
   function spSlack(B, from, to, T, R) { return T - B.react - spMoveT(B, Math.max(0, spDist(from, to) - R)); }
