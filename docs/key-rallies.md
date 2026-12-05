@@ -259,10 +259,18 @@ The phases follow Eli's suggested list, reordered to fit the code. Claude builds
 - **Then** Eli's Choices 2 and 4, with the numbers.
 
 **K4a as built (December 5).** Choice 1 A and Choice 2 D (off by default; the Simulator's Decisions setting and `--iq` turn it on). Details: `handoff.md`, "Volleyball IQ". Measured with it on (stats harness, 300 matches in each of 108 cells, against the committed baseline; with it off, all 50,400 matches are identical):
-__HARNESS__
+- *The whole grid:* 291 of 2,484 rates moved beyond the noise (about 7 would by chance).
+- *Fewer stuff blocks,* the biggest change: in 50 of 108 cells, by 1.6 points on average. Women at 24: 6.9% of attacks → 4.9%; at 30: 5.4% → 3.8%; men at 24: 6.4% → 4.7%.
+- *A few more hitting errors* (23 cells, +0.6 points; women at 24: 8.0% → 8.8%): hitters go for the open shot more often.
+- *More transition kills* in 9 cells (+1.9 points; women at 24: 37.9% → 40.1%).
+- *Kill % and side-out barely move:* each rises 0.7 to 1.7 points in 8 cells and stays put elsewhere.
+- *Youth:* aces fall about 1 point at 12U (12.3% → 11.2%), because receivers shade toward where the server tends to aim; perfect passes rise 1 to 2 points.
+- *Rallies get a little longer:* in 10 cells, about 1 point fewer end within 6 contacts.
+- *Against real volleyball* (`realism.md`, gap 2): fewer stuffs, more pulls and slightly more kills all move toward the real pro game (real women block about 1.6 times less and kill 50–51%). Digs move slightly away from it: the longer rallies mean more digs, and real pros dig less than the engine.
+- *Speed:* about 3 times slower to simulate (the grid took 561 s, against about 190 s with IQ off, side by side on the same machine), about 11 ms a match.
 - *How play changes* (pro women, 40 matches each way): blockers pull off the net on 18% of attacks instead of 11% (real elite women: 42%, `realism.md`), and take angle less. Hitters swing hard cross-court on 15% of attacks instead of 30%, and play more cut shots and high line. Hitters see the block and change the shot on 36% of attacks instead of 27%.
-- *Which part does what* (each switched off in turn): the blockers' calls on the read cut kills by about 2 points; the hitters' lean and seeing the block more often cut stuffs; memory barely moves the totals but changes who gets punished.
-- *Memory:* when she hits line in every key rally, their blockers take line away on 71% of those shots, against 51% with memory off. Without IQ, today's "They adjust" rule already raises it late in a match.
+- *Which part does what* (each switched off in turn, 40 pro matches each, so rough): the hitters' lean and seeing the block more often cut the stuffs; the blockers' calls on the read win some kills back, so the kill rate barely moves; memory barely moves the totals but changes who gets punished.
+- *Memory:* when she hits line in every key rally, their blockers take line away on 71% of those shots, against 51% with memory off (`tests/ai-iq.js`). Without IQ, today's "They adjust" rule already raises it late in a match.
 - *Fairness:* nobody starts a move within their reaction time after a serve or attack (4,784 checks); with the shot actually hit swapped, every block call and defender spot stays the same (239 of 239; a planted cheat changes 107 of them).
 - *Known gaps:* deception and seam calls are K4b; partner traits and opponent identities still act only through today's rules; the AI's spots stay within a metre of the usual ones (the career character can go further; the AI is never given more room than her).
 
