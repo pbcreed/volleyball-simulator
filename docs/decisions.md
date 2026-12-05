@@ -21,6 +21,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Open questions (Eli hasn't decided)
 - Key Rallies K3R playtest: does the planning → replay loop work (the replay right after your decisions, its lead-in, speed and camera, Skip replay)? Then K4.
+- Key Rallies K4a (volleyball IQ, off by default): where IQ comes from, what happens to match numbers when it's on, what happens to "They adjust", and how much smarts should be worth. Options and measured numbers: `docs/key-rallies.md`, "K4 plan" and "K4a as built".
 - Who does what between assistants, beyond what's decided (Claude: the career screens and Key Rallies; ChatGPT: the art layers). Option A (areas) is drafted in `docs/roadmap.md`.
 - Key Rallies K0c: the realism sheet and which gap corrections to make (level gaps and upsets, attacks ending too few rallies at the top levels, a men's profile, youth numbers, the match dataset, the K1 physical defaults). The questions are in `docs/realism.md` section 7. Until Eli answers, Key Rallies copies today's engine exactly.
 - Desktop wrapper: Electron (bigger download, the usual route to Steam) or Tauri (small download, uses each system's own browser engine). Test builds of both exist for comparison.
