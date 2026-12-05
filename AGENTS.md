@@ -9,6 +9,7 @@ Rules for Claude, ChatGPT/Codex and any other assistant. Read this file in full 
 | `docs/handoff.md` | How the game's systems work: data model, balance tables, tuning knobs | Before you change game logic, in the sections your change touches |
 | `docs/work-in-progress.md` | Who is working on what right now | Before you start code work |
 | `docs/key-rallies.md` | The approved Key Rallies design and plan | Before you touch the match engine, coaching, the Simulator, playback or replays |
+| `docs/realism.md` | Real volleyball numbers with sources, and where today's engine differs | Before you change balance numbers, the match engine's rates or the spatial model's physics |
 | `docs/playing.md` | How to play the game with `npm run play` | You run or change the career playtest |
 | `docs/suggestions.md` | Findings and ideas waiting for Eli | You have findings or ideas to log |
 
@@ -33,6 +34,7 @@ Owner: **Eli** (GitHub `pbcreed`). Assistants propose; Eli decides. Eli isn't a 
 | `tools/readability/` | Blind quiz of match clips. Re-run it after any sprite, animation or court-effect change. |
 | `art/mannequin/` | The mannequin atlas, the hair, tank and shorts layers, and the tool that builds the character sheet. **Placeholder art.** |
 | `art/archive/` | Old art experiments. The game loads nothing from it. |
+| `tools/match-stats/`, `reports/match-stats/` | Match-stats harness (`npm run stats`): seeded headless matches across ages, levels, bodies, opponents and weather, with the committed baseline. Re-run it after any change to the match engine. |
 
 The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) runs the same file plus a claude.ai database. Only Claude publishes there (see `CLAUDE.md`).
 

@@ -65,6 +65,23 @@ Her partner's play alone never counts.
 - **Top bar:** `main[data-tab="cm"] > .tabs` (Menu, music, theme, Visuals) takes each look's button style while Clover's career is on screen: pills in Beach club, square outlines in Varsity, slanted plates in Broadcast. It has smaller padding on phones so all buttons fit.
 - **Tests:** `tests/stage-looks.js` also measures the top bar's contrast and checks the polish in every look on both layouts: hour gaps, equal cell widths, no spill past the row, no hour split across lines, borderless empty cells, the caption with strength maxed, an amber loss with a cause, the health value, and the inbox (5, then 30 with focus kept).
 
+## Match-stats harness (Key Rallies K0a, Dec 5)
+
+- `npm run stats` (`tools/match-stats/run.js`) plays seeded headless matches and prints the adult women's headline cell. `--write` rewrites `reports/match-stats/baseline.{json,md}`. `--compare reports/match-stats/baseline.json` says "exact" when every count matches (same seeds, same engine); otherwise it lists rates that moved by more than 3 standard errors. Add `--strict` to make "not exact" a failure. Other options: `--matches N` (default 300), `--only "<text in the cell id>"`, `--game <file>`.
+- It serves a copy of `game/index.html` with a hook at the end of the script and never edits the game. While a cell runs it swaps the dice (`rnd = srng(...)`, one seed per match from the cell id) and, in the weather cells, the conditions `newEnv` returns.
+- The grid (`tools/match-stats/cells.js`, 108 cells): women at ages 12, 14, 16, 19, 24 and 30, at the typical level for the age (from `cmEvents`: tv 1.75, 3.4, 4.8, 6.25, 8.25, 9.5) and 1.25 tv either side; opponents 2 tv weaker to 2 stronger; player 1's body typical, short, tall, slow or fast (three times the matches); calm (sand gym), wind, sun, drizzle and heat; men at 24 and 30. Both teams come from `makeOpp` with random team identities. Doubles, best of 3.
+- Attack outcomes are read from the event list: kill, error (`aerr`, hitter net, open-hand tip), stuffed (a `block` without cover), or play on. "First ball" is the receiving team's first attack straight after the pass; everything else is transition. Aces include shanked passes (as the box score does). Side-out % counts serve errors as side-outs, as real stats do.
+- About 97 s for the full grid on the cloud machine (1.7 ms per match). The nightly run and CI don't run it.
+
+## Match dice (Key Rallies K0b, Dec 5)
+
+- **Match context** (`matchCtx(seed, random)`): one match's own dice (`srng(seed)`) plus the shared match globals (`ENV`, `PRESS`, `BIGV`, `FATN`, `SPM.on`). `ctx.run(fn)` swaps them in, runs, and swaps everything back, so nothing outside the match draws its dice and the match never draws anyone else's. `coachedMatch` is built on it (the old `withMatch`).
+- **Stored seeds:** every watched match is played by `seededSim(us, them, fmt, plan, len, seed, from)` and records `M.seed`: career and Rec watched matches (`launchMatch`), Simulator matches, and coached matches (`driver.seed`, `M.seed`). Without a seed it takes exactly one draw from the outer dice. Automatic (unwatched) career, Rec, practice and Idle matches still draw from the career's own dice, so seeded careers play the same as before.
+- **Re-simulations** after a game-plan change, timeout or fired ability use `resimSeed(M, k, why)`: a hash of the match seed, the rally they resume after and what changed (the plan itself for a re-plan). The same change at the same rally always gives the same rest of the match, however much playback happened before.
+- **Cosmetic dice** (`fxR`, `fxOne`, `rr`): everything in playback (`buildSegs` placement, sparks, shouts, sand), sprite canvas ids (`sprC`, now a counter) and the confetti. `buildSegs` reseeds them per rally piece (`hashN` of set, score, start and event count), so a rally is laid out the same way every time it is shown. Never use `rnd()` or `oneOf()` in playback or screen code: those are game dice.
+- **What changed for seeded careers:** only that screens stopped drawing game dice. Checked: `main` with only `sprC` and confetti moved off the dice gives the same seeded careers (seeds 3 and 11, to age 17) as this branch. Headless matches are unchanged: `npm run stats -- --compare reports/match-stats/baseline.json --strict` says "exact".
+- `tests/match-dice.js` (in `npm test`) checks all of the above.
+
 ## Tactical coaching test build (v107)
 
 **Being replaced by Key Rallies** (approved by Eli on 2026-12-05). The design, an audit of this engine (what is reused, extended or replaced) and the phased plan are in `docs/key-rallies.md`. Step KM (Q4) removed Key Moments' manual contact bonus and every suggestion, because they conflict with the new design (no manual bonus, no recommendations). The rest of Key Moments stays until K8.
@@ -148,6 +165,9 @@ Picking the same spec again (up to III): ability strength ×1 / ×1.5 / ×1.9, X
 
 **Spec tier I, change in win %:** Read & Erase +4.5, Third-Set Legs +4.1, Perfect Feed +3.8, Trouble Ball +3.0, Steal +3.0, Target Lock +2.6, No-Look +2.1, Lost Cause +1.8, Wind Whisperer +1.5, Lockdown +1.2, Double Up +0.8.
 
+## Eli's item art (Dec 5)
+- **Human-made**, in `art/items/` (Aseprite sources plus PNGs). `PIXC` holds the colored 16x16 icons: `trophy`, `trophy2` (major titles: Nationals, NCAA, Finals, Olympics champions; shelf `fin`) and `medal`. `icon()` draws a `PIXC` entry in its own colors, and the 8x8 `PIX` set otherwise.
+- **Ball:** the Ball setting's new first (default) option, `hand-drawn`, draws `ELI_BALL_PX` (4x4), turned a quarter per spin step. Saves that picked another ball keep it, and no save field changed.
 ## Court camera (Dec 5)
 - `CZ` (0.75) in `game/index.html` shrinks ground positions in `proj` toward the court's center (`CZY`). Heights (`z`, jumps, `NETH`) and sprite sizes are not scaled, so a player (24 tall) is about 1.85 m and the net (30) about 2.3 m against the 16 m court. Every court drawing goes through `proj`, so changing `CZ` is the one knob. Gameplay is untouched.
 

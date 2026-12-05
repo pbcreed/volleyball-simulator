@@ -11,7 +11,7 @@ const { spawn } = require('node:child_process');
 const path = require('node:path');
 
 // Longest first, so the slow ones start early.
-const ALL = ['block-timing', 'save-reload', 'block-coaching', 'highlights', 'stage-looks'];
+const ALL = ['block-timing', 'save-reload', 'block-coaching', 'highlights', 'stage-looks', 'match-dice'];
 const pick = process.argv.slice(2).filter((a) => !a.startsWith('-'));
 const unknown = pick.filter((n) => !ALL.includes(n));
 if (unknown.length) { console.error('Unknown check(s): ' + unknown.join(', ') + '\nKnown: ' + ALL.join(', ')); process.exit(2); }
