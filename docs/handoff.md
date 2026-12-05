@@ -65,6 +65,14 @@ Her partner's play alone never counts.
 - **Top bar:** `main[data-tab="cm"] > .tabs` (Menu, music, theme, Visuals) takes each look's button style while Clover's career is on screen: pills in Beach club, square outlines in Varsity, slanted plates in Broadcast. It has smaller padding on phones so all buttons fit.
 - **Tests:** `tests/stage-looks.js` also measures the top bar's contrast and checks the polish in every look on both layouts: hour gaps, equal cell widths, no spill past the row, no hour split across lines, borderless empty cells, the caption with strength maxed, an amber loss with a cause, the health value, and the inbox (5, then 30 with focus kept).
 
+## Match-stats harness (Key Rallies K0a, Dec 5)
+
+- `npm run stats` (`tools/match-stats/run.js`) plays seeded headless matches and prints the adult women's headline cell. `--write` rewrites `reports/match-stats/baseline.{json,md}`. `--compare reports/match-stats/baseline.json` says "exact" when every count matches (same seeds, same engine); otherwise it lists rates that moved by more than 3 standard errors. Add `--strict` to make "not exact" a failure. Other options: `--matches N` (default 300), `--only "<text in the cell id>"`, `--game <file>`.
+- It serves a copy of `game/index.html` with a hook at the end of the script and never edits the game. While a cell runs it swaps the dice (`rnd = srng(...)`, one seed per match from the cell id) and, in the weather cells, the conditions `newEnv` returns.
+- The grid (`tools/match-stats/cells.js`, 108 cells): women at ages 12, 14, 16, 19, 24 and 30, at the typical level for the age (from `cmEvents`: tv 1.75, 3.4, 4.8, 6.25, 8.25, 9.5) and 1.25 tv either side; opponents 2 tv weaker to 2 stronger; player 1's body typical, short, tall, slow or fast (three times the matches); calm (sand gym), wind, sun, drizzle and heat; men at 24 and 30. Both teams come from `makeOpp` with random team identities. Doubles, best of 3.
+- Attack outcomes are read from the event list: kill, error (`aerr`, hitter net, open-hand tip), stuffed (a `block` without cover), or play on. "First ball" is the receiving team's first attack straight after the pass; everything else is transition. Aces include shanked passes (as the box score does). Side-out % counts serve errors as side-outs, as real stats do.
+- About 97 s for the full grid on the cloud machine (1.7 ms per match). The nightly run and CI don't run it.
+
 ## Tactical coaching test build (v107)
 
 **Being replaced by Key Rallies** (approved by Eli on 2026-12-05). The design, an audit of this engine (what is reused, extended or replaced) and the phased plan are in `docs/key-rallies.md`. Step KM (Q4) removed Key Moments' manual contact bonus and every suggestion, because they conflict with the new design (no manual bonus, no recommendations). The rest of Key Moments stays until K8.

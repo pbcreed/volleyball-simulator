@@ -5,7 +5,8 @@
   "description": "Pixel beach-volleyball career game",
   "scripts": {
     "test": "node tests/save-reload.js && node tests/block-coaching.js && node tests/block-timing.js && node tests/stage-looks.js && node tests/highlights.js",
-    "play": "node tests/play-career.js"
+    "play": "node tests/play-career.js",
+    "stats": "node tools/match-stats/run.js"
   },
   "devDependencies": {
     "playwright": "1.48.2"

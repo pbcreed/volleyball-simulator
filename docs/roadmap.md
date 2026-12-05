@@ -131,8 +131,8 @@ Eli approved the design on December 5 (worked out with ChatGPT). It is an option
 | # | Step | Status |
 |---|---|---|
 | K | Design record, engine audit, phased plan | **Done** (#6, #9). Eli answered Q1–Q8 on December 5; Claude builds every step. |
-| KM | Key Moments clean-up: remove the manual bonus and the suggestions (Q4) | **Open PR** (Claude). Eli merges: it changes contact odds in Key Moments. |
-| K0 | Groundwork: a stats yardstick for today's engine, safe per-match dice, a realism sheet with sources, and a gap report where today's engine differs from real volleyball | Planned (Claude) |
+| KM | Key Moments clean-up: remove the manual bonus and the suggestions (Q4) | **Done** (#11, merged by Eli and published December 5). |
+| K0 | Groundwork: a stats yardstick for today's engine, safe per-match dice, a realism sheet with sources, and a gap report where today's engine differs from real volleyball | **In progress** (Claude). K0a harness and baseline: **Open PR**. Next: K0b safe dice, K0c realism sheet and gap report (Eli approves). |
 | K1 | Spatial rally model, hidden: metres, movement limits from the body, ball flight, an event clock; must match today's rates with every player on AI | Planned (Claude) |
 | K2 | Decision points, perception, commitment, techniques and aiming, hidden; a "human" making the AI's choices gets the AI's results | Planned (Claude) |
 | K3 | First playable slice in Simulator doubles (plain overhead court), for Eli's playtest | Planned (Claude) |
@@ -181,7 +181,7 @@ A phone release comes after the computer download. Still open: the wrapper (app 
 ---
 
 ## Decisions waiting on Eli, most urgent first
-0. **Key Rallies (5a):** answered December 5. Next decisions come as playtests (K3, K3R, K6, K7, K8) and approvals (K0 realism numbers, any rate shift in K4, the KM merge).
+0. **Key Rallies (5a):** answered December 5. Next decisions come as playtests (K3, K3R, K6, K7, K8) and approvals (K0 realism numbers, any rate shift in K4).
 1. **Approve the career-safety fixes** (N2, N4–N9) and pick the remedy for N6.
 2. **UI look (V6):** decided. Playtest the polished Train in each look (Options > Look) on the live page. Optional: whether long rows should show only 8 hours of blocks until you go past them (see `docs/suggestions.md`).
 3. **Characters:** go ahead with the 16-bit characters (that branch gets a pull request) (V7).

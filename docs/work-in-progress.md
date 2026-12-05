@@ -5,5 +5,5 @@ Two rows touching the same part of `game/index.html` means wait or coordinate th
 
 | Who | Branch | Area | Status |
 |---|---|---|---|
-| Claude | `claude/serene-edison-025x6c` | Key Rallies (`docs/key-rallies.md`), all steps. Now: KM (remove Key Moments' manual bonus and suggestions: the rally engine's serve and attack resolution, the coaching panel, `tests/block-coaching.js`). Next: K0. Will touch the match engine, coaching, playback and replays in `game/index.html` | KM: open PR, Eli merges |
+| Claude | `claude/serene-edison-025x6c`, `claude/key-rallies-*` | Key Rallies (`docs/key-rallies.md`), all steps. Now: K0 (K0a the match-stats harness in `tools/match-stats/`; K0b the match context, seeds and playback dice in `game/index.html`; K0c the realism sheet and gap report). Later steps touch the match engine, coaching, playback and replays in `game/index.html` | K0a: open PR |
 

@@ -38,6 +38,7 @@ The goal is a downloadable game, computer first (Windows and Mac), then phones. 
 | `art/mannequin/` | The mannequin atlas, ChatGPT's hair, tank and shorts layers, and the tool that builds the game's character sheet. **Placeholder art.** |
 | `art/archive/` | Old art experiments (pilot batches, reviews, the code-drawn 16-bit option, old sprite kits). The game loads nothing from it. |
 | `tools/readability/` | Blind quiz of match clips. Re-run it after any sprite, animation or court-effect change. |
+| `tools/match-stats/`, `reports/match-stats/` | Match-stats harness (`npm run stats`): seeded headless matches across ages, levels, bodies, opponents and weather, with the committed baseline. Re-run it after any change to the match engine. |
 
 The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) runs the same file plus a claude.ai database. Only Claude publishes there.
 
