@@ -73,11 +73,13 @@ def near_over_hair(f, b, ci, o, hair):
     for q in comp + [r for r in ring if r in hid and b.getpixel(r)[:3] == OLC]:
       v = b.getpixel(q)[:3]; px[q] = SK.get(v, v) + (255,)
   return f
-# In these side-view sets the near arm crosses the fringe. These spans
-# mark the overlapping arm pixels, including their original body outlines.
-SET_ARM_OVER_FRINGE = {
-  'set': {11: (33,), 12: (33, 34), 13: (34,), 15: (34,), 16: (33,)},
-  'set-finish': {9: (31, 32), 10: (31, 32, 33), 11: (31, 32, 33), 12: (31, 32, 33), 13: (32, 33), 14: (32,)},
+# Eli's hand-drawn setting frames (2026-12-04): the forearms cross the head in front of the hair.
+# Inclusive x-ranges per row, traced against Eli's frames, outlines included; only pixels the hair covered are restored.
+SET_ARM_OVER_HAIR = {
+  'set': {9: (27, 30), 10: (26, 30), 11: (25, 29), 12: (24, 28), 13: (23, 27), 14: (22, 26), 15: (21, 25),
+          16: (20, 24), 17: (19, 23), 18: (18, 22), 19: (18, 24), 20: (19, 21), 21: (20, 20)},
+  'set-finish': {7: (29, 32), 8: (28, 32), 9: (28, 32), 10: (27, 34), 11: (27, 34), 12: (26, 33), 13: (26, 32),
+                 14: (26, 32), 15: (25, 29), 17: (25, 28)},
 }
 # Inclusive x-ranges of the near arm, traced against the approved atlas.
 # These overlap the head silhouette, where the shade-based test alone
@@ -99,9 +101,9 @@ SWING_ARM_OVER_HAIR = {
 # The head profile, including its outline, sits in front of the far arm.
 # Keep the brow-to-chin edge continuous where it crosses the upper arm.
 SERVE_FACE = {10: (27, 28), 11: (26, 28), 12: (25, 29), 13: (25, 29), 14: (25, 30), 15: (25, 30), 16: (25, 29), 17: (25, 28), 18: (23, 27), 19: (21, 26)}
-def swing_arm_over_hair(f, before_hair, hair, offset, n):
+def swing_arm_over_hair(f, before_hair, hair, offset, n, spans=SWING_ARM_OVER_HAIR):
   dx, dy = offset
-  for y, (left, right) in SWING_ARM_OVER_HAIR[n].items():
+  for y, (left, right) in spans[n].items():
     for x in range(left, right + 1):
       hx, hy = x - dx, y - dy
       if 0 <= hx < 48 and 0 <= hy < 48 and hair.getpixel((hx, hy))[3]:
@@ -126,19 +128,17 @@ def dressed(n):
   hair = HK.crop((ci * 48, 0, ci * 48 + 48, 48))
   if n in SWING_HAIR_TILT:
     hair = hair.rotate(SWING_HAIR_TILT[n], resample=Image.Resampling.NEAREST, center=(26, 13))
-  before_hair = f.copy() if n in SWING_ARM_OVER_HAIR else None
+  before_hair = f.copy() if n in SWING_ARM_OVER_HAIR or n in SET_ARM_OVER_HAIR else None
   paste(f, hair, o)
   f = near_over_hair(f, b, ci, o, hair)
-  if before_hair is not None:
+  if n in SWING_ARM_OVER_HAIR:
     swing_arm_over_hair(f, before_hair, hair, o, n)
     if n == 'serve':
       for y, (left, right) in SERVE_FACE.items():
         for x in range(left, right + 1):
           f.putpixel((x, y), before_hair.getpixel((x, y)))
-  for y, xs in SET_ARM_OVER_FRINGE.get(n, {}).items():
-    for x in xs:
-      v = b.getpixel((x, y))[:3]
-      f.putpixel((x, y), SK.get(v, v) + (255,))
+  if n in SET_ARM_OVER_HAIR:
+    swing_arm_over_hair(f, before_hair, hair, o, n, SET_ARM_OVER_HAIR)
   return f
 out = Image.new('RGBA', (384, 384))
 for n in names: f = J['frames'][n]; out.alpha_composite(dressed(n), (f['x'], f['y']))
