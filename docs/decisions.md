@@ -21,6 +21,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Open questions (Eli hasn't decided)
 - Key Rallies K0c: the realism sheet and which gap corrections to make (level gaps and upsets, attacks ending too few rallies at the top levels, a men's profile, youth numbers, the match dataset, the K1 physical defaults). The questions are in `docs/realism.md` section 7. Until Eli answers, Key Rallies copies today's engine exactly.
+- Key Rallies K1/K2 build choices (Claude, December 5): K1 is "anchored" (positions change the odds only relative to the AI's spots; options A keep, B pure geometry, C revisit after K4); in K2 aiming inside a shot's area doesn't change the odds yet (options A keep until K4, B line-error risk now, C AI aims too in K4). Details in `docs/key-rallies.md` section 5.
 - Who does what between assistants: Option A (areas) is drafted in `docs/roadmap.md` but not confirmed.
 - Desktop wrapper: Electron (bigger download, the usual route to Steam) or Tauri (small download, uses each system's own browser engine). Test builds of both exist for comparison.
 - Public name for the game.
