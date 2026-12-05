@@ -1,5 +1,5 @@
 // Quick preview: dresses the master atlas as one character by code (no ChatGPT), so a look can be seen on all 57 poses.
-//   node art/chatgpt-pilot/tools/dress.js [out.png]   -> art/chatgpt-pilot/characters/clover-preview-atlas.png
+//   node art/chatgpt-pilot/tools/dress.js [out.png]   -> art/chatgpt-pilot/characters/lily-preview-atlas.png
 // Hair: 4.png's hair (ponytail and scrunchie) copied onto the master head, carried to every frame
 //   by finding the head there (shape match on the idle head; turned frames match the set or set-finish head).
 // Body: clothes follow a line down the torso from the neck (the master torso is LOOK.torso px long in every frame): tank, then shorts onto the thighs;
@@ -9,10 +9,10 @@
 const fs = require('fs'), zlib = require('zlib'), path = require('path');
 const src = fs.readFileSync(__dirname + '/check-poses.js', 'utf8');
 const readPng = new Function('fs', 'zlib', src.slice(src.indexOf('function paeth'), src.indexOf('const PAL')) + 'return readPng;')(fs, zlib);
-const DIR = path.join(__dirname, '..'), OUT = process.argv[2] || path.join(DIR, 'characters', 'clover-preview-atlas.png');
+const DIR = path.join(__dirname, '..'), OUT = process.argv[2] || path.join(DIR, 'characters', 'lily-preview-atlas.png');
 const J = JSON.parse(fs.readFileSync(path.join(DIR, 'master-atlas.json'), 'utf8')), A = readPng(path.join(DIR, 'master-atlas.png'));
 const OL = '#1b2340', LV = { '#535363': 0, '#74747f': 1, '#a4a4b0': 2, '#d4d4dc': 3 };
-// Clover's look is 4.png (chatgpt-sprite-4.png, approved by Eli 2026-12-04): its big ponytail and red scrunchie are copied pixel for pixel
+// Lily's look is 4.png (chatgpt-sprite-4.png, approved by Eli 2026-12-04): its big ponytail and red scrunchie are copied pixel for pixel
 // onto every side-view head; tank top, shorts and skin use its colours. Barefoot (4.png's knee sleeves and shoes are left off on sand).
 const LOOK = { skin: ['#ac6949', '#e59a69', '#ffc18d', '#ffc18d'], top: ['#8e3039', '#d8463b', '#d8463b', '#f46a55'], shorts: ['#303957', '#303957', '#303957', '#46516e'],
   hair: ['#38232b', '#57332d', '#814a36', '#ac6949'], tie: '#d8463b', cut: { neck: 0.05, waist: 0.72, shorts: 0.45 }, torso: 9 };

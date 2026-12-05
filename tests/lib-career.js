@@ -1,4 +1,4 @@
-// Shared helpers for tests that drive Clover's career quickly inside the page (no screenshots, no waiting).
+// Shared helpers for tests that drive Lily's career quickly inside the page (no screenshots, no waiting).
 // serve(file): serves a copy of the game with a small test hook (window.RT) on a local port.
 // The hook can seed the game's dice and run code inside the game's scope; the game itself is unchanged.
 'use strict';
@@ -21,7 +21,7 @@ function serve(file, port) {
   const srv = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(html); });
   return new Promise((ok) => srv.listen(port, '127.0.0.1', () => ok(srv)));
 }
-// Runs inside the page: presses the career's own buttons until Clover reaches `untilAge` (or retires).
+// Runs inside the page: presses the career's own buttons until Lily reaches `untilAge` (or retires).
 // Picks are fixed (first option), so with seeded dice two runs of the same game file give the same career.
 const DRIVE = function (untilAge, maxSteps) {
   var vis = function (b) { return b && b.offsetParent !== null && !b.disabled; };
