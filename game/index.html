@@ -127,7 +127,11 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 .krHead #krTrail { margin-left: auto; padding: 2px 8px; font-size: 12px; min-height: 30px; }
 .krHead #krTrail[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 .krBody { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
-#krCourt { flex: 1 1 340px; min-width: 0; max-width: 100%; height: auto; touch-action: none; border: 2px solid var(--line); border-radius: 3px; cursor: crosshair; }
+.krCv { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.krKey { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; line-height: 16px; }
+.krKey span { display: inline-flex; align-items: center; gap: 4px; cursor: help; }
+.krKey i { display: inline-block; width: 16px; height: 10px; border-radius: 2px; flex: none; }
+#krCourt { width: 100%; min-width: 0; max-width: 100%; height: auto; touch-action: none; border: 2px solid var(--line); border-radius: 3px; cursor: crosshair; }
 #krCourt:focus-visible { outline: 3px solid var(--up); outline-offset: 2px; }
 .krSide { flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .krRead { display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; }
@@ -1752,7 +1756,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     <section id="krPanel" aria-labelledby="krTitle" hidden>
       <div class="krHead"><b id="krTitle"></b><span class="mini num" id="krCtx"></span><button type="button" class="btn ghost" id="krTrail" aria-pressed="true" title="Everyone's path and the ball's flights so far">Trails</button></div>
       <div class="krBody">
-        <canvas id="krCourt" width="760" height="400" tabindex="0" role="img" aria-label="Overhead court: tap or drag to move your spot or aim"></canvas>
+        <div class="krCv"><canvas id="krCourt" width="760" height="400" tabindex="0" role="img" aria-label="Overhead court: tap or drag to move your spot or aim"></canvas><div class="krKey" id="krKey"></div></div>
         <div class="krSide">
           <div class="krRead" id="krRead"></div>
           <div class="krOpts" id="krOpts" role="group" aria-label="Technique"></div>
@@ -4337,7 +4341,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         return krAsk(manual, 'attack', ev, {
           player: hitter, opponent: kBl, now: krNow(manual, ev, T, plan),
           options: AK.can.map(function (t) { return { id: t, label: ATL[t], m: abM(hitter, t) || 0.5, swing: SWINGS.indexOf(t) >= 0 }; }),
-          aims: kAreas, facts: { sq: sq, over: !!over, power: Math.round(pPow * 100) / 100 },
+          aims: kAreas, facts: { sq: sq, over: !!over, power: Math.round(pPow * 100) / 100, hitter: hitI },
           aimOk: function (a) { return a && isFinite(+a.u) && isFinite(+a.v) ? { u: +a.u, v: +a.v } : null; },
           ai: { tech: kDir, aim: null },
           see: function (R) {   // the block call she expects, as she reads the blocker
@@ -4429,7 +4433,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           if (krHit) return krAsk(manual, 'adjust', ev, {
             player: hitter, opponent: dps[blI], now: krNow(manual, ev, T, plan), aims: jAreas,
             options: AK.can.map(function (t) { return { id: t, label: ATL[t], m: abM(hitter, t) || 0.5, swing: SWINGS.indexOf(t) >= 0 }; }),
-            facts: { block: seenB, def: seenD, dir: dir }, ai: { tech: bestT, aim: krAim || null },
+            facts: { block: seenB, def: seenD, dir: dir, hitter: hitI, sq: sq === 'over' ? 'off' : sq }, ai: { tech: bestT, aim: krAim || null },
             aimOk: function (a) { return a && isFinite(+a.u) && isFinite(+a.v) ? { u: +a.u, v: +a.v } : null; }
           }, function (ch) {
             var hyA2 = spHitPt(Tm.cs, hitI, sq === 'over' ? 'off' : sq).y, d0 = dir, newAim = ch.aim && (!krAim || ch.aim.u !== krAim.u || ch.aim.v !== krAim.v);
@@ -6337,6 +6341,20 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   var KR_ZONE = { body: 'Body', deep: 'Deep', short: 'Short', seam: 'Seam', line: 'Line' };
   var KR_SIDE = { line: 'line', angle: 'angle', none: 'no block', cross: 'cross', split: 'split', lineHole: 'line', crossHole: 'cross' };
   var KR_SQ = { perfect: 'perfect', good: 'good', tight: 'tight', off: 'off the net', option: 'on two', over: 'overpass' };
+  var KR_TIPS = {
+    defend: { line: 'The blocker takes away the line. The defender covers the angle (cross-court).', angle: 'The blocker takes away the angle (cross-court). The defender covers the line.', fake3: 'Show angle, then slide and take the line. The defender covers the angle.', fake4: 'Show line, then take the angle. The defender covers the line.', pull: 'No block: the blocker drops off the net and both defend.' },
+    set: { bump: 'A forearm set: safe, a little less accurate.', hand: 'A hand set: cleaner, but refs whistle doubles and lifts, more so with a wet ball.', option: 'Attack the ball on the second contact instead of setting.' },
+    shot: { cross: 'A hard swing across the court, to the far corner.', roll: 'A soft topspin shot over the block, deep into the court.' },
+    serve: { basic: 'A plain serve: safe, rarely an ace.' }
+  };
+  function krTip(d, id) {
+    var T = KR_TIPS, a = ABIL[id] && ABIL[id].d;
+    if (d.kind === 'defend') return T.defend[id] || '';
+    if (d.kind === 'set') return T.set[id] || '';
+    if (d.kind === 'attack' || d.kind === 'adjust') return a || T.shot[id] || '';
+    if (d.kind === 'serve') return a || T.serve[id] || '';
+    return '';
+  }
   function krTake() { return !!(play && !play.replay && !play.driver && current && !current.cm && current.fmt === 2 && play.M && play.M.us.length === 2 && play.M.them.length === 2); }
   // a decided key rally can't be played again or simulated over before it has been seen (commitment)
   function krHeld() { return !!(play && play.krLast != null && play.ri <= play.krLast && !play.segs); }
@@ -6439,7 +6457,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     $('krOpts').hidden = d.options.length < 2;
     $('krOpts').innerHTML = d.options.map(function (o) {
       var m = clamp(o.m || 0, 0, 1), pip = m >= 0.95 ? '●●●' : m >= 0.75 ? '●●○' : '●○○';
-      return '<button type="button" class="btn ghost" data-krt="' + esc(o.id) + '" aria-pressed="' + (s.tech === o.id) + '"' + tipA(String(o.label).replace(/^\d · /, ''), 'Mastery ' + Math.round(m * 100) + '%') + '>' + esc(String(o.label).replace(/^\d · /, '')) + '<i aria-hidden="true">' + pip + '</i></button>';
+      return '<button type="button" class="btn ghost" data-krt="' + esc(o.id) + '" aria-pressed="' + (s.tech === o.id) + '"' + tipA(String(o.label).replace(/^\d · /, ''), (krTip(d, o.id) ? krTip(d, o.id) + '\n\n' : '') + 'Mastery ' + Math.round(m * 100) + '%') + '>' + esc(String(o.label).replace(/^\d · /, '')) + '<i aria-hidden="true">' + pip + '</i></button>';
     }).join('');
     if (d.kind === 'serve') {
       var rs = [], hasW = function (r) { return d.aims.some(function (a) { return a.ri === r && a.weak; }); };
@@ -6453,6 +6471,50 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     $('krCommit').disabled = !krReady();
     $('krReset').disabled = !(s.spot || s.aim || s.zone || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));
     krDraw();
+    $('krKey').innerHTML = krKeyHtml(d);
+  }
+  // the block the screen shows: her team's call when she defends, the block she sees when she adjusts, and when she
+  // attacks, her read of their block (the darker, the more likely). Each: zone, strength, defending side, hit point.
+  function krShades(d) {
+    var K = play.kr, f = d.info || {}, s = K.sel, ct = krContact(d), o = [];
+    if (!ct) return o;
+    if (d.kind === 'defend') {
+      var c = f.role === 'block' ? s.tech : f.call, z = c && CALLSET[c] ? CALLSET[c][0] : null;
+      if (z && z !== 'none') o.push({ z: z, a: 1, dcs: K.cs[0], hp: ct.p });
+    } else if (d.kind === 'adjust') { if (f.block === 'line' || f.block === 'angle') o.push({ z: f.block, a: 1, dcs: K.cs[1], hp: ct.p }); }
+    else if (d.see && d.see.calls) {
+      var pz = { line: 0, angle: 0 };
+      Object.keys(d.see.calls).forEach(function (c2) { var z2 = CALLSET[c2] && CALLSET[c2][0]; if (pz[z2] != null) pz[z2] += d.see.calls[c2]; });
+      Object.keys(pz).forEach(function (z3) { if (pz[z3] >= 0.1) o.push({ z: z3, a: Math.min(1, pz[z3] * 1.25), dcs: K.cs[1], hp: ct.p }); });
+    }
+    return o;
+  }
+  // where the attack will be hit from: hers (attack, adjust) or their hitter's (defend), with the hitter's side and index
+  function krContact(d) {
+    var K = play.kr, f = d.info || {};
+    if (f.hitter == null || f.over) return null;
+    if (d.kind === 'defend') return { s: 1, i: f.hitter, p: spHitPt(K.cs[1], f.hitter, f.sq === 'option' ? 'tight' : f.sq) };
+    if (d.kind === 'attack' || d.kind === 'adjust') return { s: 0, i: f.hitter, p: spHitPt(K.cs[0], f.hitter, f.sq === 'over' ? 'off' : f.sq) };
+    return null;
+  }
+  // a small key for what the court shows right now; each entry explains itself in its tooltip
+  function krKeyHtml(d) {
+    var K = play.kr, f = d.info || {}, tl = d.now && d.now.tl, t = (d.now && d.now.t) || 0, o = [];
+    var it = function (svg, lab, tip) { o.push('<span' + tipA(lab, tip) + '><svg viewBox="0 0 16 10" width="16" height="10" aria-hidden="true"><rect width="16" height="10" rx="2" fill="#e3c98f"/>' + svg + '</svg>' + lab + '</span>'); };
+    if (tl && KRV.trails && tl.fl.some(function (fl) { return fl.t0 < t; })) it('<path d="M1 7 L12 3" stroke="#fff" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M15 2 L10 2 L13 6 Z" fill="#fff"/>', 'Ball so far', 'The ball\'s path this rally up to now: serve, pass, set. The newest flight is brightest, with an arrow where it was heading. It shows what already happened, not where the next ball will go.');
+    if (tl && KRV.trails) it('<path d="M1 3 H15" stroke="#1f8fc4" stroke-width="1.6"/><path d="M1 7 H15" stroke="#e2574a" stroke-width="1.6"/>', 'Paths', 'Where each player has run so far this rally: blue for your team, red for theirs.');
+    if (K.hist.length) it('<circle cx="8" cy="5" r="3.2" fill="none" stroke="#1f8fc4" stroke-width="1.4"/>', 'Last decision', 'Where everyone stood at your previous decision.');
+    if (d.area) {
+      it('<rect x="2" y="1.5" width="12" height="7" fill="rgba(46,158,91,0.3)" stroke="#1e6e3c" stroke-dasharray="2 1"/>', 'You can reach', 'Where you can get to before the ball does. Tap or drag your marker anywhere inside it.');
+      it('<circle cx="8" cy="5" r="3.5" fill="rgba(242,194,91,0.5)" stroke="#b8860b" stroke-width="1.4"/>', 'Your spot', 'Where you will stand. The dashed line runs from where you are now.');
+    }
+    if (d.aims && !Array.isArray(d.aims)) it('<circle cx="8" cy="5" r="3.8" fill="rgba(226,87,74,0.22)" stroke="#a83a22" stroke-width="1.4"/>', 'Shot area', 'Where each shot can land. Tap inside one to aim; tapping a circle also picks that shot.');
+    if (d.kind === 'serve') it('<circle cx="5" cy="5" r="2.2" fill="#fffaf0" stroke="#a83a22"/><circle cx="11" cy="5" r="2.2" fill="#e2574a" stroke="#a83a22"/>', 'Serve targets', 'Tap a dot to choose who you serve and where. The red one is your choice.');
+    if (krContact(d)) it('<path d="M2 8 L9 4" stroke="#1b2340" stroke-width="1" stroke-dasharray="1.5 1.5"/><circle cx="11" cy="4" r="3" fill="none" stroke="#1b2340" stroke-width="1.4"/><circle cx="11" cy="4" r="0.9" fill="#1b2340"/>', 'Contact', d.kind === 'defend' ? 'Where their hitter will hit the ball from (she gets there while the set is up). The block is drawn from this point.' : 'Where you will hit the ball from (you get there while the set is up). The shot areas and the block are drawn from this point.');
+    var sh = krShades(d);
+    if (sh.length) it('<path d="M2 1 L6 1 L15 9 L5 9 Z" fill="rgba(27,35,64,0.3)"/><path d="M2 1 H6" stroke="#1b2340" stroke-width="2"/>', 'Block', d.kind === 'defend' ? 'What the block takes away for this call. Behind the hands, a hard swing can\'t get through cleanly; the defender covers the rest of the court.' : d.kind === 'adjust' ? 'The block you see in the air. Behind the hands, a swing gets stuffed or slowed; shots can go over or around it.' : 'Your read of their block: the darker, the more likely. Behind the hands, a swing gets stuffed or slowed; shots can go over or around it.');
+    else if (d.kind === 'defend' && (f.role === 'block' ? K.sel.tech : f.call) === 'pull') it('<path d="M2 5 H14" stroke="#1b2340" stroke-width="1.4" stroke-dasharray="2 2"/>', 'No block', 'Pull: the blocker drops off the net, and both of you defend.');
+    return o.join('');
   }
   // positions (global frame) of everyone at time t of the rally so far
   function krPos(d, t) {
@@ -6482,6 +6544,15 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       else [[A.u0, A.v0], [A.u1, A.v0], [A.u1, A.v1], [A.u0, A.v1]].forEach(function (uv, k2) { var q2 = G(c0, uv[0], uv[1]); if (k2) g.lineTo(q2[0], q2[1]); else g.moveTo(q2[0], q2[1]); });
       g.closePath(); g.fillStyle = 'rgba(46,158,91,0.2)'; g.fill(); g.setLineDash([5 * u, 3 * u]); g.strokeStyle = 'rgba(30,110,60,0.9)'; g.lineWidth = 1.5 * u; g.stroke(); g.setLineDash([]);
     }
+    // the block: the part of the defending court behind the hands, from the hit point through the hands' edges to the end line
+    krShades(d).forEach(function (B) {
+      var bp = spBlockPt(B.dcs, B.hp, B.z), xe = spS(B.dcs) * 8, ye = [bp.y - 0.45, bp.y + 0.45].map(function (yn) { return B.hp.y + (yn - B.hp.y) * (xe - B.hp.x) / (0 - B.hp.x); });
+      var r0 = P(0, 4), r1 = P(xe, -4);
+      g.save(); g.beginPath(); g.rect(Math.min(r0[0], r1[0]), r0[1], Math.abs(r1[0] - r0[0]), r1[1] - r0[1]); g.clip();
+      g.beginPath(); [P(0, bp.y - 0.45), P(0, bp.y + 0.45), P(xe, ye[1]), P(xe, ye[0])].forEach(function (q, k) { if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); });
+      g.closePath(); g.fillStyle = 'rgba(27,35,64,' + (0.24 * B.a).toFixed(3) + ')'; g.fill(); g.restore();
+      g.strokeStyle = 'rgba(27,35,64,' + Math.min(1, 0.3 + 0.7 * B.a).toFixed(3) + ')'; g.lineWidth = 4 * u; g.lineCap = 'round'; line(P(bp.x, bp.y - 0.45), P(bp.x, bp.y + 0.45)); g.lineCap = 'butt';
+    });
     // where her shots can go (attack), or the serve targets
     if (d.aims && !Array.isArray(d.aims)) Object.keys(d.aims).forEach(function (id) {
       var Ar = d.aims[id], cp = G(c1, Ar.u, Ar.v), on = s.tech === id;
@@ -6502,11 +6573,17 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         tl.segs[sd][pi].forEach(function (sg) { if (sg.t0 >= t) return; var q3 = spPosAt(tl, sd, pi, Math.min(t, sg.t1)), p3 = P(q3.x, q3.y); g.lineTo(p3[0], p3[1]); });
         g.stroke();
       }
-      g.setLineDash([2 * u, 3 * u]); g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 1.5 * u;
-      tl.fl.forEach(function (f) {
-        if (f.t0 >= t) return; var Tt = Math.min(f.T, t - f.t0); g.beginPath();
-        for (var j = 0; j <= 14; j++) { var b = spAt(f, Tt * j / 14), pb = P(b.x, b.y); if (j) g.lineTo(pb[0], pb[1]); else g.moveTo(pb[0], pb[1]); }
+      g.setLineDash([2 * u, 3 * u]); g.lineWidth = 1.5 * u;
+      var lastF = -1; tl.fl.forEach(function (f, j0) { if (f.t0 < t) lastF = j0; });
+      tl.fl.forEach(function (f, j0) {
+        if (f.t0 >= t) return; var Tt = Math.min(f.T, t - f.t0), pa = null, pz = null; g.beginPath();
+        g.strokeStyle = j0 === lastF ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.45)';
+        for (var j = 0; j <= 14; j++) { var b = spAt(f, Tt * j / 14), pb = P(b.x, b.y); if (j) g.lineTo(pb[0], pb[1]); else g.moveTo(pb[0], pb[1]); if (j === 13) pa = pb; if (j === 14) pz = pb; }
         g.stroke();
+        if (j0 === lastF && pa && pz) {   // an arrowhead where the newest flight was heading
+          var an = Math.atan2(pz[1] - pa[1], pz[0] - pa[0]), L = 7 * u;
+          if (Math.abs(pz[0] - pa[0]) + Math.abs(pz[1] - pa[1]) > 0.5) { g.setLineDash([]); g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.moveTo(pz[0], pz[1]); g.lineTo(pz[0] - L * Math.cos(an - 0.45), pz[1] - L * Math.sin(an - 0.45)); g.lineTo(pz[0] - L * Math.cos(an + 0.45), pz[1] - L * Math.sin(an + 0.45)); g.closePath(); g.fill(); g.setLineDash([2 * u, 3 * u]); }
+        }
       });
       g.setLineDash([]);
     }
@@ -6515,7 +6592,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       for (var s2 = 0; s2 < 2; s2++) for (var i2 = 0; i2 < 2; i2++) dot(P(ps[s2][i2].x, ps[s2][i2].y), 7, null, s2 === 0 ? 'rgba(31,143,196,0.6)' : 'rgba(226,87,74,0.6)', 2);
     });
     // her marker: where she will stand
-    var ps0 = krPos(d, t);
+    var ps0 = krPos(d, t), ct = krContact(d);
+    if (ct) {   // the attack's contact point, with a dashed line from the hitter
+      var cp0 = P(ct.p.x, ct.p.y), hp0 = P(ps0[ct.s][ct.i].x, ps0[ct.s][ct.i].y);
+      g.strokeStyle = 'rgba(27,35,64,0.8)'; g.lineWidth = 1.2 * u; g.setLineDash([2 * u, 2 * u]); line(hp0, cp0); g.setLineDash([]);
+      dot(cp0, 6, null, '#1b2340', 2); dot(cp0, 1.6, '#1b2340');
+    }
     if (A) {
       var sp = s.spot || krBase(d), mp = G(c0, sp.u, sp.v), me = P(ps0[0][K.ci].x, ps0[0][K.ci].y);
       g.strokeStyle = '#1b2340'; g.lineWidth = 1.5 * u; g.setLineDash([3 * u, 3 * u]); line(me, mp); g.setLineDash([]);
@@ -6574,7 +6656,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   $('krPanel').addEventListener('click', function (e) {
     var K = play && play.kr, d = K && K.d, b = e.target.closest('button'); if (!d || !b) return;
     var s = K.sel;
-    if (b.id === 'krTrail') { KRV.trails = !KRV.trails; b.setAttribute('aria-pressed', String(KRV.trails)); krDraw(); return; }
+    if (b.id === 'krTrail') { KRV.trails = !KRV.trails; b.setAttribute('aria-pressed', String(KRV.trails)); krRender(); return; }
     var settled = performance.now() - (K.at || 0) > 300;   // a double click doesn't also answer the next decision
     if (b.id === 'krCommit') { if (settled) krCommit(); return; }
     if (b.id === 'krBack') { if (settled) krHandBack(); return; }
