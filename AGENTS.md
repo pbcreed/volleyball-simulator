@@ -114,6 +114,7 @@ Newest first. One line each: date, decision, who decided.
 - The nightly session never edits `game/index.html`. Eli reads the reports and decides; any assistant may pick up a reported bug in its own pull request.
 
 ## Rules for the code
+- Never commit real names of people Eli knows, his body measurements, his job or school, or his email address.
 - **Old saves must always load.**
   - The save is `localStorage['eli-career']`.
   - New fields need defaults (see `cleanC` and the other `clean*` functions).
