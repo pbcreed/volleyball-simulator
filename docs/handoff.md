@@ -73,6 +73,15 @@ Her partner's play alone never counts.
 - Attack outcomes are read from the event list: kill, error (`aerr`, hitter net, open-hand tip), stuffed (a `block` without cover), or play on. "First ball" is the receiving team's first attack straight after the pass; everything else is transition. Aces include shanked passes (as the box score does). Side-out % counts serve errors as side-outs, as real stats do.
 - About 97 s for the full grid on the cloud machine (1.7 ms per match). The nightly run and CI don't run it.
 
+## Match dice (Key Rallies K0b, Dec 5)
+
+- **Match context** (`matchCtx(seed, random)`): one match's own dice (`srng(seed)`) plus the shared match globals (`ENV`, `PRESS`, `BIGV`, `FATN`, `SPM.on`). `ctx.run(fn)` swaps them in, runs, and swaps everything back, so nothing outside the match draws its dice and the match never draws anyone else's. `coachedMatch` is built on it (the old `withMatch`).
+- **Stored seeds:** every watched match is played by `seededSim(us, them, fmt, plan, len, seed, from)` and records `M.seed`: career and Rec watched matches (`launchMatch`), Simulator matches, and coached matches (`driver.seed`, `M.seed`). Without a seed it takes exactly one draw from the outer dice. Automatic (unwatched) career, Rec, practice and Idle matches still draw from the career's own dice, so seeded careers play the same as before.
+- **Re-simulations** after a game-plan change, timeout or fired ability use `resimSeed(M, k, why)`: a hash of the match seed, the rally they resume after and what changed (the plan itself for a re-plan). The same change at the same rally always gives the same rest of the match, however much playback happened before.
+- **Cosmetic dice** (`fxR`, `fxOne`, `rr`): everything in playback (`buildSegs` placement, sparks, shouts, sand), sprite canvas ids (`sprC`, now a counter) and the confetti. `buildSegs` reseeds them per rally piece (`hashN` of set, score, start and event count), so a rally is laid out the same way every time it is shown. Never use `rnd()` or `oneOf()` in playback or screen code: those are game dice.
+- **What changed for seeded careers:** only that screens stopped drawing game dice. Checked: `main` with only `sprC` and confetti moved off the dice gives the same seeded careers (seeds 3 and 11, to age 17) as this branch. Headless matches are unchanged: `npm run stats -- --compare reports/match-stats/baseline.json --strict` says "exact".
+- `tests/match-dice.js` (in `npm test`) checks all of the above.
+
 ## Tactical coaching test build (v107)
 
 **Being replaced by Key Rallies** (approved by Eli on 2026-12-05). The design, an audit of this engine (what is reused, extended or replaced) and the phased plan are in `docs/key-rallies.md`. Step KM (Q4) removed Key Moments' manual contact bonus and every suggestion, because they conflict with the new design (no manual bonus, no recommendations). The rest of Key Moments stays until K8.
