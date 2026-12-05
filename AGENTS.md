@@ -10,6 +10,7 @@ These are the rules for Claude, ChatGPT/Codex and any other assistant here. Read
 | `docs/handoff.md` | Before you change game logic: systems, data model, balance tables and tuning knobs |
 | `docs/suggestions.md` | You have playtest findings, ideas or design questions for Eli |
 | `docs/playing.md` | You want to play the game yourself with `npm run play` |
+| `docs/key-rallies.md` | Before you touch the match engine, coaching, the Simulator, playback or replays: the approved Key Rallies design (replaces Key Moments), the engine audit and the phased plan |
 
 Owner: **Eli** (GitHub `pbcreed`). Assistants propose; Eli decides. Eli isn't a programmer, so write for him in plain language.
 

@@ -15,6 +15,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 - Merge rules: Option B (see **Who merges** in `AGENTS.md`).
 - Character bodies come only from the universal atlas; no assistant draws a body from scratch (see **Rules for the art** in `AGENTS.md`).
 - The players are placeholder art: the mannequin atlas (`art/mannequin/`), recolored into four characters. ChatGPT draws the layers; the engine stacks, recolors and plays the frames. The final art will be made by a person, and assistants never draw bodies.
+- **Key Rallies replace Key Moments** (approved 2026-12-05). A turn-based tactical rally for the career character only: entered before the serve, free positioning within physical limits, techniques from learned abilities, attribute-dependent information, "what if" predictions that never touch the real dice, commitment windows, no manual-control bonus, no coaching recommendations, unlimited thinking time, then a cinematic replay of what actually happened. Automatic simulation stays fully viable. The 18 points and technical requirements are in `docs/key-rallies.md`. Earlier Key Moments decisions it replaces are listed there (section 4); they apply to Key Moments until it is retired.
 
 ## Open questions (Eli hasn't decided)
 - Who does what between assistants: Option A (areas) is drafted in `docs/roadmap.md` but not confirmed.
@@ -25,9 +26,11 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 - App signing (removes "unknown developer" warnings; needs paid developer accounts).
 - Bundling the fonts so offline play looks identical.
 - Final art for the public release will be human-made (decided 2026-12-04). Still open: who makes it (a commissioned pixel artist, or Eli), or whether a bought asset pack counts. See R6 in `docs/roadmap.md`.
+- Key Rallies: approve the phased plan (K0–K9), and answer Q1–Q8 in `docs/key-rallies.md` section 6: whether the new engine plays every rally or only Key Rallies, how good Clover's automatic decisions are, who builds which step, Key Moments until it's retired, reloading mid-match, how often rallies are offered, formats, and highlights of Key Rallies.
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-05: Key Rallies replace Key Moments: optional turn-based tactical rallies for the career character, offered for important rallies and opportunities, always entered before the serve, followed by a cinematic replay. 18 design points and technical requirements in `docs/key-rallies.md`. Build it in the Simulator first, then the career. Audit first; plan for approval before substantial code. Eli (designed with ChatGPT).
 - 2026-12-04: Scrubbed personal data from all history; moved to a fresh repo for going public; the old repo is a private archive. Removed the real people from the default roster. Eli.
 - 2026-12-04: Highlights (P5). Save the rally itself (contacts, players' looks, venue, stage look), not a match seed. Keep the top 5 per category per era (youth, college, pro); career bests come from those. Categories: longest rally, best dig, hardest swing (shown in km/h; needs a power number from the match engine, so it waits for ChatGPT and the first build leaves it out), aces, stuff blocks, match points saved, comeback sets, play of the match. Clover only: contact categories must be her contact; moment categories count only when her team wins the point and Clover made a notable play in that rally, never just her partner's. Coach's Corner holds up to 3 whole matches: save from the result screen, and the last match stays on hand until the next one starts. Eli.
 - 2026-12-04: Save check runs once per change with a cached test browser; desktop builds run only on request; to stay within GitHub's free Actions allowance. Eli.
