@@ -2967,6 +2967,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   }
   // Match conditions on sand: wind (direction and strength) and which side squints into the sun.
   var ENV = { wind: 0, str: 0, sun: false, beach: false }, PRESS = { on: false }, BIGV = 0;
+  // Weather switched off for now (Eli, Dec 5: no good data for it yet, try again later). Wind is always calm and drizzle
+  // becomes an overcast sky. The dice are still drawn in the same order, and every wind and drizzle rule stays in the code,
+  // so setting these back to false brings the weather back exactly as it was.
+  var WXOFF = { wind: true, drizzle: true };
   // where and when a match is played: open beach (wind, sun, weather, day / sunset / night) or an indoor sand gym (none of that)
   function newEnv(fmt, venue) {
     if (fmt === 6) return { wind: 0, str: 0, sun: false, beach: false };
@@ -2975,8 +2979,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var sc = scene(), tr = rnd(), tod = sc.sky !== 'auto' ? sc.sky : tr < 0.62 ? 'day' : tr < 0.84 ? 'sunset' : 'night', night = tod === 'night';
     var wr = rnd(), wx = wr < 0.5 ? 'clear' : wr < 0.74 ? 'overcast' : wr < 0.86 ? 'drizzle' : 'hot';
     if (wx === 'hot' && tod !== 'day') wx = 'clear';
-    return { wind: rnd() < 0.5 ? -1 : 1, str: Math.floor(rnd() * 3), sun: !night && (wx === 'clear' || wx === 'hot'), beach: true, wx: wx, venue: 'beach', tod: tod };
+    if (wx === 'drizzle' && WXOFF.drizzle) wx = 'overcast';
+    var dir = rnd() < 0.5 ? -1 : 1, str = Math.floor(rnd() * 3);
+    if (WXOFF.wind) str = 0;
+    return { wind: dir, str: str, sun: !night && (wx === 'clear' || wx === 'hot'), beach: true, wx: wx, venue: 'beach', tod: tod };
   }
+  if (WXOFF.wind) SPEC.wind.d += ' Wind is switched off for now, so this ability does nothing until it returns. The serve and pass XP and caps still count.';
 
   // Opponents adjust mid-match, like real teams do at a timeout or a side switch when they are losing:
   // they move their serve to the worse passer, change what the blocker takes away, or stop swinging so hard.
