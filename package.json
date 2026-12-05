@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node tests/run.js",
     "play": "node tests/play-career.js",
-    "stats": "node tools/match-stats/run.js"
+    "stats": "node tools/match-stats/run.js",
+    "map": "node tools/code-map.js"
   },
   "devDependencies": {
     "playwright": "1.48.2"
