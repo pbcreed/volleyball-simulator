@@ -6,4 +6,6 @@ Two rows touching the same part of `game/index.html` means wait or coordinate th
 | Who | Branch | Area | Status |
 |---|---|---|---|
 | Claude | `claude/serene-edison-025x6c` | Key Rallies: design record, engine audit and phased plan (`docs/key-rallies.md`). Docs only; no game code. Building waits for Eli's approval and Q3 (who builds which step) | Open PR, plan awaiting Eli |
+| Claude | `claude/eli-setting-frames` | Eli's hand-drawn set and set-finish frames in the mannequin atlas and game sheet (`art/mannequin/`, the embedded sheet in `game/index.html`) | Open PR, Eli merges |
+| Claude | `claude/highlights` | Highlights (P5a–P5c first version): recording Clover's best rallies per era, replay in the Stadium, Career > Highlights, Coach's Corner. Touches `cmAfterMatch`, the Career screen, the result screen, Options > Save file, and adds one replay entry point next to `replayRally` | Open PR, awaiting Eli's playtest |
 
