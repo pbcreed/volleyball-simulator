@@ -84,7 +84,8 @@ N2 and N3 come first because ordinary buttons can change career progress.
 | V3 | Further block cues: hands over the net, a short pause or deflection on contact, the net shaking. #12 adds camera and impact cues for stuff blocks in Key Moments only. | ChatGPT | Proposed. Eli picks which cues, if any, apply everywhere. |
 | V4 | Re-run the readability test after #12 merges, to see whether blocks read better. | Claude | Not started. #12 is in `main`, so it can run now. |
 | V5 | Readability test at phone size. | Claude | Not started. Lower priority: computer first (Eli). |
-| V7 | **Placeholder characters.** The mannequin atlas, recolored into four characters, in matches and wherever players are drawn (`art/mannequin/`). Classic sprites kept as a Visuals setting. The code-drawn 16-bit option is archived (AGENTS.md rules out code-drawn bodies). | Claude | **Done** (#29). Eli's hand-drawn set and set-finish frames replace the atlas set frames: **Open PR** (`claude/eli-setting-frames`). Known art issues listed in `art/mannequin/README.md`, left unfixed on purpose. |
+| V8 | **Court zoom-out.** The match camera pulls back on the court floor so players and the net are realistically sized against the court (Eli, 2026-12-05). | Claude | **Done** (#5). |
+| V7 | **Placeholder characters.** The mannequin atlas, recolored into four characters, in matches and wherever players are drawn (`art/mannequin/`). Classic sprites kept as a Visuals setting. The code-drawn 16-bit option is archived (AGENTS.md rules out code-drawn bodies). | Claude | **Done** (#29). Eli's hand-drawn set and set-finish frames replace the atlas set frames: **Done** (#4). Known art issues listed in `art/mannequin/README.md`, left unfixed on purpose. |
 | V6 | **UI look: decided 2026-12-04.** Clover's look follows her stage: beach club (youth), varsity in her school's colors (college), TV broadcast (pro). Same layout and controls in all three. Switches at season end. Highlights replay in their original stage's look. "Follow Clover's stage" is the default, with an option to lock one look. Clover's career only for now. Mockups of Train in all three looks are done. The theme system, the shared career chrome and the Train screen are built in all three looks, with Options > Look. Home, Calendar, Team and Career come after Eli's playtest. | Claude (in charge of career screens, Eli 2026-12-04) | **Done** for Train (#25, published). Train polish **Done** (#37, published). Home, Calendar, Team and Career next. |
 | V7 | **16-bit characters.** A test option under Visuals plus a sprite editing kit (`claude/upbeat-johnson-y143zo`). ChatGPT's touch-up studies (#14) were closed by Eli on December 4. | Claude (branch) | Proposed. Eli decides whether the 16-bit characters go ahead (that branch gets a pull request). |
 
@@ -130,16 +131,17 @@ Eli approved the design on December 5 (worked out with ChatGPT). It is an option
 
 | # | Step | Status |
 |---|---|---|
-| K | Design record, engine audit, phased plan | **Open PR** (#6, Claude, docs only). Eli answered Q1–Q8 on December 5; Claude builds every step. |
-| KM | Key Moments clean-up: remove the manual bonus and the suggestions (Q4) | Next (Claude), after #6 merges |
-| K0 | Groundwork: a stats yardstick for today's engine, safe per-match dice, a realism sheet with sources | Planned (Claude) |
+| K | Design record, engine audit, phased plan | **Done** (#6, #9). Eli answered Q1–Q8 on December 5; Claude builds every step. |
+| KM | Key Moments clean-up: remove the manual bonus and the suggestions (Q4) | **Done** (#11, merged by Eli and published December 5). |
+| K0 | Groundwork: a stats yardstick for today's engine, safe per-match dice, a realism sheet with sources, and a gap report where today's engine differs from real volleyball | **In progress** (Claude). K0a harness and baseline: **Done** (#12). K0b safe dice: **Open PR** (#14). K0c realism sheet and gap report: **Done** (#15); Eli's answers to its section 7 are still open (`docs/realism.md`). |
 | K1 | Spatial rally model, hidden: metres, movement limits from the body, ball flight, an event clock; must match today's rates with every player on AI | Planned (Claude) |
 | K2 | Decision points, perception, commitment, techniques and aiming, hidden; a "human" making the AI's choices gets the AI's results | Planned (Claude) |
 | K3 | First playable slice in Simulator doubles (plain overhead court), for Eli's playtest | Planned (Claude) |
+| K3R | Basic recorded replay of the resolved rally, so the whole planning → replay loop can be playtested before K4 | Planned (Claude) |
 | K4 | Partner and opponent intelligence: IQ, tendencies, adaptation, deception, communication | Planned (Claude) |
-| K5 | Predictions that provably never touch the real dice | Planned (Claude) |
+| K5 | Predictions from Clover's perceived information only: they never touch the real dice, and repeating them reveals nothing beyond her attributes | Planned (Claude) |
 | K6 | Full tactical interface on computer and phone | Planned (Claude) |
-| K7 | Cinematic replay of the recorded rally | Planned (Claude) |
+| K7 | Full cinematic replay, building on K3R | Planned (Claude) |
 | K8 | Career integration (watched matches step by step, offers, XP and stats); Key Moments retired | Planned (Claude) |
 | K9 | Realism and balance: automatic play against tactical play, career tables before and after | Planned (Claude) |
 
@@ -180,7 +182,7 @@ A phone release comes after the computer download. Still open: the wrapper (app 
 ---
 
 ## Decisions waiting on Eli, most urgent first
-0. **Key Rallies (5a):** answered December 5. Next decisions come as playtests (K3, K6, K7, K8) and approvals (K0 realism numbers, any rate shift in K4, the KM merge).
+0. **Key Rallies (5a):** answered December 5. Next decisions come as playtests (K3, K3R, K6, K7, K8) and approvals (K0 realism numbers, any rate shift in K4).
 1. **Approve the career-safety fixes** (N2, N4–N9) and pick the remedy for N6.
 2. **UI look (V6):** decided. Playtest the polished Train in each look (Options > Look) on the live page. Optional: whether long rows should show only 8 hours of blocks until you go past them (see `docs/suggestions.md`).
 3. **Characters:** go ahead with the 16-bit characters (that branch gets a pull request) (V7).
