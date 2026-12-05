@@ -7,7 +7,6 @@
 :root {
   --bg: #F3E9D2; --panel: #FFF8E6; --panel2: #EADFC3; --ink: #1B2340; --mute: #5C6485; --line: #1B2340;
   --sand: #E2A93B; --leg: #E2574A; --up: #1F8FC4; --good: #2E9E5B; --on-accent: #1B2340;
-  --coach-pick: #145631;
   --skin: #E3B48A; --hair: #2A2630; --ball: #F7F3E8;
   --sky: #CFE3EE; --floor: #E7C27D; --wood: #C98E52; --opp: #6A4FB3;
   --sk1: #F3CFAE; --sk2: #E3B48A; --sk3: #C38A5E; --sk4: #8A5A3C; --sk5: #6E4630; --sk6: #4B2E20;
@@ -21,14 +20,12 @@
   :root:not([data-theme="light"]) {
     --bg: #111733; --panel: #1A2247; --panel2: #232D5C; --ink: #F5ECD6; --mute: #9DA6D1; --line: #05081A;
     --sand: #F2C25B; --leg: #FF7A66; --up: #4CC3F2; --good: #6BD38A; --on-accent: #111733;
-    --coach-pick: #8BEBA6;
     --sky: #1D2A5A; --floor: #B8914E; --wood: #8E6136; --opp: #A88CF2; --fx-hard: #FF6A4D; --fx-roll: #5CCBFF; --fx-float: #3FE0C8; --fx-cut: #FFC23D; --fx-lob: #F08CC4; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #111733; --panel: #1A2247; --panel2: #232D5C; --ink: #F5ECD6; --mute: #9DA6D1; --line: #05081A;
   --sand: #F2C25B; --leg: #FF7A66; --up: #4CC3F2; --good: #6BD38A; --on-accent: #111733;
-  --coach-pick: #8BEBA6;
   --sky: #1D2A5A; --floor: #B8914E; --wood: #8E6136; --opp: #A88CF2; --fx-hard: #FF6A4D; --fx-roll: #5CCBFF; --fx-float: #3FE0C8; --fx-cut: #FFC23D; --fx-lob: #F08CC4; color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -134,8 +131,6 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 #coachChoices .btn { z-index: 2; min-height: 34px; padding: 4px 7px; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 0 var(--line); background: var(--panel); }
 #coachChoices [data-coach="delegate"] { background: var(--sand); }
 #coachChoices .btn:hover { background: var(--sand); }
-#coachChoices [data-coach-pick] { color: var(--coach-pick); text-decoration: underline; text-underline-offset: 3px; }
-#coachChoices [data-coach-pick]:hover { background: var(--panel2); }
 #coachScout { z-index: 1; min-width: 44px; min-height: 42px; padding: 0; background: transparent; border: 0; color: var(--ball); }
 #coachScout span { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--line); border: 1px solid var(--sand); color: var(--sand); font-weight: 800; }
 #coachDetails { position: absolute; z-index: 3; right: 5px; top: 34px; width: min(240px, calc(100% - 10px)); padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); box-shadow: 0 2px 6px #0003; font-size: 12px; }
@@ -3239,14 +3234,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if (DIG[key][direction] > merit) { best = key; merit = DIG[key][direction]; }
     });
     return {
-      title: 'Incoming shot', readDirection: read, recommend: read ? best : null,
-      details: read ? ATL[direction] : 'The swing is hard to read. Hold base or use the tendencies you’ve seen.'
+      title: 'Incoming shot', readDirection: read, bestCover: read ? best : null,
+      details: read ? ATL[direction] : 'The swing is hard to read.'
     };
   }
   var SERVE_AIMS = { body: 'Body', deep: 'Deep corner', short: 'Short', seam: 'Seam', line: 'Sideline' };
   // Opportunity thresholds select prompts. Outcome odds are still resolved by the touch itself.
   var KEY_MIN = { serve: 0.055, block: 0.24, attack: 0.70, set: 0.82, dig: 0.48 };
-  var KEY_SERVE_EDGE = 0.025, KEY_BLOCK_EDGE = 0.03, KEY_ATTACK_EDGE = 0.025;
+  // No manual-control bonus (Key Rallies point 14): a coached touch uses exactly the same odds as an automatic one.
   function mayCoach(manual, touch, i) {
     return manual && (manual.key ? manual.available(touch, i) : manual[touch]);
   }
@@ -3269,8 +3264,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var spri = SR.pri && SR.pri.length ? SR.pri.filter(function (t) { return SR.can.indexOf(t) >= 0; }) : [];
     if (manual && !manual.key && manual.serve && sv === 0) {
       return touchDecision('serve', ev, server, B.ps[0], SR.can, {
-        title: 'Serve selection', details: 'Pick a serve you can control in these conditions, then choose where to aim.',
-        recommend: mode === 'safe' ? SR.can[0] : null
+        title: 'Serve selection', details: 'Pick a serve, then choose where to aim.'
       }, resolveServe, SERVE_AIMS);
     }
     return resolveServe(null);
@@ -3348,11 +3342,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         if (PRESS.on && abM(server, 'ice')) abU(server, 'ice');
         ev.push({ a: 'serve', s: sv, i: si, ts: 1 - sv, ti: ri, type: stype, wside: wside, zone: zone });
         if (chosenServe || aim) ev[ev.length - 1].coached = 'serve';
-        if (manual && manual.key && aim) {
-          var serveEdge = Math.min(KEY_SERVE_EDGE, 0.06 * Math.max(0, 1 - pErr - pAce - pShank));
-          pAce += serveEdge * 0.25;
-          pShank += serveEdge * 0.75;
-        }
         var r = rnd(), lbl = SVL[stype].toLowerCase(), whr = onWeak ? ' to the ' + RR.side + ' side' : '';
         if (r < pErr) { var zOut = zone === 'deep' ? 'long' : zone === 'line' ? 'wide' : rnd() < 0.3 && zone !== 'short' ? 'long' : 'net'; ev.push({ a: 'serr', zone: zone, out: zOut }); server.st.se++; if (server.isEli) line.serr++; return { win: 1 - sv, ev: ev, text: zOut === 'long' ? nm(server) + ' sails the ' + lbl + (stype === 'basic' ? ' serve' : '') + ' long.' : zOut === 'wide' ? nm(server) + ' goes for the sideline and misses wide.' : zone === 'short' ? nm(server) + ' tries a short serve and puts it in the net.' : nm(server) + ' misses the ' + lbl + (stype === 'basic' ? ' serve.' : '.') }; }
         if (r < pErr + pAce) { var letS = stype !== 'basic' && stype !== 'sky' && rnd() < 0.12; ev.push({ a: 'ace', let: letS }); server.st.ace++; rcv.st.sre++; rcv.st.prn++; if (server.isEli) line.aces++; if (rcv.isEli) line.srerr++; return { win: sv, ev: ev, text: letS ? 'Ace! ' + nm(server) + "'s " + lbl + ' clips the tape and trickles over. Nothing ' + nm(rcv) + ' can do.' : stype === 'sky' ? 'Ace! ' + nm(server) + "'s skyball comes down out of the " + (ENV.sun ? 'sun' : 'wind') + ' and ' + nm(rcv) + ' never finds it.' : zone === 'seam' ? 'Ace! ' + nm(server) + ' splits the seam. Both passers look at each other.' : zone === 'short' ? 'Ace! ' + nm(server) + ' drops a short serve in front of ' + nm(rcv) + '.' : zone === 'deep' ? 'Ace! ' + nm(server) + "'s " + lbl + ' finds the deep corner.' : zone === 'line' ? 'Ace! ' + nm(server) + ' paints the sideline. ' + nm(rcv) + ' lets it go and it is in.' : 'Ace! ' + nm(server) + "'s " + lbl + (stype === 'basic' ? ' serve' : '') + ' beats ' + nm(rcv) + whr + '.' }; }
@@ -3496,15 +3485,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         if (abM(setter, 'jset')) setOptions.push('jump');
       }
       if (tightP && opM) setOptions.push('option');
-      var detail = 'Bump set is available from this pass.', setPick = 'bump';
+      var detail = 'Bump set is available from this pass.';
       if (mastery) {
         var setSkill = eff(setter, 'set', side, streak) - (ENV.sun && Tm.cs === 0 ? 2 : 0);
         var handRisk = handlingRisk(ENV.wx === 'drizzle', true, setSkill, q, mastery);
-        if (q > 0 && handRisk < 0.06) setPick = tightP && abM(setter, 'jset') ? 'jump' : 'hand';
-        // Use the actual handling risk to pick a hint without showing the odds.
-        detail = q === 0 ? 'Bump gives you more control on a scramble.' : handRisk >= 0.06
-          ? 'Hands risk a whistle here. Bump gives you more handling margin.'
-          : 'Hands can give the hitter a cleaner ball. Your setter has a good look at this pass.';
+        // Describe the ball the setter sees, not which technique to use (no recommendations, Key Rallies point 15).
+        detail = q === 0 ? 'Scramble pass: low and off target.' : handRisk >= 0.06
+          ? 'A hard ball to hand set cleanly.'
+          : 'A clean pass to set.';
       }
       if (!manual.key || (q > 0 && setOptions.length > 1 && setOptions.some(function (choice) {
         if (choice === 'option') return false;
@@ -3513,7 +3501,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         return (1 - handlingRisk(wet, hand, sk, q, mastery)) * goodSetChance(sk, q, tightP, wet, hand, mastery,
           tightP ? abM(setter, 'jset') : 0, 0, spk(setter, 'qb')) >= KEY_MIN.set;
       }))) return touchDecision('set', ev, setter, ps[fromI], setOptions, {
-        title: tightP ? 'Tight pass' : ['Scramble pass', 'Playable pass', 'Perfect pass'][q], details: detail, recommend: setPick,
+        title: tightP ? 'Tight pass' : ['Scramble pass', 'Playable pass', 'Perfect pass'][q], details: detail,
         keyMoment: manual.key
       }, resolveSet);
     }
@@ -3640,13 +3628,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if (side === 0 && mayCoach(manual, 'attack', hitI) && (!manual.key || (AK.can.length > 1 && AK.can.some(function (dir) {
         return (shotChance(dir, 'line', true) + shotChance(dir, 'angle', true)) / 2 >= KEY_MIN.attack;
       })))) {
-        var safeShot = sq === 'off' && shots.reduce(function (best, t) { return !best || DIRQ[t].e < DIRQ[best].e ? t : best; }, null);
         return touchDecision('attack', ev, hitter, dps[blI], AK.can, {
           title: ({ perfect: 'Perfect set', good: 'Good set', option: 'Attack on two', tight: 'Tight set', off: 'Off-net set', over: 'Overpass' })[sq],
           details: sq === 'tight' ? 'The ball is close to the tape. Read the hands in front of you.' :
-            sq === 'off' ? 'The ball is off the net. A placed shot can keep the rally under control.' :
+            sq === 'off' ? 'The ball is off the net.' :
             'Choose the shot from the approach and the space on court.',
-          recommend: safeShot, keyMoment: manual.key
+          keyMoment: manual.key
         }, resolveShot);
       }
       return resolveShot(null);
@@ -3663,14 +3650,13 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           if (!manual.key || calls.some(function (c) { return blockOpportunity(c) >= KEY_MIN.block; })) return touchDecision('block', ev, dps[blI], hitter, calls, {
             title: 'Block call', details: sq === 'off' ? 'The set is off the net. There is space behind the block.' :
               sq === 'tight' ? 'The ball is tight to the tape.' : 'Watch the hitter’s approach and choose your coverage.',
-            recommend: sq === 'off' ? 'pull' : null, keyMoment: manual.key
+            keyMoment: manual.key
           }, function (choice) { return resolveAttack(choice || autoCall(), shot, dir, choice ? 'block' : null); });
         }
         return resolveAttack(autoCall(), shot, dir, chosenDir ? 'attack' : sq === 'option' && setChoice ? 'set' : null, chosenDir);
       }
 
       function resolveAttack(call, shot, dir, coached, chosenAttack) {
-        var rewarded = coached && manual.key;
         // shank (or a fingertip touch) flies off; a teammate sprints after it. Effort and reading decide if they get there.
         function shankChase(byTouch) {
           var oth = dps.map(function (p2, i) { return i; }).filter(function (i) { return i !== digI; }), sI = oth.length ? oth[Math.floor(rnd() * oth.length)] : digI, Sv = dps[sI];
@@ -3699,7 +3685,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         // a sharp hitter may read the block and go to the open spot (a good fake makes them read it wrong)
         var vsm = abM(hitter, 'vision'), hsk = eff(hitter, 'hit', side, streak), pAdj = clamp(0.08 + (hsk - 50) / 70 + (sq === 'perfect' ? 0.08 : 0), 0.04, 0.45) * (0.3 + 0.7 * vsm);
         var adjusted = false, fooled = false;
-        if (!over && rnd() < pAdj && !(rewarded && coached === 'attack')) {
+        if (!over && rnd() < pAdj && !chosenAttack) {   // a shot the player picked is the shot that is hit
           var seenB = faked ? (bz === 'line' ? 'angle' : 'line') : bz, seenD = faked ? (dz === 'cross' ? 'line' : 'cross') : dz;
           var bestV = -99, bestT = dir;
           AK.can.forEach(function (t) { var c = cover(seenB, seenD, t, false), v = -(c.b - 1) * 0.6 - c.d / 8 + c.a / 8 + DIRQ[t].k / 10; if (v > bestV) { bestV = v; bestT = t; } });
@@ -3732,17 +3718,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         var pBlk = blockChance(dir, a, CQ, bz !== 'none');
         hitter._ld = [dir, ldd[0]];
         var pKill = sig((a - dig) / 10 - 0.5) * (shot === 'shot' ? 0.9 : 1);
-        if (rewarded && coached === 'attack') {
-          pKill += Math.min(KEY_ATTACK_EDGE, 0.15 * Math.max(0, 1 - pErr - pBlk - pKill));
-        } else if (rewarded && coached === 'block' && !miss) {
-          if (bz === 'none') {
-            pKill -= Math.min(KEY_BLOCK_EDGE, Math.max(0, CQ.d) * 0.006, pKill);
-          } else {
-            // Move probability from the hitter's kill band into the existing block band.
-            var blockEdge = Math.min(KEY_BLOCK_EDGE, 0.18 * pBlk, pKill, Math.max(0, 1 - pErr - pBlk));
-            pBlk += blockEdge; pKill -= blockEdge;
-          }
-        }
         var r = rnd(), pre = sq === 'option' ? 'Option off a tight pass: ' : sq === 'tight' ? 'Tight set, ' : sq === 'off' ? 'Set off the net, ' : '';
         ev.push({ a: 'attack', s: side, i: hitI, shot: shot, soft: soft, dir: dir, bi: blI, over: !!over, call: call, adj: adjusted, miss: miss, faked: faked, late: late, opt: sq === 'option' });
         var attackEvent = ev[ev.length - 1];
@@ -3798,7 +3773,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           var digs = ['base', 'line', 'cross', 'split'];
           if (abM(dP, 'tomahawk')) digs.push('tomahawk');
           var read = digRead(Rd, hitter.hit, dir, CQ.d);
-          var coverage = DIG[read.recommend];
+          var coverage = DIG[read.bestCover];
           var bestDig = coverage ? Math.max(dig, coveredDig(coverage[dir])) : dig;
           var available = 1 - pErr - pBlk;
           var receiveChance = 1 - sig((a - bestDig) / 10 - 0.5) * (shot === 'shot' ? 0.9 : 1) / available;
@@ -3880,7 +3855,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   var cv = $('court'), cx = cv.getContext('2d'), W = 320, H = 160, NETX = 160;
   // 3/4 view: x runs along the court, d (0 far sideline .. 1 near sideline) is depth, z is height.
   var GTOP = 58, GDEP = 86, NETH = 30;
-  function proj(x, d, z) { if (arena && arena.flip) x = W - x; var k = 0.8 + 0.2 * d; return { x: W / 2 + (x - W / 2) * k + (d - 0.5) * 40, y: GTOP + d * GDEP - (z || 0) * (0.9 + 0.1 * d) }; }
+  // CZ zooms the camera out on the court floor only (Eli, 2026-12-05): ground positions shrink toward the court's center, heights don't,
+  // so players (24 tall, about 1.85 m) and the net (30, about 2.3 m) keep real proportions against a 16 m court.
+  var CZ = 0.75, CZY = GTOP + GDEP / 2;
+  function proj(x, d, z) { if (arena && arena.flip) x = W - x; var k = 0.8 + 0.2 * d; return { x: W / 2 + ((x - W / 2) * k + (d - 0.5) * 40) * CZ, y: CZY + (d * GDEP - GDEP / 2) * CZ - (z || 0) * (0.9 + 0.1 * d) }; }
   var HOME = {
     2: [[100, 0.3], [100, 0.72]],
     4: [[128, 0.3], [128, 0.72], [72, 0.24], [72, 0.78]],
@@ -5375,7 +5353,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     });
   }
   function blockRead(skill, hitter, points) {
-    if (points.length < 10) return { pick: '', note: '' };
+    if (points.length < 10) return { note: '' };
     var line = 0, cross = 0, seen = 0;
     points.forEach(function (point) { point.ev.forEach(function (e) {
       if (e.a !== 'attack' || e.s !== 1 || e.i !== hitter || !e.dir) return;
@@ -5386,9 +5364,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     // Stronger readers need fewer observations from this specific hitter.
     var min = Math.round(clamp(7 - skill / 14, 2, 6));
     if (seen >= min && Math.abs(line - cross) > seen / 4 && Math.max(line, cross) > seen / 2) {
-      return line > cross ? { pick: 'line', note: 'Has favored line this set.' } : { pick: 'angle', note: 'Has favored cross-court this set.' };
+      return { note: line > cross ? 'Has favored line this set.' : 'Has favored cross-court this set.' };
     }
-    return { pick: '', note: seen ? 'Seen so far: ' + line + ' line-side, ' + cross + ' cross-court, ' + (seen - line - cross) + ' other.' : 'No swings from this hitter yet.' };
+    return { note: seen ? 'Seen so far: ' + line + ' line-side, ' + cross + ' cross-court, ' + (seen - line - cross) + ' other.' : 'No swings from this hitter yet.' };
   }
   function serveRead(points, opponents) {
     var samples = [0, 0], trouble = [0, 0];
@@ -5421,14 +5399,13 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     return tried.length > 1 && grade(tried[0]) - grade(tried[1]) >= 0.75 ? tried[0] : '';
   }
   function coachAdvice(d, points, opponents) {
-    var advice = { note: '', pick: d.context.recommend };
+    var advice = { note: '' };
     if (d.touch === 'set' || d.touch === 'attack') return advice;
     if (points.length < 10) { advice.note = 'Use the first ten points to scout this set.'; return advice; }
     if (d.touch === 'serve') { advice.note = serveRead(points, opponents); return advice; }
     var skill = d.touch === 'block' ? d.player.block : d.player._rd;
     var tendency = blockRead(skill, opponents.indexOf(d.opponent), points);
     advice.note = tendency.note;
-    if (d.touch === 'block' && tendency.pick) advice.pick = tendency.pick;
     return advice;
   }
   var COACH_NAMES = {
@@ -5467,23 +5444,19 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var d = play.coachDecision, technique = play.coachTechnique, choices = $('coachChoices'), names = COACH_NAMES[d.touch];
     var aim = d.context.aimOnly || !!technique, aimTitle = 'Serve target';
     var zoneRead = aim && play.coachPoints.length >= 10 && serveAimRead(play.coachPoints, technique);
-    var suggested = aim ? zoneRead || 'body' : play.coachAdvice.pick;
-    var why = aim ? (zoneRead ? 'This zone has put more pressure on the pass so far.' : 'Body gives you the most margin.') : 'Suggested from what you can read on this ball.';
+    // What has been seen, never which choice to make (no recommendations, Key Rallies point 15).
+    var why = zoneRead ? SERVE_AIMS[zoneRead] + ' has put the most pressure on the pass so far.' : '';
     var aimDetail = 'Deep and sideline risk more misses. Seam tests both passers.';
     $('coachTitle').textContent = (aim ? aimTitle : names[0]) + ' · ' + (d.player.name || 'Eli') +
       (technique ? ' · ' + names[1][technique] : '');
     $('coachReadTitle').textContent = aim ? aimTitle : d.context.title;
-    var perk = d.context.keyMoment ? ({ serve: ' Your target adds a little serve pressure.', attack: ' Your shot choice gives you a small edge at contact.',
-      block: ' Your call gives the defense a small edge.' })[d.touch] || '' : '';
-    $('coachRead').textContent = (aim ? why + ' ' + aimDetail : d.context.details) + perk;
+    $('coachRead').textContent = aim ? (why ? why + ' ' : '') + aimDetail : d.context.details;
     $('coachReadNote').textContent = play.coachAdvice.note;
     $('coachScout').setAttribute('aria-label', aim ? aimTitle + ' help' : 'Read ' + (coachScoutPlayer(d).name || 'player'));
     var keys = technique ? Object.keys(d.aims) : d.options;
     choices.innerHTML = keys.map(function (key) {
       var full = aim ? SERVE_AIMS[key] : names[1][key], short = aim ? (key === 'deep' ? 'Deep' : full) : names[2][key] || full;
-      var highlight = keys.length > 1 && suggested === key, reason = highlight ? 'Suggested. ' + why : '';
-      return '<button type="button" class="btn ghost" aria-label="' + esc(full) + '" title="' + esc(highlight ? full + ' · ' + reason : full) + '" data-coach="' + key + '"' +
-        (highlight ? ' data-coach-pick aria-description="' + esc(reason) + '"' : '') + '>' + esc(short) + '</button>';
+      return '<button type="button" class="btn ghost" aria-label="' + esc(full) + '" title="' + esc(full) + '" data-coach="' + key + '">' + esc(short) + '</button>';
     }).join('') + (technique ? '<button type="button" class="btn ghost" data-coach="auto-aim">Auto aim</button><button type="button" class="btn ghost" data-coach="back">Back</button>' :
       '<button type="button" class="btn" data-coach="delegate">Delegate</button>');
     play.coachButtonSizes = Array.prototype.map.call(choices.children, function (button) { return [button.offsetWidth / 2, button.offsetHeight / 2]; });
