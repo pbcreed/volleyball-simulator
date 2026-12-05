@@ -9,13 +9,14 @@ By Claude. Covers K0 to K3. **I stopped at K3 for your playtest, as you asked.**
 | K0 | Yardstick: stats harness, safe per-match dice, realism sheet | **Merged** (#12, #14, #15) and published to the live page |
 | K1 | Hidden spatial rally: positions, running, ball flight | Pull request #16, needs a decision |
 | K2 | Hidden decisions: what she decides, what she sees, commitment | Pull request #17, needs a decision |
-| K3 | **First playable slice:** "Take rally" in the Simulator | Pull request (see the roadmap), **needs your playtest** |
+| K3 | **First playable slice:** "Take rally" in the Simulator | Pull request #18, **needs your playtest** |
 
-The three pull requests stack: K2 includes K1, and K3 includes both. Merge them in order (#16, #17, then K3); each diff then shrinks to its own step.
+The three pull requests stack: K2 includes K1, and K3 includes both. Merge them in order (#16, #17, then #18); each diff then shrinks to its own step.
 
 ## What you need to do
 
 **1. Playtest K3** (go or no-go on the planning loop):
+- Open the private K3 preview on claude.ai: https://claude.ai/artifact/947EyyF6yyiqv4inZpURHn (it runs pull request #18 without merging anything). Use it for the Simulator only, and keep playing your career on the live page.
 - Open the Simulator.
 - Pick doubles with Automatic coaching, and play a match.
 - Press **Take rally**. The next rally waits for you.
@@ -44,13 +45,13 @@ Things to look for:
 
 ## Test results
 
-Each phase ended with the full `npm test`, the career playtest, and the stats harness. The harness was **exact** every time: all 50,400 matches identical to the baseline, with the spatial model on and off. The K3 numbers are in its pull request.
+Each phase ended with the full `npm test`, the career playtest, and the stats harness. The harness was **exact** every time: all 50,400 matches identical to the baseline, with the spatial model on and off.
 
 | Phase | `npm test` | `npm run play -- --until-age 16` |
 |---|---|---|
 | K1 | Passed (7 min 42 s) | Clean (30-39, 1 title, 9 abilities) |
 | K2 | Passed (7 min 15 s) | Clean (16-35, 8 abilities) |
-| K3 | Passed (see its pull request) | Clean (24-43, 8 abilities) |
+| K3 | Passed (8 min 12 s) | Clean (24-43, 8 abilities) |
 
 The playtest records differ between runs because the game's dice are random in that script. That's expected.
 
@@ -63,7 +64,7 @@ The playtest records differ between runs because the game's dice are random in t
 | block-coaching | 68 s | Simulator coaching controls, both layouts |
 | stage-looks | 58 s | Stage looks render |
 | highlights | 58 s | Highlights and Coach's Corner |
-| key-rally-ui (new) | about 55 s | The K3 screen on computer and phone |
+| key-rally-ui (new) | 60 s | The K3 screen on computer and phone |
 | spatial (new) | 2 s | The spatial rally's physics and parity |
 | key-rally (new) | 1 s | K2's decisions: parity, perception, commitment |
 | match-dice | under 1 s | Per-match dice |
@@ -77,6 +78,7 @@ The four slow ones are about 80% of the run. They drive the real screens in a br
   - A decided key rally could be taken again, or a timeout could re-simulate over it, before it had played. It's now held until it plays.
   - A timeout called just before a key rally was dropped. It's now kept.
   - A double click on Commit could also answer the next decision. A quick second click is now ignored.
+  - The first full test run caught the new screen test pressing Hand back faster than that guard allows. The test now presses like a person, and checks that an instant press is ignored.
 
 ## Unresolved, or worth knowing
 - **K3 gaps:**

@@ -6,7 +6,7 @@
 > - **Waiting on Eli:**
 >   - #16 (K1, the hidden spatial rally): a decision on "anchored".
 >   - #17 (K2, her decisions, hidden): a decision on aiming.
->   - The K3 pull request (the first playable slice): **a playtest**.
+>   - The K3 pull request (#18, the first playable slice): **a playtest**. A private preview is on claude.ai: https://claude.ai/artifact/947EyyF6yyiqv4inZpURHn
 >   - The full report is in `reports/key-rallies/2026-12-05-overnight.md`.
 >   - Claude stopped at K3, as asked.
 
@@ -146,7 +146,7 @@ Eli approved the design on December 5 (worked out with ChatGPT). It is an option
 | K0 | Groundwork: a stats yardstick for today's engine, safe per-match dice, a realism sheet with sources, and a gap report where today's engine differs from real volleyball | **Done** (#12, #14, #15). Eli's answers to the realism questions (`docs/realism.md`, section 7) are still open. |
 | K1 | Spatial rally model, hidden: metres, movement limits from the body, ball flight, an event clock; must match today's rates with every player on AI | **Open PR #16** (Claude, `claude/key-rallies-k1-spatial`). Built anchored: a timeline from each rally's events, and positions away from the AI's spots change the odds. Benchmark exact on the full grid. |
 | K2 | Decision points, perception, commitment, techniques and aiming, hidden; a "human" making the AI's choices gets the AI's results | **Open PR #17** (Claude, `claude/key-rallies-k2-decisions`). Six decision points; copying the AI gives exactly the AI's match. |
-| K3 | First playable slice in Simulator doubles (plain overhead court), for Eli's playtest | **Open PR, waiting for Eli's playtest** (Claude, `claude/key-rallies-k3-slice`). "Take rally" in watched Simulator doubles matches. |
+| K3 | First playable slice in Simulator doubles (plain overhead court), for Eli's playtest | **Open PR #18, waiting for Eli's playtest** (Claude, `claude/key-rallies-k3-slice`). "Take rally" in watched Simulator doubles matches. |
 | K3R | Basic recorded replay of the resolved rally, so the whole planning → replay loop can be playtested before K4 | Planned (Claude) |
 | K4 | Partner and opponent intelligence: IQ, tendencies, adaptation, deception, communication | Planned (Claude) |
 | K5 | Predictions from Clover's perceived information only: they never touch the real dice, and repeating them reveals nothing beyond her attributes | Planned (Claude) |

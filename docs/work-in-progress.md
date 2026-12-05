@@ -5,5 +5,5 @@ Two rows touching the same part of `game/index.html` means wait or coordinate th
 
 | Who | Branch | Area | Status |
 |---|---|---|---|
-| Claude | `claude/serene-edison-025x6c`, `claude/key-rallies-*` | Key Rallies (`docs/key-rallies.md`), all steps. Now: K1 (#16), K2 (#17) and K3 (the Simulator's "Take rally" screen, `tests/key-rally-ui.js`) in review; stopped at K3 for Eli's playtest. Later steps touch the match engine, coaching, playback and replays in `game/index.html` | K0 merged (#12, #14, #15); K1 #16, K2 #17, K3: open PRs |
+| Claude | `claude/serene-edison-025x6c`, `claude/key-rallies-*` | Key Rallies (`docs/key-rallies.md`), all steps. Now: K1 (#16), K2 (#17) and K3 (#18, the Simulator's "Take rally" screen, `tests/key-rally-ui.js`) in review; stopped at K3 for Eli's playtest. Later steps touch the match engine, coaching, playback and replays in `game/index.html` | K0 merged (#12, #14, #15); K1 #16, K2 #17, K3 #18: open PRs |
 
