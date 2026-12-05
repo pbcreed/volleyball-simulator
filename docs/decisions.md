@@ -31,6 +31,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-05: Eli's hand-drawn trophies, medal and ball go in the game: the trophy and medal icons, the big trophy for major titles (Nationals, NCAA, Tour Finals), and his ball as the new default match ball (the old balls stay in Visuals). Eli.
 - 2026-12-05: The match court zooms out (players keep their size, the court floor shrinks) so players and the net are realistically sized against the court. Eli.
 - 2026-12-05: Key Rallies plan changes from ChatGPT's review: parity with today's engine is a regression benchmark, not a realism requirement (document differences, propose corrections); a basic recorded replay comes right after K3 (new step K3R), full cinematic polish stays in K7; predictions respect Clover's perceived information, so repeated "what if" runs reveal nothing beyond her attributes. Keep the phase-by-phase tests and approval gates. Eli.
 - 2026-12-05: Let real volleyball be the ultimate reference. Eli.
