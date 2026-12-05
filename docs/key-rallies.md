@@ -190,6 +190,11 @@ The phases follow Eli's suggested list, reordered to fit the code. Claude builds
   - the block's shadow for the call in play (or, when she attacks, her read of their block);
   - the hit's contact point, with a dashed line from the hitter;
   - tooltips on the technique buttons that say what each choice does.
+- **Eli's second look (December 5):** the block's shaded area looked like a path running off the court. He asked for coverage instead. Changes:
+  - the shaded area is gone; the block is the hands at the net (where her marker is when she blocks);
+  - in defense, a dot where each of their shots lands, coloured Blocked, Covered, Partly covered or Open, from the rally's own tables and her spot; the bigger, the likelier as she reads the hitter;
+  - in her attack, the same colours as a badge on each shot area, from her read of their block;
+  - fixed on the way: her block or dig spot was judged from a perfect set's contact point, so on a tight set or an attack on two a moved blocker could cover line and angle at once.
 - **Found in the playtest fix:** players always attack from their own side (`spHitPt`), so after blocking on the far side she runs up to about 4 m along the net to hit. In real beach volleyball a blocker usually attacks from about where she blocked. Positions only today (anchored), but it matters for K4 and for Q1. Logged in `docs/suggestions.md`.
 
 **Why this order differs from the suggested one**

@@ -37,7 +37,13 @@ const instrumented = html.slice(0, scriptEnd) + `
     stale: function () { return play.M.rallies.filter(function (r) { return r.kr != null; }).length; },
     // what the court's key lists, and whether the block and the contact point are drawn
     legend: function () { return Array.prototype.map.call(document.querySelectorAll('#krKey span'), function (e) { return e.textContent; }); },
-    drawn: function () { var d = play.kr.d, f = d.info || {}, c = d.kind === 'defend' ? (f.role === 'block' ? play.kr.sel.tech : f.call) : null; return { shades: krShades(d).length, contact: !!krContact(d), call: c, over: !!f.over }; }
+    drawn: function () { var d = play.kr.d, f = d.info || {}, sp = play.kr.sel.spot, c = d.kind === 'defend' ? (f.role === 'block' ? play.kr.sel.tech : f.call) : null; return { shades: krShades(d).length, contact: !!krContact(d), call: c, over: !!f.over, away: f.role === 'block' && !!sp && sp.u > 1.2, cover: Object.keys(krCover(d)).length }; },
+    // the coverage view uses the rally's own tables: with her at the AI's spot, each shot meets exactly BLK and DIG for the call
+    coverOk: function () {
+      var d = play.kr.d, f = d.info || {}, c = f.role === 'block' ? play.kr.sel.tech : f.call; if (!c || !d.cover) return true;
+      var v = d.cover(c, null), z = CALLSET[c];
+      return Object.keys(v).length === Object.keys(d.see.shots).length && Object.keys(v).every(function (t) { return v[t].b === BLK[z[0]][t] && v[t].d === DIG[z[1]][t]; });
+    }
   };
 ` + html.slice(scriptEnd);
 
@@ -101,15 +107,19 @@ async function decide(page, touch, label, step) {
       assert(await page.evaluate(() => window.krTest.spotOk()), 'a dragged spot stays inside the reachable area');
     }
   }
-  // the key explains what's drawn; the block's shadow and the hit's contact point show when a block call is in play
+  // the key explains what's drawn; the block's hands, the coverage dots and the hit's contact point show when a call is in play
   const legend = await page.evaluate(() => window.krTest.legend());
   assert(legend.length > 0, 'the court has a key');
   if (s.d.area) assert(legend.includes('You can reach') && legend.includes('Your spot'), 'the key names the reachable area and her spot');
   const dr = await page.evaluate(() => window.krTest.drawn());
   if (s.d.kind === 'defend') {
     assert(dr.contact && legend.includes('Contact'), 'their hitter\'s contact point is drawn when she defends');
-    if (dr.call && dr.call !== 'pull') assert(dr.shades === 1 && legend.includes('Block'), 'the block call\'s shadow is drawn');
+    if (dr.call && dr.call !== 'pull') assert(dr.shades === 1 && legend.includes(dr.away ? 'No block' : 'Block'), 'the block call\'s hands are drawn (none when she blocks from away from the net)');
     if (dr.call === 'pull') assert(dr.shades === 0 && legend.includes('No block'), 'a pull draws no block');
+    if (dr.call) {
+      assert(dr.cover > 0 && ['Blocked', 'Covered', 'Partly covered', 'Open'].some((k) => legend.includes(k)), 'coverage: a dot for each of their shots, named in the key');
+      assert(await page.evaluate(() => window.krTest.coverOk()), 'coverage uses the rally\'s block and dig tables');
+    }
   }
   if (s.d.kind === 'attack' && !dr.over) assert(dr.contact && legend.includes('Contact') && legend.includes('Shot area'), 'her contact point and shot areas are drawn when she attacks');
   if (shots) await page.screenshot({ path: path.join(shots, label + '-' + step + '-' + s.d.kind + '.png') });
