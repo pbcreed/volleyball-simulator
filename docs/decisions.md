@@ -29,6 +29,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
 - 2026-12-05: The match court zooms out (players keep their size, the court floor shrinks) so players and the net are realistically sized against the court. Eli.
+- 2026-12-04: Eli's hand-drawn setting frames replace the atlas set frames; approved by Eli. Eli.
 - 2026-12-04: Scrubbed personal data from all history; moved to a fresh repo for going public; the old repo is a private archive. Removed the real people from the default roster. Eli.
 - 2026-12-04: Highlights (P5). Save the rally itself (contacts, players' looks, venue, stage look), not a match seed. Keep the top 5 per category per era (youth, college, pro); career bests come from those. Categories: longest rally, best dig, hardest swing (shown in km/h; needs a power number from the match engine, so it waits for ChatGPT and the first build leaves it out), aces, stuff blocks, match points saved, comeback sets, play of the match. Clover only: contact categories must be her contact; moment categories count only when her team wins the point and Clover made a notable play in that rally, never just her partner's. Coach's Corner holds up to 3 whole matches: save from the result screen, and the last match stays on hand until the next one starts. Eli.
 - 2026-12-04: Save check runs once per change with a cached test browser; desktop builds run only on request; to stay within GitHub's free Actions allowance. Eli.
