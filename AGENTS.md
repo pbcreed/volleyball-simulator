@@ -17,7 +17,7 @@ Don't copy information from one file into another. Link to it instead.
 Owner: **Eli** (GitHub `pbcreed`). Assistants propose; Eli decides. Eli isn't a programmer, so write for him in plain language.
 
 ## The game
-"Eli's Volley Career" is a pixel beach-volleyball career game: Clover's career (age 12 to pro), Eli's rec career, a Simulator and match playback. It must stay **realistic and unbiased**. It began as a training companion for Eli's real beach volleyball. The goal is a downloadable game, computer first (Windows and Mac), then phones. Personal features get removed before the public release.
+"Bare's Volley Career" is a pixel beach-volleyball career game: Lily's career (age 12 to pro), Bare's rec career, a Simulator and match playback. It must stay **realistic and unbiased**. It began as a training companion for Eli's real beach volleyball. The goal is a downloadable game, computer first (Windows and Mac), then phones. Personal features get removed before the public release.
 
 ## Where things are
 | Path | What |
@@ -25,7 +25,7 @@ Owner: **Eli** (GitHub `pbcreed`). Assistants propose; Eli decides. Eli isn't a 
 | `game/index.html` | The whole game: one self-contained HTML file, ES5, a single IIFE. Source of truth. |
 | `tests/run.js` | Runs the checks (`npm test`), or only the ones named (`npm test -- save-reload`). |
 | `tests/*.js`, `tests/fixtures/*.json` | The checks (table under **Testing**) and anonymized saves from older versions. |
-| `tests/play-career.js` | Plays Clover's whole career through the real screens (`npm run play`, see `docs/playing.md`). |
+| `tests/play-career.js` | Plays Lily's whole career through the real screens (`npm run play`, see `docs/playing.md`). |
 | `reports/nightly/` (branch `claude/nightly-playtest` only) | Nightly playtest reports, one file per night. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop test builds. Both load `game/index.html` unchanged. |
 | `.github/workflows/` | `check.yml`: `npm test` on pull requests, merges to `main` and by hand; a change to `.md` files only passes without the game tests. `desktop.yml`: Windows and Mac builds, by hand only. `docs-upkeep.yml`: merges docs-only pull requests and fixes `.md`-only conflicts. |
@@ -60,8 +60,8 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | Check | Covers | Time (2-core machine) |
 |---|---|---|
 | `save-reload` | Every old save loads, reloads and survives export and import, on computer and phone, in every mode | about 25 s |
-| `stage-looks` | Clover's stage looks, contrast, Train blocks and polish, the season-end look switch | about 60 s |
-| `highlights` | Highlight recording, the "Clover only" rules, Coach's Corner, highlight saves | about 60 s |
+| `stage-looks` | Lily's stage looks, contrast, Train blocks and polish, the season-end look switch | about 60 s |
+| `highlights` | Highlight recording, the "Lily only" rules, Coach's Corner, highlight saves | about 60 s |
 | `block-coaching` | Coaching in Simulator doubles, seeded parity of match results | about 75 s |
 | `block-timing` | The blocker's jump peaks as the ball arrives (replays rallies in real time) | about 110 s |
 
