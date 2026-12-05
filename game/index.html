@@ -6348,7 +6348,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   }
   function krStart() {
     var M = play.M, k = play.ri, ci = Math.max(0, M.us.findIndex(function (p) { return p.isEli; })), st = k ? M.rallies[k - 1].state : null, c0 = st && st.flip ? 1 : 0;
-    var drv = krMatch(M.us, M.them, current.fmt, current.plan, current.len, k ? resimSeed(M, k, 'kr') : M.seed, k ? { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k) } : null, ci, function (n) { return n === k; });
+    // a timeout already called before this rally (ours always comes first) is kept
+    var from = k ? { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k), forceTO: !!(M.rallies[k] && M.rallies[k].to === 0) } : null;
+    var drv = krMatch(M.us, M.them, current.fmt, current.plan, current.len, k ? resimSeed(M, k, 'kr') : M.seed, from, ci, function (n) { return n === k; });
     play.kr = { k: k, drv: drv, ci: ci, cs: [c0, 1 - c0], hist: [], n: 0, d: null };
     drv.next();
     krBtnUpd(); updTO();
@@ -6383,7 +6385,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   }
   function krShow(d) {
     var K = play.kr, pt = K.drv.point(), sc = pt.spotScore || [0, 0], we = d.ev.length ? d.ev[0].s === 0 : d.kind === 'serve';
-    K.d = d; K.n++;
+    K.d = d; K.n++; K.at = performance.now();
     K.sel = { tech: d.options.length === 1 ? d.options[0].id : null, aim: null, spot: null, ri: null, zone: null, weak: false };
     if (d.kind === 'adjust') { K.sel.tech = d.info.dir; if (K.lastTech === d.info.dir && K.lastAim) K.sel.aim = K.lastAim; }
     $('krTitle').textContent = KR_KIND[d.kind] + ' · ' + ((d.player && d.player.name) || 'Eli').split(' ')[0];
@@ -6573,8 +6575,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var K = play && play.kr, d = K && K.d, b = e.target.closest('button'); if (!d || !b) return;
     var s = K.sel;
     if (b.id === 'krTrail') { KRV.trails = !KRV.trails; b.setAttribute('aria-pressed', String(KRV.trails)); krDraw(); return; }
-    if (b.id === 'krCommit') { krCommit(); return; }
-    if (b.id === 'krBack') { krHandBack(); return; }
+    var settled = performance.now() - (K.at || 0) > 300;   // a double click doesn't also answer the next decision
+    if (b.id === 'krCommit') { if (settled) krCommit(); return; }
+    if (b.id === 'krBack') { if (settled) krHandBack(); return; }
     if (b.id === 'krReset') { var t0 = d.options.length === 1 || d.kind === 'adjust' ? s.tech : null; K.sel = { tech: t0, aim: null, spot: null, ri: null, zone: null, weak: false }; krRender(); return; }
     if (b.dataset.krt) { if (s.tech !== b.dataset.krt) { s.tech = b.dataset.krt; s.aim = null; } krRender(); return; }
     if (b.dataset.krr != null) { s.ri = +b.dataset.krr; if (!d.aims.some(function (a) { return a.ri === s.ri && a.weak; })) s.weak = false; krRender(); return; }

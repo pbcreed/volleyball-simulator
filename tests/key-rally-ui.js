@@ -60,6 +60,7 @@ async function tap(page, pt, touch) {
 
 // one decision: pick a technique, an aim or a spot as the screen allows, check the marker stays reachable, then Commit
 async function decide(page, touch, label, step) {
+  const t0 = Date.now();
   const s = await state(page);
   assert(s.d, 'a decision is on screen');
   await page.locator('#krCourt').scrollIntoViewIfNeeded();
@@ -100,9 +101,15 @@ async function decide(page, touch, label, step) {
   if (shots) await page.screenshot({ path: path.join(shots, label + '-' + step + '-' + s.d.kind + '.png') });
   assert(await commit.isEnabled(), 'Commit is ready');
   const before = s.d.committed;
+  await page.waitForTimeout(Math.max(0, 330 - (Date.now() - t0)));   // a click right after a decision appears is ignored
   await commit.click();
   const after = await state(page);
   assert(!after.d || after.d.n !== s.d.n, 'the decision is gone once committed');
+  if (after.d) {   // a fast second click (a double click) doesn't answer the next decision
+    await commit.click({ force: true, timeout: 1000 }).catch(() => {});
+    const again = await state(page);
+    assert(again.d && again.d.n === after.d.n, 'a double click does not answer the next decision');
+  }
   // a second click on the same Commit can't commit again (the next decision, if any, still waits for its own choice)
   if (after.d && after.d.options.length > 1) assert.equal(after.d.committed, before + 1, 'one commit per decision');
 }
