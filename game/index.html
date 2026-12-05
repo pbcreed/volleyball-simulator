@@ -3855,7 +3855,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   var cv = $('court'), cx = cv.getContext('2d'), W = 320, H = 160, NETX = 160;
   // 3/4 view: x runs along the court, d (0 far sideline .. 1 near sideline) is depth, z is height.
   var GTOP = 58, GDEP = 86, NETH = 30;
-  function proj(x, d, z) { if (arena && arena.flip) x = W - x; var k = 0.8 + 0.2 * d; return { x: W / 2 + (x - W / 2) * k + (d - 0.5) * 40, y: GTOP + d * GDEP - (z || 0) * (0.9 + 0.1 * d) }; }
+  // CZ zooms the camera out on the court floor only (Eli, 2026-12-05): ground positions shrink toward the court's center, heights don't,
+  // so players (24 tall, about 1.85 m) and the net (30, about 2.3 m) keep real proportions against a 16 m court.
+  var CZ = 0.75, CZY = GTOP + GDEP / 2;
+  function proj(x, d, z) { if (arena && arena.flip) x = W - x; var k = 0.8 + 0.2 * d; return { x: W / 2 + ((x - W / 2) * k + (d - 0.5) * 40) * CZ, y: CZY + (d * GDEP - GDEP / 2) * CZ - (z || 0) * (0.9 + 0.1 * d) }; }
   var HOME = {
     2: [[100, 0.3], [100, 0.72]],
     4: [[128, 0.3], [128, 0.72], [72, 0.24], [72, 0.78]],
