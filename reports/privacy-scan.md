@@ -29,14 +29,14 @@ Counts cover each distinct file version once, including files later deleted, and
 | Personal phone number, street address, or postal box | 0 |
 | Exposed token, password, or private key | 0 |
 
-The education keyword returned 2,006 occurrences across repeated versions, including Clover's education, UI, and simulation fields. The state name occurred 61 times in a list of tournament cities. All 145 phone-shaped strings were two integer constants used by random-number and rendering code. A broad street-suffix search also matched arithmetic and descriptions of the volleyball court.
+The education keyword returned 2,006 occurrences across repeated versions, including Lily's education, UI, and simulation fields. The state name occurred 61 times in a list of tournament cities. All 145 phone-shaped strings were two integer constants used by random-number and rendering code. A broad street-suffix search also matched arithmetic and descriptions of the volleyball court.
 
 The offline credential scan used detect-secrets 1.5.0 and explicit token and private-key patterns. All 372 entropy flags were checksums. Package-integrity hashes accounted for 366 and art-asset hashes for six.
 
 ## Items for Eli to review
 
 - The real-life sync integration can read personal training and measurements when connected. Private Claude artifact links remain in project text.
-- The family characters and their dialogue use Eli, Lori, and Clover. The Simulator also shows example and generated player names. Eli should review which of these are appropriate for release.
+- The family characters and their dialogue now use invented names (Bare, Prez and Lily, renamed December 5, 2026). The Simulator also shows example and generated player names. Eli should review which of these are appropriate for release.
 - The personal career retains gameplay skill ratings, a starting age, appearance settings, and family story events. Their real-world significance is uncertain.
 
 ## Game checks
