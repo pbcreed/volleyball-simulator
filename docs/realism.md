@@ -1,10 +1,10 @@
 # Realism sheet and gap report (Key Rallies K0c)
 
-**Status:** draft, waiting on Eli (December 5). Nothing in the game changes because of this file. It does two things:
+**Status:** Eli answered section 7 on December 5 (see there), and the match dataset is now in (section 4b). Nothing in the game changes because of this file. It does two things:
 1. It collects real beach volleyball numbers, each with its source and how much to trust it.
 2. It lists where today's engine differs from them, with options for each gap.
 
-Until Eli picks options, the Key Rallies engine (K1 onward) copies today's engine exactly. Every gap stays as it is.
+Eli's choices: gap 1 keep; gap 2 verify first, decide later (now verified, section 4b); gap 3 later; gap 4 keep today's numbers as a best guess; gap 5 remove wind and drizzle for now (its own pull request). Until a change is built, the Key Rallies engine (K1 onward) copies today's engine exactly.
 
 Read this before you change balance numbers, the match engine's rates, or the spatial model's physics. Today's engine numbers come from `reports/match-stats/baseline.md` (300 seeded matches per cell, made by `npm run stats`).
 
@@ -17,7 +17,7 @@ Read this before you change balance numbers, the match engine's rates, or the sp
 
 **What I could not do:** downloading the papers was blocked in this environment, so every number comes from search excerpts and abstracts. Grade B and C numbers should be checked against the full papers before they become tuning targets.
 
-**What would help most:** a public dataset of about 76,000 FIVB and AVP matches, with scores and per-player attack, serve, block and dig counts (TidyTuesday, 2020-05-19). It would settle most of the open gaps below. I can't open it: it's in a GitHub repository outside this project's access (see question 6).
+**The match dataset (December 5):** Eli allowed the public TidyTuesday dataset (2020-05-19): 76,756 FIVB and AVP matches from 2000 to 2019, with scores, seeds and, for about 14,300 of them, per-player attack, serve, block and dig counts. Its numbers are grade A (counted from thousands of real matches) and are in section 4b. Only totals are used here; no player names.
 
 ## 1. Rules and equipment
 | Item | Real | Grade | Engine today |
@@ -79,6 +79,42 @@ Two independent sources (first-attack scoring and overall attack success) say th
 - **Engine:** at 12U, aces are 12.5%, serve errors 11.4% and side-out 53.6%. The attack kills 38% of the time, and 42% of sets are won by 8 or more points. By 16U the engine is close to adult rates (aces 7.2%, side-out 60.7%).
 - **Eli's own experience is the best reference here** (question 4).
 
+## 4b. The match dataset (FIVB and AVP, 2000–2019), grade A
+Counted from the TidyTuesday file (a script that prints totals only, no names). "Serves" = points played (every rally starts with a serve). Attack errors in volleyball statistics normally include blocked attacks, so the engine's column adds its attack errors and its stuffed attacks. Per team per set unless noted. Women first, men in brackets.
+
+| Measure | AVP women (men) | FIVB women (men) | Engine 24 | Engine 30 | Verdict |
+|---|---:|---:|---:|---:|---|
+| Matches with full statistics | 6,519 (6,519) | 628 (646) | 300 | 300 | |
+| Kill % of all attacks | 50.3 (53.3) | 51.2 (53.8) | 44.3 | 41.4 | **7 to 10 points low** (gap 2, confirmed) |
+| Kill %, match winners / losers | 55.5 / 45.1 | 57.1 / 45.6 | | | The B source (55.6 / 50.0, set winners) agrees for winners |
+| Attack errors incl. blocked | 12.4 (15.5) | 10.1 (12.5) | 14.9 | 12.3 | A little high at 24 |
+| Hitting efficiency (kills − errors) / attacks | .378 (.378) | .411 (.413) | .294 | .291 | **About .1 low** (gap 2) |
+| Aces per serve | 5.9% (4.3%) | 6.9% (4.3%) | 7.0% | 6.3% | ✓ (the missing women's number) |
+| Serve errors per serve | 9.3% (9.7%) | 11.5% (11.1%) | 11.3% | 9.7% | ✓ |
+| Stuff blocks per team per set | 0.87 (1.53) | 0.96 (1.54) | 1.64 | 1.45 | **About 1.6 times too many** for women (new, part of gap 2) |
+| Digs per team per set | 7.8 (5.9) | 6.1 (4.8) | 9.6 | 12.4 | **High, and rising with level** (gap 2) |
+| Attacks per point played | 1.32 (1.22) | 1.23 (1.17) | | | |
+
+All matches with a score (AVP 11,230 women and 13,768 men; FIVB 24,810 women and 25,798 men):
+
+| Measure | AVP women (men) | FIVB women (men) | Engine (even teams) | Verdict |
+|---|---:|---:|---:|---|
+| Three-set matches | 29.1% (31.1%) | 32.0% (34.5%) | 34–36% | ✓ (the real figure mixes all matchups, so even teams would be higher) |
+| Sets to 21: the loser's average points | 15.7 (16.2) | 16.1 (16.7) | 16 | ✓ |
+| Sets to 21 won by 3 or less / by 8 or more | 33% / 27% (37% / 21%) | 37% / 22% (41% / 17%) | 35% / 20% | ✓ |
+| Rallies per two-set match | 72.8 (74.0) | 73.9 (75.4) | 73–74 | ✓ |
+| Match length, median | 42 min (47) | 39 min (42) | | |
+| The better seed wins, seeds 1–4 apart | 65.0% (59.8%) | 57.5% (55.9%) | | Upsets are common (gap 1) |
+| The better seed wins, seeds 5–12 apart | 79.6% (73.2%) | 69.3% (64.8%) | | |
+| The better seed wins, seeds 13+ apart | 92.7% (89.6%) | 80.5% (76.9%) | +1 tv: about 95% | The engine's level gaps decide more than real seeds do |
+
+**What it settles:**
+- **Gap 2 is real**, now with grade A numbers: pro attacks score 50–51% for women (53–54% for men), against the engine's 41–44%. The engine makes up for it with about 1.6 times too many stuff blocks for women and too many digs, more so at the higher levels, so side-out and match length still come out right.
+- **Serving, set scores, rally counts and three-set matches already match.**
+- **Upsets (gap 1, kept):** seeds aren't the game's tv scale, so this can't be turned into a target directly. But seeds 13 or more apart still lose 7–23% of the time, while the engine's 1 tv gap (about two thirds of a rating band) wins about 95%.
+- **Men (gap 3, later):** men kill about 3 points more, ace less (4.3% against 6–7%), block about 1.6 times more and dig less. The engine plays men exactly like women.
+- **Limits:** statistics exist for only part of the matches (mostly AVP). Seeds come from entry points, not true strength. Nothing here covers youth or rec play.
+
 ## 5. Gap report: what differs, and the options
 Each option says what it would change. Any change to match rates also moves career balance, so the seeded career comparisons in `docs/handoff.md` would be re-run before and after.
 
@@ -94,17 +130,22 @@ Each option says what it would change. Any change to match rates also moves care
 
 To choose B or C, Eli would also set a target, for example "a team 1 tv better wins about 80% of the time".
 
+**Eli's choice (December 5): A, keep.** The dataset (section 4b) shows real upsets are more common than the engine's; that's there if he wants to revisit it.
+
 ### Gap 2. Attacks end too few rallies at the top levels
 - **What the engine does:** at pro tour, the receiving team scores on its first attack 43% of the time (real: about 53% for women, 56% for men). All attacks succeed 44% of the time (real: 50–56%).
 - **The trend runs backwards:** the engine's kill rate falls as the level rises (44% at 24, 41% at 30, 38% for the strongest elite tier). Real elite attacks succeed more often, not less.
 - **What stays right:** side-out, because the engine adds extra digs and later attacks (9.6 digs per set at 24, 12.4 at 30).
 - **Evidence:** two sources agree, but both are grade B, so the first step is to check the full papers or the match dataset.
+- **Verified (December 5, section 4b):** the dataset confirms it with grade A numbers. Pro attacks score 50–51% (women), the engine's 41–44%. It also shows the engine's other half of the story: about 1.6 times too many stuff blocks for women, and too many digs.
 
 | Option | For | Against |
 |---|---|---|
 | **A. Keep** | No balance change; side-out already matches. | Elite rallies run longer and more defensive than real ones; the trend runs backwards. |
 | **B. Shift points to the first attack** (stronger attacks or weaker defense at the high levels, tuned so side-out stays about 61%) | Closer to real elite play; shorter rallies; defense and digging matter a bit less. | Changes the value of defensive specializations and digging bodies; career tables move. |
 | **C. Verify first, decide later** | No change built on second-hand numbers. | The gap stays until the data is checked. |
+
+**Eli's choice (December 5): C.** The check is done (section 4b): the gap is real. **The decision is now open:** A (keep) or B (shift points to the first attack, with fewer stuffs and digs, tuned so side-out stays about 61%).
 
 ### Gap 3. Men play like women
 - **What the engine does:** men's rates equal women's.
@@ -116,17 +157,21 @@ To choose B or C, Eli would also set a target, for example "a team 1 tv better w
 | **B. A men's profile** (serve mix and attack power tuned to men's numbers) | More realistic men's matches; the jump-spin serve becomes a real choice. | Needs verified men's numbers first (side-out, kill rates). |
 | **C. Later** (with gap 2's data check) | One tuning pass instead of two. | Waits. |
 
+**Eli's choice (December 5): C, later.** The men's numbers are now in section 4b for when it comes up.
+
 ### Gap 4. Youth numbers have no reference
 - **What the engine does:** no correction is proposed, because there's nothing to measure against.
 - **The question for Eli:** do the 12U and 14U numbers in section 4 look like the youth beach you know? The main candidates are the 12.5% ace rate, the 11.4% serve error rate, and how lopsided sets are.
+- **Eli's answer (December 5):** there's nothing to measure against, so today's numbers stay as the best guess.
 
 ### Gap 5. Weather has no reference
 - **What the engine does:** strong wind adds 1.5–3 points of serve errors, drizzle takes 2–3 points off kills, and an indoor sand gym has slightly fewer aces.
 - **Real:** I found no measured numbers.
 - **Proposal:** no change.
+- **Eli's choice (December 5): remove wind and drizzle for now** and try weather again later. Heat (tired legs) and sun in the eyes stay. Beach matches get no wind and no drizzle; a drizzle day becomes an overcast one, which has no effect on play and already hides the sun, so heat and sun come up as often as before. The weather code stays behind one switch. It changes match rates a little, so it's its own pull request with before and after numbers.
 
 ## 6. Physical defaults for the hidden spatial model (K1)
-K1 needs physical numbers that today's engine doesn't have. They are hidden, and K1 must still reproduce today's rates. So these numbers mostly set timing and what is physically reachable, which Key Rallies (K2–K3) will show. They are proposed defaults, used provisionally until Eli approves or changes them.
+K1 needs physical numbers that today's engine doesn't have. They are hidden, and K1 must still reproduce today's rates. So these numbers mostly set timing and what is physically reachable, which Key Rallies (K2–K3) will show. They were proposed defaults; **Eli approved them on December 5** ("fine").
 
 | Default | Value | Based on |
 |---|---|---|
@@ -141,13 +186,18 @@ K1 needs physical numbers that today's engine doesn't have. They are hidden, and
 | Rally clock check | Women's rallies should average about 7 s and men's 8–10 s at elite level | A |
 
 ## 7. Questions for Eli
-1. **The sheet:** are you happy using these numbers as the reference, with grade C numbers treated as provisional?
-2. **Gap 1 (level gaps):** keep (A), form on the day (B), or flatten (C)? If B or C, how often should a team 1 tv better win?
-3. **Gap 2 (attacks end too few rallies):** keep (A), shift points to the first attack (B), or verify first (C)?
-4. **Gap 4 (youth):** do the 12U and 14U numbers look right to you? What would you change?
-5. **Gap 3 (men):** keep, a men's profile, or later?
-6. **The match dataset:** may I use the public TidyTuesday beach volleyball dataset (about 76,000 FIVB and AVP matches)? It lives in another GitHub repository. You'd need to allow it, or attach the file to the session.
-7. **K1 defaults (section 6):** fine to start with, or change any?
+Answered December 5:
+- **Gap 1 (level gaps):** keep (A).
+- **Gap 2 (attacks end too few rallies):** verify first (C). Verified with the dataset (section 4b): the gap is real.
+- **Gap 3 (men):** later.
+- **Gap 4 (youth):** keep today's numbers as a best guess.
+- **Gap 5 (weather):** remove wind and drizzle for now; heat and sun stay.
+- **The match dataset:** allowed; used in section 4b.
+- **K1 defaults (section 6):** fine.
+
+Still open:
+1. **Gap 2, now that it's verified:** keep (A), or shift points to the first attack (B, fewer stuffs and digs, side-out held at about 61%)? B is a balance change, so the seeded career tables would be re-run before and after.
+2. **The sheet as the reference,** with grade C numbers treated as provisional (not answered directly; it's been used that way).
 
 ## Sources
 Searched December 5, 2026. Links are to the pages the searches returned.
@@ -163,4 +213,4 @@ Searched December 5, 2026. Links are to the pages the searches returned.
 - Block use (47.7 / 41.6 / 10.6%): a 2015 study of Swiss elite and sub-elite players, from a search excerpt. I couldn't match it to a link with certainty.
 - Junior performance: [PMC10402994](https://pmc.ncbi.nlm.nih.gov/articles/PMC10402994/), [U19, U21 and senior men](https://www.researchgate.net/publication/315723983_Performance_differences_between_winning_and_losing_under-19_under-21_and_senior_teams_in_men's_beach_volleyball).
 - Rules: [FIVB official rules page](https://www.fivb.com/beach-volleyball/the-game/official-rules-of-the-games/), [USA Volleyball quick guide](https://usavolleyball.org/wp-content/uploads/2020/12/QuickGuide-v26.1.pdf), [AAU beach rules](https://image.aausports.org/handbooks/volleyball/BEACHRULES.pdf).
-- Match dataset (not opened): [TidyTuesday 2020-05-19 readme](https://github.com/rfordatascience/tidytuesday/blob/main/data/2020/2020-05-19/readme.md).
+- Match dataset: TidyTuesday 2020-05-19, `vb_matches.csv` (76,756 FIVB and AVP matches, 2000–2019), [readme](https://github.com/rfordatascience/tidytuesday/blob/main/data/2020/2020-05-19/readme.md). Downloaded December 5, 2026 with Eli's permission; section 4b uses totals only.
