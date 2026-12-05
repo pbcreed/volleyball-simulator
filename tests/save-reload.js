@@ -87,14 +87,14 @@ async function one(browser, lay, fx) {
         let got = null; try { got = JSON.parse(after); } catch (e) {}
         if (!got) fail(label + ': save missing after reload');
         else {
-          if (orig.cm && !got.cm) fail(label + ": Clover's career lost on reload");
+          if (orig.cm && !got.cm) fail(label + ": Lily's career lost on reload");
           if ((orig.matches || []).length && (got.matches || []).length < orig.matches.length) fail(label + ': match history shrank on reload');
           if (before !== after && before && after && JSON.parse(before).cm && !JSON.parse(after).cm) fail(label + ': career dropped between loads');
         }
       }
       if (errs.length) fail(label + ': page errors: ' + errs.slice(0, 3).join(' | '));
       // export -> import round trip (computer layout, real career only)
-      if (lay.name === 'computer' && fx === 'v107-clover-career.json') await roundTrip(page, label);
+      if (lay.name === 'computer' && fx === 'v107-lily-career.json') await roundTrip(page, label);
       await ctx.close();
 }
 
@@ -120,7 +120,7 @@ async function roundTrip(page, label) {
   await page.reload({ waitUntil: 'load' }); await ready(page); await clearSheets(page);
   const restored = await page.evaluate(() => localStorage.getItem('eli-career'));
   const a = JSON.parse(original), b = JSON.parse(restored);
-  if (JSON.stringify(a.cm) !== JSON.stringify(b.cm)) fail(label + ": Clover's career changed after export and import");
+  if (JSON.stringify(a.cm) !== JSON.stringify(b.cm)) fail(label + ": Lily's career changed after export and import");
   if ((a.matches || []).length !== (b.matches || []).length) fail(label + ': match history changed after export and import');
   // a non-save file must be refused without touching anything
   await openMenu(page);

@@ -5,30 +5,30 @@ Assistants still never draw bodies (AGENTS.md, Rules for the art).
 
 | File | What |
 |---|---|
-| `master-atlas.png`, `master-atlas.json` | Clover's approved gray master body in every pose: 8x8 cells of 48x48, feet on row 37, facing right. 50 live poses; the 7 retired by Eli on 2026-12-04 (celebrations, brushing sand, holding a sign, dejected) stay as empty cells so the layout doesn't move. |
+| `master-atlas.png`, `master-atlas.json` | Lily's approved gray master body in every pose: 8x8 cells of 48x48, feet on row 37, facing right. 50 live poses; the 7 retired by Eli on 2026-12-04 (celebrations, brushing sand, holding a sign, dejected) stay as empty cells so the layout doesn't move. |
 | `layers/hair/ponytail.png`, `offsets.json` | ChatGPT's ponytail (side, set, set-finish/jump) and where it sits on each frame. |
-| `layers/top/tank/master-r1..8.png` | ChatGPT's tank, one file per atlas row (latest from `chatgpt/clover-layers`, commit `976676a`). |
+| `layers/top/tank/master-r1..8.png` | ChatGPT's tank, one file per atlas row (latest from `chatgpt/lily-layers`, commit `976676a`). |
 | `layers/shorts/short/master-r1..8.png` | ChatGPT's shorts, same layout and source. |
 | `eli/` | **Human-made.** Eli's own setting frames, drawn in Aseprite (2026-12-04): `Set.aseprite` (frame 0 set, frame 1 set-finish) and the PNG exports `set-eli.png`, `set-finish-eli.png`. They are the atlas cells `set` (x=240) and `set-finish` (x=288). The frames they replaced are in `art/archive/atlas-set-frames-before-eli/`. |
 | `build-game-sheet.py` | Stacks the layers on the body and embeds the result in `game/index.html`. Run it from the repo root after any layer changes: `python3 art/mannequin/build-game-sheet.py` (needs Pillow). |
-| `game-sheet.png` | What it built: Clover in her template colors. Every color is a key the game swaps per character. |
+| `game-sheet.png` | What it built: Lily in her template colors. Every color is a key the game swaps per character. |
 
 ## How the four characters are made
 One sheet, recolored only. Same body, same ponytail, same poses. Each character swaps 15 key colors: 3 skin, 4 hair shades plus the scrunchie, 4 tank colors, 3 shorts colors. The body outline never changes. The colors live in `MQC` in `game/index.html`.
 
 | Slot | Who | Skin | Hair | Top | Shorts |
 |---|---|---|---|---|---|
-| 0 | Clover (our side, first player) | light | brown, red scrunchie | red tank | navy |
+| 0 | Lily (our side, first player) | light | brown, red scrunchie | red tank | navy |
 | 1 | Partner | deep brown | black, pink scrunchie | navy tank | red |
 | 2 | Opponent 1 | fair | blonde, teal scrunchie | teal tank | white |
 | 3 | Opponent 2 | tan | auburn, gold scrunchie | white tank | teal |
 
-Matches with Eli in them, and Eli's own screens, stay classic (Eli, 2026-12-04).
+Matches with Bare in them, and Bare's own screens, stay classic (Eli, 2026-12-04).
 
 ## Known art issues (not fixed: placeholder, no pixel edits)
 - Dive frames (dive-flight, dive-sand) reach the right edge of their cell, so the hand or foot can clip.
 - Airborne frames (jump-rise, arm-cock, wind-up, swing frames, block, jump) sit left of the cell center, so players shift slightly when they leave the ground.
-- From the Clover audit: approach-penultimate, run-6, follow-through-3 and block still have small shorts or tank fit issues.
+- From the Lily audit: approach-penultimate, run-6, follow-through-3 and block still have small shorts or tank fit issues.
 - Eli's set and set-finish (human-made): the tank was fitted to the old frames, so some chest skin shows beside it on both, and on set-finish a hair pixel or two shows in the gap between the raised arms. The build draws the forearms in front of the hair (`SET_ARM_OVER_HAIR`). Layer refits are ChatGPT's.
 - The scrunchie and the tank's middle red were the same color in the templates; the build nudges the scrunchie key by 1 to tell them apart.
 - No frames for brushing sand or holding a sign (retired). The game borrows hands-on-knees and hands-on-hips for those moments.

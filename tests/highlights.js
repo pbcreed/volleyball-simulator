@@ -1,10 +1,10 @@
-// Highlights (P5) and Coach's Corner, in Clover's career.
+// Highlights (P5) and Coach's Corner, in Lily's career.
 //  1. Same results: a seeded career played from age 12 to the pro tour ends in exactly the same career with highlight
 //     recording on and off. With --base FILE it is also compared with another version of the game (e.g. main's).
 //  2. Recording: that career has highlights in every category it can, and every saved highlight follows the rules:
-//     contact categories are Clover's own contact; moment categories are points her team won with a notable play by her.
+//     contact categories are Lily's own contact; moment categories are points her team won with a notable play by her.
 //     Each era keeps at most 5 per category, best first. Reports the storage size after the full career.
-//  3. Clover only: a point won after her partner's great dig (Clover did nothing notable) is not saved; her own dig is.
+//  3. Lily only: a point won after her partner's great dig (Lily did nothing notable) is not saved; her own dig is.
 //  4. Era top 5: a better highlight pushes out the 5th, a worse one is refused, and clips nobody uses are dropped.
 //  5. Replay: a highlight plays in the match playback, framed in the look of the stage it came from, then returns.
 //  6. Coach's Corner: save the last match from Career, fill all 3 slots, the next save asks which to replace,
@@ -101,7 +101,7 @@ async function recording(on) {
           var ok = k[0] === 'dig' ? has('dig') : k[0] === 'ace' ? has('ace') : k[0] === 'stuff' ? has('stuff') : k[0] === 'swing' ? has('kill') : (r.w === 0 && pl.length > 0);
           if (k[0] === 'mpsave' && !(r.sp === 1 && r.mp)) ok = false;
           if (!ok) out.bad.push(e + ' ' + k[0] + ' ' + x.id + ' breaks the rule: ' + x.why);
-          if (!cl.ps || cl.ps[0][0].name !== 'Clover') out.bad.push(x.id + ': Clover is not the first player');
+          if (!cl.ps || cl.ps[0][0].name !== 'Lily') out.bad.push(x.id + ': Lily is not the first player');
           if (!LOOK_N[cl.lk]) out.bad.push(x.id + ': no stage look');
         });
       });
@@ -128,21 +128,21 @@ async function recording(on) {
   return R;
 }
 
-async function cloverOnly(p) {
-  console.log('3. Clover only');
+async function lilyOnly(p) {
+  console.log('3. Lily only');
   const R = await ev(p, `(function () {
     var pl = function (n) { return { name: n, look: BASE_LOOK, g: 'f', serve: 50, pass: 50, set: 50, hit: 50, block: 50, def: 50, mental: 50, st: { k: 0, dig: 0, ace: 0, blk: 0 } }; };
     var rally = function (digBy) { return { set: 0, score: [6, 4], win: 0, sp: -1, mp: false, text: '', state: { flip: false }, ev: [
       { a: 'serve', s: 1, i: 0, ts: 0, ti: 0, type: 'basic', zone: 'deep' }, { a: 'pass', s: 0, i: 0, q: 2 }, { a: 'set', s: 0, i: 1, sq: 'good' }, { a: 'attack', s: 0, i: 0, shot: 'hard', dir: 'line', bi: 0 },
       { a: 'dig', s: 1, i: 1, q: 2 }, { a: 'set', s: 1, i: 0, sq: 'good' }, { a: 'attack', s: 1, i: 1, shot: 'hard', dir: 'cross', bi: 0 },
       { a: 'dig', s: 0, i: digBy, q: 1, dive: true, hard: true, great: true, who: 'x' }, { a: 'set', s: 0, i: 0, sq: 'good' }, { a: 'attack', s: 0, i: 1, shot: 'hard', dir: 'cross', bi: 0 }, { a: 'kill', s: 1, ti: 0 } ] }; };
-    var M = function (digBy) { return { res: 'W', rallies: [rally(digBy)], sets: [[21, 15]], us: [pl('Clover'), pl('Mara')], them: [pl('A B'), pl('C D')], env: { wind: 1, str: 1, sun: false, beach: true } }; };
-    return { partner: hlScan(M(1), 0), clover: hlScan(M(0), 0), notable: GLOSS.hlnotable.d };
+    var M = function (digBy) { return { res: 'W', rallies: [rally(digBy)], sets: [[21, 15]], us: [pl('Lily'), pl('Mara')], them: [pl('A B'), pl('C D')], env: { wind: 1, str: 1, sun: false, beach: true } }; };
+    return { partner: hlScan(M(1), 0), lily: hlScan(M(0), 0), notable: GLOSS.hlnotable.d };
   })()`);
   check(R.partner.length === 0, 'a point won after the partner\'s great dig was saved: ' + JSON.stringify(R.partner));
-  check(R.clover.some((c) => c.cat === 'dig'), 'Clover\'s own great dig was not saved');
-  check(R.clover.some((c) => c.cat === 'potm'), 'Clover\'s great dig in a won point did not count as play of the match');
-  console.log('   partner-only great dig: ' + R.partner.length + ' candidates; Clover\'s great dig: ' + R.clover.map((c) => c.cat).join(', '));
+  check(R.lily.some((c) => c.cat === 'dig'), 'Lily\'s own great dig was not saved');
+  check(R.lily.some((c) => c.cat === 'potm'), 'Lily\'s great dig in a won point did not count as play of the match');
+  console.log('   partner-only great dig: ' + R.partner.length + ' candidates; Lily\'s great dig: ' + R.lily.map((c) => c.cat).join(', '));
 }
 
 async function topFive(p) {
@@ -280,7 +280,7 @@ async function saves(browser, port, on) {
   check(before === after, 'highlights changed after export and import');
   console.log('   export and import round trip: ' + (before === after ? 'identical' : 'DIFFERENT') + ' (' + (before.length / 1024).toFixed(0) + ' KB)');
   // an old save (no highlight keys) opens with empty reels
-  const old = fs.readFileSync(path.join(FIX, 'v107-clover-career.json'), 'utf8');
+  const old = fs.readFileSync(path.join(FIX, 'v107-lily-career.json'), 'utf8');
   const o = await page(browser, port, { storage: { 'eli-career': old, 'eli-cm-tab': 'career' } });
   await openCareer(o.p, 'career');
   const ot = await o.p.evaluate(() => ({ panel: !!document.getElementById('hlPanel'), none: document.querySelectorAll('#hlPanel .hlNone').length, rows: document.querySelectorAll('#hlPanel .hlRow').length, cc: !!document.getElementById('ccPanel') }));
@@ -352,7 +352,7 @@ async function run() {
   try {
     const on = await sameResults(browser);
     await recording(on);
-    await cloverOnly(on.p);
+    await lilyOnly(on.p);
     await topFive(on.p);
     await replay(on.p, on.errs);
     const storage = await on.p.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
