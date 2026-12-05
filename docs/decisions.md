@@ -20,6 +20,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 - Real volleyball is the ultimate reference for Key Rallies and the match engine. Today's engine is a regression benchmark; where it differs from real volleyball, document it and propose a correction (2026-12-05).
 
 ## Open questions (Eli hasn't decided)
+- Key Rallies K0c: the realism sheet and which gap corrections to make (level gaps and upsets, attacks ending too few rallies at the top levels, a men's profile, youth numbers, the match dataset, the K1 physical defaults). The questions are in `docs/realism.md` section 7. Until Eli answers, Key Rallies copies today's engine exactly.
 - Who does what between assistants: Option A (areas) is drafted in `docs/roadmap.md` but not confirmed.
 - Desktop wrapper: Electron (bigger download, the usual route to Steam) or Tauri (small download, uses each system's own browser engine). Test builds of both exist for comparison.
 - Public name for the game.
