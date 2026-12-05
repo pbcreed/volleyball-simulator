@@ -136,11 +136,13 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 .krOpts .btn { padding: 4px 8px; font-size: 12px; min-height: 34px; }
 .krOpts .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 .krOpts .btn i { font-style: normal; opacity: .7; margin-left: 4px; letter-spacing: -1px; }
-.krAct { display: flex; gap: 6px; }
+.krAct { display: flex; gap: 6px; position: sticky; bottom: 0; z-index: 1; padding: 4px 0 2px; background: var(--panel); }
 .krAct .btn { flex: 1 1 auto; min-height: 36px; }
 #krBtn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 @media (pointer: coarse) { .krOpts .btn, .krAct .btn { min-height: 42px; } }
-body.stadium-on #arena.stadium #krPanel:not([hidden]) { position: fixed; z-index: 96; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 58px); max-height: calc(100vh - 120px); overflow-y: auto; margin: 0; }
+/* Stadium: a side sheet next to the court on wide screens, a bottom sheet under it on phones */
+body.stadium-on #arena.stadium #krPanel:not([hidden]) { position: fixed; z-index: 96; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); top: var(--stDock, 45vh); bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); overflow-y: auto; overscroll-behavior: contain; margin: 0; }
+@media (min-width: 641px) { body.stadium-on #arena.stadium #krPanel:not([hidden]) { left: auto; top: calc(env(safe-area-inset-top, 0px) + 56px); bottom: auto; width: min(680px, 56vw); max-height: calc(100vh - 124px); } }
 #coachPanel { position: absolute; z-index: 90; pointer-events: none; }
 #coachTitle { position: absolute; left: 6px; top: 7px; padding: 3px 7px; max-width: calc(100% - 56px); border-radius: 5px; color: var(--ball); background: var(--line); font-size: 12px; font-weight: 700; }
 #coachDelegates { min-width: 0; padding: 0; margin: 4px 0 0; border: 0; }
@@ -6377,7 +6379,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function krHide() {
     var b = $('krPanel'); KRV.drag = false; if (!b || b.hidden) return;
     if (b.contains(document.activeElement)) $('pauseBtn').focus({ preventScroll: true });
-    b.hidden = true;
+    b.hidden = true; if (ST.on) stFit();
   }
   function krShow(d) {
     var K = play.kr, pt = K.drv.point(), sc = pt.spotScore || [0, 0], we = d.ev.length ? d.ev[0].s === 0 : d.kind === 'serve';
@@ -6386,8 +6388,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (d.kind === 'adjust') { K.sel.tech = d.info.dir; if (K.lastTech === d.info.dir && K.lastAim) K.sel.aim = K.lastAim; }
     $('krTitle').textContent = KR_KIND[d.kind] + ' · ' + ((d.player && d.player.name) || 'Eli').split(' ')[0];
     $('krCtx').textContent = 'Set ' + (pt.set + 1) + ' · ' + sc[0] + '-' + sc[1] + ' · ' + (we ? 'we serve' : 'they serve') + (pt.mp ? ' · match point' : pt.sp >= 0 ? ' · set point' : '');
-    $('krPanel').hidden = false;
-    if (ST.on && ST.dr) stDrawer(ST.dr);
+    var wasHidden = $('krPanel').hidden; $('krPanel').hidden = false;
+    if (ST.on && ST.dr) stDrawer(ST.dr); else if (ST.on && wasHidden) stFit();
+    if (!ST.on && wasHidden) $('krPanel').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     krRender();
     var f = $('krPanel').querySelector('[data-krt]') || $('krCommit');
     if ($('menu').hidden) f.focus({ preventScroll: true });
@@ -7712,13 +7715,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var cs = getComputedStyle(A), gap = parseFloat(cs.rowGap) || 0, vis = Array.prototype.filter.call(A.children, function (el) { return el.id !== 'coachPanel' && !el.hidden && getComputedStyle(el).display !== 'none' && getComputedStyle(el).position !== 'fixed'; }).length;
     var availH = A.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used - gap * Math.max(0, vis - 1) - 6;
     var availW = A.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), wide = innerWidth > 640;
-    var side = ST.dr === 'plan' ? Math.min(680, innerWidth * 0.56) : Math.min(420, innerWidth * 0.46), resOn = !$('result').hidden;
-    if ((ST.dr || resOn) && wide) availW -= side + 14;   // the side panel sits next to the court, not on top of it
-    A.classList.toggle('stside', !!(ST.dr || resOn) && wide); A.classList.toggle('stplan', ST.dr === 'plan');
+    var krOn = !$('krPanel').hidden, side = ST.dr === 'plan' || krOn ? Math.min(680, innerWidth * 0.56) : Math.min(420, innerWidth * 0.46), resOn = !$('result').hidden;
+    if ((ST.dr || resOn || krOn) && wide) availW -= side + 14;   // the side panel sits next to the court, not on top of it
+    A.classList.toggle('stside', !!(ST.dr || resOn || krOn) && wide); A.classList.toggle('stplan', ST.dr === 'plan' || (krOn && wide));
     var w = Math.max(200, Math.min(availW, availH * 2)); cv.style.width = Math.floor(w) + 'px'; cv.style.height = Math.floor(w / 2) + 'px';
     // phones held upright: the space under the court is where the bottom panel goes
     var dk = $('stDock').getBoundingClientRect(), free = Math.floor(dk.top - cv.getBoundingClientRect().bottom - 16);
     A.style.setProperty('--stFree', Math.max(free, Math.round(innerHeight * 0.4)) + 'px');
+    A.style.setProperty('--stDock', Math.round(Math.min(dk.bottom + 8, innerHeight * 0.6)) + 'px');
   }
   function stSet(on) {
     ST.on = !!on; var A = $('arena');
