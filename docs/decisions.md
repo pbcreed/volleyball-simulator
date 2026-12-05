@@ -43,6 +43,9 @@ Newest first. One line each: date, decision, who decided.
 - 2026-12-03: Morning digest: a nightly Claude run sends one plain-language message listing what was merged and published and what's waiting on Eli. Every pull request states what it needs from Eli in its first line. Eli.
 - 2026-12-03: Make blocks easier to see without adding text, starting with the jump timing. Test readability at computer size first. Eli.
 - 2026-12-03: Never draw a body from scratch. Every body comes from the universal atlas, and new poses are edited from the closest atlas frame. Eli.
+- 2026-12-03: Reserve Key Moments for strong opportunities, once per skill per player per match. Highlight player-coached plays. Eli.
+- 2026-12-03: Include hitting in Key Moments and give great digs a contact highlight. Eli.
+- 2026-12-03: Reward manually played Key Moments with a small contact advantage and distinct feedback for the actual outcome. Eli.
 - 2026-12-03: Slimmed `AGENTS.md` to the rules only. Decisions moved here; the Work in progress table moved to `docs/work-in-progress.md`. Eli.
 - 2026-12-03: Merge rules Option B: docs-only pull requests merge automatically, `.md` conflicts are fixed automatically, and assistants may merge small approved fixes while Eli is away. Docs are updated in every pull request without being asked. Eli.
 - 2026-12-02: Playtest Key Moments for serve targets and blocks. Use wheel text color to indicate the suggested choice. Eli.

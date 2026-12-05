@@ -1,5 +1,7 @@
 # Roadmap
 
+> **December 5, tidied by Claude:** the docs bot's automatic conflict fix (when #12, Key Moments polish, merged) had again put the old Work in progress table and a copy of the Decision log back inside `AGENTS.md`. All five Codex branches in that table are already merged, so their rows were dropped. Three December 3 Key Moments decisions were only in that copy; they're now in `docs/decisions.md`. `AGENTS.md` holds rules only again.
+
 > **December 4, decisions carried out by Claude:**
 > - Eli asked Claude to publish highlights and Coach's Corner (#38) to the live claude.ai page **before** the pull request merges. Merged `main` (#37, Train polish) into `claude/highlights` first. The live page matched `main` (#37 included), so nothing was brought in or dropped. `npm test` passed on the merged file. Published. #38 still waits for Eli to merge on GitHub.
 > - Eli asked Claude to fix and merge #32 (Clover's idle tank straps) and #34 (hitting arm in front of the ponytail; serve arm and face). Both clashed only in the generated sprite sheet: merged the layers (no pixel overlapped), rebuilt the sheet, and checked that each PR changed only its own frames. `npm test` passed locally. Published `main` at `cabff6f` (also includes #33, side-view setting poses). GitHub's save check can't run at the moment: Actions reports a billing or spending-limit problem on the account.
