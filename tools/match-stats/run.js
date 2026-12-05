@@ -6,6 +6,8 @@
 //   node tools/match-stats/run.js --matches 60          quicker, noisier
 //   node tools/match-stats/run.js --only "f 24"         only cells whose id contains the text
 //   node tools/match-stats/run.js --write               also rewrite reports/match-stats/baseline.{json,md}
+//   node tools/match-stats/run.js --spatial --compare reports/match-stats/baseline.json
+//        the same matches with the Key Rallies spatial model on (K1): with every player on AI it must not change a result
 //   node tools/match-stats/run.js --compare reports/match-stats/baseline.json
 //        compares with a saved run: "exact" when every count is identical (same seeds, same engine),
 //        otherwise lists the rates that moved by more than the noise allows.
@@ -26,6 +28,7 @@ const opt = (name, dflt) => { const i = args.indexOf(name); return i < 0 ? dflt 
 const has = (name) => args.indexOf(name) >= 0;
 const matches = +opt('--matches', 300);
 const only = opt('--only', '');
+const spatial = has('--spatial');
 const gameFile = path.resolve(opt('--game', path.join(root, 'game', 'index.html')));
 const outDir = path.join(root, 'reports', 'match-stats');
 
@@ -51,13 +54,17 @@ async function main() {
   const out = { matchesPerCell: matches, game: path.relative(root, gameFile), cells: [] };
   const t0 = Date.now();
   for (const c of cells) {
-    const raw = await tab.evaluate(([cell, n]) => window.matchStats.run(cell, n), [c, matches * (c.mult || 1)]);
+    const raw = await tab.evaluate(([cell, n, sp]) => window.matchStats.run(cell, n, sp), [c, matches * (c.mult || 1), { spatial }]);
     out.cells.push({ cell: c, raw, rates: rates(raw) });
     process.stdout.write('.');
   }
   process.stdout.write('\n');
   await browser.close();
   if (errors.length) { console.error('Page errors:\n' + errors.slice(0, 5).join('\n')); process.exitCode = 1; }
+  if (spatial) {
+    const sp = out.cells.reduce((a, x) => { const s = x.raw.sp || {}; a.r += s.rallies || 0; a.t += s.tl || 0; a.s += s.secs || 0; a.f += s.flights || 0; return a; }, { r: 0, t: 0, s: 0, f: 0 });
+    console.log('spatial: ' + sp.t + ' of ' + sp.r + ' rallies have a timeline; ' + (sp.s / Math.max(1, sp.t)).toFixed(2) + ' s and ' + (sp.f / Math.max(1, sp.t)).toFixed(2) + ' ball flights per rally');
+  }
   console.log(cells.length + ' cells, ' + out.cells.reduce((a, x) => a + x.raw.matches, 0) + ' matches in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
 
   const baselinePath = opt('--compare', '');
@@ -70,7 +77,7 @@ async function main() {
   if (has('--write')) {
     fs.mkdirSync(outDir, { recursive: true });
     // one cell per line, without the machine-dependent timings, so the file diffs cleanly
-    const cellsJson = out.cells.map((x) => JSON.stringify({ cell: x.cell, raw: Object.assign({}, x.raw, { ms: undefined }), rates: Object.assign({}, x.rates, { msPerMatch: undefined }) }));
+    const cellsJson = out.cells.map((x) => JSON.stringify({ cell: x.cell, raw: Object.assign({}, x.raw, { ms: undefined, sp: undefined }), rates: Object.assign({}, x.rates, { msPerMatch: undefined }) }));
     fs.writeFileSync(path.join(outDir, 'baseline.json'), '{"matchesPerCell":' + out.matchesPerCell + ',"game":' + JSON.stringify(out.game) + ',"cells":[\n' + cellsJson.join(',\n') + '\n]}\n');
     fs.writeFileSync(path.join(outDir, 'baseline.md'), markdown(out));
     console.log('Wrote reports/match-stats/baseline.json and baseline.md');
