@@ -1,7 +1,7 @@
 // The profile grid for the match-stats harness (Key Rallies step K0).
 // Each cell is one kind of match. The harness plays many seeded matches per cell and adds up what happened.
 // Levels are the game's own team values (tv): 1 tv = 8 skill points; rankFor() names them (B 3.5+, BB 5+, A 6.5+, Open 8.5+).
-// The typical level for each age follows Clover's career calendar (cmEvents): youth event bases 14 / 27.5 / 38.5 at ages 12 / 14 / 16,
+// The typical level for each age follows Lily's career calendar (cmEvents): youth event bases 14 / 27.5 / 38.5 at ages 12 / 14 / 16,
 // college duals about 50, pro tour stops 62 to 76 (base x 0.125 = tv).
 'use strict';
 

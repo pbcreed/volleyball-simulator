@@ -135,7 +135,7 @@ Eli's working name is "romance", as in romanticized. Each idea is a pair with th
 - **Drawing a character preview rolls the match dice.** `sprC()` calls `rnd()`, so opening a screen that draws a preview can change later random results in the same session. The highlights screens avoid it. Worth fixing if seeded tests ever cover screens that draw previews.
 
 ### Design questions to check in playtest
-- **Is the "notable play" rule right?** Moment categories (longest rally, match points saved, comeback sets, play of the match) need Clover to make a kill, ace, stuff block or great dig in a rally her team wins. A long rally where she only passes and sets doesn't count. Option: also count a great set (the engine has no "great set" event today).
+- **Is the "notable play" rule right?** Moment categories (longest rally, match points saved, comeback sets, play of the match) need Lily to make a kill, ace, stuff block or great dig in a rally her team wins. A long rally where she only passes and sets doesn't count. Option: also count a great set (the engine has no "great set" event today).
 - **Comeback threshold:** trailing by 4 in a set to 21 (3 in a set to 15). Lower it to see more, raise it to keep them rare.
 ## Shorter block rows in college and pro · December 4, 2026
 
@@ -154,30 +154,30 @@ Eli's working name is "romance", as in romanticized. Each idea is a pair with th
 3. **Lower the row maximum to 8 h in every stage.** The rows are simplest, and it matches where extra hours stop paying off. It's a rule change, so players lose the option to pile 9+ hours into one skill (allowed today, though inefficient).
 4. **Show one cell per hour instead of per half hour on the computer.** Rows are half as long, but you lose half-hour precision on the blocks (the − and + buttons would still step by half an hour).
 
-## Clover career playtest · December 2, 2026
+## Lily career playtest · December 2, 2026
 
 **Author:** Codex  
 **Status:** Proposed for review  
 **Version:** v107 ([tested commit](https://github.com/pbcreed/Volleyball-Simulator/commit/dc6f8dbebb174ba82993d7328c00bab7de1f616a))
 
-Tested the Simulator and Clover's first 12U tournament in Chromium. Watched the first pool match at 1×, watched the college and pro debuts at 8×, and used the game's simulation controls for the remaining career matches. Clover retired at 40 with a 26–369 record, one youth title, and Quarterback III. Reloading preserved the completed career.
+Tested the Simulator and Lily's first 12U tournament in Chromium. Watched the first pool match at 1×, watched the college and pro debuts at 8×, and used the game's simulation controls for the remaining career matches. Lily retired at 40 with a 26–369 record, one youth title, and Quarterback III. Reloading preserved the completed career.
 
 ### Proposed improvements
 
 - **Prompt for a training review at level changes.** The starting six-hour workload carried through to the 25-hour pro budget. Reapplying Balanced on a copy of the pro save raised the workload to 22.5 hours. Show the old plan against the new budget and let the player keep or revise it.
 - **Show intended and actual serve targets together.** With Shakiest head promoted to first priority and serve risk at Normal, four of 14 serves went to Hale, the scout's recommended target. The source uses both Mental and live morale for that priority, with secondary and random targeting also possible. Show who the current priority favors and who actually received.
 - **Offer counters the team can execute.** A separate 12U scouting card recommended 5 · Pull against Shot Makers. The engine checks whether the blocker has learned that call and can fall back to reading the hitter. Explain the requirement and offer a usable alternative when needed.
-- **Connect post-match findings to replays.** Clover and Jules lost the first pool match 14–21. They were +5 on points ending on the serve and −10 in first-ball offense. Link phase summaries to representative rallies so the player can see which touch broke down.
+- **Connect post-match findings to replays.** Lily and Jules lost the first pool match 14–21. They were +5 on points ending on the serve and −10 in first-ball offense. Link phase summaries to representative rallies so the player can see which touch broke down.
 - **Use contact readability to evaluate experimental sprites.** Team colors and the ball trail made doubles easy to follow. A block touch, a roll behind the blocker, and a scramble dig are useful checks for distinguishing actions at match scale.
-- **Give long partnerships a visible history.** Jules stayed Clover's regular partner and reached 100 chemistry. A short history using existing results and interruptions could mark their first winless season, youth title, and move to college.
-- **Test whether results should change pro opportunities.** Clover turned pro at 12–117 overall and won 14 of 266 pro matches. This was one run with the starting training workload retained. Compare stage-adjusted training runs before tuning difficulty, and consider how sustained poor results should affect event access and partner offers.
-- **Show both stages in a transition year.** The 2047 season history labeled the whole year Pro tour even though Clover played college and pro matches that year.
+- **Give long partnerships a visible history.** Jules stayed Lily's regular partner and reached 100 chemistry. A short history using existing results and interruptions could mark their first winless season, youth title, and move to college.
+- **Test whether results should change pro opportunities.** Lily turned pro at 12–117 overall and won 14 of 266 pro matches. This was one run with the starting training workload retained. Compare stage-adjusted training runs before tuning difficulty, and consider how sustained poor results should affect event access and partner offers.
+- **Show both stages in a transition year.** The 2047 season history labeled the whole year Pro tour even though Lily played college and pro matches that year.
 
 ### Reproduced issues and rules check
 
 - The first-run body measurements dialog appeared over an active rally and blocked match controls. It also interrupted fresh career navigation. Offer it before play or as an optional setup task.
 - Tight-set highlights sometimes read “andets a hand on it.” The source's text rewrite assumes the sentence starts with the hitter's name even when it starts with the defender's touch. [Source](https://github.com/pbcreed/Volleyball-Simulator/blob/dc6f8dbebb174ba82993d7328c00bab7de1f616a/game/index.html#L3088)
-- At 390 px wide, Clover's floating Go to it button covered parts of the dashboard cards.
+- At 390 px wide, Lily's floating Go to it button covered parts of the dashboard cards.
 - The set-transition code carries the serving side forward. Check the expected opening service order for each format in a browser match before treating this as a confirmed rules bug. [Source](https://github.com/pbcreed/Volleyball-Simulator/blob/dc6f8dbebb174ba82993d7328c00bab7de1f616a/game/index.html#L2561)
 
 ## Follow-up playtest · December 2, 2026
@@ -186,19 +186,19 @@ Tested the Simulator and Clover's first 12U tournament in Chromium. Watched the 
 **Status:** Proposed for review  
 **Version:** v107 ([tested commit](https://github.com/pbcreed/Volleyball-Simulator/commit/8c738bc1d7fb3e265a71427843d0d9aabb11247e))
 
-Tested the standalone build in Chromium with fresh local test saves and a Clover save at her first tournament. Checked phone and desktop layouts, career actions, Simulator results, and replay controls.
+Tested the standalone build in Chromium with fresh local test saves and a Lily save at her first tournament. Checked phone and desktop layouts, career actions, Simulator results, and replay controls.
 
 ### Progress and match results
 
-- **Training can erase Clover's unfinished tournament.** Enter the 12U Spring Club Open, simulate Pool 1, then open **Train → Hours → Train 1 week only**. The screen says training is on hold, but the button remains enabled. It advanced week 18 to 19 and removed Pool 2 and the tournament result. The first loss remained on Clover's career record. Reproduced from match day both before and after Pool 1. Keep plan editing available while an event is active and block actions that advance the week. [Week action](https://github.com/pbcreed/Volleyball-Simulator/blob/8c738bc1d7fb3e265a71427843d0d9aabb11247e/game/index.html#L6979)
-- **Skipping a replay corrupts the completed match report and XP.** Finish a match, expand a highlight, choose **Replay (slow)**, then press **Skip** while it plays. A 19–21 Simulator result showed total points of 1–0 and negative values in Other. The play-by-play added a duplicate point, and a previously saved match could be saved to history again. In Clover's career, pressing **Continue** afterward applied about 1.8 Set XP after the original full-match log showed about 19.8. Ending a replay should restore the original match and keep its save state. A replay that finished normally also left the set-summary line at “Set 1” while restoring the final-set score. [Skip path](https://github.com/pbcreed/Volleyball-Simulator/blob/8c738bc1d7fb3e265a71427843d0d9aabb11247e/game/index.html#L4684) · [Replay completion](https://github.com/pbcreed/Volleyball-Simulator/blob/8c738bc1d7fb3e265a71427843d0d9aabb11247e/game/index.html#L5005)
+- **Training can erase Lily's unfinished tournament.** Enter the 12U Spring Club Open, simulate Pool 1, then open **Train → Hours → Train 1 week only**. The screen says training is on hold, but the button remains enabled. It advanced week 18 to 19 and removed Pool 2 and the tournament result. The first loss remained on Lily's career record. Reproduced from match day both before and after Pool 1. Keep plan editing available while an event is active and block actions that advance the week. [Week action](https://github.com/pbcreed/Volleyball-Simulator/blob/8c738bc1d7fb3e265a71427843d0d9aabb11247e/game/index.html#L6979)
+- **Skipping a replay corrupts the completed match report and XP.** Finish a match, expand a highlight, choose **Replay (slow)**, then press **Skip** while it plays. A 19–21 Simulator result showed total points of 1–0 and negative values in Other. The play-by-play added a duplicate point, and a previously saved match could be saved to history again. In Lily's career, pressing **Continue** afterward applied about 1.8 Set XP after the original full-match log showed about 19.8. Ending a replay should restore the original match and keep its save state. A replay that finished normally also left the set-summary line at “Set 1” while restoring the final-set score. [Skip path](https://github.com/pbcreed/Volleyball-Simulator/blob/8c738bc1d7fb3e265a71427843d0d9aabb11247e/game/index.html#L4684) · [Replay completion](https://github.com/pbcreed/Volleyball-Simulator/blob/8c738bc1d7fb3e265a71427843d0d9aabb11247e/game/index.html#L5005)
 
 ### Controls and feedback
 
 - **The Rec “Family first” plan keeps the old training hours.** In a fresh career, choose **Week → Week plan → Family first**, then open **Hours**. The plan row says 2.5 hours. The existing 5.5-hour plan stays in effect, showing 3 hours over, projected energy 80 → 2, and 25% injury risk. Give players an option to fit their hours to the new budget, or flag the overage on the plan screen before they advance. [Plan action](https://github.com/pbcreed/Volleyball-Simulator/blob/8c738bc1d7fb3e265a71427843d0d9aabb11247e/game/index.html#L7955)
-- **Skip can discard a confirmed change to the live game plan.** Start watching a Clover match, pause before the first point, and change Team offense from Balanced to Place shots. The game says “New plan in.” Press **Skip**, then **Continue**. The saved career plan is still Balanced. Apply the queued change to the remaining rallies when skipping, or show that it is still pending. [Plan queue](https://github.com/pbcreed/Volleyball-Simulator/blob/8c738bc1d7fb3e265a71427843d0d9aabb11247e/game/index.html#L4888) · [Skip path](https://github.com/pbcreed/Volleyball-Simulator/blob/8c738bc1d7fb3e265a71427843d0d9aabb11247e/game/index.html#L4684)
+- **Skip can discard a confirmed change to the live game plan.** Start watching a Lily match, pause before the first point, and change Team offense from Balanced to Place shots. The game says “New plan in.” Press **Skip**, then **Continue**. The saved career plan is still Balanced. Apply the queued change to the remaining rallies when skipping, or show that it is still pending. [Plan queue](https://github.com/pbcreed/Volleyball-Simulator/blob/8c738bc1d7fb3e265a71427843d0d9aabb11247e/game/index.html#L4888) · [Skip path](https://github.com/pbcreed/Volleyball-Simulator/blob/8c738bc1d7fb3e265a71427843d0d9aabb11247e/game/index.html#L4684)
 - **Rec shows an enabled week button that does nothing on event day.** On the BB Spring Open week, open **Week → Week plan → Play 1 week only**. The button takes the click but the date stays put. The event alert is already present. Disable the week button while it is blocked or route it to the pending event. [Week action](https://github.com/pbcreed/Volleyball-Simulator/blob/8c738bc1d7fb3e265a71427843d0d9aabb11247e/game/index.html#L7963)
-- **Keyboard focus slips behind the scouting report.** On Clover's match day, open **Scouting report** and press Tab. Focus went through Wardrobe, Scouting report, Game plan, and Watch on the covered page. Pressing Enter on the focused Watch button started the match. Move focus into the report, keep it there until dismissal, and return focus to the button that opened it. [Scouting sheet](https://github.com/pbcreed/Volleyball-Simulator/blob/8c738bc1d7fb3e265a71427843d0d9aabb11247e/game/index.html#L6716)
+- **Keyboard focus slips behind the scouting report.** On Lily's match day, open **Scouting report** and press Tab. Focus went through Wardrobe, Scouting report, Game plan, and Watch on the covered page. Pressing Enter on the focused Watch button started the match. Move focus into the report, keep it there until dismissal, and return focus to the button that opened it. [Scouting sheet](https://github.com/pbcreed/Volleyball-Simulator/blob/8c738bc1d7fb3e265a71427843d0d9aabb11247e/game/index.html#L6716)
 
 The replay and event-loss issues are the first priorities because they can change career progress through ordinary controls.
 
@@ -210,7 +210,7 @@ The replay and event-loss issues are the first priorities because they can chang
 
 **Version:** v107 ([tested main revision](https://github.com/pbcreed/Volleyball-Simulator/commit/a5ec7df6a6bf1c9f2dc699bdf6937233dea12bbc))
 
-Ran separate copies of one fresh age-12 Clover career in standalone Chromium, with the same starting partner and auto-taper on. Advanced three weeks using Train → Hours → Train 1 week only, then entered and simulated the 12U Spring Club Open. The table shows one desktop run per plan. A phone Recovery run reproduced the training results and also went 0–2, with different point scores. The short runs illustrate trade-offs and are too small to estimate win rates.
+Ran separate copies of one fresh age-12 Lily career in standalone Chromium, with the same starting partner and auto-taper on. Advanced three weeks using Train → Hours → Train 1 week only, then entered and simulated the 12U Spring Club Open. The table shows one desktop run per plan. A phone Recovery run reproduced the training results and also went 0–2, with different point scores. The short runs illustrate trade-offs and are too small to estimate win rates.
 
 | Plan | Energy entering the event (started at 90) | Conditioning entering the event (started at 46) | Training gains before the event | Event |
 | --- | ---: | ---: | --- | --- |
@@ -222,7 +222,7 @@ No injuries occurred in these three training weeks. The Serve plan earned less t
 
 ### Reproduced bugs
 
-- **The training strip shows the old allocation after a slider edit.** Open Clover → Train → Hours, choose Rest, then raise Recovery from 2 to 8 hours. The row and save show 8 h while the strip still says “Most hours: Recovery · 2 h.” From Rest, zero Recovery and set Serve to 8 h to see the strip name the wrong drill. The stale Recovery label reproduced at desktop and phone widths. Refresh the strip label and animation when the highest-hours drill changes. [Slider refresh](https://github.com/pbcreed/Volleyball-Simulator/blob/a5ec7df6a6bf1c9f2dc699bdf6937233dea12bbc/game/index.html#L7369)
+- **The training strip shows the old allocation after a slider edit.** Open Lily → Train → Hours, choose Rest, then raise Recovery from 2 to 8 hours. The row and save show 8 h while the strip still says “Most hours: Recovery · 2 h.” From Rest, zero Recovery and set Serve to 8 h to see the strip name the wrong drill. The stale Recovery label reproduced at desktop and phone widths. Refresh the strip label and animation when the highest-hours drill changes. [Slider refresh](https://github.com/pbcreed/Volleyball-Simulator/blob/a5ec7df6a6bf1c9f2dc699bdf6937233dea12bbc/game/index.html#L7369)
 - **The pre-event week preview uses the untapered plan.** Leave auto-taper on and set 8 h of Serve before the Spring Club Open. At week 17, Hours shows 8 / 8 h and predicts energy 83 → 80. Click Train 1 week only. The week actually uses 5 h and ends at 92 energy. Show the effective training plan for that week while retaining the player's saved allocations. [Week calculation](https://github.com/pbcreed/Volleyball-Simulator/blob/a5ec7df6a6bf1c9f2dc699bdf6937233dea12bbc/game/index.html#L7015)
 
 ### Feature suggestion
@@ -238,8 +238,8 @@ Checked open PRs #10, #21, #22 and #25. The Train screen stage looks in #25 over
 
 - **Cut and cobra shots still sometimes "magnetize" to the blocker.** Observed. Match engine and playback (ChatGPT's area); needs a seeded reproduction.
 - **The court and stadium look mediocre and need an overhaul.** Ties to the stage looks: a youth club court, a college venue and a pro stadium. Art rules apply: no bodies drawn by assistants.
-- **Keep working on Key Moments:** refine its UI, looks and feel; make the choices matter, so outcomes follow from skills, scouting and position rather than feeling arbitrary; and add Key Moments to Clover's career mode (T3).
-- **Clover's career screens feel clunky and sometimes glitch, especially the Train tab.** Claude's area. The Train polish prompt covers part of it. The specific glitches still need describing or reproducing.
+- **Keep working on Key Moments:** refine its UI, looks and feel; make the choices matter, so outcomes follow from skills, scouting and position rather than feeling arbitrary; and add Key Moments to Lily's career mode (T3).
+- **Lily's career screens feel clunky and sometimes glitch, especially the Train tab.** Claude's area. The Train polish prompt covers part of it. The specific glitches still need describing or reproducing.
 - **Choose match length when a career starts,** from arcade-style (to 5) to realistic (to 21). Today only the Simulator offers lengths (to 11, 15, 21, 28, or 2 of 3 sets).
 - **Question: can weeks pass in real time, like Hearts of Iron IV and other Paradox games?** Today the career advances one week per Continue press (a settled "Football Manager-style Continue" decision).
 

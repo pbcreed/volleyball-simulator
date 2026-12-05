@@ -1,12 +1,12 @@
-// Stage looks for Clover's career (beach club, varsity, broadcast).
+// Stage looks for Lily's career (beach club, varsity, broadcast).
 //  1. Contrast: opens Train > Hours in each look, on a computer and a phone, and measures every piece of visible
 //     text in the career chrome against the background it actually sits on. Normal text needs 4.5:1, large text 3:1.
 //     The varsity look is checked once per school, because its colors come from the school.
-//  2. Season end: a save in the year Clover graduates (from before looks existed) must keep the varsity look until
+//  2. Season end: a save in the year Lily graduates (from before looks existed) must keep the varsity look until
 //     the season ends, then switch to the broadcast look, and remember which look each finished season used.
 //  3. Half-hour blocks: + and -, a tap on a block, and the arrow keys change the hours by half an hour.
 //  4. Train polish: hours read as pairs, quiet empty cells, the caption names a drill done on the sand, body losses
-//     are amber with a cause, the health cell has a value, and Clover's inbox shows five plus "See all".
+//     are amber with a cause, the health cell has a value, and Lily's inbox shows five plus "See all".
 //     The top bar (Menu, music, theme, Visuals) is measured for contrast with the rest of the chrome.
 // Run: node tests/stage-looks.js [--report]   (--report prints every measured pair below 7:1)
 'use strict';
@@ -71,7 +71,7 @@ function measure() {
 }
 
 async function contrast(browser) {
-  const base = JSON.parse(fs.readFileSync(path.join(FIX, 'v107-clover-career.json'), 'utf8'));
+  const base = JSON.parse(fs.readFileSync(path.join(FIX, 'v107-lily-career.json'), 'utf8'));
   const runs = [];
   for (const phone of [false, true]) {
     runs.push({ look: 'youth', phone }, { look: 'pro', phone });
@@ -99,7 +99,7 @@ async function contrast(browser) {
 }
 
 async function seasonEnd(browser) {
-  const save = fs.readFileSync(path.join(FIX, 'v107-clover-graduation-year.json'), 'utf8');
+  const save = fs.readFileSync(path.join(FIX, 'v107-lily-graduation-year.json'), 'utf8');
   const { ctx, page, errs } = await open(browser, { phone: false, look: 'auto', save });
   const look = () => page.evaluate(() => document.getElementById('cmRoot').getAttribute('data-look'));
   const cm = () => page.evaluate(() => JSON.parse(localStorage.getItem('eli-career')).cm);
@@ -132,7 +132,7 @@ async function seasonEnd(browser) {
 }
 
 async function blocks(browser) {
-  const save = fs.readFileSync(path.join(FIX, 'v107-clover-career.json'), 'utf8');
+  const save = fs.readFileSync(path.join(FIX, 'v107-lily-career.json'), 'utf8');
   for (const phone of [false, true]) {
     const label = 'half-hour blocks / ' + (phone ? 'phone' : 'computer');
     const { ctx, page, errs } = await open(browser, { phone, look: 'youth', save });
@@ -157,7 +157,7 @@ async function blocks(browser) {
 }
 
 async function polish(browser) {
-  const save = fs.readFileSync(path.join(FIX, 'v107-clover-career.json'), 'utf8');
+  const save = fs.readFileSync(path.join(FIX, 'v107-lily-career.json'), 'utf8');
   for (const phone of [false, true]) for (const look of ['youth', 'college', 'pro']) {
     const label = 'train polish / ' + look + ' / ' + (phone ? 'phone' : 'computer');
     const { ctx, page, errs } = await open(browser, { phone, look, save });
