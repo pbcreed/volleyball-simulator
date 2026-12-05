@@ -118,9 +118,9 @@ Eli approved the design on December 5 (worked out with ChatGPT). It is an option
 |---|---|---|
 | K | Design record, engine audit, phased plan | **Done** (#6, #9). Eli answered Q1–Q8 on December 5; Claude builds every step. |
 | KM | Key Moments clean-up: remove the manual bonus and the suggestions (Q4) | **Done** (#11, merged by Eli and published December 5). |
-| K0 | Groundwork: a stats yardstick for today's engine, safe per-match dice, a realism sheet with sources, and a gap report where today's engine differs from real volleyball | **Done** (#12, #14, #15). Eli's answers to the realism questions (`docs/realism.md`, section 7) are still open. |
-| K1 | Spatial rally model, hidden: metres, movement limits from the body, ball flight, an event clock; must match today's rates with every player on AI | **Open PR** (Claude, `claude/key-rallies-k1-spatial`). Built anchored: a timeline from each rally's events, and positions away from the AI's spots change the odds. Benchmark exact on the full grid. Open PR #16. Eli chose to keep it anchored and revisit after K4 (option C, December 5). |
-| K2 | Decision points, perception, commitment, techniques and aiming, hidden; a "human" making the AI's choices gets the AI's results | **Open PR** (Claude, `claude/key-rallies-k2-decisions`). Six decision points; copying the AI gives exactly the AI's match. Open PR #17. Eli chose to keep aiming as it is until K4 (option A, December 5). |
+| K0 | Groundwork: a stats yardstick for today's engine, safe per-match dice, a realism sheet with sources, and a gap report where today's engine differs from real volleyball | **In progress** (Claude). K0a harness and baseline: **Done** (#12). K0b safe dice: **Open PR** (#14). K0c realism sheet and gap report: **Done** (#15); Eli's answers to its section 7 are still open (`docs/realism.md`). |
+| K1 | Spatial rally model, hidden: metres, movement limits from the body, ball flight, an event clock; must match today's rates with every player on AI | Planned (Claude) |
+| K2 | Decision points, perception, commitment, techniques and aiming, hidden; a "human" making the AI's choices gets the AI's results | Planned (Claude) |
 | K3 | First playable slice in Simulator doubles (plain overhead court), for Eli's playtest | Planned (Claude) |
 | K3R | Basic recorded replay of the resolved rally, so the whole planning → replay loop can be playtested before K4 | Planned (Claude) |
 | K4 | Partner and opponent intelligence: IQ, tendencies, adaptation, deception, communication | Planned (Claude) |
