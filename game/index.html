@@ -4474,7 +4474,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         if (rnd() >= wD) return null;
         var sg = krSigma(dp._rd || 50, Math.min(1.2, spk(hitter, 'magician'))), mix = iqMix(krBlur(rnd, shotMix(), sg), iqSeen(plan, 'shot', side, hitI), wD);
         return function (call) {
-          var ds = 1 - side, dcs = T[ds].cs, hp = spHitPt(Tm.cs, hitI, 'perfect'), hB = spBody(hitter, plan), B = spBody(dp, plan), net = (plan.net || NETS.f) / 100;
+          var ds = 1 - side, dcs = T[ds].cs, hp = spHitPt(Tm.cs, hitI, sq === 'option' ? 'tight' : over ? 'off' : sq), hB = spBody(hitter, plan), B = spBody(dp, plan), net = (plan.net || NETS.f) / 100;
           hp.z = hB.touch * 0.97;
           var std = spDefPt(dcs, hp.y, CALLSET[call][1], false), tp = {}, Tf = {}, g0 = {}, R = function (t) { return SWINGS.indexOf(t) >= 0 ? 0.9 : 1.6; };
           Object.keys(mix).forEach(function (t) { tp[t] = spShotPt(dcs, hp.y, t); Tf[t] = spShotT(hp, tp[t], t, false, net, hB); g0[t] = spGain(spSlack(B, std, tp[t], Tf[t], R(t)), 6, 14); });
