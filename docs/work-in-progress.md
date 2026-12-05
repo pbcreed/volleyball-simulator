@@ -5,5 +5,6 @@ Two rows touching the same part of `game/index.html` means wait or coordinate th
 
 | Who | Branch | Area | Status |
 |---|---|---|---|
+| Claude | `claude/court-zoom-out` | Match camera zoomed out on the court floor (`proj` in `game/index.html`) | Open PR, Eli merges |
 | Claude | `claude/highlights` | Highlights (P5a–P5c first version): recording Clover's best rallies per era, replay in the Stadium, Career > Highlights, Coach's Corner. Touches `cmAfterMatch`, the Career screen, the result screen, Options > Save file, and adds one replay entry point next to `replayRally` | Open PR, awaiting Eli's playtest |
 
