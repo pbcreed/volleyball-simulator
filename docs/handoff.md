@@ -146,6 +146,10 @@ Picking the same spec again (up to III): ability strength ×1 / ×1.5 / ×1.9, X
 
 **Spec tier I, change in win %:** Read & Erase +4.5, Third-Set Legs +4.1, Perfect Feed +3.8, Trouble Ball +3.0, Steal +3.0, Target Lock +2.6, No-Look +2.1, Lost Cause +1.8, Wind Whisperer +1.5, Lockdown +1.2, Double Up +0.8.
 
+## Eli's item art (Dec 5)
+- **Human-made**, in `art/items/` (Aseprite sources plus PNGs). `PIXC` holds the colored 16x16 icons: `trophy`, `trophy2` (major titles: Nationals, NCAA, Finals, Olympics champions; shelf `fin`) and `medal`. `icon()` draws a `PIXC` entry in its own colors, and the 8x8 `PIX` set otherwise.
+- **Ball:** the Ball setting's new first (default) option, `hand-drawn`, draws `ELI_BALL_PX` (4x4), turned a quarter per spin step. Saves that picked another ball keep it, and no save field changed.
+
 ## Mannequin placeholder characters (Dec 4)
 - **Placeholder art** until the human-made final art. Source and build: `art/mannequin/` (README there). `python3 art/mannequin/build-game-sheet.py` stacks body, shorts, tank and ponytail and embeds the sheet as base64 in `MQS.src`.
 - **Recolor, not redraw:** the sheet's pixels are key colors (`MQK`, 15 of them: skin 3, hair 4 + scrunchie, top 4, shorts 3). `MQC` holds the four characters' colors in the same order. `mqSheet(ci)` builds and caches each recolored sheet.

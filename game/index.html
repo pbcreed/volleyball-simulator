@@ -4718,6 +4718,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       var BB = ballPal(); px(cx, bx - 2, by - 3, 4, 4, BB.m); px(cx, bx - 2, by + 1, 4, 1, L);
       // panels show spin: fast for hard hits, slow for rolls and lobs, none for floats
       var per = { hard: 35, roll: 80, cut: 60, tip: 120, lob: 150, normal: 110 }[arena.bs], ph = per ? Math.floor(performance.now() / per) % 4 : 0;
+      if (scene().ball === 'hand-drawn') {   // Eli's 4x4 ball (art/items/ball.png), turned a quarter per spin step
+        for (var by2 = 0; by2 < 4; by2++) for (var bx2 = 0; bx2 < 4; bx2++) { var sx3 = ph === 0 ? bx2 : ph === 1 ? by2 : ph === 2 ? 3 - bx2 : 3 - by2, sy3 = ph === 0 ? by2 : ph === 1 ? 3 - bx2 : ph === 2 ? 3 - by2 : bx2; px(cx, bx - 2 + bx2, by - 3 + by2, 1, 1, ELI_BALL[ELI_BALL_PX[sy3].charAt(sx3)]); }
+        return;
+      }
       var P1 = [[0, 0], [2, 0], [2, 2], [0, 2]][ph], P2 = [[2, 2], [0, 2], [0, 0], [2, 0]][ph];
       px(cx, bx - 2 + P1[0], by - 3 + P1[1], 2, 1, BB.a); px(cx, bx - 2 + P2[0], by - 3 + P2[1], 2, 1, BB.b);
     } });
@@ -6946,13 +6950,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   }
 
   /* ---------- scene / visuals settings ---------- */
-  var SCN_OPTS = { chars: ['mannequin', 'classic'], sky: ['auto', 'day', 'sunset', 'night'], sand: ['auto', 'golden', 'white', 'pink', 'dark', 'red clay'], lines: ['auto', 'blue', 'red', 'yellow', 'white', 'black'], tape: ['white', 'black', 'red', 'blue', 'gold'], ball: ['classic', 'yellow & blue', 'red white & blue', 'pink', 'neon', 'all white'], crowd: ['normal', 'empty', 'light', 'packed'], palms: ['on', 'off'], clouds: ['on', 'off'] };
+  var SCN_OPTS = { chars: ['mannequin', 'classic'], sky: ['auto', 'day', 'sunset', 'night'], sand: ['auto', 'golden', 'white', 'pink', 'dark', 'red clay'], lines: ['auto', 'blue', 'red', 'yellow', 'white', 'black'], tape: ['white', 'black', 'red', 'blue', 'gold'], ball: ['hand-drawn', 'classic', 'yellow & blue', 'red white & blue', 'pink', 'neon', 'all white'], crowd: ['normal', 'empty', 'light', 'packed'], palms: ['on', 'off'], clouds: ['on', 'off'] };
   var SCN_L = { chars: 'Characters', sky: 'Time of day', sand: 'Sand', lines: 'Court lines', tape: 'Net tape', ball: 'Ball', crowd: 'Crowd', palms: 'Palm trees', clouds: 'Clouds' };
   var SKYC = { day: '#CFE3EE', sunset: '#E9A27A', night: '#1D2A5A' }, SANDC = { golden: '#E7C27D', white: '#F1E6CC', pink: '#EBC3B0', dark: '#B58F5A', 'red clay': '#C98B5E' };
   var LINEC = { blue: '#1F8FC4', red: '#D8463B', yellow: '#F2D24B', white: '#F7F3E8', black: '#1E1B22' }, TAPEC = { black: '#1E1B22', red: '#D8463B', blue: '#1F5FC4', gold: '#E2A93B' };
   var CROWD = { empty: 1.01, light: 0.65, normal: 0.35, packed: 0.04 }, CROWD_NOW = null;
   var CM_CROWD = { local: 0.82, regional: 0.62, nationals: 0.4, dual: 0.55, conference: 0.45, ncaa: 0.2, open: 0.35, pro: 0.18, finals: 0.06, olympics: 0.02 };
   function scene() { var s = (C && C.scene) || {}, o = {}; Object.keys(SCN_OPTS).forEach(function (k) { o[k] = SCN_OPTS[k].indexOf(s[k]) >= 0 ? s[k] : SCN_OPTS[k][0]; }); return o; }
+  var ELI_BALL = { a: '#FBF236', b: '#000000', c: '#AC3232' }, ELI_BALL_PX = ['aabb', 'caab', 'baac', 'bbaa'];
   function ballPal() {
     var b = scene().ball;
     return b === 'yellow & blue' ? { m: '#F2D24B', a: '#1F5FC4', b: '#F7F3E8' } : b === 'red white & blue' ? { m: '#F7F3E8', a: '#D8463B', b: '#1F5FC4' } : b === 'pink' ? { m: '#F7F3E8', a: '#E58FB0', b: '#C2649A' } :
@@ -8041,7 +8046,16 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     chat: ['XXXXXXXX', 'X......X', 'X.XXXX.X', 'X......X', 'XXXXXXXX', '.XX.....', 'XX......', '........'],
     plus: ['...XX...', '...XX...', '...XX...', 'XXXXXXXX', 'XXXXXXXX', '...XX...', '...XX...', '...XX...']
   };
+  // Eli's hand-drawn 16x16 icons (art/items/, 2026-12-05): one letter per palette color, '.' clear
+  var PIXC = {
+    trophy: { p: { a: '#222034', b: '#E2A93B', c: '#FFE9BE' }, r: ['................', '................', '.....aaaaaa.....', '....abbbccca....', '....abbbbbca....', '....abbbbcba....', '....abbbbbca....', '.....abbbca.....', '......abba......', '......abba......', '......abba......', '......abba......', '.....abbbca.....', '....aaaaaaaa....', '....aabbbbaa....', '....aaaaaaaa....'] },
+    trophy2: { p: { a: '#222034', b: '#E2A93B', c: '#FFE9BE' }, r: ['.....aaaaaa.....', '....aabbccaa....', '....abbbccca....', '..a.abbbbbca.a..', '.abaabbbbcbaaba.', 'aabbbbbbbbcbb.ba', 'ab..abbbbcca..ba', 'ab...abbbba...ba', 'aabbbbbbbbbbbbaa', '..aaaaabbaaaaa..', '......abba......', '.....abbbca.....', '....aaaaaaaa....', '....aabbbcaa....', '...aaabbbbaaa...', '...aaaaaaaaaa...'] },
+    medal: { p: { a: '#042E4B', b: '#8A6F30', c: '#222034', d: '#E2A93B', e: '#FFE9BE' }, r: ['......aaaa......', '.....aa..aa.....', '....aa....aa....', '...aa......aa...', '...a........a...', '...aa......aa...', '....aa....aa....', '.....aa..aa.....', '......aaaa......', '.......bb.......', '......cccc......', '.....cddeec.....', '.....cdddec.....', '.....cddddc.....', '.....cddddc.....', '......cccc......'] }
+  };
   function icon(n, s) {
+    var pc = PIXC[n];
+    if (pc) { var q = ''; pc.r.forEach(function (row, y) { for (var x = 0; x < 16; x++) if (row[x] !== '.') q += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + pc.p[row[x]] + '"/>'; });
+      return '<svg class="pi" viewBox="0 0 16 16" width="' + (s || 14) + '" height="' + (s || 14) + '" shape-rendering="crispEdges" aria-hidden="true">' + q + '</svg>'; }
     var r = ''; (PIX[n] || PIX.star).forEach(function (row, y) { for (var x = 0; x < 8; x++) if (row[x] === 'X') r += '<rect x="' + x + '" y="' + y + '" width="1" height="1"/>'; });
     return '<svg class="pi" viewBox="0 0 8 8" width="' + (s || 14) + '" height="' + (s || 14) + '" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">' + r + '</svg>';
   }
@@ -8149,7 +8163,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     }
     if (E && E.done) {
       var good = E.finish === 'Champion' || E.finish === 'Won the dual';
-      return '<section class="panel result-' + (good ? 'w' : 'l') + '"><div class="resicon">' + icon(E.finish === 'Champion' ? 'trophy' : good ? 'star' : 'flag', 44) + '</div><div class="px resbig">' + esc(E.finish.toUpperCase()) + '</div><div class="mini">' + esc(E.name) + ' · +' + E.pts + ' ranking pts' + (E.prize ? ' · ' + money(E.prize) : '') + '</div>' + (E.kind === 'dual' ? '' : cmSteps(E)) + '<button type="button" class="btn big gobtn" data-act="next">Next week ' + icon('plus', 10) + '</button></section>';
+      return '<section class="panel result-' + (good ? 'w' : 'l') + '"><div class="resicon">' + icon(E.finish === 'Champion' ? (/nationals|ncaa|finals|olympics/.test(E.tier) ? 'trophy2' : 'trophy') : good ? 'star' : 'flag', 44) + '</div><div class="px resbig">' + esc(E.finish.toUpperCase()) + '</div><div class="mini">' + esc(E.name) + ' · +' + E.pts + ' ranking pts' + (E.prize ? ' · ' + money(E.prize) : '') + '</div>' + (E.kind === 'dual' ? '' : cmSteps(E)) + '<button type="button" class="btn big gobtn" data-act="next">Next week ' + icon('plus', 10) + '</button></section>';
     }
     var N = cmEventNow();
     if (N && N.q && !c.inj) {
@@ -8277,7 +8291,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function cmCareerScreen() {
     var c = CM, o = cmOvr(c.s), capAvg = SK.reduce(function (a, k) { return a + c.cap[k]; }, 0) / SK.length, pot = capAvg >= 86 ? 'A+' : capAvg >= 82 ? 'A' : capAvg >= 78 ? 'B' : 'C';
     var bars = SK.map(function (k) { var pr = Math.min(100, Math.round(c.xp[k] / cmNeed(c.s[k]) * 100)); return '<div class="srow"><span>' + SKL[k] + '</span><span class="cbar"><i style="width:' + c.s[k] + '%"></i><s style="left:' + c.cap[k] + '%"></s></span><b class="px">' + c.s[k] + '</b><span class="xpt2"><i style="width:' + pr + '%"></i></span></div>'; }).join('');
-    var shelf = c.titles.length ? '<div class="shelf">' + c.titles.slice().reverse().map(function (t) { var oly = /Olympic/.test(t.n), fin = /Finals|NCAA|Nationals/.test(t.n); return '<div class="tro' + (oly ? ' oly' : fin ? ' maj' : '') + '">' + icon(oly ? 'medal' : 'trophy', 26) + '<span>' + t.y + '</span><small>' + esc(t.n.replace(/^(12U|14U|16U|18U) /, '').replace('Pro Tour: ', '')) + '</small></div>'; }).join('') + '</div>' : '<div class="mini">No titles yet. The shelf is waiting.</div>';
+    var shelf = c.titles.length ? '<div class="shelf">' + c.titles.slice().reverse().map(function (t) { var oly = /Olympic/.test(t.n), fin = /Finals|NCAA|Nationals/.test(t.n); return '<div class="tro' + (oly ? ' oly' : fin ? ' maj' : '') + '">' + icon(oly ? 'medal' : fin ? 'trophy2' : 'trophy', 26) + '<span>' + t.y + '</span><small>' + esc(t.n.replace(/^(12U|14U|16U|18U) /, '').replace('Pro Tour: ', '')) + '</small></div>'; }).join('') + '</div>' : '<div class="mini">No titles yet. The shelf is waiting.</div>';
     var achv = '<div class="achs">' + CM_ACH.map(function (a) { var on = c.ach['a_' + a[0]], rw = Object.keys(LOCKS).filter(function (q) { return LOCKS[q] === 'cm_' + a[0]; }).map(function (q) { var kv = q.split(':'); return lookName(kv[0], kv[1]); });
       return '<div class="ach' + (on ? ' on' : '') + '"' + tipA(a[1], a[2] + (rw.length ? '\n\nUnlocks in the wardrobe: ' + rw.join(', ') + '.' : '')) + '>' + icon(on ? 'star' : 'plus', 14) + '<b>' + esc(a[1]) + '</b><small>' + (on ? on : esc(a[2])) + '</small>' + (rw.length ? '<small class="achrw">' + icon(on ? 'gear' : 'lock', 9) + ' ' + esc(rw.join(', ')) + '</small>' : '') + '</div>'; }).join('') + '</div>';
     var rows = c.seasons.concat(c.retired ? [] : [{ y: c.year, age: c.age, st: cmStageLbl(), w: c.season.w, l: c.season.l, t: c.season.titles, best: c.season.best || '-', rank: cmRank(), cur: true }]);
