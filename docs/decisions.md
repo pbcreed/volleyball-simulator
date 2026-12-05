@@ -28,6 +28,9 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-04: Clover's career moves on a clock instead of one week per Continue press: day by day, hour by hour if it works. This replaces the Football Manager-style Continue. How it works, and what Clover can do between matches (thin today, especially in college), get an options write-up first. Eli.
+- 2026-12-04: Match length is chosen when a career starts, from arcade-style (to 5) to realistic (to 21), and is locked for that career. XP is scaled so a career ends in about the same place whatever the length. Eli.
+- 2026-12-04: The court and stadium overhaul waits for the human artist. Eli.
 - 2026-12-04: Highlights (P5). Save the rally itself (contacts, players' looks, venue, stage look), not a match seed. Keep the top 5 per category per era (youth, college, pro); career bests come from those. Categories: longest rally, best dig, hardest swing (shown in km/h; needs a power number from the match engine, so it waits for ChatGPT and the first build leaves it out), aces, stuff blocks, match points saved, comeback sets, play of the match. Clover only: contact categories must be her contact; moment categories count only when her team wins the point and Clover made a notable play in that rally, never just her partner's. Coach's Corner holds up to 3 whole matches: save from the result screen, and the last match stays on hand until the next one starts. Eli.
 - 2026-12-04: Save check runs once per change with a cached test browser; desktop builds run only on request; to stay within GitHub's free Actions allowance. Eli.
 - 2026-12-04: Setting frames are side-on like every other pose. Eli.
