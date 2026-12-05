@@ -23,6 +23,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 - Who does what between assistants, beyond what's decided (Claude: the career screens and Key Rallies; ChatGPT: the art layers). Option A (areas) is drafted in `docs/roadmap.md`.
 - Realism gap 2 (attacks end too few rallies at the top levels), now verified with the match dataset (`docs/realism.md` section 4b): keep (A), or shift points to the first attack with fewer stuffs and digs, side-out held at about 61% (B)?
 - Desktop wrapper: Electron (bigger download, the usual route to Steam) or Tauri (small download, uses each system's own browser engine). Test builds of both exist for comparison.
+- Hype moments and a second way to play (Eli asked on December 5): what kind of hype, one mode or two, what the second mode would change, and its name. The options are in `docs/suggestions.md`.
 - Public name for the game.
 - Where to publish (itch.io, Steam, both) and whether it's free or paid.
 - Whether a generic "log your real training" mode stays in the public version.

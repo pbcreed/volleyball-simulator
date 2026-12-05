@@ -3,6 +3,106 @@
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
 
+## Hype moments, and a second way to play · December 5, 2026
+**Author:** Claude · **Status:** options for Eli to decide; nothing is built · **Version:** `main` at 179ecc7, plus Key Rallies up to K3R (open PRs #16, #17, #18, #21)
+
+**What Eli said (December 5):** realism is good, but this is a game, so it needs hype moments. Maybe a realism mode and a "romance" mode, with a better name.
+
+### What the game already has
+- **Looks and sound:**
+  - Key Moments' frame, burst, zoom and freeze on her touches;
+  - the key rally replay (K3R);
+  - highlights and Coach's Corner;
+  - callouts, crowd, music and the Stadium view.
+- **Drama in the numbers** (all at realistic sizes):
+  - momentum (morale swings with streaks, the "hype" teammate trait, Momentum Thief);
+  - pressure on set and match points (Clutch, the nervous trait);
+  - big-stage nerves;
+  - the specializations' signature abilities (Eraser, Magician, Sand Hound and the rest).
+- **Planned:** K7, the cinematic anime-style replay (cameras, impact frames, speed lines). Approved design point 16 says presentation never changes results.
+- **The catch:** real beach volleyball's big plays are rare. Aces are about 6% of serves; stuff blocks are about 1 per team per set (`docs/realism.md`). A realistic match has only a few, and the looks can only celebrate what happens.
+
+### Choice 1: what kind of hype (they can be combined)
+- **A. Looks only.** A bigger celebration of the plays that do happen:
+  - cut-ins and speed lines on kills, aces, stuffs and diving digs;
+  - slow motion on set and match point;
+  - the crowd getting louder;
+  - a name card when a signature ability fires;
+  - an "on fire" banner on a streak;
+  - intros for rivals and finals.
+  - For: no balance risk; both modes get it; fits design point 16; most of it is K7 anyway.
+  - Against: hype stays as rare as the real plays.
+- **B. Show the drama the numbers already have.**
+  - Make momentum, pressure and nerves visible: a momentum bar, or "Clutch!" when it kicks in.
+  - Offer key rallies at the biggest moments. K8 already plans set points, comebacks, rivals and finals.
+  - For: no balance change; it tells the player why a run happened; real momentum stays real.
+  - Against: limited by how small these effects are in real volleyball.
+- **C. Change what happens.** In the second mode only, big plays happen more often or count for more (Choice 3 lists what).
+  - For: the most hype; a power fantasy; more for the player to do.
+  - Against:
+    - It breaks "realistic and unbiased" (`AGENTS.md`) for that mode, so that rule would need an exception for it.
+    - It adds a second balance to keep, test and run nightly.
+    - Career results from the two modes can't be compared.
+    - That mode stops being a training companion.
+
+### Choice 2: one way to play, or two
+- **1. One game, no mode: A and B for everyone.** For: one balance; nothing to choose. Against: no fantasy option.
+- **2. Two modes, picked when a career starts and then locked,** like match length (decided December 4). For: a clear promise for each career, and there's a precedent. Against: two balances; she can't switch later.
+- **3. Two modes, switchable any time.** For: freedom. Against: players can switch to the easier mode for a final, and the career's numbers mix both modes.
+- **4. A dial from real to hype.** For: fine control. Against: the hardest to balance and test; a vaguer promise.
+- **5. Simulator first,** as a test setting (like Volleyball IQ). Then pick 1–4 after playing it. For: no career risk; Eli feels it before deciding. Against: slower to reach the career.
+
+### Choice 3: what the second mode could change (only with C)
+- **Signature moves.**
+  - What: each specialization gets a named super move. Good plays fill a meter; she uses it once per set, in a key rally. Examples: Eraser's wall, Magician's no-look, Sand Hound's pancake.
+  - For: big, clear moments the player chooses.
+  - Against: new screens and new balance; abilities become the centre of the game.
+- **In the zone.**
+  - What: after a streak or a highlight play she glows and plays better until her next error.
+  - For: the "on fire" feeling.
+  - Against: research finds only a small hot hand in indoor volleyball (Raab, Gula and Gigerenzer, 2012), so this would be much bigger than real.
+- **Bigger clutch.**
+  - What: Mental counts for more on set and match points.
+  - For: drama when it counts.
+  - Against: a player with low Mental suffers more.
+- **Wilder rallies.**
+  - What: more digs of hard swings, more joust battles, longer rallies.
+  - For: rallies people remember.
+  - Against: realism gap 2 points the other way (real pros dig less than the engine).
+- **More highlight plays.**
+  - What: more aces, stuffs and kills overall.
+  - For: simple.
+  - Against: it's only different numbers, and the plays stop feeling special.
+- **Comebacks.**
+  - What: the team that's behind plays better ("never give up").
+  - For: closer matches.
+  - Against: it punishes playing well; players notice it and dislike it.
+- **Story beats.**
+  - What: rivals and finals get scripted drama around the play, never the result.
+  - For: emotion.
+  - Against: lots of writing, and it repeats over a long career.
+
+### Choice 4: a name for the second mode
+Eli's working name is "romance", as in romanticized. Each idea is a pair with the realistic mode:
+
+| Pair | For | Against |
+|---|---|---|
+| Real / Dream | Short; "dream" means "romanticized" | Soft; doesn't shout hype |
+| Realism / Showtime | Says entertainment and big moments | A famous basketball era used it |
+| Pro / Legend | A career that becomes legendary | Sounds like a difficulty level |
+| Realistic / Highlight | Ties in with the game's highlights | Sounds like looks only |
+| Grounded / Anime | Honest about K7's style | Names a look, not a way to play; not everyone likes anime |
+| Sim / Arcade | Everyone knows it | Match length already says "arcade-style"; sounds like simpler controls |
+| Real / Main Character | Fun; fits Clover's story | Slang that may age |
+| Classic / Hype | Direct | Plain |
+
+### Claude's lean (Eli decides)
+- **Choice 1:** A and B for everyone first, since neither changes results. C only inside a second mode.
+- **Choice 2:** 5, then 2. Try it in the Simulator, then pick it when a career starts, locked like match length.
+- **Choice 3:** signature moves and in the zone first: they're the most visible, and the player chooses the moment. Not comebacks.
+- **Choice 4:** Real / Dream, or Realism / Showtime.
+- **Timing:** A fits K7 (the cinematic replay) and B fits K8 (key rallies in the career). A Simulator test of C could come after K4.
+
 ## The highlights check's browser grows to about 2.7 GB · December 5, 2026
 **Author:** Claude · **Status:** for Eli's review · **Version:** `main` at c83200f
 - **Observed:** while timing the tests, running two checks side by side ran out of memory on an 8 GB machine. The operating system killed the `highlights` check's browser at about 2.7 GB. That check simulates a whole career, age 12 to 40.
