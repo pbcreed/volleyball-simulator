@@ -3,7 +3,7 @@
 > **December 5, tidied by Claude:** the docs bot's automatic conflict fix (when #12, Key Moments polish, merged) had again put the old Work in progress table and a copy of the Decision log back inside `AGENTS.md`. All five Codex branches in that table are already merged, so their rows were dropped. Three December 3 Key Moments decisions were only in that copy; they're now in `docs/decisions.md`. `AGENTS.md` holds rules only again.
 
 **Updated:** December 5, 2026, by Claude (Key Rallies, section 5a). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
-**Kept current by:** the assistant whose pull request changes an item's status. The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
+**Kept current by:** the nightly run, or a Claude session in the Project when Eli asks. Pull requests don't edit statuses (`AGENTS.md`, rule 5). The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
 
 Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not started**, **Proposed** (needs Eli's go-ahead before anyone builds it).
 
@@ -118,12 +118,12 @@ Eli approved the design on December 5 (worked out with ChatGPT). It is an option
 |---|---|---|
 | K | Design record, engine audit, phased plan | **Done** (#6, #9). Eli answered Q1–Q8 on December 5; Claude builds every step. |
 | KM | Key Moments clean-up: remove the manual bonus and the suggestions (Q4) | **Done** (#11, merged by Eli and published December 5). |
-| K0 | Groundwork: a stats yardstick for today's engine, safe per-match dice, a realism sheet with sources, and a gap report where today's engine differs from real volleyball | **Done** (#12, #14, #15). Eli's answers to the realism questions (`docs/realism.md`, section 7) are still open. |
-| K1 | Spatial rally model, hidden: metres, movement limits from the body, ball flight, an event clock; must match today's rates with every player on AI | **Open PR #16** (Claude, `claude/key-rallies-k1-spatial`). Built anchored: a timeline from each rally's events, and positions away from the AI's spots change the odds. Benchmark exact on the full grid. Eli chose to keep it anchored and revisit after K4 (option C, December 5). |
-| K2 | Decision points, perception, commitment, techniques and aiming, hidden; a "human" making the AI's choices gets the AI's results | **Open PR #17** (Claude, `claude/key-rallies-k2-decisions`). Six decision points; copying the AI gives exactly the AI's match. Eli chose to keep aiming as it is until K4 (option A, December 5). |
-| K3 | First playable slice in Simulator doubles (plain overhead court), for Eli's playtest | **Open PR #18** (Claude, `claude/key-rallies-k3-slice`). "Take rally" in watched Simulator doubles matches. Eli playtested it (December 5): the pace is right, the reads help, the phone is fine; the court was a little confusing, so it now has a key and the hit's contact point. On a second look the block's shaded area looked like a path off the court, so it now shows coverage: a dot per shot, Blocked, Covered, Partly covered or Open. |
-| K3R | Basic recorded replay of the resolved rally, so the whole planning → replay loop can be playtested before K4 | **Built, waiting on Eli's playtest** (Claude, open pull request). Eli chose K3R first, then K4 (December 5). |
-| K4 | Partner and opponent intelligence: IQ, tendencies, adaptation, deception, communication | **K4a built** (volleyball IQ: reads and this match's memory; off by default, with a Simulator setting to try it; open pull request), waiting on Eli's choices in `key-rallies.md`, "K4 plan". K4b (deception, communication) next (Claude). |
+| K0 | Groundwork: a stats yardstick for today's engine, safe per-match dice, a realism sheet with sources, and a gap report where today's engine differs from real volleyball | **In progress** (Claude). K0a harness and baseline: **Done** (#12). K0b safe dice: **Open PR** (#14). K0c realism sheet and gap report: **Done** (#15); Eli's answers to its section 7 are still open (`docs/realism.md`). |
+| K1 | Spatial rally model, hidden: metres, movement limits from the body, ball flight, an event clock; must match today's rates with every player on AI | Planned (Claude) |
+| K2 | Decision points, perception, commitment, techniques and aiming, hidden; a "human" making the AI's choices gets the AI's results | Planned (Claude) |
+| K3 | First playable slice in Simulator doubles (plain overhead court), for Eli's playtest | Planned (Claude) |
+| K3R | Basic recorded replay of the resolved rally, so the whole planning → replay loop can be playtested before K4 | Planned (Claude) |
+| K4 | Partner and opponent intelligence: IQ, tendencies, adaptation, deception, communication | Planned (Claude) |
 | K5 | Predictions from Clover's perceived information only: they never touch the real dice, and repeating them reveals nothing beyond her attributes | Planned (Claude) |
 | K6 | Full tactical interface on computer and phone | Planned (Claude) |
 | K7 | Full cinematic replay, building on K3R | Planned (Claude) |
