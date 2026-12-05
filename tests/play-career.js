@@ -1,4 +1,4 @@
-// Plays Clover's career from age 12 to retirement through the real game screen, the way a
+// Plays Lily's career from age 12 to retirement through the real game screen, the way a
 // player would: it only clicks buttons that are visible. Any assistant (Claude, ChatGPT/Codex,
 // others) or a person can run it to check that a whole career still plays start to finish.
 //
@@ -165,7 +165,7 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
     wasInjured = injured;
     if (age !== null && age !== lastAge) {
       const rec = (h.match(/Record (\d+-\d+)/) || [])[1] || '';
-      const ovr = (h.match(/Clover (\d+)/) || [])[1] || '';
+      const ovr = (h.match(/Lily (\d+)/) || [])[1] || '';
       let hrs = '';   // weekly training hours vs. the budget, from Train > Hours
       if (await tab('train')) { await click('[data-act=sub][data-v=hours]'); hrs = await page.evaluate(() => { const m = ((document.querySelector('#cmRoot') || {}).innerText || '').match(/(\d+(?:\.\d)?) \/ (\d+) h/); return m ? m[1] + '/' + m[2] + ' h' : ''; }); await tab('home'); }
       // the hours budget grows with each level (8, 12, 20, 25 h), but a saved plan keeps its old hours: re-plan like a person would
