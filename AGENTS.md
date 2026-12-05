@@ -7,7 +7,6 @@ Rules for Claude, ChatGPT/Codex and any other assistant. Read this file in full 
 | `docs/decisions.md` | Approved decisions: settled, open, and the decision log | Before you propose or brainstorm anything |
 | `docs/roadmap.md` | Priorities and status | You're choosing what to do next, or your pull request changes an item's status |
 | `docs/handoff.md` | How the game's systems work: data model, balance tables, tuning knobs | Before you change game logic, in the sections your change touches |
-| `docs/work-in-progress.md` | Who is working on what right now | Before you start code work |
 | `docs/key-rallies.md` | The approved Key Rallies design and plan | Before you touch the match engine, coaching, the Simulator, playback or replays |
 | `docs/realism.md` | Real volleyball numbers with sources, and where today's engine differs | Before you change balance numbers, the match engine's rates or the spatial model's physics |
 | `docs/playing.md` | How to play the game with `npm run play` | You run or change the career playtest |
@@ -31,6 +30,7 @@ Owner: **Eli** (GitHub `pbcreed`). Assistants propose; Eli decides. Eli isn't a 
 | `desktop/electron/`, `desktop/tauri/` | Desktop test builds. Both load `game/index.html` unchanged. |
 | `.github/workflows/` | `check.yml`: `npm test` on pull requests, merges to `main` and by hand; a change to `.md` files only passes without the game tests. `desktop.yml`: Windows and Mac builds, by hand only. `docs-upkeep.yml`: merges docs-only pull requests and fixes `.md`-only conflicts. |
 | `tools/docs-upkeep/` | The conflict fixer. Try it with `DRY_RUN=1 bash tools/docs-upkeep/fix-doc-conflicts.sh <branch>`. |
+| `tools/code-map.js` | `npm run map -- <word>` lists the game file's sections and functions with line numbers. Use it to find code instead of reading the whole file. |
 | `tools/readability/` | Blind quiz of match clips. Re-run it after any sprite, animation or court-effect change. |
 | `art/mannequin/` | The mannequin atlas, the hair, tank and shorts layers, and the tool that builds the character sheet. **Placeholder art.** |
 | `art/archive/` | Old art experiments. The game loads nothing from it. |
@@ -40,7 +40,7 @@ The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) r
 
 ## How we work
 1. **Never push to `main`.** Work on a branch named `<assistant>/<short-topic>` and open a pull request. Pull your branch before you push: the docs bot may have added a commit.
-2. **One topic per pull request.** For code work, check open pull requests and `docs/work-in-progress.md`, and claim your area there.
+2. **One topic per pull request. Claim code work with a draft pull request.** Before you start, check open pull requests, drafts included. Then open a draft as soon as you have a first commit, with a title naming the area you'll touch. Mark it ready for review when it's done: drafts skip the save check.
 3. **Big features: brainstorm first.** For anything bigger than a fix, lay out every option and every side, unbiased, in a pull request or issue. Build only after Eli says go. Major gameplay and balance changes always need Eli's approval.
 4. **Plain-language pull requests.** Say what changes for the player first, then how it was tested. Start the description with one line saying what Eli needs to do (the nightly run builds Eli's morning digest from it):
    - `**Needs from Eli:** nothing`
@@ -48,13 +48,11 @@ The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) r
    - `**Needs from Eli:** a playtest: <what to try and what to look for>`
 5. **Update only the docs your change makes wrong,** in the same pull request, and only in their one home:
    - a decision Eli made → `docs/decisions.md`
-   - an item's status → `docs/roadmap.md`
    - a changed system, number or data shape → `docs/handoff.md`
-   - your work starting or finishing → your row in `docs/work-in-progress.md`
    - findings or ideas → `docs/suggestions.md` (author, date, version, evidence, and whether you saw it in play or read it in the source). Get Eli's approval before implementing one.
 
-   Don't touch docs that are still accurate. Every extra edit to a shared doc is a likely merge conflict.
-6. **GitHub Actions minutes cost money.** The free allowance is small, and Mac minutes count about 10 times Linux minutes. Start desktop builds only when Eli asks or before a release test. Don't add workflows or triggers without Eli's approval.
+   Don't edit roadmap statuses in a pull request (unless Eli asked you to add a new item): the nightly run, or a Claude session in the Project when Eli asks, updates them from what merged. Don't touch docs that are still accurate. Every extra edit to a shared doc is a likely merge conflict.
+6. **Keep GitHub Actions lean.** The repo is public, so standard runners cost nothing, but slow checks hold up merges. Start desktop builds only when Eli asks or before a release test. Don't add workflows or triggers without Eli's approval.
 
 ## Testing
 Test in proportion to the change. Never delete or weaken a check to get a pass, and never skip the save check on a code change.
@@ -73,13 +71,13 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | A feature is done | Its checks plus `save-reload`. |
 | Before you open or update a code pull request | The full `npm test`, once, on the final code. Don't re-run it on code that hasn't changed since it passed: report that result instead. |
 | Game logic, career or screen changes | Also `npm run play -- --until-age 16` on the computer layout. For career-wide or balance changes, a full `npm run play` on both `--layout computer` and `--layout phone`, plus the seeded comparisons in `docs/handoff.md`. |
-| Nightly | The nightly session's playtests and the full `npm test` (see **Nightly playtest**). |
+| Nightly | The nightly session's playtests, plus `npm test` if `main` changed (see **Nightly playtest**). |
 | Docs only (`.md`) | No local game tests. Check that links and file names are right. GitHub's save check runs on its own. |
 
 Reuse statistical baselines that already passed (in `docs/handoff.md` and `docs/key-rallies.md`) instead of re-measuring them, unless your change can move them.
 
 ## Using AI time well
-- Read the parts of `game/index.html` you need: search for the function or section. Read the whole file only when the task needs it.
+- Read the parts of `game/index.html` you need: find them with `npm run map -- <word>` or a search, then read those lines. Read the whole file only when the task needs it.
 - Don't re-run tests on unchanged code, and don't rewrite accurate docs.
 - Keep status reports short: what changed, what was tested, what Eli needs to do.
 - Keep the deep analysis for architecture, realism and complex gameplay systems. Small fixes get small write-ups.
@@ -94,11 +92,11 @@ Reuse statistical baselines that already passed (in `docs/handoff.md` and `docs/
   - touch a decision on the "waiting on Eli" list.
 
   A reasonable fix that fits an approved item counts. **Art fixes** (stray pixels, colors, alignment on approved frames) count too, if they follow **Rules for the art**. New poses and new art wait for Eli.
-- **Claude's nightly run** applies these rules to open pull requests, lists what it merged under **While you were away** at the top of `docs/roadmap.md` (replacing the previous one), and sends Eli a short morning digest of what was merged and what's waiting on him.
+- **Claude's nightly run** applies these rules to open pull requests, updates roadmap statuses from what merged that day, lists what it merged under **While you were away** at the top of `docs/roadmap.md` (replacing the previous one), and sends Eli a short morning digest of what was merged and what's waiting on him.
 - **Everything else: Eli merges.**
 
 ## Nightly playtest
-- Every night a scheduled Claude session plays two careers with different strategies (one computer, one phone) using `npm run play`, runs `npm test`, and commits a plain-language report to `reports/nightly/YYYY-MM-DD.md` on the `claude/nightly-playtest` branch.
+- Every night a scheduled Claude session, started fresh each night, plays two careers with different strategies (one computer, one phone) using `npm run play`, and commits a plain-language report to `reports/nightly/YYYY-MM-DD.md` on the `claude/nightly-playtest` branch. It runs `npm test` only if `main` changed since the last report: GitHub already ran it on every merge.
 - The script lives on `main`, so the nightly run tests the newest game. The branch holds only reports and takes `main` in before each run.
 - The nightly session never edits `game/index.html`. Eli reads the reports and decides. Any assistant may pick up a reported bug in its own pull request.
 
