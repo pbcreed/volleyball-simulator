@@ -1,28 +1,9 @@
 # Roadmap
 
-> **While you were away (December 5, overnight Key Rallies run by Claude):**
-> - **Merged:** #15 (K0c realism sheet and gap report, docs only; the docs bot merged it once the save check passed) and #14 (K0b safe per-match dice; Claude merged it under the small-fix rule after the save check passed: no save, balance or screen change, an approved plan step). Every match now has its own seeded dice; screens and playback no longer draw match dice.
-> - **Published** `main` at `6d36f3c` (#14) to the live claude.ai page. The live page matched `main` before the merge, so nothing was brought in or dropped.
-
 > **December 5, tidied by Claude:** the docs bot's automatic conflict fix (when #12, Key Moments polish, merged) had again put the old Work in progress table and a copy of the Decision log back inside `AGENTS.md`. All five Codex branches in that table are already merged, so their rows were dropped. Three December 3 Key Moments decisions were only in that copy; they're now in `docs/decisions.md`. `AGENTS.md` holds rules only again.
 
-> **December 4, decisions carried out by Claude:**
-> - Eli asked Claude to publish highlights and Coach's Corner (#38) to the live claude.ai page **before** the pull request merges. Merged `main` (#37, Train polish) into `claude/highlights` first. The live page matched `main` (#37 included), so nothing was brought in or dropped. `npm test` passed on the merged file. Published. #38 still waits for Eli to merge on GitHub.
-> - Eli asked Claude to fix and merge #32 (Clover's idle tank straps) and #34 (hitting arm in front of the ponytail; serve arm and face). Both clashed only in the generated sprite sheet: merged the layers (no pixel overlapped), rebuilt the sheet, and checked that each PR changed only its own frames. `npm test` passed locally. Published `main` at `cabff6f` (also includes #33, side-view setting poses). GitHub's save check can't run at the moment: Actions reports a billing or spending-limit problem on the account.
-> - Eli merged #29 (mannequin placeholder characters, art experiments archived). Published `main` at `653c05b` to the live claude.ai page. The live page matched `main` before the merge (stage looks, #25), so nothing was brought in or dropped.
-> - Nightly playtest Option A: the play script (`npm run play`) is now on `main` (#27), and `main` was merged into `claude/nightly-playtest`, so tonight's run tests the newest game.
-> - Closed #10 (ChatGPT's theme proposals) and #14 (ChatGPT's character studies), as Eli asked. Both branches are kept.
-
-> **December 4:** #37 (Train polish) merged by Claude on Eli's say-so without GitHub's save check, which can't run because of a GitHub billing block (every run in the repo is affected). `npm test` and `npm run play -- --until-age 16` passed locally. Published to the live page.
-
-> **While you were away (December 3, 2026, nightly upkeep by Claude):**
-> - **Published** `main` to the live claude.ai page twice: first at `37b9dd3` (#1–#6, #8, #11), then at `56ab8ff` after #12 merged (Key Moments polish plus the block-timing fix from #13). The live page was still the original v107 import with no changes of its own, so nothing was brought in or dropped. The save check passed first.
-> - **Merged:** #7 (ChatGPT's follow-up playtest findings, docs only; the docs bot merged it once the save check passed). Eli merged #18 (rules: Option B merging, the art rule, `docs/decisions.md`) and #12 (Key Moments polish, with the block-timing fix).
-> - **Tidied:** the docs bot's automatic conflict fix on #7 and #10 had put the old Work in progress table back inside `AGENTS.md`. Moved each branch's row to `docs/work-in-progress.md` instead.
-> - **Found while publishing:** on the live page, Options > Save file > Export can't save a file (claude.ai blocks page downloads), though it still says "exported". The Copy button that appears next to it does work. The downloadable builds aren't affected.
-
 **Updated:** December 5, 2026, by Claude (Key Rallies, section 5a). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
-**Kept current by:** every assistant. When a pull request merges, update the item's status here.
+**Kept current by:** the assistant whose pull request changes an item's status. The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
 
 Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not started**, **Proposed** (needs Eli's go-ahead before anyone builds it).
 
@@ -138,7 +119,7 @@ Eli approved the design on December 5 (worked out with ChatGPT). It is an option
 | K | Design record, engine audit, phased plan | **Done** (#6, #9). Eli answered Q1–Q8 on December 5; Claude builds every step. |
 | KM | Key Moments clean-up: remove the manual bonus and the suggestions (Q4) | **Done** (#11, merged by Eli and published December 5). |
 | K0 | Groundwork: a stats yardstick for today's engine, safe per-match dice, a realism sheet with sources, and a gap report where today's engine differs from real volleyball | **Done** (#12, #14, #15). Eli's answers to the realism questions (`docs/realism.md`, section 7) are still open. |
-| K1 | Spatial rally model, hidden: metres, movement limits from the body, ball flight, an event clock; must match today's rates with every player on AI | **Open PR** (Claude, `claude/key-rallies-k1-spatial`). Built anchored: a timeline from each rally's events, and positions away from the AI's spots change the odds. Benchmark exact on the full grid. |
+| K1 | Spatial rally model, hidden: metres, movement limits from the body, ball flight, an event clock; must match today's rates with every player on AI | **Open PR** (Claude, `claude/key-rallies-k1-spatial`). Built anchored: a timeline from each rally's events, and positions away from the AI's spots change the odds. Benchmark exact on the full grid. Open PR #16. Eli chose to keep it anchored and revisit after K4 (option C, December 5). |
 | K2 | Decision points, perception, commitment, techniques and aiming, hidden; a "human" making the AI's choices gets the AI's results | Planned (Claude) |
 | K3 | First playable slice in Simulator doubles (plain overhead court), for Eli's playtest | Planned (Claude) |
 | K3R | Basic recorded replay of the resolved rally, so the whole planning → replay loop can be playtested before K4 | Planned (Claude) |
@@ -189,8 +170,7 @@ A phone release comes after the computer download. Still open: the wrapper (app 
 0. **Key Rallies (5a):** answered December 5. Next decisions come as playtests (K3, K3R, K6, K7, K8) and approvals (K0 realism numbers, any rate shift in K4).
 1. **Approve the career-safety fixes** (N2, N4–N9) and pick the remedy for N6.
 2. **UI look (V6):** decided. Playtest the polished Train in each look (Options > Look) on the live page. Optional: whether long rows should show only 8 hours of blocks until you go past them (see `docs/suggestions.md`).
-3. **Characters:** go ahead with the 16-bit characters (that branch gets a pull request) (V7).
-4. **Career pages:** which page first (P1–P5). Whether highlight recording (P5a) ships early. Which highlight categories to keep (P5b). Which partner features to explore (P4).
+4. **Career pages:** which page next (Home P1, Calendar P3, Team P4). Highlights (P5) are decided and built.
 5. **More block cues** beyond the timing fix (V3).
 6. **Who does what:** confirm Option A for the rest of the game. Claude owns the career screens and their looks (decided December 4).
 9. The opening-serve rule (D7). (Coaching beyond the Simulator, T3, is now part of Key Rallies.)

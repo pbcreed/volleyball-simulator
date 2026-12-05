@@ -163,6 +163,7 @@ The phases follow Eli's suggested list, reordered to fit the code. Claude builds
 - *B. Pure geometry, as the plan wrote it.* Block and dig odds come from where players are and how far they reach, for everyone. For: one model, and positions matter for AI players too. Against: today's rates move, so all 108 harness cells must be re-tuned to the benchmark (a large job with career-balance risk), and it is slower.
 - *C. Anchored now, revisit with Q1 after K4* (whether the spatial engine plays every rally). For: K2 and K3 build on a stable base, and the choice is made with playtest evidence. Against: if B wins later, some K2–K3 tuning is redone.
 - Claude's lean: **C**.
+- **Eli's choice (December 5): C.** Anchored now; revisit after K4.
 
 **Why this order differs from the suggested one**
 - **The yardstick comes first (K0).** The biggest risk is the two ways of playing drifting apart, and every later step needs to measure that. Real volleyball is the reference; today's engine is the regression benchmark.

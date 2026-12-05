@@ -4,7 +4,7 @@ Eli makes every decision. Read this before you propose or brainstorm anything. S
 When Eli decides something, add a line to the **Decision log** in the same pull request. If it settles an open question, move that question to **Settled**.
 
 ## Settled
-- Strategy-game UI (option B) with a "living layer"; separate phone layout; Football Manager-style Continue; nested tooltips; inbox plus a one-line ticker (no pop-ups).
+- Strategy-game UI (option B) with a "living layer"; separate phone layout; Football Manager-style Continue (being replaced by a clock: see the 2026-12-04 decision); nested tooltips; inbox plus a one-line ticker (no pop-ups).
 - Clover's career and Eli's career are separate sections reached from the main menu.
 - Idle Tour is hidden.
 - Training is measured in hours with diminishing returns; body traits (height, reach = 1.33 × height, vertical, strength, speed, conditioning) are real stats.
@@ -20,8 +20,8 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 - Real volleyball is the ultimate reference for Key Rallies and the match engine. Today's engine is a regression benchmark; where it differs from real volleyball, document it and propose a correction (2026-12-05).
 
 ## Open questions (Eli hasn't decided)
+- Who does what between assistants, beyond what's decided (Claude: the career screens and Key Rallies; ChatGPT: the art layers). Option A (areas) is drafted in `docs/roadmap.md`.
 - Key Rallies K0c: the realism sheet and which gap corrections to make (level gaps and upsets, attacks ending too few rallies at the top levels, a men's profile, youth numbers, the match dataset, the K1 physical defaults). The questions are in `docs/realism.md` section 7. Until Eli answers, Key Rallies copies today's engine exactly.
-- Who does what between assistants: Option A (areas) is drafted in `docs/roadmap.md` but not confirmed.
 - Desktop wrapper: Electron (bigger download, the usual route to Steam) or Tauri (small download, uses each system's own browser engine). Test builds of both exist for comparison.
 - Public name for the game.
 - Where to publish (itch.io, Steam, both) and whether it's free or paid.
@@ -32,12 +32,16 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-05: Key Rallies K1 stays "anchored" (option C): positions change the odds only relative to the AI's spot, so matches with every player on AI play exactly as before. Revisit after K4, together with Q1 (whether the spatial engine plays every rally). The K1 physical defaults (`docs/realism.md` section 6) are fine. Eli.
 - 2026-12-05: Eli's hand-drawn trophies, medal and ball go in the game: the trophy and medal icons, the big trophy for major titles (Nationals, NCAA, Tour Finals), and his ball as the new default match ball (the old balls stay in Visuals). Eli.
 - 2026-12-05: The match court zooms out (players keep their size, the court floor shrinks) so players and the net are realistically sized against the court. Eli.
 - 2026-12-05: Key Rallies plan changes from ChatGPT's review: parity with today's engine is a regression benchmark, not a realism requirement (document differences, propose corrections); a basic recorded replay comes right after K3 (new step K3R), full cinematic polish stays in K7; predictions respect Clover's perceived information, so repeated "what if" runs reveal nothing beyond her attributes. Keep the phase-by-phase tests and approval gates. Eli.
 - 2026-12-05: Let real volleyball be the ultimate reference. Eli.
 - 2026-12-05: Key Rallies answers: Claude builds every step (Claude has more usage available). Q1 decide after K4 whether the new engine plays every rally. Q2 Clover's automatic decisions come from her attributes. Q4 remove Key Moments' manual bonus and suggestions now. Q5 save the match so a reload resumes it. Q6 offers are a setting, default Big moments. Q7 doubles first. Q8 Key Rally highlights: normal playback plus some cinematic additions, no major art changes. Eli.
 - 2026-12-05: Key Rallies replace Key Moments: optional turn-based tactical rallies for the career character, offered for important rallies and opportunities, always entered before the serve, followed by a cinematic replay. 18 design points and technical requirements in `docs/key-rallies.md`. Build it in the Simulator first, then the career. Audit first; plan for approval before substantial code. Eli (designed with ChatGPT).
+- 2026-12-04: Clover's career moves on a clock instead of one week per Continue press: day by day, hour by hour if it works. This replaces the Football Manager-style Continue. How it works, and what Clover can do between matches (thin today, especially in college), get an options write-up first. Eli.
+- 2026-12-04: Match length is chosen when a career starts, from arcade-style (to 5) to realistic (to 21), and is locked for that career. XP is scaled so a career ends in about the same place whatever the length. Eli.
+- 2026-12-04: The court and stadium overhaul waits for the human artist. Eli.
 - 2026-12-04: Eli's hand-drawn setting frames replace the atlas set frames; approved by Eli. Eli.
 - 2026-12-04: Scrubbed personal data from all history; moved to a fresh repo for going public; the old repo is a private archive. Removed the real people from the default roster. Eli.
 - 2026-12-04: Highlights (P5). Save the rally itself (contacts, players' looks, venue, stage look), not a match seed. Keep the top 5 per category per era (youth, college, pro); career bests come from those. Categories: longest rally, best dig, hardest swing (shown in km/h; needs a power number from the match engine, so it waits for ChatGPT and the first build leaves it out), aces, stuff blocks, match points saved, comeback sets, play of the match. Clover only: contact categories must be her contact; moment categories count only when her team wins the point and Clover made a notable play in that rally, never just her partner's. Coach's Corner holds up to 3 whole matches: save from the result screen, and the last match stays on hand until the next one starts. Eli.
