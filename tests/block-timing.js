@@ -32,6 +32,8 @@ const html = fs.readFileSync(FILE, 'utf8');
 const patches = [
   ['    if (!play.done) step(dt);', '    if (!play.done) step(dt); if (window.__probe) window.__probe();'],
   ['from: bnow, to: tgt, track: blkTrack,', 'from: bnow, to: tgt, track: blkTrack, atkK: k,'],
+  // playback has its own cosmetic dice (K0b), reseeded per rally: a salt lets one rally be laid out several ways
+  ["fxRnd = srng(hashN('fx:' +", "fxRnd = srng(hashN((window.__fxSalt || '') + 'fx:' +"],
 ];
 if (!REPORT) patches.push(['early = when(play.to.x, estX())', 'early = when(play.to.x, at.blockTargetX = estX())']);
 let inst = html;
@@ -161,16 +163,20 @@ function stats(rows, key) {
       rows.forEach((r) => all.push({ seed, ...r }));
     }
     if (seed === 1 && !REPORT) {
-      // This poke kill used to take the blocker down early on one of the GitHub runners.
+      // A poke kill against a jumping blocker once took the blocker down early on one of the GitHub runners.
+      // Replay seed 1's first such rally with three different cosmetic layouts: the jump must still meet the poke.
+      const pokeRow = all.find((r) => r.seed === 1 && r.dir === 'poke' && r.res === 'kill');
+      assert(pokeRow, 'Expected a poke kill against a jumping blocker in seed 1');
       for (const visualSeed of [1, 2, 3]) {
-        await page.evaluate((s) => RT.seed(s), visualSeed);
-        const rows = await page.evaluate(replayAndProbe, 92);
+        await page.evaluate((s) => { window.__fxSalt = 'v' + s + ':'; }, visualSeed);
+        const rows = await page.evaluate(replayAndProbe, pokeRow.ri);
         const poke = rows.find((r) => r.dir === 'poke' && r.res === 'kill');
-        assert(poke, 'Expected the placed poke from seed 1, rally 92');
+        assert(poke, 'Expected the poke kill from seed 1, rally ' + pokeRow.ri);
         assert(poke.frac >= 0.8, 'The blocker should be near the top against the poke: ' + JSON.stringify(poke));
         assert.equal(poke.blockTargetX, poke.targetX, 'The jump cue and the poke flight should use the same target');
       }
-      console.log('The placed-poke replay used the same target for the jump and the flight and met the block on all three runs');
+      await page.evaluate(() => { window.__fxSalt = ''; });
+      console.log('The poke replay (rally ' + pokeRow.ri + ') used the same target for the jump and the flight and met the block on all three layouts');
     }
     process.stdout.write(`seed ${seed}: ${ris.length} rallies, ${all.length} blocker jumps so far\n`);
   }

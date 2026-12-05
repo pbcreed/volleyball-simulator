@@ -133,7 +133,7 @@ Eli approved the design on December 5 (worked out with ChatGPT). It is an option
 |---|---|---|
 | K | Design record, engine audit, phased plan | **Done** (#6, #9). Eli answered Q1–Q8 on December 5; Claude builds every step. |
 | KM | Key Moments clean-up: remove the manual bonus and the suggestions (Q4) | **Done** (#11, merged by Eli and published December 5). |
-| K0 | Groundwork: a stats yardstick for today's engine, safe per-match dice, a realism sheet with sources, and a gap report where today's engine differs from real volleyball | **In progress** (Claude). K0a harness and baseline: **Open PR**. Next: K0b safe dice, K0c realism sheet and gap report (Eli approves). |
+| K0 | Groundwork: a stats yardstick for today's engine, safe per-match dice, a realism sheet with sources, and a gap report where today's engine differs from real volleyball | **In progress** (Claude). K0a harness and baseline: **Open PR** (#12). K0b safe dice: **Open PR**. Next: K0c realism sheet and gap report (Eli approves). |
 | K1 | Spatial rally model, hidden: metres, movement limits from the body, ball flight, an event clock; must match today's rates with every player on AI | Planned (Claude) |
 | K2 | Decision points, perception, commitment, techniques and aiming, hidden; a "human" making the AI's choices gets the AI's results | Planned (Claude) |
 | K3 | First playable slice in Simulator doubles (plain overhead court), for Eli's playtest | Planned (Claude) |
