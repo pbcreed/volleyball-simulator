@@ -1,6 +1,6 @@
 # Key Rallies
 
-**Status:** the design is **approved** (Eli, 2026-12-05, worked out with ChatGPT). The plan in section 5 stands, with Eli's answers to Q1–Q8 (section 6, 2026-12-05). **Claude builds every step.** KM is done (#11, merged and published December 5). K0 is done, in three pull requests: **K0a** the match-stats harness and the baseline report (`tools/match-stats/`, `reports/match-stats/`, merged in #12), **K0b** safe per-match dice (the match context, stored seeds, screens off the match dice; merged in #14), **K0c** the realism sheet and gap report (`docs/realism.md`, merged in #15), waiting on Eli's answers in its section 7. **K1** (the hidden spatial rally) is in an open pull request (#16), built "anchored" (see "K1 as built" in section 5). **K2** (decision points, perception, commitment) is in an open pull request; see "K2 as built".
+**Status:** the design is **approved** (Eli, 2026-12-05, worked out with ChatGPT). The plan in section 5 stands, with Eli's answers to Q1–Q8 (section 6, 2026-12-05). **Claude builds every step.** KM is done (#11, merged and published December 5). K0 is done, in three pull requests: **K0a** the match-stats harness and the baseline report (`tools/match-stats/`, `reports/match-stats/`, merged in #12), **K0b** safe per-match dice (the match context, stored seeds, screens off the match dice; merged in #14), **K0c** the realism sheet and gap report (`docs/realism.md`, merged in #15), waiting on Eli's answers in its section 7. **K1** (the hidden spatial rally) is in an open pull request (#16), built "anchored" (see "K1 as built" in section 5). **K2** (decision points, perception, commitment) is in an open pull request (#17); see "K2 as built". **K3** (the first playable slice, Simulator doubles) is in an open pull request, **waiting for Eli's playtest**; see "K3 as built". Nothing after K3 is started.
 **Real volleyball is the ultimate reference** (Eli, 2026-12-05). Today's engine is a regression benchmark, not the truth: where it differs from real volleyball, the difference is documented and a correction is proposed to Eli instead of being copied.
 **Replaces:** Key Moments (Simulator doubles, `codex/key-moments-polish`, merged as #12 before the move to this repository). Key Moments keeps working until the step that retires it (section 5, K8).
 **Audit by:** Claude, December 5, 2026, against `main` at `1014a2f` (v107 plus stage looks, Train polish, highlights and mannequins).
@@ -169,6 +169,19 @@ The phases follow Eli's suggested list, reordered to fit the code. Claude builds
 - *Perception numbers* (how blurred a reading is by skill and disguise) are a first guess; the K3 playtest is the place to judge them.
 - *The adjust decision* only comes up when she sees the block commit, with the same chance the AI hitter has, so it can be rare (46 times in 10 matches in the test).
 - *Positions that change the odds:* receiving and defending (and the block's hands), as in K1. Serve target, set and shot choices change the odds through today's tables, exactly as the AI's choices do.
+
+**K3 as built (December 5).** A watched Simulator doubles match (Automatic coaching) has a **Take rally** button (details: `handoff.md`, "Key rally screen"). Choices Claude made that Eli should see:
+- *Who she is in the Simulator:* Eli when he's on the team, otherwise the first player listed (the same player the live stats follow).
+- *Taking a rally re-simulates the rest of the match* from that rally on new dice, the way a timeout or a game-plan change already does. The first rally of a match keeps the match's own dice (nothing has been played yet).
+- *A decided key rally is held* until it has played: it can't be taken again, and no timeout or game-plan change can simulate over it (commitment).
+- *Techniques must be picked* when there's more than one. Aim and spot are optional: no aim means the shot's usual landing; an unmoved marker means the system spot. A serve target needs both a receiver and a zone.
+- *Hand back* lets her play the rest of that rally on her own, exactly as the AI would.
+- *Previous positions* show where everyone was at her previous decision; the Trails button adds everyone's path and the ball's flights so far.
+- *Known gaps for the playtest:*
+  - The main match view stays on the moment before the serve while she plans (the recorded replay is K3R).
+  - A timeout or "they adjust" message that belongs to the key rally shows after her decisions, not before.
+  - Career matches don't have it yet (K8).
+  - Key Moments still exists as a separate coaching mode.
 
 **Why this order differs from the suggested one**
 - **The yardstick comes first (K0).** The biggest risk is the two ways of playing drifting apart, and every later step needs to measure that. Real volleyball is the reference; today's engine is the regression benchmark.

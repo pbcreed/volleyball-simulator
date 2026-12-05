@@ -128,6 +128,37 @@ Nothing on screen yet; K3 builds the first screen on it. `krMatch(us, them, fmt,
   - **Random choices:** valid and physical.
   - **Her choices matter:** aimed kills land near the aim; receiving from the net corner gets her aced more; defending far off gives up more kills.
 
+## Key rally screen (Key Rallies K3, Dec 5, Simulator doubles)
+
+The first playable slice. Code: the "Key rally screen" block before `updateCoachedResult`; markup `#krBtn` and `#krPanel` in the arena; test `tests/key-rally-ui.js` (in `npm test`).
+- **Where:** watched Simulator doubles matches with Automatic coaching (`krTake`: no coaching driver, not a career match, not a replay). The button is hidden elsewhere.
+- **Take rally** (`play.krReq`) queues the next rally. A second press cancels it. When playback reaches the start of that rally (`step`, before its set, timeout and adjust messages), `krStart` runs:
+  - `krMatch(M.us, M.them, 2, current.plan, current.len, seed, from, ci, n === k)`, with seed `resimSeed(M, k, 'kr')` and from = the state after rally k−1;
+  - for k = 0, seed `M.seed` and no `from`;
+  - `ci` = the `isEli` player, else 0.
+- **Playback waits** while `play.kr` is set (`step` returns early). Timeouts are off and game-plan changes wait (`toLeft`, `gpApplied`). Skip hands back first.
+- **The panel**, `krShow` / `krRender` / `krDraw`:
+  - title, score context, her read as chips (`krReadHtml`);
+  - technique buttons with mastery pips; serve receiver, zone and weak-side buttons;
+  - Commit, Reset, Hand back. The action row sticks to the bottom.
+- **The overhead court**, `#krCourt`:
+  - Global frame, 40 px per metre at 760 px wide, redrawn at its on-screen size: x along the court, net at 0, y up. Same orientation as the match view.
+  - It shows everyone now (`spPosAt` at `d.now.t`, or `d.now.form` before the serve), her gold ring, the ball, her reachable area (box or `spReach` polygon), the shot areas (circles) or serve targets, her marker or aim, and rings at her previous decision.
+  - Trails (on by default) add paths and ball flights so far.
+  - Tap or drag sets the spot (`krClamp` into the area) or the aim (`krAimClamp`); a tap inside a shot's circle picks that shot. Arrow keys nudge by 0.25 m.
+- **Commit** (`krCommit`) sends `{ tech, aim, spot }` to `driver.commit` (one-shot) and moves to the next decision of the rally.
+- **Hand back** (`krHandBack`) commits `{}` for the rest (the AI's choices).
+- **When the rally is decided** (`krFinish`), the match plays on to its end:
+  - `M.rallies`, `sets`, `res` and `line` are replaced (as `liveFire` does);
+  - the rally gets `kr` = her decision count, a highlights line and its timeline `tl`;
+  - `play.krLast` holds it until its playback starts (`krHeld`).
+- **Engine helpers added (no result changes):**
+  - `spForm` (the serve formation, shared with `spBuild`);
+  - `krForm` (the `now` of the receive and serve decisions);
+  - aim areas on the adjust decision.
+- **Stadium view:** a side sheet next to the court on wide screens (`stFit` makes room), a bottom sheet under the dock on phones.
+- **Saves:** nothing new is saved (Simulator matches save only the result).
+
 ## Tactical coaching test build (v107)
 
 **Being replaced by Key Rallies** (approved by Eli on 2026-12-05). The design, an audit of this engine (what is reused, extended or replaced) and the phased plan are in `docs/key-rallies.md`. Step KM (Q4) removed Key Moments' manual contact bonus and every suggestion, because they conflict with the new design (no manual bonus, no recommendations). The rest of Key Moments stays until K8.
