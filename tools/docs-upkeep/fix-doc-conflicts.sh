@@ -52,8 +52,23 @@ process() { # branch pr_number
     say "  up to date with $MAIN"; return
   fi
   if git merge -q --no-ff --no-edit "origin/$MAIN" >/dev/null 2>&1; then
-    git reset -q --hard "origin/$br"   # merges cleanly; leave the branch alone
-    say "  no conflicts"; return
+    # A clean merge here can still be a conflict on GitHub: .gitattributes (*.md merge=union)
+    # makes .md clashes merge cleanly locally, but GitHub's merge button ignores that rule.
+    # So if both sides changed the same .md file since they split, push the merge anyway.
+    local mb overlap
+    mb="$(git merge-base "origin/$MAIN" "origin/$br")"
+    overlap="$(comm -12 <(git diff --name-only "$mb" "origin/$MAIN" | grep '\.md$' | sort) \
+                        <(git diff --name-only "$mb" "origin/$br" | grep '\.md$' | sort) || true)"
+    if [ -z "$overlap" ]; then
+      git reset -q --hard "origin/$br"   # no shared .md edits: GitHub can merge it as is
+      say "  no conflicts"; return
+    fi
+    git commit -q --amend --no-edit -m "Merge main; keep both sides of .md changes (docs upkeep)
+
+Files changed on both sides: $(echo $overlap)"
+    say "  .md files changed on both sides (GitHub would block): $(echo $overlap)"
+    push_and_comment "$br" "$pr" "$overlap"
+    return
   fi
   conflicted="$(git diff --name-only --diff-filter=U)"
   code="$(printf '%s\n' "$conflicted" | grep -v '\.md$' || true)"
@@ -71,13 +86,17 @@ process() { # branch pr_number
 
 Files: $(echo $conflicted)"
   say "  fixed .md conflicts: $(echo $conflicted)"
-  if [ -z "${DRY_RUN:-}" ]; then
-    if git push -q origin "HEAD:refs/heads/$br"; then
-      gh workflow run check.yml --ref "$br" >/dev/null 2>&1 || true   # bot pushes don't start checks on their own
-      comment "$pr" "Merged \`main\` into this branch. Conflicts were only in: $(printf '`%s` ' $conflicted). Both sides were kept. Assistants: pull this branch before pushing again, and tidy any duplicate lines (keep the newest status)."
-    else
-      comment "$pr" "Tried to fix .md conflicts in $(printf '`%s` ' $conflicted) but the push was refused (usually because \`main\` changed a workflow file). The owning assistant should merge \`main\` into this branch."
-    fi
+  push_and_comment "$br" "$pr" "$conflicted"
+}
+
+push_and_comment() { # branch pr_number files
+  local br="$1" pr="$2" files="$3"
+  [ -n "${DRY_RUN:-}" ] && return 0
+  if git push -q origin "HEAD:refs/heads/$br"; then
+    gh workflow run check.yml --repo "$REPO" --ref "$br" >/dev/null 2>&1 || true   # bot pushes don't start checks on their own
+    comment "$pr" "Merged \`main\` into this branch. Both sides were kept in: $(printf '`%s` ' $files). Assistants: pull this branch before pushing again, and tidy any duplicate lines (keep the newest status)."
+  else
+    comment "$pr" "Tried to bring \`main\` into this branch (docs: $(printf '`%s` ' $files)) but the push was refused (usually because \`main\` changed a workflow file). The owning assistant should merge \`main\` into this branch."
   fi
 }
 
