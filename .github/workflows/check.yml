@@ -1,6 +1,7 @@
 name: Save check
 # Loads the game with old saved careers on a computer and a phone layout, reloads, and
-# fails on page errors or lost saves. Runs once per change (decided by Eli, 2026-12-04):
+# fails on page errors or lost saves. Changes to .md files only pass without the game tests.
+# Runs once per change (decided by Eli, 2026-12-04):
 # on pull requests, on merges to main, and by hand. docs-upkeep starts it by hand on
 # branches it updates, because its own pushes don't start checks.
 on:
@@ -17,24 +18,50 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # A change that touches only .md files can't break the game, so it passes without the
+      # game tests (docs-upkeep still needs this check to pass before it merges docs).
+      # Anything else, or any doubt (no file list, an API error), runs every test.
+      - name: Docs-only change?
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          files=""
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            files=$(gh api "repos/$REPO/pulls/${{ github.event.pull_request.number }}/files" --paginate --jq '.[].filename' 2>/dev/null) || files=""
+          elif [ "${{ github.event_name }}" = "push" ] && [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            files=$(gh api "repos/$REPO/compare/${{ github.event.before }}...${{ github.sha }}" --jq '.files[].filename' 2>/dev/null) || files=""
+          fi
+          if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qv '\.md$'; then
+            echo "docs=true" >> "$GITHUB_OUTPUT"; echo "Only .md files changed: skipping the game tests."
+          else
+            echo "docs=false" >> "$GITHUB_OUTPUT"; echo "Code or other files changed (or the list was unavailable): running every test."
+          fi
+      - if: steps.scope.outputs.docs != 'true'
+        uses: actions/checkout@v4
+      - if: steps.scope.outputs.docs != 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install --no-audit --no-fund
+      - if: steps.scope.outputs.docs != 'true'
+        run: npm install --no-audit --no-fund
       - name: Read the Playwright version
+        if: steps.scope.outputs.docs != 'true'
         id: pw
         run: echo "version=$(node -p "require('./package.json').devDependencies.playwright")" >> "$GITHUB_OUTPUT"
       - name: Restore the cached test browser
+        if: steps.scope.outputs.docs != 'true'
         id: pw-cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
       - name: Download the test browser (cache miss)
-        if: steps.pw-cache.outputs.cache-hit != 'true'
+        if: steps.scope.outputs.docs != 'true' && steps.pw-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
       - name: Install the browser's system packages (cache hit)
-        if: steps.pw-cache.outputs.cache-hit == 'true'
+        if: steps.scope.outputs.docs != 'true' && steps.pw-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      - run: npm test
+      - if: steps.scope.outputs.docs != 'true'
+        run: npm test

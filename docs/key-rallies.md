@@ -163,9 +163,11 @@ The phases follow Eli's suggested list, reordered to fit the code. Claude builds
 - *B. Pure geometry, as the plan wrote it.* Block and dig odds come from where players are and how far they reach, for everyone. For: one model, and positions matter for AI players too. Against: today's rates move, so all 108 harness cells must be re-tuned to the benchmark (a large job with career-balance risk), and it is slower.
 - *C. Anchored now, revisit with Q1 after K4* (whether the spatial engine plays every rally). For: K2 and K3 build on a stable base, and the choice is made with playtest evidence. Against: if B wins later, some K2–K3 tuning is redone.
 - Claude's lean: **C**.
+- **Eli's choice (December 5): C.** Anchored now; revisit after K4.
 
 **K2 as built (December 5).** Her six decision points, perception and commitment work as the plan says (details: `handoff.md`, "Key rally decisions"). Choices Claude made that Eli should see:
 - *Aim inside a shot's area doesn't change the odds yet.* The ball lands where she aims, but making the spot count needs a rule for aiming close to the lines (more errors). Without one, aiming at the corners would be a free manual bonus. Options: A keep it as it is until K4 (Claude's lean); B add line-error risk and the same reach rule as positioning now; C let the AI aim too (K4, "partner and opponent intelligence").
+  - **Eli's choice (December 5): A.** Keep it until K4.
 - *Perception numbers* (how blurred a reading is by skill and disguise) are a first guess; the K3 playtest is the place to judge them.
 - *The adjust decision* only comes up when she sees the block commit, with the same chance the AI hitter has, so it can be rare (46 times in 10 matches in the test).
 - *Positions that change the odds:* receiving and defending (and the block's hands), as in K1. Serve target, set and shot choices change the odds through today's tables, exactly as the AI's choices do.

@@ -9,7 +9,7 @@ npx playwright install --with-deps chromium
 Play:
 ```
 npm run play                                   # full career, computer layout, about 5-10 minutes
-npm run play -- --until-age 15                 # quick check, about 1 minute
+npm run play -- --until-age 16                 # quick check, about 1-2 minutes
 npm run play -- --layout phone                 # phone layout (uses real taps)
 npm run play -- --watch key --shots out/play   # watch the first match at each level at 8x, screenshot every birthday
 npm run play -- --save my-export.json          # continue a save exported from Options
