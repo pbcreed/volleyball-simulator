@@ -93,7 +93,7 @@ Eli's working name is "romance", as in romanticized. Each idea is a pair with th
 | Realistic / Highlight | Ties in with the game's highlights | Sounds like looks only |
 | Grounded / Anime | Honest about K7's style | Names a look, not a way to play; not everyone likes anime |
 | Sim / Arcade | Everyone knows it | Match length already says "arcade-style"; sounds like simpler controls |
-| Real / Main Character | Fun; fits Clover's story | Slang that may age |
+| Real / Main Character | Fun; fits Lily's story | Slang that may age |
 | Classic / Hype | Direct | Plain |
 
 ### Claude's lean (Eli decides)
