@@ -3,7 +3,7 @@
 > **December 5, tidied by Claude:** the docs bot's automatic conflict fix (when #12, Key Moments polish, merged) had again put the old Work in progress table and a copy of the Decision log back inside `AGENTS.md`. All five Codex branches in that table are already merged, so their rows were dropped. Three December 3 Key Moments decisions were only in that copy; they're now in `docs/decisions.md`. `AGENTS.md` holds rules only again.
 
 **Updated:** December 5, 2026, by Claude (Key Rallies, section 5a). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
-**Kept current by:** the assistant whose pull request changes an item's status. The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
+**Kept current by:** the nightly run, or a Claude session in the Project when Eli asks. Pull requests don't edit statuses (`AGENTS.md`, rule 5). The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
 
 Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not started**, **Proposed** (needs Eli's go-ahead before anyone builds it).
 
