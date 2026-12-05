@@ -128,17 +128,18 @@ Eli approved the design on December 5 (worked out with ChatGPT). It is an option
 
 | # | Step | Status |
 |---|---|---|
-| K | Design record, engine audit, phased plan | **Open PR** (Claude, docs only). The plan is **Proposed**: Eli approves it and answers Q1–Q8 before K1. |
-| K0 | Groundwork: a stats yardstick for today's engine, safe per-match dice, a realism sheet with sources | Proposed |
-| K1 | Spatial rally model, hidden: metres, movement limits from the body, ball flight, an event clock; must match today's rates with every player on AI | Proposed |
-| K2 | Decision points, perception, commitment, techniques and aiming, hidden; a "human" making the AI's choices gets the AI's results | Proposed |
-| K3 | First playable slice in Simulator doubles (plain overhead court), for Eli's playtest | Proposed |
-| K4 | Partner and opponent intelligence: IQ, tendencies, adaptation, deception, communication | Proposed |
-| K5 | Predictions that provably never touch the real dice | Proposed |
-| K6 | Full tactical interface on computer and phone | Proposed |
-| K7 | Cinematic replay of the recorded rally | Proposed |
-| K8 | Career integration (watched matches step by step, offers, XP and stats); Key Moments retired | Proposed |
-| K9 | Realism and balance: automatic play against tactical play, career tables before and after | Proposed |
+| K | Design record, engine audit, phased plan | **Open PR** (#6, Claude, docs only). Eli answered Q1–Q8 on December 5; Claude builds every step. |
+| KM | Key Moments clean-up: remove the manual bonus and the suggestions (Q4) | Next (Claude), after #6 merges |
+| K0 | Groundwork: a stats yardstick for today's engine, safe per-match dice, a realism sheet with sources | Planned (Claude) |
+| K1 | Spatial rally model, hidden: metres, movement limits from the body, ball flight, an event clock; must match today's rates with every player on AI | Planned (Claude) |
+| K2 | Decision points, perception, commitment, techniques and aiming, hidden; a "human" making the AI's choices gets the AI's results | Planned (Claude) |
+| K3 | First playable slice in Simulator doubles (plain overhead court), for Eli's playtest | Planned (Claude) |
+| K4 | Partner and opponent intelligence: IQ, tendencies, adaptation, deception, communication | Planned (Claude) |
+| K5 | Predictions that provably never touch the real dice | Planned (Claude) |
+| K6 | Full tactical interface on computer and phone | Planned (Claude) |
+| K7 | Cinematic replay of the recorded rally | Planned (Claude) |
+| K8 | Career integration (watched matches step by step, offers, XP and stats); Key Moments retired | Planned (Claude) |
+| K9 | Realism and balance: automatic play against tactical play, career tables before and after | Planned (Claude) |
 
 ---
 
@@ -177,7 +178,7 @@ A phone release comes after the computer download. Still open: the wrapper (app 
 ---
 
 ## Decisions waiting on Eli, most urgent first
-0. **Key Rallies (5a):** approve the phased plan K0–K9 and answer Q1–Q8 in `docs/key-rallies.md` section 6. Nothing gets built until then.
+0. **Key Rallies (5a):** answered December 5. Next decisions come as playtests (K3, K6, K7, K8) and approvals (K0 realism numbers, any rate shift in K4, the KM merge).
 1. **Approve the career-safety fixes** (N2, N4–N9) and pick the remedy for N6.
 2. **UI look (V6):** decided. Playtest the polished Train in each look (Options > Look) on the live page. Optional: whether long rows should show only 8 hours of blocks until you go past them (see `docs/suggestions.md`).
 3. **Characters:** go ahead with the 16-bit characters (that branch gets a pull request) (V7).

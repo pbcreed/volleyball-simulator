@@ -1,6 +1,6 @@
 # Key Rallies
 
-**Status:** the design is **approved** (Eli, 2026-12-05, worked out with ChatGPT). The implementation plan in section 5 is **proposed** and waits for Eli's go-ahead. Nothing is built yet.
+**Status:** the design is **approved** (Eli, 2026-12-05, worked out with ChatGPT). The plan in section 5 stands, with Eli's answers to Q1–Q8 (section 6, 2026-12-05). **Claude builds every step.** Next: KM (Key Moments clean-up), then K0. Nothing is built yet.
 **Replaces:** Key Moments (Simulator doubles, `codex/key-moments-polish`, merged as #12 before the move to this repository). Key Moments keeps working until the step that retires it (section 5, K8).
 **Audit by:** Claude, December 5, 2026, against `main` at `1014a2f` (v107 plus stage looks, Train polish, highlights and mannequins).
 
@@ -136,12 +136,13 @@ These stay in force for Key Moments until K8 retires it.
 
 ---
 
-## 5. Implementation plan (proposed, waiting for Eli)
+## 5. Implementation plan
 
-The phases follow Eli's suggested list, reordered to fit the code. Each phase is one or more small pull requests. **Every phase that changes game code ends with:** `npm test` (all save fixtures, reload checks), `npm run play -- --until-age 16`, both layouts, and a note in `handoff.md`.
+The phases follow Eli's suggested list, reordered to fit the code. Claude builds every step (Q3). Each phase is one or more small pull requests. **Every phase that changes game code ends with:** `npm test` (all save fixtures, reload checks), `npm run play -- --until-age 16`, both layouts, and a note in `handoff.md`.
 
 | Step | Goal | What gets built | Done when | Eli |
 |---|---|---|---|---|
+| **KM** Key Moments clean-up (Q4) | The live game stops breaking points 14 and 15 | Remove Key Moments' manual contact bonus (`KEY_SERVE_EDGE`, `KEY_BLOCK_EDGE`, `KEY_ATTACK_EDGE` and the reward branches) and the green suggestions in Key Moments and both Manual modes. Key Moments offers, feedback and replays stay until K8. `tests/block-coaching.js` is updated to check the bonus and suggestions are gone. | `npm test`; with a fixed seed, Key Moments results equal Automatic for the same choices. | Merges (it changes contact odds) |
 | **K0** Groundwork | A yardstick, and safe dice | One "match context" object holds a match's random stream and the shared match globals (generalizing `coachedMatch`'s `withMatch`). Every match gets a stored seed. Cosmetic code (`sprC`, playback placement `rr`) stops drawing match dice. A stats harness plays thousands of seeded matches across a profile grid and writes per-phase rates. Profiles: ages 12, 14, 16, 19, 24 and 30; skill tiers; short, tall, slow and fast bodies; opponents 2 levels weaker to 2 stronger; wind, sun and drizzle. A realism sheet with sources: movement, reaction, jump reach, ball speeds, real side-out, kill, ace and error rates. | With the same seed, headless matches give the same results as `main`. If a seeded career changes, it is only because screens stopped drawing match dice, and the report says so. The baseline report is committed. | Approves the realism numbers |
 | **K1** Spatial rally model (hidden) | Rallies with real space and time | Court in metres (16 × 8 m; nets by age). Each player has a position, speed, facing and a current action with preparation, execution and recovery windows. A 3D ball with gravity and wind. Movement limits from the body. An event-to-event clock (this is the skeleton of Eli's phase 2). Contact resolution reuses today's formulas with spatial inputs, and geometry replaces `BLK`/`DIG`. The output is a timeline plus today's event list and stat updates. A baseline AI copies today's choices (serve priorities, `chooseCall`, shot mix, game plan, identities) for all four players. Doubles in the Simulator only; nothing is visible. | **Parity:** with all four players on AI, every profile cell matches the K0 report within agreed tolerances. A speed budget is met. | — |
 | **K2** Decisions, information, commitment (hidden) | Real decision points | A controller per player (AI or human; only the career character can be human). The game pauses only when that player gets a new option or new information: positioning before the serve, the serve, the read on the opponent's pass and set, her own contact window, an opponent committing. Techniques come from learned abilities and mastery, filtered by the situation. Aim areas come from technique, contact point and body. Changing or cancelling an action costs time and balance, by one rule for everyone. A perception model gives each player attribute-based noise, and the other side can disguise (`magician`, fakes, `vision`). | A scripted "human" that makes exactly the AI's choices gets exactly the AI's results (no manual bonus). A committed choice can't be taken back. Parity still holds. | — |
@@ -150,7 +151,7 @@ The phases follow Eli's suggested list, reordered to fit the code. Each phase is
 | **K5** Predictions | Safe "what if" | Set a hypothetical action, and optionally an opponent response, then see likely paths and a spread of outcomes as Clover perceives them. Runs on a copy with its own random stream. | The real outcome, the match's random stream and every player object are byte-identical whether 0 or 1,000 predictions ran. A weaker reader sees wider uncertainty. | — |
 | **K6** Full tactical interface | Compact and readable | The overhead court and the current view together on a computer, switchable on a phone. Reachable area, aim area, previous positions, optional trails, a compact technique bar, `[[GLOSS]]` tooltips and keyboard support. No permanent explanatory text. | Playwright checks on computer and phone. | **Playtest** |
 | **K7** Cinematic replay | The payoff | After the rally, the recorded timeline plays once: cameras, impact frames, speed lines, timing and sound, starting from today's Key Moments effects. It reads only the recording and uses its own cosmetic random stream. It can be skipped and honours reduced motion. | Replays of one timeline are identical frame by frame. No result changes. | **Playtest.** Approves any new pose (art rules) |
-| **K8** Career and automatic integration | Key Rallies in Clover's career | Watched career matches move to the step-by-step driver. Offers come from the pre-serve state only: set or match point, close late score, comeback, rival, final, event stakes (`evStakes`), tactical openings. "Take the next rally" is always available. XP, stats, morale and highlights flow through the same events. Key Moments and its tests are retired in the same pull request, with Key Rallies tests in their place. Preferences get defaults and a fixture. | `npm test`, all fixtures, a full `npm run play`, and the seeded career comparison. | **Playtest and merge** |
+| **K8** Career and automatic integration | Key Rallies in Clover's career | Watched career matches move to the step-by-step driver. Offers come from the pre-serve state only: set or match point, close late score, comeback, rival, final, event stakes (`evStakes`), tactical openings. "Take the next rally" is always available. XP, stats, morale and highlights flow through the same events. Key Moments and its tests are retired in the same pull request, with Key Rallies tests in their place. A setting for offers: Off / Big moments (default) / Often (Q6). A watched match in progress is saved (match seed plus the decisions made so far), so a reload resumes it exactly (Q5). Key Rally highlights replay in the normal playback with some cinematic additions and no major art changes (Q8). New save fields get defaults, migration and a fixture. | `npm test`, all fixtures, a full `npm run play`, and the seeded career comparison. | **Playtest and merge** |
 | **K9** Realism and balance | Fair to both ways of playing | Automatic against tactical play, using scripted players (copy-the-AI, random, greedy) across ages, bodies, skills and opponents. The `handoff.md` career tables before and after. | Copy-the-AI equals automatic. Good decisions win modestly and poor ones lose. No case where automatic play is clearly worse because of the engine. | Approves the balance |
 
 **Why this order differs from the suggested one**
@@ -166,9 +167,20 @@ The phases follow Eli's suggested list, reordered to fit the code. Each phase is
 
 ---
 
-## 6. Questions for Eli (before K1 starts)
+## 6. Questions for Eli: answered 2026-12-05
 
-Each lists the options and both sides. Claude's lean is marked; Eli decides.
+| # | Eli's answer |
+|---|---|
+| Q1 | Decide after K4. K1 is built so that "every rally" stays possible. |
+| Q2 | From her attributes, with the same IQ model as everyone. K9 checks that automatic play stays viable. |
+| Q3 | Claude builds every step (Claude has more usage available). |
+| Q4 | Remove the manual bonus and the suggestions now (step KM). |
+| Q5 | Save the match, so a reload resumes exactly (delivered with K8). |
+| Q6 | A setting, defaulting to Big moments. |
+| Q7 | Doubles first. |
+| Q8 | Normal playback with some cinematic additions (cameras, impact frames and the like). No major art changes. |
+
+The options as they were put to Eli are kept below for the record.
 
 **Q1. Should the spatial engine end up playing every rally, or only Key Rallies?**
 - *A. Only Key Rallies,* kept in parity with today's engine. For: today's balance stays and simulations stay fast. Against: two engines to keep in step for good, and any drift favours one way of playing.

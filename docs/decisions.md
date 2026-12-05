@@ -16,6 +16,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 - Character bodies come only from the universal atlas; no assistant draws a body from scratch (see **Rules for the art** in `AGENTS.md`).
 - The players are placeholder art: the mannequin atlas (`art/mannequin/`), recolored into four characters. ChatGPT draws the layers; the engine stacks, recolors and plays the frames. The final art will be made by a person, and assistants never draw bodies.
 - **Key Rallies replace Key Moments** (approved 2026-12-05). A turn-based tactical rally for the career character only: entered before the serve, free positioning within physical limits, techniques from learned abilities, attribute-dependent information, "what if" predictions that never touch the real dice, commitment windows, no manual-control bonus, no coaching recommendations, unlimited thinking time, then a cinematic replay of what actually happened. Automatic simulation stays fully viable. The 18 points and technical requirements are in `docs/key-rallies.md`. Earlier Key Moments decisions it replaces are listed there (section 4); they apply to Key Moments until it is retired.
+- Key Rallies build choices (2026-12-05): Claude builds every step; the K0–K9 plan stands; whether the new engine plays every rally is decided after K4; Clover's automatic decisions come from her attributes; Key Moments loses its manual bonus and suggestions now; a watched match is saved so a reload resumes it exactly; offers are a setting defaulting to big moments; doubles first; Key Rally highlights use the normal playback with some cinematic additions and no major art changes. Details in `docs/key-rallies.md` section 6.
 
 ## Open questions (Eli hasn't decided)
 - Who does what between assistants: Option A (areas) is drafted in `docs/roadmap.md` but not confirmed.
@@ -26,10 +27,10 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 - App signing (removes "unknown developer" warnings; needs paid developer accounts).
 - Bundling the fonts so offline play looks identical.
 - Final art for the public release will be human-made (decided 2026-12-04). Still open: who makes it (a commissioned pixel artist, or Eli), or whether a bought asset pack counts. See R6 in `docs/roadmap.md`.
-- Key Rallies: approve the phased plan (K0–K9), and answer Q1–Q8 in `docs/key-rallies.md` section 6: whether the new engine plays every rally or only Key Rallies, how good Clover's automatic decisions are, who builds which step, Key Moments until it's retired, reloading mid-match, how often rallies are offered, formats, and highlights of Key Rallies.
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-05: Key Rallies answers: Claude builds every step (Claude has more usage available). Q1 decide after K4 whether the new engine plays every rally. Q2 Clover's automatic decisions come from her attributes. Q4 remove Key Moments' manual bonus and suggestions now. Q5 save the match so a reload resumes it. Q6 offers are a setting, default Big moments. Q7 doubles first. Q8 Key Rally highlights: normal playback plus some cinematic additions, no major art changes. Eli.
 - 2026-12-05: Key Rallies replace Key Moments: optional turn-based tactical rallies for the career character, offered for important rallies and opportunities, always entered before the serve, followed by a cinematic replay. 18 design points and technical requirements in `docs/key-rallies.md`. Build it in the Simulator first, then the career. Audit first; plan for approval before substantial code. Eli (designed with ChatGPT).
 - 2026-12-04: Eli's hand-drawn setting frames replace the atlas set frames; approved by Eli. Eli.
 - 2026-12-04: Scrubbed personal data from all history; moved to a fresh repo for going public; the old repo is a private archive. Removed the real people from the default roster. Eli.

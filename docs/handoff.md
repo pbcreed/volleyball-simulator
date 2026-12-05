@@ -67,7 +67,7 @@ Her partner's play alone never counts.
 
 ## Tactical coaching test build (v107)
 
-**Being replaced by Key Rallies** (approved by Eli on 2026-12-05). The design, an audit of this engine (what is reused, extended or replaced) and the phased plan are in `docs/key-rallies.md`. Nothing below has changed yet. Key Moments' manual contact bonus (`KEY_*_EDGE`) and green suggestions conflict with the new design (no manual bonus, no recommendations); Q4 there asks what happens to them until Key Moments is retired.
+**Being replaced by Key Rallies** (approved by Eli on 2026-12-05). The design, an audit of this engine (what is reused, extended or replaced) and the phased plan are in `docs/key-rallies.md`. Nothing below has changed yet. Key Moments' manual contact bonus (`KEY_*_EDGE`) and green suggestions conflict with the new design (no manual bonus, no recommendations); Eli chose to remove them now (Q4, step KM); the rest of Key Moments stays until K8.
 
 - Simulator doubles offers Automatic (default), Key Moments, Manual (blocks), and Manual (custom). In Manual (custom), check any coached touch under Auto-delegate to let the AI handle it throughout the match. Serve receive is automatic in every mode. The setup choices apply when the next match starts, and the scoreboard names the active coaching preset. An unrecognized preset uses Automatic.
 - Key Moments plays the first ten points of each set automatically and opens at most one wheel per rally. A player can be offered each skill once across the whole match, including when they delegate the offer. A player may finish a match with no opportunity for a skill. The AI chooses the serve type and serve receive stays automatic.
