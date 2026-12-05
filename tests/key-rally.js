@@ -1,0 +1,173 @@
+// Key rally decisions (Key Rallies K2): the career character decides for herself in a key rally.
+//  1. A scripted "human" who always picks what the AI picked gets exactly the AI's match: every rally, box score and
+//     timeline identical to the automatic match with the same seed (no manual bonus, no dice shifted). All six decision
+//     points come up: receive, serve, set, attack, adjust, defend.
+//  2. A committed choice can't be taken back, and only the career character is ever asked.
+//  3. Perception is drawn once per decision point from its own dice: the match dice don't move, the same decision always
+//     shows the same reading, and better readers see the opponents' tendencies more clearly.
+//  4. Changing direction while running costs time, one rule for everyone.
+//  5. A scripted human picking at random: every choice is checked (spots inside the reachable area), matches finish, and the
+//     timelines stay physical (speed limits, continuous movement, contacts within reach, ball at the contact).
+//  6. Her choices matter: receiving from the net corner gets her aced more; defending far from the system's spot gives up
+//     more kills; aimed attacks land near the aim.
+// Run: node tests/key-rally.js
+'use strict';
+const path = require('node:path');
+const { chromium } = require('playwright');
+const { serve } = require('./lib-career');
+
+const PORT = 3993;
+const fails = [];
+const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.push(msg); console.log('  FAIL ' + msg); } };
+
+(async () => {
+  const srv = await serve(path.join(__dirname, '..', 'game', 'index.html'), PORT);
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const page = await ctx.newPage();
+  const errs = []; page.on('pageerror', (e) => errs.push(String(e && e.message || e)));
+  await page.goto('http://127.0.0.1:' + PORT + '/');
+  await page.waitForFunction(() => window.RT);
+
+  const r = await page.evaluate(() => RT.ev(`(function () {
+    var out = { bad: [] }, lcg = function (s) { return function () { s = (1664525 * s + 1013904223) >>> 0; return s / 4294967296; }; };
+    var note = function (k, msg) { out[k] = (out[k] || 0) + 1; if (out[k] <= 3 && out.bad.length < 24) out.bad.push(k + ': ' + msg); };
+    var teams = function (seed, tv, g, age) { var keep = rnd; rnd = lcg(seed); try { return { us: makeOpp(tv, 2, 'A / B', { g: g, age: age, spec: !age }), them: makeOpp(tv, 2, 'C / D', { g: g, age: age, spec: !age }) }; } finally { rnd = keep; } };
+    var plan = function (age, g, extra) { return Object.assign({ serve: 'weak', off: 'balanced', venue: 'beach', net: netOf(g, age), age: age, spatial: true }, extra || {}); };
+    var strip = function (M) { return JSON.stringify({ r: M.rallies, s: M.sets, res: M.res, line: M.line }, function (k, v) { return k === 'coached' || k === 'choice' || k === 'spotScore' || k === 'keyMoment' ? undefined : v; }); };
+    var cases = [[1, 1.75, 'f', 12], [2, 3.4, 'f', 14], [3, 6.25, 'f', null], [4, 8.25, 'f', null], [5, 9.5, 'f', null], [6, 8.25, 'm', null], [7, 9.5, 'm', null], [8, 4.8, 'f', 16]];
+    var play = function (drv, pickFn, onD) {
+      var guard = 0;
+      while (!drv.M.res && guard++ < 20000) {
+        var d = drv.decision();
+        if (d) { if (onD) onD(d); if (!drv.commit(d, pickFn(d))) { note('refused', 'commit refused'); break; } }
+        else drv.next();
+      }
+      return drv.M;
+    };
+    var asAI = function (d) { return d._ai; };
+
+    // 1. a human copying the AI gets the AI's match, timelines included
+    var kinds = {}, asked = 0, others = 0;
+    out.parity = cases.concat([[9, 6.25, 'f', null], [10, 8.25, 'f', null]]).every(function (c, k) {
+      var ci = k % 2, a = teams(c[0], c[1], c[2], c[3]), b = teams(c[0], c[1], c[2], c[3]);
+      var Ma = seededSim(a.us, a.them, 2, plan(c[3], c[2]), 'best3', 5100 + c[0]);
+      var drv = krMatch(b.us, b.them, 2, plan(c[3], c[2]), 'best3', 5100 + c[0], null, ci);
+      var Mb = play(drv, asAI, function (d) { kinds[d.kind] = (kinds[d.kind] || 0) + 1; asked++; if (d.player !== b.us[ci]) others++; });
+      return strip(Ma) === strip(Mb) && Mb.rallies.every(function (x) { return x.tl; });
+    });
+    out.kinds = kinds; out.asked = asked; out.others = others;
+
+    // 2. commitment
+    var c2 = teams(21, 8.25, 'f', null), drv2 = krMatch(c2.us, c2.them, 2, plan(null, 'f'), 'best3', 777, null, 0), d2 = null;
+    for (var g2 = 0; g2 < 400 && !d2; g2++) { d2 = drv2.decision(); if (!d2) drv2.next(); }
+    var firstOk = drv2.commit(d2, d2._ai), snap = JSON.stringify(drv2.M.rallies) + JSON.stringify(drv2.M.line);
+    var again = drv2.commit(d2, { tech: d2.options.length ? d2.options[d2.options.length - 1].id : null, spot: { u: 1, v: 3 } });
+    out.commit = firstOk && !again && JSON.stringify(drv2.M.rallies) + JSON.stringify(drv2.M.line) === snap;
+
+    // 3. perception: drawn once, off the match dice; better readers read more clearly
+    var c3 = teams(22, 8.25, 'f', null), drv3 = krMatch(c3.us, c3.them, 2, plan(null, 'f'), 'best3', 778, null, 0), d3 = null, seenOnce = true, seeKeys = true;
+    for (var g3 = 0; g3 < 2000 && !(d3 && d3.kind === 'defend'); g3++) { d3 = drv3.decision(); if (d3) { var s1 = JSON.stringify(d3.see); if (JSON.stringify(d3.see) !== s1) seenOnce = false; if (d3.kind !== 'defend') { drv3.commit(d3, d3._ai); d3 = null; } } else drv3.next(); }
+    if (d3) { var shs = d3.see.shots, tot3 = Object.keys(shs).reduce(function (x, k) { return x + shs[k]; }, 0); seeKeys = Object.keys(shs).length > 0 && Math.abs(tot3 - 1) < 0.05; }
+    out.seenOnce = seenOnce && !!d3 && seeKeys;
+    var R0 = srng(5), err = function (sg) { var mix = { a: 0.5, b: 0.3, c: 0.2 }, e = 0; for (var q = 0; q < 400; q++) { var o = krBlur(R0, mix, sg); e += Math.abs(o.a - 0.5) + Math.abs(o.b - 0.3) + Math.abs(o.c - 0.2); } return e / 400; };
+    out.sharp = err(krSigma(80, 0)); out.blurred = err(krSigma(35, 0)); out.disguised = err(krSigma(80, 1));
+
+    // 4. changing direction mid-run costs time (one rule for everyone)
+    var B4 = spBody(c3.us[0], plan(null, 'f')), L4 = [{ t0: 0, t1: 1.5, x0: 0, y0: 0, x1: 5, y1: 0, act: 'move' }];
+    var cut4 = spStartFrom(B4, L4, 1.5, { x: 5, y: 0 }, 0.8, -5, 0).x;
+    var on = spStartFrom(B4, L4, 1.5, { x: 5, y: 0 }, 0.8, 9, 0), back = spStartFrom(B4, L4, 1.5, { x: 5, y: 0 }, 0.8, -5, 0), side = spStartFrom(B4, L4, 1.5, { x: 5, y: 0 }, 0.8, cut4, 6);
+    var stay = spStartFrom(B4, L4, 1.5, { x: 5, y: 0 }, 0.8, 5, 0);
+    out.change = { on: on.t - 0.8, back: back.t - 0.8, side: side.t - 0.8, stay: stay.cut };
+
+    // 5. random choices: valid, finished, physical
+    var rnd5 = srng(99), pickR = function (d) {
+      var ch = {};
+      if (d.options.length) ch.tech = d.options[Math.floor(rnd5() * d.options.length)].id;
+      if (d.aims) { if (Array.isArray(d.aims)) ch.aim = d.aims[Math.floor(rnd5() * d.aims.length)]; else { var A = d.aims[ch.tech]; if (A) ch.aim = { u: A.u + (rnd5() - 0.5) * 4, v: A.v + (rnd5() - 0.5) * 4 }; } }
+      if (d.area) ch.spot = d.area.kind === 'box' ? { u: 0.5 + rnd5() * 8.5, v: -4.4 + rnd5() * 8.8 } : { u: d.area.u + (rnd5() - 0.5) * 8, v: d.area.v + (rnd5() - 0.5) * 8 };
+      return ch;
+    };
+    var nR = 0, spotsOk = true, aimsNear = [], finished = 0;
+    for (var m = 0; m < 10; m++) {
+      var c = cases[m % cases.length], t = teams(300 + m, c[1], c[2], c[3]), ci = m % 2;
+      var drv5 = krMatch(t.us, t.them, 2, plan(c[3], c[2]), 'best3', 6100 + m, null, ci);
+      var M5 = play(drv5, pickR); if (M5.res) finished++;
+      drv5.kr.log.forEach(function (lg) { if (lg.choice.spot && (lg.choice.spot.u < 0.3 - 1e-9 || Math.abs(lg.choice.spot.v) > 4.6 + 1e-9)) spotsOk = false; });
+      var bodies = [t.us.map(function (p) { return spBody(p, plan(c[3], c[2])); }), t.them.map(function (p) { return spBody(p, plan(c[3], c[2])); })];
+      M5.rallies.forEach(function (rl, ri) {
+        var tl = rl.tl, id = m + '/' + ri; nR++;
+        if (!tl) { note('noTimeline', id); return; }
+        [0, 1].forEach(function (s) { [0, 1].forEach(function (i) {
+          var px = tl.start[s][i].x, py = tl.start[s][i].y, pt = 0;
+          tl.segs[s][i].forEach(function (g) {
+            var d = Math.sqrt((g.x1 - g.x0) * (g.x1 - g.x0) + (g.y1 - g.y0) * (g.y1 - g.y0));
+            if (g.t1 < g.t0 - 1e-9 || g.t0 < pt - 1e-6) note('order', id + ' ' + s + i + ' ' + g.act);
+            if (Math.abs(g.x0 - px) > 1e-6 || Math.abs(g.y0 - py) > 1e-6) note('jump', id + ' ' + s + i + ' ' + g.act);
+            if (d > spCovered(bodies[s][i], g.t1 - g.t0) + 1e-6) note('tooFast', id + ' ' + s + i + ' ' + g.act);
+            px = g.x1; py = g.y1; pt = g.t1;
+          });
+        }); });
+        tl.acts.forEach(function (a) {
+          if (a.a === 'block jump') return;
+          var P = spPosAt(tl, a.s, a.i, a.t), d = Math.sqrt((P.x - a.x) * (P.x - a.x) + (P.y - a.y) * (P.y - a.y));
+          if (d > 2.0) note('reach', id + ' ' + a.a + ' ' + d.toFixed(2) + ' m');
+          var b2 = spBallAt(tl, a.t);
+          if (!b2 || Math.abs(b2.x - a.x) > 0.02 || Math.abs(b2.y - a.y) > 0.02) note('ballThere', id + ' ' + a.a);
+        });
+        // an aimed kill lands near the aim
+        rl.ev.forEach(function (e, k) {
+          if (e.a !== 'attack' || !e.aim || !rl.ev[k + 1] || rl.ev[k + 1].a !== 'kill' || rl.ev[k + 1].tool || rl.ev[k + 1].close || rl.ev[k + 1].shankLost) return;
+          var f = tl.fl.filter(function (f2) { return f2.ev === k + 1 && f2.k === 'kill'; })[0]; if (!f) return;
+          var L = spLoc(tl.cs[1 - e.s], f.p1); aimsNear.push(Math.sqrt((L.u - e.aim.u) * (L.u - e.aim.u) + (L.v - e.aim.v) * (L.v - e.aim.v)));
+        });
+      });
+    }
+    out.random = { rallies: nR, finished: finished, spotsOk: spotsOk };
+    aimsNear.sort(function (a, b) { return a - b; }); out.aimMedian = aimsNear.length ? aimsNear[Math.floor(aimsNear.length / 2)] : -1; out.aimN = aimsNear.length;
+
+    // 6. her choices matter (whole matches, adult women, she is player 0)
+    var tally = function (pickFn, seed0) {
+      var o = { serves: 0, bad: 0, att: 0, kills: 0 };
+      for (var i = 0; i < 16; i++) {
+        var tt = teams(500 + i, 8.25, 'f', null), drv6 = krMatch(tt.us, tt.them, 2, plan(null, 'f'), 'best3', seed0 + i, null, 0), M6 = play(drv6, pickFn);
+        M6.rallies.forEach(function (rl) {
+          var e0 = rl.ev[0], e1 = rl.ev[1] || {};
+          if (e0.s === 1 && e0.ti === 0 && e1.a !== 'serr') { o.serves++; if (e1.a === 'ace' || e1.a === 'shank' || (e1.a === 'pass' && e1.q === 0)) o.bad++; }
+          rl.ev.forEach(function (e, k) { if (e.a === 'attack' && e.s === 1 && e.shot !== 'free') { o.att++; if (rl.ev[k + 1] && rl.ev[k + 1].a === 'kill') o.kills++; } });
+        });
+      }
+      return o;
+    };
+    var atNet = function (d) { if (d.kind === 'receive') return { spot: { u: 1, v: 3.5 } }; return d._ai; };
+    var farOff = function (d) {
+      if (d.kind !== 'defend' || !d.area) return d._ai;
+      var b = d.info.bases[d._ai.tech]; return { tech: d._ai.tech, spot: { u: b.u + (b.u < 4 ? 3 : -3), v: -b.v } };
+    };
+    var base6 = tally(asAI, 8800), net6 = tally(atNet, 8800), far6 = tally(farOff, 8800);
+    out.recv = [base6.bad / base6.serves, net6.bad / net6.serves]; out.def = [base6.kills / base6.att, far6.kills / far6.att];
+    return out;
+  })()`));
+
+  console.log('Key rally decisions');
+  check(r.parity, "a human who picks what the AI picked gets exactly the AI's match, timelines included (10 matches, 12U to elite, women and men)");
+  check(['receive', 'serve', 'set', 'attack', 'adjust', 'defend'].every((k) => r.kinds[k] > 0), 'all six decision points come up: ' + JSON.stringify(r.kinds));
+  check(r.others === 0, 'only the career character is ever asked (' + r.asked + ' decisions)');
+  check(r.commit, "a committed choice can't be taken back");
+  check(r.seenOnce, 'what she perceives is drawn once per decision point and stays the same');
+  check(r.sharp < r.blurred && r.disguised > r.sharp, 'better readers read tendencies more clearly, disguise blurs them (error ' + r.sharp.toFixed(2) + ' sharp, ' + r.blurred.toFixed(2) + ' poor reader, ' + r.disguised.toFixed(2) + ' disguised)');
+  check(r.change.on < 1e-6 && r.change.back > r.change.side && r.change.side > 0.1 && !r.change.stay, 'changing direction mid-run costs time: none straight on, ' + r.change.side.toFixed(2) + ' s sideways, ' + r.change.back.toFixed(2) + ' s reversing');
+  check(r.random.finished === 10 && r.random.spotsOk, 'random choices: all 10 matches finish, every spot stays on her side (' + r.random.rallies + ' rallies)');
+  const phys = ['noTimeline', 'order', 'jump', 'tooFast', 'reach', 'ballThere', 'refused'].filter((k) => r[k]);
+  check(!phys.length, 'with her own choices the timelines stay physical (speed limits, continuous movement, contacts within reach, ball at the contact)' + (phys.length ? ': ' + phys.map((k) => k + ' ' + r[k]).join(', ') : ''));
+  check(r.aimN > 10 && r.aimMedian < 1.2, 'an aimed kill lands near the aim (median ' + r.aimMedian.toFixed(2) + ' m over ' + r.aimN + ')');
+  check(r.recv[1] > r.recv[0] + 0.03, 'receiving from the net corner: aces + scramble passes against her ' + (r.recv[0] * 100).toFixed(1) + '% -> ' + (r.recv[1] * 100).toFixed(1) + '%');
+  check(r.def[1] > r.def[0] + 0.01, "defending far from the system's spot: opponents' kill rate " + (r.def[0] * 100).toFixed(1) + '% -> ' + (r.def[1] * 100).toFixed(1) + '%');
+  check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
+  if (r.bad.length) console.log('  first problems: ' + r.bad.join('\n                  '));
+
+  await browser.close(); srv.close();
+  if (fails.length) { console.log('\n' + fails.length + ' check(s) failed'); process.exit(1); }
+  console.log('\nAll key-rally checks passed');
+})().catch((e) => { console.error(e); process.exit(1); });
