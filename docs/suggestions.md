@@ -2,6 +2,21 @@
 
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
+## Key Rallies audit: things found in the source · December 5, 2026
+
+**Author:** Claude
+**Status:** Findings for Eli's review. Nothing changed in the game. The full audit and plan are in `docs/key-rallies.md`.
+**Version:** v107 (`main` at `1014a2f`)
+
+### Found in the source (not changed)
+- **Reloading replays a career match with new dice.** A watched career match isn't saved until it ends (`cmBusy` lives only in memory; the code says "an unfinished career match can just be replayed"). That is harmless today, but with Key Rallies it would let a lost rally be undone. Key Rallies Q5 asks Eli whether to save the match seed and decisions.
+- **Resuming a match doesn't rewind a little hidden state.** A game-plan change or timeout in a watched match re-simulates the rest from the last rally's snapshot (`liveReplan`, `liveTimeout`). The snapshot restores score, box scores and morale. But Target Lock pressure (`_lock`), Read & Erase memory (`_ld`) and ability use counts (`_use`) sit on the player objects and keep their values from the end of the match that was simulated first, a future that was then thrown away. Ability learning (`abLearn`) has already been counted from that first simulation. The effect is small, but it matters more once Key Rallies pause matches often.
+- **Watched career matches are simulated before they're shown.** `launchMatch` simulates the whole match, then plays it back. Simulator coaching already plays step by step (`coachedMatch`); Key Rallies need career matches to do the same (plan step K8).
+- **Playback placement draws from the match dice function.** `buildSegs` places players with `rr()`, which calls `rnd()`. Outcomes aren't affected today, because a watched match is simulated before playback or runs on its own stream. But it is the same class of issue as `sprC()` drawing dice (logged December 4), and plan step K0 moves both to a cosmetic stream.
+
+### Measured (headless, seeded, 300 even matches)
+2.5 ms to simulate a best-of-3 match; 86 rallies and 4.8 contacts per rally; 16% of rallies end on the serve, 77% within one attack; about 5 set-point rallies per match.
+
 ## Highlights build: things found in the source · December 4, 2026
 
 **Author:** Claude
@@ -218,3 +233,15 @@ No injuries occurred in these three training weeks. The Serve plan earned less t
 - **Mark the effective Recovery limit on the slider.** At 3 and 8 h, the row displayed the same rounded +8 energy. Recovery is outside the workload budget, and the source caps its benefit at 3 h, as the glossary already notes. Consider a visible 3 h marker with tooltip detail if the slider should still record larger amounts, or cap manual entry at 3 h if the field is only for effective recovery. The marker preserves the player's planned hours. The cap makes the control simpler. [Recovery calculation](https://github.com/pbcreed/Volleyball-Simulator/blob/a5ec7df6a6bf1c9f2dc699bdf6937233dea12bbc/game/index.html#L1848)
 
 Checked open PRs #10, #21, #22 and #25. The Train screen stage looks in #25 overlap the affected screen, so coordinate any later UI fix with the career-screen owner. This entry records observations only.
+
+## Eli's playtest notes · December 4, 2026
+
+**Author:** Eli (observed in play), logged by Claude
+**Status:** Eli's requests. Each needs options or a fix plan before building.
+
+- **Cut and cobra shots still sometimes "magnetize" to the blocker.** Observed. Match engine and playback (ChatGPT's area); needs a seeded reproduction.
+- **The court and stadium look mediocre and need an overhaul.** Ties to the stage looks: a youth club court, a college venue and a pro stadium. Art rules apply: no bodies drawn by assistants.
+- **Keep working on Key Moments:** refine its UI, looks and feel; make the choices matter, so outcomes follow from skills, scouting and position rather than feeling arbitrary; and add Key Moments to Clover's career mode (T3).
+- **Clover's career screens feel clunky and sometimes glitch, especially the Train tab.** Claude's area. The Train polish prompt covers part of it. The specific glitches still need describing or reproducing.
+- **Choose match length when a career starts,** from arcade-style (to 5) to realistic (to 21). Today only the Simulator offers lengths (to 11, 15, 21, 28, or 2 of 3 sets).
+- **Question: can weeks pass in real time, like Hearts of Iron IV and other Paradox games?** Today the career advances one week per Continue press (a settled "Football Manager-style Continue" decision).

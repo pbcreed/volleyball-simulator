@@ -10,6 +10,7 @@ These are the rules for Claude, ChatGPT/Codex and any other assistant here. Read
 | `docs/handoff.md` | Before you change game logic: systems, data model, balance tables and tuning knobs |
 | `docs/suggestions.md` | You have playtest findings, ideas or design questions for Eli |
 | `docs/playing.md` | You want to play the game yourself with `npm run play` |
+| `docs/key-rallies.md` | Before you touch the match engine, coaching, the Simulator, playback or replays: the approved Key Rallies design (replaces Key Moments), the engine audit and the phased plan |
 
 Owner: **Eli** (GitHub `pbcreed`). Assistants propose; Eli decides. Eli isn't a programmer, so write for him in plain language.
 
@@ -82,38 +83,13 @@ The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) r
 - **Claude's nightly run** applies these rules to every open pull request. It lists everything merged under **While you were away** at the top of `docs/roadmap.md`. Then it sends Eli a **morning digest**: what was merged and published, and each decision or playtest waiting on him, in plain words. Eli answers in chat, so he doesn't need to open GitHub.
 - **Everything else: Eli merges.**
 
-| Who | Branch | Area | Status |
-|---|---|---|---|
-| Codex | `codex/touch-coaching-prototypes` | Standalone coaching prototypes for the remaining touches | Ready for playtest review |
-| Codex | `codex/phone-career-controls` | Phone career dashboard controls | Tested, awaiting review |
-| Codex | `codex/key-moments-polish` | Key Moments opportunity gates and coached highlights | In playtest review |
-| Codex | `codex/defer-measurement-sheet` | Legacy measurements during watched matches | Tested, awaiting review |
-| Codex | `codex/reference-screenshots` | Reference captures in `docs/screenshots` | Captured, awaiting review |
-
-## Decision log
-Newest first. One line each: date, decision, who decided.
-- 2026-12-04: Save check runs once per change with a cached test browser; desktop builds run only on request; to stay within GitHub's free Actions allowance. Eli.
-- 2026-12-04: Setting frames are side-on like every other pose. Eli.
-- 2026-12-04: The mannequin atlas is placeholder art: four recolored characters in matches, classic sprites kept as a setting. Final art will be human-made. Assistants still never draw bodies. Matches with Eli, and Eli's screens, stay classic. Eli.
-- 2026-12-03: Reserve Key Moments for strong opportunities, once per skill per player per match. Highlight player-coached plays. Eli.
-- 2026-12-03: Include hitting in Key Moments and give great digs a contact highlight. Eli.
-- 2026-12-03: Reward manually played Key Moments with a small contact advantage and distinct feedback for the actual outcome. Eli.
-- 2026-12-02: Playtest Key Moments for serve targets and blocks. Use wheel text color to indicate the suggested choice. Eli.
-- 2026-12-02: Outline both serve receivers and keep setting to the technique. Use the first ten points to scout and reveal the incoming shot on digs only when Reading beats Hit. Eli.
-- 2026-12-02: Test untimed coaching and per-touch delegation in Simulator doubles. Keep serve receive automatic and offer serve targets. Eli.
-- 2026-12-02: Start manual coaching with block calls in Simulator doubles. Use Block skill and the current set to inform the blocker’s read. Eli.
-- 2026-12-02: Use `docs/suggestions.md` as the shared log for proposed feedback. Eli.
-- 2026-12-02: Body measurements are asked only when a career starts (or once, the first time an older career is opened), never on launch. Eli.
-- 2026-12-02: Save files can be exported and imported (Options > Save file). Eli.
-- 2026-12-02: Moved the code to GitHub (`pbcreed/volleyball-simulator`), private. Shared guide is this file. Eli.
-- 2026-12-02: Computer download first. Eli.
-- 2026-12-02: v107 UI overhaul shipped. Eli.
 ## Nightly playtest
 - Every night a scheduled Claude session plays two careers with different strategies (one computer, one phone) using `npm run play`, runs `npm test`, and commits a plain-language report to `reports/nightly/YYYY-MM-DD.md` on the `claude/nightly-playtest` branch.
 - The script lives on `main`, so the nightly run always tests the newest game. The branch holds only the reports and takes `main` in before each run.
 - The nightly session never edits `game/index.html`. Eli reads the reports and decides; any assistant may pick up a reported bug in its own pull request.
 
 ## Rules for the code
+- Never commit real names of people Eli knows, his body measurements, his job or school, or his email address.
 - **Old saves must always load.**
   - The save is `localStorage['eli-career']`.
   - New fields need defaults (see `cleanC` and the other `clean*` functions).
