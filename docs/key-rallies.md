@@ -1,6 +1,6 @@
 # Key Rallies
 
-**Status:** the design is **approved** (Eli, 2026-12-05, worked out with ChatGPT). The plan in section 5 stands, with Eli's answers to Q1–Q8 (section 6, 2026-12-05). **Claude builds every step.** KM is done (#11, merged and published December 5). K0 is done, in three pull requests: **K0a** the match-stats harness and the baseline report (`tools/match-stats/`, `reports/match-stats/`, merged in #12), **K0b** safe per-match dice (the match context, stored seeds, screens off the match dice; merged in #14), **K0c** the realism sheet and gap report (`docs/realism.md`, merged in #15), waiting on Eli's answers in its section 7. **K1** (the hidden spatial rally) is in an open pull request (#16), built "anchored", which Eli kept (option C; see "K1 as built" in section 5). **K2** (decision points, perception, commitment) is in an open pull request (#17); Eli kept aiming as built (option A); see "K2 as built". **K3** (the first playable slice, Simulator doubles) is in an open pull request (#18); Eli playtested it, see "K3 as built". **K3R** (the basic replay) is in an open pull request (#21), waiting on Eli's playtest; see "K3R as built". **K4a** (volleyball IQ: reads and this match's memory, off by default) is in an open pull request, waiting on Eli's choices; see "K4 plan" and "K4a as built". K4b (deception, communication) comes next.
+**Status:** the design is **approved** (Eli, 2026-12-05, worked out with ChatGPT). The plan in section 5 stands, with Eli's answers to Q1–Q8 (section 6, 2026-12-05). **Claude builds every step.** KM is done (#11, merged and published December 5). K0 is done, in three pull requests: **K0a** the match-stats harness and the baseline report (`tools/match-stats/`, `reports/match-stats/`, merged in #12), **K0b** safe per-match dice (the match context, stored seeds, screens off the match dice; merged in #14), **K0c** the realism sheet and gap report (`docs/realism.md`, merged in #15), with Eli's answers in its section 7. **K1** (the hidden spatial rally, built "anchored", which Eli kept: option C, see "K1 as built" in section 5), **K2** (decision points, perception, commitment; aiming as built, option A, see "K2 as built"), **K3** (the first playable slice, Simulator doubles; see "K3 as built"), **K3R** (the basic replay; see "K3R as built") and **K4a** (volleyball IQ: reads and this match's memory, off by default; see "K4 plan" and "K4a as built") are merged (#16, #17, #18, #21, #24, December 6). Next: **K4c**, Eli's K4 choices (IQ for every match, "They adjust" removed, the re-tune toward `realism.md`), and K4b (deception, communication).
 **Real volleyball is the ultimate reference** (Eli, 2026-12-05). Today's engine is a regression benchmark, not the truth: where it differs from real volleyball, the difference is documented and a correction is proposed to Eli instead of being copied.
 **Replaces:** Key Moments (Simulator doubles, `codex/key-moments-polish`, merged as #12 before the move to this repository). Key Moments keeps working until the step that retires it (section 5, K8).
 **Audit by:** Claude, December 5, 2026, against `main` at `1014a2f` (v107 plus stage looks, Train polish, highlights and mannequins).
@@ -233,6 +233,7 @@ The phases follow Eli's suggested list, reordered to fit the code. Claude builds
 - **B. A new hidden IQ stat** that grows with matches played. For: a weak but clever player can exist; experience literally counts. Against: a save change, a new training lever and a new balance question.
 - **C. A plus a fixed personal offset** (±8, from the player's identity). For: individuality without a save change. Against: Lily can't train it, and it's invisible.
 - Claude's lean: **A** now (C can be added later without breaking anything).
+- **Eli's choice (December 6): A.**
 
 *Choice 2: what happens to the match numbers.* Smarter choices change results through today's tables (a call that matches the shot stuffs and digs more), with no new odds. They will move rates, and the row above says those moves go to Eli.
 - **A. Calibrated to today:** tune how often players act on reads so that average players at each level keep today's numbers; the smart beat the average and the reckless lose to them. For: career balance holds. Against: still shifts some matchups; today's numbers aren't the truth either.
@@ -240,11 +241,13 @@ The phases follow Eli's suggested list, reordered to fit the code. Claude builds
 - **C. Key Rallies only:** the smart AI plays only inside her key rallies. For: nothing else changes. Against: two AIs, and opponents behave differently when she steps in (the drift Q1 warns about).
 - **D. A switch, off by default,** until Eli picks A, B or C from measured numbers. For: nothing changes before he decides, and he can try both in the Simulator. Against: one more setting for a while.
 - Claude's lean: **D now** (an "Opponent AI: Classic / IQ (test)" choice in the Simulator, and `--iq` in the stats harness), **then A or B** from the numbers.
+- **Eli's choice (December 6): B.** K4a stays D (the switch) until the re-tune is built and measured.
 
 *Choice 3: what happens to "They adjust".*
 - **A. Keep it:** the team-level adjustment and its message stay alongside the per-player memory. For: a clear signal to the player. Against: two systems doing related jobs.
 - **B. Replace it:** the per-player memory does the adjusting, and the message reports what they changed. For: one system. Against: more work, and the coaching texts change.
 - Claude's lean: **A** in this step, then decide with Choice 2.
+- **Eli's choice (December 6): remove it** (neither A nor B): the team-level adjustment and its message go; the per-player memory is what adapts.
 
 *Fairness, tested:* the AI never uses what it can't see (the shot isn't known before it's hit; a call can't depend on it), never moves toward a ball before the contact plus its reaction time, and reads through the same function as Lily. With the switch off, every result stays identical (harness "exact").
 
@@ -252,11 +255,12 @@ The phases follow Eli's suggested list, reordered to fit the code. Claude builds
 - **A. As built** (small edge). For: no big swing from one stat. Against: a clever player barely shows.
 - **B. Sharper** (about twice the edge). For: smarts visibly pay. Against: Mental and Reading become stronger stats, so the career's training balance moves.
 - Claude's lean: decide together with Choice 2, after a playtest of the Simulator setting.
+- **Eli's choice (December 6): A.**
 
 *Delivery:*
 - **K4a (built):** IQ, reads, memory, the switch, the harness flag, the fairness checks, and the measured effect (below).
 - **K4b:** deception (new fakes) and communication (seam calls).
-- **Then** Eli's Choices 2 and 4, with the numbers.
+- **K4c (next):** Eli's choices: IQ for every match, "They adjust" removed, and the re-tune toward `realism.md`, with before and after numbers. A balance change, so Eli merges it.
 
 **K4a as built (December 5).** Choice 1 A and Choice 2 D (off by default; the Simulator's Decisions setting and `--iq` turn it on). Details: `handoff.md`, "Volleyball IQ". Measured with it on (stats harness, 300 matches in each of 108 cells, against the committed baseline; with it off, all 50,400 matches are identical):
 - *The whole grid:* 291 of 2,484 rates moved beyond the noise (about 7 would by chance).
