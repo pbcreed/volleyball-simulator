@@ -3,6 +3,15 @@
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
 
+## The Skill training preset plans more hours than the budget · December 6, 2026
+**Author:** Claude · **Status:** for Eli's review · **Version:** `main` at 316ac42
+- **Seen in play:** in the phone career playtest (Skill preset, seed 1), every pro week showed 25.5–26 h of a 25 h budget, so each week counted as "over" (higher energy drain and injury risk). That career had 4 injuries; the computer run on the Balanced preset had 0. At 20 h (college) the same preset landed at 19.5 h.
+- **Read in the source (`trPreset`):** the Skill preset's shares add up to about 100.6% of the budget, before the 1 h of recovery. Each row is then rounded to the half hour, which can push the total higher.
+- **Options:**
+  - A: leave it. Going slightly over is the player's choice once they see the chip.
+  - B: scale the presets so they never exceed the budget after rounding. For comparison, Balanced plans about 95% of the budget and Athletic exactly 100%, so rounding can tip Athletic over too.
+- **Note:** B changes training load for anyone who uses a preset, so it's a balance change for Eli to decide.
+
 ## Defending out of position barely costs anything · December 6, 2026
 **Author:** Claude · **Status:** for Eli's review · **Version:** `claude/key-rallies-k4c` (#26)
 - **Measured (headless, seeded, 64 matches of adult women per run; she makes every defend choice herself):**
