@@ -106,9 +106,9 @@
       var r = M.rallies[i];
       if (r.mor) setMorale(r.mor.tm);
       if (r.set !== play.lastSet) { play.lastSet = r.set; addFeed('<div class="setline">Set ' + (r.set + 1) + '</div>'); }
-      if (r.to >= 0) addFeed('<div class="setline">Timeout: ' + esc(r.to === 0 ? $('usName').textContent : $('themName').textContent) + '</div>');
+      if (r.to >= 0) { addFeed('<div class="setline">Timeout: ' + esc(r.to === 0 ? $('usName').textContent : $('themName').textContent) + '</div>'); if (r.to === 0 && !play.replay) seenShow(M, i); }
       addRallyLogs(r, i, M);
-      if (r.sw) { addFeed('<div class="setline">' + (r.tto ? 'Technical timeout at 21 points, then switch sides' : 'Switch sides') + '</div>'); arena.flip = !arena.flip; }
+      if (r.sw) { addFeed('<div class="setline">' + (r.tto ? 'Technical timeout at 21 points, then switch sides' : 'Switch sides') + '</div>'); arena.flip = !arena.flip; if (!play.replay) seenShow(M, i + 1); }
     }
     play.ri = M.rallies.length; play.segs = null; play.seg = null;
     finish(); updTO();
