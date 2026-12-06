@@ -98,6 +98,36 @@ Nothing on screen changes yet. When a doubles match runs with `plan.spatial` on,
 - **Measured** (full harness grid, 50,400 matches): every count identical to the baseline with the spatial model on. About 0.9 ms extra per match. About 5 ball flights per rally; rallies last 7.0 s from the serve on average (real elite women about 7 s). Serve flight: topspin 0.86 s, float 1.4 s, skyball 3.2 s. Standing out of position matters: receiving from the net corner raises aces + scramble passes against her from 11.0% to 16.2%; defenders out of position raise the opponents' kill rate from 42.4% to 45.7%.
 - `tests/spatial.js` (in `npm test`): parity across 8 levels, then 24 matches of physics checks (speed and acceleration limits, continuous movement, flights land where the next contact is, contacts within reach and touch height, net clearance, kills and aces in, errors out, rally length, serve times), no match dice drawn, the same timeline every time, and the two hooks' effects. `npm run stats -- --spatial --compare reports/match-stats/baseline.json --strict` must say "exact".
 
+## Key rally decisions (Key Rallies K2, Dec 5, hidden)
+
+Nothing on screen yet; K3 builds the first screen on it. `krMatch(us, them, fmt, plan, len, seed, from, ci, on)` plays a match in which the career character (`us[ci]`) decides for herself in the rallies `on(k)` picks (k = rally number). `driver.decision()` is the pending decision, `driver.commit(decision, choice)` answers it once (a second answer is refused), `driver.next()` plays on. It switches the spatial model on (`plan.spatial`).
+- **Decision points** (`manual.kr` in `rally()` and `attack()`), each a `krAsk` object `{ kind, player, options [{ id, label, m }], aims, area, now, info, see, _ai }`:
+  - `receive`: before the serve, where she stands to receive (`area`: anywhere on her court). No dice: the serve isn't drawn yet.
+  - `serve`: serve type (`SR.can`) and target (`aims`: receiver × zone, and her weak side if she has one).
+  - `set`: bump, hand (a jump set on a tight pass if she has it), or attack on two.
+  - `attack`: her shots (`AK.can`) and an aim point inside each shot's area (`krAimArea`). Within the area the odds don't change yet; the ball lands where she aimed in the timeline.
+  - `adjust`: only when she sees the block commit (the same chance the AI hitter has, `pAdj`). She may change the shot. A fake can fool her.
+  - `defend`: the opponents' set is up. As the blocker, her call (the ones she has learned). As blocker or defender, a spot she can still reach before the hit (`area`: `spReach`).
+- **No manual bonus, by construction.** At each decision point the AI's choice is drawn first with exactly the dice an automatic rally uses (serve: type, receiver, weak side, zone; set: the option call; attack: shot type and shot; defend: the block call). Her choice then replaces it. `_ai` holds the AI's choice for the tests; screens must never show it (no recommendations).
+- **Perception** (`d.see`): drawn once per decision point from its own dice (`srng(hashN('krsee:' + seed + ':' + n))`), never the match's.
+  - The noise is `krSigma(skill, disguise) = clamp(0.8 - (skill - 40) / 75, 0.15, 0.9) + 0.35 × disguise`, applied as multiplicative noise on the real tendency (`krBlur`).
+  - What she reads, with which skill and disguise:
+    - Receive: the server's serve types and zones (Reading).
+    - Serve: the receivers' passing (Reading).
+    - Attack: the block call the blocker tends to make (`callMix`). Skill is (Reading + Hit) / 2 + 10 × Vision; a blocker with fakes adds 0.3 disguise.
+    - Defend: the hitter's shot mix (Reading; Magician disguises).
+- **Changing direction** (one rule for everyone, `spChangeT` / `spStartFrom`):
+  - A run under way can be cut. Straight on costs nothing, sideways half a stop (speed / (2 × acceleration)), and reversing a full stop plus a 0.08 s plant step.
+  - Contacts, jumps and recovery can't be cut.
+  - The timeline builder's `go()` uses the same rule for every player, and so does the reachable area.
+- **One-attack spots:** a defend spot goes in `ev.sp.once`, is read by `spCoverAdj`, then stored on the attack event (`spAt`) for the timeline. A blocker who chose a spot more than 1.2 m from the net can't block, tool or get a block touch, and doesn't jump. The block shadow now falls off with distance from the net (a sign fix to K1's hook).
+- **Timeline changes for everyone (no result changes):** runs can be cut and redirected; after a dig, the team that just attacked runs back into its defence (blocker to the net, defender deep); `tl.busy` holds when each player is free.
+- `tests/key-rally.js` (in `npm test`) checks the following:
+  - **Parity:** a human copying the AI gives exactly the AI's match, timelines included, across 10 matches and all six decision points.
+  - **Rules:** only the career character is asked; commitment holds; perception is drawn once, and sharper for better readers; the change-of-direction costs.
+  - **Random choices:** valid and physical.
+  - **Her choices matter:** aimed kills land near the aim; receiving from the net corner gets her aced more; defending far off gives up more kills.
+
 ## Tactical coaching test build (v107)
 
 **Being replaced by Key Rallies** (approved by Eli on 2026-12-05). The design, an audit of this engine (what is reused, extended or replaced) and the phased plan are in `docs/key-rallies.md`. Step KM (Q4) removed Key Moments' manual contact bonus and every suggestion, because they conflict with the new design (no manual bonus, no recommendations). The rest of Key Moments stays until K8.
