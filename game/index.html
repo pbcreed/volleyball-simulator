@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Bare&#39;s Volley Career</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=Press+Start+2P&family=Pixelify+Sans:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: career-mode hub. Player card on top, then match setup, the pixel arena, roster, and career history. Same sand-and-night pixel identity as the Quest Log. */
 :root {
@@ -1617,6 +1617,86 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 .ibMore { align-self: flex-start; margin-top: 4px; font-size: 13px; min-height: 32px; }
 :root[data-lay="phone"] .ibMore { min-height: 44px; }
 
+/* ===== UI LAB "Dusk Window" (experiment, branch claude/ui-lab-dusk). One block, scoped to Lily's career, overrides every look.
+   Kenshi: muted umber and rust, worn-metal utility. Paradox: brass-trimmed bevelled frames, dense numbers, tooltips.
+   Classic handheld RPG: double-line windows and a cursor in menus. Delete this block to undo. */
+#cmRoot#cmRoot[data-look] > .lkS, :root[data-cmlook][data-cmlook] main[data-tab="cm"] > .tabs {
+  --bg: #17130F; --panel: #241E18; --panel2: #2E271F; --ink: #EADFC8; --mute: #A8977B; --line: #0B0907; --ball: #EADFC8;
+  --trim: #8A7146; --trim2: #C9A65E; --sand: #D9A441; --leg: #E26A48; --lk-loss: #E0A050; --up: #79B0A6; --good: #9BC064; --on-accent: #17130F; --opp: #79B0A6;
+  --bd: #3A3127; --bd2: #8A7146; --sh: none;
+  --lk-bar: #2A2219; --lk-bar-ink: #EADFC8; --lk-acc: #9E4426; --lk-acc-ink: #F5ECD8; --lk-acc-sh: #5E2814;
+  --lk-cell: #D9A441; --lk-cell2: #79B0A6; --lk-off: #2E271F; --lk-off-bd: #3A3127; --lk-wood: #2E271F; --lk-coral: #D9603F; --lk-red: #D9603F; --lk-plate: #2A2219;
+  --f-body: 'IBM Plex Sans Condensed', 'Arial Narrow', 'Segoe UI', sans-serif;
+  --f-ui2: 'Pixelify Sans', 'Press Start 2P', 'Courier New', monospace; --f-display: var(--f-ui2);
+  color-scheme: dark; color: var(--ink);
+}
+:root[data-cmlook][data-cmlook] body { background: #17130F repeating-linear-gradient(0deg, rgba(255,255,255,.015) 0 1px, transparent 1px 3px) fixed; }
+:root[data-cmlook][data-cmlook] main[data-tab="cm"] > .tabs .btn, :root[data-cmlook][data-cmlook] main[data-tab="cm"] > .tabs button { background: #2E271F; color: #EADFC8; border: 2px solid #0B0907; box-shadow: inset 1px 1px 0 #4A3F31, inset -1px -1px 0 #120E0A; border-radius: 2px; }
+/* windows: dark frame, brass inner line (the handheld-RPG double border), no soft shadow */
+#cmRoot#cmRoot[data-look] .panel, #cmRoot#cmRoot[data-look] .inbox, #cmRoot#cmRoot[data-look] #cmNav { background: var(--panel); border: 2px solid var(--line); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--trim), inset 0 0 0 3px var(--line), 0 2px 0 rgba(0,0,0,.5); padding: 14px; color: var(--ink); }
+#cmRoot#cmRoot[data-look] .ptitle, #cmRoot#cmRoot[data-look] .ibT { font-family: var(--f-ui2); font-size: 15px; font-weight: 600; letter-spacing: .04em; color: var(--trim2); text-transform: uppercase;
+  margin: -11px -11px 2px; padding: 6px 11px; background: linear-gradient(#2F281F, #241E18); border-bottom: 1px solid var(--trim); }
+#cmRoot#cmRoot[data-look] .ptitle svg { color: var(--trim2); }
+#cmRoot#cmRoot[data-look] .mini, #cmRoot#cmRoot[data-look] .bsub { color: var(--mute); }
+/* header: a brass-trimmed bar, chips as recessed readouts */
+#cmRoot#cmRoot[data-look] .bbar { background: var(--lk-bar); color: var(--ink); border: 2px solid var(--line); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--trim), inset 0 0 0 3px var(--line); background-image: none; }
+#cmRoot#cmRoot[data-look] .bbar::after, #cmRoot#cmRoot[data-look] .bbar::before { display: none; }
+#cmRoot#cmRoot[data-look] .bchip { background: #15110D; color: var(--mute); border: 1px solid #3A3127; border-radius: 2px; box-shadow: inset 0 1px 2px rgba(0,0,0,.6); font-family: var(--f-body); }
+#cmRoot#cmRoot[data-look] .bchip b { color: var(--ink); font-variant-numeric: tabular-nums; }
+#cmRoot#cmRoot[data-look] .bnm, #cmRoot#cmRoot[data-look] .sname { font-family: var(--f-ui2); color: var(--ink); }
+#cmRoot#cmRoot[data-look] .contb { background: var(--lk-acc); color: var(--lk-acc-ink); border: 2px solid var(--line); border-radius: 2px; box-shadow: inset 1px 1px 0 #C2603C, inset -2px -2px 0 var(--lk-acc-sh); clip-path: none; transform: none; }
+#cmRoot#cmRoot[data-look] .contb span { font-family: var(--f-ui2); font-size: 18px; }
+/* menu: a handheld-RPG list with a cursor, not wooden boards or pills */
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav { padding: 8px 6px; gap: 0; }
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav .nb { background: transparent; color: var(--ink); border: 0; border-radius: 0; box-shadow: none; transform: none; font-family: var(--f-ui2); font-size: 17px; font-weight: 400; letter-spacing: .03em; text-transform: uppercase; padding: 6px 10px 6px 26px; min-height: 36px; position: relative; }
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav .nb::before { content: ''; position: absolute; left: 10px; top: 50%; margin-top: -5px; border: 5px solid transparent; border-left: 7px solid transparent; }
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav .nb.on { background: #15110D; color: var(--trim2); box-shadow: inset 0 0 0 1px var(--trim); }
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav .nb.on::before { border-left-color: var(--trim2); }
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav .nb:hover::before { border-left-color: var(--mute); }
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav .wlT { color: var(--trim2); font-family: var(--f-ui2); border-top: 1px solid var(--bd); padding-top: 8px; margin-top: 6px; }
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav .wli { color: var(--ink); background: transparent; border: 0; }
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav .wli.hot { color: var(--leg); }
+:root[data-lay="phone"] #cmRoot#cmRoot[data-look] #cmNav { padding: 4px; border-radius: 0; border-width: 2px 0 0; box-shadow: inset 0 1px 0 var(--trim); background: #1D1813; }
+:root[data-lay="phone"] #cmRoot#cmRoot[data-look] #cmNav .nb { background: transparent; color: var(--mute); border: 0; box-shadow: none; transform: none; font-family: var(--f-body); font-size: 11px; font-weight: 600; text-transform: none; border-radius: 2px; }
+:root[data-lay="phone"] #cmRoot#cmRoot[data-look] #cmNav .nb.on { background: #15110D; color: var(--trim2); box-shadow: inset 0 0 0 1px var(--trim); }
+/* buttons: bevelled metal plates */
+#cmRoot#cmRoot[data-look] .btn { background: #3A3127; color: var(--ink); border: 2px solid var(--line); border-radius: 2px; box-shadow: inset 1px 1px 0 #5A4C3B, inset -2px -2px 0 #1C1712; font-family: var(--f-body); font-weight: 600; text-transform: none; transform: none; }
+#cmRoot#cmRoot[data-look] .btn.big, #cmRoot#cmRoot[data-look] .btn.gold { background: var(--sand); color: var(--on-accent); box-shadow: inset 1px 1px 0 #F0CD7E, inset -2px -2px 0 #8F6A22; }
+#cmRoot#cmRoot[data-look] .btn.ghost { background: transparent; box-shadow: none; border-color: var(--bd2); }
+/* tiles, tables, chips */
+#cmRoot#cmRoot[data-look] .bt, #cmRoot#cmRoot[data-look] .tile, #cmRoot#cmRoot[data-look] .rival, #cmRoot#cmRoot[data-look] .tro, #cmRoot#cmRoot[data-look] .ach, #cmRoot#cmRoot[data-look] .ccRow, #cmRoot#cmRoot[data-look] .msg { background: #1D1813; border: 1px solid var(--bd); border-radius: 2px; box-shadow: none; color: var(--ink); }
+#cmRoot#cmRoot[data-look] .bt .label, #cmRoot#cmRoot[data-look] .tile .tl { color: var(--trim2); }
+#cmRoot#cmRoot[data-look] .rchip { background: #15110D; color: var(--trim2); border: 1px solid var(--trim); font-family: var(--f-ui2); font-size: 11px; }
+#cmRoot#cmRoot[data-look] .ovrbig { font-family: var(--f-ui2); font-size: 30px; color: var(--trim2); }
+#cmRoot#cmRoot[data-look] .attrs { background: #1A1511; border: 1px solid var(--trim); }
+#cmRoot#cmRoot[data-look] .attr { border-top-color: #2E271F; font-family: var(--f-body); font-size: 14px; }
+#cmRoot#cmRoot[data-look] .attr:nth-child(even) { background: rgba(255,255,255,.025); }
+#cmRoot#cmRoot[data-look] .attr.ah { background: #0F0C09; color: var(--trim2); font-size: 11px; }
+#cmRoot#cmRoot[data-look] .attr .av { font-family: var(--f-ui2); font-size: 16px; }
+#cmRoot#cmRoot[data-look] .cbar, #cmRoot#cmRoot[data-look] .xpt2, #cmRoot#cmRoot[data-look] .attr .ax { background: #0F0C09; border: 1px solid #3A3127; border-radius: 0; }
+#cmRoot#cmRoot[data-look] .cbar i { background: linear-gradient(#C9A65E, #8A7146); }
+#cmRoot#cmRoot[data-look] .cbar s { background: var(--leg); }
+#cmRoot#cmRoot[data-look] table th { color: var(--trim2); background: #0F0C09; border-color: var(--bd); }
+#cmRoot#cmRoot[data-look] table td { border-color: #2E271F; }
+#cmRoot#cmRoot[data-look] table tr.me td { background: rgba(217,164,65,.12); }
+:root[data-cmlook][data-cmlook] main[data-tab="cm"] > .tabs .modeLbl { color: #C9A65E; font-family: 'Pixelify Sans', monospace; letter-spacing: .06em; }
+/* numbers stay in the readable condensed face: the pixel face is for words, its 5 reads as S */
+#cmRoot#cmRoot[data-look] .attr .av, #cmRoot#cmRoot[data-look] .attr .ac, #cmRoot#cmRoot[data-look] .ovrbig, #cmRoot#cmRoot[data-look] .bovr, #cmRoot#cmRoot[data-look] .bt b { font-family: var(--f-body); font-weight: 700; font-variant-numeric: tabular-nums; }
+#cmRoot#cmRoot[data-look] .ibT { margin: 0; padding: 0; background: none; border: 0; }
+#cmRoot#cmRoot[data-look] .ibHd { margin: -11px -11px 8px; padding: 6px 11px; background: linear-gradient(#2F281F, #241E18); border-bottom: 1px solid var(--trim); }
+/* Train table: readable names and numbers, dark bars, visible minus buttons */
+#cmRoot#cmRoot[data-look] .trt tbody th, #cmRoot#cmRoot[data-look] .trrow3 .trn, #cmRoot#cmRoot[data-look] .trp .tt, #cmRoot#cmRoot[data-look] .trt .thr b, #cmRoot#cmRoot[data-look] .trrow3 > b, #cmRoot#cmRoot[data-look] .trm b, #cmRoot#cmRoot[data-look] .rcap b, #cmRoot#cmRoot[data-look] .trp b { font-family: var(--f-body); font-weight: 600; letter-spacing: 0; text-transform: none; font-size: 14px; font-variant-numeric: tabular-nums; }
+#cmRoot#cmRoot[data-look] .trt thead th { border-bottom: 1px solid var(--trim); color: var(--trim2); }
+#cmRoot#cmRoot[data-look] .trbar, #cmRoot#cmRoot[data-look] .cbar2 { background: #0F0C09; border: 1px solid #3A3127; border-radius: 0; }
+#cmRoot#cmRoot[data-look] .trbar i { background: var(--lk-acc); } #cmRoot#cmRoot[data-look] .cbar2 i { background: var(--trim2); border-radius: 0; } #cmRoot#cmRoot[data-look] .cbar2 s { background: var(--leg); }
+#cmRoot#cmRoot[data-look] .hbb { border: 1px solid var(--trim); color: var(--trim2); background: #1D1813; border-radius: 2px; }
+#cmRoot#cmRoot[data-look] .hbb.p { background: var(--trim2); color: var(--on-accent); }
+#cmRoot#cmRoot[data-look] .hbc i { border: 0; background: #2A231C; border-radius: 0; } #cmRoot#cmRoot[data-look] .hbc i.on { background: var(--sand); border-color: var(--sand); }
+#cmRoot#cmRoot[data-look] .trpre .btn[aria-pressed="true"] { background: var(--trim2); color: var(--on-accent); }
+#cmRoot#cmRoot[data-look] .coachN, #cmRoot#cmRoot[data-look] .tick .tkl .tl { background: #15110D; color: var(--trim2); border: 1px solid var(--trim); font-family: var(--f-body); }
+#cmRoot#cmRoot[data-look] .tick, #cmRoot#cmRoot[data-look] .echip { background: var(--panel); border: 1px solid var(--trim); border-radius: 2px; color: var(--ink); }
+#cmRoot#cmRoot[data-look] .echip.ok { background: var(--sand); color: var(--on-accent); } #cmRoot#cmRoot[data-look] .echip.dark { background: #15110D; color: var(--ink); }
+#cmRoot#cmRoot[data-look] .shield { filter: saturate(.6) brightness(.9); }
 </style>
 
 <div id="wipe" aria-hidden="true"><b></b></div>

@@ -27,6 +27,11 @@ Hard-edged and utilitarian like Football Manager and Kenshi panels, with the fra
 Skill bars become a Football Manager-style attribute table: Skill, Now (tier-colored), progress to ceiling bar, Cap, Next. Markup-only change in `cmCareerScreen`, CSS scoped to `.attrs`; no logic touched. Before: `docs/screenshots/ui-lab/career-before.png`. After: `career-after.png`, `career-after-phone.png`.
 Known follow-ups: the card header still wastes its right half (put the table beside the portrait on computer); run `npm test -- stage-looks` for contrast before anything leaves the lab.
 
+## Experiment 2: "Dusk Window" (branch `claude/ui-lab-dusk`, built on experiment 1)
+A completely different direction, for comparison. Dark umber and rust (Kenshi), brass-trimmed frames and dense readouts (Paradox), double-line windows and a ▶ cursor menu (classic handheld RPG). Pixel face (Pixelify Sans) for words only; numbers in IBM Plex Sans Condensed, because the pixel 5 reads as S. One CSS block at the end of the main style, scoped to Lily's career, overriding all three looks; delete it to undo. Passes `stage-looks` contrast and `save-reload`. Screenshots: `docs/screenshots/ui-lab/dusk-*.png`.
+Trade-offs against "Boardwalk ledger": stronger identity and closer to a PC strategy game; but the three stage looks (beach club, varsity, broadcast) stop feeling different, the sand court is now the brightest thing on screen, and it adds two web fonts.
+Found while building it: the looks hard-code colors inside shape rules (for example `#E8DCC6` in college bars), so a theme can't be swapped by tokens alone. That is the main thing to fix when the skins are collapsed.
+
 ## Ownership and rules while architecture work is in progress
 - UI experiments live only on `claude/ui-lab-*` branches; none merge until remediation (R1-R3, then the R7 source split) is done.
 - After the split, the UI layer gets its own files (tokens and components, screens), and screens may not read game state except through the same accessors they use today.
