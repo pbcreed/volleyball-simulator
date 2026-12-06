@@ -2,6 +2,7 @@
 // It reads the engine and changes nothing in it, except two things while a cell runs:
 // the dice (`rnd`, seeded per match) and, for the weather cells, the conditions newEnv() hands out.
 // With { spatial: true } the matches also build the Key Rallies spatial timeline (K1); its totals go in raw.sp.
+// With { iq: true } they also play with Key Rallies K4's volleyball IQ (iqOff: parts switched off again, comma-separated).
 // Exported as source text by run.js.
 'use strict';
 
@@ -105,6 +106,7 @@ function pageCode() {
             serve: mine.serve === 'tough' || mine.serve === 'safe' ? mine.serve : 'weak', tgs: mine.tgs || ['pass'], off: mine.off || 'balanced',
             calls: mine.calls || ['read'], opt: mine.opt || 'sometimes', blocker: mine.blk != null ? 'p' + mine.blk : undefined, opp: idnPlan(idB, them) };
           if (opt.spatial) plan.spatial = true;
+          if (opt.iq) { plan.iq = true; if (opt.iqOff) plan.iqOff = opt.iqOff.split(',').reduce(function (o, k) { o[k] = 1; return o; }, {}); }
           var M = simMatch(us, them, 2, plan, cell.len);
           tally(A, M, cell);
           if (opt.spatial) {

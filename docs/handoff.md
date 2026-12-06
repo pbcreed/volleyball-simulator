@@ -179,6 +179,29 @@ Once a key rally is decided, the match view plays it from its recording (`rally.
 - **End** (`tlrEnd`): everyone at their recorded end spots, then `endRally` (score, logs, the usual pause). **Skip replay** (`tlrSkip`) ends it at once. Skip (the whole match) and a new match clear it too.
 - **Results:** it reads only the recording, with its own effect dice (`fxRnd` from `'krfx:' + set + score`). `tests/key-rally-ui.js` plays one replay twice from the same start on a fixed 60 fps clock and requires identical frames and an unchanged match.
 
+## Volleyball IQ (Key Rallies K4a, Dec 5, off by default)
+
+Players read the other side and act on it. Off unless a match has `plan.iq` and the spatial model (`plan.spatial`); doubles only. The Simulator's **Decisions** setting (`#planIQ`: Classic or Volleyball IQ) turns both on; nothing else does yet, so careers are unchanged. Code: the "Key Rallies K4" block after `krNorm`, and the hooks marked K4 in `rally()`, `attack()` and `matchDriver`.
+- **IQ** (`aiIQ`): 0.5 × Mental + 0.5 × Reading (`_rd`), minus 1.5 a year under 18 in youth matches, kept within 5 to 95. `iqW` turns it into how often a player acts on her read instead of her habits (the classic rules): `(IQ - 25) / 60`, kept within 0 to 1. Level comes in through the skills.
+- **Reads** use the same perception as the career character's (`krSigma`, `krBlur`) and only what a player could know: tendencies, this match's memory, her own team's call. They are drawn with the match dice.
+  - **Server** (`weakRead` in `rally()`): the passer she reads as weaker, using her read of their passing (noise 12 × σ) and how they have passed this match (`IQ.pass`). She serves the weaker one `0.35 + 0.45 × w` of the time (classic: 0.6). A coach's "weakest passer" order uses the same read.
+  - **Receivers** (`iqRecvShade`, at the start of `resolveServe`): her read of the serve types and zones (with memory). She takes the spot within 1 m of her usual one (0.5 m grid) that gains most by `spRecvAdj`'s rule, if any gains.
+  - **Blocker** (`iqCall`): her read of the hitter's shot mix (`shotMix`, blurred, then memory). Each call she knows is valued by the usual tables: the chance of a kill, minus a stuff, minus a hitting error, for each shot (`iqVal`), minus 0.2 × the lost-signal chance. She picks by `iqPick` (a soft choice, `IQ.tau` 0.03). Only when the call is "read". A coach's fixed call is still followed.
+  - **Hitter** (`iqTilt` in `shotWeight`): how she expects the blocker to call (his scouted mix `callMix`, then the calls she has seen him make). Shot weights × `exp(w × (value - best) / IQ.tauH)` (0.06). She sees the block more often: `pAdj` uses (hitting + IQ) / 2 instead of hitting alone.
+  - **Defender, not the blocker** (`iqDefPrep`, at the start of `resolveAttack`): her read of the shot mix. She takes the spot within 1 m of her usual one for her team's call that gains most by `spCoverAdj`'s rule. It goes in `ev.sp.once`, so the timeline shows it.
+- **Memory** (`S.mem`, updated by `iqMemAdd` after each rally, handed to the rally as `plan._mem`): per player, shots by direction, serve zones, block calls, and passes (count and sum of quality, an ace counting −1). It's in the match state, so a timeout replay resumes it. It pulls a read toward what was seen with weight `n / (n + k0)`, `k0 = 3 + 12 × (1 - w)`: smart players learn faster.
+- **Key rallies:** the career character's AI choices use the same model (Q2). Her own reads (`see`) show the blocker's real mix of calls (`iqCallMix`). A spot she doesn't choose is her own IQ's spot, and a spot she chooses is never moved.
+- **Measuring:** each part can be switched off for measurement (`plan.iqOff`: `tgt`, `recv`, `call`, `tilt`, `adj`, `def`, `mem`). The stats harness takes `--iq` and `--iq-off`.
+- **Tuning knobs** (`IQ`): `lo`/`span` (the IQ to w ramp), `k0`/`k1` (memory), `tau`/`tauH` (how sharply reads beat habits), `tgt` (serve targeting), `pass`, `near`/`step` (shading). Measured effects are in `key-rallies.md`, "K4a as built".
+- `tests/ai-iq.js` (in `npm test`):
+  - off is exact, and on is repeatable;
+  - no manual bonus: a human copying the AI gets exactly the AI's match;
+  - timelines stay physical;
+  - nobody starts a move within their reaction time after a serve or attack;
+  - the shot stays hidden: a test-only patch swaps the shot actually hit, and the call and the defender's spot must not change (a planted cheat fails it);
+  - memory makes blockers take away a repeated shot more often;
+  - the Simulator setting turns it on.
+
 ## Tactical coaching test build (v107)
 
 **Being replaced by Key Rallies** (approved by Eli on 2026-12-05). The design, an audit of this engine (what is reused, extended or replaced) and the phased plan are in `docs/key-rallies.md`. Step KM (Q4) removed Key Moments' manual contact bonus and every suggestion, because they conflict with the new design (no manual bonus, no recommendations). The rest of Key Moments stays until K8.
