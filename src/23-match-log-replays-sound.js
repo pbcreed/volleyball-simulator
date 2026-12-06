@@ -61,6 +61,10 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest('.ftab'); if (!t) return;
     var k = t.dataset.ft;
+    if (k === 'plan') {   // shortcut: opens (or closes) the existing Game plan panel, which stays where Key Rallies expects it
+      var gb = $('gpBtn'); if (gb && !gb.hidden) { gb.click(); t.setAttribute('aria-pressed', String(!$('gpPanel').hidden)); if (!$('gpPanel').hidden) $('gpPanel').scrollIntoView({ block: 'nearest' }); }
+      return;
+    }
     document.querySelectorAll('.ftab').forEach(function (b) { b.setAttribute('aria-selected', String(b === t)); });
     $('feed').hidden = k !== 'feed'; $('feed2').hidden = k !== 'feed2'; $('feed3').hidden = k !== 'feed3'; $('fkey').hidden = k !== 'feed2';
     $('logs').dataset.ft = k; var f = $(k); f.scrollTop = f.scrollHeight;
