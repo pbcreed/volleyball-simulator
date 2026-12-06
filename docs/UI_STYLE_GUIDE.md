@@ -43,6 +43,9 @@ Calendar: the season grid takes most of the panel (Eli asked for more space; cel
 ## Experiment 1f: Coming up and phone density
 Calendar: "Coming up" now sits in the calendar panel (right column on a computer, below the grid on a phone). Phone, youth look: smaller panel titles and a slimmer Go-to-it bar.
 
+## Experiment 1g: other looks and Train tabs
+Checked college and pro on Calendar, Team, Train: the new layouts hold in both (pro screenshots in `docs/screenshots/ui-lab/` not stored; see thread). Fixed in college: the "26 / 25 h" total touched the chips under it (it did on main too). Abilities: category rows are now a tight banded list with a fold arrow. Practice tab is already compact and unchanged.
+
 ## Ownership and rules while architecture work is in progress
 - UI experiments live only on `claude/ui-lab-*` branches; none merge until remediation (R1-R3, then the R7 source split) is done.
 - After the split, the UI layer gets its own files (tokens and components, screens), and screens may not read game state except through the same accessors they use today.

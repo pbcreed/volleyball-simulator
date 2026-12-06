@@ -1664,6 +1664,15 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 :root[data-lay="phone"] #cmRoot[data-look="youth"] .panel { padding: 12px; gap: 8px; }
 :root[data-lay="phone"] #cmRoot[data-look="youth"] .phone-cont .contb { min-height: 40px; padding: 5px 16px; }
 :root[data-lay="phone"] #cmRoot[data-look="youth"] .calup { margin-top: 4px; }
+/* UI lab: the hours total (26 / 25 h) no longer touches the chips under it in the college look. */
+#cmRoot .trp .trm { margin-bottom: 6px; } #cmRoot .trp .trm b { line-height: 1.25; }
+/* UI lab: Abilities categories as a tight banded list with a fold arrow (rows were 56px tall with nothing in them). */
+#cmRoot .abcat { border: 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 18%, transparent); }
+#cmRoot .abcat:nth-of-type(odd) { background: color-mix(in srgb, var(--panel2) 28%, transparent); }
+#cmRoot .abcat > summary { min-height: 36px; padding: 5px 10px; list-style: none; }
+#cmRoot .abcat > summary::-webkit-details-marker { display: none; }
+#cmRoot .abcat > summary > span:first-child::before { content: '\25B8'; display: inline-block; width: 16px; color: var(--mute); transition: transform .1s; }
+#cmRoot .abcat[open] > summary > span:first-child::before { transform: rotate(90deg); color: var(--ink); }
 </style>
 
 <div id="wipe" aria-hidden="true"><b></b></div>
