@@ -112,7 +112,7 @@ function compare(base, cur) {
   cur.cells.forEach((x) => {
     const b = map.get(x.cell.id);
     if (!b) { lines.push('new cell: ' + x.cell.id); exact = false; return; }
-    const strip = (r) => JSON.stringify(Object.assign({}, r, { ms: undefined }));
+    const strip = (r) => JSON.stringify(Object.assign({}, r, { ms: undefined, sp: undefined }));
     if (strip(b.raw) !== strip(x.raw)) exact = false;
     PROPS.forEach(([k, label, n, d]) => {
       const n1 = d(b.raw), n2 = d(x.raw);
