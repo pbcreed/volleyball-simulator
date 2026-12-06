@@ -1,0 +1,126 @@
+  /* ---------- Lily in the player world (src/17): her partner, rivals and opponents are world players ----------
+     The world lives in C.cm.world and rolls its own dice; this part only connects Lily's career to it.
+     Lily's event gets an entry list when she enters (E.wd: k event key, f teams as player-id pairs, met, cur); her opponents
+     come from that list; when the event ends everyone in it gets a finish (wdPlace). Events she isn't in are played by
+     the formula at the end of each week (wdWeek). An event entered before the world existed (an older save) has no E.wd
+     and finishes on the old rules. */
+  function cmLvl(c) { var ag = c.week >= CM_BDAY ? c.age : c.age + 1; return c.stage === 'pro' ? 'p' : c.stage === 'college' ? 'c' : 'y' + cmDiv(ag); }
+  function cmSchIdx(n) { for (var i = 0; i < CM_SCHOOLS.length; i++) if (CM_SCHOOLS[i].n === n) return i; return null; }
+  function cmEvKey(c, E) {
+    if (E.kind === 'dual') return null;
+    var k = c.year + '-' + E.w + '-';
+    if (c.stage === 'youth') return k + cmLvl(c);
+    if (c.stage === 'college') return k + 'c';
+    return k + (E.tier === 'pro' ? (/^Pro Challenge/.test(E.name) ? 'p0' : 'p1') : 'p');
+  }
+  // a world player's look: kept from an older save, or made from their look seed (never the game's dice)
+  function cmWdLook(p) {
+    if (p.lk) return p.lk;
+    var R = srng(p.ls >>> 0), pk = function (a) { return a[Math.floor(R() * a.length)]; };
+    return Object.assign({}, BASE_LOOK, { hair: pk(['long', 'ponytail', 'ponytail', 'braids', 'bun', 'curly', 'high ponytail', 'wavy', 'bob']), hc: LOOKS.hc[1 + Math.floor(R() * 4)], sk: pk(LOOKS.sk), top: pk(['tank', 'sports bra', 'crop top']), slen: pk(['short', 'regular', 'compression']), shorts: pk(LOOKS.shorts), head: pk(['none', 'visor', 'headband', 'none']), headc: pk(LOOKS.headc), glasses: R() < 0.25 ? 'sunglasses' : 'none' });
+  }
+  function cmSurname(p) { return String(p.n).split(' ').pop(); }
+  function cmTeamOf(W, ids) { var p = wdById(W, ids[0]), q = wdById(W, ids[1]); return p && q ? { id: p.i + '-' + q.i, p: [p, q], o: (p.o + q.o) / 2 } : null; }
+
+  // a new world: last season is played out too, then this season up to this week, so entry lists and seeds have history
+  function cmWorldMake(c, seed) {
+    var W = wdNew(seed, c.year - 1), w;
+    for (w = 1; w <= 52; w++) wdWeek(W, c.year - 1, w);
+    wdSeason(W, c.year);
+    for (w = 1; w < c.week; w++) wdWeek(W, c.year, w);
+    return W;
+  }
+  // an older save, once: the world is made from a seed taken from the save; her rivals and partner join it
+  function cmWorldInit(c) {
+    var W = c.world = cmWorldMake(c, hashN(JSON.stringify(c.cap || c.s) + ':' + c.year + ':' + c.week)), lvl = cmLvl(c), sc = c.stage === 'college' && c.school ? cmSchIdx(c.school.n) : null;
+    var age = c.stage === 'pro' ? 26 : c.stage === 'college' ? 20 : c.week >= CM_BDAY ? c.age : c.age + 1;
+    var join = function (name, look, o) { var p = wdAdd(W, W.y - age, o, lvl.charAt(0), sc); p.n = name; if (look) p.lk = look; p.k = 1; return p; };
+    (c.rivals || []).forEach(function (r) {
+      if (r.pa) return;
+      var o = cmOvr(c.s) + (r.edge || 0) / 2, a = join(r.a, r.la, o), b = join(r.b, r.lb, o);
+      a.m = b.i; b.m = a.i; r.pa = a.i; r.pb = b.i; if (r.stage === c.stage) a.rv = b.rv = 1;
+    });
+    if (c.partner && c.partner.s && !c.partner.wid) { var p = join(c.partner.name, c.partner.look, cmOvr(c.partner.s)); p.m = 'L'; c.partner.wid = p.i; }
+  }
+  // a partner offer becomes a real world player near the offer's level (same school in college)
+  function cmWorldOffer(c, off, skip) {
+    var W = c.world; if (!W || !off || !off.s) return off;
+    var lvl = cmLvl(c), sc = c.stage === 'college' && c.school ? cmSchIdx(c.school.n) : null;
+    var age = c.stage !== 'pro' ? null : off.role === 'star' ? function (a) { return a >= 26; } : off.role === 'project' ? function (a) { return a <= 25; } : null;
+    var p = wdNear(W, lvl, W.y, cmOvr(off.s), sc, skip, age), d = p.o - cmOvr(off.s);
+    SK.forEach(function (k) { off.s[k] = clamp(Math.round(off.s[k] + d), 5, 95); });
+    off.name = p.n; off.look = Object.assign({}, cmWdLook(p), { body: off.look.body }); off.wid = p.i;
+    if (skip) skip[p.i] = 1;
+    return off;
+  }
+  // Lily changes partner: the old one goes back to the pool, the new one leaves their pair
+  function cmWorldPartner(c, np, old) {
+    var W = c.world; if (!W) return;
+    if (old && old.wid && old !== np) wdLilyRelease(W, old.wid, cmOvr(old.s));
+    if (np && !np.wid && np.s) { var lvl = cmLvl(c), q = wdAdd(W, W.y - (c.stage === 'pro' ? 26 : c.stage === 'college' ? 20 : c.age), cmOvr(np.s), lvl.charAt(0), c.stage === 'college' && c.school ? cmSchIdx(c.school.n) : null); q.n = np.name; q.lk = np.look; np.wid = q.i; }
+    if (np && np.wid) { var p = wdLilyPair(W, np.wid); if (p) p.a = Math.max(0, WD_ARCH.indexOf(np.arch)); }
+  }
+  // rivals: real teams at her level, a little better than her
+  function cmWorldRival(c) {
+    var W = c.world, lvl = cmLvl(c), mine = c.partner && c.partner.wid, taken = {};
+    (c.rivals || []).forEach(function (r) { taken[r.pa] = taken[r.pb] = 1; });
+    var edge = 2 + Math.floor(rnd() * 4), tgt = cmOvr(c.s) + edge;
+    var T = wdTeams(W, lvl, W.y).filter(function (t) { return !taken[t.p[0].i] && !taken[t.p[1].i] && t.p[0].i !== mine && t.p[1].i !== mine; });
+    if (!T.length) return null;
+    T.sort(function (a, b) { return Math.abs(a.o - tgt) - Math.abs(b.o - tgt); });
+    var t = T[Math.floor(wdR(W) * Math.min(3, T.length))];
+    t.p.forEach(function (p) { p.k = 1; p.rv = 1; });
+    return { id: 'r' + Date.now().toString(36) + t.id, a: t.p[0].n, b: t.p[1].n, la: cmWdLook(t.p[0]), lb: cmWdLook(t.p[1]), pa: t.p[0].i, pb: t.p[1].i, edge: edge, w: 0, l: 0, stage: c.stage };
+  }
+  function cmRivalOf(c, t) { var a = t.p[0].i, b = t.p[1].i; return (c.rivals || []).filter(function (r) { return r.stage === c.stage && ((r.pa === a && r.pb === b) || (r.pa === b && r.pb === a)); })[0] || null; }
+
+  // Lily enters: her entry list (her rivals enter whenever they are a team at her level)
+  function cmWorldEnter(c, E) {
+    var W = c.world; if (!W || !E) return;
+    var y = c.year, wk = wdWk(y, E.w), key = cmEvKey(c, E), lvl = cmLvl(c), f;
+    if (E.kind === 'dual') f = wdTeams(W, 'c', y, cmSchIdx(cmOppSchool(E.w)));
+    else {
+      var ev = { lvl: lvl, base: E.base + 1.5, top: E.tier === 'olympics' || E.tier === 'finals', sc: null }, n = (E.tier === 'finals' ? 8 : WD.n) - 1;
+      f = wdField(W, ev, y, wk, n, null, WD.lily);
+      (c.rivals || []).forEach(function (r) {
+        if (r.stage !== c.stage) return;
+        var t = cmTeamOf(W, [r.pa, r.pb]);
+        if (!t || t.p[0].m !== t.p[1].i || wdLvl(t.p[0], y) !== lvl || f.some(function (x) { return x.id === t.id; })) return;
+        var far = 0; f.forEach(function (x, j) { if (Math.abs(x.o - E.base) > Math.abs(f[far].o - E.base)) far = j; });
+        if (f.length >= n) f[far] = t; else f.push(t);
+      });
+    }
+    E.wd = { k: key, f: f.map(function (t) { return [t.p[0].i, t.p[1].i]; }), met: [] };
+  }
+  // her next opponent: a team from the entry list, the one closest to the strength this round usually brings (tgt).
+  // For now the team plays Lily at tgt (as before the world), so her difficulty doesn't change; the real tour (piece C2)
+  // switches this to the team's own rating once entry lists follow the ranking.
+  function cmWorldOpp(c, E, rd) {
+    var W = c.world, met = {}, T;
+    E.wd.met.forEach(function (m) { met[m.t] = 1; });
+    T = E.wd.f.map(function (ids) { return cmTeamOf(W, ids); }).filter(function (t) { return t; });
+    var left = T.filter(function (t) { return !met[t.id]; }); if (left.length) T = left;
+    if (!T.length) return null;
+    var tgt = E.base + (CM_RB[rd] || 0) + (rnd() * 4 - 2), big = rd === 'Final' || rd === 'Semifinal';
+    var rv = T.filter(function (t) { return cmRivalOf(c, t); });
+    if (rv.length && rnd() < (big || E.kind === 'dual' ? 0.45 : 0.22)) { var rt = rv[Math.floor(wdR(W) * rv.length)]; return { t: rt, riv: cmRivalOf(c, rt), tgt: tgt }; }
+    var wt = T.map(function (t) { var d = (t.o - tgt) / 1.5; return Math.exp(-d * d) + 1e-6; }), sum = wt.reduce(function (a, b) { return a + b; }, 0), r = wdR(W) * sum, j = 0;
+    while (j < wt.length - 1 && (r -= wt[j]) > 0) j++;
+    return { t: T[j], riv: cmRivalOf(c, T[j]), tgt: tgt };
+  }
+  // the event is over: everyone in it gets a finish (duals: only Lily and her partner have a result)
+  function cmWorldFinish(c, E, fin) {
+    var W = c.world; if (!W || !E.wd) return;
+    var wk = wdWk(c.year, E.w), ids = !E.sub && c.partner && c.partner.wid ? [c.partner.wid] : [];
+    if (E.kind === 'dual') { wdRec(W.L, wk, 'dual', fin); ids.forEach(function (id) { var p = wdById(W, id); if (p) wdRec(p, wk, 'dual', fin); }); return; }
+    var field = E.wd.f.map(function (x) { return cmTeamOf(W, x); }).filter(function (t) { return t; });
+    wdPlace(W, { tier: E.tier, fmt: E.fmt }, field, wk, { fin: fin, ids: ids }, E.wd.met);
+    if (E.wd.k) W.done[E.wd.k] = 1;
+  }
+  // end of each week: the rest of the world plays its events; her partner's rating follows their skill sheet
+  function cmWorldWeek(c) {
+    var W = c.world; if (!W || c.retired) return;
+    if (c.partner && c.partner.wid && c.partner.s) { var p = wdById(W, c.partner.wid); if (p) p.o = Math.round(cmOvr(c.partner.s) * 10) / 10; }
+    var busy = {}; if (c.ev && c.ev.wd) c.ev.wd.f.forEach(function (x) { busy[x[0]] = busy[x[1]] = 1; });
+    wdWeek(W, c.year, c.week, null, busy);
+  }

@@ -377,7 +377,7 @@
     else if (a === 'dtap') return;
     else if (a === 'dskip') { cmDrill = null; cancelAnimationFrame(drillRAF); cmWeek(true); }
     else if (a === 'toevent') cmUntil();
-    else if (a === 'enter') { var N = cmEventNow(); if (N) { c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; cmNews('Entered ' + N.name + '.');
+    else if (a === 'enter') { var N = cmEventNow(); if (N) { c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; cmWorldEnter(c, c.ev); cmNews('Entered ' + N.name + '.');
       if (c.partner && c.partner.rel && rnd() < c.partner.rel) { c.ev.sub = cmGenPartner(cmOvr(c.partner.s) - 8); cmNews(c.partner.name.split(' ')[0] + ' can\'t make it this week, so ' + c.ev.sub.name + ' subs in.', true); } } }
     else if (a === 'skip') c.evDone[c.year + '-' + c.week] = 'Skipped';
     else if (a === 'watch') { cmPlay(true); return; }
@@ -386,7 +386,7 @@
     else if (a === 'cont') cmContinue();
     else if (a === 'sub') { cmSubV = b.dataset.v; try { localStorage.setItem('eli-cm-sub', cmSubV); } catch (x) {} }
     else if (a === 'next') cmWeek(false);
-    else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; c.pending = null; if (po.keep) { var gap = cmOvr(c.s) - cmOvr(c.partner.s), up = gap > 0 ? Math.round(gap * 0.6) : 0; if (up) SK.forEach(function (k) { c.partner.s[k] = clamp(c.partner.s[k] + up, 1, 95); }); cmNews('Lily and ' + c.partner.name + ' stay together for another season' + (up ? '. ' + c.partner.name.split(' ')[0] + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; c.partner = po; cmNews('Lily partners with ' + c.partner.name + ' (' + CM_ARCH[c.partner.arch].l.toLowerCase() + ').'); } }
+    else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; c.pending = null; if (po.keep) { var gap = cmOvr(c.s) - cmOvr(c.partner.s), up = gap > 0 ? Math.round(gap * 0.6) : 0; if (up) SK.forEach(function (k) { c.partner.s[k] = clamp(c.partner.s[k] + up, 1, 95); }); cmNews('Lily and ' + c.partner.name + ' stay together for another season' + (up ? '. ' + c.partner.name.split(' ')[0] + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; cmWorldPartner(c, po, c.partner); c.partner = po; cmNews('Lily partners with ' + c.partner.name + ' (' + CM_ARCH[c.partner.arch].l.toLowerCase() + ').'); } }
     else if (a === 'recruit') { var o = c.pending.opts[+b.dataset.i]; c.pending = null; c.committed = o; cmNews(o.pro ? 'Lily will turn pro in January.' : 'Lily commits to ' + o.n + '!', true); }
     else if (a === 'retire') cmRetire();
     else if (a === 'abl') { var ak = b.dataset.k; if (ABIL[ak] && !(c.ab[ak] > 0) && abSkOf(c, ABIL[ak].sk) >= ABIL[ak].lv) { c.proj = ak; cmNews('Started learning ' + ABIL[ak].n + '.'); } }

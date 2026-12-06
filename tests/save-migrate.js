@@ -2,6 +2,9 @@
 //  1. Each fixture loads with C.sv = 2 and its careers repaired (yr0, abilities, rivals, look, training hours, body).
 //  2. Drawing the career screens never writes the save: opening Lily's and Bare's careers leaves it byte-for-byte unchanged.
 //  3. Loading the repaired save again changes nothing (repairs are idempotent and saved at once).
+//  4. An older save mid-tournament with rivals (v111-lily-mid-tournament-rivals.json) gets its player world once: the rivals
+//     and her partner become world players with the same names, looks and head-to-head, and the event in progress
+//     finishes on its old rules.
 'use strict';
 const { chromium } = require('playwright');
 const { serve } = require('./lib-career');
@@ -32,7 +35,7 @@ async function one(browser, fx) {
     const S = JSON.parse(localStorage.getItem('eli-career')), c = S.cm, e = S.ec;
     return {
       sv: S.sv,
-      cm: c ? { yr0: !!c.yr0, ab: !!c.ab, prog: !!c.prog, pfix: c.pfix === 1, rivals: c.retired || Array.isArray(c.rivals), lk: ['youth', 'college', 'pro'].indexOf(c.lk) >= 0, tr: c.retired || !!c.tr, bd: c.retired || !!(c.bd && c.bd.h) } : null,
+      cm: c ? { yr0: !!c.yr0, ab: !!c.ab, prog: !!c.prog, pfix: c.pfix === 1, rivals: c.retired || Array.isArray(c.rivals), lk: ['youth', 'college', 'pro'].indexOf(c.lk) >= 0, tr: c.retired || !!c.tr, bd: c.retired || !!(c.bd && c.bd.h), world: c.retired || !!(c.world && c.world.P.length > 100) } : null,
       ec: e ? { ab: !!e.ab, tr: !!e.tr, bd: !!(e.bd && e.bd.h) } : null,
     };
   });
@@ -53,6 +56,17 @@ async function one(browser, fx) {
   const again = await page.evaluate(() => localStorage.getItem('eli-career'));
   const strip = (t) => { const o = JSON.parse(t); delete o.savedAt; return JSON.stringify(o); };
   check(strip(again) === strip(after), fx + ': loading the repaired save again changes nothing');
+  if (fx === 'v111-lily-mid-tournament-rivals.json') {
+    const o = JSON.parse(save).cm, n = JSON.parse(again).cm;
+    const W = await page.evaluate(() => window.RT.ev(`(function () { var c = C.cm, W = c.world, by = function (id) { return wdById(W, id); };
+      return { riv: c.rivals.map(function (r) { var a = by(r.pa), b = by(r.pb); return { a: r.a, b: r.b, w: r.w, l: r.l, na: a && a.n, nb: b && b.n, la: a && JSON.stringify(a.lk) === JSON.stringify(r.la), lb: b && JSON.stringify(b.lk) === JSON.stringify(r.lb), paired: !!(a && b && a.m === b.i) }; }),
+        partner: c.partner && by(c.partner.wid) ? { n: by(c.partner.wid).n, m: by(c.partner.wid).m, name: c.partner.name } : null, ev: c.ev ? { wd: !!c.ev.wd, done: c.ev.done } : null }; })()`));
+    check(W.riv.length === o.rivals.length && W.riv.every((r, i) => r.na === o.rivals[i].a && r.nb === o.rivals[i].b && r.la && r.lb && r.paired && r.w === o.rivals[i].w && r.l === o.rivals[i].l), fx + ': ' + W.riv.length + ' rivals are world players with the same names, looks and head-to-head ' + W.riv.map((r) => r.a + '/' + r.b + ' ' + r.w + '-' + r.l).join(', '));
+    check(W.partner && W.partner.n === o.partner.name && W.partner.m === 'L', fx + ': her partner ' + o.partner.name + ' is a world player paired with Lily');
+    check(W.ev && !W.ev.wd && !W.ev.done && n.ev.log.length === o.ev.log.length, fx + ': the event in progress (' + o.ev.name + ', ' + o.ev.log.length + ' matches played) keeps its old rules');
+    const fin = await page.evaluate(() => window.RT.ev('(function () { var g = 0; while (C.cm.ev && !C.cm.ev.done && g++ < 10) cmPlay(false); return { done: C.cm.ev && C.cm.ev.done, fin: C.cm.ev && C.cm.ev.finish, log: C.cm.ev && C.cm.ev.log.length }; })()'));
+    check(fin.done && fin.fin, fx + ': it finishes on the old rules: ' + fin.fin + ' after ' + fin.log + ' matches');
+  }
   check(!errs.length, fx + ': no page errors ' + errs.slice(0, 2).join(' | '));
   await ctx.close();
 }

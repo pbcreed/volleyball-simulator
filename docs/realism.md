@@ -115,6 +115,20 @@ All matches with a score (AVP 11,230 women and 13,768 men; FIVB 24,810 women and
 - **Men (gap 3, later):** men kill about 3 points more, ace less (4.3% against 6–7%), block about 1.6 times more and dig less. The engine plays men exactly like women.
 - **Limits:** statistics exist for only part of the matches (mostly AVP). Seeds come from entry points, not true strength. Nothing here covers youth or rec play.
 
+## 4c. The player world: other teams' results (December 6)
+Everyone else's matches are decided by a formula (`wdWin` in `src/17-world.js`), not the engine. Checked by `tests/world.js` on three 20-season worlds.
+- **It agrees with the engine:** the chance of beating a team 1 or 2 levels (8 or 16 OVR) away matches the engine's own results in `reports/match-stats/baseline.json` within 3 points in 23 of 24 women's cells (the outlier is the engine's own 12U quirk, where 2 levels down wins less than 1 level down).
+- **Its upsets match the real tour:** with entry lists drawn around each event's level (`WD.field` = 12 OVR) and seeds from points, the better seed wins, by seed gap:
+
+| Seeds apart | World | Real FIVB women | Real AVP women |
+|---|---:|---:|---:|
+| 1 to 4 | 57.9% | 57.5% | 65.0% |
+| 5 to 12 | 68.3% | 69.3% | 79.6% |
+| 13 or more | 81.4% | 80.5% | 92.7% |
+| Overall, the better seed loses | 33.6% | 26.5 to 34% (10,095 AVP and FIVB matches, 2002–2019; 34% for women) | |
+
+- **Game assumptions (no real data found, grade C):** 28 new players a year, 15 of them play college, 10 of those turn pro (about 125 pros, average age 27); retirement around 33 (28 to 40); a pro pair stays together into the next season 62% of the time (45% after an Olympic year), and 1.2% of pro pairs split at any event week, so about half of pro pairs are together a year later. Youth and college upsets have no reference.
+
 ## 5. Gap report: what differs, and the options
 Each option says what it would change. Any change to match rates also moves career balance, so the seeded career comparisons in `docs/handoff.md` would be re-run before and after.
 
@@ -208,7 +222,7 @@ Searched December 5, 2026. Links are to the pages the searches returned.
 - Serve speed peaks, FIVB World Tour 2005–12: [record](https://lida.sport-iat.de/twm/Record/4034196?lng=de). Indoor serve speeds: [The Sport Journal](https://thesportjournal.org/article/normative-profiles-for-serve-speed-for-the-training-of-the-serve-and-reception-in-volleyball/). Indoor spike radar: [PMC8018657](https://pmc.ncbi.nlm.nih.gov/articles/PMC8018657).
 - Rally duration and work-to-rest (men 2023–24; women 2010–11): [PMC12395615](https://pmc.ncbi.nlm.nih.gov/articles/PMC12395615/), [women's work-rest table](https://www.researchgate.net/figure/Work-time-rest-time-rallies-per-play-and-rallies-per-set-in-womens-beach-volleyball_tbl3_273573879).
 - Rallies per match, 2000–10: Palao, Valades & Ortega 2012, [PMC3590823](https://pmc.ncbi.nlm.nih.gov/articles/PMC3590823). Three sets between even teams: [PMC12426222](https://pmc.ncbi.nlm.nih.gov/articles/PMC12426222).
-- Upsets: [10,095-match prediction model](https://www.researchgate.net/publication/402789804_Performance_analysis_of_beach_volleyball_match_outcomes_A_validated_efficiency-based_prediction_model_from_10095_AVPFIVB_matches), [NCAA preview](https://volleyballmag.com/ncaa-beach-volleyball-preview-05024/).
+- Upsets: [10,095-match prediction model](https://sjsp.aearedo.es/index.php/sjsp/article/download/beach-volleyball-prediction-model/232/4211) (26.5% upsets 2002–15, 32.5% 2016–19, women 34%), also on [ResearchGate](https://www.researchgate.net/publication/402789804_Performance_analysis_of_beach_volleyball_match_outcomes_A_validated_efficiency-based_prediction_model_from_10095_AVPFIVB_matches), [NCAA preview](https://volleyballmag.com/ncaa-beach-volleyball-preview-05024/).
 - Height model (Spanish players): [PMC7052714](https://pmc.ncbi.nlm.nih.gov/articles/PMC7052714). Jumps on sand: [PMC10443322](https://pmc.ncbi.nlm.nih.gov/articles/PMC10443322). Sand sprint, beach handball: [MDPI Applied Sciences 14(7):2952](https://mdpi.com/2076-3417/14/7/2952). Reaction time: [LiveStrong](https://www.livestrong.com/article/542916-what-are-the-positions-of-volleyball-how-many-players-are-there/), [2013 choice-reaction study](https://pubmed.ncbi.nlm.nih.gov/24050458/).
 - Block use (47.7 / 41.6 / 10.6%): a 2015 study of Swiss elite and sub-elite players, from a search excerpt. I couldn't match it to a link with certainty.
 - Junior performance: [PMC10402994](https://pmc.ncbi.nlm.nih.gov/articles/PMC10402994/), [U19, U21 and senior men](https://www.researchgate.net/publication/315723983_Performance_differences_between_winning_and_losing_under-19_under-21_and_senior_teams_in_men's_beach_volleyball).
