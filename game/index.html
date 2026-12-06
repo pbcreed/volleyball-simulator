@@ -3931,7 +3931,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   // read. Reads go through the same perception as the career character's (krSigma, krBlur), and only use what a player
   // on court could know: tendencies, this match's memory and her own team's call. Smarter choices pay off through the
   // usual tables and spatial hooks; no odds are added.
-  var IQ = { lo: 25, span: 60, k0: 3, k1: 12, tau: 0.03, tauH: 0.06, tgt: [0.35, 0.45], pass: 25, near: 1, step: 0.5 };
+  var IQ = { lo: 25, span: 60, k0: 3, k1: 12, tau: 0.03, tauH: 0.06, tgt: [0.35, 0.45], pass: 25, near: 1, step: 0.5, def: 0.5 };
   function iqOn(plan) { return !!(plan && plan.iq && plan.spatial); }
   // each part can be switched off on its own for measurement (plan.iqOff: tgt, recv, call, tilt, adj, def, mem)
   function iqPart(plan, k) { return iqOn(plan) && !(plan.iqOff && plan.iqOff[k]); }
@@ -4568,7 +4568,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       function iqDefPrep() {
         if (!iqAI || !iqPart(plan, 'def') || !ev.sp) return null;
         var di = 1 - blI, dp = dps[di], wD = iqW(dp, plan);
-        if (rnd() >= wD) return null;
+        if (rnd() >= wD * IQ.def) return null;   // IQ.def: how often a reader acts on it (the minimal re-tune, Dec 6: half as often, so digs stay where they were before volleyball IQ)
         var sg = krSigma(dp._rd || 50, Math.min(1.2, spk(hitter, 'magician'))), mix = iqMix(krBlur(rnd, shotMix(), sg), iqSeen(plan, 'shot', side, hitI), wD);
         return function (call) {
           var ds = 1 - side, dcs = T[ds].cs, hp = spHitPt(Tm.cs, hitI, sq === 'option' ? 'tight' : over ? 'off' : sq), hB = spBody(hitter, plan), B = spBody(dp, plan), net = (plan.net || NETS.f) / 100;
