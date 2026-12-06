@@ -199,7 +199,7 @@
 #cmRoot[data-look] > .lkS { --lk-loss: #8A4F00; }
 #cmRoot[data-look="pro"] > .lkS { --lk-loss: #FFB347; }
 #cmRoot[data-look] .trg .loss { color: var(--lk-loss); font-weight: 800; cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
-/* the top bar (Menu, music, theme, Visuals) wears the look while Lily's career is on screen */
+/* the top bar (Menu, music, Visuals) wears the look while Lily's career is on screen */
 :root[data-cmlook] main[data-tab="cm"] > .tabs { background: var(--bg); }
 :root[data-cmlook] main[data-tab="cm"] > .tabs .btn { background: var(--panel); color: var(--ink); border: 2px solid var(--line); box-shadow: none; }
 :root[data-cmlook] main[data-tab="cm"] > .tabs .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); border-color: var(--sand); }
@@ -222,3 +222,101 @@
 .ibMore { align-self: flex-start; margin-top: 4px; font-size: 13px; min-height: 32px; }
 :root[data-lay="phone"] .ibMore { min-height: 44px; }
 
+/* UI lab, Train > Hours as a ledger: header strip, banded rows, hours never wrap, square tabs in the youth look. */
+#cmRoot .trt .thr, #cmRoot .trt .thr b, #cmRoot .trt td.trg, #cmRoot .trt .tnx { white-space: nowrap; }
+#cmRoot .trt .thr { width: 64px; }
+#cmRoot[data-look] .trt thead th, #cmRoot[data-look="youth"] .trt thead th, #cmRoot[data-look="college"] .trt thead th, #cmRoot[data-look="pro"] .trt thead th { background: var(--lk-bar, var(--line)); color: var(--lk-bar-ink, var(--panel)); font-size: 10px; letter-spacing: .08em; padding: 5px 8px; border-bottom: 0; }
+#cmRoot .trt tbody tr:nth-child(even) th, #cmRoot .trt tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--panel2) 28%, transparent); }
+#cmRoot .trt tbody tr.on th, #cmRoot .trt tbody tr.on td { background: color-mix(in srgb, var(--sand) 22%, transparent); }
+#cmRoot .trt tbody th, #cmRoot .trt td { border-bottom: 1px solid color-mix(in srgb, var(--line) 18%, transparent); }
+#cmRoot[data-look="youth"] .subtabs { gap: 0; border-bottom: 2px solid var(--lk-bar); }
+#cmRoot[data-look="youth"] .stab { border-radius: 0; background: transparent; padding: 7px 14px; margin-bottom: -2px; border: 2px solid transparent; border-bottom: 0; }
+#cmRoot[data-look="youth"] .stab.on { background: var(--lk-bar); color: var(--lk-bar-ink); }
+/* UI lab: youth side menu as a flat, square list (no tilted wood boards). Wood stays as the color. */
+:root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav { gap: 2px; }
+:root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav .nb, :root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav .nb:nth-child(2n), :root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav .nb:nth-child(3n) { background: var(--lk-wood); transform: none; border-radius: 0; box-shadow: inset 0 -2px 0 rgba(40, 22, 12, .45); min-height: 40px; font-size: 16px; padding: 7px 14px; border-left: 6px solid transparent; }
+:root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav .nb.on { background: var(--lk-bar); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .3); border-left-color: var(--lk-coral); }
+/* UI lab: youth look, squared Home. Pills and big rounded corners become 3px; same colors. */
+#cmRoot[data-look="youth"] .btn, #cmRoot[data-look="youth"] .btn.big, #cmRoot[data-look="youth"] .bchip, #cmRoot[data-look="youth"] .contb, #cmRoot[data-look="youth"] .pchip, #cmRoot[data-look="youth"] .echip, #cmRoot[data-look="youth"] .trpre .btn, #cmRoot[data-look="youth"] .inbox .btn { border-radius: 3px; }
+#cmRoot[data-look="youth"] .panel, #cmRoot[data-look="youth"] .inbox, #cmRoot[data-look="youth"] .bbar { border-radius: 4px; }
+#cmRoot[data-look="youth"] > .lkS .btn, #cmRoot[data-look="youth"] > .lkS .btn.big, :root[data-cmlook="youth"] main[data-tab="cm"] > .tabs .btn { border-radius: 3px; }
+#cmRoot[data-look="youth"] .trpre .btn { padding: 4px 10px; }
+/* UI lab: Calendar on a computer: the season grid on the left at a fixed size, the week detail and key beside it (was one very wide, mostly empty grid). */
+:root[data-lay="desk"] .calp { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 10px 22px; align-items: start; }
+:root[data-lay="desk"] .calp > .ptitle { grid-column: 1 / -1; }
+:root[data-lay="desk"] .calp { grid-template-rows: auto auto auto 1fr; }
+:root[data-lay="desk"] .calp > .months { grid-column: 1; grid-row: 2 / 5; }
+:root[data-lay="desk"] .calp > .calsel { grid-column: 2; grid-row: 2; }
+:root[data-lay="desk"] .calp > .fxkey { grid-column: 2; grid-row: 3; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 12px; }
+:root[data-lay="desk"] .calp .mcells { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+:root[data-lay="desk"] .calp .mrow { grid-template-columns: 44px 1fr; gap: 10px; }
+:root[data-lay="desk"] .calp .months { gap: 7px; }
+:root[data-lay="desk"] .calp .mlab { font-size: 11px; }
+:root[data-lay="desk"] .calp .cday { height: 40px; border-radius: 2px; border-width: 1px; font-size: 13px; }
+:root[data-lay="desk"] .calp .calsel { border-radius: 2px; border-width: 1px; }
+/* UI lab: Team > Partner on a computer: portrait and skills on the left, traits, chemistry and pros and cons on the right (was a tall one-column list with a blank right half). */
+:root[data-lay="desk"] .panel:has(> .sk7) { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 10px 22px; align-items: start; grid-template-rows: auto auto auto auto 1fr; row-gap: 6px; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .ptitle { grid-column: 1 / -1; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .pcard { grid-column: 1; grid-row: 2 / span 3; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .sk7 { grid-column: 1; grid-row: 5; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; align-self: start; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .trait, :root[data-lay="desk"] .panel:has(> .sk7) > .ebar, :root[data-lay="desk"] .panel:has(> .sk7) > .pc { grid-column: 2; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .trait { grid-row: 2; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .ebar { grid-row: 3; align-self: start; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .pc { grid-row: 4 / span 2; }
+.calup { display: flex; flex-direction: column; gap: 8px; border-top: 2px solid var(--bd2, var(--line)); padding-top: 10px; }
+:root[data-lay="desk"] .calp > .calup { grid-column: 2; grid-row: 4; border-top: 1px solid var(--bd2, var(--line)); align-self: start; }
+/* UI lab: phone density in the youth look: smaller panel titles, tighter panels and Go-to-it bar. */
+:root[data-lay="phone"] #cmRoot[data-look="youth"] .ptitle { font-size: 17px; }
+:root[data-lay="phone"] #cmRoot[data-look="youth"] .panel { padding: 12px; gap: 8px; }
+:root[data-lay="phone"] #cmRoot[data-look="youth"] .phone-cont .contb { min-height: 40px; padding: 5px 16px; }
+:root[data-lay="phone"] #cmRoot[data-look="youth"] .calup { margin-top: 4px; }
+/* UI lab: the hours total (26 / 25 h) no longer touches the chips under it in the college look. */
+#cmRoot .trp .trm { margin-bottom: 6px; } #cmRoot .trp .trm b { line-height: 1.25; }
+/* UI lab: Abilities categories as a tight banded list with a fold arrow (rows were 56px tall with nothing in them). */
+#cmRoot .abcat { border: 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 18%, transparent); }
+#cmRoot .abcat:nth-of-type(odd) { background: color-mix(in srgb, var(--panel2) 28%, transparent); }
+#cmRoot .abcat > summary { min-height: 36px; padding: 5px 10px; list-style: none; }
+#cmRoot .abcat > summary::-webkit-details-marker { display: none; }
+#cmRoot .abcat > summary > span:first-child::before { content: '\25B8'; display: inline-block; width: 16px; color: var(--mute); transition: transform .1s; }
+#cmRoot .abcat[open] > summary > span:first-child::before { transform: rotate(90deg); color: var(--ink); }
+/* UI lab: match controls in three rows (speed, actions, switches) and a squarer scoreboard. Stadium keeps its own bar. */
+.brk { display: none; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg { display: flex; flex-wrap: wrap; gap: 6px 4px; justify-content: flex-start; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg .brk { display: block; flex: 0 0 100%; height: 0; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg .btn { border-radius: 2px; min-height: 32px; padding: 4px 6px; font-size: 12.5px; flex: 1 1 auto; box-shadow: none; border-width: 2px; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg #pauseBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg [data-s], :root[data-lay] body:not(.stadium-on) #arena #spdSeg #skip { order: 1; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg > .brk:nth-of-type(1) { order: 2; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg #toBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #krBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #krSkip, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #fireBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #gpBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #stBtn { order: 3; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg > .brk:nth-of-type(2) { order: 4; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg #tagBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #sndBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #musBtn2 { order: 5; flex: 0 1 auto; background: transparent; border-color: color-mix(in srgb, var(--line) 35%, transparent); color: var(--mute); }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg #tagBtn::before, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #sndBtn::before, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #musBtn2::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border: 2px solid currentColor; border-radius: 0; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg #tagBtn[aria-pressed="true"], :root[data-lay] body:not(.stadium-on) #arena #spdSeg #sndBtn[aria-pressed="true"], :root[data-lay] body:not(.stadium-on) #arena #spdSeg #musBtn2[aria-pressed="true"] { background: transparent; color: var(--ink); border-color: var(--line); }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg #tagBtn[aria-pressed="true"]::before, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #sndBtn[aria-pressed="true"]::before, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #musBtn2[aria-pressed="true"]::before { background: var(--good); border-color: var(--good); }
+#arena .board { border-radius: 3px; } #arena .board .sc { font-variant-numeric: tabular-nums; }
+:root[data-lay="phone"] body:not(.stadium-on) #arena #spdSeg .btn { min-height: 36px; font-size: 12px; padding: 4px 4px; }
+/* UI lab: match screen. Scoreboard extras, point ladder, score bug, lower-third caption, slim stats, plain-font log. Nothing here changes a result. */
+#arena .tcol { display: flex; flex-direction: column; gap: 2px; min-width: 0; } #arena .tcol.r { align-items: flex-end; }
+#arena .tmeta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .9; } #arena .tmeta.r { justify-content: flex-end; }
+#arena .tmeta .sv { color: var(--sand); } #arena .tmeta [data-tip] { cursor: help; }
+#arena .mm { position: relative; overflow: visible; margin-bottom: 13px; } #arena .mm i { border-radius: 1px; }
+#arena .mm em { position: absolute; top: 100%; left: 0; margin-top: 2px; font-style: normal; font-size: 10px; font-weight: 700; color: var(--mute); white-space: nowrap; } #arena .mm.r em { left: auto; right: 0; }
+.mpt { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0; } .mpt[hidden] { display: none; }
+.mpt i { width: 7px; height: 7px; border-radius: 1px; } .mpt .lw0 { background: var(--good); } .mpt .lw1 { background: var(--leg); } .mpt .gap { width: 8px; }
+.sbugW { height: 0; position: relative; z-index: 3; pointer-events: none; }
+.sbug { position: absolute; top: 8px; left: 8px; display: flex; align-items: center; gap: 6px; padding: 3px 8px; background: color-mix(in srgb, var(--line) 88%, transparent); color: var(--ball); border-radius: 2px; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.sbug .num { font-family: var(--f-display); font-size: 12px; } .sbug i { font-style: normal; color: var(--sand); }
+body.stadium-on .sbugW { display: none; }
+body.bigpic .sbugW { grid-area: court; width: 100%; max-width: calc((100vh - 150px) * 2); justify-self: center; align-self: start; }
+body.bigpic #arena > .mpt { grid-area: mpt; }
+#arena .ticker { background: var(--panel2); color: var(--ink); border: 2px solid var(--line); border-left: 6px solid var(--line); border-radius: 2px; padding: 3px 8px; margin-top: 0; font-weight: 600; }
+#arena .ticker[data-sv="0"] { border-left-color: var(--leg); } #arena .ticker[data-sv="1"] { border-left-color: var(--opp); }
+#arena .feed .setline.idnline { font-family: var(--f-body); font-size: 12px; font-weight: 600; cursor: help; padding: 2px 0; }
+#arena .feed, #arena .feed .hl, #arena .feed .xpline { font-family: var(--f-body); }
+#arena .pbh { font-size: 11px; } #arena .pbh b { font-size: 12px; letter-spacing: 0; }
+#arena .line.key { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#arena .lmore > summary { cursor: pointer; font-size: 12px; font-weight: 600; padding: 4px 0; color: var(--mute); }
+#arena .lmore[open] > summary { color: var(--ink); } #arena .lmore .line { margin-top: 6px; }
+#arena .rstory { font-size: 13px; color: var(--ink); }
+#arena .result .anbar .btn { background: transparent; color: var(--ink); border: 2px solid var(--line); box-shadow: none; width: auto; font-size: 13px; min-height: 36px; }
+#arena .ftab { white-space: nowrap; }
+#arena #feed3 > * { flex: none; }
