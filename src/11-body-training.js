@@ -140,24 +140,36 @@
     var knee = (t.plyo || 0) * 1.6 + (t.block || 0) * 0.9 + (t.sand || 0) * 0.4 + (t.str || 0) * 0.3, shoulder = (t.hit || 0) + (t.serve || 0) * 0.7 + (t.str || 0) * 0.2;
     return { x: x, cost: cost, dE: (ctx.base != null ? ctx.base : 20) - cost, risk: clamp(L > 0 ? risk : 0, 0, 0.6), L: L, B: B, over: Math.max(0, L - B), knee: knee, shoulder: shoulder, sh: sh };
   }
+  // The one source for the body maths. bodyWeek() applies it; the Train screen's bodyWhy() reads the same numbers.
+  // Each trait drifts toward ceiling x (lo + span x work), where work = clamp(trHe(hours) / div, 0, 1).
+  var BODY_K = { str: { lo: 0.58, span: 0.42, div: 2.2, main: 'str' }, vj: { lo: 0.8, span: 0.2, div: 2.2, main: 'plyo' }, cond: { lo: 0.42, span: 0.58, div: 2.3, main: 'cond' }, spd: { lo: 0.74, span: 0.26, div: 2.2, main: 'sand' } };
+  // the level this trait can reach at this age and body (vj depends on the strength b.str has right now)
+  function bodyCeil(b, age, k) {
+    var cF = ageCapF(age), mF = matF(age), cap = b.cap || { vj: b.vj + 6, str: b.str + 15, spd: b.spd + 10 };
+    if (k === 'str') return cap.str * cF * (0.55 + 0.45 * mF);
+    if (k === 'vj') return cap.vj * cF * mF * (0.76 + 0.48 * clamp(bodyStats(b).relS, 0, 100) / 100);
+    if (k === 'cond') return 95 * cF;
+    return cap.spd * cF * (0.8 + 0.2 * mF);
+  }
+  // hours that count toward a trait; noMain leaves out its own hours and keeps the small help from other work
+  function bodyHrs(t, k, noMain) {
+    if (k === 'str') return noMain ? 0 : t.str || 0;
+    if (k === 'vj') return (noMain ? 0 : t.plyo || 0) + 0.2 * ((t.hit || 0) + (t.block || 0));
+    if (k === 'cond') return (noMain ? 0 : t.cond || 0) + 0.1 * trSkH(t) + 0.4 * (t.sand || 0);
+    return (noMain ? 0 : t.sand || 0) + 0.2 * ((t.def || 0) + (t.pass || 0));
+  }
+  function bodyWork(t, k) { return clamp(trHe(bodyHrs(t, k)) / BODY_K[k].div, 0, 1); }
+  function bodyTgt(b, t, age, k) { var K = BODY_K[k]; return bodyCeil(b, age, k) * (K.lo + K.span * bodyWork(t, k)); }
   // body changes for one week of training (mutates b)
   function bodyWeek(b, t, age, info) {
     if (!b) return {};
-    var d0 = { str: b.str, vj: b.vj, spd: b.spd, cond: b.cond, wt: b.wt, h: b.h }, gA = ageGainF(age), cF = ageCapF(age), mF = matF(age), cap = b.cap || { vj: b.vj + 6, str: b.str + 15, spd: b.spd + 10 };
+    var d0 = { str: b.str, vj: b.vj, spd: b.spd, cond: b.cond, wt: b.wt, h: b.h }, gA = ageGainF(age);
     // each trait drifts toward the level this week's work supports: no work still leaves a base, the right work reaches the ceiling
     var toward = function (k, tgt, up, down) { var d = tgt - b[k]; b[k] += d * (d > 0 ? up : down); };
-    // strength: slow to build, slow to fade (about one session a week holds most of it)
-    var sCap = cap.str * cF * (0.55 + 0.45 * mF), sW = clamp(trHe(t.str) / 2.2, 0, 1);
-    toward('str', sCap * (0.58 + 0.42 * sW), 0.018 * gA, 0.008);
-    // vertical: strength (relative to body weight) raises the ceiling, plyos and jumping turn it into height
-    var relS = bodyStats(b).relS, vCap = cap.vj * cF * mF * (0.76 + 0.48 * clamp(relS, 0, 100) / 100), jW = clamp(trHe((t.plyo || 0) + 0.2 * ((t.hit || 0) + (t.block || 0))) / 2.2, 0, 1);
-    toward('vj', vCap * (0.8 + 0.2 * jW), 0.03 * gA, 0.015);
-    // conditioning: fast to build, fast to lose, fades first when training stops
-    var cW = clamp(trHe((t.cond || 0) + 0.1 * trSkH(t) + 0.4 * (t.sand || 0)) / 2.3, 0, 1);
-    toward('cond', 95 * cF * (0.42 + 0.58 * cW), 0.08, 0.06);
-    // sand speed and agility
-    var pCap = cap.spd * cF * (0.8 + 0.2 * mF), pW = clamp(trHe((t.sand || 0) + 0.2 * ((t.def || 0) + (t.pass || 0))) / 2.2, 0, 1);
-    toward('spd', pCap * (0.74 + 0.26 * pW), 0.025 * gA, 0.01);
+    toward('str', bodyTgt(b, t, age, 'str'), 0.018 * gA, 0.008);          // slow to build, slow to fade
+    toward('vj', bodyTgt(b, t, age, 'vj'), 0.03 * gA, 0.015);             // strength raises the ceiling, plyos turn it into height
+    toward('cond', bodyTgt(b, t, age, 'cond'), 0.08, 0.06);               // fast to build, fast to lose
+    toward('spd', bodyTgt(b, t, age, 'spd'), 0.025 * gA, 0.01);           // sand speed and agility
     b.str = clamp(b.str, 3, 99); b.vj = clamp(b.vj, 10, 110); b.cond = clamp(b.cond, 5, 99); b.spd = clamp(b.spd, 5, 99);
     // heavy leg work right before an event takes the pop out of this week's jump
     var legs = (t.str || 0) * 0.6 + (t.plyo || 0); b.legF = Math.round(clamp((legs - 2.5) * 0.03, 0, 0.12) * 1000) / 1000;
