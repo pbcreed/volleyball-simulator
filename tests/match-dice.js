@@ -65,6 +65,21 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     var R2 = seededSim(M2.us, M2.them, 2, plan(), 'best3', resimSeed(M2, k, 'timeout'), { r: M2.rallies[k - 1], rallies: M2.rallies.slice(0, k), forceTO: true });
     out.resim = strip(R1) === strip(R2) && resimSeed(M1, k, 'timeout') !== resimSeed(M1, k, 'fire') && resimSeed(M1, k, 'timeout') !== resimSeed(M1, k + 1, 'timeout');
 
+    // 6. a resumed match starts from the hidden player state recorded after the rally it resumes after (ability uses,
+    //    Target Lock, Read & Erase), and ability learning counted from the discarded future is undone first, so the same
+    //    players resumed twice from the same rally give the same match and the same learning (audit R8)
+    var h = teams(7), lid = function () { return JSON.stringify(h.us.map(function (p) { return p.abRef; })); };
+    h.us.forEach(function (p) { p.ab = {}; ABK.forEach(function (q) { if (!ABIL[q].base) p.ab[q] = 0.3; }); p.abRef = p.ab; });
+    var ab0 = lid(), Mh = seededSim(h.us, h.them, 2, plan(), 'best3', 424242), abA = lid();
+    var again = function () { return seededSim(h.us, h.them, 2, plan(), 'best3', resimSeed(Mh, k, 'timeout'), { r: Mh.rallies[k - 1], rallies: Mh.rallies.slice(0, k), forceTO: true }); };
+    var S1 = again(), ab1 = lid(), S2 = again(), ab2 = lid();
+    // fresh copies of the players that never played the discarded future, resumed from the same rally, give the same match too
+    var f2 = teams(7); f2.us.forEach(function (p) { p.ab = {}; ABK.forEach(function (q) { if (!ABIL[q].base) p.ab[q] = 0.3; }); p.abRef = p.ab; });
+    var S3 = seededSim(f2.us, f2.them, 2, plan(), 'best3', resimSeed(Mh, k, 'timeout'), { r: Mh.rallies[k - 1], rallies: Mh.rallies.slice(0, k), forceTO: true });
+    out.resumeFresh = strip(S3) === strip(S1) && JSON.stringify(f2.us.map(function (p) { return p.abRef; })) === ab1;
+    out.resumeTwice = abA !== ab0 && strip(S1) === strip(S2) && ab1 === ab2;
+    out.hidRecorded = !!(Mh.rallies[k - 1].hid && Mh.rallies[k - 1].hid.length === 4 && Mh.rallies[k - 1].hid[0].u);
+
     // 5. a coached match stores its seed; with every touch automatic its seed replays it
     var f = teams(11), dr = coachedMatch(f.us, f.them, 2, plan(), 'best3', {});
     while (!dr.M.res) dr.next();
@@ -82,6 +97,9 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.playbackDice, 'playback layout and sprite canvases draw no match dice');
   check(r.sameLayout, 'the same rally is laid out the same way every time it is shown');
   check(r.resim, 'a re-simulation uses dice derived from the seed, the rally and the change');
+  check(r.hidRecorded, 'every rally records the hidden player state (ability uses, Target Lock, Read & Erase)');
+  check(r.resumeTwice, 'resuming the same players twice from the same rally gives the same match and the same ability learning');
+  check(r.resumeFresh, 'and it matches a resume by players who never played the discarded rest of the match');
   check(r.coachedSeed, 'a coached match stores its seed, and the seed replays its automatic version');
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 

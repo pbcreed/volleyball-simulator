@@ -1950,15 +1950,16 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   // reps in matches make a new ability reliable (practice counts half)
   function abLearn(ps, plan) {
     ps.forEach(function (p) {
-      if (!p.abRef || p._learned) return; p._learned = true; p._gain = []; p._prog = [];
+      if (!p.abRef || p._learned) return; p._learned = true; p._gain = []; p._prog = []; p._abBase = {}; p._noted = p._noted || {};
       Object.keys(p._use || {}).forEach(function (k) {
         var m = p.abRef[k]; if (!(m > 0) || m >= 1) return;
         var n = Math.min(8, p._use[k]), m2 = Math.min(1, m + n * 0.02 * (1.1 - m) * (plan && plan.drill ? 0.5 : 1));
         if (m2 - m >= 0.005) p._prog.push({ k: k, a: m, b: m2, n: p._use[k] });
         [0.5, 0.75, 1].forEach(function (th) { if (m < th && m2 >= th) p._gain.push({ k: k, th: th }); });
-        p.abRef[k] = Math.round(m2 * 1000) / 1000;
+        p._abBase[k] = m; p.abRef[k] = Math.round(m2 * 1000) / 1000;
       });
-      if (p.abNote) p._gain.forEach(function (g) { p.abNote(g.k, g.th); });
+      // a resumed match can cross the same threshold again: announce each one once per match
+      if (p.abNote) p._gain.forEach(function (g) { var id = g.k + ':' + g.th; if (!p._noted[id]) { p._noted[id] = 1; p.abNote(g.k, g.th); } });
     });
   }
   /* ---- abilities inside the careers: c.ab (reliability 0..1), c.proj (what's being learned), c.prog (weeks put in), c.ds (defense mix) ---- */
@@ -3056,12 +3057,22 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     // The caller's plan stays live: a coached match reads changes to it (the game plan panel, a new blocker) from the next point on.
     var plan0 = plan, livePlan = function () { return fmt === 2 && plan0.iq == null ? Object.assign({}, plan0, { iq: true, spatial: true }) : plan0; };
     plan = livePlan();
-    var T = [{ ps: us, side: 0, cs: 0 }, { ps: them, side: 1, cs: 1 }];
-    us.concat(them).forEach(abPrep);
+    var T = [{ ps: us, side: 0, cs: 0 }, { ps: them, side: 1, cs: 1 }], ALL = us.concat(them);
+    // resuming: first undo ability learning counted from the future this resume throws away, so the rest of the match
+    // plays with the reliabilities the match started with (learning is applied once, when the match ends)
+    if (from) ALL.forEach(function (p) { if (p._learned && p._abBase) Object.keys(p._abBase).forEach(function (k) { p.abRef[k] = p._abBase[k]; }); p._learned = false; });
+    ALL.forEach(abPrep);
+    // hidden per-player state that lives on the player objects (ability uses, Target Lock, Read & Erase):
+    // recorded after every rally, so a resumed match starts from the rally it resumes after, not from the end of a future it throws away
+    var hidOf = function () { return ALL.map(function (p) { return { u: Object.assign({}, p._use || {}), l: p._lock ? { r: ALL.indexOf(p._lock.r), n: p._lock.n } : null, d: p._ld ? p._ld.slice() : null }; }); };
     var LN = LENS[len] || LENS.best3, target = LN.p || (fmt === 6 ? 25 : 21), need = LN.n === 1 ? 1 : 2, S, rallies;
     if (from) {
       S = JSON.parse(JSON.stringify(from.r.state)); rallies = from.rallies;
       [us, them].forEach(function (ps, si) { ps.forEach(function (p, i) { p.st = Object.assign({}, from.r.box[si][i]); p.mor = from.r.mor.ps[si][i]; p.tm = from.r.mor.tm[si]; }); });
+      var H = from.r.hid;
+      ALL.forEach(function (p, i) {
+        if (H && H[i]) { p._use = Object.assign({}, H[i].u); p._lock = H[i].l && ALL[H[i].l.r] ? { r: ALL[H[i].l.r], n: H[i].l.n } : null; p._ld = H[i].d ? H[i].d.slice() : undefined; }
+      });
     } else {
       us.concat(them).forEach(function (p) { p.mor = p.mor0 || 0; p.tm = 0; p.st = ZST(); });
       S = { s: 0, sc: [0, 0], won: [0, 0], sets: [], srv: rnd() < 0.5 ? 0 : 1, rot: [0, 0], streak: [0, 0], to: [0, 0], flip: false, env: newEnv(fmt, plan.venue),
@@ -3159,7 +3170,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         var tto = ENV.beach && fmt !== 6 && goal === 21 && S.s < 2 && tot === 21 && !setOver;
         if (tto) { T.forEach(function (tm) { tm.ps.forEach(function (p) { p.mor *= 0.7; p.tm *= 0.7; }); }); S.streak = [0, 0]; }
         var mtxt = mo.notes.length ? ' ' + mo.notes.join(' ') : '';
-        rallies.push({ set: S.s, score: sc.slice(), ev: r.ev, text: r.text + mtxt, win: r.win, box: prev, mor: mo.snap, lifts: mo.lifts, drags: mo.drags, to: toSide, sw: sw, tto: tto, sp: spT, mp: mpT, state: JSON.parse(JSON.stringify(S)) });
+        rallies.push({ set: S.s, score: sc.slice(), ev: r.ev, text: r.text + mtxt, win: r.win, box: prev, mor: mo.snap, lifts: mo.lifts, drags: mo.drags, to: toSide, sw: sw, tto: tto, sp: spT, mp: mpT, state: JSON.parse(JSON.stringify(S)), hid: hidOf() });
         if (tl) rallies[rallies.length - 1].tl = tl;
         if (point) {
           var played = rallies[rallies.length - 1];
