@@ -1657,6 +1657,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .trait { grid-row: 2; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .ebar { grid-row: 3; align-self: start; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .pc { grid-row: 4 / span 2; }
+.calup { display: flex; flex-direction: column; gap: 8px; border-top: 2px solid var(--bd2, var(--line)); padding-top: 10px; }
+:root[data-lay="desk"] .calp > .calup { grid-column: 2; grid-row: 4; border-top: 1px solid var(--bd2, var(--line)); align-self: start; }
 </style>
 
 <div id="wipe" aria-hidden="true"><b></b></div>
@@ -9708,8 +9710,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var detail = '<div class="calsel"><b class="px">WEEK ' + sel + ' · ' + cmMon(sel).toUpperCase() + '</b><div>' + (se ? esc(se.name) + ' <span class="tchip" style="background:var(' + (CM_TIERC[se.tier] || '--sand') + ')">' + (CM_TIERL[se.tier] || '') + '</span>' + (se.need ? '<div class="mini">' + esc(cmNeedTxt(se)) + '</div>' : '') + (sd ? '<div class="mini">Result: ' + esc(sd) + '</div>' : '') : sel === CM_BDAY ? 'Lily\'s birthday' : 'Training week') + (sel === c.week ? ' <span class="mini">(this week)</span>' : '') + '</div></div>';
     var up = evs.filter(function (e) { return e.w >= c.week; }).slice(0, 6).map(function (e) { var inW = e.w - c.week; return '<div class="evrow"><span class="evd px"><b>' + (inW ? inW : 'NOW') + '</b>' + (inW ? 'WK' + (inW > 1 ? 'S' : '') : '') + '</span><div><b>' + esc(e.name) + '</b><div class="mini">' + cmMon(e.w) + ' · ' + (CM_TIERL[e.tier] || '') + (e.need ? ' · ' + esc(cmNeedTxt(e)) : '') + '</div></div><span class="tdot" style="background:var(' + (CM_TIERC[e.tier] || '--sand') + ')"></span></div>'; }).join('');
     return '<section class="panel calp"><div class="ptitle px">' + icon('cal', 12) + ' ' + c.year + ' SEASON</div><div class="months">' + months + '</div>' + detail +
-      '<div class="fxkey"><span>' + icon('ball', 11) + ' Tournament</span><span>' + icon('swords', 11) + ' Dual</span><span><i style="background:var(--leg)"></i>Big event</span><span>' + icon('heart', 11) + ' Birthday</span><span>' + icon('trophy', 11) + ' Won</span></div></section>' +
-      '<section class="panel"><div class="ptitle px">' + icon('flag', 12) + ' COMING UP</div>' + (up || '<div class="mini">Nothing left this year. Train up for next season.</div>') + '</section>';
+      '<div class="fxkey"><span>' + icon('ball', 11) + ' Tournament</span><span>' + icon('swords', 11) + ' Dual</span><span><i style="background:var(--leg)"></i>Big event</span><span>' + icon('heart', 11) + ' Birthday</span><span>' + icon('trophy', 11) + ' Won</span></div>' +
+      '<div class="calup"><div class="ptitle px">' + icon('flag', 12) + ' COMING UP</div>' + (up || '<div class="mini">Nothing left this year. Train up for next season.</div>') + '</div></section>';
   }
 
   /* ---- team: partner, game plan, rivals ---- */
