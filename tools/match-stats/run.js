@@ -6,11 +6,12 @@
 //   node tools/match-stats/run.js --matches 60          quicker, noisier
 //   node tools/match-stats/run.js --only "f 24"         only cells whose id contains the text
 //   node tools/match-stats/run.js --write               also rewrite reports/match-stats/baseline.{json,md}
-//   node tools/match-stats/run.js --spatial --compare reports/match-stats/baseline.json
-//        the same matches with the Key Rallies spatial model on (K1): with every player on AI it must not change a result
-//   node tools/match-stats/run.js --iq --compare reports/match-stats/baseline.json
-//        the same matches with Key Rallies K4's volleyball IQ on (it needs the spatial model, so --iq turns that on too);
-//        --iq-off tgt,recv,call,tilt,adj,def,mem switches parts of it off again, to measure each part
+//   The matches play as the game does: since Key Rallies K4c every doubles match has volleyball IQ, on the spatial model.
+//   node tools/match-stats/run.js --iq-off tgt,recv,call,tilt,adj,def,mem
+//        switches parts of volleyball IQ off again, to measure each part
+//   node tools/match-stats/run.js --classic
+//        the old AI (plan.iq === false), without the spatial model; add --spatial to build its timelines too
+//        (with every player on AI that must not change a result: compare with a --classic run)
 //   node tools/match-stats/run.js --compare reports/match-stats/baseline.json
 //        compares with a saved run: "exact" when every count is identical (same seeds, same engine),
 //        otherwise lists the rates that moved by more than the noise allows.
@@ -31,7 +32,7 @@ const opt = (name, dflt) => { const i = args.indexOf(name); return i < 0 ? dflt 
 const has = (name) => args.indexOf(name) >= 0;
 const matches = +opt('--matches', 300);
 const only = opt('--only', '');
-const iq = has('--iq'), iqOff = opt('--iq-off', ''), spatial = has('--spatial') || iq;
+const classic = has('--classic'), iq = !classic, iqOff = opt('--iq-off', ''), spatial = has('--spatial') || iq;
 const gameFile = path.resolve(opt('--game', path.join(root, 'game', 'index.html')));
 const outDir = path.join(root, 'reports', 'match-stats');
 
@@ -57,7 +58,7 @@ async function main() {
   const out = { matchesPerCell: matches, game: path.relative(root, gameFile), cells: [] };
   const t0 = Date.now();
   for (const c of cells) {
-    const raw = await tab.evaluate(([cell, n, sp]) => window.matchStats.run(cell, n, sp), [c, matches * (c.mult || 1), { spatial, iq, iqOff }]);
+    const raw = await tab.evaluate(([cell, n, sp]) => window.matchStats.run(cell, n, sp), [c, matches * (c.mult || 1), { spatial, classic, iqOff }]);
     out.cells.push({ cell: c, raw, rates: rates(raw) });
     process.stdout.write('.');
   }

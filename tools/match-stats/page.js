@@ -1,8 +1,9 @@
 // Runs inside the game page (added at the end of the game's script, so it sees the engine's own functions).
 // It reads the engine and changes nothing in it, except two things while a cell runs:
 // the dice (`rnd`, seeded per match) and, for the weather cells, the conditions newEnv() hands out.
-// With { spatial: true } the matches also build the Key Rallies spatial timeline (K1); its totals go in raw.sp.
-// With { iq: true } they also play with Key Rallies K4's volleyball IQ (iqOff: parts switched off again, comma-separated).
+// The matches play as the game does: volleyball IQ on the spatial model in every doubles match (Key Rallies K4c), with its
+// timeline totals in raw.sp. iqOff: parts of it switched off again, comma-separated. With { classic: true } they play the
+// old AI (plan.iq = false), and { spatial: true } also builds its timelines.
 // Exported as source text by run.js.
 'use strict';
 
@@ -105,8 +106,8 @@ function pageCode() {
           var plan = { net: netOf(cell.g, age), age: age, venue: cell.wx === 'calm' ? 'gym' : cell.wx === 'mixed' ? null : 'beach',
             serve: mine.serve === 'tough' || mine.serve === 'safe' ? mine.serve : 'weak', tgs: mine.tgs || ['pass'], off: mine.off || 'balanced',
             calls: mine.calls || ['read'], opt: mine.opt || 'sometimes', blocker: mine.blk != null ? 'p' + mine.blk : undefined, opp: idnPlan(idB, them) };
+          if (opt.classic) plan.iq = false; else if (opt.iqOff) plan.iqOff = opt.iqOff.split(',').reduce(function (o, k) { o[k] = 1; return o; }, {});
           if (opt.spatial) plan.spatial = true;
-          if (opt.iq) { plan.iq = true; if (opt.iqOff) plan.iqOff = opt.iqOff.split(',').reduce(function (o, k) { o[k] = 1; return o; }, {}); }
           var M = simMatch(us, them, 2, plan, cell.len);
           tally(A, M, cell);
           if (opt.spatial) {

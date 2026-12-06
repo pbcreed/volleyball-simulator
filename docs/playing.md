@@ -21,7 +21,7 @@ It prints one line per birthday (age, level, OVR, career record) and ends with "
 Things the script already handles, and you will meet if you drive the game yourself:
 - A one-time "body measurements" sheet pops up a moment after Lily's Career opens. Answer it with `#askSkip` ("Keep the estimates").
 - Story choices open in a popup (`#cmStory`) that sits over a copy of the same buttons on Home. Click the popup's buttons.
-- In a watched match the game pauses when the opponent adjusts and asks "Answer it: game plan" or "Keep playing". The match ends on a results screen with a **Continue** button.
+- A watched match ends on a results screen with a **Continue** button.
 - New abilities: Train > Abilities gets a dot when one is ready, and each "Learn" button sits inside a folded category (`details.abcat`). Open the category first.
 - The Retire button is on the Career screen (pros aged 28 and up). At 40 the game asks on Home.
 - On the phone layout, use real taps. A mouse click on a phone-sized screen also hovers, which opens tooltip sheets a real phone wouldn't.
