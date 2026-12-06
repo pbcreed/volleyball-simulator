@@ -44,7 +44,7 @@ async function syncCase(browser, label, local, remote, want, wantUpload) {
   check(name === want, label + ': kept ' + want + ' (got ' + name + ')');
   const up = await page.evaluate(() => window.__written.filter((w) => w.p === 'career/main').map((w) => w.d));
   if (wantUpload) check(up.length > 0 && up[up.length - 1].roster[0].name === want && up[up.length - 1].savedAt > local.savedAt, label + ': the newer device copy was sent to the account');
-  else check(up.length === 0, label + ': nothing was written to the account');
+  else check(up.every((d) => d.roster[0].name === want), label + ': anything written to the account is the account copy (repaired on load), never the older device copy');
   check(!errs.length, label + ': no page errors ' + errs.slice(0, 2).join(' | '));
   await ctx.close();
 }

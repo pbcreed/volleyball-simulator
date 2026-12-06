@@ -261,6 +261,7 @@ Eli's decisions: strategy-game layout (option B) plus a "living layer" (option 2
 - Simulator's Eli stats: db doc `stats/eli` (claude.ai only).
 - Highlights and Coach's Corner: localStorage `eli-hl-*` and db docs `highlights/*`, `corner/*` (see Highlights above).
 - Real-life sync: db doc `reallife/latest` (claude.ai only). It holds dates for logs, weigh-ins, and per-game 1-5 ratings. No notes and no chip answers. The page listens with onSnapshot.
+- **Save repairs** (`migrate()`, Dec 6, audit R4): every fix an older save needs (Lily's body numbers and training hours, `yr0`, abilities, the old-partner fix and offers, rivals and goals, the stage look; Bare's abilities and body) runs once, after a save is loaded, synced from the account, imported, or a career starts, and is saved at once if anything changed (`migrateAndSave`). `renderCM` and `renderEC` never repair or save (they still run the gameplay checks `specMaybe` and `ecAchSync`). The save carries a version, `C.sv` (`SAVE_V` = 2; missing = 1). A future repair that depends on the version reads `C.sv` before `migrate()` sets it. Test: `tests/save-migrate.js`.
 
 ## v106: physicality update
 - **Body model**: height, standing reach (1.33 × height), vertical, strength, speed, conditioning, weight and build. Everything is judged against `refBody(g, tv, age)`, a typical player at that level. The gap turns into match modifiers for hit, block, dig, pass, set, serve, power and fatigue rate. Fatigue builds with rallies played. Nets: men 243 cm, women 224 cm, youth 213/224.
