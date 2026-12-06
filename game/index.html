@@ -1593,7 +1593,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 #cmRoot[data-look] > .lkS { --lk-loss: #8A4F00; }
 #cmRoot[data-look="pro"] > .lkS { --lk-loss: #FFB347; }
 #cmRoot[data-look] .trg .loss { color: var(--lk-loss); font-weight: 800; cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
-/* the top bar (Menu, music, theme, Visuals) wears the look while Lily's career is on screen */
+/* the top bar (Menu, music, Visuals) wears the look while Lily's career is on screen */
 :root[data-cmlook] main[data-tab="cm"] > .tabs { background: var(--bg); }
 :root[data-cmlook] main[data-tab="cm"] > .tabs .btn { background: var(--panel); color: var(--ink); border: 2px solid var(--line); box-shadow: none; }
 :root[data-cmlook] main[data-tab="cm"] > .tabs .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); border-color: var(--sand); }
@@ -1698,7 +1698,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   <div class="mmPanel mmBye" id="mmBye" hidden><div class="mmLogo px">THANKS FOR<span>PLAYING</span></div><div>See you on the sand.</div><button type="button" class="btn big" data-mm="back">Back to menu</button></div>
 </div>
 <main class="wrap" id="mainWrap" data-tab="sim">
-  <nav class="tabs" aria-label="Mode"><button type="button" class="btn ghost" id="menuBtn" aria-label="Main menu">&#9664; Menu</button><span class="modeLbl" id="modeLbl"></span><button type="button" class="btn ghost" id="tabSim" aria-pressed="true"><span class="tl">Simulator</span><span class="ts">Sim</span></button><button type="button" class="btn ghost" id="tabCM" aria-pressed="false"><span class="tl">Lily's Career</span><span class="ts">Lily</span></button><button type="button" class="btn ghost" id="tabEC" aria-pressed="false"><span class="tl">Bare's Career</span><span class="ts">Bare</span></button><span class="tabsp"></span><button type="button" class="btn ghost" id="musBtn" aria-pressed="true" aria-label="Music" title="Music">♪</button><button type="button" class="btn ghost" id="themeBtn" aria-label="Theme">◐ Auto</button><button type="button" class="btn ghost" id="visBtn" aria-pressed="false" aria-label="Visuals"><span class="tl">Visuals</span><span class="ts">⚙</span></button></nav>
+  <nav class="tabs" aria-label="Mode"><button type="button" class="btn ghost" id="menuBtn" aria-label="Main menu">&#9664; Menu</button><span class="modeLbl" id="modeLbl"></span><button type="button" class="btn ghost" id="tabSim" aria-pressed="true"><span class="tl">Simulator</span><span class="ts">Sim</span></button><button type="button" class="btn ghost" id="tabCM" aria-pressed="false"><span class="tl">Lily's Career</span><span class="ts">Lily</span></button><button type="button" class="btn ghost" id="tabEC" aria-pressed="false"><span class="tl">Bare's Career</span><span class="ts">Bare</span></button><span class="tabsp"></span><button type="button" class="btn ghost" id="musBtn" aria-pressed="true" aria-label="Music" title="Music">♪</button><button type="button" class="btn ghost" id="visBtn" aria-pressed="false" aria-label="Visuals"><span class="tl">Visuals</span><span class="ts">⚙</span></button></nav>
   <section class="card" id="visPanel" hidden><div class="row between"><h2>Visuals</h2><button type="button" class="btn ghost" id="visClose">Close</button></div><div class="mini">Court and scene settings apply to every match. Player looks (hair, face, tops, numbers, shorts, feet, hats, eyewear, gear) are edited on each player: your card, each roster teammate, the sideline, and Lily's style and look.</div><div class="setup" id="visGrid"></div><canvas id="visPrev" width="640" height="320" style="width:100%;aspect-ratio:2/1;image-rendering:pixelated;border:3px solid var(--line);border-radius:3px" role="img" aria-label="Scene preview"></canvas></section>
   <div id="ecRoot"><div id="ecHud"></div><div id="ecScreen"></div><div id="ecArenaSlot"></div><nav id="ecNav" aria-label="Bare's career"></nav><div id="ecStory"></div></div>
   <div id="idleRoot"><div id="idleTop"></div><div id="idleArenaSlot"></div><div id="idleBottom"></div></div>
@@ -10971,19 +10971,11 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   // each panel renders on its own: one bad saved value can't stop the rest of the game (menu, buttons) from starting
   function renderAll() { [applyScene, simPriRender, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
   renderAll();
-  // theme: Auto follows the app/device; Dark and Light force it
-  var hostTheme = document.documentElement.getAttribute('data-theme'), theme = 'auto';
-  try { theme = localStorage.getItem('eli-career-theme') || 'auto'; } catch (e) {}
+  // theme: the game is always light (the light and dark switch was removed on Eli's request, Dec 6 2026)
+  document.documentElement.setAttribute('data-theme', 'light');
   var uiStyle = 'clean'; try { uiStyle = localStorage.getItem('eli-style') === 'classic' ? 'classic' : 'clean'; } catch (e) {}
   function applyStyle() { if (uiStyle === 'clean') document.documentElement.setAttribute('data-style', 'clean'); else document.documentElement.removeAttribute('data-style'); }
   applyStyle();
-  function applyTheme() {
-    if (theme === 'auto') { if (hostTheme) document.documentElement.setAttribute('data-theme', hostTheme); else document.documentElement.removeAttribute('data-theme'); }
-    else document.documentElement.setAttribute('data-theme', theme);
-    $('themeBtn').textContent = '\u25d0 ' + ({ auto: 'Auto', dark: 'Dark', light: 'Light' })[theme]; $('themeBtn').setAttribute('aria-label', 'Theme: ' + theme);
-  }
-  $('themeBtn').addEventListener('click', function () { theme = theme === 'auto' ? 'dark' : theme === 'dark' ? 'light' : 'auto'; try { localStorage.setItem('eli-career-theme', theme); } catch (e) {} applyTheme(); });
-  applyTheme();
   var tab = 'sim'; try { tab = localStorage.getItem('eli-career-tab') || 'sim'; } catch (e) {}
   function setTab(t) {
     if (t === 'idle') t = 'cm';   // Idle Tour is retired from the menu; its saved data stays put
@@ -11471,7 +11463,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     else if (k === 'ec') { name = 'Bare'; sub = ec ? 'Rated ' + EC_DIV[ec.div].k + ' · OVR ' + Math.round(ecOvr(ec.s)) + ' · ' + ec.rec.w + '-' + ec.rec.l : 'Rec ladder: B to Open · new career'; stage = sprC(C.eliLook, tok('--up'), 'idle', 'show'); }
     else if (k === 'sim') { name = 'Simulator'; sub = (C.roster.length + 1) + ' players · any matchup'; stage = (C.roster[0] ? sprC(C.roster[0].look, tok('--opp'), 'ready', 'side') : '') + sprC(C.eliLook, tok('--up'), 'ready', 'show') + (C.roster[1] ? sprC(C.roster[1].look, tok('--opp'), 'ready', 'side', -1) : ''); }
     else if (k === 'idle') { var I0 = C.idle; name = 'Idle Tour'; sub = I0 ? idleTier(I0.tier).n + ' · ' + I0.rec.w + '-' + I0.rec.l + ' · $' + idleMoney(I0.money) : 'An endless ladder that plays itself while the app is open'; stage = I0 ? sprC(I0.duo[1].look, tok('--leg'), 'ready', 'side') + sprC(I0.duo[0].look, tok('--leg'), 'ready', 'show') : sprC(Object.assign({}, BASE_LOOK, { hair: 'spiky', hc: 'blond', sk: 3, head: 'visor', headc: 'teal' }), tok('--leg'), 'ready', 'show'); }
-    else if (k === 'opt') { name = 'Options'; sub = 'Music · sound · theme · visuals · save file'; stage = sprC(C.eliLook, tok('--up'), 'idle', 'show'); }
+    else if (k === 'opt') { name = 'Options'; sub = 'Music · sound · visuals · save file'; stage = sprC(C.eliLook, tok('--up'), 'idle', 'show'); }
     else { name = 'Exit'; sub = 'Take a break'; stage = sprC(cl, tok('--leg'), 'idle', 'show', 1, 0); }
     $('mmShow').innerHTML = '<div class="mmStage">' + stage + '</div><div class="mmName">' + esc(name) + '</div><div class="mmSub">' + esc(sub) + '</div>';
     sprFlush();
@@ -11480,7 +11472,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function mmOptHtml() {
     var tg = function (id, on, lbl) { return '<div class="orow2"><span>' + lbl + '</span><button type="button" class="btn ghost" data-mmo="' + id + '" aria-pressed="' + on + '">' + (on ? 'On' : 'Off') + '</button></div>'; };
     return '<div class="ptitle px">OPTIONS</div>' + tg('music', MUS.on, 'Music') + tg('sound', SND.on, 'Sound effects') +
-      '<div class="orow2"><span>Theme</span><button type="button" class="btn ghost" data-mmo="theme">' + ({ auto: 'Auto', dark: 'Dark', light: 'Light' })[theme] + '</button></div>' +
       '<div class="orow2"><span>Style' + infoChip('Style', 'Classic: thick pixel borders and hard shadows. Clean: the same colors and pixel art with thin borders, soft shadows and rounder corners. Switch any time.') + '</span><button type="button" class="btn ghost" data-mmo="style">' + (uiStyle === 'clean' ? 'Clean' : 'Classic') + '</button></div>' +
       '<div class="orow2"><span>Look' + infoChip('Look', 'Lily\'s career only. Follow Lily\'s stage: a beach club in youth, varsity in her school\'s colors in college, a TV broadcast as a pro. The look changes at the end of a season. Or pick one look to keep.') + '</span><button type="button" class="btn ghost" data-mmo="look">' + esc(lookPrefTxt()) + '</button></div>' +
       '<div class="orow2"><span>Court, scene and player looks</span><button type="button" class="btn ghost" data-mmo="vis">Visuals</button></div>' +
@@ -11572,7 +11563,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       var k = o.dataset.mmo;
       if (k === 'music') musToggle();
       else if (k === 'sound') $('sndBtn').click();
-      else if (k === 'theme') $('themeBtn').click();
       else if (k === 'style') { uiStyle = uiStyle === 'clean' ? 'classic' : 'clean'; try { localStorage.setItem('eli-style', uiStyle); } catch (x) {} applyStyle(); }
       else if (k === 'look') { cmLookPref = LOOK_PREF[(LOOK_PREF.indexOf(cmLookPref) + 1) % LOOK_PREF.length]; try { localStorage.setItem('eli-look', cmLookPref); } catch (x) {} if (C.cm) renderCM(); }
       else if (k === 'vis') { mmClose(); if ($('visPanel').hidden) $('visBtn').click(); return; }
