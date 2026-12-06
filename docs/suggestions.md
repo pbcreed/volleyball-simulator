@@ -3,6 +3,13 @@
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
 
+## Players always attack from their own side · December 5, 2026
+**Author:** Claude · **Status:** for Eli's review · **Version:** `claude/key-rallies-k3-slice` (#18)
+- **Found in the source and on the K3 screen:** in the hidden spatial rally (K1), a player's attack contact point depends only on which side she plays (`spHitPt`: player 0 on her left, player 1 on her right). After blocking on the far side of the net, she runs up to about 4 m along the net to hit. The K3 screen now draws that contact point, so it shows.
+- **Real volleyball:** a blocker usually transitions off the net and attacks from about where she blocked, often near the middle. Defenders attack from their side. (From coaching knowledge, not measured; no source checked.)
+- **Why it matters:** today it changes positions only (K1 is anchored, so results are identical). It will matter for K4 (the AI's choices) and Q1 (whether the spatial engine plays every rally).
+- **Options:** A keep it until K4; B in K4, let the contact point follow where she is when the set goes up (blocker near where she blocked); C fix it now in K1. Claude's lean: B, with the K4 work.
+
 ## The highlights check's browser grows to about 2.7 GB · December 5, 2026
 **Author:** Claude · **Status:** for Eli's review · **Version:** `main` at c83200f
 - **Observed:** while timing the tests, running two checks side by side ran out of memory on an 8 GB machine. The operating system killed the `highlights` check's browser at about 2.7 GB. That check simulates a whole career, age 12 to 40.
