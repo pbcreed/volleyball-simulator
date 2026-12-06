@@ -28,13 +28,13 @@ Owner: **Eli** (GitHub `pbcreed`). Assistants propose; Eli decides. Eli isn't a 
 | `tests/play-career.js` | Plays Lily's whole career through the real screens (`npm run play`, see `docs/playing.md`). |
 | `reports/nightly/` (branch `claude/nightly-playtest` only) | Nightly playtest reports, one file per night. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop test builds. Both load `game/index.html` unchanged. |
-| `.github/workflows/` | `check.yml`: `npm test` on pull requests, merges to `main` and by hand; a change to `.md` files only passes without the game tests. `desktop.yml`: Windows and Mac builds, by hand only. `docs-upkeep.yml`: merges docs-only pull requests and fixes `.md`-only conflicts. |
+| `.github/workflows/` | `check.yml`: `npm test` and the match-stats balance check (every count must equal the baseline) on pull requests, merges to `main` and by hand; a change to `.md` files only passes without the game tests. `desktop.yml`: Windows and Mac builds, by hand only. `docs-upkeep.yml`: merges docs-only pull requests and fixes `.md`-only conflicts. |
 | `tools/docs-upkeep/` | The conflict fixer. Try it with `DRY_RUN=1 bash tools/docs-upkeep/fix-doc-conflicts.sh <branch>`. |
 | `tools/code-map.js` | `npm run map -- <word>` lists the game file's sections and functions with line numbers. Use it to find code instead of reading the whole file. |
 | `tools/readability/` | Blind quiz of match clips. Re-run it after any sprite, animation or court-effect change. |
 | `art/mannequin/` | The mannequin atlas, the hair, tank and shorts layers, and the tool that builds the character sheet. **Placeholder art.** |
 | `art/archive/` | Old art experiments. The game loads nothing from it. |
-| `tools/match-stats/`, `reports/match-stats/` | Match-stats harness (`npm run stats`): seeded headless matches across ages, levels, bodies, opponents and weather, with the committed baseline. Re-run it after any change to the match engine. |
+| `tools/match-stats/`, `reports/match-stats/` | Match-stats harness (`npm run stats`): seeded headless matches across ages, levels, bodies, opponents and weather, with the committed baseline. GitHub's save check fails if any count moves: a change meant to move the numbers rewrites the baseline (`npm run stats -- --write`) in the same pull request and says why. |
 
 The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) runs the same file plus a claude.ai database. Only Claude publishes there (see `CLAUDE.md`).
 
