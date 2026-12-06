@@ -1,6 +1,8 @@
 // Runs inside the game page (added at the end of the game's script, so it sees the engine's own functions).
 // It reads the engine and changes nothing in it, except two things while a cell runs:
 // the dice (`rnd`, seeded per match) and, for the weather cells, the conditions newEnv() hands out.
+// With { spatial: true } the matches also build the Key Rallies spatial timeline (K1); its totals go in raw.sp.
+// With { iq: true } they also play with Key Rallies K4's volleyball IQ (iqOff: parts switched off again, comma-separated).
 // Exported as source text by run.js.
 'use strict';
 
@@ -82,7 +84,8 @@ function pageCode() {
       var me = M.us[0].st;
       Object.keys(A.me).forEach(function (k) { A.me[k] += me[k] || 0; });
     }
-    function run(cell, n) {
+    function run(cell, n, opt) {
+      opt = opt || {};
       var A = zero(), keepRnd = rnd, keepEnv = newEnv, seed0 = hashN(cell.id), age = cell.age < 19 ? cell.age : null;
       var forced = WX[cell.wx];
       newEnv = function (fmt, venue) {
@@ -102,7 +105,14 @@ function pageCode() {
           var plan = { net: netOf(cell.g, age), age: age, venue: cell.wx === 'calm' ? 'gym' : cell.wx === 'mixed' ? null : 'beach',
             serve: mine.serve === 'tough' || mine.serve === 'safe' ? mine.serve : 'weak', tgs: mine.tgs || ['pass'], off: mine.off || 'balanced',
             calls: mine.calls || ['read'], opt: mine.opt || 'sometimes', blocker: mine.blk != null ? 'p' + mine.blk : undefined, opp: idnPlan(idB, them) };
-          tally(A, simMatch(us, them, 2, plan, cell.len), cell);
+          if (opt.spatial) plan.spatial = true;
+          if (opt.iq) { plan.iq = true; if (opt.iqOff) plan.iqOff = opt.iqOff.split(',').reduce(function (o, k) { o[k] = 1; return o; }, {}); }
+          var M = simMatch(us, them, 2, plan, cell.len);
+          tally(A, M, cell);
+          if (opt.spatial) {
+            A.sp = A.sp || { rallies: 0, tl: 0, secs: 0, flights: 0 };
+            M.rallies.forEach(function (r) { A.sp.rallies++; if (r.tl) { A.sp.tl++; A.sp.secs += r.tl.end; A.sp.flights += r.tl.fl.length; } });
+          }
         }
       } finally { rnd = keepRnd; newEnv = keepEnv; }
       A.ms = performance.now() - t0;

@@ -82,6 +82,126 @@ Her partner's play alone never counts.
 - **What changed for seeded careers:** only that screens stopped drawing game dice. Checked: `main` with only `sprC` and confetti moved off the dice gives the same seeded careers (seeds 3 and 11, to age 17) as this branch. Headless matches are unchanged: `npm run stats -- --compare reports/match-stats/baseline.json --strict` says "exact".
 - `tests/match-dice.js` (in `npm test`) checks all of the above.
 
+## Spatial rally (Key Rallies K1, Dec 5, hidden)
+
+Nothing on screen changes yet. When a doubles match runs with `plan.spatial` on, every rally also gets a physical timeline: where all four players stand and move, and how the ball flies between contacts. K2 and K3 build the human decisions on top of it.
+- **Anchored design.** The timeline is built after the rally, from its event list (`spBuild(ev, T, plan, fmt, seed)`), on its own dice (`srng` of `hashN('sp:' + set + score + rally)`). It never draws match dice, so it can't change what happened. The odds only change through two hooks, and only when a player stands somewhere other than the AI's spot:
+  - `spRecvAdj` (in `serveOdds`): the receiver's position against the serve's landing spot, by the time she needs to get there. At the AI spot it adds 0. Up to +4 points to the receive roll when she is already where the ball goes, down to -12 when she can't get there.
+  - `spCoverAdj` (in `resolveAttack`): the digger's position against the shot (dig roll +6 to -14, same rule), and the blocker's hands against the shot's path (the block chance is multiplied by her shadow over the AI's shadow; 1 at the AI spot). Both are judged from the real set's contact point (`sq`; an option counts as tight, an overpass as off).
+  - Overrides: `plan.spAt` (copied to `ev.sp.at`), keys `'r' + side + i` (receive spot) and `'d' + side + i` (defend spot), in the team's own frame `{u, v}`. With no overrides, results are identical to `main`. Today nothing sets them except the tests; K2 will.
+  - Why anchored: with every player on AI the spatial model has to give today's results exactly (the K1 benchmark). Anchoring guarantees it by construction. Geometry replacing `BLK`/`DIG` outright is still possible later (Q1, decided after K4).
+- **Frames.** Global: x along the court (net at 0; court side 0 at x < 0), y across (-4 to 4 m), z up. Team frame: u = metres from the net into the team's court, v = metres to the players' right as they face the net. Player 0 plays left (v < 0), player 1 right.
+- **Bodies** (`spBody`): top sand speed `clamp(4.7 + 0.03 × spdE, 4, 7.8)` m/s (× 1.08 for men); acceleration `5.5 × v / 6.7` m/s²; reaction `clamp(0.34 - (read - 50) × 0.0018, 0.24, 0.46)` s; touch height from `bodyStats` (`S.touch / 100`). Movement time `spMoveT` (accelerate, then run); `spCovered` is the reverse. Sources: `docs/realism.md` section 6.
+- **Ball** (`spFlight`, `spAt`): gravity 9.81; air drag on the horizontal speed `v = v0 / (1 + 0.037 v0 t)`; wind pushes along the court (`ENV.wind` × 0.037 × [0, 4, 7, 10] m/s², and the hitter aims upwind). Shots: hard swings 21 m/s (× 0.88 to 1.12 by power), cut 13, poke 8, rolls and high line lobbed. Balls that must cross the net loop higher until they clear it by 0.15 m.
+- **AI spots:** receivers at u 5.8, v ±2.1; server at u 8.7; the blocker at the net (u 0.4 to 1.2) in the path of the shot the call takes away, the defender at u 5.6 to 6.2 on the open side (`spDefPt`); shot landing spots in `SP_SHOT`.
+- **Timeline shape:** `{ v: 1, net, cs, seed, start, end, segs, fl, acts }`. `segs[side][i]` are movement pieces `{ act, t0, t1, x0, y0, x1, y1 }`; `fl` the flights `{ p0, p1, T, t0, k, ev }` (`rb` marks a ball that starts at the net: off the tape or the block); `acts` the contacts. Readers: `spPosAt(tl, side, i, t)`, `spBallAt(tl, t)`. Stored as `rally.tl` when `plan.spatial` is on; today only the tests and the harness turn it on, so no save holds one.
+- **Measured** (full harness grid, 50,400 matches): every count identical to the baseline with the spatial model on. About 0.9 ms extra per match. About 5 ball flights per rally; rallies last 7.0 s from the serve on average (real elite women about 7 s). Serve flight: topspin 0.86 s, float 1.4 s, skyball 3.2 s. Standing out of position matters: receiving from the net corner raises aces + scramble passes against her from 11.0% to 16.2%; defenders out of position raise the opponents' kill rate from 42.4% to 45.7%.
+- `tests/spatial.js` (in `npm test`): parity across 8 levels, then 24 matches of physics checks (speed and acceleration limits, continuous movement, flights land where the next contact is, contacts within reach and touch height, net clearance, kills and aces in, errors out, rally length, serve times), no match dice drawn, the same timeline every time, and the two hooks' effects. `npm run stats -- --spatial --compare reports/match-stats/baseline.json --strict` must say "exact".
+
+## Key rally decisions (Key Rallies K2, Dec 5, hidden)
+
+Nothing on screen yet; K3 builds the first screen on it. `krMatch(us, them, fmt, plan, len, seed, from, ci, on)` plays a match in which the career character (`us[ci]`) decides for herself in the rallies `on(k)` picks (k = rally number). `driver.decision()` is the pending decision, `driver.commit(decision, choice)` answers it once (a second answer is refused), `driver.next()` plays on. It switches the spatial model on (`plan.spatial`).
+- **Decision points** (`manual.kr` in `rally()` and `attack()`), each a `krAsk` object `{ kind, player, options [{ id, label, m }], aims, area, now, info, see, _ai }`:
+  - `receive`: before the serve, where she stands to receive (`area`: anywhere on her court). No dice: the serve isn't drawn yet.
+  - `serve`: serve type (`SR.can`) and target (`aims`: receiver × zone, and her weak side if she has one).
+  - `set`: bump, hand (a jump set on a tight pass if she has it), or attack on two.
+  - `attack`: her shots (`AK.can`) and an aim point inside each shot's area (`krAimArea`). Within the area the odds don't change yet; the ball lands where she aimed in the timeline.
+  - `adjust`: only when she sees the block commit (the same chance the AI hitter has, `pAdj`). She may change the shot. A fake can fool her.
+  - `defend`: the opponents' set is up. As the blocker, her call (the ones she has learned). As blocker or defender, a spot she can still reach before the hit (`area`: `spReach`).
+- **No manual bonus, by construction.** At each decision point the AI's choice is drawn first with exactly the dice an automatic rally uses (serve: type, receiver, weak side, zone; set: the option call; attack: shot type and shot; defend: the block call). Her choice then replaces it. `_ai` holds the AI's choice for the tests; screens must never show it (no recommendations).
+- **Perception** (`d.see`): drawn once per decision point from its own dice (`srng(hashN('krsee:' + seed + ':' + n))`), never the match's.
+  - The noise is `krSigma(skill, disguise) = clamp(0.8 - (skill - 40) / 75, 0.15, 0.9) + 0.35 × disguise`, applied as multiplicative noise on the real tendency (`krBlur`).
+  - What she reads, with which skill and disguise:
+    - Receive: the server's serve types and zones (Reading).
+    - Serve: the receivers' passing (Reading).
+    - Attack: the block call the blocker tends to make (`callMix`). Skill is (Reading + Hit) / 2 + 10 × Vision; a blocker with fakes adds 0.3 disguise.
+    - Defend: the hitter's shot mix (Reading; Magician disguises).
+- **Changing direction** (one rule for everyone, `spChangeT` / `spStartFrom`):
+  - A run under way can be cut. Straight on costs nothing, sideways half a stop (speed / (2 × acceleration)), and reversing a full stop plus a 0.08 s plant step.
+  - Contacts, jumps and recovery can't be cut.
+  - The timeline builder's `go()` uses the same rule for every player, and so does the reachable area.
+- **One-attack spots:** a defend spot goes in `ev.sp.once`, is read by `spCoverAdj`, then stored on the attack event (`spAt`) for the timeline. A blocker who chose a spot more than 1.2 m from the net can't block, tool or get a block touch, and doesn't jump. The block shadow now falls off with distance from the net (a sign fix to K1's hook).
+- **Timeline changes for everyone (no result changes):** runs can be cut and redirected; after a dig, the team that just attacked runs back into its defence (blocker to the net, defender deep); `tl.busy` holds when each player is free.
+- `tests/key-rally.js` (in `npm test`) checks the following:
+  - **Parity:** a human copying the AI gives exactly the AI's match, timelines included, across 10 matches and all six decision points.
+  - **Rules:** only the career character is asked; commitment holds; perception is drawn once, and sharper for better readers; the change-of-direction costs.
+  - **Random choices:** valid and physical.
+  - **Her choices matter:** aimed kills land near the aim; receiving from the net corner gets her aced more; defending far off gives up more kills.
+
+## Key rally screen (Key Rallies K3, Dec 5, Simulator doubles)
+
+The first playable slice. Code: the "Key rally screen" block before `updateCoachedResult`; markup `#krBtn` and `#krPanel` in the arena; test `tests/key-rally-ui.js` (in `npm test`).
+- **Where:** watched Simulator doubles matches with Automatic coaching (`krTake`: no coaching driver, not a career match, not a replay). The button is hidden elsewhere.
+- **Take rally** (`play.krReq`) queues the next rally. A second press cancels it. When playback reaches the start of that rally (`step`, before its set, timeout and adjust messages), `krStart` runs:
+  - `krMatch(M.us, M.them, 2, current.plan, current.len, seed, from, ci, n === k)`, with seed `resimSeed(M, k, 'kr')` and from = the state after rally k−1;
+  - for k = 0, seed `M.seed` and no `from`;
+  - `ci` = the `isEli` player, else 0.
+- **Playback waits** while `play.kr` is set (`step` returns early). Timeouts are off and game-plan changes wait (`toLeft`, `gpApplied`). Skip hands back first.
+- **The panel**, `krShow` / `krRender` / `krDraw`:
+  - title, score context, her read as chips (`krReadHtml`);
+  - technique buttons with mastery pips; serve receiver, zone and weak-side buttons;
+  - Commit, Reset, Hand back. The action row sticks to the bottom.
+- **The overhead court**, `#krCourt`:
+  - Global frame, 40 px per metre at 760 px wide, redrawn at its on-screen size: x along the court, net at 0, y up. Same orientation as the match view.
+  - It shows everyone now (`spPosAt` at `d.now.t`, or `d.now.form` before the serve), her gold ring, the ball, her reachable area (box or `spReach` polygon), the shot areas (circles) or serve targets, her marker or aim, and rings at her previous decision.
+  - Trails (on by default) add paths and ball flights so far. The newest flight is bright with an arrowhead; older ones are faded.
+  - The block (`krShades`): the hands at the net (`spBlockPt`, ±0.45 m). Defend: the call in play (hers as blocker, her partner's as defender; a pull draws none). As blocker, the hands go where her marker is once she moves it, and none more than 1.2 m from the net. Adjust: the block she sees. Attack: her read of their block, line and angle each darker by its perceived share (`d.see.calls`).
+  - Coverage (`krCover`, `KR_COV`): for each of the hitter's shots, what meets it where it lands: **Blocked** (the call's `BLK` value 2 or more), **Covered** (`DIG` 3 or more, after the pull's +3 for swings), **Open** (`DIG` -3 or less) or **Partly covered**. Same tables as the rally. Defend: a dot at each shot's landing spot (`spShotPt`), bigger for a likelier shot as she reads the hitter, from `d.cover(call, spot)`. The decision builds it: the tables plus `spCoverAdj` for her spot once she moves it, so the dots change as she drags. The shots chip shows the same colours. Attack: a badge on each shot area, from her read of their call (`d.see.calls`, averaged). Adjust: from the block and defense she sees.
+  - The contact point (`krContact`): where the attack will be hit from (`spHitPt` of the hitter's side and index), with a dashed line from the hitter. Players attack from their own side, so after blocking on the far side she can be a few metres from it.
+  - The key (`#krKey`, `krKeyHtml`): only what is drawn right now, each entry with its explanation in a tooltip (Ball so far, Paths, Last decision, You can reach, Your spot, Shot area, Serve targets, Contact, Block or No block, Blocked, Covered, Partly covered, Open).
+  - Technique buttons explain each choice in their tooltip (`krTip`: block calls, sets, and the ability text for shots and serves).
+  - Tap or drag sets the spot (`krClamp` into the area) or the aim (`krAimClamp`); a tap inside a shot's circle picks that shot. Arrow keys nudge by 0.25 m.
+- **Commit** (`krCommit`) sends `{ tech, aim, spot }` to `driver.commit` (one-shot) and moves to the next decision of the rally.
+- **Hand back** (`krHandBack`) commits `{}` for the rest (the AI's choices).
+- **When the rally is decided** (`krFinish`), the match plays on to its end:
+  - `M.rallies`, `sets`, `res` and `line` are replaced (as `liveFire` does);
+  - the rally gets `kr` = her decision count, a highlights line and its timeline `tl`;
+  - `play.krLast` holds it until its playback starts (`krHeld`).
+- **Engine helpers added (no result changes):**
+  - `spForm` (the serve formation, shared with `spBuild`);
+  - `krForm` (the `now` of the receive and serve decisions);
+  - aim areas on the adjust decision;
+  - the attack and adjust decisions carry `hitter` (and adjust the set quality) in `info`, for the screen.
+- **Stadium view:** a side sheet next to the court on wide screens (`stFit` makes room), a bottom sheet under the dock on phones.
+- **Saves:** nothing new is saved (Simulator matches save only the result).
+
+## Key rally replay (Key Rallies K3R, Dec 5)
+
+Once a key rally is decided, the match view plays it from its recording (`rally.tl`) instead of the usual animation. Code: the "Key Rallies K3R" block after `krHandBack`; markup `#krSkip` next to `#krBtn`; checks in `tests/key-rally-ui.js`.
+- **When:** `step` starts a rally with `kr` and a `tl` (`tlrOk`: doubles, not a highlight replay) with `tlrStart` instead of `setRallySegments`. While `play.tlr` is set, `step` runs `tlrStep` and nothing else.
+- **Metres to the arena** (`tlrPt`): x = `NETX` − side sign × x × 17.25 (court lines 22..298 are 16 m), d = 0.5 + side sign × y × 0.11 (0.06..0.94 are 8 m), z × 13 (a 24-unit player is about 1.85 m). `play.krCi` (set in `krFinish`) says which player is her.
+- **Players** (`tlrPlace`, after the clock moves, so players and ball show the same moment): `spPosAt` at the replay time. A lead-in walks everyone from where the last rally left them to their recorded spots at about 4 m/s (0.8 to 2.6 s), then 0.6 s of toss. `tlrActor` keeps only jumps, landings and footprints from the usual per-player frame.
+- **Ball** (`tlrBall`): in the server's hand during the lead-in, the toss up to the serve contact, then `spBallAt`; after the last flight it stays where it came down.
+- **Contacts** (`tlrCues`): each timeline act becomes timed cues for the usual animation fields (`drawT`/`swingT` for serves, `bumpPrepT`/`bumpT`, `setPrepT`/`setT`, `loadT`/`atkJ`/`atkT`/`swingT` for attacks with `jumpOf`, `jump` 14 and pose `block` for block jumps), the usual contact sounds, and a play-by-play line. A contact's event (serve type, hand or bump set, attack kind) comes from `rally.ev` in order of type.
+- **Key Moments' effects:** the frame and label ("KEY RALLY", `play.keyAction`) for the whole replay, and `showKeyContact(..., 'live')` (burst, zoom punch, hit-stop) on each of her own touches.
+- **Camera:** zoom +0.16 (eased in over the lead-in) on `play.tlr.cam`, which follows the ball with a 160 ms lag. Off with reduced motion, like Key Moments' zoom.
+- **Speed:** at most 1× (`coachSpeed`), whatever the playback speed.
+- **End** (`tlrEnd`): everyone at their recorded end spots, then `endRally` (score, logs, the usual pause). **Skip replay** (`tlrSkip`) ends it at once. Skip (the whole match) and a new match clear it too.
+- **Results:** it reads only the recording, with its own effect dice (`fxRnd` from `'krfx:' + set + score`). `tests/key-rally-ui.js` plays one replay twice from the same start on a fixed 60 fps clock and requires identical frames and an unchanged match.
+
+## Volleyball IQ (Key Rallies K4a, Dec 5, off by default)
+
+Players read the other side and act on it. Off unless a match has `plan.iq` and the spatial model (`plan.spatial`); doubles only. The Simulator's **Decisions** setting (`#planIQ`: Classic or Volleyball IQ) turns both on; nothing else does yet, so careers are unchanged. Code: the "Key Rallies K4" block after `krNorm`, and the hooks marked K4 in `rally()`, `attack()` and `matchDriver`.
+- **IQ** (`aiIQ`): 0.5 × Mental + 0.5 × Reading (`_rd`), minus 1.5 a year under 18 in youth matches, kept within 5 to 95. `iqW` turns it into how often a player acts on her read instead of her habits (the classic rules): `(IQ - 25) / 60`, kept within 0 to 1. Level comes in through the skills.
+- **Reads** use the same perception as the career character's (`krSigma`, `krBlur`) and only what a player could know: tendencies, this match's memory, her own team's call. They are drawn with the match dice.
+  - **Server** (`weakRead` in `rally()`): the passer she reads as weaker, using her read of their passing (noise 12 × σ) and how they have passed this match (`IQ.pass`). She serves the weaker one `0.35 + 0.45 × w` of the time (classic: 0.6). A coach's "weakest passer" order uses the same read.
+  - **Receivers** (`iqRecvShade`, at the start of `resolveServe`): her read of the serve types and zones (with memory). She takes the spot within 1 m of her usual one (0.5 m grid) that gains most by `spRecvAdj`'s rule, if any gains.
+  - **Blocker** (`iqCall`): her read of the hitter's shot mix (`shotMix`, blurred, then memory). Each call she knows is valued by the usual tables: the chance of a kill, minus a stuff, minus a hitting error, for each shot (`iqVal`), minus 0.2 × the lost-signal chance. She picks by `iqPick` (a soft choice, `IQ.tau` 0.03). Only when the call is "read". A coach's fixed call is still followed.
+  - **Hitter** (`iqTilt` in `shotWeight`): how she expects the blocker to call (his scouted mix `callMix`, then the calls she has seen him make). Shot weights × `exp(w × (value - best) / IQ.tauH)` (0.06). She sees the block more often: `pAdj` uses (hitting + IQ) / 2 instead of hitting alone.
+  - **Defender, not the blocker** (`iqDefPrep`, at the start of `resolveAttack`): her read of the shot mix. She takes the spot within 1 m of her usual one for her team's call that gains most by `spCoverAdj`'s rule. It goes in `ev.sp.once`, so the timeline shows it.
+- **Memory** (`S.mem`, updated by `iqMemAdd` after each rally, handed to the rally as `plan._mem`): per player, shots by direction, serve zones, block calls, and passes (count and sum of quality, an ace counting −1). It's in the match state, so a timeout replay resumes it. It pulls a read toward what was seen with weight `n / (n + k0)`, `k0 = 3 + 12 × (1 - w)`: smart players learn faster.
+- **Key rallies:** the career character's AI choices use the same model (Q2). Her own reads (`see`) show the blocker's real mix of calls (`iqCallMix`). A spot she doesn't choose is her own IQ's spot, and a spot she chooses is never moved.
+- **Measuring:** each part can be switched off for measurement (`plan.iqOff`: `tgt`, `recv`, `call`, `tilt`, `adj`, `def`, `mem`). The stats harness takes `--iq` and `--iq-off`.
+- **Tuning knobs** (`IQ`): `lo`/`span` (the IQ to w ramp), `k0`/`k1` (memory), `tau`/`tauH` (how sharply reads beat habits), `tgt` (serve targeting), `pass`, `near`/`step` (shading). Measured effects are in `key-rallies.md`, "K4a as built".
+- `tests/ai-iq.js` (in `npm test`):
+  - off is exact, and on is repeatable;
+  - no manual bonus: a human copying the AI gets exactly the AI's match;
+  - timelines stay physical;
+  - nobody starts a move within their reaction time after a serve or attack;
+  - the shot stays hidden: a test-only patch swaps the shot actually hit, and the call and the defender's spot must not change (a planted cheat fails it);
+  - memory makes blockers take away a repeated shot more often;
+  - the Simulator setting turns it on.
+
 ## Tactical coaching test build (v107)
 
 **Being replaced by Key Rallies** (approved by Eli on 2026-12-05). The design, an audit of this engine (what is reused, extended or replaced) and the phased plan are in `docs/key-rallies.md`. Step KM (Q4) removed Key Moments' manual contact bonus and every suggestion, because they conflict with the new design (no manual bonus, no recommendations). The rest of Key Moments stays until K8.
