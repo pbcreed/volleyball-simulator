@@ -14,7 +14,7 @@ What already works and stays: the college and pro looks' colored header bands, P
 Hard-edged and utilitarian like Football Manager and Kenshi panels, with the framed-window warmth of a classic handheld RPG, and Paradox-style tooltips for depth. Original; no borrowed assets.
 - **Shape:** square or 2px corners, 2px ink borders, no gradients, no blur. One hard offset shadow at most. No pills.
 - **Color:** only the existing tokens (`--bg --panel --panel2 --ink --mute --line --sand --leg --up --good`). Meaning is fixed: `--good` growth/healthy, `--leg` warning/low, `--up` info/strong, `--sand` highlight/current. A skin may change header bands and accent, never these meanings.
-- **Number tiers** (tables): under 40 `--leg`, 40-59 `--ink`, 60-79 `--up`, 80+ `--good`.
+- **Number tiers** (tables): under 40 `--leg`, 40-79 `--ink`, 80+ `--good`. Only two hues, because `--up` turns dark purple in the college look and cannot be told from ink.
 - **Type roles:** Press Start 2P for numerals and 1-2 word labels only (never body text); Chakra Petch for everything else; 13px minimum for reading text, 10px minimum for column headers (caps, tracked).
 - **Spacing:** 4px grid (4, 8, 12, 16). Panel padding 12-14px; table rows 4-6px vertical; panel gap 10px.
 - **Panel:** 2-3px border, header strip (`.ptitle`) with icon + caps title. Tables are the default for anything with more than 3 comparable items.
@@ -25,7 +25,7 @@ Hard-edged and utilitarian like Football Manager and Kenshi panels, with the fra
 
 ## Experiment 1: Career > Player card (branch `claude/ui-lab-attributes`)
 Skill bars become a Football Manager-style attribute table: Skill, Now (tier-colored), progress to ceiling bar, Cap, Next. Markup-only change in `cmCareerScreen`, CSS scoped to `.attrs`; no logic touched. Before: `docs/screenshots/ui-lab/career-before.png`. After: `career-after.png`, `career-after-phone.png`.
-Known follow-ups: the card header still wastes its right half (put the table beside the portrait on computer); the 60-79 tier color needs checking against each look's contrast test (`npm test -- stage-looks`).
+Known follow-ups: the card header still wastes its right half (put the table beside the portrait on computer); run `npm test -- stage-looks` for contrast before anything leaves the lab.
 
 ## Ownership and rules while architecture work is in progress
 - UI experiments live only on `claude/ui-lab-*` branches; none merge until remediation (R1-R3, then the R7 source split) is done.
