@@ -21,6 +21,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
+const { instrument } = require('./lib-career');
 
 const arg = (name, dflt) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : dflt; };
 const FILE = path.resolve(arg('file', path.join(__dirname, '..', 'game', 'index.html')));
@@ -42,13 +43,7 @@ for (const [a, b] of patches) {
   if (n !== 1) throw new Error('Patch target found ' + n + ' times (expected 1): ' + a);
   inst = inst.replace(a, b);
 }
-const end = inst.lastIndexOf('\n})();');
-inst = inst.slice(0, end) + `
-  window.RT = {
-    ev: function (x) { return eval(x); },
-    seed: function (s) { rnd = function () { s = (1664525 * s + 1013904223) >>> 0; return s / 4294967296; }; }
-  };
-` + inst.slice(end);
+inst = instrument(inst);
 
 // A fast, steady 60 fps clock: every frame advances game time by 16.7 ms, as fast as the page can draw.
 const fastClock = () => {
