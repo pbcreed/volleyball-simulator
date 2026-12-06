@@ -10940,7 +10940,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   }
 
   // each panel renders on its own: one bad saved value can't stop the rest of the game (menu, buttons) from starting
-  function renderAll() { [applyScene, simPriRender, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
+  function renderAll() { [bareShow, applyScene, simPriRender, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
   renderAll();
   // theme: Auto follows the app/device; Dark and Light force it
   var hostTheme = document.documentElement.getAttribute('data-theme'), theme = 'auto';
@@ -10956,8 +10956,17 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   $('themeBtn').addEventListener('click', function () { theme = theme === 'auto' ? 'dark' : theme === 'dark' ? 'light' : 'auto'; try { localStorage.setItem('eli-career-theme', theme); } catch (e) {} applyTheme(); });
   applyTheme();
   var tab = 'sim'; try { tab = localStorage.getItem('eli-career-tab') || 'sim'; } catch (e) {}
+  // Bare's Rec Career is hidden and frozen (Eli, Dec 6) until it's rebuilt on Lily's finished systems:
+  // it shows only for a save that already has a Bare career, which keeps playing as before. Don't build on ec* code.
+  function bareOn() { return !!C.ec; }
+  function bareShow() {
+    var on = bareOn(), b = document.querySelector('.mmList [data-mm="ec"]');
+    if (b) b.hidden = !on; $('tabEC').hidden = !on; $('mmChip').hidden = !on;
+  }
   function setTab(t) {
     if (t === 'idle') t = 'cm';   // Idle Tour is retired from the menu; its saved data stays put
+    if (t === 'ec' && !bareOn()) t = 'cm';
+    bareShow();
     tab = t; $('mainWrap').dataset.tab = t;
     var ml = $('modeLbl'); if (ml) ml.textContent = ({ cm: "Lily's Career", ec: 'Rec Career', sim: 'Simulator', idle: 'Idle Tour' })[t] || '';
     if (!play || play.done) musPlay('chill');
@@ -11518,7 +11527,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     $('mmLive').textContent = live ? 'Match paused. Resume to keep watching, or pick another mode to finish this match now (the result still counts).' : '';
     BGV = { venue: 'beach', tod: null };
     $('menu').hidden = false; $('mmOpt').hidden = true; $('mmBye').hidden = true; mmBg();
-    var ec = C.ec; $('mmChip').innerHTML = 'Bare <b>' + (ec ? EC_DIV[ec.div].k : 'Rec') + '</b>';
+    bareShow(); var ec = C.ec; $('mmChip').innerHTML = 'Bare <b>' + (ec ? EC_DIV[ec.div].k : 'Rec') + '</b>';
     mmShowcase(mmCur); var b = live ? $('mmResume') : document.querySelector('.mmList [data-mm="' + mmCur + '"]'); if (b) b.focus({ preventScroll: true });
     if (!live) musPlay('chill');
   }

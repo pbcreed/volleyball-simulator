@@ -118,6 +118,7 @@ Reuse statistical baselines that already passed (in `docs/handoff.md` and `docs/
 ## Rules for the code
 - **Old saves must always load.** The save is `localStorage['eli-career']`. New fields need defaults (see `cleanC` and the other `clean*` functions). Never rename or remove a saved field without migration code. Add a fixture for any new save shape.
 - **Edit `src/`, then run `npm run build`,** and commit both. The build only joins the parts, so there's nothing to install. If you edited `game/index.html` directly (or merged a branch that did), run `npm run split` instead. `npm test` fails while the two don't match. When a merge conflicts in both, fix it in `src/` and rebuild; never hand-merge `game/index.html`.
+- **Bare's Rec Career is hidden and frozen** (Eli, Dec 6; see `docs/decisions.md`). Build new features for Lily only. Don't change `ec*` code except to keep old saves loading and playing. Bare is rebuilt later on Lily's systems.
 - **ES5 only** in the game: no `let`, `const`, arrow functions, classes or template strings.
 - **The shipped game is one file.** Google Fonts is the only external request allowed, and the game must still work without it.
 - **No permanent explanatory text.** Use Paradox-style tooltips (`[[key]]` or `[[key|label]]`, linked to `GLOSS`). Avoid blank space.
