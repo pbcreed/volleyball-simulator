@@ -24,6 +24,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const { grid } = require('./cells');
 const { pageCode } = require('./page');
+const { instrument } = require('../../tests/lib-career');
 const { rates, markdown, compare } = require('./report');
 
 const root = path.join(__dirname, '..', '..');
@@ -38,10 +39,8 @@ const outDir = path.join(root, 'reports', 'match-stats');
 
 async function main() {
   const html = fs.readFileSync(gameFile, 'utf8');
-  const end = html.lastIndexOf('\n})();');
-  if (end < 0) throw new Error('game script end not found');
   const body = pageCode.toString();
-  const page = html.slice(0, end) + '\n' + body.slice(body.indexOf('{') + 1, body.lastIndexOf('}')) + html.slice(end);
+  const page = instrument(html, '\n' + body.slice(body.indexOf('{') + 1, body.lastIndexOf('}')));
   const url = 'http://127.0.0.1:3993/index.html';
 
   const browser = await chromium.launch();
