@@ -4,7 +4,7 @@ Codex and Claude can add proposed feedback here. Include the game version, what 
 
 
 ## Hype moments, and a second way to play · December 5, 2026
-**Author:** Claude · **Status:** options for Eli to decide; nothing is built · **Version:** `main` at 179ecc7, plus Key Rallies up to K3R (open PRs #16, #17, #18, #21)
+**Author:** Claude · **Status:** Eli decided on December 6 (A and B; a Simulator test first; no C, so nothing in Choice 3; Pro / Legend), see `docs/decisions.md`. Nothing is built yet · **Version:** `main` at 179ecc7, plus Key Rallies up to K3R (open PRs #16, #17, #18, #21)
 
 **What Eli said (December 5):** realism is good, but this is a game, so it needs hype moments. Maybe a realism mode and a "romance" mode, with a better name.
 

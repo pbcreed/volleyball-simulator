@@ -18,13 +18,13 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 - **Key Rallies replace Key Moments** (approved 2026-12-05). A turn-based tactical rally for the career character only: entered before the serve, free positioning within physical limits, techniques from learned abilities, attribute-dependent information, "what if" predictions that never touch the real dice, commitment windows, no manual-control bonus, no coaching recommendations, unlimited thinking time, then a cinematic replay of what actually happened. Automatic simulation stays fully viable. The 18 points and technical requirements are in `docs/key-rallies.md`. Earlier Key Moments decisions it replaces are listed there (section 4); they apply to Key Moments until it is retired.
 - Key Rallies build choices (2026-12-05): Claude builds every step; the K0–K9 plan stands; whether the new engine plays every rally is decided after K4; Lily's automatic decisions come from her attributes; Key Moments loses its manual bonus and suggestions now; a watched match is saved so a reload resumes it exactly; offers are a setting defaulting to big moments; doubles first; Key Rally highlights use the normal playback with some cinematic additions and no major art changes. Details in `docs/key-rallies.md` section 6.
 - Real volleyball is the ultimate reference for Key Rallies and the match engine. Today's engine is a regression benchmark; where it differs from real volleyball, document it and propose a correction (2026-12-05).
+- Hype (2026-12-06): bigger looks for the plays that happen, and showing the drama the numbers already have (momentum, pressure, nerves); nothing changes results. Tried first as a Simulator test setting; one game or two modes is decided after playing it. If there are two modes, they're called **Pro** and **Legend**. Options: `docs/suggestions.md`, "Hype moments".
 
 ## Open questions (Eli hasn't decided)
 - Key Rallies K3R playtest: does the planning → replay loop work (the replay right after your decisions, its lead-in, speed and camera, Skip replay)? Then K4.
 - Who does what between assistants, beyond what's decided (Claude: the career screens and Key Rallies; ChatGPT: the art layers). Option A (areas) is drafted in `docs/roadmap.md`.
 - Realism gap 2 (attacks end too few rallies at the top levels), now verified with the match dataset (`docs/realism.md` section 4b): keep (A), or shift points to the first attack with fewer stuffs and digs, side-out held at about 61% (B)?
 - Desktop wrapper: Electron (bigger download, the usual route to Steam) or Tauri (small download, uses each system's own browser engine). Test builds of both exist for comparison.
-- Hype moments and a second way to play (Eli asked on December 5): what kind of hype, one mode or two, what the second mode would change, and its name. The options are in `docs/suggestions.md`.
 - Public name for the game.
 - Where to publish (itch.io, Steam, both) and whether it's free or paid.
 - Whether a generic "log your real training" mode stays in the public version.
@@ -34,6 +34,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-06: Hype moments: Choice 1 A and B (looks only, and show the drama the numbers already have); Choice 2: a Simulator test first (option 5), then pick one game or modes; Choice 3 not picked (it only applied to C, changing results); the name pair: Pro / Legend. Eli.
 - 2026-12-05: Key Rallies overhead court: show coverage (what each shot meets) instead of the block's shaded area, which looked like a path running off the court. Eli.
 - 2026-12-05: Key Rallies K3 playtest: the pace is right, the reads help, nothing confusing on the phone; the overhead court was a little confusing (what the trails show, what the choices do, the ball's path next to a block call). Next is K3R (the basic replay), then K4. Eli.
 - 2026-12-05: Key Rallies K2 aiming stays as built (option A): inside a shot's area the exact aim doesn't change the odds until K4, so aiming at the lines isn't a free bonus. Eli.
