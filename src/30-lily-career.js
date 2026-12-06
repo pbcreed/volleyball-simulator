@@ -107,23 +107,13 @@
   }
 
   var CM_RB = { 'Pool 1': 0, 'Pool 2': 0.5, 'Round 1': 0, 'Round 2': 0.8, 'KOB 1': 0.5, 'KOB 2': 0.5, 'KOB 3': 0.5, Quarterfinal: 1.5, Semifinal: 2.5, Final: 4 };
-  var CM_DIV = { '12U': 16, '14U': 29, '16U': 40, '18U': 47 };
   var CM_FIN = ['Champion', 'Runner-up', 'Semifinalist', '3rd place', 'Quarterfinalist', 'Won the dual', '4th place', 'Out early', 'Out in pool', 'Lost the dual', 'Skipped'];
-  var CM_P = { champ: 100, final: 70, kob2: 60, semi: 45, kob3: 40, qf: 30, pool: 12, early: 12, kob4: 12, dualW: 8, dualL: 2 }, CM_TM = { local: 1, regional: 1.8, nationals: 3, dual: 1, conference: 1.6, ncaa: 3, open: 1.2, pro: 1, finals: 2, olympics: 3 };
   var CM_ARCH = {
     defender: { l: 'Defender', d: 'Reads hitters and digs everything.', plus: ['def', 'pass'] },
     blocker: { l: 'Blocker', d: 'Owns the net and swings hard.', plus: ['block', 'hit'] },
     allround: { l: 'All-around', d: 'Balanced, no weak spots.', plus: [] },
     setter: { l: 'Server and setter', d: 'Tough serves and clean hands.', plus: ['serve', 'set'] }
   };
-  var CM_FIRST = ['Maya', 'Kenzie', 'Ava', 'Brooke', 'Sienna', 'Jada', 'Riley', 'Harper', 'Nia', 'Tessa', 'Leah', 'Camila', 'Quinn', 'Paige', 'Sofia', 'Morgan', 'Kira', 'Elena', 'Dani', 'Rory', 'Ella', 'Zoe', 'Lia', 'Grace', 'Hana', 'Ivy', 'Jules', 'Mila', 'Nora', 'Skye'];
-  var CM_LAST = ['Reyes', 'Carter', 'Nguyen', 'Brooks', 'Okafor', 'Larsen', 'Patel', 'Silva', 'Kim', 'Morales', 'Hayes', 'Fischer', 'Tanaka', 'Bennett', 'Ortiz', 'Walsh', 'Rossi', 'Diaz', 'Park', 'Moreau', 'Hale', 'Stone', 'Vega', 'Price', 'Lowe'];
-  var CM_CITY = ['Huntington Beach', 'Manhattan Beach', 'Chicago', 'Austin', 'Atlanta', 'Denver', 'Oklahoma City', 'Hermosa Beach', 'Miami', 'Virginia Beach', 'New York', 'Seattle'];
-  var CM_SCHOOLS = [
-    { n: 'Pacific Tech', tier: 'Elite', min: 46, tb: 1.15, pb: 5, base: 55 }, { n: 'Sunset State', tier: 'Elite', min: 44, tb: 1.14, pb: 4, base: 54 },
-    { n: 'Gulf Coast University', tier: 'Strong', min: 38, tb: 1.08, pb: 2, base: 51 }, { n: 'Red River College', tier: 'Strong', min: 36, tb: 1.07, pb: 1, base: 50 },
-    { n: 'Prairie A&M', tier: 'Solid', min: 0, tb: 1.0, pb: -1, base: 47 }, { n: 'Lakeshore University', tier: 'Solid', min: 0, tb: 1.0, pb: -2, base: 46 }
-  ];
   var CM_INT = {
     rest: { f: 0, o: 0, b: 0, cost: -18, risk: 0, d: 'Rest: no XP, recovers a lot of energy.' },
     light: { f: 10, o: 2, b: 4, cost: 6, risk: 0.002, d: 'Light: a little XP, energy keeps climbing.' },
@@ -131,7 +121,7 @@
     hard: { f: 28, o: 4, b: 9, cost: 32, risk: 0.03, d: 'Hard: the most XP, drains energy, real injury risk (worse when tired).' }
   };
   var CM = null, cmBusy = false, cmResetArm = false;
-  function cmDiv(a) { return a <= 12 ? '12U' : a <= 14 ? '14U' : a <= 16 ? '16U' : '18U'; }
+  function cmDiv(a) { return wdDiv(a); }
   function cmMon(w) { return CM_MON[Math.min(11, Math.floor((w - 1) * 12 / 52))]; }
   function cmOvr(s) { return SK.reduce(function (a, k) { return a + s[k]; }, 0) / SK.length; }
   function cmRank() { var c = CM; return c.stage === 'pro' ? Math.max(1, Math.round(80 * Math.exp(-c.pts / 300))) : Math.max(1, Math.round(250 * Math.exp(-c.pts / 220))); }
@@ -182,7 +172,8 @@
     var star = Object.assign(cmGenPartner(o + 4 + bonus, oneOf(arches)), { role: 'star', growth: 'peaked', xpm: 0.8, rel: rnd() < 0.5 ? 0.25 : 0.12, split: 0.4 });
     var grind = Object.assign(cmGenPartner(o + 1 + bonus, comp), { role: 'grinder', growth: 'steady', xpm: 1, rel: 0, split: 0.5 });
     var proj = Object.assign(cmGenPartner(o - 4 + bonus, oneOf(arches)), { role: 'project', growth: 'rising', xpm: 1.25, rel: rnd() < 0.3 ? 0.15 : 0, split: 0.6 });
-    return [star, grind, proj];
+    var skip = {}; if (c.partner && c.partner.wid) skip[c.partner.wid] = 1;
+    return [star, grind, proj].map(function (o2) { return cmWorldOffer(c, o2, skip); });   // real players from the world
   }
   function cmPartnerChoice() { var o = cmPartnerOffers(); if (CM.partner && !CM.partner.sub) o.push({ keep: true }); return o; }
   var CM_ROLEL = { star: 'The star', grinder: 'The grinder', project: 'The project' };
@@ -234,39 +225,6 @@
     return out;
   }
   function cmOppSchool(w) { var c = CM, list = CM_SCHOOLS.filter(function (s) { return !c.school || s.n !== c.school.n; }); return list[(w * 3 + c.year) % list.length].n; }
-  // Lily's calendar, as data: one table per stage. cmEvents() turns this season's table into events.
-  // Each event: w = week, n = name, tier, fmt = format (pool, double, cap, kotb; none = plain bracket), rounds = 4 or 5,
-  // need = entry rule (rank: youth rank, wins: season wins, prank: pro rank). Field strength: youth add to the age group's base,
-  // college add to the school's base (or a fixed base), pro a fixed base or the tour formula.
-  var CM_CAL = {
-    youth: {
-      base: { 12: 14, 13: 21.5, 14: 27.5, 15: 33.5, 16: 38.5, 17: 43.5, 18: 46 },   // field strength by age; CM_DIV if missing
-      events: [
-        { w: 18, n: 'Spring Club Open', add: 0, tier: 'local', fmt: 'pool' },
-        { w: 21, n: 'Beach Bash', add: 0, tier: 'local', fmt: 'kotb' },
-        { w: 24, n: 'Summer Classic', add: 2, tier: 'local', fmt: 'double' },
-        { w: 27, n: 'Regional Championship', add: 4, tier: 'regional', fmt: 'pool' },
-        { w: 30, n: 'Sandstorm Open', add: 2, tier: 'local', fmt: 'cap' },
-        { w: 33, n: 'Junior Nationals', add: 8, tier: 'nationals', fmt: 'pool', rounds: 5, need: { rank: 60 } }
-      ]
-    },
-    college: {
-      duals: { from: 8, to: 16, spread: 9, off: -3 },   // weekly duals vs other schools: school base + (w*7 + year) % spread + off
-      events: [
-        { w: 18, n: 'Conference Championship', add: 3, tier: 'conference', fmt: 'double' },
-        { w: 20, n: 'NCAA Pairs Championship', base: 61, tier: 'ncaa', fmt: 'pool', rounds: 5, need: { wins: 5 } },
-        { w: 26, n: 'Amateur Open', base: 54, tier: 'open', fmt: 'cap' },
-        { w: 30, n: 'Summer Open (Queen of the Beach)', base: 56, tier: 'open', fmt: 'kotb' }
-      ]
-    },
-    pro: {
-      stops: { weeks: [16, 19, 22, 25, 28, 31, 34], base: 62, step: 2, lvBonus: 7, ptsFull: 420, chal: 0.45 },   // tour stops; lv = season points / ptsFull
-      olympics: { w: 31, from: 2040, every: 4, n: 'Olympic Games', base: 77, tier: 'olympics', fmt: 'pool', rounds: 5, need: { prank: 8 } },
-      events: [
-        { w: 37, n: 'Pro Tour Finals', base: 74, tier: 'finals', rounds: 4, need: { prank: 12 } }
-      ]
-    }
-  };
   function cmCalEv(e, base) {
     var E = { w: e.w, name: e.n, kind: 'tourney', base: base, tier: e.tier };
     if (e.fmt) E.fmt = e.fmt;
@@ -401,7 +359,17 @@
     var key = E.name + ':' + (E.kind === 'dual' ? 'm' : E.ri) + (E.fmt ? '.' + E.log.length : '');
     if (E.opp && E.opp.key === key) return E.opp;
     if (E.fmt === 'kotb') E.sub = cmGenPartner(E.base);   // King/Queen of the Beach: a new random partner every game
-    var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri], base = E.base + (CM_RB[rd] || 0) + (rnd() * 4 - 2);
+    var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri];
+    var X = E.wd && c.world ? cmWorldOpp(c, E, rd) : null;
+    if (X) {   // a real team from her entry list (src/30b)
+      var P0 = X.t.p, wbase = X.tgt + (X.riv ? X.riv.edge + (rd === 'Final' || rd === 'Semifinal' ? 2 : 0) : 0), wN = cmSurname(P0[0]) + ' / ' + cmSurname(P0[1]);
+      var wthem = makeOpp(clamp(wbase * TVK, 0.5, 13), 2, wN, { g: 'f', age: c.stage === 'youth' ? c.age : null, spec: c.stage !== 'youth' });
+      wthem.forEach(function (q, j) { q.look = Object.assign({}, X.riv ? (j ? X.riv.lb : X.riv.la) : cmWdLook(P0[j]), { body: q.look.body, height: q.look.height }); });
+      var widn = X.riv ? (X.riv.idn !== undefined ? X.riv.idn : (X.riv.idn = pickIdn(wbase * TVK))) : pickIdn(wbase * TVK); applyIdn(wthem, widn, true);
+      E.opp = { key: key, base: wbase, riv: X.riv ? X.riv.id : null, oppN: wN, idn: widn, blk: wthem._blk, them: JSON.parse(JSON.stringify(wthem)), tid: X.t.id };
+      return E.opp;
+    }
+    var base = E.base + (CM_RB[rd] || 0) + (rnd() * 4 - 2);
     var riv = null, rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
     if (rv.length && rnd() < (rd === 'Final' || rd === 'Semifinal' ? 0.45 : 0.22)) { riv = oneOf(rv); base += riv.edge + (rd === 'Final' || rd === 'Semifinal' ? 2 : 0); }   // rivals raise their game when it matters
     var oppN = riv ? riv.a + ' / ' + riv.b : oneOf(CM_LAST) + ' / ' + oneOf(CM_LAST), them = makeOpp(clamp(base * TVK, 0.5, 13), 2, oppN, { g: 'f', age: c.stage === 'youth' ? c.age : null, spec: c.stage !== 'youth' });
@@ -446,6 +414,7 @@
     // the opponent was already scouted for this round (sometimes it's one of Lily's rivals)
     var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri], O = cmNextOpp(), base = O.base, riv = O.riv != null ? (c.rivals || []).filter(function (r2) { return r2.id === O.riv; })[0] || null : null;
     var oppN = O.oppN, them = JSON.parse(JSON.stringify(O.them)), pp = E.sub || c.partner, us = [cmAsPlayer(c, true), cmAsPlayer(pp, false)];
+    if (E.wd) E.wd.cur = O.tid || null;
     E.opp = null; hlNewMatch();
     var chem = E.sub ? 0 : Math.round(pp.chem || 0);
     var fb = (E.sub ? 0 : ({ great: 4, poor: -4 })[cmFit(c.arch, pp.arch)] || 0) + Math.floor(chem / 25);   // fit and chemistry: communication and morale
@@ -472,6 +441,7 @@
     if (win && (!c.season.bw || base > c.season.bw.base)) c.season.bw = { base: base, opp: M.them.map(function (p) { return (p.name || '').split(' ')[0]; }).join(' / '), ev: E.name, rd: rd };
     c.rec[win ? 'w' : 'l']++; c.season[win ? 'w' : 'l']++; c.energy = clamp(c.energy - 7 - (M && M.env && M.env.wx === 'hot' ? 3 : 0), 0, 100);
     if (E.kind === 'tourney') E.log.push({ rd: rd, res: M.res, sets: sets });
+    if (E.wd && E.wd.cur) { E.wd.met.push({ t: E.wd.cur, rd: rd || 'Match', win: win }); E.wd.cur = null; }
     cmNews((win ? 'Won ' : 'Lost ') + sets + ' · ' + E.name + (rd ? ' (' + rd + ')' : '') + ' · ' + st.k + ' kills, ' + st.dig + ' digs, ' + st.ace + ' aces' + (ups.length ? ' · +' + ups.join(', +') : ''));
     if (!E.sub && c.partner) c.partner.chem = Math.min(100, (c.partner.chem || 0) + 3);
     if (riv) { var R2 = (c.rivals || []).filter(function (r) { return r.id === riv.id; })[0]; if (R2) { R2[win ? 'w' : 'l']++; R2.last = { y: c.year, ev: E.name, rd: rd, res: win ? 'W' : 'L', sets: sets }; cmNews('Rivalry: ' + (win ? 'beat ' : 'lost to ') + R2.a + ' and ' + R2.b + '. Head-to-head now ' + R2.w + '-' + R2.l + '.', true); } }
@@ -494,6 +464,7 @@
     if (E.tier === 'olympics') { c.ach.olympian = c.ach.olympian || c.year; if (fin === 'champ') c.ach.gold = c.year; }
     c.season.best = cmBest(c.season.best, E.finish);
     c.evDone[c.year + '-' + E.w] = E.finish;
+    cmWorldFinish(c, E, fin);
     cmNews(E.name + ': ' + E.finish + ' (+' + pts + ' ranking pts' + (E.prize ? ', $' + E.prize.toLocaleString() : '') + ')', fin === 'champ' || E.tier === 'olympics');
   }
   var CM_ACH = [
@@ -537,7 +508,8 @@
     var y0 = c.yr0 || { s: c.s, ab: Object.keys(c.ab || {}), rank: cmRank(), ovr: cmOvr(c.s) };
     c.recap = { y: c.year, age: c.age, st: cmStageLbl(), w: s.w, l: s.l, t: s.titles, best: s.best || '-', bw: s.bw || null, s0: y0.s, s1: Object.assign({}, c.s), ab: Object.keys(c.ab || {}).filter(function (k) { return y0.ab.indexOf(k) < 0; }), rank0: y0.rank, rank1: cmRank(), chem: c.partner ? Math.round(c.partner.chem || 0) : 0, pn: c.partner ? c.partner.name : '' };
     c.seasons.push({ y: c.year, age: c.age, st: c.stage === 'college' && c.collegeYr ? c.school.n + ' \u00b7 Year ' + c.collegeYr : cmStageLbl(), w: s.w, l: s.l, t: s.titles, best: s.best || '-', rank: cmRank(), lk: cmLookStage(c) });
-    c.year++; c.week = 1; c.pts = Math.round(c.pts * 0.4); c.season = { w: 0, l: 0, titles: 0, best: '' };
+    c.year++; c.week = 1; c.pts = Math.round(c.pts * 0.4);
+    if (c.world) wdSeason(c.world, c.year); c.season = { w: 0, l: 0, titles: 0, best: '' };
     if (c.stage === 'youth') c.bud = Math.min(600, (c.bud == null ? 300 : c.bud) + 300);
     // (partners no longer get a free yearly bump; they grow week by week on the same XP rules as Lily)
     if (c.committed) {
@@ -602,6 +574,7 @@
     if (c.partner && !c.inj) c.partner.chem = Math.min(100, (c.partner.chem || 0) + 0.4);
     cmPartnerGrow(); cmFlavor(); cmGoals();
     if (train) cmChoiceMaybe();
+    cmWorldWeek(c);
     c.ev = null; c.week++;
     if (c.week > 52) cmNewYear();
     if (c.week === CM_BDAY) cmBirthday();

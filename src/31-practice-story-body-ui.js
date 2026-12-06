@@ -197,6 +197,13 @@
     var c = CM; c.rivals = c.rivals || [];
     var old = c.rivals.filter(function (r) { return r.stage !== c.stage && r.w + r.l > 0; }).sort(function (a2, b2) { return (b2.w + b2.l) - (a2.w + a2.l); })[0];
     var n = 2;
+    if (c.world) {   // rivals are real teams in the player world; old rivals who moved up to her level keep the rivalry
+      var W = c.world, keep = old && rnd() < 0.6 && old.pa && cmTeamOf(W, [old.pa, old.pb]);
+      W.P.forEach(function (p) { delete p.rv; });   // last stage's rivalries are over
+      if (keep && keep.p[0].m === keep.p[1].i && wdLvl(keep.p[0], W.y) === cmLvl(c)) { keep.p.forEach(function (p) { p.rv = 1; }); var mw = JSON.parse(JSON.stringify(old)); mw.id = 'r' + Date.now().toString(36) + 'm'; mw.stage = c.stage; c.rivals.push(mw); n = 1; cmNews('Old rivals ' + mw.a + ' and ' + mw.b + ' have moved up too. The rivalry continues.', true); }
+      for (var wi = 0; wi < n; wi++) { var R = cmWorldRival(c); if (R) { R.id += wi; c.rivals.push(R); } }
+      return;
+    }
     if (old && rnd() < 0.6) { var mv = JSON.parse(JSON.stringify(old)); mv.id = 'r' + Date.now().toString(36) + 'm'; mv.stage = c.stage; mv.w = old.w; mv.l = old.l; c.rivals.push(mv); n = 1; cmNews('Old rivals ' + mv.a + ' and ' + mv.b + ' have moved up too. The rivalry continues.', true); }
     for (var i = 0; i < n; i++) { var a = oneOf(CM_LAST), b = oneOf(CM_LAST.filter(function (x) { return x !== a; })); c.rivals.push({ id: 'r' + Date.now().toString(36) + i, a: a, b: b, la: cmRandLook(), lb: cmRandLook(), edge: 2 + Math.floor(rnd() * 4), w: 0, l: 0, stage: c.stage }); }
   }
@@ -476,6 +483,7 @@
       abCareerFix(c, 'Lily');
       if (!c.pfix) cmPartnerFix(c);
       if (c.pending && c.pending.type === 'partner' && c.pending.opts && c.pending.opts[0] && !c.pending.opts[0].role && !c.pending.opts[0].keep) c.pending.opts = cmPartnerChoice();   // older offers had no trade-offs
+      if (!c.retired && !c.world) cmWorldInit(c);   // older saves get their player world once (rivals and partner join it)
       if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
       if (!LOOK_N[c.lk]) c.lk = cmLookGuess(c);
     }
@@ -488,6 +496,7 @@
     hlReset();
     if (typeof P === 'string') P = Object.assign({}, PAST, { asp: P });
     var c = cmNew(P.asp, P); C.cm = c; CM = c;
+    c.world = cmWorldMake(c, Math.floor(rnd() * 4294967296));   // the player world: its seed is the career's only draw for it
     cmNews('Happy 12th birthday, Lily! Mom and Dad signed her up for her first beach club season.', true);
     c.pending = { type: 'partner', opts: cmPartnerChoice() };
     cmRivals(); cmNewGoals(); migrate();

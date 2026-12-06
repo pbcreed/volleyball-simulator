@@ -74,8 +74,9 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `spatial` | The hidden spatial model changes no results and obeys physics | about 2 s |
 | `match-dice` | Each match uses only its own seeded dice; screens never draw game dice | about 1 s |
 | `engine` | The match engine (`src/10` to `src/16`) plays seeded matches in plain Node, no browser: identical to the balance baseline, and it never touches the page, storage or screen code | about 15 s |
+| `world` | The player world (`src/17`) in plain Node: repeatable, real-looking ages and careers, the results formula agrees with the engine, upsets match the real tour, stays small | about 2 s |
 | `save-safety` | The "not saved" warning, and the newer copy wins between this device and the claude.ai account | about 10 s |
-| `save-migrate` | Every old save is repaired once on load, gets the save version, and opening a screen never changes it | about 15 s |
+| `save-migrate` | Every old save is repaired once on load (an old save gets its player world), gets the save version, and opening a screen never changes it | about 15 s |
 | `no-duplicates` | No function is declared twice in the same scope (only the last copy would run) | under 1 s |
 | `build-current` | `game/index.html` is exactly the `src/` parts joined | under 1 s |
 
