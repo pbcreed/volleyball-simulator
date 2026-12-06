@@ -33,6 +33,8 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-05: Key Rallies overhead court: show coverage (what each shot meets) instead of the block's shaded area, which looked like a path running off the court. Eli.
+- 2026-12-05: Key Rallies K3 playtest: the pace is right, the reads help, nothing confusing on the phone; the overhead court was a little confusing (what the trails show, what the choices do, the ball's path next to a block call). Next is K3R (the basic replay), then K4. Eli.
 - 2026-12-05: Key Rallies K2 aiming stays as built (option A): inside a shot's area the exact aim doesn't change the odds until K4, so aiming at the lines isn't a free bonus. Eli.
 - 2026-12-05: Key Rallies K1 stays "anchored" (option C): positions change the odds only relative to the AI's spot, so matches with every player on AI play exactly as before. Revisit after K4, together with Q1 (whether the spatial engine plays every rally). The K1 physical defaults (`docs/realism.md` section 6) are fine. Eli.
 - 2026-12-05: Realism (`docs/realism.md`): gap 1 (level gaps) keep; gap 2 (attacks end too few rallies) verify first, decide later; gap 3 (men) later; gap 4 (youth) keep today's numbers as a best guess; gap 5 (weather) remove wind and drizzle for now, heat and sun stay; the TidyTuesday match dataset may be used; the K1 physical defaults are fine. Eli.
