@@ -5188,7 +5188,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   function wdBracket(W, ev, field, wk) {
     var S = wdSeeded(field, wk), n = 1; while (n < S.length) n *= 2;
     var slots = wdSlots(n).map(function (sd) { return S[sd - 1] ? { t: S[sd - 1], sd: sd } : null; });
-    var fin = {}, st = { games: 0, upsets: 0 }, rounds = Math.log(n) / Math.log(2), r = 0;
+    var fin = {}, st = { games: 0, upsets: 0, gap: [[0, 0], [0, 0], [0, 0]] }, rounds = Math.log(n) / Math.log(2), r = 0;
     var finOf = function (r2) { var left = rounds - r2; return left === 1 ? (ev.fmt === 'kotb' ? 'kob2' : 'final') : left === 2 ? (ev.fmt === 'kotb' ? 'kob3' : 'semi') : left === 3 ? 'qf' : ev.fmt === 'pool' || ev.fmt === 'cap' ? 'pool' : 'early'; };
     while (slots.length > 1) {
       var next = [];
@@ -5197,6 +5197,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
         if (!a || !b) { next.push(a || b); continue; }
         var aw = wdR(W) < wdWin(a.t.o, b.t.o), win = aw ? a : b, lose = aw ? b : a;
         st.games++; if (win.sd > lose.sd) st.upsets++;
+        var gb = Math.abs(a.sd - b.sd) <= 4 ? 0 : Math.abs(a.sd - b.sd) <= 12 ? 1 : 2; st.gap[gb][1]++; if (win.sd < lose.sd) st.gap[gb][0]++;   // better seed won, by seed gap
         fin[lose.t.id] = finOf(r); next.push(win);
       }
       slots = next; r++;
