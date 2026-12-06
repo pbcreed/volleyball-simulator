@@ -94,6 +94,9 @@ body.bigpic .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); align-con
 @media (prefers-reduced-motion: reduce) { .sheet, .sheetbg { animation: none; } }
 .scoutmini { display: flex; flex-direction: column; gap: 3px; border: 2px solid var(--line); border-left: 6px solid var(--opp); border-radius: 4px; padding: 8px 10px; background: var(--panel2); font-size: 13px; }
 .scoutmini .px { font-size: 8px; color: var(--opp); } .scoutmini .row { gap: 8px; margin-top: 4px; } .scoutmini .btn { padding: 6px 10px; font-size: 13px; }
+#saveWarn { position: fixed; z-index: 260; top: calc(env(safe-area-inset-top, 0px) + 6px); left: 50%; transform: translateX(-50%); max-width: calc(100vw - 12px); display: flex; align-items: center; gap: 8px; background: #8A4F00; color: #fff; border: 2px solid #fff; border-radius: 6px; padding: 6px 6px 6px 12px; font-weight: 700; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+#saveWarn[hidden] { display: none; }
+#saveWarn button { background: none; border: 0; color: #fff; font: inherit; font-size: 18px; line-height: 1; min-width: 32px; min-height: 32px; cursor: pointer; }
 .tipbox { position: fixed; z-index: 200; max-width: min(320px, calc(100vw - 16px)); background: var(--line); color: var(--ball); border: 2px solid var(--sand); border-radius: 4px; padding: 8px 10px; font-size: 13px; line-height: 1.45; box-shadow: 0 4px 0 color-mix(in srgb, var(--line) 50%, transparent); pointer-events: none; }
 .tipbox b { display: block; color: var(--sand); margin-bottom: 3px; font-size: 13px; }
 [data-tip]:not(button) { cursor: help; } .tt { text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--mute); }
@@ -2389,6 +2392,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   var setup = { fmt: 2, ev: 'League', mates: ['eli', 'tavren'], opps: [], len: 'best3', oppSrc: 'rand', oppMates: [], usSrc: 'mine', rollA: null, coach: 'auto' };
   var ref = null, pending = 0, saveT = null, writing = Promise.resolve();
   try { var ls = localStorage.getItem('eli-career'); if (ls) C = cleanC(JSON.parse(ls)); } catch (e) {}
+  // when this device's copy was last saved, as loaded: saves made while the page starts up (repairs) must not make it look newer
+  var bootAt = +C.savedAt > 0 ? +C.savedAt : 0, synced = false;
   setTimeout(function () { try { unlSync(); } catch (e) {} }, 0);
 
   function cleanC(raw) {
@@ -2414,6 +2419,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     o.scene = raw && raw.scene && typeof raw.scene === 'object' ? JSON.parse(JSON.stringify(raw.scene)) : {};
     o.idle = raw && raw.idle && raw.idle.v === 1 && Array.isArray(raw.idle.duo) && raw.idle.duo.length === 2 ? JSON.parse(JSON.stringify(raw.idle)) : null;
     o.unl = raw && raw.unl && typeof raw.unl === 'object' ? JSON.parse(JSON.stringify(raw.unl)) : {};
+    if (raw && isFinite(+raw.savedAt) && +raw.savedAt > 0) o.savedAt = +raw.savedAt;
     o.eliBody = cleanBody(raw && raw.eliBody, 'm'); o.asked = raw && raw.asked && typeof raw.asked === 'object' ? JSON.parse(JSON.stringify(raw.asked)) : {};
     ['simPri', 'simRoll', 'simRollA'].forEach(function (k) { if (raw && raw[k] && typeof raw[k] === 'object') o[k] = JSON.parse(JSON.stringify(raw[k])); });
     return o;
@@ -2455,9 +2461,28 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     try { if (typeof EC !== 'undefined' && EC) ecAchSync(); } catch (e) {}
   }
   function setStatus(t) { $('status').textContent = t; }
+  // A device write can fail (storage full or blocked). Say so on screen until a later write works, instead of failing silently.
+  var saveBad = {};
+  function saveWarn(key, ok) {
+    if (ok) delete saveBad[key]; else saveBad[key] = 1;
+    var bad = Object.keys(saveBad).length > 0, el = $('saveWarn');
+    if (!bad) { if (el) el.hidden = true; return; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'saveWarn'; el.setAttribute('role', 'alert');
+      el.innerHTML = '<span' + tipA('Saving failed', 'This device refused to store the game, usually because its storage is full or blocked. Progress since then will be lost if the page reloads. Export a copy from Options > Save file, then free up space.') + ' tabindex="0">\u26a0 Not saved on this device</span><button type="button" aria-label="Hide">\u00d7</button>';
+      el.querySelector('button').addEventListener('click', function () { el.hidden = true; });
+      document.body.appendChild(el);
+    }
+    el.hidden = false;
+  }
+  function lsPut(key, text) {
+    try { if (text == null) localStorage.removeItem(key); else localStorage.setItem(key, text); saveWarn(key, true); return true; }
+    catch (e) { saveWarn(key, false); return false; }
+  }
   function save() {
-    try { localStorage.setItem('eli-career', JSON.stringify(C)); } catch (e) {}
-    if (!ref) { setStatus('Saved on this device only'); return; }
+    C.savedAt = Date.now();   // which copy is newer when the device and the account disagree (claude.ai)
+    var ok = lsPut('eli-career', JSON.stringify(C));
+    if (!ref) { setStatus(ok ? 'Saved on this device only' : 'Could not save on this device'); return; }
     setStatus('Saving...'); pending++; clearTimeout(saveT);
     saveT = setTimeout(function () {
       var snap = JSON.parse(JSON.stringify(C));
@@ -10431,7 +10456,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   // write one part: this device first, then (on claude.ai) its own db document, one write at a time per document
   function hlStore(part) {
     var v = hlPart(part);
-    try { if (v) localStorage.setItem(hlLsKey(part), JSON.stringify(v)); else localStorage.removeItem(hlLsKey(part)); } catch (e) {}
+    lsPut(hlLsKey(part), v ? JSON.stringify(v) : null);
     if (!HLDB.db) return;
     clearTimeout(HLDB.t[part]); HLDB.n[part] = (HLDB.n[part] || 0) + 1;
     HLDB.t[part] = setTimeout(function () {
@@ -11547,7 +11572,11 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         ref.onSnapshot(function (snap) {
           if (pending > 0 || snap.metadata.hasPendingWrites) return;
           ASK_DB = false;
-          if (snap.exists) { C = cleanC(snap.data()); try { if (C.cm && !C.cm.retired) cmBodyFix(C.cm); } catch (x) {} renderAll(); setStatus('Saved'); }
+          // the device copy wins when it is newer (an account write failed, or this device played offline): keep it and send it up
+          var rd = snap.exists ? snap.data() : null, rAt = rd && +rd.savedAt > 0 ? +rd.savedAt : 0, lAt = synced ? (+C.savedAt > 0 ? +C.savedAt : 0) : bootAt;
+          synced = true;
+          if (rd && lAt > rAt) { save(); }
+          else if (snap.exists) { C = cleanC(rd); try { if (C.cm && !C.cm.retired) cmBodyFix(C.cm); } catch (x) {} renderAll(); setStatus('Saved'); }
           else setStatus('Your career saves here once you save a match or edit the roster.');
           try { askMaybe(); } catch (x) {}
         }, function () { ref = null; ASK_DB = false; setStatus('Saved on this device only'); });
