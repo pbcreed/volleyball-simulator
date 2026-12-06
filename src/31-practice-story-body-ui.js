@@ -1,0 +1,500 @@
+  /* ---- practice: a session you can watch or sim, graded against what the drill usually gives ---- */
+  var CM_SESS = {
+    balanced: ['SCRIMMAGE', 'A quick game to 11 against the practice pair.', null],
+    pass: ['SIDEOUT DRILL', "Lily's side receives every serve: pass, set, swing.", 'sideout'], set: null, hit: null,
+    serve: ['SERVE & DEFEND', "Lily's side serves every rally, then digs and turns it into points.", 'serve'], block: null, def: null,
+    mental: ['PRESSURE GAME', 'The game starts at 7-7. Close it out.', 'pressure']
+  };
+  CM_SESS.set = CM_SESS.hit = CM_SESS.pass; CM_SESS.block = CM_SESS.def = CM_SESS.serve;
+  var CM_PEXP = { sideout: 0.62, serve: 0.38, pressure: 0.5 };
+  function cmPracticeSetup() {
+    var c = CM, pp = c.partner, us = [cmAsPlayer(c, true)].concat(pp ? [cmAsPlayer(pp, false)] : [cmAsPlayer(c, false)]);
+    us.forEach(function (q) { q.mor0 = 0; });
+    var lvl = (cmOvr(c.s) + (pp ? cmOvr(pp.s) : cmOvr(c.s))) / 2, S = CM_SESS[c.plan.focus] || CM_SESS.balanced;
+    var them = makeOpp(clamp(lvl * TVK, 0.5, 13), 2, oneOf(CM_LAST) + ' / ' + oneOf(CM_LAST), { g: 'f', age: c.stage === 'youth' ? c.age : null });
+    var ps = cmPS(c);
+    return { us: us, them: them, S: S, plan: { net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: true, chem: pp ? Math.round(pp.chem || 0) : 0, serve: ps.smode, tgs: ps.tgs.slice(), calls: ps.calls.slice(), off: ps.off, setStyle: ps.set, opt: ps.opt, to: 'never', blocker: us[0].block >= us[1].block ? 'eli' : 'partner', drill: S[2] } };
+  }
+  // the grade is the share of practice rallies Lily's side wins, compared with what that drill normally gives against an even practice pair
+  // what the last training week actually gave: XP per skill, level-ups, the practice multiplier, ability progress, energy
+  function cmEarnedHtml() {
+    var c = CM, L = c.lastWk; if (!L || L.y !== c.year || L.w !== c.week - 1) return '';
+    var tot = 0, rows = SK.map(function (k) {
+      var g = L.xp[k] || 0; tot += g; var up = c.s[k] > L.s0[k], pr = Math.min(100, Math.round(c.xp[k] / cmNeed(c.s[k]) * 100));
+      return '<div class="erow' + (up ? ' up' : '') + '"><span>' + SKL[k] + '</span><b>+' + (Math.round(g * 10) / 10) + '</b><span class="xpt2"><i style="width:' + pr + '%"></i></span>' + (up ? '<span class="eup px">' + L.s0[k] + '→' + c.s[k] + '</span>' : '<span class="mini">' + c.s[k] + '</span>') + '</div>';
+    }).join('');
+    var pj = L.pj && ABIL[L.pj] ? '<div class="erow ab"><span>' + esc(ABIL[L.pj].n) + '</span>' + (L.learned ? '<b class="eup px">LEARNED</b>' : '<b>' + Math.round(L.pa / ABIL[L.pj].wk * 100) + '% → ' + Math.round(L.pb / ABIL[L.pj].wk * 100) + '%</b>') + '</div>' : '';
+    var de = Math.round(L.e1 - L.e0);
+    return '<section class="panel earned"><div class="ptitle px">' + icon('star', 12) + " WHAT LAST WEEK'S TRAINING EARNED</div>" +
+      '<div class="echips"><span class="echip">' + Math.round(tot) + ' XP total</span><span class="echip">' + (L.g ? 'Practice ' + L.g + ': ' + (L.mult >= 1 ? '+' : '') + Math.round((L.mult - 1) * 100) + '% XP' : 'No practice bonus') + '</span><span class="echip">Energy ' + Math.round(L.e0) + ' → ' + Math.round(L.e1) + ' (' + (de >= 0 ? '+' : '') + de + ')</span><span class="echip">' + (L.hrs != null ? L.hrs + ' / ' + L.B + ' h' + (L.taper ? ', tapered' : '') + (L.focus && L.focus !== 'balanced' ? ', mostly ' + SKL[L.focus] : '') : (L.focus === 'balanced' ? 'Balanced' : SKL[L.focus] + ' focus') + ', ' + L.int) + '</span>' + (L.bd && (Math.abs(L.bd.vj) >= 0.05 || Math.abs(L.bd.str) >= 0.05) ? '<span class="echip"' + tipA('Body this week', 'Vertical ' + fDlt('vj', L.bd.vj) + ', strength ' + fDlt('str', L.bd.str) + ', conditioning ' + fDlt('cond', L.bd.cond) + ', sand speed ' + fDlt('spd', L.bd.spd) + '.') + '>Body: vertical ' + fDlt('vj', L.bd.vj) + '</span>' : '') + '</div>' +
+      '<div class="erows">' + rows + pj + '</div><div class="mini">XP gained per skill. The bar is progress toward the next point.</div></section>';
+  }
+  function cmPracDoneHtml() {
+    var F = cmPracNow(), c = CM, nx = CM_MON[(Math.min(11, Math.floor((c.week - 1) * 12 / 52)) + 1) % 12];
+    return '<section class="panel sess"><div class="ptitle px">' + icon('ball', 12) + ' ' + cmMon(c.week).toUpperCase() + " PRACTICE: DONE</div><div class=\"sessn px\" style=\"color:" + (F.g === 'A' || F.g === 'B' ? 'var(--good)' : F.g === 'D' ? 'var(--leg)' : 'var(--ink)') + "\">GRADE " + F.g + '</div><div class="mini">' + (F.sc ? 'Finished ' + F.sc[0] + '-' + F.sc[1] + ' · ' : '') + (F.mult >= 1 ? '+' : '') + Math.round((F.mult - 1) * 100) + '% XP all of ' + cmMon(c.week) + infoChip('Practice grade ' + F.g, 'This grade counts for every training week in ' + cmMon(c.week) + ' and carries into her matches until the next practice. ' + CM_FORMT[F.g] + ' Next practice: the first training week of ' + nx + '.') + '</div>' + cmGradeStrip(null, F.g) + '</section>';
+  }
+  var CM_GFX = { A: ['+10 to +15% XP', 'Fired up'], B: ['up to +10% XP', 'Confident'], C: ['up to -5% XP', 'No effect'], D: ['-5% XP', 'A bit flat'] };
+  function cmGradeStrip(par, on) {
+    var rng = { A: par + 8 + '%+', B: par + '-' + (par + 7) + '%', C: (par - 8) + '-' + (par - 1) + '%', D: 'under ' + (par - 8) + '%' };
+    return '<div class="gstrip" role="list">' + ['A', 'B', 'C', 'D'].map(function (g) { return '<div role="listitem" class="gchip g' + g + (on === g ? ' on' : '') + (on && on !== g ? ' dim' : '') + '"><b class="px">' + g + '</b>' + (par != null ? '<span class="gr">wins ' + rng[g] + '</span>' : '') + '<span>' + CM_GFX[g][0] + '</span><span>' + CM_GFX[g][1] + '</span></div>'; }).join('') + '</div>';
+  }
+  function cmGradeHtml(drill) {
+    var par = Math.round((CM_PEXP[drill] || 0.5) * 100), nm = { sideout: 'In the sideout drill her side receives every serve, which is easier, so par is ' + par + '%.', serve: 'In serve and defend her side serves every rally, which is harder, so par is ' + par + '%.', pressure: 'The pressure game starts at 7-7, so par is ' + par + '%.' }[drill] || 'In a scrimmage par is ' + par + '%.';
+    return '<div class="geff"><span class="label">What this practice decides' + infoChip('How practice is graded', 'The grade sets XP for every training week this month and how Lily and her partner start matches until next month\'s practice.\n\nIt is the share of rallies they win against a practice pair at their level. ' + nm + ' Better passing, siding out and fewer errors win rallies, so a sharper Lily (more energy, higher skills) grades better. Watching is optional: training the week without watching plays the same practice.') + '</span>' + cmGradeStrip(par) + '</div>';
+  }
+  function cmPracticeGrade(M, drill) {
+    var won = M.rallies.filter(function (r) { return r.win === 0; }).length, share = won / Math.max(1, M.rallies.length), d = share - (CM_PEXP[drill] || 0.5);
+    return { mult: clamp(1 + d * 1.2, 0.95, 1.15), g: d >= 0.08 ? 'A' : d >= 0 ? 'B' : d >= -0.08 ? 'C' : 'D', sc: M.sets[0] || [0, 0] };
+  }
+  var CM_GRADE_T = { A: ['Best practice of the month.', 'That is what I want to see.', 'Sharp today.'], B: ['Good work. Keep stacking days like that.', 'Solid session.'], C: ['Some good, some sloppy. We go again.', 'Fine. Not great.'], D: ['Rough one. Shake it off.', 'Tomorrow is a new day.'] };
+  function cmPracticeNote(S, G) { return 'Practice (' + S[0].charAt(0) + S[0].slice(1).toLowerCase() + '): ' + G.sc[0] + '-' + G.sc[1] + ', grade ' + G.g + '. Coach: "' + oneOf(CM_GRADE_T[G.g]) + '"'; }
+
+  /* ---- coach choices: small story moments with a real tradeoff ---- */
+  var CM_CHOICES = [
+    { s: 'all', w: 'Coach', t: 'Want to stay late for extra serving reps?', o: [['Stay late', { x: { serve: 16 }, e: -12 }, 'Stayed late. The toss is getting more consistent.'], ['Rest up', { e: 8 }, 'Went home and recovered.']] },
+    { s: 'all', w: 'Partner', t: 'Want to watch film of our last match together?', o: [['Watch film', { x: { mental: 10 }, ch: 4 }, 'Film night. They spotted a few patterns.'], ['Not tonight', { e: 5 }, 'Skipped film and got some sleep.']] },
+    { s: 'all', w: 'Coach', t: 'Rain all week. Indoor gym or a day off?', o: [['Indoor gym', { x: { block: 8, pass: 6 }, e: -8 }, 'Gym day: blocking footwork and passing lines.'], ['Day off', { e: 14 }, 'A rainy day off. Fresh legs.']] },
+    { s: 'all', w: 'Partner', t: 'Pepper challenge: first to 100 touches without a drop?', o: [["You're on", { x: { pass: 6, set: 6 }, ch: 5, e: -6 }, 'They got to 100. High fives all around.'], ['Maybe later', { e: 4 }, 'Saved the legs.']] },
+    { s: 'all', w: 'Coach', t: 'Want to try a new serve in practice this week?', o: [['Try it', { x: { serve: 12, mental: 4 }, e: -6 }, 'Lots of misses at first, then it started dropping.'], ['Stick with what works', { x: { mental: 4 }, e: 4 }, 'Kept it simple and confident.']] },
+    { s: 'all', w: 'Coach', t: 'Your partner looks rattled lately. Want to talk to them?', o: [['Pep talk', { ch: 8, x: { mental: 4 } }, 'A good talk. They looked lighter at practice.'], ['Focus on myself', { x: { mental: 8 } }, 'Kept her head down and worked.']] },
+    { s: 'youth', w: 'Mom', t: 'Family beach trip this weekend. Coming with us?', o: [['Go on the trip', { e: 20, x: { mental: 6 } }, 'Sun, waves, ice cream. Came back recharged.'], ['Stay and train', { x: { all: 3 }, e: -6 }, 'Stayed home and got extra touches in.']] },
+    { s: 'youth', w: 'Dad', t: 'Want to do sand sprints with me before school?', o: [["Let's go", { x: { def: 12 }, e: -10 }, 'Dawn sprints with Dad. Legs burning, quicker in the sand.'], ['Sleep in', { e: 10 }, 'Slept in. No regrets.']] },
+    { s: 'youth', w: 'Friend', t: 'Sleepover Friday? Everyone is going.', o: [['Go', { e: -6, x: { mental: 6 } }, 'Not much sleep, lots of laughing.'], ['Stay home', { e: 10 }, 'A quiet night and a full night of sleep.']] },
+    { s: 'youth', w: 'Mom', t: "The school talent show is the same night as practice.", o: [['Talent show', { x: { mental: 8 }, e: 5 }, 'Nailed it on stage. Nerves of steel now.'], ['Practice', { x: { focus: 10 }, e: -8 }, 'Chose practice. Coach noticed.']] },
+    { s: 'college', w: 'Coach', t: 'Exam week. Study, or squeeze in extra practice?', o: [['Study', { e: 6, x: { mental: 4 } }, 'Grades are safe. Mind is clear.'], ['Extra practice', { x: { all: 4 }, e: -12 }, 'Late nights at the courts.']] },
+    { s: 'college', w: 'Coach', t: 'The strength coach wants to add a lifting block.', o: [['Add it', { x: { hit: 10, block: 10 }, e: -15 }, 'Sore for a week, but the jump is better.'], ['Not now', { e: 5 }, 'Kept the legs fresh.']] },
+    { s: 'pro', w: 'Coach', t: 'A sponsor wants a photo shoot on your off day.', o: [['Do it', { m: 5000, e: -8 }, 'Photo shoot done. +$5,000.'], ['Decline', { e: 6, x: { mental: 3 } }, 'Protected the off day.']] },
+    { s: 'pro', w: 'Coach', t: 'A rival team invites you to scrimmage this week.', o: [['Accept', { x: { all: 5 }, e: -14 }, 'Tough scrimmage. Learned a lot about them, too.'], ['Decline', { e: 8 }, 'Kept their secrets for the tournament.']] },
+    { s: 'pro', w: 'Coach', t: 'Your shoulder is sore. Rest it, or keep swinging?', o: [['Rest it', { e: 15 }, 'Two easy days. It feels better.'], ['Swing through it', { x: { hit: 8 }, inj: [0.25, 2] }, 'Kept swinging.']] },
+    { s: 'pro', w: 'Coach', t: 'A youth clinic wants you as a guest coach.', o: [['Coach the kids', { x: { mental: 6 }, m: 1500, e: -4 }, 'The kids were thrilled. Teaching sharpened her too.'], ['Pass', { e: 6 }, 'Rested instead.']] }
+  ];
+  function cmChoiceMaybe() {
+    var c = CM; if (c.pending || c.retired || c.inj || (c.ev && !c.ev.done) || rnd() > 0.13) return;
+    var pool = CM_CHOICES.map(function (q, i) { return i; }).filter(function (i) { var q = CM_CHOICES[i]; return q.s === 'all' || q.s === c.stage; });
+    if (c.lastChoice != null) pool = pool.filter(function (i) { return i !== c.lastChoice; });
+    if (!pool.length) return;
+    var id = oneOf(pool); c.lastChoice = id; c.pending = { type: 'choice', id: id };
+  }
+  function cmApplyFx(fx) {
+    var c = CM, out = [];
+    if (fx.e) c.energy = clamp(c.energy + fx.e, 0, 100);
+    if (fx.x) {
+      var x = {}, weak = SK.slice().sort(function (a, b) { return c.s[a] - c.s[b]; })[0];
+      Object.keys(fx.x).forEach(function (k) {
+        if (k === 'all') SK.forEach(function (s2) { x[s2] = (x[s2] || 0) + fx.x.all; });
+        else if (k === 'focus') { var f = c.plan.focus === 'balanced' ? weak : c.plan.focus; x[f] = (x[f] || 0) + fx.x.focus; }
+        else x[k] = (x[k] || 0) + fx.x[k];
+      });
+      var ups = cmGain(x, 1); if (ups.length) out.push('+' + ups.join(', +'));
+    }
+    if (fx.ch && c.partner) c.partner.chem = clamp((c.partner.chem || 0) + fx.ch, 0, 100);
+    if (fx.m) c.money = Math.max(0, (c.money || 0) + fx.m);
+    if (fx.inj && rnd() < fx.inj[0]) { c.inj = fx.inj[1]; out.push('It got worse: out ' + c.inj + ' weeks.'); }
+    return out;
+  }
+  /* ---------- story scenes: an event pulls you into a little two-person conversation ---------- */
+  var ST_GREET = { Coach: ['Hey, got a minute?', 'Quick one before you head out.', 'Good work today. One thing.'], Mom: ['Hey sweetie.', 'Hon, come here a sec.'], Dad: ['Hey kiddo.', 'Got a second, champ?'], Partner: ['Yo! Quick question.', 'Hey, so I was thinking...'], Friend: ['Lily!!', 'Okay, hear me out.'], Prez: ['Hey babe.', 'Hey, so...', 'Can I ask you something?'], Tavren: ["What's up, man?", 'Yo, Bare.'], League: ["Hey Bare, it's the league desk."], Work: ['Have a moment?', 'Quick heads-up from the office.'], Body: ['(Ugh.)', '(That last session hurt.)'] };
+  var ST_PLACE = { Coach: 'court', Partner: 'court', Tavren: 'court', League: 'court', Mom: 'home', Dad: 'home', Friend: 'home', Prez: 'home', Body: 'home', Work: 'office' };
+  var ST_NAME = { Work: 'Manager', League: 'League director', Body: 'Bare (thinking)' };
+  var stRAF = 0, stTW = 0;
+  function stLook(w, mode) {
+    var B = function (o) { return Object.assign({}, BASE_LOOK, o); };
+    if (w === 'Coach') return B({ hair: 'short', hc: 'gray', sk: 3, top: 'tee', topc: 'navy', head: 'cap', headc: 'navy', glasses: 'sport shades', lens: 'black', shorts: 'black', feet: 'shoes', footc: 'white' });
+    if (w === 'Mom' || w === 'Prez') return C.fans.lori;
+    if (w === 'Dad') return C.eliLook;
+    if (w === 'Partner') return CM && CM.partner ? CM.partner.look : B({ hair: 'long' });
+    if (w === 'Tavren') { var ry = C.roster.filter(function (m) { return m.id === 'tavren'; })[0] || C.roster[0]; return ry ? ry.look : B({}); }
+    if (w === 'Friend') return B({ hair: 'braids', hc: 'black', sk: 4, top: 'tee', topc: 'purple', shorts: 'teal', ears: 'hoops' });
+    if (w === 'Work') return B({ hair: 'bob', hc: 'auburn', sk: 1, top: 'long sleeve', topc: 'navy', glasses: 'round shades', lens: 'black', shorts: 'black', feet: 'shoes', footc: 'black' });
+    if (w === 'League') return B({ hair: 'buzz', hc: 'black', sk: 5, top: 'jersey', topc: 'gold', head: 'visor', headc: 'gold' });
+    return null;
+  }
+  function stBackdrop(g, place, t) {
+    var P = function (x, y, w, h, c, a) { g.globalAlpha = a == null ? 1 : a; g.fillStyle = c; g.fillRect(x, y, w, h); g.globalAlpha = 1; };
+    g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false;
+    if (place === 'court') { var b0 = BGV; BGV = { venue: 'beach', tod: 'sunset' }; g.drawImage(bgCanvas(false), 0, -6); drawCrowd(g, t, true); BGV = b0; P(0, 0, 320, 160, '#1B2340', 0.12); return; }
+    if (place === 'office') {
+      P(0, 0, 320, 110, '#DCE6E0'); P(0, 104, 320, 6, '#B9C7BF'); P(0, 110, 320, 50, '#C9B08A'); for (var fx = 0; fx < 320; fx += 20) P(fx, 110, 1, 50, '#B49A74');
+      P(40, 20, 120, 54, '#F7F7F2'); P(38, 18, 124, 2, '#7A8A84'); P(38, 74, 124, 3, '#7A8A84'); P(52, 32, 60, 2, '#3E7CC4'); P(52, 40, 80, 2, '#3E7CC4'); P(52, 48, 44, 2, '#D8463B');
+      P(200, 24, 40, 30, '#9CC9E6'); P(198, 22, 44, 2, '#7A8A84'); P(219, 24, 2, 30, '#7A8A84'); P(250, 30, 24, 18, '#E2A93B'); P(252, 32, 20, 14, '#F2D24B');
+      return;
+    }
+    // home: warm living room, a window, a couch, a picture of the family on the wall, a volleyball on the floor
+    P(0, 0, 320, 112, '#E9D8B8'); P(0, 0, 320, 6, '#D8C39C'); P(0, 106, 320, 6, '#C4A97E'); P(0, 112, 320, 48, '#A9774F'); for (var hx = 0; hx < 320; hx += 26) P(hx, 112, 1, 48, '#8F6140');
+    P(206, 18, 70, 46, '#8EC5E8'); P(206, 50, 70, 14, '#E7C27D'); P(204, 16, 74, 3, '#FFFFFF'); P(204, 63, 74, 3, '#FFFFFF'); P(240, 16, 2, 50, '#FFFFFF');
+    P(30, 26, 34, 26, '#6E4A2E'); P(33, 29, 28, 20, '#CFE3EE'); P(38, 38, 6, 11, '#D8463B'); P(46, 36, 6, 13, '#1F8FC4'); P(54, 42, 4, 7, '#E58FB0');
+    P(110, 76, 92, 30, '#5C7FA6'); P(106, 70, 100, 12, '#4D6C90'); P(106, 82, 10, 26, '#4D6C90'); P(196, 82, 10, 26, '#4D6C90'); P(122, 84, 22, 12, '#E2A93B');
+    P(268, 132, 10, 10, '#F7F3E8'); P(270, 134, 6, 2, '#1F8FC4'); P(270, 138, 6, 2, '#E2A93B');
+  }
+  // scene: who talks, the question, the answers (with what they do), then the outcome
+  function stHtml(o) {
+    var lines = o.after ? '' : '';
+    return '<div class="story" role="dialog" aria-modal="true" aria-label="Conversation with ' + esc(o.name) + '"><div class="stIn"><canvas class="stCv" width="640" height="300" aria-hidden="true"></canvas>' +
+      '<div class="stBox"><div class="stName px">' + esc(o.name.toUpperCase()) + '</div><p class="stTxt" data-full="' + esc(o.text) + '"></p>' +
+      (o.note ? '<div class="stNote">' + esc(o.note) + '</div>' : '') + (o.fx && o.fx.length ? '<div class="stFx">' + o.fx.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
+      '<div class="stOpts">' + o.opts + '</div></div></div></div>';
+  }
+  function stStart(root, who, me, speaking, mode) {
+    cancelAnimationFrame(stRAF); clearInterval(stTW);
+    var el = root.querySelector('.story'); if (!el) return;
+    var tx = el.querySelector('.stTxt'), full = tx.dataset.full, n = 0;
+    // the untyped rest stays in place, invisible, so the answers below don't slide down while the text types
+    var typeTo = function (k) { tx.innerHTML = esc(full.slice(0, k)) + (k < full.length ? '<span class="stGhost" aria-hidden="true">' + esc(full.slice(k)) + '</span>' : ''); };
+    tx.setAttribute('aria-label', full);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) tx.textContent = full;
+    else { typeTo(0); stTW = setInterval(function () { n += 2; typeTo(Math.min(n, full.length)); if (n >= full.length) clearInterval(stTW); }, 22); }
+    tx.addEventListener('click', function () { clearInterval(stTW); tx.textContent = full; });
+    var cv2 = el.querySelector('.stCv'), g = cv2.getContext('2d'), place = ST_PLACE[who] || 'home', L1 = stLook(who, mode), L2 = me;
+    var loop = function () {
+      if (!document.body.contains(cv2)) return;
+      var t = performance.now(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 640, 300); stBackdrop(g, place, t);
+      g.setTransform(5, 0, 0, 5, 0, 0); g.imageSmoothingEnabled = false;
+      var talkA = speaking === 0 && Math.floor(t / 170) % 2, talkB = speaking === 1 && Math.floor(t / 170) % 2;
+      g.globalAlpha = 0.25; g.fillStyle = '#1B2340'; g.fillRect(34, 57, 13, 1); g.fillRect(82, 57, 13, 1); g.globalAlpha = 1;
+      if (L1) player(mode === 'cm' && who === 'Partner' ? 1 : null, g, 40, 57 - (talkA ? 1 : 0), L1, who === 'Partner' || who === 'Tavren' ? tok('--up') : tok('--opp'), null, talkA && Math.floor(t / 700) % 3 === 0 ? 'point' : 'idle', 1, false, t);
+      player(mode === 'cm' ? 0 : null, g, 88, 57 - (talkB ? 1 : 0), L2, mode === 'cm' ? tok('--leg') : tok('--up'), null, talkB && Math.floor(t / 600) % 2 ? 'hips' : 'idle', L1 ? -1 : 1, false, t);
+      stRAF = requestAnimationFrame(loop);
+    };
+    loop();
+    var first = el.querySelector('.stOpts button'); if (first) first.focus({ preventScroll: true });
+  }
+  function cmStoryHtml() {
+    var c = CM, P = c.pending, A = c.storyAfter;
+    if (A) { var q2 = CM_CHOICES[A.id], o2 = q2 && q2.o[A.i]; if (!o2) return ''; return stHtml({ name: 'Lily', text: o2[0] + '.', note: o2[2], fx: cmFxTxt(o2[1]).split(', ').filter(function (x) { return x && x !== 'nothing much'; }).concat(A.res), opts: '<button type="button" class="btn big gobtn" data-act="storyok">Continue</button>' }); }
+    if (!P || P.type !== 'choice') return '';
+    var q = CM_CHOICES[P.id]; if (!q) return '';
+    var gr = ST_GREET[q.w] || ['Hey.'];
+    return stHtml({ name: ST_NAME[q.w] || q.w, text: gr[P.id % gr.length] + ' ' + q.t, opts: q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + ' stOpt" data-act="choice" data-i="' + i + '"><span>' + esc(o[0]) + '</span><small>' + esc(cmFxTxt(o[1])) + '</small></button>'; }).join('') });
+  }
+  function ecStoryHtml() {
+    var c = EC, P = c.pending, A = c.storyAfter;
+    if (A) { var q2 = EC_CHOICES[A.id], o2 = q2 && q2.o[A.i]; if (!o2) return ''; return stHtml({ name: 'Bare', text: o2[0] + '.', note: o2[2], fx: A.res, opts: '<button type="button" class="btn big gobtn" data-ec="storyok">Continue</button>' }); }
+    if (!P || P.type !== 'choice') return '';
+    var q = EC_CHOICES[P.id]; if (!q) return '';
+    var gr = ST_GREET[q.w] || ['Hey.'];
+    return stHtml({ name: ST_NAME[q.w] || q.w, text: gr[P.id % gr.length] + ' ' + q.t, opts: q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + ' stOpt" data-ec="choice" data-i="' + i + '"><span>' + esc(o[0]) + '</span></button>'; }).join('') });
+  }
+  function cmChoiceHtml(P) {
+    var q = CM_CHOICES[P.id]; if (!q) return '';
+    var col = ({ Coach: '#2E9E5B', Mom: '#D9568A', Dad: '#3E7CC4', Partner: 'var(--up)', Friend: '#8C6BC8' })[q.w] || 'var(--up)';
+    return '<section class="panel choicep"><div class="ptitle px">' + icon('chat', 12) + ' QUICK DECISION</div><div class="msg big"><span class="mav px" style="background:' + col + '">' + q.w.charAt(0) + '</span><div class="mbody"><div class="mwho"><b>' + q.w + '</b></div>' + esc(q.t) + '</div></div>' +
+      '<div class="row2">' + q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + '" data-act="choice" data-i="' + i + '">' + esc(o[0]) + '</button>'; }).join('') + '</div><div class="mini">' + q.o.map(function (o) { return '<b>' + esc(o[0]) + ':</b> ' + cmFxTxt(o[1]); }).join(' · ') + '</div></section>';
+  }
+  function cmFxTxt(fx) {
+    var t = [];
+    if (fx.x) Object.keys(fx.x).forEach(function (k) { t.push((k === 'all' ? 'every skill' : k === 'focus' ? 'focus skill' : SKL[k]) + ' +' + fx.x[k] + ' XP'); });
+    if (fx.e) t.push((fx.e > 0 ? '+' : '') + fx.e + ' energy'); if (fx.ch) t.push('+' + fx.ch + ' chemistry'); if (fx.m) t.push('+' + money(fx.m)); if (fx.inj) t.push('injury risk');
+    return t.join(', ') || 'nothing much';
+  }
+
+  function cmUntil() {
+    var c = CM, wasInj = c.inj, n = 0;
+    while (n++ < 60) { cmWeek(true, null, true); if (c.pending || c.retired || (!wasInj && c.inj) || (wasInj && !c.inj) || cmEventNow()) break; }
+  }
+  // ---- rivals: named pairs that keep showing up at this level, with a head-to-head record
+  function cmRandLook() { var rp = function (k) { return LOOKS[k][Math.floor(rnd() * LOOKS[k].length)]; }; return Object.assign({}, BASE_LOOK, { hair: rp('hair'), hc: LOOKS.hc[1 + Math.floor(rnd() * 5)], sk: rp('sk'), top: oneOf(['tank', 'tee', 'jersey']), shorts: rp('shorts'), head: rnd() < 0.4 ? rp('head') : 'none', headc: rp('headc'), glasses: rnd() < 0.3 ? 'sunglasses' : 'none' }); }
+  function cmRivals() {
+    var c = CM; c.rivals = c.rivals || [];
+    var old = c.rivals.filter(function (r) { return r.stage !== c.stage && r.w + r.l > 0; }).sort(function (a2, b2) { return (b2.w + b2.l) - (a2.w + a2.l); })[0];
+    var n = 2;
+    if (old && rnd() < 0.6) { var mv = JSON.parse(JSON.stringify(old)); mv.id = 'r' + Date.now().toString(36) + 'm'; mv.stage = c.stage; mv.w = old.w; mv.l = old.l; c.rivals.push(mv); n = 1; cmNews('Old rivals ' + mv.a + ' and ' + mv.b + ' have moved up too. The rivalry continues.', true); }
+    for (var i = 0; i < n; i++) { var a = oneOf(CM_LAST), b = oneOf(CM_LAST.filter(function (x) { return x !== a; })); c.rivals.push({ id: 'r' + Date.now().toString(36) + i, a: a, b: b, la: cmRandLook(), lb: cmRandLook(), edge: 2 + Math.floor(rnd() * 4), w: 0, l: 0, stage: c.stage }); }
+  }
+  // ---- season goals
+  function cmNewGoals() {
+    var c = CM, o = cmOvr(c.s), r = cmRank();
+    if (c.goals) c.goals.list.forEach(function (g) { if (!g.done) cmNews('Missed season goal: ' + g.t + '.'); });
+    var lbl = c.stage === 'youth' ? cmDiv(c.age) + ' season' : c.stage === 'college' ? c.year + ' college season' : c.year + ' pro season';
+    var weak = cmRoleWeak(c), step = c.stage === 'youth' ? 6 : c.stage === 'college' ? 4 : 3;
+    var winsN = c.stage === 'youth' ? 10 : c.stage === 'college' ? 14 : 12, rankT = Math.max(1, Math.floor(r * 0.6));
+    var pool = [
+      { k: 'final', t: 'Reach a final' }, { k: 'title', t: 'Win a tournament' },
+      { k: 'rank', n: rankT, t: 'Climb to #' + rankT + ' in the rankings' },
+      { k: 'skill', sk: weak, n: Math.min(99, c.s[weak] + step), t: 'Get ' + SKL[weak] + ' (her weakest for her role) to ' + Math.min(99, c.s[weak] + step) }
+    ];
+    if (c.stage === 'youth' && c.age >= 13) pool.push({ k: 'rank', n: 60, t: 'Qualify for Junior Nationals (top 60)' });
+    if (c.stage === 'pro') pool.push({ k: 'rank', n: 12, t: 'Qualify for the Tour Finals (top 12)' });
+    var pick = [{ k: 'wins', n: winsN, t: 'Win ' + winsN + ' matches' }];
+    while (pick.length < 3) { var g = oneOf(pool); pool.splice(pool.indexOf(g), 1); if (g.k === 'rank' && pick.some(function (x) { return x.k === 'rank'; })) continue; pick.push(g); }
+    pick.forEach(function (g) { g.base = g.k === 'wins' ? c.rec.w : g.k === 'final' ? (c.finals || 0) : g.k === 'title' ? c.titles.length : 0; g.rew = c.stage === 'pro' && rnd() < 0.4 ? 'money' : 'xp'; });
+    c.goals = { label: lbl, list: pick };
+  }
+  function cmGoalProg(g) {
+    var c = CM;
+    if (g.k === 'wins') return { v: c.rec.w - g.base, n: g.n, txt: (c.rec.w - g.base) + ' / ' + g.n };
+    if (g.k === 'final') return { v: (c.finals || 0) - g.base, n: 1, txt: '' };
+    if (g.k === 'title') return { v: c.titles.length - g.base, n: 1, txt: '' };
+    if (g.k === 'rank') { var r = cmRank(); return { v: r <= g.n ? 1 : 0, n: 1, txt: 'now #' + r }; }
+    return { v: c.s[g.sk], n: g.n, txt: SKL[g.sk] + ' ' + c.s[g.sk] + ' / ' + g.n };
+  }
+  function cmGoals() {
+    var c = CM; if (!c || !c.goals) return;
+    c.goals.list.forEach(function (g) {
+      if (g.done) return; var pr = cmGoalProg(g); if (pr.v < pr.n) return;
+      g.done = true;
+      if (g.rew === 'money') { c.money += 15000; cmNews('Goal complete: ' + g.t + '! Bonus: $15,000 from her sponsor.', true); }
+      else { var x = {}; SK.forEach(function (k) { x[k] = 30; }); var ups = cmGain(x, 1); cmNews('Goal complete: ' + g.t + '! Bonus training: +30 XP to every skill' + (ups.length ? ' (+' + ups.join(', +') + ')' : '') + '.', true); }
+    });
+  }
+  // ---- optional timing drill: tap when the marker is in the green zone; a good drill boosts that week's training
+  var cmDrill = null, drillRAF = 0, cmFold = {};
+  var CM_DRILLN = { balanced: 'Mixed drills', serve: 'Serve toss timing', pass: 'Platform angle', set: 'Hand-set release', hit: 'Approach timing', block: 'Block jump timing', def: 'Read and dig', mental: 'Breathing under pressure' };
+  function cmDrillZone() { cmDrill.zc = cmDrill.zw / 2 + 4 + rnd() * (92 - cmDrill.zw); }
+  function cmDrillStart() { var c = CM, f = c.plan.focus, sk = f === 'balanced' ? cmOvr(c.s) : c.s[f]; cmDrill = { f: f, zw: clamp(14 + sk * 0.18, 14, 32), zc: 50, rep: 0, pts: 0, log: [], t0: performance.now(), sp: 1 }; cmDrillZone(); renderCM(); drillLoop(); }
+  function drillPos(t) { var per = 1500 / cmDrill.sp, ph = (((t - cmDrill.t0) % per) + per) % per / per; return (ph < 0.5 ? ph * 2 : 2 - ph * 2) * 100; }
+  function drillLoop() { cancelAnimationFrame(drillRAF); var mk = $('drillMk'); if (!cmDrill || !mk) return; mk.style.left = drillPos(performance.now()) + '%'; drillRAF = requestAnimationFrame(drillLoop); }
+  function cmDrillTap() {
+    sfx('tap');
+    var d = cmDrill; if (!d) return;
+    var x = drillPos(performance.now()), off = Math.abs(x - d.zc), half = d.zw / 2, sc = off <= half * 0.35 ? 1 : off <= half ? 0.7 : 0;
+    d.pts += sc; d.rep++; d.log.push(sc === 1 ? 'Perfect' : sc ? 'Good' : 'Miss'); d.sp += 0.18; cmDrillZone(); d.t0 = performance.now() - rnd() * 700;
+    if (d.rep >= 5) { var mult = 0.8 + d.pts / 5 * 0.7; cmDrill = null; cancelAnimationFrame(drillRAF); cmNews('Drill (' + CM_DRILLN[d.f] + '): ' + d.log.join(', ') + '. Training x' + mult.toFixed(2) + ' this week.'); cmWeek(true, mult); cmAch(); save(); renderCM(); return; }
+    renderCM(); drillLoop();
+  }
+  function cmRetire() { var c = CM; c.retired = true; c.pending = null; cmNews('Lily retires after ' + (c.year - CM_Y0 + 1) + ' seasons, ' + c.rec.w + ' wins and ' + c.titles.length + ' titles.', true); }
+
+  /* ================= v106 UI: body card, weekly hours, specializations, the once-only measurement sheet ================= */
+  var NETTXT = { 243: "7'11⅝\"", 224: "7'4⅛\"", 213: "7'0\"" };
+  function netTxt(cm) { return UNITS === 'met' ? (cm / 100).toFixed(2) + ' m' : NETTXT[cm] || fLen(cm); }
+  function fDlt(k, v) { if (Math.abs(v) < 0.005) return '±0'; if (k === 'vj') return (v >= 0 ? '+' : '-') + (UNITS === 'met' ? Math.abs(v).toFixed(1) + ' cm' : (Math.abs(v) / 2.54).toFixed(2) + '"'); return (v >= 0 ? '+' : '') + v.toFixed(2); }
+  function unitsBtn() { return '<button type="button" class="btn ghost unitb" data-units="1"' + tipA('Units', 'Switch between feet and inches and metric. Everything in the game follows it.') + '>' + (UNITS === 'met' ? 'Metric' : 'Feet + inches') + '</button>'; }
+  document.addEventListener('click', function (e) { var u = e.target.closest && e.target.closest('[data-units]'); if (!u) return; UNITS = UNITS === 'met' ? 'imp' : 'met'; try { localStorage.setItem('eli-units', UNITS); } catch (x) {} if ($('askSheet') && !$('askSheet').hidden) askRender(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); else if (tab === 'ec') renderEC(); });
+  // the body card: what the game knows about a body, and what it means at the net
+  function bodyHtml(b, o) {
+    o = o || {}; if (!b) return '';
+    var S = bodyStats(b), net = o.net || NETS[b.g], up = S.touch - net, upH = S.touchHard - net, bar = function (v) { return '<span class="xpt2"><i style="width:' + clamp(Math.round(v), 0, 100) + '%"></i></span>'; };
+    var cap = b.cap || {}, R = o.ref ? refBody(b.g, o.ref.tv, o.ref.age) : null, rs = R ? bodyStats(R) : null;
+    var cmp = function (v, rv, sm) { if (rv == null) return ''; var d = v - rv; return Math.abs(d) < (sm || 2) ? 'typical for the level' : (d > 0 ? 'above' : 'below') + ' typical for the level'; };
+    var t = function (lbl, val, sub, tip, extra) { return '<div class="bt"' + tipA(lbl, tip) + ' tabindex="0"><span class="label">' + lbl + '</span><b>' + val + '</b>' + (extra || '') + '<span class="mini">' + sub + '</span></div>'; };
+    var htSub = o.proj ? 'Adult: ' + fLen(o.proj.lo) + '–' + fLen(o.proj.hi) : BUILDL[b.build] + ' build';
+    var tiles = [
+      t('Height', fLen(b.h), htSub, (o.proj ? 'Still growing. Her adult height starts as a range around her parents (average of the two, minus about 2.5 inches for a girl) and narrows as she grows. Most of the growth comes in the first couple of seasons.\n\n' : '') + 'Height sets standing reach, which decides how far above the net you can attack and block.' + (rs ? '\n\nTypical at this level: ' + fLen(R.h) + '.' : '')),
+      t('Standing reach', fLen(b.reach) + (b.est && b.est.reach ? '<small class="est">est.</small>' : ''), b.est && b.est.reach ? 'From height x 1.33' : b.adultH ? 'Grows with her' : 'Measured', 'Standing reach: one arm straight up, flat-footed. ' + (b.est && b.est.reach ? 'This one is an estimate (height x 1.33); a real measurement can be an inch or two either way.' : '') + (rs ? '\n\nTypical at this level: ' + fLen(R.reach) + '.' : '')),
+      t('Vertical', fLen(b.vj, true), 'Sand ≈ ' + fLen(b.vj * sandK(b), true), 'Hard-court vertical jump. On sand it is lower, about ' + Math.round(sandK(b) * 100) + '% of it for this body; sand speed work narrows the gap.' + (cap.vj ? '\n\nCeiling right now: about ' + fLen(cap.vj * ageCapF(o.age || 25) * matF(o.age || 25) * (0.86 + 0.28 * clamp(S.relS, 0, 100) / 100), true) + '. Strength raises it; plyos turn strength into jump.' : '') + (b.legF ? '\n\nHeavy leg work this week: about ' + Math.round(b.legF * 100) + '% of the jump is missing until the legs come back.' : '')),
+      t('Touch on sand', fLen(S.touch), 'Hard court ' + fLen(S.touchHard), 'How high your hand gets at the top of an approach jump: reach plus jump. Sand: ' + fLen(S.touch) + '. Hard court: ' + fLen(S.touchHard) + '.'),
+      t('Above the net', fSgn(up), 'Hard court ' + fSgn(upH) + ' · net ' + netTxt(net), 'How far your touch clears the tape on sand (' + netTxt(net) + (net === NETS.m ? ", the men's net; coed uses it too" : net === NETS.f ? ", the women's net" : ', a youth net') + '). More room means steeper swings and bigger blocks.' + (rs ? '\n\nTypical at this level: ' + fSgn(rs.touch - net) + '. ' + (up - (rs.touch - net) >= 0 ? 'You have ' + fLen(up - (rs.touch - net), true) + ' more than that.' : 'You give up ' + fLen((rs.touch - net) - up, true) + ' to that, so win with shots, reads and defense.') : '')),
+      t('Strength', Math.round(b.str), cmp(b.str, R && R.str, 4) || 'of 100', 'Raises the ceiling for power and vertical. Slow to build, slow to fade: about one session a week holds it.' + (cap.str ? '\n\nGenetic ceiling about ' + Math.round(cap.str) + '.' : '') + '\nStrength relative to body weight is what jumps: ' + Math.round(S.relS) + '.', bar(b.str)),
+      t('Sand speed', Math.round(b.spd), cmp(b.spd, R && R.spd, 4) || 'of 100', 'Agility and first steps in the sand: defensive range and chasing. Extra weight slows it unless strength keeps up (effective now: ' + Math.round(S.spdE) + ').' + (cap.spd ? '\n\nCeiling about ' + Math.round(cap.spd) + '.' : ''), bar(b.spd)),
+      t('Conditioning', Math.round(b.cond), cmp(b.cond, R && R.cond, 4) || 'of 100', 'How much the legs fade late in sets and on long tournament days. Fast to gain, fast to lose: it fades first when training stops.', bar(b.cond)),
+      t('Weight', fWt(b.wt), BUILDL[b.build] + ' build', BUILDD[b.build] + '\n\nThe frame\'s usual weight: ' + fWt(S.wi) + '. More weight adds power, but costs sand speed unless strength keeps up.' + (o.wtNote ? '\n\n' + o.wtNote : ''))
+    ];
+    return '<div class="bgrid">' + tiles.join('') + '</div>';
+  }
+
+  /* ---- weekly hours ---- */
+  function cmAsp(c) { var A = CM_ARCH[c.arch]; return c.arch === 'allround' ? { asp: SK.slice(), aspF: 1.03 } : { asp: A ? A.plus : [], aspF: 1.1 }; }
+  function trBudgetCM(c) { return c.stage === 'pro' ? 25 : c.stage === 'college' ? 20 : c.age >= 14 ? 12 : 8; }
+  function trStageTxt(c) { return c.stage === 'pro' ? 'Pro: about 25 hours a week' : c.stage === 'college' ? 'College: 20 hours a week (the NCAA in-season limit)' : c.age >= 14 ? 'High school club: about 12 hours a week' : 'Youth club: about 8 hours a week'; }
+  var EC_HRS = { beach: 9, bal: 6, fam: 2.5, work: 2, rest: 0 };
+  function ecBudget(c) { return Math.round((EC_HRS[c.plan] != null ? EC_HRS[c.plan] : 6) * (EC_SUMMER(c.week) ? 1.25 : 1) * 2) / 2; }
+  function ecRealOn(c) { return c.realOn !== false && !!realWeek(c.year, c.week); }
+  function trCtx(w) {
+    if (w === 'cm') {
+      var c = C.cm, B = trBudgetCM(c), A = cmAsp(c), sch = c.stage === 'college' && c.school ? c.school.tb : 1, PF = cmPracNow();
+      var em = clamp(c.energy / 70, 0.45, 1.1) * (PF ? PF.mult : 1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1);
+      return { o: c, t: c.tr, ctx: { B: B, age: c.age, energy: c.energy, asp: A.asp, aspF: A.aspF, spx: specXpM(c), riskM: cmPerk('physio') ? 0.4 : 1, base: 20 }, xpOf: function (k, x) { return x * em * cmAgeMult(c.age) * clamp((c.cap[k] - c.s[k]) / 18, 0.08, 1) * sch; } };
+    }
+    var e = C.ec, RW = ecRealOn(e) ? realWeek(e.year, e.week) : null, t = RW ? RW.tr : e.tr, B2 = RW ? Math.max(ecBudget(e), trLoad(t)) : ecBudget(e);
+    var em2 = clamp(e.energy / 70, 0.5, 1.1) * (ecStress() ? 0.8 : e.fam >= 50 && e.work >= 50 ? 1.08 : 1);
+    return { o: e, t: t, real: RW, ctx: { B: Math.max(B2, 1), age: e.age, energy: e.energy, base: 22, riskM: 1 }, xpOf: function (k, x) { return x * em2 * ecAgeMult(e.age) * clamp((e.cap[k] - e.s[k]) / 14, 0.08, 1); } };
+  }
+  function trRowsData(w) {
+    var T = trCtx(w), o = T.o, t = T.t, R = trCalc(o, t, T.ctx), out = { R: R, T: T, g: {} };
+    TRS.forEach(function (k) { out.g[k] = T.xpOf(k, R.x[k]); });
+    if (o.bd) { var b = JSON.parse(JSON.stringify(o.bd)), d = bodyWeek(b, t, o.age, { wtFixed: true }); out.g.str = d.str; out.g.plyo = d.vj; out.g.cond = d.cond; out.g.sand = d.spd; }
+    var R0 = trCalc(o, Object.assign({}, t, { rec: 0 }), T.ctx); out.g.rec = { e: R.dE - R0.dE, r: R0.risk ? 1 - R.risk / R0.risk : 0 };
+    return out;
+  }
+  function trGainTxt(k, v) { if (TRS.indexOf(k) >= 0) return v >= 0.5 ? '+' + Math.round(v) + ' XP' : '-'; if (k === 'rec') return v && (v.e || v.r) ? '+' + Math.round(v.e) + ' energy' : '-'; if (v == null) return '-'; return k === 'plyo' ? fDlt('vj', v) : fDlt(k, v); }
+  function trMax(B) { return Math.max(8, Math.round(B * 0.5)); }
+  /* ---- body losses on Lily's Train: amber, with the cause bodyWeek() actually applies ---- */
+  // bodyWeek moves each trait toward a level the week's work supports: ceiling x age factor x (base + share from the work).
+  // A trait falls when it sits above that level: either the work is short of what holds it, or even full work can't hold it
+  // (her age past 28, a body still growing, or for the jump, too little strength for her weight).
+  function trHeInv(e, div) { var x = e * div / 2.4; return x >= 0.999 ? 99 : -2.4 * Math.log(1 - x); }   // hours whose trHe()/div equals e
+  function hUp(h) { return Math.max(0.5, Math.ceil(h * 2 - 1e-6) / 2); }
+  function bodyWhy(o, t, k) {
+    var b = o.bd, age = o.age, cF = ageCapF(age), mF = matF(age), cap = b.cap || { vj: b.vj + 6, str: b.str + 15, spd: b.spd + 10 }, hs = function (x) { return x + ' h'; };
+    var ageTxt = cF < 1 ? ' Past 28 her ceiling slowly drops with age.' : '', growTxt = mF < 1 ? ' Her body is still growing, so she can only hold so much at ' + age + '.' : '';
+    var lim = function (what, full, fmt) { return 'Even full ' + what + ' can\'t hold this level right now: it settles near ' + fmt(full) + '.' + ageTxt + growTxt; };
+    if (k === 'str') {
+      var sCap = cap.str * cF * (0.55 + 0.45 * mF), full = sCap, cur = b.str;
+      if (cur > full) return lim('strength work', full, function (v) { return Math.round(v); });
+      var need = hUp(trHeInv(clamp((cur / sCap - 0.58) / 0.42, 0, 1), 2.2));
+      return 'Not enough strength work to hold it: ' + hs(t.str || 0) + ' this week. About ' + hs(need) + ' a week holds ' + Math.round(cur) + '. Strength fades slowly.';
+    }
+    if (k === 'plyo') {
+      var relS = bodyStats(b).relS, vCap = cap.vj * cF * mF * (0.76 + 0.48 * clamp(relS, 0, 100) / 100), other = 0.2 * ((t.hit || 0) + (t.block || 0));
+      if (b.vj > vCap) return 'Her jump is above what her strength for her body weight supports right now (about ' + fLen(vCap, true) + '). More [[str|strength]] raises that ceiling.' + ageTxt + growTxt;
+      var e = trHeInv(clamp((b.vj / vCap - 0.8) / 0.2, 0, 1), 2.2), pn = hUp(Math.max(0, e - other));
+      return 'Not enough jump work to hold it: ' + hs(t.plyo || 0) + ' of plyos this week (hitting and blocking count a little). About ' + hs(pn) + ' of plyos holds ' + fLen(b.vj, true) + '.';
+    }
+    if (k === 'cond') {
+      var cT = 95 * cF, oth = 0.1 * trSkH(t) + 0.4 * (t.sand || 0);
+      if (b.cond > cT) return lim('conditioning', cT, function (v) { return Math.round(v); });
+      var cn = hUp(Math.max(0, trHeInv(clamp((b.cond / cT - 0.42) / 0.58, 0, 1), 2.3) - oth));
+      return 'Not enough conditioning to hold it: ' + hs(t.cond || 0) + ' this week (skill and sand hours count a little). About ' + hs(cn) + ' holds ' + Math.round(b.cond) + '. Conditioning is the first thing to fade.';
+    }
+    var pCap = cap.spd * cF * (0.8 + 0.2 * mF), oth2 = 0.2 * ((t.def || 0) + (t.pass || 0));
+    if (b.spd > pCap) return lim('sand speed work', pCap, function (v) { return Math.round(v); });
+    var sn = hUp(Math.max(0, trHeInv(clamp((b.spd / pCap - 0.74) / 0.26, 0, 1), 2.2) - oth2));
+    return 'Not enough sand speed work to hold it: ' + hs(t.sand || 0) + ' this week (defense and passing count a little). About ' + hs(sn) + ' holds ' + Math.round(b.spd) + '.';
+  }
+  function trGainHtml(w, k, v, o, t) {
+    var txt = trGainTxt(k, v);
+    if (w !== 'cm' || TRB.indexOf(k) < 0 || k === 'rec' || v == null || v > -0.005 || !o.bd) return esc(txt);
+    var nm = TRL[k] || k;
+    return '<span class="loss tt" tabindex="0"' + tipA(nm + ': losing ' + txt.replace(/^-/, ''), bodyWhy(o, t, k)) + '>&minus;' + esc(txt.replace(/^-/, '')) + '</span>';
+  }
+
+  function trLive(w) {
+    var D = trRowsData(w), t = D.T.t; var s = $('trs-' + w); if (s) s.innerHTML = trSumHtml(D);
+    TRK.forEach(function (k) { var h = $('trh-' + w + '-' + k), g = $('trg-' + w + '-' + k); if (h) h.textContent = (t[k] || 0) + ' h'; if (g) g.innerHTML = trGainHtml(w, k, D.g[k], D.T.o, t); });
+    hbSync(w); if (w === 'cm') stripLive('cm', t);
+    var pb = document.querySelectorAll('#trp-' + w + ' .trpre [data-v]'); for (var i = 0; i < pb.length; i++) pb[i].setAttribute('aria-pressed', String(trPresetOn(w, pb[i].dataset.v)));
+  }
+  function trSet(w, k, v) {
+    var o = w === 'cm' ? C.cm : C.ec; if (!o) return; if (!o.tr) o.tr = trPreset('bal', w === 'cm' ? trBudgetCM(o) : ecBudget(o));
+    o.tr[k] = clamp(Math.round((+v || 0) * 2) / 2, 0, 15);
+    if (w === 'cm') { CM = o; o.plan.focus = trTop(o.tr); o.plan.int = trInt(o.tr, trBudgetCM(o)); }
+  }
+  function trApplyPreset(w, kind) {
+    var o = w === 'cm' ? C.cm : C.ec, B = w === 'cm' ? trBudgetCM(o) : ecBudget(o), weak = w === 'cm' ? cmRoleWeak(o) : SK.slice().sort(function (a, b) { return o.s[a] - o.s[b]; })[0];
+    o.tr = kind === 'real' ? (realAvgHours() || trPreset('bal', B)) : trPreset(kind, B, weak);
+    if (w === 'cm') { o.plan.focus = trTop(o.tr); o.plan.int = trInt(o.tr, B); }
+  }
+  document.addEventListener('input', function (e) { var el = e.target; if (!el.dataset || el.dataset.tr == null) return; trSet(el.dataset.trw, el.dataset.tr, el.value); trLive(el.dataset.trw); });
+  document.addEventListener('change', function (e) { var el = e.target; if (!el.dataset || el.dataset.tr == null) return; save(); });
+
+  /* ---- specializations: the pick, and the panel ---- */
+  function specSlotIdx(c) { return clamp(specCount(c), 0, 2); }
+  function specPickHtml(c) {
+    var slot = specSlotIdx(c), when = ['at 16', 'in college', 'as a pro'][slot];
+    var cards = SPK.filter(specOpen).map(function (k) {
+      var S = SPEC[k], have = (c.spec && c.spec[k]) || 0, v = specVal(c, k), need = specNeed(k, slot), ok = v >= need && have < 3;
+      var boost = (S.sk || []).map(function (s) { return SKL[s]; }).concat(S.bd ? [{ spd: 'Sand speed', str: 'Strength', cond: 'Conditioning', vj: 'Vertical' }[S.bd]] : []).join(' + ');
+      return { ok: ok, v: v - need, h: '<div class="dcard spc' + (ok ? '' : ' lockd') + '"><div class="px spn">' + esc(S.n.toUpperCase()) + (have ? ' · ' + ROMAN[have] + ' → ' + ROMAN[have + 1] : '') + '</div><span class="rchip px">' + esc(S.ab.toUpperCase()) + '</span><div class="mini">' + esc(S.d) + '</div><div class="mini"><b>Boosts:</b> ' + esc(boost) + ' (+20% XP, +4 ceiling)' + (S.pas ? ' · always on' : '') + '</div><div class="mini ' + (ok ? 'okc' : 'noc') + '">' + (ok ? 'Qualifies: ' : 'Needs ') + esc(String(specFmt(k, need))) + (ok ? '' : ', she has ' + esc(String(specFmt(k, v)))) + '</div><button type="button" class="btn big ' + (ok ? 'gobtn' : 'ghost') + '" data-act="specpick" data-k="' + k + '"' + (ok ? '' : ' disabled') + '>' + (have ? 'Upgrade to ' + ROMAN[have + 1] : 'Specialize') + '</button></div>' };
+    }).sort(function (a, b) { return (b.ok - a.ok) || (b.v - a.v); });
+    return '<section class="panel draftp"><div class="ptitle px">' + icon('star', 12) + ' SPECIALIZATION ' + (slot + 1) + ' OF 3' + infoChip('Specializations', 'Lily picks one ' + when + '. Each gives more XP in its skills, a higher ceiling on them, and a unique ability nobody else has unless it is their specialization too. A later pick can be a new one or the same one again (tier II, then III). Permanent: no respec.') + '</div><div class="mini">Pick who Lily becomes. The ones she qualifies for are first. Swipe for more.</div><div class="draft">' + cards.map(function (x) { return x.h; }).join('') + '</div><button type="button" class="btn ghost wide" data-act="speclater">Decide later (8 weeks)</button></section>';
+  }
+  function specPanelHtml(c) {
+    var sp = c.spec || {}, ks = Object.keys(sp).filter(function (k) { return SPEC[k]; }), owed = specOwed(c), nx = specSlots(c) >= 3 ? '' : c.age < 16 ? 'First one at 16' : c.stage === 'youth' ? 'Next one in college' : c.stage === 'college' ? 'Next one as a first-year pro' : '';
+    var manualAny = ks.some(function (k) { return !SPEC[k].pas; });
+    return '<section class="panel"><div class="ptitle px">' + icon('star', 12) + ' SPECIALIZATIONS' + infoChip('Specializations', 'Unlock at 16, in college and in the first pro season. More XP in the boosted skills, a higher ceiling, and a unique ability.\n\nAuto: the ability works on its own whenever its conditions come up. Manual: it stays off until you fire it in a match, then runs 2.5 times as strong for 8 rallies, once a set. Simmed matches fire it on a 3-point run against her or late in the set. Auto is steadier; Manual pays off when you pick the big moments.') + '</div>' +
+      (ks.length ? ks.map(function (k) { return '<div class="spown"><b>' + esc(SPEC[k].n) + ' ' + ROMAN[sp[k]] + '</b><span class="mini tt" tabindex="0"' + tipA(SPEC[k].ab, SPEC[k].d) + '>' + esc(SPEC[k].ab) + (SPEC[k].pas ? ' · always on' : '') + '</span></div>'; }).join('') : '<div class="mini">None yet. ' + esc(nx) + '.</div>') +
+      (owed && !(c.pending && c.pending.type === 'spec') ? '<button type="button" class="btn big gobtn wide" data-act="specnow">Pick a specialization now</button>' : '') +
+      (manualAny ? '<div class="mates" role="group" aria-label="Ability mode">' + ['auto', 'manual'].map(function (m) { return '<button type="button" class="btn ghost" data-act="specmode" data-v="' + m + '" aria-pressed="' + ((c.specMode || 'auto') === m) + '">' + (m === 'auto' ? 'Auto' : 'Manual') + '</button>'; }).join('') + '</div>' : '') + (ks.length && nx ? '<div class="mini">' + esc(nx) + '.</div>' : '') + '</section>';
+  }
+
+  /* ---- once per career: confirm the body numbers of a career saved before they existed ----
+     New careers set them on their start screens, so this never opens on launch or for a new career.
+     It opens once, the first time an older career is opened, and only after the account save has loaded. */
+  var ASK = { open: false, eli: null, cl: null }, ASK_DB = !!(window.claude && window.claude.use);
+  function htOpts(cm, lo, hi) {
+    var out = '', i;
+    if (UNITS === 'met') { for (i = lo; i <= hi; i++) out += '<option value="' + i + '"' + (Math.round(cm) === i ? ' selected' : '') + '>' + i + ' cm</option>'; return out; }
+    var ci = Math.round(cm / 2.54); for (i = Math.round(lo / 2.54); i <= Math.round(hi / 2.54); i++) out += '<option value="' + (i * 2.54).toFixed(2) + '"' + (ci === i ? ' selected' : '') + '>' + Math.floor(i / 12) + "'" + (i % 12) + '"</option>'; return out;
+  }
+  function vjOpts(cm) { var out = '', i; if (UNITS === 'met') { for (i = 15; i <= 115; i++) out += '<option value="' + i + '"' + (Math.round(cm) === i ? ' selected' : '') + '>' + i + ' cm</option>'; return out; } var ci = Math.round(cm / 2.54); for (i = 6; i <= 45; i++) out += '<option value="' + (i * 2.54).toFixed(2) + '"' + (ci === i ? ' selected' : '') + '>' + i + '"</option>'; return out; }
+  function buildOpts(v) { return Object.keys(BUILDL).map(function (k) { return '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + BUILDL[k] + '</option>'; }).join(''); }
+  function askNeeded(t) { var c = C.cm; if (c && !c.retired) cmBodyFix(c); C.asked = C.asked || {}; return { eli: t === 'ec' && !!C.ec && !C.eliBody && !C.asked.eli, cl: t === 'cm' && !!(c && !c.retired && c.bdEst && !C.asked.clover) }; }
+  function askMaybe() {
+    if (ASK_DB) return;   // wait for the account save; it may already hold the answers
+    var t = typeof tab === 'undefined' ? '' : tab;
+    if (ASK.open) { var M = askNeeded(t); if ((ASK.eli && !M.eli && !ASK.edit) || (ASK.cl && !M.cl)) askClose(); return; }
+    if (!$('menu').hidden || cmBusy || ecBusy) return;   // a late save snapshot must not interrupt a career match
+    var N = askNeeded(t); if (!N.eli && !N.cl) return; ASK.edit = false; ASK.eli = N.eli ? eliBodyDefault() : null; ASK.cl = N.cl ? { young: C.cm.age < 17, h: C.cm.bd.adultH, mom: 165, dad: 180, build: C.cm.bd.build } : null; ASK.open = true; askRender(); }
+  function askEdit() { ASK.eli = JSON.parse(JSON.stringify(C.eliBody || eliBodyDefault())); ASK.cl = null; ASK.edit = true; ASK.open = true; askRender(); }
+  function askRender() {
+    var box = $('askSheet'); if (!box) { box = document.createElement('div'); box.id = 'askSheet'; document.body.appendChild(box); }
+    var E = ASK.eli, L = ASK.cl, wtv = E ? (UNITS === 'met' ? Math.round(E.wt) : Math.round(E.wt * 2.20462 * 10) / 10) : 0;
+    var eH = E ? '<div class="askg"><b class="px">BARE</b><div class="mini">Used in the Simulator and the Rec Career. Fill in what you know; the rest stays an estimate.</div><div class="srgrid">' +
+      '<label class="lk"><span>Height</span><select id="askEH">' + htOpts(E.h, 150, 215) + '</select></label>' +
+      '<label class="lk"><span>Standing reach</span><select id="askER">' + htOpts(E.reach, 190, 290) + '</select></label>' +
+      '<label class="lk"><span>Vertical (hard court)</span><select id="askEV">' + vjOpts(E.vj) + '</select></label>' +
+      '<label class="lk"><span>Build</span><select id="askEB">' + buildOpts(E.build) + '</select></label>' +
+      '<label class="lk"><span>Weight (' + (UNITS === 'met' ? 'kg' : 'lb') + ')</span><input type="number" id="askEW" min="30" max="400" step="0.1" value="' + wtv + '" inputmode="decimal"></label></div>' +
+      '<div class="mini">Reach is ' + (E.est && E.est.reach ? 'estimated as height x 1.33. A real measurement (one arm up, flat-footed) beats it.' : 'yours.') + (REAL && REAL.wt ? ' Weight comes from your latest Quest Log weigh-in (' + esc(REAL.wtD) + ').' : '') + '</div></div>' : '';
+    var cH = L ? '<div class="askg"><b class="px">LILY</b><div class="mini">' + (L.young ? 'She is still growing. Her adult height is drawn from her parents\' heights.' : 'She is done growing.') + '</div><div class="srgrid">' +
+      (L.young ? '<label class="lk"><span>Mom\'s height</span><select id="askCM">' + htOpts(L.mom, 145, 195) + '</select></label><label class="lk"><span>Dad\'s height</span><select id="askCD">' + htOpts(L.dad, 155, 210) + '</select></label>' : '<label class="lk"><span>Lily\'s height</span><select id="askCH">' + htOpts(L.h, 145, 200) + '</select></label>') +
+      '<label class="lk"><span>Build</span><select id="askCB">' + buildOpts(L.build) + '</select></label></div></div>' : '';
+    box.innerHTML = '<div class="sheetbg"></div><div class="sheet anim" role="dialog" aria-modal="true" aria-label="Body measurements"><div class="sheeth"><span class="px">BODY MEASUREMENTS</span>' + unitsBtn() + '</div><div class="sheetb">' + (ASK.edit ? '' : '<div class="mini">This career was saved before height, reach, jump, strength, speed and conditioning were real stats. Check them once; you can change them later. Reach is measured above the net.</div>') + eH + cH +
+      '<div class="row2"><button type="button" class="btn big gobtn" id="askSave">Save</button><button type="button" class="btn big ghost" id="askSkip">' + (E && !C.eliBody || L ? 'Keep the estimates' : 'Cancel') + '</button></div></div></div>';
+    box.hidden = false;
+  }
+  function askClose() { var b = $('askSheet'); if (b) { b.hidden = true; b.innerHTML = ''; } ASK.open = false; }
+  document.addEventListener('click', function (e) {
+    var t = e.target; if (!t.closest || !t.closest('#askSheet')) return;
+    if (t.id === 'askSkip') { C.asked = C.asked || {}; if (ASK.eli && !C.eliBody) { C.eliBody = cleanBody(ASK.eli, 'm'); C.asked.eli = 1; } if (ASK.cl) { C.asked.clover = 1; C.cm.bdEst = 0; } askClose(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); else if (tab === 'ec') renderEC(); save(); return; }
+    if (t.id !== 'askSave') return;
+    C.asked = C.asked || {};
+    if (ASK.eli) {
+      var E = ASK.eli, h = +$('askEH').value, r = +$('askER').value, wIn = +$('askEW').value;
+      E.est = { reach: Math.abs(r - h * 1.33) < 1.4 && (!C.eliBody || (C.eliBody.est && C.eliBody.est.reach)) };
+      E.h = h; E.reach = r; E.vj = +$('askEV').value; E.build = $('askEB').value; if (wIn > 0) E.wt = UNITS === 'met' ? wIn : wIn / 2.20462;
+      E.cap = E.cap || {}; E.cap.vj = Math.round(E.vj / 0.85 + 4); E.cap.str = E.cap.str || 72; E.cap.spd = E.cap.spd || 68;
+      C.eliBody = cleanBody(E, 'm'); C.asked.eli = 1;
+      if (C.ec && C.ec.bd) { ['h', 'reach', 'build'].forEach(function (k) { C.ec.bd[k] = C.eliBody[k]; }); C.ec.bd.est = C.eliBody.est; }
+    }
+    if (ASK.cl && C.cm) {
+      var c = C.cm, b = c.bd, bl = $('askCB').value;
+      if (ASK.cl.young) { var mp = (+$('askCM').value + +$('askCD').value) / 2 - 6.5; b.mpH = Math.round(mp * 10) / 10; b.adultH = Math.round((mp + gauss(4.3)) * 10) / 10; }
+      else { var hh = +$('askCH').value; b.adultH = b.mpH = Math.round(hh * 10) / 10; }
+      b.h = Math.round(b.adultH * growF(c.age + ((c.week - CM_BDAY + 52) % 52) / 52, 'f') * 10) / 10; b.reach = Math.round(b.h * (b.rr || 1.33) * 10) / 10;
+      if (b.build !== bl) { b.build = bl; b.wt = Math.round(wtIdeal(b.h, 'f', bl) * 10) / 10; }
+      c.bdEst = 0; C.asked.clover = 1;
+    }
+    askClose(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); else if (tab === 'ec') renderEC(); save();
+  });
+  function renderEliBody() {
+    var el = $('eliBodyGrid'); if (!el) return; var b = C.eliBody || eliBodyDefault();
+    el.innerHTML = bodyHtml(b, { net: NETS.m, ref: { tv: tvOf(ovrOf(eli)) }, wtNote: REAL && REAL.wt ? 'From your Quest Log weigh-in on ' + REAL.wtD + '.' : '' }) + '<div class="row">' + '<button type="button" class="btn ghost" id="eliBodyEdit">Edit measurements</button>' + unitsBtn() + '</div>' + (REAL ? '<div class="mini">Real-life sync: ' + esc(REAL.at || '') + '. ' + realSumTxt() + '</div>' : '');
+  }
+  document.addEventListener('click', function (e) { if (e.target && e.target.id === 'eliBodyEdit') askEdit(); });
+  function realSumTxt() { if (!REAL) return ''; var n = REAL.n; return (n.full || 0) + ' full-body sessions, ' + (n.court || 0) + ' court days, ' + (n.mob || 0) + ' stretching days, ' + REAL.games.length + ' rated games logged.'; }
+
+  /* ---- Lily v106: her past, her body, her weekly hours ---- */
+  var PAST = { mom: 167.6, dad: 182.9, bg: 'none', kid: 'none', build: 'average', asp: 'allround' };
+  function cmBodyFix(c) {
+    if (!c) return; c.g = 'f';
+    if (!c.bd || !c.bd.h) { c.bd = cmBodyGuess(c); c.bdEst = 1; }
+    if (!c.spec || typeof c.spec !== 'object') c.spec = {};
+    if (!c.tr) c.tr = trFromOld(c.plan && c.plan.focus, c.plan && c.plan.int, trBudgetCM(c));
+  }
+  function cmLevelTV(c) { var ev = cmEvents(); return ev.length ? ev[Math.floor(ev.length / 2)].base * TVK : tvOf(cmOvr(c.s)); }
+  function cmBodyHtml(c) {
+    var a = c.age + ((c.week - CM_BDAY + 52) % 52) / 52;
+    return bodyHtml(c.bd, { net: netOf('f', c.age), ref: { tv: cmLevelTV(c), age: c.stage === 'youth' ? c.age : null }, age: c.age, proj: c.bd.adultH && a < 17 ? cmHtProj(c.bd, a) : null });
+  }
+  function cmIdTxt(c) { var s = specTxt(c.spec); return s || (c.stage === 'youth' ? 'Aspiring ' : '') + (CM_ARCH[c.arch] ? CM_ARCH[c.arch].l : 'All-around'); }
+  function pastTip(fx) { var t = []; if (fx.vj) t.push('jump ceiling +' + fx.vj + ' cm'); if (fx.str) t.push('strength ceiling +' + fx.str); if (fx.spd) t.push('speed +' + fx.spd); if (fx.cond) t.push('conditioning +' + fx.cond); if (fx.ski) Object.keys(fx.ski).forEach(function (k) { t.push(SKL[k] + ' +' + fx.ski[k]); }); return t.length ? t.join(', ') + '.' : 'No head start.'; }
+  function cmPastProj() { var mp = (PAST.mom + PAST.dad) / 2 - 6.5; return 'Projected adult height: about ' + fLen(mp - 8.5) + ' to ' + fLen(mp + 8.5) + '. It narrows as she grows.'; }
+  /* ---- save repairs (audit R4): everything an older save needs is fixed here, once, right after a save is loaded,
+     synced or imported (and after a new career starts). Screens never repair the save. ---- */
+  var SAVE_V = 2;   // C.sv: 1 (or missing) = saved before Dec 6, 2026, when these repairs ran while drawing the career screens
+  function migrate() {
+    var c = C.cm, e = C.ec;
+    if (c) {
+      CM = c;
+      if (!c.retired) cmBodyFix(c);
+      if (!c.yr0) c.yr0 = { s: Object.assign({}, c.s), ab: Object.keys(c.ab || {}), rank: cmRank(), ovr: cmOvr(c.s) };
+      abCareerFix(c, 'Lily');
+      if (!c.pfix) cmPartnerFix(c);
+      if (c.pending && c.pending.type === 'partner' && c.pending.opts && c.pending.opts[0] && !c.pending.opts[0].role && !c.pending.opts[0].keep) c.pending.opts = cmPartnerChoice();   // older offers had no trade-offs
+      if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
+      if (!LOOK_N[c.lk]) c.lk = cmLookGuess(c);
+    }
+    if (e) { EC = e; abCareerFix(e, 'Bare', eli); ecBodyFix(e); }
+    C.sv = SAVE_V;
+  }
+  // after loading or replacing C: repair it, and save at once if anything changed (so a repair that rolls dice isn't rolled again on the next load)
+  function migrateAndSave() { var before = JSON.stringify(C); migrate(); if (JSON.stringify(C) !== before) save(); }
+  function cmStart(P) {
+    hlReset();
+    if (typeof P === 'string') P = Object.assign({}, PAST, { asp: P });
+    var c = cmNew(P.asp, P); C.cm = c; CM = c;
+    cmNews('Happy 12th birthday, Lily! Mom and Dad signed her up for her first beach club season.', true);
+    c.pending = { type: 'partner', opts: cmPartnerChoice() };
+    cmRivals(); cmNewGoals(); migrate();
+    save(); renderCM();
+  }

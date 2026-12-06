@@ -1,4 +1,4 @@
-// Fails if a function is declared twice in the same scope of game/index.html.
+// Fails if a function is declared twice in the same scope of game/index.html (reported as src/ part and line).
 // JavaScript silently keeps only the last declaration, so an earlier copy never runs: anyone who
 // edits it sees no effect. (The Dec 6 audit found 16 such dead copies, including renderCM.)
 // Fast and browser-free: it reads the file's indentation, which the game keeps consistent
@@ -14,6 +14,9 @@ if (start < 0 || end < 0) { console.error('Could not find the game script.'); pr
 const lines = html.slice(start, end).split('\n');
 const lineOffset = html.slice(0, start).split('\n').length - 1;
 
+const { where } = require('../tools/source');
+const at = (n) => { const w = where(n); return w.file + ':' + w.line; };
+
 const FUNC = /^(\s*)function\s+([A-Za-z0-9_$]+)\s*\(/;
 const VARF = /^(\s*)var\s+([A-Za-z0-9_$]+)\s*=\s*function\b/;
 const stack = [{ indent: -1, names: new Map() }];   // one entry per open multi-line function
@@ -27,7 +30,7 @@ lines.forEach((text, i) => {
   const m = text.match(FUNC) || text.match(VARF);
   if (m) {
     const scope = stack[stack.length - 1].names, line = lineOffset + i + 1;
-    if (scope.has(m[2])) dups.push(m[2] + ': line ' + scope.get(m[2]) + ' and line ' + line);
+    if (scope.has(m[2])) dups.push(m[2] + ': ' + at(scope.get(m[2])) + ' and ' + at(line));
     else scope.set(m[2], line);
     declared++;
   }

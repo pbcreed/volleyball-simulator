@@ -13,7 +13,7 @@ Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not 
 
 Two facts shape every option:
 - **Neither assistant works on its own.** Each one works only when Eli opens a session. Eli merges every code pull request; docs-only ones merge automatically (see **Who merges** in `AGENTS.md`). Eli's review time is the real limit, so smaller pull requests help.
-- **Almost all game code is in one file.** Two assistants editing the same part of `game/index.html` at once creates merge conflicts. Edits to different parts usually merge cleanly.
+- **The game code lives in about 30 parts in `src/`,** joined into the one shipped `game/index.html`. Two assistants editing the same part at once can still conflict; edits to different parts merge cleanly.
 **In `main`:** UI bug fixes (#1), the shared suggestions log (#2), phone career buttons (#3), measurements deferred during watched matches (#4), reference screenshots (#5), block coaching and Key Moments in Simulator doubles (#6), touch-coaching prototypes (#8), this roadmap (#9), the readability test (#11), the roadmap update (#15), the new working rules (#18), the follow-up playtest findings (#7), Key Moments polish with the block-timing fix (#12, #13), and the mannequin placeholder characters (#29).
 
 **Waiting for Eli:**
