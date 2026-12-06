@@ -1673,6 +1673,21 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 #cmRoot .abcat > summary::-webkit-details-marker { display: none; }
 #cmRoot .abcat > summary > span:first-child::before { content: '\25B8'; display: inline-block; width: 16px; color: var(--mute); transition: transform .1s; }
 #cmRoot .abcat[open] > summary > span:first-child::before { transform: rotate(90deg); color: var(--ink); }
+/* UI lab: match controls in three rows (speed, actions, switches) and a squarer scoreboard. Stadium keeps its own bar. */
+.brk { display: none; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg { display: flex; flex-wrap: wrap; gap: 6px 4px; justify-content: flex-start; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg .brk { display: block; flex: 0 0 100%; height: 0; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg .btn { border-radius: 2px; min-height: 32px; padding: 4px 6px; font-size: 12.5px; flex: 1 1 auto; box-shadow: none; border-width: 2px; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg #pauseBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg [data-s], :root[data-lay] body:not(.stadium-on) #arena #spdSeg #skip { order: 1; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg > .brk:nth-of-type(1) { order: 2; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg #toBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #krBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #krSkip, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #fireBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #gpBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #stBtn { order: 3; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg > .brk:nth-of-type(2) { order: 4; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg #tagBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #sndBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #musBtn2 { order: 5; flex: 0 1 auto; background: transparent; border-color: color-mix(in srgb, var(--line) 35%, transparent); color: var(--mute); }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg #tagBtn::before, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #sndBtn::before, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #musBtn2::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border: 2px solid currentColor; border-radius: 0; }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg #tagBtn[aria-pressed="true"], :root[data-lay] body:not(.stadium-on) #arena #spdSeg #sndBtn[aria-pressed="true"], :root[data-lay] body:not(.stadium-on) #arena #spdSeg #musBtn2[aria-pressed="true"] { background: transparent; color: var(--ink); border-color: var(--line); }
+:root[data-lay] body:not(.stadium-on) #arena #spdSeg #tagBtn[aria-pressed="true"]::before, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #sndBtn[aria-pressed="true"]::before, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #musBtn2[aria-pressed="true"]::before { background: var(--good); border-color: var(--good); }
+#arena .board { border-radius: 3px; } #arena .board .sc { font-variant-numeric: tabular-nums; }
+:root[data-lay="phone"] body:not(.stadium-on) #arena #spdSeg .btn { min-height: 36px; font-size: 12px; padding: 4px 4px; }
 </style>
 
 <div id="wipe" aria-hidden="true"><b></b></div>
@@ -1807,10 +1822,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         <button type="button" class="btn ghost" data-s="3" aria-pressed="false">3x</button>
         <button type="button" class="btn ghost" data-s="8" aria-pressed="false">8x</button>
         <button type="button" class="btn ghost" id="skip">Skip</button>
+        <span class="brk" aria-hidden="true"></span>
         <button type="button" class="btn ghost" id="toBtn" disabled>Timeout</button>
         <button type="button" class="btn ghost" id="krBtn" hidden aria-pressed="false" data-tiph="Key rally" data-tip="Play the next rally yourself: where you stand before the serve, then each of your touches and your defense. Your partner and the opponents play on their own. The rest of the match is played again from there.">Take rally</button>
         <button type="button" class="btn ghost" id="krSkip" hidden>Skip replay</button>
         <button type="button" class="btn ghost" id="fireBtn" hidden data-tiph="Manual ability" data-tip="Fire Lily's specialization ability: it runs 2.5 times as strong for the next 8 rallies. Once a set.">Fire</button>
+        <span class="brk" aria-hidden="true"></span>
         <button type="button" class="btn ghost" id="tagBtn" aria-pressed="true" title="Show the play-by-play line under the court">Callouts</button>
         <button type="button" class="btn ghost" id="sndBtn" aria-pressed="true" title="Ball sounds, whistle, crowd and surf">Sound</button>
         <button type="button" class="btn ghost" id="musBtn2" aria-pressed="true" title="Music">Music</button>
@@ -11695,3 +11712,5 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 </script>
 
 </body></html>
+
+:root[data-lay="phone"] body:not(.stadium-on) #arena #spdSeg .btn { min-height: 36px; font-size: 12px; padding: 4px 4px; }

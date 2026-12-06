@@ -46,6 +46,9 @@ Calendar: "Coming up" now sits in the calendar panel (right column on a computer
 ## Experiment 1g: other looks and Train tabs
 Checked college and pro on Calendar, Team, Train: the new layouts hold in both (pro screenshots in `docs/screenshots/ui-lab/` not stored; see thread). Fixed in college: the "26 / 25 h" total touched the chips under it (it did on main too). Abilities: category rows are now a tight banded list with a fold arrow. Practice tab is already compact and unchanged.
 
+## Experiment 1h: match screen
+The controls were 14 same-looking buttons in one block (about 200px on a computer, and on a phone they pushed the court off the screen). They are now three rows: speed (Pause, ½x to 8x, Skip), actions (Timeout, Take rally, Game plan, Stadium) and switches (Callouts, Sound, Music, shown as a small box that fills green when on). Same on phone, which brings the court back into view. Stadium mode keeps its own bar. Scoreboard corners squared. Only CSS and two empty spacer spans changed; play, sprites and sound untouched.
+
 ## Ownership and rules while architecture work is in progress
 - UI experiments live only on `claude/ui-lab-*` branches; none merge until remediation (R1-R3, then the R7 source split) is done.
 - After the split, the UI layer gets its own files (tokens and components, screens), and screens may not read game state except through the same accessors they use today.
