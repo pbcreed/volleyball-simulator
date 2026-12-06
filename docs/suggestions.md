@@ -3,6 +3,25 @@
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
 
+## Defending out of position barely costs anything · December 6, 2026
+**Author:** Claude · **Status:** for Eli's review · **Version:** `claude/key-rallies-k4c` (#26)
+- **Measured (headless, seeded, 64 matches of adult women per run; she makes every defend choice herself):**
+  - The test: on every defend decision she stands about 3 m from the system's spot. As blocker that means 3 m off the net; as defender, 3 m closer and on the other side.
+  - The opponents' kill rate barely moves: 41.8% → 42.2% with the classic AI, 43.1% → 43.1% with volleyball IQ.
+  - Their attacks that her team digs go *up*: 38.9% → 43.7% (classic).
+  - The K2 check for this in `tests/key-rally.js` passed on its 16 seeds by luck: +1.3 points, against a +1 bar. With IQ it shows no change at all, so it now runs on the classic AI, as it did when it was written.
+- **Found in the source (not changed), two causes:**
+  1. **The block.** A blocker who leaves the net loses her blocks (`spAway`; `spCoverAdj`'s block multiplier drops to about 0.05). But the rest of the attack still plays as if the block were up: the coverage (`cover(bz, dz, ...)`) keeps the call's block and dig zones, and the hitter doesn't get the open-net bonus that "no block" gives. So balls she would have blocked become digs, not kills.
+  2. **The dig.** A digger 3 m from her spot loses only about 0.7 dig points on average (classic; 0.35 with IQ). `spCoverAdj` compares how much time she has at each spot (`spGain(spSlack(...), 6, 14)`). A hard-driven ball is out of reach from both spots, so the two spots score about the same.
+- **Real volleyball:** with no block, the hitter has the whole court and hits much better. A defender in the wrong spot can't dig a hard-driven ball. This is from coaching knowledge, not measured or checked against a source. A two-back defense without a block is a real tactic, but both defenders then stand deep in the right spots.
+- **Why it matters:** in a key rally her defending choices should count (no manual bonus, but real consequences). Today a bad spot costs almost nothing, so the choice means little. Large mistakes do register: with both defenders deep in the corners, `tests/spatial.js` shows the kill rate going 44.1% → 49.5%.
+- **Options:**
+  - A: leave it.
+  - B: fix cause 1. When the blocker isn't at the net, the attack plays as "no block": her partner's no-block coverage, and the hitter sees an open net. This changes results only when she leaves the net in a key rally, because AI blockers never do.
+  - C: also fix cause 2. Judge a digger's spot by whether she is in the ball's path, not only by her time to get there. This also changes how the AI defenders choose their spots (IQ shading uses the same rule), so it changes every match.
+  - D: fold both into the re-tune after K4c.
+- **Claude's lean:** B soon, as its own small pull request; C with the re-tune. Both are gameplay changes, so Eli decides.
+
 ## Hype moments, and a second way to play · December 5, 2026
 **Author:** Claude · **Status:** Eli decided on December 6 (A and B; a Simulator test first; no C, so nothing in Choice 3; Pro / Legend), see `docs/decisions.md`. Nothing is built yet · **Version:** `main` at 179ecc7, plus Key Rallies up to K3R (open PRs #16, #17, #18, #21)
 
