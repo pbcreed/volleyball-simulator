@@ -57,12 +57,12 @@ Engine columns: even teams at pro tour (age 24, tv 8.25) and elite pro (age 30, 
 
 | Measure | Real (elite) | Grade | Engine 24 | Engine 30 | Verdict |
 |---|---|---|---:|---:|---|
-| Side-out (receiving team wins the point) | Women 61% of points in side-out, 39% in break point | A | 62.4% | 61.7% | ✓ |
-| Side-out, men | No verified number found | — | 62.3% | 61.7% | Unknown |
-| Receiving team scores on its first attack | Women 53%, men 56% of side-out chances | B (second-hand citation of a 965-match study) | 43.2% | 41.9% | **About 10 points low** (gap 2) |
-| Attack success, all attacks | Set winners 55.6%, losers 50.0% (elite women) | B | 44.3% | 41.4% | **About 8 points low** (gap 2) |
-| Aces | Men 4.7% (9,096 serves) and 5.1% (2003 event); about 7% in a mixed sample | A | 7.0% | 6.3% | ✓ (no women's number found) |
-| Serve errors | Men 12.1% and 7.7%; about 13% in a mixed sample. Jump serves miss 12% vs standing 4.2% (men). | A | 11.3% | 9.7% | ✓ |
+| Side-out (receiving team wins the point) | Women 61% of points in side-out, 39% in break point | A | 62.0% | 61.5% | ✓ |
+| Side-out, men | No verified number found | — | 62.6% | 61.9% | Unknown |
+| Receiving team scores on its first attack | Women 53%, men 56% of side-out chances | B (second-hand citation of a 965-match study) | 43.8% | 42.1% | **About 10 points low** (gap 2) |
+| Attack success, all attacks | Set winners 55.6%, losers 50.0% (elite women) | B | 44.7% | 41.5% | **About 8 points low** (gap 2) |
+| Aces | Men 4.7% (9,096 serves) and 5.1% (2003 event); about 7% in a mixed sample | A | 6.4% | 6.0% | ✓ (no women's number found) |
+| Serve errors | Men 12.1% and 7.7%; about 13% in a mixed sample. Jump serves miss 12% vs standing 4.2% (men). | A | 10.0% | 9.0% | ✓ |
 | Block use, women | Block on 47.7% of attacks, fake block (pull) 41.6%, no block 10.6% (Swiss elite and sub-elite players, 2015) | A | Not measured | — | A target for K1–K2's defender choices |
 | Rallies per two-set match | Men 80 ± 13 (all World Tour matches 2000–10). The same study found two-set matches 10 rallies shorter for men in 2006–10 than in 2000–05, so the recent figure is likely nearer 75. | A | 74 (men 74) | 73 | Probably ✓ (gap 1) |
 | Three-set matches between even teams | About 40% | B | 36% | 34% | ✓ (the engine's "even" teams vary a little) |
@@ -85,14 +85,14 @@ Counted from the TidyTuesday file (a script that prints totals only, no names). 
 | Measure | AVP women (men) | FIVB women (men) | Engine 24 | Engine 30 | Verdict |
 |---|---:|---:|---:|---:|---|
 | Matches with full statistics | 6,519 (6,519) | 628 (646) | 300 | 300 | |
-| Kill % of all attacks | 50.3 (53.3) | 51.2 (53.8) | 44.3 | 41.4 | **7 to 10 points low** (gap 2, confirmed) |
+| Kill % of all attacks | 50.3 (53.3) | 51.2 (53.8) | 44.7 | 41.5 | **7 to 10 points low** (gap 2, confirmed) |
 | Kill %, match winners / losers | 55.5 / 45.1 | 57.1 / 45.6 | | | The B source (55.6 / 50.0, set winners) agrees for winners |
-| Attack errors incl. blocked | 12.4 (15.5) | 10.1 (12.5) | 14.9 | 12.3 | A little high at 24 |
-| Hitting efficiency (kills − errors) / attacks | .378 (.378) | .411 (.413) | .294 | .291 | **About .1 low** (gap 2) |
-| Aces per serve | 5.9% (4.3%) | 6.9% (4.3%) | 7.0% | 6.3% | ✓ (the missing women's number) |
-| Serve errors per serve | 9.3% (9.7%) | 11.5% (11.1%) | 11.3% | 9.7% | ✓ |
-| Stuff blocks per team per set | 0.87 (1.53) | 0.96 (1.54) | 1.64 | 1.45 | **About 1.6 times too many** for women (new, part of gap 2) |
-| Digs per team per set | 7.8 (5.9) | 6.1 (4.8) | 9.6 | 12.4 | **High, and rising with level** (gap 2) |
+| Attack errors incl. blocked | 12.4 (15.5) | 10.1 (12.5) | 15.1 | 12.1 | A little high at 24 |
+| Hitting efficiency (kills − errors) / attacks | .378 (.378) | .411 (.413) | .297 | .294 | **About .1 low** (gap 2) |
+| Aces per serve | 5.9% (4.3%) | 6.9% (4.3%) | 6.4% | 6.0% | ✓ (the missing women's number) |
+| Serve errors per serve | 9.3% (9.7%) | 11.5% (11.1%) | 10.0% | 9.0% | ✓ |
+| Stuff blocks per team per set | 0.87 (1.53) | 0.96 (1.54) | 1.67 | 1.47 | **About 1.6 times too many** for women (new, part of gap 2) |
+| Digs per team per set | 7.8 (5.9) | 6.1 (4.8) | 9.5 | 12.5 | **High, and rising with level** (gap 2) |
 | Attacks per point played | 1.32 (1.22) | 1.23 (1.17) | | | |
 
 All matches with a score (AVP 11,230 women and 13,768 men; FIVB 24,810 women and 25,798 men):
@@ -133,9 +133,9 @@ To choose B or C, Eli would also set a target, for example "a team 1 tv better w
 **Eli's choice (December 5): A, keep.** The dataset (section 4b) shows real upsets are more common than the engine's; that's there if he wants to revisit it.
 
 ### Gap 2. Attacks end too few rallies at the top levels
-- **What the engine does:** at pro tour, the receiving team scores on its first attack 43% of the time (real: about 53% for women, 56% for men). All attacks succeed 44% of the time (real: 50–56%).
+- **What the engine does:** at pro tour, the receiving team scores on its first attack 44% of the time (real: about 53% for women, 56% for men). All attacks succeed 44% of the time (real: 50–56%).
 - **The trend runs backwards:** the engine's kill rate falls as the level rises (44% at 24, 41% at 30, 38% for the strongest elite tier). Real elite attacks succeed more often, not less.
-- **What stays right:** side-out, because the engine adds extra digs and later attacks (9.6 digs per set at 24, 12.4 at 30).
+- **What stays right:** side-out, because the engine adds extra digs and later attacks (9.5 digs per set at 24, 12.5 at 30).
 - **Evidence:** two sources agree, but both are grade B, so the first step is to check the full papers or the match dataset.
 - **Verified (December 5, section 4b):** the dataset confirms it with grade A numbers. Pro attacks score 50–51% (women), the engine's 41–44%. It also shows the engine's other half of the story: about 1.6 times too many stuff blocks for women, and too many digs.
 
@@ -168,7 +168,7 @@ To choose B or C, Eli would also set a target, for example "a team 1 tv better w
 - **What the engine does:** strong wind adds 1.5–3 points of serve errors, drizzle takes 2–3 points off kills, and an indoor sand gym has slightly fewer aces.
 - **Real:** I found no measured numbers.
 - **Proposal:** no change.
-- **Eli's choice (December 5): remove wind and drizzle for now** and try weather again later. Heat (tired legs) and sun in the eyes stay. Beach matches get no wind and no drizzle; a drizzle day becomes an overcast one, which has no effect on play and already hides the sun, so heat and sun come up as often as before. The weather code stays behind one switch. It changes match rates a little, so it's its own pull request with before and after numbers.
+- **Eli's choice (December 5): remove wind and drizzle for now** and try weather again later. Heat (tired legs) and sun in the eyes stay. Beach matches get no wind and no drizzle; a drizzle day becomes an overcast one, which has no effect on play and already hides the sun, so heat and sun come up as often as before. The weather code stays behind one switch (`WXOFF`). **Built in its own pull request (December 5):** in the match-stats harness it takes about 1.4 points off serve errors and 0.6 off aces at pro level (age 24: 11.3% → 9.9% and 7.0% → 6.4%), both still inside the real range; kills, blocks and digs don't move beyond noise. The engine columns in sections 4 and 4b are the new numbers.
 
 ## 6. Physical defaults for the hidden spatial model (K1)
 K1 needs physical numbers that today's engine doesn't have. They are hidden, and K1 must still reproduce today's rates. So these numbers mostly set timing and what is physically reachable, which Key Rallies (K2–K3) will show. They were proposed defaults; **Eli approved them on December 5** ("fine").

@@ -345,7 +345,8 @@ async function keyNoBonus(page) {
     const test = window.volleyTest;
     const base = { serve: 53, pass: 61, hit: 62, block: 65, def: 62, set: 62, mental: 59 };
     const teams = (touch) => [
-      ['Blocker', 'Defender'].map((name) => ({ ...base, name, serve: touch === 'serve' ? 85 : 53,
+      // a strong server, so serve Key Moments come up often enough (without wind an 85 server rarely gets one)
+      ['Blocker', 'Defender'].map((name) => ({ ...base, name, serve: touch === 'serve' ? 95 : 53,
         hit: touch === 'attack' ? 82 : 62, def: touch === 'dig' ? 89 : 62, set: touch === 'set' ? 82 : 62,
         ab: { pull: 0.8, line: 1, hand: 1, float: 1 },
         atk: { can: ['line', 'cross'], fav: 'line', style: 'power' } })),

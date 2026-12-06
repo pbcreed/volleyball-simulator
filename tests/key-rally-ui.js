@@ -194,7 +194,7 @@ async function slice(browser, options, label) {
   const { context, page, errors } = await open(browser, options);
   try {
     await page.locator('.mmList [data-mm="sim"]').click();
-    await page.evaluate(() => window.krTest.seedScene(31));
+    await page.evaluate(() => window.krTest.seedScene(36));
     await page.locator('[data-u="rand"]').click();
     await page.locator('#play').click();
     await page.locator('#spdSeg [data-s="8"]').click();
