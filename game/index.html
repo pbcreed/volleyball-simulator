@@ -1635,6 +1635,25 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 #cmRoot[data-look="youth"] .panel, #cmRoot[data-look="youth"] .inbox, #cmRoot[data-look="youth"] .bbar { border-radius: 4px; }
 #cmRoot[data-look="youth"] > .lkS .btn, #cmRoot[data-look="youth"] > .lkS .btn.big, :root[data-cmlook="youth"] main[data-tab="cm"] > .tabs .btn { border-radius: 3px; }
 #cmRoot[data-look="youth"] .trpre .btn { padding: 4px 10px; }
+/* UI lab: Calendar on a computer: the season grid on the left at a fixed size, the week detail and key beside it (was one very wide, mostly empty grid). */
+:root[data-lay="desk"] .calp { display: grid; grid-template-columns: 410px minmax(0, 1fr); gap: 10px 22px; align-items: start; }
+:root[data-lay="desk"] .calp > .ptitle { grid-column: 1 / -1; }
+:root[data-lay="desk"] .calp { grid-template-rows: auto auto auto 1fr; }
+:root[data-lay="desk"] .calp > .months { grid-column: 1; grid-row: 2 / 5; }
+:root[data-lay="desk"] .calp > .calsel { grid-column: 2; grid-row: 2; }
+:root[data-lay="desk"] .calp > .fxkey { grid-column: 2; grid-row: 3; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 12px; }
+:root[data-lay="desk"] .calp .mcells { grid-template-columns: repeat(5, 54px); }
+:root[data-lay="desk"] .calp .cday { height: 28px; border-radius: 2px; border-width: 1px; font-size: 11px; }
+:root[data-lay="desk"] .calp .calsel { border-radius: 2px; border-width: 1px; }
+/* UI lab: Team > Partner on a computer: portrait and skills on the left, traits, chemistry and pros and cons on the right (was a tall one-column list with a blank right half). */
+:root[data-lay="desk"] .panel:has(> .sk7) { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 10px 22px; align-items: start; grid-template-rows: auto auto auto auto 1fr; row-gap: 6px; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .ptitle { grid-column: 1 / -1; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .pcard { grid-column: 1; grid-row: 2 / span 3; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .sk7 { grid-column: 1; grid-row: 5; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; align-self: start; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .trait, :root[data-lay="desk"] .panel:has(> .sk7) > .ebar, :root[data-lay="desk"] .panel:has(> .sk7) > .pc { grid-column: 2; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .trait { grid-row: 2; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .ebar { grid-row: 3; align-self: start; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .pc { grid-row: 4 / span 2; }
 </style>
 
 <div id="wipe" aria-hidden="true"><b></b></div>
@@ -9685,7 +9704,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var se = byW[sel], sd = c.evDone[c.year + '-' + sel];
     var detail = '<div class="calsel"><b class="px">WEEK ' + sel + ' · ' + cmMon(sel).toUpperCase() + '</b><div>' + (se ? esc(se.name) + ' <span class="tchip" style="background:var(' + (CM_TIERC[se.tier] || '--sand') + ')">' + (CM_TIERL[se.tier] || '') + '</span>' + (se.need ? '<div class="mini">' + esc(cmNeedTxt(se)) + '</div>' : '') + (sd ? '<div class="mini">Result: ' + esc(sd) + '</div>' : '') : sel === CM_BDAY ? 'Lily\'s birthday' : 'Training week') + (sel === c.week ? ' <span class="mini">(this week)</span>' : '') + '</div></div>';
     var up = evs.filter(function (e) { return e.w >= c.week; }).slice(0, 6).map(function (e) { var inW = e.w - c.week; return '<div class="evrow"><span class="evd px"><b>' + (inW ? inW : 'NOW') + '</b>' + (inW ? 'WK' + (inW > 1 ? 'S' : '') : '') + '</span><div><b>' + esc(e.name) + '</b><div class="mini">' + cmMon(e.w) + ' · ' + (CM_TIERL[e.tier] || '') + (e.need ? ' · ' + esc(cmNeedTxt(e)) : '') + '</div></div><span class="tdot" style="background:var(' + (CM_TIERC[e.tier] || '--sand') + ')"></span></div>'; }).join('');
-    return '<section class="panel"><div class="ptitle px">' + icon('cal', 12) + ' ' + c.year + ' SEASON</div><div class="months">' + months + '</div>' + detail +
+    return '<section class="panel calp"><div class="ptitle px">' + icon('cal', 12) + ' ' + c.year + ' SEASON</div><div class="months">' + months + '</div>' + detail +
       '<div class="fxkey"><span>' + icon('ball', 11) + ' Tournament</span><span>' + icon('swords', 11) + ' Dual</span><span><i style="background:var(--leg)"></i>Big event</span><span>' + icon('heart', 11) + ' Birthday</span><span>' + icon('trophy', 11) + ' Won</span></div></section>' +
       '<section class="panel"><div class="ptitle px">' + icon('flag', 12) + ' COMING UP</div>' + (up || '<div class="mini">Nothing left this year. Train up for next season.</div>') + '</section>';
   }
