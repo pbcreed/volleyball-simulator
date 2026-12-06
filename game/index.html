@@ -4557,9 +4557,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
             ai: { tech: ac, spot: null },
             cover: function (c, spot) {   // the coverage view: what each of the hitter's shots meets for call c with her at spot (the tables and her spot, no dice)
               var CSc = CALLSET[c], o = {}, spC = { plan: plan, at: {} }; if (spot) spC.at['d' + dsd + dme] = spot;
+              var bzC = isBl && spAway(spC, dsd, dme) ? 'none' : CSc[0];   // a blocker away from the net blocks nothing
               AK.can.forEach(function (t) {
-                var sw = SWINGS.indexOf(t) >= 0, digC = CSc[0] === 'none' ? dme : 1 - blI, A = spot ? spCoverAdj(spC, T, side, hitI, digC, blI, CSc[0], CSc[1], t, sw, false, sq === 'option' ? 'tight' : sq) : { d: 0, b: 1 };
-                o[t] = { b: BLK[CSc[0]][t] * A.b, d: DIG[CSc[1]][t] + A.d * (CSc[0] === 'none' ? 0.5 : 1), a: CSc[0] === 'none' && sw ? 3 : 0 };   // after a pull either of them may dig
+                var sw = SWINGS.indexOf(t) >= 0, digC = bzC === 'none' ? dme : 1 - blI, A = spot ? spCoverAdj(spC, T, side, hitI, digC, blI, bzC, CSc[1], t, sw, false, sq === 'option' ? 'tight' : sq) : { d: 0, b: 1 };
+                o[t] = { b: BLK[bzC][t] * A.b, d: DIG[CSc[1]][t] + A.d * (bzC === 'none' ? 0.5 : 1), a: bzC === 'none' && sw ? 3 : 0 };   // after a pull either of them may dig
               });
               return o;
             },
@@ -4595,6 +4596,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         if (miss) { if (call === 'pull') { bz = 'line'; dz = 'lineHole'; } else dz = bz === 'line' ? 'lineHole' : 'crossHole'; }   // both end up covering the same side
         // fakes: did the blocker sell it and still get there in time?
         var isFake = call === 'fake3' || call === 'fake4', faked = isFake && rnd() < clamp(0.45 + (eff(dps[blI], 'block', 1 - side, streak) - 50) / 60, 0.2, 0.8) * (0.55 + 0.45 * cam), late = isFake && !faked && rnd() < 0.5;
+        // a blocker who chose a spot away from the net (key rally) isn't blocking: the attack is played with no block up, as after a pull (the dice are drawn as before)
+        if (ev.sp && spAway(ev.sp, 1 - side, blI)) { bz = 'none'; faked = late = false; }
         // a sharp hitter may read the block and go to the open spot (a good fake makes them read it wrong)
         var vsm = abM(hitter, 'vision'), hsk = eff(hitter, 'hit', side, streak), pAdj = clamp(0.08 + ((iqAI && iqPart(plan, 'adj') ? (hsk + aiIQ(hitter, plan)) / 2 : hsk) - 50) / 70 + (sq === 'perfect' ? 0.08 : 0), 0.04, 0.45) * (0.3 + 0.7 * vsm);   // K4: a smart hitter sees the block more often
         var adjusted = false, fooled = false;
