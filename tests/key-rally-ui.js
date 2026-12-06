@@ -102,12 +102,11 @@ async function open(browser, options) {
 const shots = process.env.KR_SHOTS;
 const state = (page) => page.evaluate(() => window.krTest.state());
 const seen = new Set();
-// waits for the match to reach a state; "Their adjustment" (one stop per match) is answered with Keep playing, as a player would
+// waits for the match to reach a state
 async function until(page, fn, arg, timeout) {
   const t0 = Date.now();
   for (;;) {
     if (await page.evaluate(fn, arg)) return;
-    if (await page.locator('#moment').isVisible()) await page.locator('#moment [data-mo="go"]').click();
     if (Date.now() - t0 > timeout) throw new Error('timed out waiting for ' + fn);
     await page.waitForTimeout(80);
   }

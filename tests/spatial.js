@@ -29,7 +29,9 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     var out = { bad: [] }, lcg = function (s) { return function () { s = (1664525 * s + 1013904223) >>> 0; return s / 4294967296; }; };
     var note = function (k, msg) { out[k] = (out[k] || 0) + 1; if (out[k] <= 3 && out.bad.length < 24) out.bad.push(k + ': ' + msg); };
     var teams = function (seed, tv, g, age) { var keep = rnd; rnd = lcg(seed); try { return { us: makeOpp(tv, 2, 'A / B', { g: g, age: age, spec: !age }), them: makeOpp(tv, 2, 'C / D', { g: g, age: age, spec: !age }) }; } finally { rnd = keep; } };
-    var plan = function (age, g, extra) { return Object.assign({ serve: 'weak', off: 'balanced', venue: 'beach', net: netOf(g, age), age: age }, extra || {}); };
+    // these are checks of the spatial layer itself, under the classic AI (iq: false). Volleyball IQ, the doubles default since
+    // Key Rallies K4c, moves players on the spatial model and has its own checks in tests/ai-iq.js.
+    var plan = function (age, g, extra) { return Object.assign({ serve: 'weak', off: 'balanced', venue: 'beach', net: netOf(g, age), age: age, iq: false }, extra || {}); };
     var strip = function (M) { return JSON.stringify({ r: M.rallies, s: M.sets, res: M.res, line: M.line }, function (k, v) { return k === 'tl' ? undefined : v; }); };
     var cases = [[1, 1.75, 'f', 12], [2, 3.4, 'f', 14], [3, 6.25, 'f', null], [4, 8.25, 'f', null], [5, 9.5, 'f', null], [6, 8.25, 'm', null], [7, 9.5, 'm', null], [8, 4.8, 'f', 16]];
 
