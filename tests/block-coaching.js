@@ -5,11 +5,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
+const { instrument } = require('./lib-career');
 
 const game = 'http://127.0.0.1:3982/index.html';
 const html = fs.readFileSync(path.join(__dirname, '..', 'game', 'index.html'), 'utf8');
-const scriptEnd = html.lastIndexOf('\n})();');
-const instrumented = html.slice(0, scriptEnd) + `
+const instrumented = instrument(html, `
   var replayTrace = null, originalStep = step, originalShowContact = showKeyContact;
   step = function (dt) {
     originalStep(dt);
@@ -103,7 +103,7 @@ const instrumented = html.slice(0, scriptEnd) + `
     digRead: digRead,
     leadRally: coachLeadRally
   };
-` + html.slice(scriptEnd);
+`);
 
 async function open(browser, options) {
   const context = await browser.newContext({ reducedMotion: 'reduce', ...options });

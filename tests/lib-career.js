@@ -1,12 +1,14 @@
 // Shared helpers for tests that drive Lily's career quickly inside the page (no screenshots, no waiting).
-// serve(file): serves a copy of the game with a small test hook (window.RT) on a local port.
+// instrument(html, extra): the game's text with a small test hook (window.RT) added; serve(file, port) serves it.
 // The hook can seed the game's dice and run code inside the game's scope; the game itself is unchanged.
 'use strict';
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 
-function instrument(html) {
+// The one place that adds test code to the game: `extra` (optional) is extra code appended inside the game's
+// own scope, after window.RT, so it can read and change the game's private variables.
+function instrument(html, extra) {
   const end = html.lastIndexOf('\n})();');
   if (end < 0) throw new Error('game script end not found');
   return html.slice(0, end) + `
@@ -14,7 +16,7 @@ function instrument(html) {
     ev: function (x) { return eval(x); },
     seed: function (s) { s = s >>> 0; rnd = function () { s = (1664525 * s + 1013904223) >>> 0; return s / 4294967296; }; }
   };
-` + html.slice(end);
+` + (extra || '') + html.slice(end);
 }
 function serve(file, port) {
   const html = instrument(fs.readFileSync(file, 'utf8'));
