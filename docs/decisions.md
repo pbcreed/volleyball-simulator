@@ -35,6 +35,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-06: Architecture audit follow-ups (audit doc linked from the project): publish the live page once per night (or when Eli asks), also while he's away; add the match-stats comparison to the pull request checks if it's worth the usage (Claude's call); the source may be split into several files joined into the one shipped `game/index.html` (audit R7: lifts "no build step" for source only) (Key Rallies Q5, reload resumes the match, was already settled on 2026-12-05 for K8). Eli.
 - 2026-12-06: Defending out of position: fix the blocker now (a blocker who leaves the net blocks nothing; the attack plays as if no block were up). The other causes (hard balls scored out of reach from either spot, hitters not aiming at the gap, who digs being a dice roll) wait for the realism re-tune after K4c. Eli.
 - 2026-12-06: Weather switched off (#20): Wind Whisperer is hidden from new picks until wind returns (B); Key Moments' fewer serve moments at pro level are accepted (A; Key Moments retires in K8). Eli.
 - 2026-12-06: Hype moments: Choice 1 A and B (looks only, and show the drama the numbers already have); Choice 2: a Simulator test first (option 5), then pick one game or modes; Choice 3 not picked (it only applied to C, changing results); the name pair: Pro / Legend. Eli.

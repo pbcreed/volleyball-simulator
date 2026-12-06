@@ -68,3 +68,9 @@ jobs:
         run: npx playwright install-deps chromium
       - if: steps.scope.outputs.docs != 'true'
         run: npm test
+      # Balance check (decided 2026-12-06, audit R6): plays 50,400 seeded headless matches (about 80 s) and
+      # requires every count to match reports/match-stats/baseline.json. A change meant to move the match
+      # numbers rewrites the baseline in the same pull request (npm run stats -- --write) and says why.
+      - name: Match numbers unchanged (balance check)
+        if: steps.scope.outputs.docs != 'true'
+        run: npm run stats -- --compare reports/match-stats/baseline.json --strict
