@@ -42,14 +42,8 @@ function run(seed, years, stats) {
       if (stats) { const now = A.wdTeams(W, 'p', y); stats.kept += now.filter((t) => before[t.id]).length; stats.was += Object.keys(before).length; }
     }
     for (let w = 1; w <= 52; w++) {
-      const wk = A.wdWk(y, w), used = {};
-      A.wdEvents(y, w).forEach((e) => {
-        if (W.done[e.key]) return;
-        const f = A.wdField(W, e, y, wk, e.n || A.WD.n, e.lvl === 'p' ? used : null);
-        if (e.lvl === 'p') f.forEach((t) => { used[t.p[0].i] = used[t.p[1].i] = 1; });
-        if (f.length >= 2) { const s = A.wdBracket(W, e, f, wk); if (stats && e.lvl === 'p') { stats.games += s.games; stats.upsets += s.upsets; s.gap.forEach((x, i) => { stats.gap[i][0] += x[0]; stats.gap[i][1] += x[1]; }); } }
-        W.done[e.key] = 1;
-      });
+      const s = A.wdWeek(W, y, w);
+      if (stats) { stats.games += s.games; stats.upsets += s.upsets; s.gap.forEach((x, i) => { stats.gap[i][0] += x[0]; stats.gap[i][1] += x[1]; }); }
     }
     if (stats) stats.seasons.push(snap(W, y));
   }

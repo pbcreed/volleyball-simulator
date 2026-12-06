@@ -36,7 +36,7 @@
   var SKYC = { day: '#CFE3EE', sunset: '#E9A27A', night: '#1D2A5A' }, SANDC = { golden: '#E7C27D', white: '#F1E6CC', pink: '#EBC3B0', dark: '#B58F5A', 'red clay': '#C98B5E' };
   var LINEC = { blue: '#1F8FC4', red: '#D8463B', yellow: '#F2D24B', white: '#F7F3E8', black: '#1E1B22' }, TAPEC = { black: '#1E1B22', red: '#D8463B', blue: '#1F5FC4', gold: '#E2A93B' };
   var CROWD = { empty: 1.01, light: 0.65, normal: 0.35, packed: 0.04 }, CROWD_NOW = null;
-  var CM_CROWD = { local: 0.82, regional: 0.62, nationals: 0.4, dual: 0.55, conference: 0.45, ncaa: 0.2, open: 0.35, pro: 0.18, finals: 0.06, olympics: 0.02 };
+  var CM_CROWD = { local: 0.82, regional: 0.62, nationals: 0.4, dual: 0.55, conference: 0.45, ncaa: 0.2, open: 0.35, pro: 0.18, finals: 0.06, olympics: 0.02, futures: 0.3, challenge: 0.2, elite: 0.1, worlds: 0.04 };
   var ELI_BALL = { a: '#FBF236', b: '#000000', c: '#AC3232' }, ELI_BALL_PX = ['aabb', 'caab', 'baac', 'bbaa'];
   function ballPal() {
     var b = scene().ball;
@@ -64,19 +64,23 @@
     pool: { l: 'Pool play', d: function (n) { return 'Pool play (2 matches to 21), then ' + (n === 5 ? 'quarters, semis and final' : 'semis and final') + '. Win a pool match to advance.'; } },
     double: { l: 'Double elimination', d: function () { return 'Double elimination. Early rounds are one set to 21, semis and final 2 of 3. Lose once and you drop to the contenders bracket; lose twice and you are out.'; } },
     kotb: { l: 'King/Queen of the Beach', d: function () { return 'King/Queen of the Beach: 3 games to 21, a new random partner every game. Most wins takes it.'; } },
-    cap: { l: 'Capped sets', d: function (n) { return 'Pool play, then ' + (n === 5 ? 'quarters, semis and final' : 'semis and final') + ' on a tight clock: sets are capped at 23 (17 in a third set), so the next point wins at 22-22.'; } }
+    cap: { l: 'Capped sets', d: function (n) { return 'Pool play, then ' + (n === 5 ? 'quarters, semis and final' : 'semis and final') + ' on a tight clock: sets are capped at 23 (17 in a third set), so the next point wins at 22-22.'; } },
+    tour: { l: 'Tour draw', d: function (n, E) { return cmTourFmt(E); } }
   };
-  var FINL = { champ: 'Champion', final: 'Runner-up', semi: 'Semifinalist', qf: 'Quarterfinalist', pool: 'Out in pool', early: 'Out early', kob2: 'Runner-up', kob3: '3rd place', kob4: '4th place' };
+  var FINL = { champ: 'Champion', final: 'Runner-up', semi: 'Semifinalist', qf: 'Quarterfinalist', pool: 'Out in pool', early: 'Out early', kob2: 'Runner-up', kob3: '3rd place', kob4: '4th place',
+    third: '3rd place', fourth: '4th place', r9: '9th place', r13: '13th place', r17: '17th place', r19: '19th place', r21: '21st place', r25: '25th place', r33: '33rd place' };
   function evRounds(fmt, n) { return fmt === 'kotb' ? ['KOB 1', 'KOB 2', 'KOB 3'] : fmt === 'double' ? (n === 5 ? ['Round 1', 'Round 2', 'Quarterfinal', 'Semifinal', 'Final'] : ['Round 1', 'Round 2', 'Semifinal', 'Final']) : n === 5 ? CM_R5 : CM_R4; }
   function evRd(E) { if (E.kind === 'dual' || E.kind === 'league') return 'Match'; var r = E.rounds[Math.min(E.ri, E.rounds.length - 1)]; return E.cont ? 'Contenders ' + r : r; }
   function evLen(E) {
     var f = E.fmt || 'pool', rd = evRd(E); if (E.kind === 'dual') return 'best3'; if (E.kind === 'league' || f === 'kotb') return 'one21';
+    if (f === 'tour') return 'best3';   // every pro tour match is 2 of 3 sets
     if (f === 'double') return !E.cont && /^(Semifinal|Final)$/.test(rd) ? 'best3' : 'one21';
     var pool = rd.indexOf('Pool') === 0; return f === 'cap' ? (pool ? 'one21c' : 'cap3') : pool ? 'one21' : 'best3';
   }
   // moves the event on after a match; returns a finish key when the event is over for us
   function evAdvance(E, win) {
     var f = E.fmt || 'pool', rd = E.rounds[E.ri], last = E.ri >= E.rounds.length - 1;
+    if (f === 'tour') return cmTourAdvance(E, win);
     if (f === 'kotb') { E.kw = (E.kw || 0) + (win ? 1 : 0); if (!last) { E.ri++; return null; } return ['kob4', 'kob3', 'kob2', 'champ'][E.kw]; }
     if (f === 'double') {
       var out = function () { return rd === 'Semifinal' ? 'semi' : rd === 'Quarterfinal' || (rd === 'Round 2' && E.rounds.length === 4) ? 'qf' : 'early'; };
@@ -91,7 +95,7 @@
     if (last) return 'champ'; E.ri++; return null;
   }
   // what the next match decides (worked out on a copy, so nothing changes)
-  var EV_BIG = { regional: 0.1, nationals: 0.2, conference: 0.1, ncaa: 0.2, finals: 0.2, olympics: 0.4 };
+  var EV_BIG = { regional: 0.1, nationals: 0.2, conference: 0.1, ncaa: 0.2, finals: 0.2, olympics: 0.4, elite: 0.1, worlds: 0.3 };
   function evStakes(E) {
     if (E.kind === 'league') return { w: { next: 'a league win' }, l: { next: 'a league loss' }, elim: false, big: 0 };
     var a = JSON.parse(JSON.stringify(E)), b = JSON.parse(JSON.stringify(E)), rd = evRd(E);
@@ -107,7 +111,7 @@
   }
 
   var CM_RB = { 'Pool 1': 0, 'Pool 2': 0.5, 'Round 1': 0, 'Round 2': 0.8, 'KOB 1': 0.5, 'KOB 2': 0.5, 'KOB 3': 0.5, Quarterfinal: 1.5, Semifinal: 2.5, Final: 4 };
-  var CM_FIN = ['Champion', 'Runner-up', 'Semifinalist', '3rd place', 'Quarterfinalist', 'Won the dual', '4th place', 'Out early', 'Out in pool', 'Lost the dual', 'Skipped'];
+  var CM_FIN = ['Champion', 'Runner-up', 'Semifinalist', '3rd place', 'Quarterfinalist', 'Won the dual', '4th place', '9th place', '13th place', '17th place', '19th place', '21st place', '25th place', '33rd place', 'Out early', 'Out in pool', 'Lost the dual', 'Skipped'];
   var CM_ARCH = {
     defender: { l: 'Defender', d: 'Reads hitters and digs everything.', plus: ['def', 'pass'] },
     blocker: { l: 'Blocker', d: 'Owns the net and swings hard.', plus: ['block', 'hit'] },
@@ -245,17 +249,12 @@
       for (var w = D.from; w <= D.to; w++) ev.push({ w: w, name: 'Dual vs ' + cmOppSchool(w), kind: 'dual', base: sb + ((w * 7 + y) % D.spread) + D.off, tier: 'dual' });
       T.events.forEach(function (e) { ev.push(cmCalEv(e, e.base != null ? e.base : sb + e.add)); });
     } else if (c.stage === 'pro') {
-      var S = T.stops, O = T.olympics, oly = y >= O.from && (y - O.from) % O.every === 0;
-      S.weeks.forEach(function (w, i) {
-        if (oly && w === O.w) ev.push(cmCalEv(O, O.base));
-        else { var lv = clamp((c.pts || 0) / S.ptsFull, 0, 1), chal = lv < S.chal; var pf = i % 2 === 0 ? 'double' : 'pool'; ev.push({ w: w, name: (chal ? 'Pro Challenge: ' : 'Pro Tour: ') + CM_CITY[(i + y) % CM_CITY.length], kind: 'tourney', base: S.base + (i % 3) * S.step + Math.round(S.lvBonus * lv), tier: 'pro', fmt: pf, rounds: evRounds(pf, 5) }); }
-      });
-      T.events.forEach(function (e) { ev.push(cmCalEv(e, e.base)); });
+      ev = cmTourEvents(c);   // the real tour (src/30b)
     }
     return ev;
   }
-  function cmQual(E) { var n = E.need; if (!n) return true; if (n.rank) return cmRank() <= n.rank; if (n.wins) return CM.season.w >= n.wins; if (n.prank) return cmRank() <= n.prank; return true; }
-  function cmNeedTxt(E) { var n = E.need; return n.rank ? 'top ' + n.rank + ' in her age group only, she is #' + cmRank() : n.wins ? n.wins + '+ wins this season, she has ' + CM.season.w : 'top ' + n.prank + ' in the world, she is #' + cmRank(); }
+  function cmQual(E) { var n = E.need; if (!n) return true; if (n.tour) return cmTourQual(E); if (n.rank) return cmRank() <= n.rank; if (n.wins) return CM.season.w >= n.wins; if (n.prank) return cmRank() <= n.prank; return true; }
+  function cmNeedTxt(E) { var n = E.need; return n.tour ? cmTourNeed(E) : n.rank ? 'top ' + n.rank + ' in her age group only, she is #' + cmRank() : n.wins ? n.wins + '+ wins this season, she has ' + CM.season.w : 'top ' + n.prank + ' in the world, she is #' + cmRank(); }
   function cmEventNow() { var c = CM; if (c.evDone[c.year + '-' + c.week]) return null; var E = cmEvents().filter(function (e) { return e.w === c.week; })[0]; if (!E) return null; E.q = cmQual(E); return E; }
   function cmNextEvent() { var c = CM, E = cmEvents().filter(function (e) { return e.w > c.week; })[0]; return E ? { name: E.name, inW: E.w - c.week } : null; }
   // what she can use depends on her skills; what she uses is up to you
@@ -360,9 +359,9 @@
     if (E.opp && E.opp.key === key) return E.opp;
     if (E.fmt === 'kotb') E.sub = cmGenPartner(E.base);   // King/Queen of the Beach: a new random partner every game
     var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri];
-    var X = E.wd && c.world ? cmWorldOpp(c, E, rd) : null;
+    var X = E.td && c.world ? cmTourOpp(c, E) : E.wd && c.world ? cmWorldOpp(c, E, rd) : null;
     if (X) {   // a real team from her entry list (src/30b)
-      var P0 = X.t.p, wbase = X.tgt + (X.riv ? X.riv.edge + (rd === 'Final' || rd === 'Semifinal' ? 2 : 0) : 0), wN = cmSurname(P0[0]) + ' / ' + cmSurname(P0[1]);
+      var P0 = X.t.p, wbase = X.tgt + (X.riv && !X.own ? X.riv.edge + (rd === 'Final' || rd === 'Semifinal' ? 2 : 0) : 0), wN = cmSurname(P0[0]) + ' / ' + cmSurname(P0[1]);
       var wthem = makeOpp(clamp(wbase * TVK, 0.5, 13), 2, wN, { g: 'f', age: c.stage === 'youth' ? c.age : null, spec: c.stage !== 'youth' });
       wthem.forEach(function (q, j) { q.look = Object.assign({}, X.riv ? (j ? X.riv.lb : X.riv.la) : cmWdLook(P0[j]), { body: q.look.body, height: q.look.height }); });
       var widn = X.riv ? (X.riv.idn !== undefined ? X.riv.idn : (X.riv.idn = pickIdn(wbase * TVK))) : pickIdn(wbase * TVK); applyIdn(wthem, widn, true);
@@ -454,11 +453,12 @@
   }
   function cmFinishEvent(fin) {
     var c = CM, E = c.ev;
-    var P = CM_P, TM = CM_TM, FL = Object.assign({ dualW: 'Won the dual', dualL: 'Lost the dual' }, FINL);
-    var pts = Math.round(P[fin] * (TM[E.tier] || 1)); c.pts += pts;
+    var FL = Object.assign({ dualW: 'Won the dual', dualL: 'Lost the dual' }, FINL);
+    var pts = wdPtsOf(E.tier, fin); c.pts += pts;
     if (fin === 'champ' && c.stage === 'youth') c.bud = (c.bud == null ? 300 : c.bud) + 50; else if (fin === 'champ' && c.stage === 'college') c.nil = (c.nil || 0) + 400;
     E.done = true; E.finish = FL[fin]; E.pts = pts; E.prize = 0;
-    if (c.stage === 'pro' && E.tier !== 'olympics') { var PR = { champ: 30000, final: 18000, kob2: 14000, semi: 10000, kob3: 8000, qf: 6000, pool: 2000, early: 2000, kob4: 2000 }; E.prize = Math.round((PR[fin] || 0) * (E.tier === 'finals' ? 2 : 1) * ((c.partner && c.partner.split) || 0.5) / 0.5); c.money += E.prize; }
+    if (E.td) { E.prize = cmTourPrize(c, E, fin); c.money += E.prize; }
+    else if (c.stage === 'pro' && E.tier !== 'olympics') { var PR = { champ: 30000, final: 18000, kob2: 14000, semi: 10000, kob3: 8000, qf: 6000, pool: 2000, early: 2000, kob4: 2000 }; E.prize = Math.round((PR[fin] || 0) * (E.tier === 'finals' ? 2 : 1) * ((c.partner && c.partner.split) || 0.5) / 0.5); c.money += E.prize; }
     if (fin === 'champ') { c.titles.push({ y: c.year, n: E.name }); c.season.titles++; }
     if (fin === 'champ' || fin === 'final') c.finals = (c.finals || 0) + 1;
     if (E.tier === 'olympics') { c.ach.olympian = c.ach.olympian || c.year; if (fin === 'champ') c.ach.gold = c.year; }
@@ -474,7 +474,7 @@
     ['elite', 'Elite recruit', 'Sign with an Elite program', function (c) { return !!(c.school && c.school.tier === 'Elite') || !!(c.committed && c.committed.tier === 'Elite'); }],
     ['ncaa', 'NCAA champion', 'Win the NCAA Pairs Championship', function (c) { return c.titles.some(function (t) { return /NCAA/.test(t.n); }); }],
     ['pro', 'Turned pro', 'Reach the pro tour', function (c) { return c.stage === 'pro'; }],
-    ['protitle', 'Pro champion', 'Win a Pro Tour stop', function (c) { return c.titles.some(function (t) { return /Pro Tour:/.test(t.n); }); }],
+    ['protitle', 'Pro champion', 'Win a pro tour event', function (c) { return c.titles.some(function (t) { return /^(Pro Tour|Futures|Challenge|Elite16):/.test(t.n); }); }],
     ['finals', 'Tour Finals champion', 'Win the Pro Tour Finals', function (c) { return c.titles.some(function (t) { return /Tour Finals/.test(t.n); }); }],
     ['olympian', 'Olympian', 'Play in the Olympic Games', function (c) { return !!c.ach.olympian; }],
     ['gold', 'Olympic gold', 'Win the Olympic Games', function (c) { return !!c.ach.gold; }],

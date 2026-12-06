@@ -70,6 +70,25 @@ async function one(browser, fx) {
     const fin = await page.evaluate(() => window.RT.ev('(function () { var g = 0; while (C.cm.ev && !C.cm.ev.done && g++ < 10) cmPlay(false); return { done: C.cm.ev && C.cm.ev.done, fin: C.cm.ev && C.cm.ev.finish, log: C.cm.ev && C.cm.ev.log.length }; })()'));
     check(fin.done && fin.fin, fx + ': it finishes on the old rules: ' + fin.fin + ' after ' + fin.log + ' matches');
   }
+  if (fx === 'v110-save-version.json') {
+    // the real tour (decision C2): a pro event from an older save still finishes on its old rules; a new Futures event plays its draw
+    const T = await page.evaluate(() => window.RT.ev(`(function () { var c = C.cm, W = c.world, g = 0;
+      c.ev = { w: c.week, name: 'Pro Tour: Austin', kind: 'tourney', tier: 'pro', fmt: 'double', rounds: evRounds('double', 5), base: 64, ri: 0, pw: 0, pl: 0, log: [], done: false };
+      cmWorldEnter(c, c.ev); while (c.ev && !c.ev.done && g++ < 12) cmPlay(false);
+      var old = { done: c.ev.done, fin: c.ev.finish, td: !!c.ev.td };
+      c.ev = null; c.week = 12; c.money = 0; delete c.evDone[c.year + '-12']; delete c.evDone[c.year + '-11']; delete c.evDone[c.year + '-10']; c.pending = null;
+      var N = cmEventNow(); if (!N || !N.q) return { old: old, n: N && N.name, need: N && cmNeedTxt(N) };
+      c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; cmWorldEnter(c, c.ev);
+      var E = c.ev, D = JSON.stringify(E.td), seen = []; g = 0;
+      while (c.ev && !c.ev.done && g++ < 12) { seen.push(evRd(c.ev)); cmPlay(false); }
+      var R1 = JSON.stringify(wdTourWalk(JSON.parse(D), E.tw, true).fin), R2 = JSON.stringify(wdTourWalk(JSON.parse(D), E.tw, true).fin);
+      var ids = E.td.dir.concat(E.td.q).filter(function (id) { return id !== 'L'; }), wk = wdWk(c.year, 12);
+      var rec = ids.every(function (id) { return id.split('-').every(function (pid) { var p = wdById(W, +pid); return p && p.res.some(function (x) { return wdDec(x).wk === wk; }); }); });
+      return { old: old, n: N.name, tier: N.tier, fin: E.finish, rounds: seen, teams: ids.length + 1, same: R1 === R2, rec: rec, done: !!W.done[E.wd.k], lily: W.L.res.some(function (x) { return wdDec(x).wk === wk && wdDec(x).tier === 'futures'; }) }; })()`));
+    check(T.old.done && T.old.fin && !T.old.td, fx + ': an old-style pro event finishes on its old rules (' + T.old.fin + ')');
+    check(T.tier === 'futures' && T.fin, fx + ': ' + T.n + ' plays its draw: ' + (T.rounds || []).join(', ') + ' -> ' + T.fin + (T.need ? ' (' + T.need + ')' : ''));
+    check(T.same && T.rec && T.done && T.lily, fx + ': walking the same draw gives the same event, and all ' + T.teams + ' teams, Lily included, got their finish');
+  }
   check(!errs.length, fx + ': no page errors ' + errs.slice(0, 2).join(' | '));
   await ctx.close();
 }
