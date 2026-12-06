@@ -139,10 +139,11 @@ Eli's working name is "romance", as in romanticized. Each idea is a pair with th
 - **Options:** A keep it until K4; B in K4, let the contact point follow where she is when the set goes up (blocker near where she blocked); C fix it now in K1. Claude's lean: B, with the K4 work.
 
 ## The highlights check's browser grows to about 2.7 GB · December 5, 2026
-**Author:** Claude · **Status:** for Eli's review · **Version:** `main` at c83200f
+**Author:** Claude · **Status:** not reproduced in play (see update) · **Version:** `main` at c83200f
 - **Observed:** while timing the tests, running two checks side by side ran out of memory on an 8 GB machine. The operating system killed the `highlights` check's browser at about 2.7 GB. That check simulates a whole career, age 12 to 40.
 - **Why it matters:** if the game itself holds that much memory over a long career, phones and smaller computers could struggle late in a career. It may be the test (40 years simulated in one page without reloading) and not normal play. Not investigated.
 - **Next, if Eli wants:** measure memory at each birthday in `npm run play` to see whether it keeps climbing.
+- **Update (Dec 6, Claude, audit R14, measured in play):** not reproduced in normal play. `npm run play` now records memory at each birthday. A full career in one page with no reload (`--no-reload`, computer, age 12 to 34, 22 in-game years) stayed flat: the game's JavaScript data went from 3 to 8 MB, the page held about 7,400 elements every year, and the whole page used 330 to 440 MB with no upward trend. The save grew from 10 KB to about 440 KB. So the 2.7 GB is most likely the `highlights` check itself, which runs 28 years at full speed through a test hook. **Status:** closed unless it shows up on a real device.
 
 ## Key Rallies audit: things found in the source · December 5, 2026
 

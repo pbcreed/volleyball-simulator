@@ -16,7 +16,7 @@ npm run play -- --save my-export.json          # continue a save exported from O
 npm run play -- --strategy grinder --json out/run.json   # play a different way; write a summary
 ```
 Strategies: `balanced` (default), `skill` (Skill-focus preset), `athletic` (Athletic preset, takes the rising partner), `setonce` (a casual player who sets Balanced at 12 and never opens Train again), `grinder` (every slider at max, well over budget).
-It prints one line per birthday (age, level, OVR, career record) and ends with "Played through cleanly" (exit code 0), or lists the problems: page errors, a save lost on reload, or the career getting stuck (exit code 1, with a screenshot when `--shots` is set). `--seed N` changes the script's own picks; the game's dice stay random, so two runs never match exactly.
+It prints one line per birthday (age, level, OVR, career record) and ends with "Played through cleanly" (exit code 0), or lists the problems: page errors, a save lost on reload, or the career getting stuck (exit code 1, with a screenshot when `--shots` is set). `--seed N` changes the script's own picks; the game's dice stay random, so two runs never match exactly. Each birthday line also shows memory: the game's JavaScript data (heap, after a clean-up), the number of page elements and the save's size. Add `--no-reload` to keep one page open the whole career instead of reloading at each birthday, to see whether memory climbs over many years.
 
 Things the script already handles, and you will meet if you drive the game yourself:
 - A one-time "body measurements" sheet pops up a moment after Lily's Career opens. Answer it with `#askSkip` ("Keep the estimates").
