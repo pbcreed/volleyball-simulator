@@ -35,6 +35,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-06: Key Rallies K4c follow-ups: with "They adjust" gone, the player gets a "what we've seen" scouting note at their own timeouts and side switches (tendencies their team could see, not the opponents' plan; its own pull request after #26). The re-tune after K4c is minimal (A): correct only what volleyball IQ moved away from real volleyball and hold side-out; realism gap 2 stays open. Eli.
 - 2026-12-06: Architecture audit follow-ups (audit doc linked from the project): publish the live page once per night (or when Eli asks), also while he's away; add the match-stats comparison to the pull request checks if it's worth the usage (Claude's call); the source may be split into several files joined into the one shipped `game/index.html` (audit R7: lifts "no build step" for source only) (Key Rallies Q5, reload resumes the match, was already settled on 2026-12-05 for K8). Eli.
 - 2026-12-06: Defending out of position: fix the blocker now (a blocker who leaves the net blocks nothing; the attack plays as if no block were up). The other causes (hard balls scored out of reach from either spot, hitters not aiming at the gap, who digs being a dice roll) wait for the realism re-tune after K4c. Eli.
 - 2026-12-06: Weather switched off (#20): Wind Whisperer is hidden from new picks until wind returns (B); Key Moments' fewer serve moments at pro level are accepted (A; Key Moments retires in K8). Eli.

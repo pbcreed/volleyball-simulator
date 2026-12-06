@@ -1,5 +1,6 @@
 // Volleyball IQ (Key Rallies K4, plan.iq): players read the other side and act on it.
-//  1. Off, nothing changes: the same seed gives exactly the classic match (and plan.iq does nothing without the spatial model).
+//  1. Off (plan.iq === false), nothing changes: the same seed gives exactly the classic match (and plan.iq does nothing without
+//     the spatial model). Unset, it is on: since Key Rallies K4c every doubles match plays with volleyball IQ.
 //  2. On, it is repeatable: the same seed gives the same match, timelines included.
 //  3. No manual bonus: a scripted human who copies the AI in a key rally gets exactly the AI's match.
 //  4. Timelines stay physical (speed limits, continuous movement, contacts within reach, ball at the contact).
@@ -9,7 +10,7 @@
 //     that draws no dice), the block call and the defender's spot for that attack stay exactly the same.
 //  7. Memory: when she hits line in every key rally, their blockers take line away more often with this match's memory
 //     than without it.
-//  8. The Simulator's Decisions setting turns it on for a doubles match.
+//  8. The Simulator plays doubles with volleyball IQ unless its Decisions setting says Classic (old).
 // Run: node tests/ai-iq.js
 'use strict';
 const fs = require('node:fs');
@@ -59,10 +60,15 @@ html = instrument(html.replace(DRAW, 'var dir = chosenDir || (function (d) { ret
     // 1. off: the classic match, exactly
     out.off = cases.every(function (c) {
       var a = teams(c[0], c[1], c[2], c[3]), b = teams(c[0], c[1], c[2], c[3]), d = teams(c[0], c[1], c[2], c[3]);
-      var Ma = seededSim(a.us, a.them, 2, plan(c[3], c[2]), 'best3', 8100 + c[0]);
+      var Ma = seededSim(a.us, a.them, 2, plan(c[3], c[2], { iq: false }), 'best3', 8100 + c[0]);
       var Mb = seededSim(b.us, b.them, 2, plan(c[3], c[2], { spatial: true, iq: false }), 'best3', 8100 + c[0]);
       var Md = seededSim(d.us, d.them, 2, plan(c[3], c[2], { iq: true }), 'best3', 8100 + c[0]);
       return strip(Ma) === strip(Mb) && strip(Ma) === strip(Md);
+    });
+    // 1b. unset, it is on (K4c): the default doubles match is the volleyball IQ match, timelines included
+    out.dflt = cases.every(function (c) {
+      var a = teams(c[0], c[1], c[2], c[3]), b = teams(c[0], c[1], c[2], c[3]);
+      return strip(seededSim(a.us, a.them, 2, plan(c[3], c[2]), 'best3', 8150 + c[0]), true) === strip(seededSim(b.us, b.them, 2, plan(c[3], c[2], IQP), 'best3', 8150 + c[0]), true);
     });
 
     // 2. on: repeatable, and it does play differently
@@ -70,7 +76,7 @@ html = instrument(html.replace(DRAW, 'var dir = chosenDir || (function (d) { ret
     out.repeat = cases.every(function (c) {
       var a = teams(c[0], c[1], c[2], c[3]), b = teams(c[0], c[1], c[2], c[3]), o = teams(c[0], c[1], c[2], c[3]);
       var Ma = seededSim(a.us, a.them, 2, plan(c[3], c[2], IQP), 'best3', 8200 + c[0]), Mb = seededSim(b.us, b.them, 2, plan(c[3], c[2], IQP), 'best3', 8200 + c[0]);
-      if (strip(seededSim(o.us, o.them, 2, plan(c[3], c[2]), 'best3', 8200 + c[0])) !== strip(Ma)) differs++;
+      if (strip(seededSim(o.us, o.them, 2, plan(c[3], c[2], { iq: false }), 'best3', 8200 + c[0])) !== strip(Ma)) differs++;
       return strip(Ma, true) === strip(Mb, true) && Ma.rallies.every(function (x) { return x.tl; });
     });
     out.differs = differs;
@@ -88,7 +94,7 @@ html = instrument(html.replace(DRAW, 'var dir = chosenDir || (function (d) { ret
     // 4 and 5. physical timelines; nobody moves before their reaction time after a serve or an attack
     var nR = 0, nW = 0;
     for (var m = 0; m < 12; m++) {
-      var c = cases[m % cases.length], t = teams(400 + m, c[1], c[2], c[3]), pl = plan(c[3], c[2], m < 8 ? IQP : { spatial: true });
+      var c = cases[m % cases.length], t = teams(400 + m, c[1], c[2], c[3]), pl = plan(c[3], c[2], m < 8 ? IQP : { spatial: true, iq: false });
       var M5 = seededSim(t.us, t.them, 2, pl, 'best3', 8400 + m);
       var bodies = [t.us.map(function (p) { return spBody(p, pl); }), t.them.map(function (p) { return spBody(p, pl); })];
       M5.rallies.forEach(function (rl, ri) {
@@ -159,6 +165,7 @@ html = instrument(html.replace(DRAW, 'var dir = chosenDir || (function (d) { ret
 
   console.log('Volleyball IQ (Key Rallies K4)');
   check(r.off, 'off, nothing changes: the classic match exactly, 8 levels (and plan.iq alone, without the spatial model, does nothing)');
+  check(r.dflt, 'unset, it is on: a doubles match with no IQ setting is exactly the volleyball IQ match, timelines included (8 levels)');
   check(r.repeat && r.differs >= 6, 'on, it is repeatable: the same seed gives the same match, timelines included; it plays differently from classic in ' + r.differs + ' of 8 matches');
   const kinds = Object.keys(r.kinds);
   check(r.parity && ['receive', 'serve', 'set', 'attack', 'defend'].every((k) => r.kinds[k] > 0), 'no manual bonus: a human copying the AI gets exactly the AI\'s match, timelines included (6 matches; ' + kinds.map((k) => k + ' ' + r.kinds[k]).join(', ') + ')');
@@ -174,14 +181,22 @@ html = instrument(html.replace(DRAW, 'var dir = chosenDir || (function (d) { ret
   await page.evaluate(() => { localStorage.clear(); });
   await page.goto('http://127.0.0.1:' + PORT + '/');
   await page.waitForFunction(() => window.RT);
-  await page.locator('.mmList [data-mm="sim"]').click();
-  await page.locator('[data-u="rand"]').click();
-  await page.selectOption('#planIQ', 'iq');
-  await page.locator('#play').click();
-  const ui = await page.evaluate(() => RT.ev('({ iq: !!(current && current.plan && current.plan.iq), sp: !!(current && current.plan && current.plan.spatial), fmt: current && current.fmt })'));
-  await page.locator('#skip').click();
-  await page.waitForTimeout(400);
-  check(ui.iq && ui.sp && ui.fmt === 2, 'the Simulator\'s Decisions setting (Volleyball IQ) turns it on for a doubles match');
+  // the default: no setting touched, the match plays with volleyball IQ (its rallies carry timelines and the match's memory)
+  const simMatch = async (iqSel) => {
+    await page.locator('.mmList [data-mm="sim"]').click();
+    await page.locator('[data-u="rand"]').click();
+    if (iqSel) await page.selectOption('#planIQ', iqSel);
+    await page.locator('#play').click();
+    await page.locator('#skip').click();
+    await page.waitForFunction(() => RT.ev('!!(play && play.M && play.M.res)'), null, { timeout: 30000 });
+    const o = await page.evaluate(() => RT.ev('(function () { var M = play.M; return { fmt: current.fmt, iq: current.plan.iq, n: M.rallies.length, tl: M.rallies.every(function (r) { return r.tl; }), mem: M.rallies.some(function (r) { return r.state && r.state.mem; }) }; })()'));
+    await page.goto('http://127.0.0.1:' + PORT + '/');
+    await page.waitForFunction(() => window.RT);
+    return o;
+  };
+  const dflt = await simMatch(null), classic = await simMatch('classic');
+  check(dflt.fmt === 2 && dflt.iq !== false && dflt.n > 20 && dflt.tl && dflt.mem, 'the Simulator plays doubles with volleyball IQ by default (' + dflt.n + ' rallies, every one on the spatial model, with the match\'s memory)');
+  check(classic.fmt === 2 && classic.iq === false && classic.n > 20 && !classic.tl && !classic.mem, 'its Decisions setting "Classic (old)" plays the old AI (' + classic.n + ' rallies, no spatial model)');
   check(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 
   await browser.close(); srv.close();
