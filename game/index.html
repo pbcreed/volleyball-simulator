@@ -1659,6 +1659,11 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .pc { grid-row: 4 / span 2; }
 .calup { display: flex; flex-direction: column; gap: 8px; border-top: 2px solid var(--bd2, var(--line)); padding-top: 10px; }
 :root[data-lay="desk"] .calp > .calup { grid-column: 2; grid-row: 4; border-top: 1px solid var(--bd2, var(--line)); align-self: start; }
+/* UI lab: phone density in the youth look: smaller panel titles, tighter panels and Go-to-it bar. */
+:root[data-lay="phone"] #cmRoot[data-look="youth"] .ptitle { font-size: 17px; }
+:root[data-lay="phone"] #cmRoot[data-look="youth"] .panel { padding: 12px; gap: 8px; }
+:root[data-lay="phone"] #cmRoot[data-look="youth"] .phone-cont .contb { min-height: 40px; padding: 5px 16px; }
+:root[data-lay="phone"] #cmRoot[data-look="youth"] .calup { margin-top: 4px; }
 </style>
 
 <div id="wipe" aria-hidden="true"><b></b></div>

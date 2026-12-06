@@ -40,6 +40,9 @@ The Career tab used the gold 16x16 trophy sprite (hand-drawn art, left untouched
 ## Experiment 1e: Calendar and Team on a computer
 Calendar: the season grid takes most of the panel (Eli asked for more space; cells are 40px tall), the week detail and key sit beside it (the old grid stretched across the whole panel and was mostly empty). Team > Partner: portrait and skills left, traits, chemistry and pros and cons right (about 170px shorter). Phone layout unchanged. The partner panel no longer repeats the Personality line (Eli: cut it).
 
+## Experiment 1f: Coming up and phone density
+Calendar: "Coming up" now sits in the calendar panel (right column on a computer, below the grid on a phone). Phone, youth look: smaller panel titles and a slimmer Go-to-it bar.
+
 ## Ownership and rules while architecture work is in progress
 - UI experiments live only on `claude/ui-lab-*` branches; none merge until remediation (R1-R3, then the R7 source split) is done.
 - After the split, the UI layer gets its own files (tokens and components, screens), and screens may not read game state except through the same accessors they use today.
