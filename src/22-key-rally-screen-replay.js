@@ -641,6 +641,7 @@
       if (r.set !== play.lastSet) { play.lastSet = r.set; arena.msg = 'SET ' + (r.set + 1); play.wait = 900; addFeed('<div class="setline">Set ' + (r.set + 1) + '</div>'); updTO(); return; }
       if (r.to >= 0 && !r.toShown) {
         r.toShown = true; arena.msg = 'TIMEOUT'; play.wait = 2200; addFeed('<div class="setline">Timeout: ' + esc(r.to === 0 ? $('usName').textContent : $('themName').textContent) + '</div>');
+        if (r.to === 0 && !play.replay && seenShow(M, play.ri)) play.wait += 1500;
         var ckT = arena.clock || 0;
         arena.sides.forEach(function (sd, si) { sd.forEach(function (pl, j) {
           pl.tx = NETX + (si === 0 ? -1 : 1) * (52 + j * 10); pl.td = 1.09 + (j % 2) * 0.03; pl.pose = 'idle';
@@ -767,6 +768,38 @@
     });
   }
   function roofPw(r, x) { var bl = arena.sides[x.s] && arena.sides[x.s][x.i], at = r.ev[r.ev.indexOf(x) - 1]; return bl ? clamp((((bl.p && bl.p.block) || 40) - 22) / 50, 0, 1) * (at && at.soft ? 0.55 : 1) : 0; }
+  // Key Rallies K4c follow-up (Eli, Dec 6): "What we've seen", the player's scouting note at her own timeouts and at side
+  // switches in doubles. Only what her team could see on court this match (the same events the players' memory keeps,
+  // iqMemAdd), never the other side's plan or ratings. Read-only: draws no dice and changes nothing.
+  var SEEN_N = 3, SEEN_CALL = { line: 'took line', fake3: 'took line', angle: 'took angle', fake4: 'took angle', pull: 'pulled off the net' };
+  function seenNote(M, upto) {
+    if ((current && current.hlView) || !M || !M.us || M.us.length !== 2 || !M.them || M.them.length !== 2 || !(upto > 0)) return '';
+    var mem = {}, out = [], nm = function (s, i) { var T = s ? M.them : M.us; return anNm(M, s, 0) === anNm(M, s, 1) ? T[i].name || 'Bare' : anNm(M, s, i); };   // full names when first names match
+    iqMemAdd(mem, [].concat.apply([], M.rallies.slice(0, upto).map(function (r) { return r.ev || []; })));
+    var get = function (kind, s, i) { return (mem[kind] && mem[kind][s + ':' + i]) || null; };
+    var top = function (o, lab) {   // "5 of 8 cross swing, 2 cut shot": the two most common, with the total
+      var ks = Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }), n = 0; ks.forEach(function (k) { n += o[k]; });
+      return n < SEEN_N ? null : { n: n, txt: o[ks[0]] + ' of ' + n + ' ' + lab(ks[0]) + (ks[1] ? ', ' + o[ks[1]] + ' ' + lab(ks[1]) : '') };
+    };
+    [0, 1].forEach(function (i) {   // their hitters
+      var t = top(get('shot', 1, i) || {}, function (k) { return (ATL[k] || k).toLowerCase(); });
+      if (t) out.push('<b>' + esc(nm(1, i)) + '</b> attacks: ' + t.txt);
+    });
+    [0, 1].forEach(function (i) {   // their blockers, by where the block ended up (a fake shows one side, then takes the other)
+      var c = get('call', 1, i); if (!c) return;
+      var o = {}, fk = (c.fake3 || 0) + (c.fake4 || 0);
+      Object.keys(c).forEach(function (k) { var w = SEEN_CALL[k] || k; o[w] = (o[w] || 0) + c[k]; });
+      var t = top(o, function (k) { return k; }); if (t) out.push('<b>' + esc(nm(1, i)) + '</b> blocking our swings: ' + t.txt + (fk ? ' (' + fk + (fk === 1 ? ' fake' : ' fakes') + ')' : ''));
+    });
+    var rc = [0, 1].map(function (i) { var p = get('pass', 0, i); return p ? p.n : 0; });   // who they serve
+    if (rc[0] + rc[1] >= SEEN_N + 1) out.push('Their serves: ' + rc[0] + ' at ' + esc(nm(0, 0)) + ', ' + rc[1] + ' at ' + esc(nm(0, 1)));
+    var pr = [0, 1].map(function (i) { var p = get('pass', 1, i); return p && p.n >= SEEN_N ? { n: p.n, v: p.sum / p.n + 1 } : null; });   // their passing, on the 0 to 3 scale of the PR column
+    if (pr[0] && pr[1]) out.push('Their passing: ' + esc(nm(1, 0)) + ' ' + pr[0].v.toFixed(1) + ' (' + pr[0].n + '), ' + esc(nm(1, 1)) + ' ' + pr[1].v.toFixed(1) + ' (' + pr[1].n + ')');
+    if (!out.length) return '';
+    return '<div class="setline seennote"><span' + tipA("What we've seen", 'What your team has seen the other side do this match, counted from the rallies so far. It is not their plan, and they can change. Passing uses the 0 to 3 scale of the PR column.') + ">What we've seen</span>" +
+      out.map(function (x) { return '<span class="mini">' + x + '</span>'; }).join('') + '</div>';
+  }
+  function seenShow(M, upto) { var h = seenNote(M, upto); if (h) addFeed(h); return !!h; }
   function endRally() {
     var M = play.M, r = M.rallies[play.ri], run = 0;
     for (var rj = play.ri; rj >= 0 && M.rallies[rj].win === r.win && M.rallies[rj].set === r.set; rj--) run++;   // current scoring run
@@ -837,7 +870,7 @@
         play.wait = Math.max(play.wait, 1300);
       }
     }
-    if (r.sw) { arena.msg = r.tto ? 'TECHNICAL TIMEOUT' : 'SWITCH SIDES'; play.swAt = (arena.clock || 0) + (r.tto ? 1300 : 850); play.wait = r.tto ? 2900 : 2100; arena.sides.forEach(function (sd, si) { sd.forEach(function (pl, j) { pl.tx = NETX + (si === 0 ? -1 : 1) * (7 + j * 8); pl.td = 1.1 + j * 0.05; pl.ritual = null; pl.pose = 'idle'; }); }); addFeed('<div class="setline">' + (r.tto ? 'Technical timeout at 21 points, then switch sides' : 'Switch sides') + '</div>'); }
+    if (r.sw) { arena.msg = r.tto ? 'TECHNICAL TIMEOUT' : 'SWITCH SIDES'; play.swAt = (arena.clock || 0) + (r.tto ? 1300 : 850); play.wait = r.tto ? 2900 : 2100; arena.sides.forEach(function (sd, si) { sd.forEach(function (pl, j) { pl.tx = NETX + (si === 0 ? -1 : 1) * (7 + j * 8); pl.td = 1.1 + j * 0.05; pl.ritual = null; pl.pose = 'idle'; }); }); addFeed('<div class="setline">' + (r.tto ? 'Technical timeout at 21 points, then switch sides' : 'Switch sides') + '</div>'); if (!play.replay && seenShow(M, play.ri + 1)) play.wait += 1500; }
     if (play.planReq && play.ri) { play.planReq = false; liveReplan(); }
     if (play.toReq) { play.toReq = false; liveTimeout(); }
     if (play.fireReq) { play.fireReq = false; liveFire(); }

@@ -302,6 +302,9 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
 #arena .ticker { background: var(--panel2); color: var(--ink); border: 2px solid var(--line); border-left: 6px solid var(--line); border-radius: var(--r); padding: 3px 8px; margin-top: 0; font-weight: 600; }
 #arena .ticker[data-sv="0"] { border-left-color: var(--leg); } #arena .ticker[data-sv="1"] { border-left-color: var(--opp); }
 #arena .feed .setline.idnline { font-family: var(--f-body); font-size: 12px; font-weight: 600; cursor: help; padding: 2px 0; }
+#arena .feed .setline.seennote { display: flex; flex-direction: column; gap: 1px; padding: 4px 0 2px; border-left: 3px solid var(--opp); padding-left: 6px; }
+#arena .feed .setline.seennote > span[data-tip] { cursor: help; }
+#arena .feed .setline.seennote .mini { font-family: var(--f-body); color: var(--ink); }
 #arena .feed, #arena .feed .hl, #arena .feed .xpline { font-family: var(--f-body); }
 #arena .pbh { font-size: 11px; } #arena .pbh b { font-size: 12px; letter-spacing: 0; }
 #arena .line.key { grid-template-columns: repeat(4, minmax(0, 1fr)); }
