@@ -22,7 +22,7 @@
     ovr: { l: 'OVR', d: 'Overall rating: the average of the seven skills (serve, pass, set, hit, block, defense, mental).' },
     tv: { l: 'TruVolley', d: 'A real-world style level rating (about 0 to 13). Rec B players sit around 3 to 4, Open players 6 to 7, top pros 10+.' },
     chem: { l: 'chemistry', d: 'How well the pair works together, 0 to 100. It builds every week and every match together. Higher chemistry means fewer block-call mix-ups and better morale.' },
-    rank: { l: 'ranking points', d: 'Points from event finishes, scaled by how big the event is. They decay at the new year. The rank comes from the points.' },
+    rank: { l: 'ranking points', d: 'Points from event finishes, scaled by how big the event is. A result counts for 365 days. Pro and college rank teams like the FIVB: a team\'s best 8 results together; entry lists and seeds add each player\'s best 3 of their last 4. Youth ranks each player on her own: her best 4 results in her age group.' },
     reach: { l: 'reach', d: 'Standing reach: about 1.33 x height. Add the vertical to get the touch, and compare it with the net to see how far above it she can hit and block.' },
     vert: { l: 'vertical', d: 'Jump height on a hard court. Sand takes about 15% off. Plyos and strength raise it toward a personal limit; heavy leg work right before an event lowers it that week.' },
     cond: { l: 'conditioning', d: 'Engine. Higher conditioning makes training hours cheaper in [[energy]] and slows fatigue late in long rallies and third sets.' },
