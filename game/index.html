@@ -2029,17 +2029,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   var DSD = { rd: 'Reading the hitter early to get to the right spot.', dg: 'Controlling hard-driven balls. Low Digging means shanks your partner has to chase.', ef: 'Chasing down rolls, pokes and tips, and getting a hand on everything.' };
   var STD = { K: 'Kills: attacks that scored.', E: 'Attack errors: hit out, into the net, blocked down or called.', TA: 'Total attacks.', 'Hit%': 'Hitting percentage: (kills - errors) / attacks. Around .300 is good on sand.', Ace: 'Serves that scored outright.', SE: 'Serve errors.', 'Srv%': 'Share of serves that went in.', Blk: 'Stuff blocks.', Dig: 'Digs: attacks kept off the sand.', GD: 'Great digs: hard-driven balls or diving saves.', Ast: 'Assists: sets that led to a kill.', SA: 'Set attempts.', 'Set%': 'Share of sets that were good.', BHE: 'Ball-handling errors: doubles and lifts called on a set.', NF: 'Net faults.', Rec: 'Serve receptions.', SRE: 'Serve receive errors: aces and shanks given up.', PR: 'Pass rating, 1 to 3. 2.2 or better is solid.' };
   var TIPS = { el: null, tgt: null, timer: 0, lp: 0, ate: false };
-  function tipBox() { if (!TIPS.el) { TIPS.el = document.createElement('div'); TIPS.el.className = 'tipbox'; TIPS.el.setAttribute('role', 'tooltip'); TIPS.el.hidden = true; document.body.appendChild(TIPS.el); } return TIPS.el; }
-  function tipShow(t) {
-    var s = t && t.getAttribute('data-tip'); if (!s) return;
-    var e = tipBox(), h = t.getAttribute('data-tiph');
-    var host = document.fullscreenElement || document.body; if (e.parentNode !== host) host.appendChild(e);
-    e.innerHTML = (h ? '<b>' + esc(h) + '</b>' : '') + esc(s).replace(/\n/g, '<br>'); e.hidden = false; TIPS.tgt = t;
-    var r = t.getBoundingClientRect(), w = e.offsetWidth, hh = e.offsetHeight, vw = document.documentElement.clientWidth, vh = window.innerHeight;
-    var x = clamp(r.left + r.width / 2 - w / 2, 8, vw - w - 8), y = r.bottom + 8; if (y + hh > vh - 8) y = Math.max(8, r.top - hh - 8);
-    e.style.left = x + 'px'; e.style.top = y + 'px';
-  }
-  function tipHide() { clearTimeout(TIPS.timer); if (TIPS.el) TIPS.el.hidden = true; TIPS.tgt = null; }
   // phone layout and touch screens explain on tap or press-and-hold; hover and focus never pop the full-screen sheet
   // (a tap also fires a mouseover, which used to open it over the button just tapped)
   document.addEventListener('mouseover', function (e) { if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t === TIPS.tgt) return; clearTimeout(TIPS.timer); if (!t) { tipHide(); return; } TIPS.timer = setTimeout(function () { tipShow(t); }, 220); });
@@ -8518,7 +8507,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function cmRank() { var c = CM; return c.stage === 'pro' ? Math.max(1, Math.round(80 * Math.exp(-c.pts / 300))) : Math.max(1, Math.round(250 * Math.exp(-c.pts / 220))); }
   function cmRankLbl() { var c = CM; return (c.stage === 'pro' ? 'World #' : c.stage === 'college' ? 'Collegiate #' : cmDiv(c.age) + ' national #') + cmRank(); }
   function cmStageLbl() { var c = CM; return c.retired ? 'Retired' : c.stage === 'pro' ? 'Pro tour' : c.stage === 'college' ? c.school.n + ' · Year ' + Math.min(4, c.collegeYr + 1) : cmDiv(c.age) + ' club'; }
-  function cmNews(t, big) { CM.news.unshift({ y: CM.year, w: CM.week, t: t, big: !!big }); if (CM.news.length > 60) CM.news.length = 60; }
   function cmName() { return oneOf(CM_FIRST) + ' ' + oneOf(CM_LAST); }
   function cmOrd(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
   function cmNeed(v) { return 24 + 2.6 * v; }
@@ -9301,27 +9289,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     return '<span class="loss tt" tabindex="0"' + tipA(nm + ': losing ' + txt.replace(/^-/, ''), bodyWhy(o, t, k)) + '>&minus;' + esc(txt.replace(/^-/, '')) + '</span>';
   }
 
-  function trSumHtml(D) {
-    var R = D.R, B = R.B, o = D.T.o, eA = clamp(o.energy + R.dE, 0, 100), rk = R.risk * 100;
-    return '<div class="trm"><span class="trbar' + (R.over > 0 ? ' over' : '') + '"><i style="width:' + clamp(R.L / (B * 1.6) * 100, 0, 100) + '%"></i><s style="left:' + (100 / 1.6) + '%"></s></span><b>' + (Math.round(R.L * 2) / 2) + ' / ' + B + ' h</b></div>' +
-      '<div class="echips"><span class="echip"' + tipA('Energy', 'Energy now and after this week. Hours cost energy, conditioning makes them cheaper, recovery hours give some back. Going over the budget drains it much faster.') + '>Energy ' + Math.round(o.energy) + ' → ' + Math.round(eA) + '</span><span class="echip ' + (rk >= 3 ? 'bad' : rk >= 1.5 ? 'warn' : '') + '"' + tipA('Injury risk this week', 'Jump volume (plyos, blocking, hitting, sand) loads the knees; hitting and serving load the shoulder. A balanced week is safer than piling hours into one thing. The risk climbs steeply past the budget, when tired (energy under 25) and during growth spurts. Recovery hours lower it.') + '>Injury risk ' + (rk < 0.95 ? rk.toFixed(1) : Math.round(rk)) + '%</span>' + (R.over > 0 ? '<span class="echip bad"' + tipA('Over budget', 'Allowed, but energy drains faster and injury risk climbs steeply with every extra hour.' + (D.T.o === C.ec ? ' For Bare, the extra hours also come out of family and work time.' : '')) + '>+' + (Math.round(R.over * 2) / 2) + ' h over</span>' : '') + '</div>';
-  }
-  function trPanelHtml(w) {
-    var D = trRowsData(w), T = D.T, o = T.o, t = T.t, B = T.ctx.B, mx = trMax(B), ro = !!T.real;
-    var row = function (k) {
-      var nm = SKL[k] || TRL[k], tip = (SKD[k] ? SKD[k].replace(/\bher\b/g, w === 'ec' ? 'his' : 'her').replace(/\bshe\b/g, w === 'ec' ? 'he' : 'she') : TRD[k]) + (SK.indexOf(k) >= 0 ? '\n\nNow ' + o.s[k] + ', ceiling ' + o.cap[k] + '. The first hours each week count most.' : '');
-      return '<div class="trrow"><span class="trn tt" tabindex="0"' + tipA(nm, tip) + '>' + nm + '</span><input type="range" min="0" max="' + mx + '" step="0.5" value="' + (t[k] || 0) + '" data-tr="' + k + '" data-trw="' + w + '" id="tr-' + w + '-' + k + '" aria-label="' + nm + ' hours"' + (ro ? ' disabled' : '') + '><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</span></div>';
-    };
-    var at = w === 'cm' ? 'data-act' : 'data-ec', weak = w === 'cm' ? cmRoleWeak(o) : SK.slice().sort(function (a, b) { return o.s[a] - o.s[b]; })[0];
-    var pre = [['bal', 'Balanced', 'Skills first, steady body work.'], ['skill', 'Skill focus', 'Most hours on ' + SKL[weak] + ', the weakest skill that matters for the role.'], ['athl', 'Athletic', 'Strength, jump and sand speed get the big share.'], ['taper', 'Taper', 'Light week, legs fresh for an event: no lifting or plyos.'], ['rest', 'Rest', 'Recovery only.']];
-    if (w === 'ec' && REAL && realAvgHours()) pre.push(['real', 'My real week', 'The average of your last four logged weeks from the Quest Log.']);
-    return '<section class="panel trp" id="trp-' + w + '"><div class="ptitle px">' + icon('train', 12) + ' WEEKLY HOURS' + infoChip('Weekly hours', (w === 'cm' ? trStageTxt(o) : 'Bare\'s volleyball time depends on the week plan above (more in summer). ') + '\n\nSplit the hours however you like; the split carries over week to week. The first hours in anything count most, so spreading them usually beats piling on. Going over the budget is allowed: energy drains faster and injury risk climbs steeply.') + '</div>' +
-      (ro ? '<div class="realc"><b>Real week</b> · this week uses what you logged: ' + (Math.round(trLoad(t) * 2) / 2) + ' h (' + Object.keys(T.real.n).filter(function (k) { return REAL_MAP[k]; }).map(function (k) { return T.real.n[k] + ' ' + ({ full: 'full-body', court: 'court', mob: 'stretch', vert: 'vertical', rope: 'rope', sleep: 'sleep' })[k]; }).join(', ') + ')' + infoChip('Real week', 'From your Quest Log, synced on request. How logs turn into hours:\n' + Object.keys(REAL_ML).map(function (k) { return '· ' + REAL_ML[k]; }).join('\n')) + '<button type="button" class="btn ghost" ' + at + '="realoff">Use the sliders instead</button></div>' : (w === 'ec' && C.ec.realOn === false && realWeek(o.year, o.week) ? '<div class="realc">Real data exists for this week. <button type="button" class="btn ghost" ' + at + '="realon">Use my real week</button></div>' : '')) +
-      '<div id="trs-' + w + '">' + trSumHtml(D) + '</div>' +
-      (ro ? '' : '<div class="trpre">' + pre.map(function (p) { return '<button type="button" class="btn ghost" ' + at + '="trp" data-v="' + p[0] + '"' + tipA(p[1], p[2]) + '>' + p[1] + '</button>'; }).join('') + '</div>') +
-      '<div class="trgrp"><span class="label">Skills</span>' + TRS.map(row).join('') + '</div><div class="trgrp"><span class="label">Body</span>' + TRB.map(row).join('') + '</div>' +
-      (w === 'cm' ? '<label class="mochk"><input type="checkbox" data-cm="taper"' + (o.trTaper ? ' checked' : '') + '> Taper automatically the week before an event' + infoChip('Auto-taper', 'The week before an event, skip the lifting and plyos and cut skill hours by 40%. Heavy leg work right before a tournament lowers that week\'s jump.') + '</label>' : '') + '</section>';
-  }
   function trLive(w) {
     var D = trRowsData(w), t = D.T.t; var s = $('trs-' + w); if (s) s.innerHTML = trSumHtml(D);
     TRK.forEach(function (k) { var h = $('trh-' + w + '-' + k), g = $('trg-' + w + '-' + k); if (h) h.textContent = (t[k] || 0) + ' h'; if (g) g.innerHTML = trGainHtml(w, k, D.g[k], D.T.o, t); });
@@ -9550,19 +9517,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function bubble(n) { var w = cmWho(n.t); return '<div class="msg' + (n.big ? ' big' : '') + '"><span class="mav px" aria-hidden="true" style="background:' + w[1] + '">' + esc(w[0].charAt(0)) + '</span><div class="mbody"><div class="mwho"><b>' + esc(w[0]) + '</b><span>' + cmMon(n.w) + ' ' + n.y + '</span></div><div>' + esc(n.t) + '</div></div></div>'; }
 
   /* ---- HUD ---- */
-  function cmHudHtml() {
-    var c = CM, o = cmOvr(c.s), E = Math.round(c.energy), ec = E < 30 ? 'var(--leg)' : E < 55 ? 'var(--sand)' : 'var(--good)';
-    return '<div class="hud">' + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) +
-      '<div class="hudm"><div class="px hudn">LILY<span class="ovrp">OVR ' + Math.round(o) + '</span></div><div class="hudl">Age ' + c.age + ' · ' + esc(cmStageLbl()) + '</div>' +
-      '<div class="hudchips">' + (c.ev && !c.ev.done ? '<span class="mdchip px">MATCH DAY</span>' : !c.pending && cmEventNow() ? '<span class="mdchip px">EVENT WEEK</span>' : '') + '<span>' + icon('trophy', 11) + ' ' + cmRankLbl() + '</span><span>' + c.rec.w + '-' + c.rec.l + '</span>' + (c.stage === 'pro' || c.money ? '<span>' + money(c.money) + '</span>' : '') + '</div></div>' +
-      '<div class="hudr"><div class="px hudwk">WK ' + c.week + '</div><div class="hudl">' + cmMon(c.week) + ' ' + c.year + '</div><div class="hen" title="Energy ' + E + '">' + icon('bolt', 11) + segBar(E, 8, ec) + '</div></div></div>' +
-      (c.inj ? '<div class="injbar px">INJURED · OUT ' + c.inj + ' WK' + (c.inj > 1 ? 'S' : '') + '</div>' : '');
-  }
-  function cmNavHtml() {
-    var N = [['home', 'Home', 'home'], ['train', 'Train', 'train'], ['cal', 'Calendar', 'cal'], ['team', 'Team', 'team'], ['career', 'Career', 'trophy']];
-    var dot = CM && (CM.pending || cmEventNow() || (CM.ev && !CM.ev.done)) ? 'home' : '', tdot = CM && CM.ab && !CM.proj && abReady(CM).length;
-    return N.map(function (n) { var on = (dot === n[0] || (tdot && n[0] === 'train')) && cmTab !== n[0]; return '<button type="button" class="nb' + (cmTab === n[0] ? ' on' : '') + '" data-act="tab" data-v="' + n[0] + '" aria-label="' + n[1] + (on && n[0] === 'train' ? ' (an ability is ready to learn)' : '') + '"' + (cmTab === n[0] ? ' aria-current="page"' : '') + '>' + icon(n[2], 18) + '<span>' + n[1] + '</span>' + (on ? '<em></em>' : '') + '</button>'; }).join('');
-  }
 
   /* ---- hero scene: Lily peppering on the beach ---- */
   var HERO_ID = 'hero', HERO_EC = false;
@@ -9699,18 +9653,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (low === off) t += ' ' + SKL[off] + ' is lower, but she rarely needs it in this role.';
     return t;
   }
-  function cmTrainScreen() {
-    var c = CM; cmBodyFix(c); var SS = CM_SESS[c.plan.focus] || CM_SESS.balanced, rest = trLoad(c.tr) <= 0;
-    return cmAlertHtml('train') +
-      '<section class="panel gop"><div class="ptitle px">' + icon('bolt', 12) + ' THIS WEEK</div><div class="coach"><span class="mav px" style="background:#2E9E5B">C</span><div><b>Coach</b> ' + cmCoachTip(c) + '</div></div>' +
-      (function () { var F = cmPracNow(); if (c.inj || rest) return '<div class="pind">' + icon('ball', 10) + '<span>No practice this week (' + (c.inj ? 'injured' : 'rest week') + ').</span></div>'; return F ? '<div class="pind on g' + F.g + '"' + tipA('Practice grade ' + F.g, CM_FORMT[F.g] + ' It counts for every training week this month.') + '>' + icon('ball', 10) + '<span>Practice grade <b>' + F.g + '</b>: ' + (F.mult >= 1 ? '+' : '') + Math.round((F.mult - 1) * 100) + '% XP · ' + CM_GFX[F.g][1].toLowerCase() + ' match starts</span></div>' : '<div class="pind"' + tipA('Monthly practice', 'The first training week of each month plays a practice. Its grade sets XP (-5% to +15%) and how she starts matches for the month.') + '>' + icon('ball', 10) + '<span>This week plays ' + cmMon(c.week) + '\'s practice.</span></div>'; })() +
-      '<div class="row2"><button type="button" class="btn big gobtn" data-act="week">' + (c.inj ? 'Rest 1 week' : 'Train 1 week') + '</button><button type="button" class="btn big ghost" data-act="toevent">' + (c.inj ? 'Until healthy' : 'Until next event') + '</button></div></section>' +
-      trPanelHtml('cm') +
-      '<section class="panel"><div class="ptitle px">' + icon('star', 12) + ' BODY' + infoChip('Body', 'Real traits now: height and reach (from growth), vertical, strength, sand speed, conditioning and weight. Each tile compares her with a typical player at her level. Hover a tile for the details.') + '</div>' + cmBodyHtml(c) + '<div class="row">' + unitsBtn() + '</div></section>' +
-      '<section class="panel">' + dsubHtml(c, 'data-act') + '</section>' +
-      (c.inj || rest ? '' : cmPracNow() ? cmPracDoneHtml() : '<section class="panel sess"><div class="ptitle px">' + icon('ball', 12) + " THIS WEEK'S PRACTICE</div><div class=\"sessn px\">" + SS[0] + '</div><div class="mini">' + SS[1] + '</div>' + cmGradeHtml(SS[2]) +
-      '<button type="button" class="btn big wide" data-act="practice">' + icon('ball', 14) + ' Watch practice</button></section>') + specPanelHtml(c) + abPanelHtml(c, 'Lily', 'data-act') + cmShopHtml();
-  }
 
   /* ---- calendar ---- */
   function cmCalScreen() {
@@ -9789,29 +9731,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       '<div class="row2"><button type="button" class="btn big gobtn" data-act="dtap">TAP!</button><button type="button" class="btn big ghost" data-act="dskip">Skip drill</button></div>';
   }
   function drawCMAv() { sprFlush(); }
-  function renderCM() {
-    CM = C.cm; if (CM && !CM.retired) { cmBodyFix(CM); if (!CM.pending && !(CM.ev && !CM.ev.done)) specMaybe(CM); } if (CM && !CM.yr0) CM.yr0 = { s: Object.assign({}, CM.s), ab: Object.keys(CM.ab || {}), rank: cmRank(), ovr: cmOvr(CM.s) }; if (CM) { abCareerFix(CM, 'Lily'); if (!CM.pfix) { cmPartnerFix(CM); save(); } }
-    if (CM && CM.pending && CM.pending.type === 'partner' && CM.pending.opts && CM.pending.opts[0] && !CM.pending.opts[0].role && !CM.pending.opts[0].keep) { CM.pending.opts = cmPartnerChoice(); save(); }   // older offers had no trade-offs
-    if (CM && !CM.retired && !CM.rivals) { cmRivals(); cmNewGoals(); save(); }
-    cancelAnimationFrame(heroRAF); SPRQ = [];
-    $('cmRoot').classList.toggle('watching', !!cmBusy);
-    HERO_ID = 'hero'; HERO_EC = false;
-    if (!CM) { $('cmHud').innerHTML = ''; $('cmNav').innerHTML = ''; $('cmScreen').innerHTML = cmStartHtml(); sprFlush(); heroLoop(); return; }
-    $('cmHud').innerHTML = cmHudHtml();
-    if (CM.retired) { $('cmNav').innerHTML = ''; $('cmScreen').innerHTML = cmRetiredHtml(); sprFlush(); heroLoop(); return; }
-    var T = { home: cmHomeHtml, train: cmTrainScreen, cal: cmCalScreen, team: cmTeamScreen, career: cmCareerScreen }[cmTab] || cmHomeHtml;
-    $('cmScreen').innerHTML = T(); $('cmNav').innerHTML = cmNavHtml(); scrAnim('cm', cmTab);
-    var sth = cmBusy ? '' : (CM.recap ? cmRecapHtml() : cmStoryHtml()); $('cmStory').innerHTML = sth; if (CM.recap) sth = ''; if (sth) { var P0 = CM.pending, A0 = CM.storyAfter, wq = A0 ? (CM_CHOICES[A0.id] || {}).w : P0 ? (CM_CHOICES[P0.id] || {}).w : 'Coach'; stStart($('cmStory'), wq, CM.look, A0 ? 1 : 0, 'cm'); }
-    sprFlush(); if (cmTab === 'home') { HERO_ID = 'hero'; HERO_EC = false; heroLoop(); } if (cmDrill) drillLoop();
-  }
 
   /* ---- toasts and story splashes: level-ups, goals, titles, birthdays ---- */
   function cmSnap() { var c = C.cm; return c ? { s: Object.assign({}, c.s), top: c.news[0] } : { s: null, top: null }; }
-  function cmToast(html, cls) {
-    var box = $('cmToasts'), d = document.createElement('div'); d.className = 'toast ' + (cls || ''); sfx(cls === 'lvl' ? 'lvl' : 'blip'); d.innerHTML = html; box.appendChild(d);
-    while (box.children.length > 3) box.removeChild(box.firstChild);
-    setTimeout(function () { d.classList.add('out'); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 400); }, 3400);
-  }
   function cmPost(pre) {
     var c = C.cm; if (!pre || !c) return;
     var ups = pre.s ? SK.filter(function (k) { return c.s[k] > pre.s[k]; }) : [];
@@ -11068,7 +10990,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var o2 = { v: 1, age: age, year: new Date().getFullYear(), week: ecWk(), s: s, cap: cap, xp: xp, energy: 80, fam: 70, work: 70, plan: 'bal', focus: 'balanced', div: dv, divPts: 0, partner: crew.indexOf('tavren') >= 0 ? 'tavren' : crew[0] || null, chem: {}, rec: { w: 0, l: 0 }, league: { w: 0, l: 0 }, season: { w: 0, l: 0, titles: 0 }, titles: [], seasons: [], news: [], ev: null, evDone: {}, pending: null, lastChoice: null, promos: [] };
     abCareerFix(o2, 'Bare', eli); o2.g = 'm'; o2.realOn = true; o2.bd = JSON.parse(JSON.stringify(C.eliBody || eliBodyDefault())); o2.tr = realAvgHours() || trPreset('bal', 6); return o2;
   }
-  function ecNews(t, big) { EC.news.unshift({ t: t, y: EC.year, w: EC.week, big: !!big }); if (EC.news.length > 60) EC.news.length = 60; }
   function ecMate(id) { return C.roster.filter(function (m) { return m.id === id; })[0] || null; }
   function ecAgeMult(a) { return a < 26 ? 1 : a < 30 ? 0.9 : a < 35 ? 0.8 : a < 40 ? 0.62 : 0.45; }
   function ecMatchMul() { var c = EC, E = c.ev; return clamp(1 + (((E && E.base) || ecOvr(c.s)) - ecOvr(c.s)) / 14, 0.45, 2.2); }
@@ -11256,19 +11177,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (c.divPts >= 2 && c.div < EC_DIV.length - 1) { ecAchieve('promo'); c.div++; c.divPts = 0; c.promos.push({ y: c.year, k: EC_DIV[c.div].k }); if (c.div >= EC_DIV.length - 1) ecAchieve('open'); ecNews('PROMOTED! Bare is now rated ' + EC_DIV[c.div].k + '. Tougher draws from here.', true); }
   }
   // ---- UI ----
-  function ecHud() {
-    var c = EC, E = Math.round(c.energy);
-    var mt = function (lbl, v, col) { return '<div class="ecm"><span class="mini">' + lbl + '</span>' + segBar(v, 8, v < 30 ? 'var(--leg)' : col) + '</div>'; };
-    return '<div class="hud">' + sprC(C.eliLook, tok('--up'), 'idle', 'hudav') +
-      '<div class="hudm"><div class="px hudn">BARE<span class="ovrp">OVR ' + Math.round(ecOvr(c.s)) + '</span><span class="ovrp divp">' + ecDiv().k + '</span></div><div class="hudl">Age ' + c.age + ' · rec ladder' + (c.divPts ? ' · 1 more good finish to move up' : '') + '</div>' +
-      '<div class="hudchips">' + (c.ev && !c.ev.done ? '<span class="mdchip px">MATCH DAY</span>' : !c.pending && ecEventNow() ? '<span class="mdchip px">' + (ecEventNow().kind === 'league' ? 'LEAGUE NIGHT' : 'EVENT WEEK') + '</span>' : '') + '<span>' + c.rec.w + '-' + c.rec.l + '</span><span>' + icon('trophy', 11) + ' ' + c.titles.length + '</span>' + (EC_SUMMER(c.week) ? '<span>Quiet season</span>' : '') + '</div></div>' +
-      '<div class="hudr"><div class="px hudwk">WK ' + c.week + '</div><div class="hudl">' + cmMon(c.week) + ' ' + c.year + '</div><div class="hen">' + icon('bolt', 11) + segBar(E, 8, E < 30 ? 'var(--leg)' : 'var(--good)') + '</div></div></div>' +
-      '<div class="ecmeters">' + mt('Family', c.fam, '#D9568A') + mt('Work', c.work, '#3E7CC4') + '</div>' + (c.inj ? '<div class="injbar px">HURT · OUT ' + c.inj + ' WK</div>' : '') + (ecStress() ? '<div class="injbar px">STRESSED · LIFE IS OUT OF BALANCE (-XP, -FOCUS)</div>' : '');
-  }
-  function ecNav() {
-    var N = [['home', 'Home', 'home'], ['week', 'Week', 'train'], ['cal', 'Season', 'cal'], ['crew', 'Crew', 'team'], ['career', 'Career', 'trophy']], dot = EC.pending || ecEventNow() || (EC.ev && !EC.ev.done), wdot = EC.ab && !EC.proj && abReady(EC).length && ecTab !== 'week';
-    return N.map(function (n) { return '<button type="button" class="nb' + (ecTab === n[0] ? ' on' : '') + '" data-ec="tab" data-v="' + n[0] + '" aria-label="' + n[1] + (wdot && n[0] === 'week' ? ' (an ability is ready to learn)' : '') + '">' + icon(n[2], 18) + '<span>' + n[1] + '</span>' + ((dot && n[0] === 'home') || (wdot && n[0] === 'week') ? '<em></em>' : '') + '</button>'; }).join('');
-  }
   function ecMsg(n) { var w = /^(Tavren|Prez|League|Work|Coach|Body)\b/.exec(n.t), who = w ? w[1] : 'Bare', col = ({ Tavren: 'var(--up)', Prez: '#D9568A', Work: '#3E7CC4', League: '#2E9E5B', Coach: '#2E9E5B', Body: '#8C6BC8' })[who] || 'var(--leg)', txt = w ? n.t.replace(/^[A-Za-z]+: /, '') : n.t; return '<div class="msg' + (n.big ? ' big' : '') + '"><span class="mav px" style="background:' + col + '">' + who.charAt(0) + '</span><div class="mbody"><div class="mwho"><b>' + who + '</b><span>' + cmMon(n.w) + ' ' + n.y + '</span></div><div>' + esc(txt) + '</div></div></div>'; }
   var ecHub = null;
   function ecHomeHub() {
@@ -11303,15 +11211,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var mult = clamp(c.energy / 70, 0.5, 1.1) * (ecStress() ? 0.8 : c.fam >= 50 && c.work >= 50 ? 1.08 : 1);
     return x * mult * ecAgeMult(c.age) * clamp((c.cap[k] - c.s[k]) / 14, 0.08, 1);
   }
-  function ecWeekScreen() {
-    var c = EC, sum = EC_SUMMER(c.week); ecBodyFix(c);
-    var plans = Object.keys(EC_PLAN).map(function (k) { var P = EC_PLAN[k]; return '<button type="button" class="stile wide' + (c.plan === k ? ' on' : '') + '" data-ec="plan" data-v="' + k + '"><span class="stn">' + P.l + '</span><span class="mini">' + P.d + ' ' + (Math.round(EC_HRS[k] * (sum ? 1.25 : 1) * 2) / 2) + ' h for volleyball · family ' + (P.fam > 0 ? '+' : '') + P.fam + ' · work ' + (P.work > 0 ? '+' : '') + P.work + '</span></button>'; }).join('');
-    return ecAlert() + '<section class="panel"><div class="ptitle px">' + icon('cal', 12) + ' HOW BARE SPENDS THE WEEK' + infoChip(sum ? 'Quiet season' : 'Busy season', 'The week plan sets how many hours Bare has for volleyball' + (sum ? ' (25% more in summer)' : '') + ' and how family and work move. Going over the hours is allowed: it costs energy, raises injury risk, and comes out of family and work time. Below 30, Family or Work makes Bare stressed (less XP and a little worse in matches). Keeping both at 50+ gives +8% XP.') + '</div><div class="stiles">' + plans + '</div></section>' +
-      trPanelHtml('ec') +
-      '<section class="panel"><div class="ptitle px">' + icon('star', 12) + ' BODY' + infoChip('Body', 'Starting measurements, then whatever the weeks build or lose. Weight comes from the Quest Log weigh-ins once synced.') + '</div>' + bodyHtml(c.bd, { net: NETS.m, ref: { tv: ecDiv().base * TVK }, age: c.age, wtNote: REAL && REAL.wt ? 'From your Quest Log weigh-in on ' + REAL.wtD + '.' : '' }) + '<div class="row">' + unitsBtn() + '</div></section>' +
-      '<section class="panel">' + dsubHtml(c, 'data-ec') + '</section>' + abPanelHtml(c, 'Bare', 'data-ec') +
-      '<section class="panel"><div class="row2"><button type="button" class="btn big gobtn" data-ec="week">Play the week</button><button type="button" class="btn big ghost" data-ec="until">Until next event</button></div></section>';
-  }
   function ecCal() {
     var c = EC, ev = ecEvents().filter(function (e) { return e.kind !== 'league'; });
     return ecAlert() + '<section class="panel"><div class="ptitle px">' + icon('cal', 12) + ' ' + c.year + ' SEASON · ' + ecDiv().k + infoChip('The season', 'League nights every week from April to early October, plus these tournaments. Win one (or finish runner-up twice) to move up a level.') + '</div>' +
@@ -11343,17 +11242,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       bodyHtml(b, { net: NETS.m, ref: { tv: tvOf(ovrOf(eli)) } }) + '<div class="row"><button type="button" class="btn ghost" id="eliBodyEdit">Edit measurements</button>' + unitsBtn() + '</div>' +
       '<label class="lk"><span>Bare\'s age</span><input type="number" id="ecAge" min="18" max="60" value="30" inputmode="numeric"></label>' +
       '<button type="button" class="btn big gobtn wide" data-ec="new">Start career</button></section>';
-  }
-  function renderEC() {
-    if (!$('ecRoot')) return;
-    EC = C.ec || null; SPRQ = []; if (EC) { abCareerFix(EC, 'Bare', eli); ecBodyFix(EC); try { ecAchSync(); } catch (e) {} }
-    $('ecRoot').classList.toggle('watching', !!ecBusy);
-    if (!EC) { $('ecHud').innerHTML = ''; $('ecNav').innerHTML = ''; $('ecScreen').innerHTML = ecStart(); sprFlush(); return; }
-    $('ecHud').innerHTML = ecHud(); $('ecNav').innerHTML = ecNav();
-    var esh = ecBusy ? '' : ecStoryHtml(); $('ecStory').innerHTML = esh; if (esh) { var EP = EC.pending, EA = EC.storyAfter, ew = EA ? (EC_CHOICES[EA.id] || {}).w : EP ? (EC_CHOICES[EP.id] || {}).w : 'Prez'; stStart($('ecStory'), ew, C.eliLook, EA ? 1 : 0, 'ec'); }
-    $('ecScreen').innerHTML = ecTab === 'week' ? ecWeekScreen() : ecTab === 'cal' ? ecCal() : ecTab === 'crew' ? ecCrew() : ecTab === 'career' ? ecCareer() : ecHomeHub();
-    sprFlush(); scrAnim('ec', ecTab);
-    if (ecTab === 'home' && $('heroEc') && (typeof tab === 'undefined' || tab === 'ec')) { cancelAnimationFrame(heroRAF); HERO_ID = 'heroEc'; HERO_EC = true; heroLoop(); }
   }
   function ecClick(e) {
     var b = e.target.closest('[data-ec]'); if (!b || b.closest('#arena')) return;
