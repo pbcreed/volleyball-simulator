@@ -54,6 +54,8 @@
   };
   var ABK = Object.keys(ABIL), CALLAB = { line: 'line1', angle: 'angle2', pull: 'pull', fake3: 'fake3', fake4: 'fake4' };
   function hashN(t) { var h = 7; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h >>> 0; }
+  // seeded dice: the engine, playback and replays all use it, so it lives here with hashN
+  function srng(seed) { var a = seed >>> 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   // defense is three things: reading the hitter, controlling hard balls, and refusing to let anything drop
   function dsubOf(p, k) {
     if (p[k] != null) return p[k];

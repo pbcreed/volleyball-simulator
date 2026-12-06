@@ -142,7 +142,7 @@
   }
 
   // each panel renders on its own: one bad saved value can't stop the rest of the game (menu, buttons) from starting
-  function renderAll() { [applyScene, simPriRender, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
+  function renderAll() { [bareShow, applyScene, simPriRender, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
   renderAll();
   // theme: the game is always light (the light and dark switch was removed on Eli's request, Dec 6 2026)
   document.documentElement.setAttribute('data-theme', 'light');
@@ -150,8 +150,17 @@
   function applyStyle() { if (uiStyle === 'clean') document.documentElement.setAttribute('data-style', 'clean'); else document.documentElement.removeAttribute('data-style'); }
   applyStyle();
   var tab = 'sim'; try { tab = localStorage.getItem('eli-career-tab') || 'sim'; } catch (e) {}
+  // Bare's Rec Career is hidden and frozen (Eli, Dec 6) until it's rebuilt on Lily's finished systems:
+  // it shows only for a save that already has a Bare career, which keeps playing as before. Don't build on ec* code.
+  function bareOn() { return !!C.ec; }
+  function bareShow() {
+    var on = bareOn(), b = document.querySelector('.mmList [data-mm="ec"]');
+    if (b) b.hidden = !on; $('tabEC').hidden = !on; $('mmChip').hidden = !on;
+  }
   function setTab(t) {
     if (t === 'idle') t = 'cm';   // Idle Tour is retired from the menu; its saved data stays put
+    if (t === 'ec' && !bareOn()) t = 'cm';
+    bareShow();
     tab = t; $('mainWrap').dataset.tab = t;
     var ml = $('modeLbl'); if (ml) ml.textContent = ({ cm: "Lily's Career", ec: 'Rec Career', sim: 'Simulator', idle: 'Idle Tour' })[t] || '';
     if (!play || play.done) musPlay('chill');

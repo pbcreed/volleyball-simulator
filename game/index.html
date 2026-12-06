@@ -2041,6 +2041,8 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   };
   var ABK = Object.keys(ABIL), CALLAB = { line: 'line1', angle: 'angle2', pull: 'pull', fake3: 'fake3', fake4: 'fake4' };
   function hashN(t) { var h = 7; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h >>> 0; }
+  // seeded dice: the engine, playback and replays all use it, so it lives here with hashN
+  function srng(seed) { var a = seed >>> 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   // defense is three things: reading the hitter, controlling hard balls, and refusing to let anything drop
   function dsubOf(p, k) {
     if (p[k] != null) return p[k];
@@ -2399,24 +2401,36 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     var knee = (t.plyo || 0) * 1.6 + (t.block || 0) * 0.9 + (t.sand || 0) * 0.4 + (t.str || 0) * 0.3, shoulder = (t.hit || 0) + (t.serve || 0) * 0.7 + (t.str || 0) * 0.2;
     return { x: x, cost: cost, dE: (ctx.base != null ? ctx.base : 20) - cost, risk: clamp(L > 0 ? risk : 0, 0, 0.6), L: L, B: B, over: Math.max(0, L - B), knee: knee, shoulder: shoulder, sh: sh };
   }
+  // The one source for the body maths. bodyWeek() applies it; the Train screen's bodyWhy() reads the same numbers.
+  // Each trait drifts toward ceiling x (lo + span x work), where work = clamp(trHe(hours) / div, 0, 1).
+  var BODY_K = { str: { lo: 0.58, span: 0.42, div: 2.2, main: 'str' }, vj: { lo: 0.8, span: 0.2, div: 2.2, main: 'plyo' }, cond: { lo: 0.42, span: 0.58, div: 2.3, main: 'cond' }, spd: { lo: 0.74, span: 0.26, div: 2.2, main: 'sand' } };
+  // the level this trait can reach at this age and body (vj depends on the strength b.str has right now)
+  function bodyCeil(b, age, k) {
+    var cF = ageCapF(age), mF = matF(age), cap = b.cap || { vj: b.vj + 6, str: b.str + 15, spd: b.spd + 10 };
+    if (k === 'str') return cap.str * cF * (0.55 + 0.45 * mF);
+    if (k === 'vj') return cap.vj * cF * mF * (0.76 + 0.48 * clamp(bodyStats(b).relS, 0, 100) / 100);
+    if (k === 'cond') return 95 * cF;
+    return cap.spd * cF * (0.8 + 0.2 * mF);
+  }
+  // hours that count toward a trait; noMain leaves out its own hours and keeps the small help from other work
+  function bodyHrs(t, k, noMain) {
+    if (k === 'str') return noMain ? 0 : t.str || 0;
+    if (k === 'vj') return (noMain ? 0 : t.plyo || 0) + 0.2 * ((t.hit || 0) + (t.block || 0));
+    if (k === 'cond') return (noMain ? 0 : t.cond || 0) + 0.1 * trSkH(t) + 0.4 * (t.sand || 0);
+    return (noMain ? 0 : t.sand || 0) + 0.2 * ((t.def || 0) + (t.pass || 0));
+  }
+  function bodyWork(t, k) { return clamp(trHe(bodyHrs(t, k)) / BODY_K[k].div, 0, 1); }
+  function bodyTgt(b, t, age, k) { var K = BODY_K[k]; return bodyCeil(b, age, k) * (K.lo + K.span * bodyWork(t, k)); }
   // body changes for one week of training (mutates b)
   function bodyWeek(b, t, age, info) {
     if (!b) return {};
-    var d0 = { str: b.str, vj: b.vj, spd: b.spd, cond: b.cond, wt: b.wt, h: b.h }, gA = ageGainF(age), cF = ageCapF(age), mF = matF(age), cap = b.cap || { vj: b.vj + 6, str: b.str + 15, spd: b.spd + 10 };
+    var d0 = { str: b.str, vj: b.vj, spd: b.spd, cond: b.cond, wt: b.wt, h: b.h }, gA = ageGainF(age);
     // each trait drifts toward the level this week's work supports: no work still leaves a base, the right work reaches the ceiling
     var toward = function (k, tgt, up, down) { var d = tgt - b[k]; b[k] += d * (d > 0 ? up : down); };
-    // strength: slow to build, slow to fade (about one session a week holds most of it)
-    var sCap = cap.str * cF * (0.55 + 0.45 * mF), sW = clamp(trHe(t.str) / 2.2, 0, 1);
-    toward('str', sCap * (0.58 + 0.42 * sW), 0.018 * gA, 0.008);
-    // vertical: strength (relative to body weight) raises the ceiling, plyos and jumping turn it into height
-    var relS = bodyStats(b).relS, vCap = cap.vj * cF * mF * (0.76 + 0.48 * clamp(relS, 0, 100) / 100), jW = clamp(trHe((t.plyo || 0) + 0.2 * ((t.hit || 0) + (t.block || 0))) / 2.2, 0, 1);
-    toward('vj', vCap * (0.8 + 0.2 * jW), 0.03 * gA, 0.015);
-    // conditioning: fast to build, fast to lose, fades first when training stops
-    var cW = clamp(trHe((t.cond || 0) + 0.1 * trSkH(t) + 0.4 * (t.sand || 0)) / 2.3, 0, 1);
-    toward('cond', 95 * cF * (0.42 + 0.58 * cW), 0.08, 0.06);
-    // sand speed and agility
-    var pCap = cap.spd * cF * (0.8 + 0.2 * mF), pW = clamp(trHe((t.sand || 0) + 0.2 * ((t.def || 0) + (t.pass || 0))) / 2.2, 0, 1);
-    toward('spd', pCap * (0.74 + 0.26 * pW), 0.025 * gA, 0.01);
+    toward('str', bodyTgt(b, t, age, 'str'), 0.018 * gA, 0.008);          // slow to build, slow to fade
+    toward('vj', bodyTgt(b, t, age, 'vj'), 0.03 * gA, 0.015);             // strength raises the ceiling, plyos turn it into height
+    toward('cond', bodyTgt(b, t, age, 'cond'), 0.08, 0.06);               // fast to build, fast to lose
+    toward('spd', bodyTgt(b, t, age, 'spd'), 0.025 * gA, 0.01);           // sand speed and agility
     b.str = clamp(b.str, 3, 99); b.vj = clamp(b.vj, 10, 110); b.cond = clamp(b.cond, 5, 99); b.spd = clamp(b.spd, 5, 99);
     // heavy leg work right before an event takes the pop out of this week's jump
     var legs = (t.str || 0) * 0.6 + (t.plyo || 0); b.legF = Math.round(clamp((legs - 2.5) * 0.03, 0, 0.12) * 1000) / 1000;
@@ -2526,6 +2540,9 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   try { var ls = localStorage.getItem('eli-career'); if (ls) C = cleanC(JSON.parse(ls)); } catch (e) {}
   // when this device's copy was last saved, as loaded: saves made while the page starts up (repairs) must not make it look newer
   var bootAt = +C.savedAt > 0 ? +C.savedAt : 0, synced = false;
+  // the Visuals settings (src/30 draws the screen); the match engine reads the time of day, so they live with the state
+  var SCN_OPTS = { chars: ['mannequin', 'classic'], sky: ['auto', 'day', 'sunset', 'night'], sand: ['auto', 'golden', 'white', 'pink', 'dark', 'red clay'], lines: ['auto', 'blue', 'red', 'yellow', 'white', 'black'], tape: ['white', 'black', 'red', 'blue', 'gold'], ball: ['hand-drawn', 'classic', 'yellow & blue', 'red white & blue', 'pink', 'neon', 'all white'], crowd: ['normal', 'empty', 'light', 'packed'], palms: ['on', 'off'], clouds: ['on', 'off'] };
+  function scene() { var s = (C && C.scene) || {}, o = {}; Object.keys(SCN_OPTS).forEach(function (k) { o[k] = SCN_OPTS[k].indexOf(s[k]) >= 0 ? s[k] : SCN_OPTS[k][0]; }); return o; }
   setTimeout(function () { try { unlSync(); } catch (e) {} }, 0);
 
   function cleanC(raw) {
@@ -5982,8 +5999,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     else if (e.shot === 'swing' && !e.soft && pf > 0.35) { arena.pops.push({ x: b.x, d: b.d, z: b.z, t0: nw, big: false }); }
     else if (e.dir === 'poke') sparks(b, 3, ['--ball'], 0.4);
   }
-  // seeded per rally + contact, so the replay, the live view and the analysis court all put the ball in the same place
-  function srng(seed) { var a = seed >>> 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // seeded per rally + contact (srng, in src/10), so the replay, the live view and the analysis court all put the ball in the same place
   function spotR(r, k, tag) { var R = srng(hashN(tag + r.set + ':' + (r.spotScore || r.score).join('-') + ':' + k)); return function (a, b) { return a + R() * (b - a); }; }
   function atkZone(e, r, k, hd) {
     var q = spotR(r, k, 'z'), dir = e.s === 0 ? 1 : -1, D = e.dir || 'middle', lineD = hd < 0.5 ? q(0.08, 0.15) : q(0.85, 0.92), crossD = hd < 0.5 ? q(0.72, 0.92) : q(0.08, 0.28), X = function (a1, b1) { return NETX + dir * q(a1, b1); };
@@ -8579,13 +8595,12 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   }
 
   /* ---------- scene / visuals settings ---------- */
-  var SCN_OPTS = { chars: ['mannequin', 'classic'], sky: ['auto', 'day', 'sunset', 'night'], sand: ['auto', 'golden', 'white', 'pink', 'dark', 'red clay'], lines: ['auto', 'blue', 'red', 'yellow', 'white', 'black'], tape: ['white', 'black', 'red', 'blue', 'gold'], ball: ['hand-drawn', 'classic', 'yellow & blue', 'red white & blue', 'pink', 'neon', 'all white'], crowd: ['normal', 'empty', 'light', 'packed'], palms: ['on', 'off'], clouds: ['on', 'off'] };
+  // SCN_OPTS and scene() are in src/12: the match engine reads the time-of-day setting
   var SCN_L = { chars: 'Characters', sky: 'Time of day', sand: 'Sand', lines: 'Court lines', tape: 'Net tape', ball: 'Ball', crowd: 'Crowd', palms: 'Palm trees', clouds: 'Clouds' };
   var SKYC = { day: '#CFE3EE', sunset: '#E9A27A', night: '#1D2A5A' }, SANDC = { golden: '#E7C27D', white: '#F1E6CC', pink: '#EBC3B0', dark: '#B58F5A', 'red clay': '#C98B5E' };
   var LINEC = { blue: '#1F8FC4', red: '#D8463B', yellow: '#F2D24B', white: '#F7F3E8', black: '#1E1B22' }, TAPEC = { black: '#1E1B22', red: '#D8463B', blue: '#1F5FC4', gold: '#E2A93B' };
   var CROWD = { empty: 1.01, light: 0.65, normal: 0.35, packed: 0.04 }, CROWD_NOW = null;
   var CM_CROWD = { local: 0.82, regional: 0.62, nationals: 0.4, dual: 0.55, conference: 0.45, ncaa: 0.2, open: 0.35, pro: 0.18, finals: 0.06, olympics: 0.02 };
-  function scene() { var s = (C && C.scene) || {}, o = {}; Object.keys(SCN_OPTS).forEach(function (k) { o[k] = SCN_OPTS[k].indexOf(s[k]) >= 0 ? s[k] : SCN_OPTS[k][0]; }); return o; }
   var ELI_BALL = { a: '#FBF236', b: '#000000', c: '#AC3232' }, ELI_BALL_PX = ['aabb', 'caab', 'baac', 'bbaa'];
   function ballPal() {
     var b = scene().ball;
@@ -9435,31 +9450,26 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   function trHeInv(e, div) { var x = e * div / 2.4; return x >= 0.999 ? 99 : -2.4 * Math.log(1 - x); }   // hours whose trHe()/div equals e
   function hUp(h) { return Math.max(0.5, Math.ceil(h * 2 - 1e-6) / 2); }
   function bodyWhy(o, t, k) {
-    var b = o.bd, age = o.age, cF = ageCapF(age), mF = matF(age), cap = b.cap || { vj: b.vj + 6, str: b.str + 15, spd: b.spd + 10 }, hs = function (x) { return x + ' h'; };
+    var b = o.bd, age = o.age, cF = ageCapF(age), mF = matF(age), hs = function (x) { return x + ' h'; }, bk = ({ str: 'str', plyo: 'vj', cond: 'cond' })[k] || 'spd', K2 = BODY_K[bk];
     var ageTxt = cF < 1 ? ' Past 28 her ceiling slowly drops with age.' : '', growTxt = mF < 1 ? ' Her body is still growing, so she can only hold so much at ' + age + '.' : '';
     var lim = function (what, full, fmt) { return 'Even full ' + what + ' can\'t hold this level right now: it settles near ' + fmt(full) + '.' + ageTxt + growTxt; };
+    var rnd = function (v) { return Math.round(v); }, cap = bodyCeil(b, age, bk), cur = b[bk];
+    // hours of the trait's own work that put the target at today's level (the same formula bodyWeek uses, run backwards)
+    var need = hUp(Math.max(0, trHeInv(clamp((cur / cap - K2.lo) / K2.span, 0, 1), K2.div) - bodyHrs(t, bk, true)));
     if (k === 'str') {
-      var sCap = cap.str * cF * (0.55 + 0.45 * mF), full = sCap, cur = b.str;
-      if (cur > full) return lim('strength work', full, function (v) { return Math.round(v); });
-      var need = hUp(trHeInv(clamp((cur / sCap - 0.58) / 0.42, 0, 1), 2.2));
+      if (cur > cap) return lim('strength work', cap, rnd);
       return 'Not enough strength work to hold it: ' + hs(t.str || 0) + ' this week. About ' + hs(need) + ' a week holds ' + Math.round(cur) + '. Strength fades slowly.';
     }
     if (k === 'plyo') {
-      var relS = bodyStats(b).relS, vCap = cap.vj * cF * mF * (0.76 + 0.48 * clamp(relS, 0, 100) / 100), other = 0.2 * ((t.hit || 0) + (t.block || 0));
-      if (b.vj > vCap) return 'Her jump is above what her strength for her body weight supports right now (about ' + fLen(vCap, true) + '). More [[str|strength]] raises that ceiling.' + ageTxt + growTxt;
-      var e = trHeInv(clamp((b.vj / vCap - 0.8) / 0.2, 0, 1), 2.2), pn = hUp(Math.max(0, e - other));
-      return 'Not enough jump work to hold it: ' + hs(t.plyo || 0) + ' of plyos this week (hitting and blocking count a little). About ' + hs(pn) + ' of plyos holds ' + fLen(b.vj, true) + '.';
+      if (cur > cap) return 'Her jump is above what her strength for her body weight supports right now (about ' + fLen(cap, true) + '). More [[str|strength]] raises that ceiling.' + ageTxt + growTxt;
+      return 'Not enough jump work to hold it: ' + hs(t.plyo || 0) + ' of plyos this week (hitting and blocking count a little). About ' + hs(need) + ' of plyos holds ' + fLen(cur, true) + '.';
     }
     if (k === 'cond') {
-      var cT = 95 * cF, oth = 0.1 * trSkH(t) + 0.4 * (t.sand || 0);
-      if (b.cond > cT) return lim('conditioning', cT, function (v) { return Math.round(v); });
-      var cn = hUp(Math.max(0, trHeInv(clamp((b.cond / cT - 0.42) / 0.58, 0, 1), 2.3) - oth));
-      return 'Not enough conditioning to hold it: ' + hs(t.cond || 0) + ' this week (skill and sand hours count a little). About ' + hs(cn) + ' holds ' + Math.round(b.cond) + '. Conditioning is the first thing to fade.';
+      if (cur > cap) return lim('conditioning', cap, rnd);
+      return 'Not enough conditioning to hold it: ' + hs(t.cond || 0) + ' this week (skill and sand hours count a little). About ' + hs(need) + ' holds ' + Math.round(cur) + '. Conditioning is the first thing to fade.';
     }
-    var pCap = cap.spd * cF * (0.8 + 0.2 * mF), oth2 = 0.2 * ((t.def || 0) + (t.pass || 0));
-    if (b.spd > pCap) return lim('sand speed work', pCap, function (v) { return Math.round(v); });
-    var sn = hUp(Math.max(0, trHeInv(clamp((b.spd / pCap - 0.74) / 0.26, 0, 1), 2.2) - oth2));
-    return 'Not enough sand speed work to hold it: ' + hs(t.sand || 0) + ' this week (defense and passing count a little). About ' + hs(sn) + ' holds ' + Math.round(b.spd) + '.';
+    if (cur > cap) return lim('sand speed work', cap, rnd);
+    return 'Not enough sand speed work to hold it: ' + hs(t.sand || 0) + ' this week (defense and passing count a little). About ' + hs(need) + ' holds ' + Math.round(cur) + '.';
   }
   function trGainHtml(w, k, v, o, t) {
     var txt = trGainTxt(k, v);
@@ -11119,7 +11129,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   }
 
   // each panel renders on its own: one bad saved value can't stop the rest of the game (menu, buttons) from starting
-  function renderAll() { [applyScene, simPriRender, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
+  function renderAll() { [bareShow, applyScene, simPriRender, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
   renderAll();
   // theme: the game is always light (the light and dark switch was removed on Eli's request, Dec 6 2026)
   document.documentElement.setAttribute('data-theme', 'light');
@@ -11127,8 +11137,17 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   function applyStyle() { if (uiStyle === 'clean') document.documentElement.setAttribute('data-style', 'clean'); else document.documentElement.removeAttribute('data-style'); }
   applyStyle();
   var tab = 'sim'; try { tab = localStorage.getItem('eli-career-tab') || 'sim'; } catch (e) {}
+  // Bare's Rec Career is hidden and frozen (Eli, Dec 6) until it's rebuilt on Lily's finished systems:
+  // it shows only for a save that already has a Bare career, which keeps playing as before. Don't build on ec* code.
+  function bareOn() { return !!C.ec; }
+  function bareShow() {
+    var on = bareOn(), b = document.querySelector('.mmList [data-mm="ec"]');
+    if (b) b.hidden = !on; $('tabEC').hidden = !on; $('mmChip').hidden = !on;
+  }
   function setTab(t) {
     if (t === 'idle') t = 'cm';   // Idle Tour is retired from the menu; its saved data stays put
+    if (t === 'ec' && !bareOn()) t = 'cm';
+    bareShow();
     tab = t; $('mainWrap').dataset.tab = t;
     var ml = $('modeLbl'); if (ml) ml.textContent = ({ cm: "Lily's Career", ec: 'Rec Career', sim: 'Simulator', idle: 'Idle Tour' })[t] || '';
     if (!play || play.done) musPlay('chill');
@@ -11688,7 +11707,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     $('mmLive').textContent = live ? 'Match paused. Resume to keep watching, or pick another mode to finish this match now (the result still counts).' : '';
     BGV = { venue: 'beach', tod: null };
     $('menu').hidden = false; $('mmOpt').hidden = true; $('mmBye').hidden = true; mmBg();
-    var ec = C.ec; $('mmChip').innerHTML = 'Bare <b>' + (ec ? EC_DIV[ec.div].k : 'Rec') + '</b>';
+    bareShow(); var ec = C.ec; $('mmChip').innerHTML = 'Bare <b>' + (ec ? EC_DIV[ec.div].k : 'Rec') + '</b>';
     mmShowcase(mmCur); var b = live ? $('mmResume') : document.querySelector('.mmList [data-mm="' + mmCur + '"]'); if (b) b.focus({ preventScroll: true });
     if (!live) musPlay('chill');
   }
