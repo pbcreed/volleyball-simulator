@@ -1736,6 +1736,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         <button type="button" class="btn ghost" id="skip">Skip</button>
         <button type="button" class="btn ghost" id="toBtn" disabled>Timeout</button>
         <button type="button" class="btn ghost" id="krBtn" hidden aria-pressed="false" data-tiph="Key rally" data-tip="Play the next rally yourself: where you stand before the serve, then each of your touches and your defense. Your partner and the opponents play on their own. The rest of the match is played again from there.">Take rally</button>
+        <button type="button" class="btn ghost" id="krSkip" hidden>Skip replay</button>
         <button type="button" class="btn ghost" id="fireBtn" hidden data-tiph="Manual ability" data-tip="Fire Lily's specialization ability: it runs 2.5 times as strong for the next 8 rallies. Once a set.">Fire</button>
         <button type="button" class="btn ghost" id="tagBtn" aria-pressed="true" title="Show the play-by-play line under the court">Callouts</button>
         <button type="button" class="btn ghost" id="sndBtn" aria-pressed="true" title="Ball sounds, whistle, crowd and surf">Sound</button>
@@ -5386,7 +5387,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     [inset, W - inset - bar].forEach(function (x) {
       px(cx, x, inset, bar, 2, color); px(cx, x, H - inset - 2, bar, 2, color);
     });
-    var head = play.keyMoments ? 'KEY MOMENT' : 'MANUAL PLAY', label = String(key ? key.text : action.text).toUpperCase();
+    var head = play.tlr ? 'KEY RALLY' : play.keyMoments ? 'KEY MOMENT' : 'MANUAL PLAY', label = String(key ? key.text : action.text).toUpperCase();
     cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
     var width = Math.max(105, Math.ceil(cx.measureText(label).width) + 16);
     var left = Math.round((W - width) / 2), y0 = 5;
@@ -5410,6 +5411,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     } else if (inFlight && action.motion) {
       zoom += 0.10 * Math.sin(Math.min(1, play.t / play.seg.dur) * Math.PI / 2);
       focusBall = arena.ball;
+    } else if (play && play.tlr && play.tlr.cam && play.tlr.motion) {   // Key Rallies K3R: the camera follows the ball
+      zoom += TLR.zoom * clamp((play.tlr.t - play.tlr.t0) / play.tlr.lead, 0, 1);
+      focusBall = play.tlr.cam;
     }
     cx.setTransform(2, 0, 0, 2, 0, 0); cx.imageSmoothingEnabled = false; px(cx, 0, 0, W, H, indoor ? tok('--panel2') : tok('--sky'));
     if (zoom > 1) {
@@ -6403,7 +6407,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var K = play.kr, M = play.M, M2 = K.drv.M;
     while (!M2.res) K.drv.next();
     if (M2.rallies[K.k]) M2.rallies[K.k].kr = K.n;
-    play.krLast = K.k;
+    play.krLast = K.k; play.krCi = K.ci;
     M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
     current.res = M.res; current.sets = M.sets; current.line = M.line;
     play.kr = null; krHide();
@@ -6415,6 +6419,138 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     while ((d = K.drv.decision()) && K.drv.M.rallies.length === K.k) K.drv.commit(d, {});
     krFinish();
   }
+  /* ---------- Key Rallies K3R: the key rally plays back from its recording ---------- */
+  // Once a key rally is decided, the match view plays it from the spatial model's timeline (rally.tl): everyone where the
+  // model had them, the ball on its recorded flights, a camera that follows the ball, and Key Moments' frame, contact
+  // bursts and hit-stops on her own touches. It reads only the recording (plus the rally's own effect dice, like every
+  // rally), so it can't change a result. Skip jumps to the end of the rally.
+  // Metres to the arena: court lines x 22..298 (16 m), d 0.06..0.94 (8 m); a 24-unit player is about 1.85 m tall.
+  var TLR = { px: 276 / 16, d: 0.88 / 8, z: 13, lead: 0.8, toss: 0.6, tail: 1.1, zoom: 0.16, cam: 160 };
+  var TLR_SND = { serve: 'serve', pass: 'bump', dig: 'dig', block: 'block' }, TLR_SAY = { serve: 'serve', pass: 'pass', set: 'set', attack: 'attack', dig: 'dig', block: 'block touch', joust: 'joust at the net' };
+  function tlrOk(r) { return !!(r && r.kr && r.tl && r.tl.v === 1 && r.tl.acts && r.tl.acts.length && play && !play.replay && arena && arena.fmt === 2 && arena.sides[0].length === 2 && arena.sides[1].length === 2); }
+  function tlrPt(tl, p) { var s0 = spS(tl.cs[0]); return { x: NETX - s0 * p.x * TLR.px, d: 0.5 + s0 * p.y * TLR.d, z: Math.max(0, (p.z || 0) * TLR.z) }; }
+  // the cues that animate the recording: run-ups, jumps and contacts, each at its recorded time (seconds)
+  function tlrCues(r, tl) {
+    var q = [], used = {}, A = arena.sides, me = play.krCi || 0;
+    var evOf = function (a) { var k = 0, n = used[a] || 0; for (var j = 0; j < r.ev.length; j++) if (r.ev[j].a === a && k++ === n) { used[a] = n + 1; return r.ev[j]; } return null; };
+    var cue = function (t, fn) { q.push({ t: t, fn: fn }); };
+    tl.acts.forEach(function (a) {
+      var pl = A[a.s] && A[a.s][a.i]; if (!pl) return;
+      var e = a.a === 'block jump' ? null : evOf(a.a), mine = a.s === 0 && a.i === me;
+      var touch = function (snd, amt, bs) { return function () {
+        if (snd) sfx(snd, amt);
+        if (a.a !== 'block jump') sayPlay(pName(pl) + ' · ' + (TLR_SAY[a.a] || a.a));
+        play.tlr.bs = bs || 'normal'; arena.trail = [];
+        if (mine && a.a !== 'block jump') showKeyContact([(TLR_SAY[a.a] || a.a).replace(/^./, function (c) { return c.toUpperCase(); }), 'live']);
+      }; };
+      if (a.a === 'serve') {
+        var ty = (e && e.type) || 'float', sj = { float: 4, jumpfloat: 10, topspin: 14 }[ty] || 0, dr = { topspin: 420, jumpfloat: 300, float: 250 }[ty];
+        cue(a.t - TLR.toss, function () { pl.pose = 'ready'; });
+        if (dr) cue(a.t - dr / 1000, function () { pl.drawT = arena.clock; pl.big = ty === 'topspin'; });
+        if (sj) cue(a.t - lead(sj) / 1000, function () { pl.jump = sj; pl.pose = 'serve'; });
+        cue(a.t, function () { pl.swingT = arena.clock; touch('serve', 1, ({ basic: 'lob', sky: 'lob', topspin: 'hard' })[ty] || 'float')(); });
+      } else if (a.a === 'pass' || a.a === 'dig') {
+        cue(a.t - 0.4, function () { pl.bumpPrepT = arena.clock; });
+        cue(a.t, function () { pl.bumpT = arena.clock; touch(e && e.a === 'dig' && !e.free ? 'dig' : 'bump')(); });
+      } else if (a.a === 'set') {
+        var hand = !!(e && e.hand);
+        cue(a.t - 0.45, function () { if (hand) pl.setPrepT = arena.clock; else pl.bumpPrepT = arena.clock; });
+        cue(a.t, function () { pl.pose = 'set'; if (hand) pl.setT = arena.clock; else pl.bumpT = arena.clock; touch(hand ? 'set' : 'bump')(); });
+      } else if (a.a === 'attack') {
+        var kd = swKind(e), free = kd === 'free', J = free ? 0 : jumpOf(pl), big = kd === 'hard' && (powOf(pl) >= 0.62 || abM(pl.p, 'heavy') > 0);
+        if (J) {
+          cue(a.t - (lead(J) + 190) / 1000, function () { pl.loadT = arena.clock; pl.loadDur = 180; pl.swK = kd; pl.big = big; });
+          cue(a.t - (lead(J) + 10) / 1000, function () { pl.jump = J; pl.atkJ = J; pl.atkT = arena.clock; if (arena.fmt !== 6) { emitSand(pl.x, pl.d, big ? 10 : 6, big ? 1 : 0.75, pl.side === 0 ? -1 : 1); pressSand(pl.x, pl.d, 'skid', fxR()); } });
+        }
+        cue(a.t, function () { pl.swingT = arena.clock; if (free) pl.bumpT = arena.clock; touch(free ? 'bump' : kd === 'hard' ? 'spike' : 'shot', kd === 'hard' ? 0.6 + 0.7 * powOf(pl) : 1, kd === 'hard' ? 'hard' : 'normal')(); });
+      } else if (a.a === 'block jump') {
+        cue(a.t, function () { pl.jump = 14; pl.pose = 'block'; });
+        cue(a.t + 0.75, function () { if (pl.pose === 'block') pl.pose = 'ready'; });
+      } else if (a.a === 'joust') {
+        cue(a.t - lead(15) / 1000, function () { pl.jump = 15; pl.pose = 'block'; });
+        cue(a.t, touch('block'));
+        cue(a.t + 0.6, function () { pl.pose = 'ready'; });
+      } else cue(a.t, touch(TLR_SND[a.a] || 'bump'));
+    });
+    return q.sort(function (x, y) { return x.t - y.t; });
+  }
+  function tlrStart(r) {
+    var tl = r.tl, a0 = tl.acts[0].t, far = 0;
+    // walk everyone from where the last rally left them to their recorded spots at a jog (about 4 m/s), then the toss
+    arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tlrPt(tl, spPosAt(tl, s, i, a0 - TLR.toss)); far = Math.max(far, Math.sqrt(Math.pow(q.x - pl.x, 2) + Math.pow((q.d - pl.d) * 138, 2))); }); });
+    var lead = clamp(far / 70, TLR.lead, 2.6), t0 = a0 - TLR.toss - lead;
+    fxRnd = srng(hashN('krfx:' + r.set + ':' + (r.spotScore || r.score || []).join('-')));
+    play.segs = []; play.si = 0; play.seg = null; play.from = play.to = null;
+    var motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    play.tlr = { r: r, tl: tl, t: t0, t0: t0, a0: a0, lead: lead, end: tl.end + TLR.tail, motion: motion, bs: 'normal', landed: false, ci: 0, cam: null,
+      from: arena.sides.map(function (sd) { return sd.map(function (pl) { return { x: pl.x, d: pl.d }; }); }), action: { text: 'Replay', motion: motion } };
+    play.tlr.cues = tlrCues(r, tl);
+    arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.apr = null; pl.ritual = null; pl.jump = 0; pl.pose = 'ready'; }); });
+    arena.trail = []; arena.path = []; arena.msg = '';
+    play.keyAction = play.tlr.action;
+    var b = $('krSkip'); if (b) b.hidden = false;
+    sayPlay('Key rally · replay');
+  }
+  function tlrBall(R) {
+    var tl = R.tl, a = tl.acts[0], b = R.t >= R.a0 ? spBallAt(tl, R.t) : null;
+    if (b) return tlrPt(tl, b);
+    if (R.t < R.a0) {   // in the server's hand while she walks to her spot, then the toss up to the contact
+      var sv = arena.sides[a.s][a.i], c = tlrPt(tl, a), hx = sv.x + (a.s === 0 ? 3 : -3), u = clamp((R.t - (R.a0 - TLR.toss)) / TLR.toss, 0, 1);
+      return { x: hx + (c.x - hx) * u, d: sv.d + (c.d - sv.d) * u, z: 13 + (c.z - 13) * Math.sin(u * Math.PI / 2) };
+    }
+    return R.last;   // after the last flight: where it came down
+  }
+  function tlrStep(dt) {
+    var R = play.tlr, tl = R.tl;
+    R.t += dt / 1000;
+    tlrPlace(R, dt);
+    var b = tlrBall(R);
+    if (b) {
+      arena.ball = { x: b.x, d: b.d, z: b.z }; R.last = arena.ball; arena.bs = R.bs;
+      if (R.bs === 'hard') { arena.trail.push({ x: b.x, d: b.d, z: b.z }); if (arena.trail.length > 10) arena.trail.shift(); } else if (arena.trail.length) arena.trail.shift();
+      var k = 1 - Math.exp(-dt / TLR.cam);
+      if (!R.cam) R.cam = { x: b.x, d: b.d, z: b.z }; else { R.cam.x += (b.x - R.cam.x) * k; R.cam.d += (b.d - R.cam.d) * k; R.cam.z += (b.z - R.cam.z) * k; }
+    }
+    while (R.ci < R.cues.length && R.cues[R.ci].t <= R.t) R.cues[R.ci++].fn();
+    var lf = tl.fl[tl.fl.length - 1];
+    if (!R.landed && lf && R.t >= lf.t0 + lf.T && b) {
+      R.landed = true;
+      if (b.z < 3) { pressSand(b.x, b.d, 'ball', fxR()); emitSand(b.x, b.d, R.bs === 'hard' ? 40 : 22, R.bs === 'hard' ? 1.45 : 0.95); arena.dust = { x: b.x, d: b.d, t: 0, big: R.bs === 'hard' }; sfx('sand'); }
+      if (R.r.win === 0) arena.cheer = performance.now();
+    }
+    if (!play.keyAction) play.keyAction = R.action;
+    if (R.t >= R.end) tlrEnd();
+  }
+  // everyone during the replay: the recorded spot, eased in from where they stood (placed after the clock moves, so
+  // players and ball always show the same moment)
+  function tlrPlace(R, dt) {
+    var tl = R.tl, u = clamp((R.t - R.t0) / R.lead, 0, 1), e = u * u * (3 - 2 * u), dts = dt / 1000;
+    arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) {
+      var q = tlrPt(tl, spPosAt(tl, s, i, Math.max(R.t, R.a0 - TLR.toss))), f = R.from[s][i];
+      var x = f.x + (q.x - f.x) * e, d = f.d + (q.d - f.d) * e, ox = pl.x, od = pl.d;
+      pl.x = pl.tx = x; pl.d = pl.td = d;
+      if (dts > 0) { pl.vx = (x - ox) / dts; pl.vd = (d - od) / dts; }
+      pl.stride = (pl.stride || 0) + Math.sqrt(Math.pow(x - ox, 2) + Math.pow((d - od) * 138, 2));
+    }); });
+  }
+  // a player's own frame during the replay: jumps and landings as usual, and footprints; the replay places them
+  function tlrActor(pl, dt, n, h) {
+    for (var k = 0; k < n; k++) if (pl.air) { pl.jh += pl.vz * h; pl.vz -= GRAV * h; if (pl.jh <= 0) { pl.jh = 0; pl.vz = 0; pl.air = false; pl.jump = 0; pl.landT = arena.clock; } }
+    sandFx(pl, dt);
+  }
+  function tlrEnd() {
+    var R = play.tlr; if (!R) return;
+    var tl = R.tl;
+    arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) {
+      var q = tlrPt(tl, spPosAt(tl, s, i, tl.end));
+      pl.x = pl.tx = q.x; pl.d = pl.td = q.d; pl.vx = 0; pl.vd = 0; pl.jump = 0; pl.air = false; pl.jh = 0; pl.vz = 0; if (pl.pose === 'block' || pl.pose === 'serve' || pl.pose === 'set') pl.pose = 'ready';
+    }); });
+    if (!R.landed && R.last) arena.ball = R.last;
+    play.tlr = null; play.keyAction = null;
+    var b = $('krSkip'); if (b) b.hidden = true;
+    endRally();
+  }
+  function tlrSkip() { if (play && play.tlr) { play.keyContact = null; arena.hitstop = 0; tlrEnd(); } }
   function krHide() {
     var b = $('krPanel'); KRV.drag = false; if (!b || b.hidden) return;
     if (b.contains(document.activeElement)) $('pauseBtn').focus({ preventScroll: true });
@@ -6733,7 +6869,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function startPlayback(M, driver) {
     try { boardFaces(M); } catch (e) {}
     paused = false; if ($('pauseBtn')) { $('pauseBtn').setAttribute('aria-pressed', 'false'); $('pauseBtn').textContent = 'Pause'; }
-    coachHide(); krHide(); musPlay('match'); momentHide(); $('gpPanel').hidden = true; $('gpBtn').setAttribute('aria-expanded', 'false');
+    coachHide(); krHide(); $('krSkip').hidden = true; musPlay('match'); momentHide(); $('gpPanel').hidden = true; $('gpBtn').setAttribute('aria-expanded', 'false');
     loopId++; lastTs = 0; ambStop(); ambStart(M.env && M.env.beach, M.env && M.env.str);
     play = { M: M, driver: driver, keyMoments: !!(driver && driver.keyMoments), ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1 };
     var mode = $('matchCoach');
@@ -6755,6 +6891,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var lead = !play.choice && play.seg && play.seg.coachLead;
     var pace = lead === 'contact' ? 0.035 + 0.095 * (1 - clamp(play.t / play.seg.dur, 0, 1)) : 0.22;
     var coachSpeed = lead ? Math.min(speed, pace) : speed;
+    if (play.tlr) coachSpeed = Math.min(coachSpeed, 1);   // a key rally replay plays at normal speed at most
     var flight = play.seg || (play.segs && play.segs[play.si]);
     if (flight && flight.keyFlight && play.keyAction && play.keyAction.motion) {
       var approach = play.seg === flight ? play.t / flight.dur : 0;
@@ -6770,6 +6907,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if (pl.pose === 'dive' && !pl.diveOn) { pl.diveOn = true; pl.diveT0 = arena.clock; pl.diveLanded = false; pl.divePush = false; var ddx = pl.tx - pl.x; pl.diveDir = Math.abs(ddx) > 5 ? Math.sign(ddx) * (arena.flip ? -1 : 1) : 0; }
       var de = pl.diveOn ? arena.clock - pl.diveT0 : 1e9;
       if (pl.diveOn && de > 950 && pl.pose !== 'dive') pl.diveOn = false;
+      if (play && play.tlr) { tlrActor(pl, dt, n, h); return; }   // Key Rallies K3R: the replay places everyone
       // movement: accelerate smoothly toward the spot, cruise, then ease in to a stop (one 2D vector, so diagonals stay even)
       if (!play || !play.swAt) { if (pl.side === 0 && pl.tx > NETX - 3) pl.tx = NETX - 3; else if (pl.side === 1 && pl.tx < NETX + 3) pl.tx = NETX + 3; }
       var DS = 138, vmx = de < 460 ? 300 : 165, acc = de < 460 ? 2200 : 950;
@@ -6844,6 +6982,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if (play.swAt && (arena.clock || 0) >= play.swAt) { play.swAt = 0; arena.flip = !arena.flip; arena.fade = performance.now(); arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.tx = pl.hx; pl.td = pl.hd; }); }); }
       play.wait -= dt; return;
     }
+    if (play.tlr) { tlrStep(dt); return; }
     var driver = play.driver;
     if (!play.segs) {
       if (play.krReq) { play.krReq = false; if (krCan()) { krStart(); return; } krBtnUpd(); }
@@ -6873,7 +7012,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       }
       arena.msg = '';
       play.sceneCursor = driver ? { index: 0, last: null } : null;
-      setRallySegments(r); krBtnUpd();
+      if (tlrOk(r)) tlrStart(r); else setRallySegments(r);
+      krBtnUpd();
     }
     if (!play.seg) {
       if (play.si >= play.segs.length && driver && driver.pending()) {
@@ -7152,6 +7292,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       updateCoachedResult();
     }
     if (play.swAt) { play.swAt = 0; arena.flip = !arena.flip; }
+    if (play.tlr) { play.tlr = null; play.keyAction = null; play.keyContact = null; $('krSkip').hidden = true; }   // a key rally replay in progress ends with the rest
     var M = play.M;
     for (var i = play.ri; i < M.rallies.length; i++) {
       var r = M.rallies[i];
@@ -7814,6 +7955,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (e.target.id === 'pauseBtn') { setPause(!paused); return; }
     if (e.target.id === 'skip') { setPause(false); skipToEnd(); return; }
     if (e.target.id === 'fireBtn') { if (fireLeft() && play && !play.done) { play.fireReq = true; if (!play.segs) { play.fireReq = false; liveFire(); } updTO(); } return; }
+    if (e.target.id === 'krSkip') { tlrSkip(); return; }
     if (e.target.id === 'krBtn') { if (play && play.krReq && !play.kr) play.krReq = false; else if (krCan()) play.krReq = true; krBtnUpd(); return; }
     if (e.target.id === 'toBtn') { if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); } return; }
     if (e.target.id === 'musBtn2') { musToggle(); return; }

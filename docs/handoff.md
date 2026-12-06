@@ -165,6 +165,20 @@ The first playable slice. Code: the "Key rally screen" block before `updateCoach
 - **Stadium view:** a side sheet next to the court on wide screens (`stFit` makes room), a bottom sheet under the dock on phones.
 - **Saves:** nothing new is saved (Simulator matches save only the result).
 
+## Key rally replay (Key Rallies K3R, Dec 5)
+
+Once a key rally is decided, the match view plays it from its recording (`rally.tl`) instead of the usual animation. Code: the "Key Rallies K3R" block after `krHandBack`; markup `#krSkip` next to `#krBtn`; checks in `tests/key-rally-ui.js`.
+- **When:** `step` starts a rally with `kr` and a `tl` (`tlrOk`: doubles, not a highlight replay) with `tlrStart` instead of `setRallySegments`. While `play.tlr` is set, `step` runs `tlrStep` and nothing else.
+- **Metres to the arena** (`tlrPt`): x = `NETX` − side sign × x × 17.25 (court lines 22..298 are 16 m), d = 0.5 + side sign × y × 0.11 (0.06..0.94 are 8 m), z × 13 (a 24-unit player is about 1.85 m). `play.krCi` (set in `krFinish`) says which player is her.
+- **Players** (`tlrPlace`, after the clock moves, so players and ball show the same moment): `spPosAt` at the replay time. A lead-in walks everyone from where the last rally left them to their recorded spots at about 4 m/s (0.8 to 2.6 s), then 0.6 s of toss. `tlrActor` keeps only jumps, landings and footprints from the usual per-player frame.
+- **Ball** (`tlrBall`): in the server's hand during the lead-in, the toss up to the serve contact, then `spBallAt`; after the last flight it stays where it came down.
+- **Contacts** (`tlrCues`): each timeline act becomes timed cues for the usual animation fields (`drawT`/`swingT` for serves, `bumpPrepT`/`bumpT`, `setPrepT`/`setT`, `loadT`/`atkJ`/`atkT`/`swingT` for attacks with `jumpOf`, `jump` 14 and pose `block` for block jumps), the usual contact sounds, and a play-by-play line. A contact's event (serve type, hand or bump set, attack kind) comes from `rally.ev` in order of type.
+- **Key Moments' effects:** the frame and label ("KEY RALLY", `play.keyAction`) for the whole replay, and `showKeyContact(..., 'live')` (burst, zoom punch, hit-stop) on each of her own touches.
+- **Camera:** zoom +0.16 (eased in over the lead-in) on `play.tlr.cam`, which follows the ball with a 160 ms lag. Off with reduced motion, like Key Moments' zoom.
+- **Speed:** at most 1× (`coachSpeed`), whatever the playback speed.
+- **End** (`tlrEnd`): everyone at their recorded end spots, then `endRally` (score, logs, the usual pause). **Skip replay** (`tlrSkip`) ends it at once. Skip (the whole match) and a new match clear it too.
+- **Results:** it reads only the recording, with its own effect dice (`fxRnd` from `'krfx:' + set + score`). `tests/key-rally-ui.js` plays one replay twice from the same start on a fixed 60 fps clock and requires identical frames and an unchanged match.
+
 ## Tactical coaching test build (v107)
 
 **Being replaced by Key Rallies** (approved by Eli on 2026-12-05). The design, an audit of this engine (what is reused, extended or replaced) and the phased plan are in `docs/key-rallies.md`. Step KM (Q4) removed Key Moments' manual contact bonus and every suggestion, because they conflict with the new design (no manual bonus, no recommendations). The rest of Key Moments stays until K8.
