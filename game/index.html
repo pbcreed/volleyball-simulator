@@ -7784,7 +7784,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     play.done = true; arena.ball = null; arena.msg = ''; play.M = M;
     $('result').hidden = !replay.showResultAfter;
     setSpeed(replay.speed);
-    $('score').textContent = last[0] + ' - ' + last[1]; sayPlay('Replay over. Tap another point to watch it.');
+    $('score').textContent = last[0] + ' - ' + last[1]; $('setsTxt').textContent = M.sets.map(function (s2) { return s2[0] + '-' + s2[1]; }).join(', '); sayPlay('Replay over. Tap another point to watch it.');
     if (replay.returnTo && replay.returnTo.isConnected) {
       replay.returnTo.focus({ preventScroll: true });
       replay.returnTo.scrollIntoView({ block: 'nearest' });
@@ -9845,6 +9845,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (a === 'reset') { if (!cmResetArm) { cmResetArm = true; renderCM(); return; } cmResetArm = false; C.cm = null; save(); renderCM(); return; }
     if (a === 'newcareer') { C.cm = null; save(); renderCM(); return; }
     if (cmBusy) return;
+    if ((a === 'week' || a === 'toevent' || a === 'practice' || a === 'dskip') && cmWeekHeld(c)) return;   // an event or a decision holds the week (N2)
     if (a === 'trp') trApplyPreset('cm', b.dataset.v);
     else if (a === 'specpick') { var sk2 = b.dataset.k; if (SPEC[sk2] && specOpen(sk2) && specVal(c, sk2) >= specNeed(sk2, specSlotIdx(c)) && specAdd(c, sk2)) { c.pending = null; c.specLater = 0; cmNews('Lily specializes: ' + SPEC[sk2].n + (c.spec[sk2] > 1 ? ' ' + ROMAN[c.spec[sk2]] : '') + '. New ability: ' + SPEC[sk2].ab + '.', true); try { cmToast('<span class="px tl">SPECIALIZATION</span><span class="up">' + esc(SPEC[sk2].n) + ' · ' + esc(SPEC[sk2].ab) + '</span>', 'gold'); } catch (x) {} } }
     else if (a === 'speclater') { c.pending = null; c.specLater = cmAbsW(c) + 8; }
@@ -10297,6 +10298,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function cmToast(html, cls) { try { sfx(cls === 'lvl' ? 'lvl' : 'blip'); } catch (e) {} tickPush('cm', html, cls); }
 
   /* ---- Continue (Football Manager style) ---- */
+  // the week can't move on while an event is under way or its result is showing, an event this week waits to be entered or skipped, or a decision waits
+  function cmWeekHeld(c) { return !!(c && !c.retired && (cmNeedsYou(c) || (c.ev && c.ev.done))); }
   function cmNeedsYou(c) {
     if (!c || c.retired) return '';
     var P = c.pending; if (P) return ({ partner: 'Partner draft', recruit: 'Offer letters', choice: 'A decision', spec: 'Specialization pick', retire: 'Retirement' })[P.type] || 'A decision';
@@ -11404,6 +11407,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (cmTab === 'inbox' && !ph) cmTab = 'home';
     var T = { home: cmHomeHtml, train: cmTrainScreen, cal: cmCalScreen, team: cmTeamScreen, career: cmCareerScreen, inbox: cmInboxScreen }[cmTab] || cmHomeHtml;
     $('cmScreen').innerHTML = T(); $('cmNav').innerHTML = cmNavHtml(); scrAnim('cm', cmTab);
+    if (cmWeekHeld(CM)) $('cmScreen').querySelectorAll('[data-act="week"],[data-act="toevent"],[data-act="practice"]').forEach(function (b2) { b2.disabled = true; });
     $('cmInbox').innerHTML = ph ? '' : inboxHtml(CM, bubble, 'cm'); if (!ph) inboxSeen(CM);
     tickDraw('cm');
     var sth = cmBusy ? '' : (CM.recap ? cmRecapHtml() : cmStoryHtml()); $('cmStory').innerHTML = sth; if (CM.recap) sth = ''; if (sth) { var P0 = CM.pending, A0 = CM.storyAfter, wq = A0 ? (CM_CHOICES[A0.id] || {}).w : P0 ? (CM_CHOICES[P0.id] || {}).w : 'Coach'; stStart($('cmStory'), wq, CM.look, A0 ? 1 : 0, 'cm'); }
