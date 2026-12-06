@@ -296,10 +296,6 @@
   setStatus('Saved on this device only');
   sceneInit([Object.assign({ name: 'Bare', isEli: true, look: C.eliLook }, eli), C.roster[0]], makeOpp(5.6, 2, ''), 2); drawScene();
   try {
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { tokReset(); renderCard(); drawScene(); if (C.cm) renderCM(); });
-    new MutationObserver(function () { tokReset(); renderCard(); drawScene(); if (C.cm) renderCM(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  } catch (e) {}
-  try {
     if (window.claude && window.claude.use) {
       window.claude.use('db').then(function (db) {
         if (!db) { ASK_DB = false; return; }

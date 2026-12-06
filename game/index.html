@@ -16,18 +16,6 @@
   --f-display: 'Press Start 2P', 'Courier New', monospace;
   --f-body: 'Chakra Petch', ui-monospace, 'Segoe UI', sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #111733; --panel: #1A2247; --panel2: #232D5C; --ink: #F5ECD6; --mute: #9DA6D1; --line: #05081A;
-    --sand: #F2C25B; --leg: #FF7A66; --up: #4CC3F2; --good: #6BD38A; --on-accent: #111733;
-    --sky: #1D2A5A; --floor: #B8914E; --wood: #8E6136; --opp: #A88CF2; --fx-hard: #FF6A4D; --fx-roll: #5CCBFF; --fx-float: #3FE0C8; --fx-cut: #FFC23D; --fx-lob: #F08CC4; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #111733; --panel: #1A2247; --panel2: #232D5C; --ink: #F5ECD6; --mute: #9DA6D1; --line: #05081A;
-  --sand: #F2C25B; --leg: #FF7A66; --up: #4CC3F2; --good: #6BD38A; --on-accent: #111733;
-  --sky: #1D2A5A; --floor: #B8914E; --wood: #8E6136; --opp: #A88CF2; --fx-hard: #FF6A4D; --fx-roll: #5CCBFF; --fx-float: #3FE0C8; --fx-cut: #FFC23D; --fx-lob: #F08CC4; color-scheme: dark;
-}
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.45; }
 .wrap { max-width: 760px; margin: 0 auto; padding-block: 20px 56px;
@@ -11790,10 +11778,6 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   try { migrateAndSave(); } catch (e) {}   // older saves are repaired once, here (Lily's body numbers too: the sheet that confirms them waits for her career)
   setStatus('Saved on this device only');
   sceneInit([Object.assign({ name: 'Bare', isEli: true, look: C.eliLook }, eli), C.roster[0]], makeOpp(5.6, 2, ''), 2); drawScene();
-  try {
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { tokReset(); renderCard(); drawScene(); if (C.cm) renderCM(); });
-    new MutationObserver(function () { tokReset(); renderCard(); drawScene(); if (C.cm) renderCM(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  } catch (e) {}
   try {
     if (window.claude && window.claude.use) {
       window.claude.use('db').then(function (db) {
