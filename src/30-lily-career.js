@@ -31,13 +31,12 @@
   }
 
   /* ---------- scene / visuals settings ---------- */
-  var SCN_OPTS = { chars: ['mannequin', 'classic'], sky: ['auto', 'day', 'sunset', 'night'], sand: ['auto', 'golden', 'white', 'pink', 'dark', 'red clay'], lines: ['auto', 'blue', 'red', 'yellow', 'white', 'black'], tape: ['white', 'black', 'red', 'blue', 'gold'], ball: ['hand-drawn', 'classic', 'yellow & blue', 'red white & blue', 'pink', 'neon', 'all white'], crowd: ['normal', 'empty', 'light', 'packed'], palms: ['on', 'off'], clouds: ['on', 'off'] };
+  // SCN_OPTS and scene() are in src/12: the match engine reads the time-of-day setting
   var SCN_L = { chars: 'Characters', sky: 'Time of day', sand: 'Sand', lines: 'Court lines', tape: 'Net tape', ball: 'Ball', crowd: 'Crowd', palms: 'Palm trees', clouds: 'Clouds' };
   var SKYC = { day: '#CFE3EE', sunset: '#E9A27A', night: '#1D2A5A' }, SANDC = { golden: '#E7C27D', white: '#F1E6CC', pink: '#EBC3B0', dark: '#B58F5A', 'red clay': '#C98B5E' };
   var LINEC = { blue: '#1F8FC4', red: '#D8463B', yellow: '#F2D24B', white: '#F7F3E8', black: '#1E1B22' }, TAPEC = { black: '#1E1B22', red: '#D8463B', blue: '#1F5FC4', gold: '#E2A93B' };
   var CROWD = { empty: 1.01, light: 0.65, normal: 0.35, packed: 0.04 }, CROWD_NOW = null;
   var CM_CROWD = { local: 0.82, regional: 0.62, nationals: 0.4, dual: 0.55, conference: 0.45, ncaa: 0.2, open: 0.35, pro: 0.18, finals: 0.06, olympics: 0.02 };
-  function scene() { var s = (C && C.scene) || {}, o = {}; Object.keys(SCN_OPTS).forEach(function (k) { o[k] = SCN_OPTS[k].indexOf(s[k]) >= 0 ? s[k] : SCN_OPTS[k][0]; }); return o; }
   var ELI_BALL = { a: '#FBF236', b: '#000000', c: '#AC3232' }, ELI_BALL_PX = ['aabb', 'caab', 'baac', 'bbaa'];
   function ballPal() {
     var b = scene().ball;
