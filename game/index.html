@@ -61,9 +61,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .stk { display: flex; flex-direction: column; gap: 2px; border: 2px solid var(--line); border-radius: 4px; padding: 6px 8px; font-size: 13px; font-weight: 600; background: var(--panel2); min-width: 0; }
 .stk .px { font-size: 8px; } .stk.w { border-top: 5px solid var(--good); } .stk.w .px { color: var(--good); } .stk.l { border-top: 5px solid var(--leg); } .stk.l .px { color: var(--leg); }
 .stkn { grid-column: 1 / -1; }
-.moment { border: 3px solid var(--line); border-left: 8px solid var(--opp); border-radius: 4px; background: var(--panel2); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-weight: 600; }
-.moment .mot { font-size: 9px; color: var(--opp); } .moment .row { gap: 8px; } .mochk { display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 500; color: var(--mute); min-height: 40px; }
-.adjline { color: var(--opp); font-weight: 700; }
+.mochk { display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 500; color: var(--mute); min-height: 40px; }
 .hub { display: flex; flex-direction: column; }
 .hubstage { border-radius: 6px 6px 0 0; box-shadow: none; }
 .jumbo { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: min(92%, 440px); background: var(--line); color: var(--ball); border: 2px solid var(--sand); border-radius: 4px; padding: 6px 10px 7px; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; box-shadow: 0 3px 0 color-mix(in srgb, var(--line) 60%, transparent); }
@@ -96,6 +94,9 @@ body.bigpic .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); align-con
 @media (prefers-reduced-motion: reduce) { .sheet, .sheetbg { animation: none; } }
 .scoutmini { display: flex; flex-direction: column; gap: 3px; border: 2px solid var(--line); border-left: 6px solid var(--opp); border-radius: 4px; padding: 8px 10px; background: var(--panel2); font-size: 13px; }
 .scoutmini .px { font-size: 8px; color: var(--opp); } .scoutmini .row { gap: 8px; margin-top: 4px; } .scoutmini .btn { padding: 6px 10px; font-size: 13px; }
+#saveWarn { position: fixed; z-index: 260; top: calc(env(safe-area-inset-top, 0px) + 6px); left: 50%; transform: translateX(-50%); max-width: calc(100vw - 12px); display: flex; align-items: center; gap: 8px; background: #8A4F00; color: #fff; border: 2px solid #fff; border-radius: 6px; padding: 6px 6px 6px 12px; font-weight: 700; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+#saveWarn[hidden] { display: none; }
+#saveWarn button { background: none; border: 0; color: #fff; font: inherit; font-size: 18px; line-height: 1; min-width: 32px; min-height: 32px; cursor: pointer; }
 .tipbox { position: fixed; z-index: 200; max-width: min(320px, calc(100vw - 16px)); background: var(--line); color: var(--ball); border: 2px solid var(--sand); border-radius: 4px; padding: 8px 10px; font-size: 13px; line-height: 1.45; box-shadow: 0 4px 0 color-mix(in srgb, var(--line) 50%, transparent); pointer-events: none; }
 .tipbox b { display: block; color: var(--sand); margin-bottom: 3px; font-size: 13px; }
 [data-tip]:not(button) { cursor: help; } .tt { text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--mute); }
@@ -180,7 +181,6 @@ body.stadium-on #arena.stadium[data-dr="xp"] #logs > :not(.xpbar), body.stadium-
 body.stadium-on #arena.stadium[data-dr="log"] #feed, body.stadium-on #arena.stadium[data-dr="log"] #feed2 { max-height: none; flex: 1; min-height: 0; }
 body.stadium-on #arena.stadium[data-dr="trail"] > .fxk > summary { display: none; }
 body.stadium-on #arena.stadium[data-dr="trail"] > .fxk { bottom: auto; }
-body.stadium-on #arena.stadium #moment:not([hidden]) { position: fixed; z-index: 96; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 60px); transform: translateX(-50%); width: min(520px, calc(100vw - 24px)); box-shadow: 0 5px 0 var(--line); }
 body.stadium-on #arena.stadium[data-dr] #result { display: none; }
 body.stadium-on #arena.stadium[data-dr="plan"] #gpPanel:not([hidden]) { width: min(680px, 56vw); overflow-y: visible; bottom: auto; max-height: calc(100vh - 124px); }
 body.stadium-on #arena.stadium #gpPanel .srgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
@@ -243,13 +243,13 @@ body.wd-on { overflow: hidden; }
 :root[data-style="clean"] .btn:active { transform: translateY(1px); }
 :root[data-style="clean"] .btn.big { border-radius: 11px; }
 :root[data-style="clean"] .tile, :root[data-style="clean"] .stile, :root[data-style="clean"] .itile, :root[data-style="clean"] .wchip, :root[data-style="clean"] .stk, :root[data-style="clean"] .scoutmini,
-:root[data-style="clean"] .idnbox, :root[data-style="clean"] .rvrow, :root[data-style="clean"] .ach, :root[data-style="clean"] .shopi, :root[data-style="clean"] .moment, :root[data-style="clean"] .rcard, :root[data-style="clean"] .iduo {
+:root[data-style="clean"] .idnbox, :root[data-style="clean"] .rvrow, :root[data-style="clean"] .ach, :root[data-style="clean"] .shopi, :root[data-style="clean"] .rcard, :root[data-style="clean"] .iduo {
   border: 1px solid var(--bd2); border-radius: 11px; box-shadow: none; }
 :root[data-style="clean"] .tile.on, :root[data-style="clean"] .stile.on, :root[data-style="clean"] .itile.on, :root[data-style="clean"] .wchip.on { box-shadow: 0 0 0 2px var(--sand); }
 :root[data-style="clean"] .stile.on { border-color: var(--bd2); box-shadow: 0 0 0 2px var(--sand); }
 :root[data-style="clean"] .coach { border: 1px solid var(--bd2); border-radius: 11px; } :root[data-style="clean"] .pind { border-radius: 11px; }
 :root[data-style="clean"] .stk.w { border-top: 4px solid var(--good); } :root[data-style="clean"] .stk.l { border-top: 4px solid var(--leg); }
-:root[data-style="clean"] .idnbox, :root[data-style="clean"] .scoutmini, :root[data-style="clean"] .moment { border-left: 5px solid var(--opp); }
+:root[data-style="clean"] .idnbox, :root[data-style="clean"] .scoutmini { border-left: 5px solid var(--opp); }
 :root[data-style="clean"] .chip, :root[data-style="clean"] .infoc { border-width: 1px; border-color: var(--bd2); border-radius: 999px; }
 :root[data-style="clean"] .hud { border-radius: 14px; box-shadow: var(--sh); }
 :root[data-style="clean"] .jumbo { border-width: 1px; border-radius: 10px; box-shadow: var(--sh); }
@@ -691,9 +691,8 @@ body.bigpic #arena:not(.stadium) .board .tside { flex-direction: column; align-i
 body.bigpic .wrap { max-width: 1280px; }
 /* big picture match: court on the left, scoreboard / controls / play-by-play beside it, all on one screen */
 body.bigpic #arena:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 16px; row-gap: 8px;
-  grid-template-rows: auto auto auto auto auto auto minmax(0, 1fr) auto auto auto;
-  grid-template-areas: "court head" "court mom" "court gp" "court board" "court env" "court momo" "court feed" "tick feed" "live feed" "res res"; align-items: start; }
-body.bigpic #arena > #moment { grid-area: mom; margin: 0; }
+  grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "court head" "court gp" "court board" "court env" "court momo" "court feed" "tick feed" "live feed" "res res"; align-items: start; }
 body.bigpic #arena > #live { align-self: start; }
 body.bigpic #arena > #logs { min-height: 260px; }
 body.bigpic #arena > .row { grid-area: head; margin: 0; flex-direction: column; align-items: stretch; gap: 6px; }
@@ -1751,8 +1750,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         <select id="planVenue"><option value="auto">Surprise me (mostly beach)</option><option value="beach">Beach</option><option value="gym">Indoor sand gym</option></select></div>
       <div class="field"><label class="label" for="planTO">Timeouts</label>
         <select id="planTO"><option value="auto">Stop a 3-point run</option><option value="early">Stop a 2-point run</option><option value="late">Save it for a 4-point run</option><option value="never">Only when I call it</option></select></div>
-      <div class="field"><label class="label" for="planIQ" data-tiph="Decisions (doubles)" data-tip="Classic: every player follows her habits. Volleyball IQ (a test of Key Rallies K4): each player reads the other side through their Mental and Reading, remembers what the other side has done this match, and acts on it. Blockers take away the shot they expect, hitters go where the block isn't, defenders and receivers shade toward what's coming. Both teams, yours included. It changes match numbers.">Decisions</label>
-        <select id="planIQ"><option value="classic">Classic</option><option value="iq">Volleyball IQ (test)</option></select></div>
+      <div class="field"><label class="label" for="planIQ" data-tiph="Decisions (doubles)" data-tip="Volleyball IQ: each player reads the other side through her Mental and Reading, remembers what the other side has done this match, and acts on it. Blockers take away the shot they expect, hitters go where the block isn't, servers find the weaker passer, defenders and receivers shade toward what's coming. Both teams, yours included, and every doubles match in the careers. Classic: the old AI, where every player follows her habits, kept here to compare.">Decisions</label>
+        <select id="planIQ"><option value="iq">Volleyball IQ</option><option value="classic">Classic (old)</option></select></div>
       <div class="field wide" id="planTgsBox"></div>
       <div class="field wide" id="planCallsBox"></div>
     </div>
@@ -1781,7 +1780,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         <button type="button" class="btn ghost" id="stBtn" aria-pressed="false" data-tiph="Stadium view" data-tip="The match fills the screen. Log, XP, live stats and the game plan open as panels from the bar at the bottom. Esc or Exit goes back.">Stadium</button>
       </div>
     </div>
-    <div class="moment" id="moment" hidden></div>
     <div class="gpp" id="gpPanel" hidden></div>
     <div class="board" aria-live="polite">
       <div class="tside"><div class="faces" id="usFaces"></div><div class="tn" id="usName">Bare + team</div></div>
@@ -2063,17 +2061,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   var DSD = { rd: 'Reading the hitter early to get to the right spot.', dg: 'Controlling hard-driven balls. Low Digging means shanks your partner has to chase.', ef: 'Chasing down rolls, pokes and tips, and getting a hand on everything.' };
   var STD = { K: 'Kills: attacks that scored.', E: 'Attack errors: hit out, into the net, blocked down or called.', TA: 'Total attacks.', 'Hit%': 'Hitting percentage: (kills - errors) / attacks. Around .300 is good on sand.', Ace: 'Serves that scored outright.', SE: 'Serve errors.', 'Srv%': 'Share of serves that went in.', Blk: 'Stuff blocks.', Dig: 'Digs: attacks kept off the sand.', GD: 'Great digs: hard-driven balls or diving saves.', Ast: 'Assists: sets that led to a kill.', SA: 'Set attempts.', 'Set%': 'Share of sets that were good.', BHE: 'Ball-handling errors: doubles and lifts called on a set.', NF: 'Net faults.', Rec: 'Serve receptions.', SRE: 'Serve receive errors: aces and shanks given up.', PR: 'Pass rating, 1 to 3. 2.2 or better is solid.' };
   var TIPS = { el: null, tgt: null, timer: 0, lp: 0, ate: false };
-  function tipBox() { if (!TIPS.el) { TIPS.el = document.createElement('div'); TIPS.el.className = 'tipbox'; TIPS.el.setAttribute('role', 'tooltip'); TIPS.el.hidden = true; document.body.appendChild(TIPS.el); } return TIPS.el; }
-  function tipShow(t) {
-    var s = t && t.getAttribute('data-tip'); if (!s) return;
-    var e = tipBox(), h = t.getAttribute('data-tiph');
-    var host = document.fullscreenElement || document.body; if (e.parentNode !== host) host.appendChild(e);
-    e.innerHTML = (h ? '<b>' + esc(h) + '</b>' : '') + esc(s).replace(/\n/g, '<br>'); e.hidden = false; TIPS.tgt = t;
-    var r = t.getBoundingClientRect(), w = e.offsetWidth, hh = e.offsetHeight, vw = document.documentElement.clientWidth, vh = window.innerHeight;
-    var x = clamp(r.left + r.width / 2 - w / 2, 8, vw - w - 8), y = r.bottom + 8; if (y + hh > vh - 8) y = Math.max(8, r.top - hh - 8);
-    e.style.left = x + 'px'; e.style.top = y + 'px';
-  }
-  function tipHide() { clearTimeout(TIPS.timer); if (TIPS.el) TIPS.el.hidden = true; TIPS.tgt = null; }
   // phone layout and touch screens explain on tap or press-and-hold; hover and focus never pop the full-screen sheet
   // (a tap also fires a mouseover, which used to open it over the button just tapped)
   document.addEventListener('mouseover', function (e) { if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t === TIPS.tgt) return; clearTimeout(TIPS.timer); if (!t) { tipHide(); return; } TIPS.timer = setTimeout(function () { tipShow(t); }, 220); });
@@ -2439,6 +2426,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   var setup = { fmt: 2, ev: 'League', mates: ['eli', 'tavren'], opps: [], len: 'best3', oppSrc: 'rand', oppMates: [], usSrc: 'mine', rollA: null, coach: 'auto' };
   var ref = null, pending = 0, saveT = null, writing = Promise.resolve();
   try { var ls = localStorage.getItem('eli-career'); if (ls) C = cleanC(JSON.parse(ls)); } catch (e) {}
+  // when this device's copy was last saved, as loaded: saves made while the page starts up (repairs) must not make it look newer
+  var bootAt = +C.savedAt > 0 ? +C.savedAt : 0, synced = false;
   setTimeout(function () { try { unlSync(); } catch (e) {} }, 0);
 
   function cleanC(raw) {
@@ -2464,6 +2453,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     o.scene = raw && raw.scene && typeof raw.scene === 'object' ? JSON.parse(JSON.stringify(raw.scene)) : {};
     o.idle = raw && raw.idle && raw.idle.v === 1 && Array.isArray(raw.idle.duo) && raw.idle.duo.length === 2 ? JSON.parse(JSON.stringify(raw.idle)) : null;
     o.unl = raw && raw.unl && typeof raw.unl === 'object' ? JSON.parse(JSON.stringify(raw.unl)) : {};
+    if (raw && isFinite(+raw.savedAt) && +raw.savedAt > 0) o.savedAt = +raw.savedAt;
     o.eliBody = cleanBody(raw && raw.eliBody, 'm'); o.asked = raw && raw.asked && typeof raw.asked === 'object' ? JSON.parse(JSON.stringify(raw.asked)) : {};
     ['simPri', 'simRoll', 'simRollA'].forEach(function (k) { if (raw && raw[k] && typeof raw[k] === 'object') o[k] = JSON.parse(JSON.stringify(raw[k])); });
     return o;
@@ -2505,9 +2495,28 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     try { if (typeof EC !== 'undefined' && EC) ecAchSync(); } catch (e) {}
   }
   function setStatus(t) { $('status').textContent = t; }
+  // A device write can fail (storage full or blocked). Say so on screen until a later write works, instead of failing silently.
+  var saveBad = {};
+  function saveWarn(key, ok) {
+    if (ok) delete saveBad[key]; else saveBad[key] = 1;
+    var bad = Object.keys(saveBad).length > 0, el = $('saveWarn');
+    if (!bad) { if (el) el.hidden = true; return; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'saveWarn'; el.setAttribute('role', 'alert');
+      el.innerHTML = '<span' + tipA('Saving failed', 'This device refused to store the game, usually because its storage is full or blocked. Progress since then will be lost if the page reloads. Export a copy from Options > Save file, then free up space.') + ' tabindex="0">\u26a0 Not saved on this device</span><button type="button" aria-label="Hide">\u00d7</button>';
+      el.querySelector('button').addEventListener('click', function () { el.hidden = true; });
+      document.body.appendChild(el);
+    }
+    el.hidden = false;
+  }
+  function lsPut(key, text) {
+    try { if (text == null) localStorage.removeItem(key); else localStorage.setItem(key, text); saveWarn(key, true); return true; }
+    catch (e) { saveWarn(key, false); return false; }
+  }
   function save() {
-    try { localStorage.setItem('eli-career', JSON.stringify(C)); } catch (e) {}
-    if (!ref) { setStatus('Saved on this device only'); return; }
+    C.savedAt = Date.now();   // which copy is newer when the device and the account disagree (claude.ai)
+    var ok = lsPut('eli-career', JSON.stringify(C));
+    if (!ref) { setStatus(ok ? 'Saved on this device only' : 'Could not save on this device'); return; }
     setStatus('Saving...'); pending++; clearTimeout(saveT);
     saveT = setTimeout(function () {
       var snap = JSON.parse(JSON.stringify(C));
@@ -3067,26 +3076,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   }
   if (WXOFF.wind) SPEC.wind.d += ' Wind is switched off for now, so this ability does nothing until it returns, and nobody can pick it. The serve and pass XP and caps still count.';
 
-  // Opponents adjust mid-match, like real teams do at a timeout or a side switch when they are losing:
-  // they move their serve to the worse passer, change what the blocker takes away, or stop swinging so hard.
-  function oppAdjust(S, us, them, plan) {
-    var cur = Object.assign({}, plan.opp || {}, S.oadj || {}), nm = function (p) { return (p.name || 'Bare').split(' ')[0]; };
-    var pa = us.map(function (p) { return p.st.prn >= 3 ? p.st.pr / p.st.prn : null; });
-    if (us.length === 2 && pa[0] != null && pa[1] != null && Math.abs(pa[0] - pa[1]) >= 0.3) {
-      var w = pa[0] < pa[1] ? 0 : 1, tg = 'p' + w;
-      if (!(cur.tgs && cur.tgs[0] === tg)) return { set: { tgs: [tg] }, txt: 'They adjust: every serve goes at ' + nm(us[w]) + ' now (passing ' + pa[w].toFixed(1) + ' vs ' + pa[1 - w].toFixed(1) + ').' };
-    }
-    var kd = S.kd || {}, tot = 0, sh = 0, ln = 0, ag = 0;
-    Object.keys(kd).forEach(function (d) { tot += kd[d]; if (['roll', 'cut', 'poke', 'highline'].indexOf(d) >= 0) sh += kd[d]; else if (d === 'line') ln += kd[d]; else ag += kd[d]; });
-    if (tot >= 4) {
-      var call = sh >= tot * 0.5 ? 'pull' : ln > ag ? 'line' : 'angle';
-      if (!(cur.calls && cur.calls[0] === call)) return { set: { calls: [call] }, txt: call === 'pull' ? 'They adjust: your shots are scoring, so their blocker starts pulling off to defend.' : call === 'line' ? 'They adjust: you keep hitting line, so they start blocking line.' : 'They adjust: your angle swings are scoring, so the block takes away the angle.' };
-    }
-    var tae = them.reduce(function (a, p) { return a + p.st.ae; }, 0), tk = them.reduce(function (a, p) { return a + p.st.k; }, 0);
-    if (tae >= 4 && tae * 2 > tk && cur.off !== 'place') return { set: { off: 'place' }, txt: 'They adjust: too many hitting errors, so they stop swinging hard and start placing shots.' };
-    if (tk >= 6 && cur.off !== 'power' && them.every(function (p) { return p.st.ae <= 1; })) return { set: { off: 'power' }, txt: 'They adjust: their swings are landing, so they start swinging even harder.' };
-    return null;
-  }
+  // ("They adjust", the team-level mid-match adjustment, was removed in Key Rallies K4c (Eli, Dec 6): each player's
+  // volleyball IQ and her memory of this match do the adapting now.)
   var ZST = function () { return { k: 0, ae: 0, att: 0, ace: 0, se: 0, blk: 0, dig: 0, ast: 0, sre: 0, rec: 0, sa: 0, sg: 0, bhe: 0, sva: 0, pr: 0, prn: 0, nf: 0, oht: 0, gd: 0 }; };
   // Simulates a whole match. With `from`, it resumes after a given rally (used when you call a live timeout).
   function simMatch(us, them, fmt, plan, len, from) {
@@ -3094,6 +3085,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   }
   // Watched coaching and the synchronous simulator share point setup and scoring.
   function matchDriver(us, them, fmt, plan, len, from, manual) {
+    // Key Rallies K4c (Eli, Dec 6): volleyball IQ, on the spatial model, plays every doubles match. plan.iq === false is the old (classic) AI.
+    // The caller's plan stays live: a coached match reads changes to it (the game plan panel, a new blocker) from the next point on.
+    var plan0 = plan, livePlan = function () { return fmt === 2 && plan0.iq == null ? Object.assign({}, plan0, { iq: true, spatial: true }) : plan0; };
+    plan = livePlan();
     var T = [{ ps: us, side: 0, cs: 0 }, { ps: them, side: 1, cs: 1 }];
     us.concat(them).forEach(abPrep);
     var LN = LENS[len] || LENS.best3, target = LN.p || (fmt === 6 ? 25 : 21), need = LN.n === 1 ? 1 : 2, S, rallies;
@@ -3134,7 +3129,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       return M;
     }
     function beginPoint(goal, sc) {
-      var pointPlan = manual ? Object.assign({}, plan) : plan;
+      plan = livePlan(); var pointPlan = manual ? Object.assign({}, plan) : plan;
       if (plan.drill === 'sideout') S.srv = 1; else if (plan.drill === 'serve') S.srv = 0;
       if (plan.drill === 'pressure' && sc[0] + sc[1] === 0) { sc[0] = goal - 4; sc[1] = goal - 4; }
       T[0].cs = S.flip ? 1 : 0; T[1].cs = 1 - T[0].cs;
@@ -3146,11 +3141,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         if (S.to[q] < 1 && S.streak[1 - q] >= thr) toSide = q;
       }
       forceTO = false;
-      var adjT = '';
-      if (fmt === 2 && them.length === 2 && (toSide === 1 || S.swPend) && (S.na || 0) < 2 && S.aset !== S.s && !plan.drill) {
-        var AJ = oppAdjust(S, us, them, plan); if (AJ) { S.oadj = Object.assign({}, S.oadj || {}, AJ.set); S.na = (S.na || 0) + 1; S.aset = S.s; adjT = AJ.txt; }
-      }
-      S.swPend = false;
       if (toSide >= 0) {
         S.to[toSide]++; if (toSide === 0) S.line.tos++;
         T[toSide].ps.forEach(function (p) { p.mor = p.mor * 0.3 + 0.12; });
@@ -3164,7 +3154,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if (PRESS.on) us.concat(them).forEach(function (p) { if (abM(p, 'clutch')) abU(p, 'clutch'); });
       if (plan.autoFire && S.fset !== S.s && (S.streak[1] >= 3 || S.sc[0] + S.sc[1] >= (S.s === 2 ? 14 : 26)) && us.some(function (q3) { return q3._spm === 'manual' && q3.spec && Object.keys(q3.spec).some(function (k3) { return SPEC[k3] && !SPEC[k3].pas; }); })) { S.fire = 8; S.fset = S.s; }
       FATN = rallies.length; SPM.on = (S.fire || 0) > 0;
-      point = manual ? { set: S.s, spotScore: sc.slice(), to: toSide, oadj: adjT, sp: spT, mp: mpT } : null;
+      point = manual ? { set: S.s, spotScore: sc.slice(), to: toSide, sp: spT, mp: mpT } : null;
       var pointTouches = manual;
       if (manual && manual.kr) {   // Key Rallies K2: this rally is hers if the controller says so
         pointTouches = manual.on(rallies.length) ? manual : null;
@@ -3173,7 +3163,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if (moments) pointTouches = sc[0] + sc[1] < 10 ? null : {
         key: true, available: function (touch, i) { return !pointTouches.offered && !moments[i][touch]; }
       };
-      var rPlan = S.oadj ? Object.assign({}, pointPlan, { opp: Object.assign({}, pointPlan.opp || {}, S.oadj) }) : pointPlan;
+      var rPlan = pointPlan;
       if (iqOn(plan) && fmt === 2) { S.mem = S.mem || {}; rPlan = Object.assign({}, rPlan, { _mem: S.mem }); }   // Key Rallies K4: what each player has seen this match
       var r = rally(T, S.srv, S.rot[S.srv], fmt, rPlan, S.streak, S.line, pointTouches);
       if (moments && r.decision) {
@@ -3184,7 +3174,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 
       function commitPoint(r) {
         var tl = pointPlan.spatial && fmt === 2 ? spBuild(r.ev, T, pointPlan, fmt, hashN('sp:' + S.s + ':' + sc.join('-') + ':' + rallies.length)) : null;
-        if (r.win === 0) { var lastA = r.ev.filter(function (x) { return x.a === 'attack' && x.s === 0 && x.dir; }).pop(); if (lastA) { S.kd = S.kd || {}; S.kd[lastA.dir] = (S.kd[lastA.dir] || 0) + 1; } }
         if (iqOn(plan) && fmt === 2) { S.mem = S.mem || {}; iqMemAdd(S.mem, r.ev); }
         PRESS = { on: false };
         var nA = r.ev.filter(function (x) { return x.a === 'attack'; }).length;
@@ -3199,11 +3188,11 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         prev = [us.map(snap), them.map(snap)];
         // side switch every 7 points (every 5 in a set to 15) on sand
         var sw = false, tot = sc[0] + sc[1], setOver = (sc[0] >= goal || sc[1] >= goal) && Math.abs(sc[0] - sc[1]) >= 2;
-        if (ENV.beach && !setOver && tot % (goal <= 15 ? 5 : 7) === 0) { S.flip = !S.flip; sw = true; if (sc[0] - sc[1] >= 4) S.swPend = true; }
+        if (ENV.beach && !setOver && tot % (goal <= 15 ? 5 : 7) === 0) { S.flip = !S.flip; sw = true; }
         var tto = ENV.beach && fmt !== 6 && goal === 21 && S.s < 2 && tot === 21 && !setOver;
         if (tto) { T.forEach(function (tm) { tm.ps.forEach(function (p) { p.mor *= 0.7; p.tm *= 0.7; }); }); S.streak = [0, 0]; }
         var mtxt = mo.notes.length ? ' ' + mo.notes.join(' ') : '';
-        rallies.push({ set: S.s, score: sc.slice(), ev: r.ev, text: r.text + mtxt, win: r.win, box: prev, mor: mo.snap, lifts: mo.lifts, drags: mo.drags, to: toSide, oadj: adjT || undefined, sw: sw, tto: tto, sp: spT, mp: mpT, state: JSON.parse(JSON.stringify(S)) });
+        rallies.push({ set: S.s, score: sc.slice(), ev: r.ev, text: r.text + mtxt, win: r.win, box: prev, mor: mo.snap, lifts: mo.lifts, drags: mo.drags, to: toSide, sw: sw, tto: tto, sp: spT, mp: mpT, state: JSON.parse(JSON.stringify(S)) });
         if (tl) rallies[rallies.length - 1].tl = tl;
         if (point) {
           var played = rallies[rallies.length - 1];
@@ -7061,7 +7050,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function startPlayback(M, driver) {
     try { boardFaces(M); } catch (e) {}
     paused = false; if ($('pauseBtn')) { $('pauseBtn').setAttribute('aria-pressed', 'false'); $('pauseBtn').textContent = 'Pause'; }
-    coachHide(); krHide(); $('krSkip').hidden = true; musPlay('match'); momentHide(); $('gpPanel').hidden = true; $('gpBtn').setAttribute('aria-expanded', 'false');
+    coachHide(); krHide(); $('krSkip').hidden = true; musPlay('match'); $('gpPanel').hidden = true; $('gpBtn').setAttribute('aria-expanded', 'false');
     loopId++; lastTs = 0; ambStop(); ambStart(M.env && M.env.beach, M.env && M.env.str);
     play = { M: M, driver: driver, keyMoments: !!(driver && driver.keyMoments), ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1 };
     var mode = $('matchCoach');
@@ -7194,12 +7183,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           pl.ritual = si === r.to ? { pose: j === 0 ? 'point' : 'hips', from: ckT + 900, until: ckT + 2100, f: j === 0 ? 1 : -1 } : { pose: 'knees', from: ckT + 1000, until: ckT + 1900 };
         }); });
         if (arena.sides[r.to] && arena.sides[r.to][0]) setTimeout(function () { say(arena.sides[r.to][0], fxOne(['Reset.', 'Breathe.', 'Next ball.', 'Serve the seam.', 'Line is open.'])); }, 450);
-        return;
-      }
-      if (r.oadj && !r.oadjShown) {
-        var adjustment = driver ? 'The opponents change their approach.' : r.oadj;
-        r.oadjShown = true; arena.msg = 'THEY ADJUST'; play.wait = 1500; addFeed('<div class="setline adjline">' + esc(adjustment) + '</div>');
-        if (!current.auto && !play.replay && !(driver && driver.keyMoments)) momentShow(adjustment);
         return;
       }
       arena.msg = '';
@@ -7491,7 +7474,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       if (r.mor) setMorale(r.mor.tm);
       if (r.set !== play.lastSet) { play.lastSet = r.set; addFeed('<div class="setline">Set ' + (r.set + 1) + '</div>'); }
       if (r.to >= 0) addFeed('<div class="setline">Timeout: ' + esc(r.to === 0 ? $('usName').textContent : $('themName').textContent) + '</div>');
-      if (r.oadj) addFeed('<div class="setline adjline">' + esc(r.oadj) + '</div>');
       addRallyLogs(r, i, M);
       if (r.sw) { addFeed('<div class="setline">' + (r.tto ? 'Technical timeout at 21 points, then switch sides' : 'Switch sides') + '</div>'); arena.flip = !arena.flip; }
     }
@@ -8125,7 +8107,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var oppTV = Math.round(them.reduce(function (s2, p2) { return s2 + p2.tv; }, 0) / fmt * 10) / 10;
     var simIdn = fmt === 2 && !fromRoster ? pickIdn(oppTV, true) : null; if (simIdn) applyIdn(them, simIdn, false);
     var plan = { opp: idnPlan(simIdn, them), venue: $('planVenue').value, serve: $('planServe').value, tgs: simPri().tgs.slice(), calls: simPri().calls.slice(), off: $('planOff').value, blocker: $('planBlock').value, setStyle: $('planSet').value, opt: $('planOpt').value, to: $('planTO').value };
-    if (fmt === 2 && $('planIQ').value === 'iq') { plan.iq = true; plan.spatial = true; }   // Key Rallies K4 test: volleyball IQ (it plays on the spatial model)
+    if (fmt === 2 && $('planIQ').value === 'classic') plan.iq = false;   // the old AI, for comparison (volleyball IQ is the default in doubles: see matchDriver)
     var len = setup.len || 'best3';
     var touches = simCoachedTouches();
     var driver = touches ? coachedMatch(us, them, fmt, plan, len, touches) : null;
@@ -8212,24 +8194,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   new MutationObserver(function () { var A = $('arena'); if (A.hidden) { document.body.classList.remove('stadium-on'); if (ST.dr) stDrawer(ST.dr); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} } else stSet(stPref()); }).observe($('arena'), { attributes: true, attributeFilter: ['hidden'] });
   new MutationObserver(function () { var xb = $('stDock').querySelector('[data-dr="xp"]'); if (xb) xb.disabled = $('xpBar').hidden; if (ST.on) requestAnimationFrame(stFit); }).observe($('xpBar'), { attributes: true, attributeFilter: ['hidden'] });
   new MutationObserver(function () { if (ST.on) requestAnimationFrame(stFit); }).observe($('result'), { attributes: true, attributeFilter: ['hidden'] });
-  // decision moments: when the other team adjusts during a watched match, stop and let you answer it
-  function momentsOn() { try { return localStorage.getItem('eli-moments') !== '0'; } catch (e) { return true; } }
-  function momentShow(txt) {
-    if (!momentsOn() || !$('moment') || !play || play.momentDone) return; play.momentDone = true;   // at most one stop per match
-    $('moment').innerHTML = '<div class="px mot">THEIR ADJUSTMENT</div><div>' + esc(txt.replace(/^They adjust: (.)/, function (m, c) { return c.toUpperCase(); })) + '</div><div class="row"><button type="button" class="btn" data-mo="plan">Answer it: game plan</button><button type="button" class="btn ghost" data-mo="go">Keep playing</button><label class="mochk"><input type="checkbox" id="moOff"> Don\'t stop for these</label></div>';
-    $('moment').hidden = false; setPause(true);
-  }
-  function momentHide() { if ($('moment')) $('moment').hidden = true; }
   document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; var sh = document.querySelector('.sheet:not([hidden]) .sheeth .btn'); if (sh && sh.offsetParent) sh.click(); });
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-mo]'); if (!b) return;
-    if ($('moOff') && $('moOff').checked) { try { localStorage.setItem('eli-moments', '0'); } catch (x) {} }
-    momentHide();
-    if (b.dataset.mo === 'plan') { var gp = $('gpPanel'); gp.hidden = false; $('gpBtn').setAttribute('aria-expanded', 'true'); gpRender(); gp.scrollIntoView({ block: 'nearest' }); addFeed('<div class="setline">Paused. Change the plan, then press Resume.</div>'); }
-    else setPause(false);
-  });
   function setPause(on) {
-    if (!on) momentHide();
     paused = !!on && !!play && !play.done; var b = $('pauseBtn');
     b.setAttribute('aria-pressed', String(paused)); b.textContent = paused ? 'Resume' : 'Pause';
     if (MUS.gain && SND.ctx && MUS.cur && TRACKS[MUS.cur]) { try { MUS.gain.gain.setTargetAtTime(TRACKS[MUS.cur].vol * (paused ? 0.3 : 1), SND.ctx.currentTime, 0.15); } catch (x) {} }
@@ -8552,7 +8518,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function cmRank() { var c = CM; return c.stage === 'pro' ? Math.max(1, Math.round(80 * Math.exp(-c.pts / 300))) : Math.max(1, Math.round(250 * Math.exp(-c.pts / 220))); }
   function cmRankLbl() { var c = CM; return (c.stage === 'pro' ? 'World #' : c.stage === 'college' ? 'Collegiate #' : cmDiv(c.age) + ' national #') + cmRank(); }
   function cmStageLbl() { var c = CM; return c.retired ? 'Retired' : c.stage === 'pro' ? 'Pro tour' : c.stage === 'college' ? c.school.n + ' · Year ' + Math.min(4, c.collegeYr + 1) : cmDiv(c.age) + ' club'; }
-  function cmNews(t, big) { CM.news.unshift({ y: CM.year, w: CM.week, t: t, big: !!big }); if (CM.news.length > 60) CM.news.length = 60; }
   function cmName() { return oneOf(CM_FIRST) + ' ' + oneOf(CM_LAST); }
   function cmOrd(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
   function cmNeed(v) { return 24 + 2.6 * v; }
@@ -9335,27 +9300,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     return '<span class="loss tt" tabindex="0"' + tipA(nm + ': losing ' + txt.replace(/^-/, ''), bodyWhy(o, t, k)) + '>&minus;' + esc(txt.replace(/^-/, '')) + '</span>';
   }
 
-  function trSumHtml(D) {
-    var R = D.R, B = R.B, o = D.T.o, eA = clamp(o.energy + R.dE, 0, 100), rk = R.risk * 100;
-    return '<div class="trm"><span class="trbar' + (R.over > 0 ? ' over' : '') + '"><i style="width:' + clamp(R.L / (B * 1.6) * 100, 0, 100) + '%"></i><s style="left:' + (100 / 1.6) + '%"></s></span><b>' + (Math.round(R.L * 2) / 2) + ' / ' + B + ' h</b></div>' +
-      '<div class="echips"><span class="echip"' + tipA('Energy', 'Energy now and after this week. Hours cost energy, conditioning makes them cheaper, recovery hours give some back. Going over the budget drains it much faster.') + '>Energy ' + Math.round(o.energy) + ' → ' + Math.round(eA) + '</span><span class="echip ' + (rk >= 3 ? 'bad' : rk >= 1.5 ? 'warn' : '') + '"' + tipA('Injury risk this week', 'Jump volume (plyos, blocking, hitting, sand) loads the knees; hitting and serving load the shoulder. A balanced week is safer than piling hours into one thing. The risk climbs steeply past the budget, when tired (energy under 25) and during growth spurts. Recovery hours lower it.') + '>Injury risk ' + (rk < 0.95 ? rk.toFixed(1) : Math.round(rk)) + '%</span>' + (R.over > 0 ? '<span class="echip bad"' + tipA('Over budget', 'Allowed, but energy drains faster and injury risk climbs steeply with every extra hour.' + (D.T.o === C.ec ? ' For Bare, the extra hours also come out of family and work time.' : '')) + '>+' + (Math.round(R.over * 2) / 2) + ' h over</span>' : '') + '</div>';
-  }
-  function trPanelHtml(w) {
-    var D = trRowsData(w), T = D.T, o = T.o, t = T.t, B = T.ctx.B, mx = trMax(B), ro = !!T.real;
-    var row = function (k) {
-      var nm = SKL[k] || TRL[k], tip = (SKD[k] ? SKD[k].replace(/\bher\b/g, w === 'ec' ? 'his' : 'her').replace(/\bshe\b/g, w === 'ec' ? 'he' : 'she') : TRD[k]) + (SK.indexOf(k) >= 0 ? '\n\nNow ' + o.s[k] + ', ceiling ' + o.cap[k] + '. The first hours each week count most.' : '');
-      return '<div class="trrow"><span class="trn tt" tabindex="0"' + tipA(nm, tip) + '>' + nm + '</span><input type="range" min="0" max="' + mx + '" step="0.5" value="' + (t[k] || 0) + '" data-tr="' + k + '" data-trw="' + w + '" id="tr-' + w + '-' + k + '" aria-label="' + nm + ' hours"' + (ro ? ' disabled' : '') + '><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</span></div>';
-    };
-    var at = w === 'cm' ? 'data-act' : 'data-ec', weak = w === 'cm' ? cmRoleWeak(o) : SK.slice().sort(function (a, b) { return o.s[a] - o.s[b]; })[0];
-    var pre = [['bal', 'Balanced', 'Skills first, steady body work.'], ['skill', 'Skill focus', 'Most hours on ' + SKL[weak] + ', the weakest skill that matters for the role.'], ['athl', 'Athletic', 'Strength, jump and sand speed get the big share.'], ['taper', 'Taper', 'Light week, legs fresh for an event: no lifting or plyos.'], ['rest', 'Rest', 'Recovery only.']];
-    if (w === 'ec' && REAL && realAvgHours()) pre.push(['real', 'My real week', 'The average of your last four logged weeks from the Quest Log.']);
-    return '<section class="panel trp" id="trp-' + w + '"><div class="ptitle px">' + icon('train', 12) + ' WEEKLY HOURS' + infoChip('Weekly hours', (w === 'cm' ? trStageTxt(o) : 'Bare\'s volleyball time depends on the week plan above (more in summer). ') + '\n\nSplit the hours however you like; the split carries over week to week. The first hours in anything count most, so spreading them usually beats piling on. Going over the budget is allowed: energy drains faster and injury risk climbs steeply.') + '</div>' +
-      (ro ? '<div class="realc"><b>Real week</b> · this week uses what you logged: ' + (Math.round(trLoad(t) * 2) / 2) + ' h (' + Object.keys(T.real.n).filter(function (k) { return REAL_MAP[k]; }).map(function (k) { return T.real.n[k] + ' ' + ({ full: 'full-body', court: 'court', mob: 'stretch', vert: 'vertical', rope: 'rope', sleep: 'sleep' })[k]; }).join(', ') + ')' + infoChip('Real week', 'From your Quest Log, synced on request. How logs turn into hours:\n' + Object.keys(REAL_ML).map(function (k) { return '· ' + REAL_ML[k]; }).join('\n')) + '<button type="button" class="btn ghost" ' + at + '="realoff">Use the sliders instead</button></div>' : (w === 'ec' && C.ec.realOn === false && realWeek(o.year, o.week) ? '<div class="realc">Real data exists for this week. <button type="button" class="btn ghost" ' + at + '="realon">Use my real week</button></div>' : '')) +
-      '<div id="trs-' + w + '">' + trSumHtml(D) + '</div>' +
-      (ro ? '' : '<div class="trpre">' + pre.map(function (p) { return '<button type="button" class="btn ghost" ' + at + '="trp" data-v="' + p[0] + '"' + tipA(p[1], p[2]) + '>' + p[1] + '</button>'; }).join('') + '</div>') +
-      '<div class="trgrp"><span class="label">Skills</span>' + TRS.map(row).join('') + '</div><div class="trgrp"><span class="label">Body</span>' + TRB.map(row).join('') + '</div>' +
-      (w === 'cm' ? '<label class="mochk"><input type="checkbox" data-cm="taper"' + (o.trTaper ? ' checked' : '') + '> Taper automatically the week before an event' + infoChip('Auto-taper', 'The week before an event, skip the lifting and plyos and cut skill hours by 40%. Heavy leg work right before a tournament lowers that week\'s jump.') + '</label>' : '') + '</section>';
-  }
   function trLive(w) {
     var D = trRowsData(w), t = D.T.t; var s = $('trs-' + w); if (s) s.innerHTML = trSumHtml(D);
     TRK.forEach(function (k) { var h = $('trh-' + w + '-' + k), g = $('trg-' + w + '-' + k); if (h) h.textContent = (t[k] || 0) + ' h'; if (g) g.innerHTML = trGainHtml(w, k, D.g[k], D.T.o, t); });
@@ -9585,19 +9529,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function bubble(n) { var w = cmWho(n.t); return '<div class="msg' + (n.big ? ' big' : '') + '"><span class="mav px" aria-hidden="true" style="background:' + w[1] + '">' + esc(w[0].charAt(0)) + '</span><div class="mbody"><div class="mwho"><b>' + esc(w[0]) + '</b><span>' + cmMon(n.w) + ' ' + n.y + '</span></div><div>' + esc(n.t) + '</div></div></div>'; }
 
   /* ---- HUD ---- */
-  function cmHudHtml() {
-    var c = CM, o = cmOvr(c.s), E = Math.round(c.energy), ec = E < 30 ? 'var(--leg)' : E < 55 ? 'var(--sand)' : 'var(--good)';
-    return '<div class="hud">' + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) +
-      '<div class="hudm"><div class="px hudn">LILY<span class="ovrp">OVR ' + Math.round(o) + '</span></div><div class="hudl">Age ' + c.age + ' · ' + esc(cmStageLbl()) + '</div>' +
-      '<div class="hudchips">' + (c.ev && !c.ev.done ? '<span class="mdchip px">MATCH DAY</span>' : !c.pending && cmEventNow() ? '<span class="mdchip px">EVENT WEEK</span>' : '') + '<span>' + icon('trophy', 11) + ' ' + cmRankLbl() + '</span><span>' + c.rec.w + '-' + c.rec.l + '</span>' + (c.stage === 'pro' || c.money ? '<span>' + money(c.money) + '</span>' : '') + '</div></div>' +
-      '<div class="hudr"><div class="px hudwk">WK ' + c.week + '</div><div class="hudl">' + cmMon(c.week) + ' ' + c.year + '</div><div class="hen" title="Energy ' + E + '">' + icon('bolt', 11) + segBar(E, 8, ec) + '</div></div></div>' +
-      (c.inj ? '<div class="injbar px">INJURED · OUT ' + c.inj + ' WK' + (c.inj > 1 ? 'S' : '') + '</div>' : '');
-  }
-  function cmNavHtml() {
-    var N = [['home', 'Home', 'home'], ['train', 'Train', 'train'], ['cal', 'Calendar', 'cal'], ['team', 'Team', 'team'], ['career', 'Career', 'cup']];
-    var dot = CM && (CM.pending || cmEventNow() || (CM.ev && !CM.ev.done)) ? 'home' : '', tdot = CM && CM.ab && !CM.proj && abReady(CM).length;
-    return N.map(function (n) { var on = (dot === n[0] || (tdot && n[0] === 'train')) && cmTab !== n[0]; return '<button type="button" class="nb' + (cmTab === n[0] ? ' on' : '') + '" data-act="tab" data-v="' + n[0] + '" aria-label="' + n[1] + (on && n[0] === 'train' ? ' (an ability is ready to learn)' : '') + '"' + (cmTab === n[0] ? ' aria-current="page"' : '') + '>' + icon(n[2], 18) + '<span>' + n[1] + '</span>' + (on ? '<em></em>' : '') + '</button>'; }).join('');
-  }
 
   /* ---- hero scene: Lily peppering on the beach ---- */
   var HERO_ID = 'hero', HERO_EC = false;
@@ -9734,18 +9665,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (low === off) t += ' ' + SKL[off] + ' is lower, but she rarely needs it in this role.';
     return t;
   }
-  function cmTrainScreen() {
-    var c = CM; cmBodyFix(c); var SS = CM_SESS[c.plan.focus] || CM_SESS.balanced, rest = trLoad(c.tr) <= 0;
-    return cmAlertHtml('train') +
-      '<section class="panel gop"><div class="ptitle px">' + icon('bolt', 12) + ' THIS WEEK</div><div class="coach"><span class="mav px" style="background:#2E9E5B">C</span><div><b>Coach</b> ' + cmCoachTip(c) + '</div></div>' +
-      (function () { var F = cmPracNow(); if (c.inj || rest) return '<div class="pind">' + icon('ball', 10) + '<span>No practice this week (' + (c.inj ? 'injured' : 'rest week') + ').</span></div>'; return F ? '<div class="pind on g' + F.g + '"' + tipA('Practice grade ' + F.g, CM_FORMT[F.g] + ' It counts for every training week this month.') + '>' + icon('ball', 10) + '<span>Practice grade <b>' + F.g + '</b>: ' + (F.mult >= 1 ? '+' : '') + Math.round((F.mult - 1) * 100) + '% XP · ' + CM_GFX[F.g][1].toLowerCase() + ' match starts</span></div>' : '<div class="pind"' + tipA('Monthly practice', 'The first training week of each month plays a practice. Its grade sets XP (-5% to +15%) and how she starts matches for the month.') + '>' + icon('ball', 10) + '<span>This week plays ' + cmMon(c.week) + '\'s practice.</span></div>'; })() +
-      '<div class="row2"><button type="button" class="btn big gobtn" data-act="week">' + (c.inj ? 'Rest 1 week' : 'Train 1 week') + '</button><button type="button" class="btn big ghost" data-act="toevent">' + (c.inj ? 'Until healthy' : 'Until next event') + '</button></div></section>' +
-      trPanelHtml('cm') +
-      '<section class="panel"><div class="ptitle px">' + icon('star', 12) + ' BODY' + infoChip('Body', 'Real traits now: height and reach (from growth), vertical, strength, sand speed, conditioning and weight. Each tile compares her with a typical player at her level. Hover a tile for the details.') + '</div>' + cmBodyHtml(c) + '<div class="row">' + unitsBtn() + '</div></section>' +
-      '<section class="panel">' + dsubHtml(c, 'data-act') + '</section>' +
-      (c.inj || rest ? '' : cmPracNow() ? cmPracDoneHtml() : '<section class="panel sess"><div class="ptitle px">' + icon('ball', 12) + " THIS WEEK'S PRACTICE</div><div class=\"sessn px\">" + SS[0] + '</div><div class="mini">' + SS[1] + '</div>' + cmGradeHtml(SS[2]) +
-      '<button type="button" class="btn big wide" data-act="practice">' + icon('ball', 14) + ' Watch practice</button></section>') + specPanelHtml(c) + abPanelHtml(c, 'Lily', 'data-act') + cmShopHtml();
-  }
 
   /* ---- calendar ---- */
   function cmCalScreen() {
@@ -9825,29 +9744,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       '<div class="row2"><button type="button" class="btn big gobtn" data-act="dtap">TAP!</button><button type="button" class="btn big ghost" data-act="dskip">Skip drill</button></div>';
   }
   function drawCMAv() { sprFlush(); }
-  function renderCM() {
-    CM = C.cm; if (CM && !CM.retired) { cmBodyFix(CM); if (!CM.pending && !(CM.ev && !CM.ev.done)) specMaybe(CM); } if (CM && !CM.yr0) CM.yr0 = { s: Object.assign({}, CM.s), ab: Object.keys(CM.ab || {}), rank: cmRank(), ovr: cmOvr(CM.s) }; if (CM) { abCareerFix(CM, 'Lily'); if (!CM.pfix) { cmPartnerFix(CM); save(); } }
-    if (CM && CM.pending && CM.pending.type === 'partner' && CM.pending.opts && CM.pending.opts[0] && !CM.pending.opts[0].role && !CM.pending.opts[0].keep) { CM.pending.opts = cmPartnerChoice(); save(); }   // older offers had no trade-offs
-    if (CM && !CM.retired && !CM.rivals) { cmRivals(); cmNewGoals(); save(); }
-    cancelAnimationFrame(heroRAF); SPRQ = [];
-    $('cmRoot').classList.toggle('watching', !!cmBusy);
-    HERO_ID = 'hero'; HERO_EC = false;
-    if (!CM) { $('cmHud').innerHTML = ''; $('cmNav').innerHTML = ''; $('cmScreen').innerHTML = cmStartHtml(); sprFlush(); heroLoop(); return; }
-    $('cmHud').innerHTML = cmHudHtml();
-    if (CM.retired) { $('cmNav').innerHTML = ''; $('cmScreen').innerHTML = cmRetiredHtml(); sprFlush(); heroLoop(); return; }
-    var T = { home: cmHomeHtml, train: cmTrainScreen, cal: cmCalScreen, team: cmTeamScreen, career: cmCareerScreen }[cmTab] || cmHomeHtml;
-    $('cmScreen').innerHTML = T(); $('cmNav').innerHTML = cmNavHtml(); scrAnim('cm', cmTab);
-    var sth = cmBusy ? '' : (CM.recap ? cmRecapHtml() : cmStoryHtml()); $('cmStory').innerHTML = sth; if (CM.recap) sth = ''; if (sth) { var P0 = CM.pending, A0 = CM.storyAfter, wq = A0 ? (CM_CHOICES[A0.id] || {}).w : P0 ? (CM_CHOICES[P0.id] || {}).w : 'Coach'; stStart($('cmStory'), wq, CM.look, A0 ? 1 : 0, 'cm'); }
-    sprFlush(); if (cmTab === 'home') { HERO_ID = 'hero'; HERO_EC = false; heroLoop(); } if (cmDrill) drillLoop();
-  }
 
   /* ---- toasts and story splashes: level-ups, goals, titles, birthdays ---- */
   function cmSnap() { var c = C.cm; return c ? { s: Object.assign({}, c.s), top: c.news[0] } : { s: null, top: null }; }
-  function cmToast(html, cls) {
-    var box = $('cmToasts'), d = document.createElement('div'); d.className = 'toast ' + (cls || ''); sfx(cls === 'lvl' ? 'lvl' : 'blip'); d.innerHTML = html; box.appendChild(d);
-    while (box.children.length > 3) box.removeChild(box.firstChild);
-    setTimeout(function () { d.classList.add('out'); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 400); }, 3400);
-  }
   function cmPost(pre) {
     var c = C.cm; if (!pre || !c) return;
     var ups = pre.s ? SK.filter(function (k) { return c.s[k] > pre.s[k]; }) : [];
@@ -10593,7 +10492,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   // write one part: this device first, then (on claude.ai) its own db document, one write at a time per document
   function hlStore(part) {
     var v = hlPart(part);
-    try { if (v) localStorage.setItem(hlLsKey(part), JSON.stringify(v)); else localStorage.removeItem(hlLsKey(part)); } catch (e) {}
+    lsPut(hlLsKey(part), v ? JSON.stringify(v) : null);
     if (!HLDB.db) return;
     clearTimeout(HLDB.t[part]); HLDB.n[part] = (HLDB.n[part] || 0) + 1;
     HLDB.t[part] = setTimeout(function () {
@@ -10745,7 +10644,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     $('usName').textContent = 'Lily + ' + src.mate; $('themName').textContent = src.opp;
     try { boardFaces({ us: us, them: them }); } catch (e) {}
     current = { date: today(), fmt: us.length, ev: src.evn, opp: src.opp, usLabel: 'Lily + ' + src.mate, cm: false, plan: {}, auto: false, hlView: true };
-    loopId++; lastTs = 0; paused = false; coachHide(); momentHide(); $('gpPanel').hidden = true;
+    loopId++; lastTs = 0; paused = false; coachHide(); $('gpPanel').hidden = true;
     ambStop(); ambStart(src.env.beach, src.env.str);
     var M = { rallies: rallies, us: us, them: them, env: src.env, sets: src.sets.length ? src.sets : [rallies[rallies.length - 1].score], res: src.res, line: {} };
     var first = rallies[0], pre = rl[0].p;
@@ -11104,7 +11003,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var o2 = { v: 1, age: age, year: new Date().getFullYear(), week: ecWk(), s: s, cap: cap, xp: xp, energy: 80, fam: 70, work: 70, plan: 'bal', focus: 'balanced', div: dv, divPts: 0, partner: crew.indexOf('tavren') >= 0 ? 'tavren' : crew[0] || null, chem: {}, rec: { w: 0, l: 0 }, league: { w: 0, l: 0 }, season: { w: 0, l: 0, titles: 0 }, titles: [], seasons: [], news: [], ev: null, evDone: {}, pending: null, lastChoice: null, promos: [] };
     abCareerFix(o2, 'Bare', eli); o2.g = 'm'; o2.realOn = true; o2.bd = JSON.parse(JSON.stringify(C.eliBody || eliBodyDefault())); o2.tr = realAvgHours() || trPreset('bal', 6); return o2;
   }
-  function ecNews(t, big) { EC.news.unshift({ t: t, y: EC.year, w: EC.week, big: !!big }); if (EC.news.length > 60) EC.news.length = 60; }
   function ecMate(id) { return C.roster.filter(function (m) { return m.id === id; })[0] || null; }
   function ecAgeMult(a) { return a < 26 ? 1 : a < 30 ? 0.9 : a < 35 ? 0.8 : a < 40 ? 0.62 : 0.45; }
   function ecMatchMul() { var c = EC, E = c.ev; return clamp(1 + (((E && E.base) || ecOvr(c.s)) - ecOvr(c.s)) / 14, 0.45, 2.2); }
@@ -11292,19 +11190,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (c.divPts >= 2 && c.div < EC_DIV.length - 1) { ecAchieve('promo'); c.div++; c.divPts = 0; c.promos.push({ y: c.year, k: EC_DIV[c.div].k }); if (c.div >= EC_DIV.length - 1) ecAchieve('open'); ecNews('PROMOTED! Bare is now rated ' + EC_DIV[c.div].k + '. Tougher draws from here.', true); }
   }
   // ---- UI ----
-  function ecHud() {
-    var c = EC, E = Math.round(c.energy);
-    var mt = function (lbl, v, col) { return '<div class="ecm"><span class="mini">' + lbl + '</span>' + segBar(v, 8, v < 30 ? 'var(--leg)' : col) + '</div>'; };
-    return '<div class="hud">' + sprC(C.eliLook, tok('--up'), 'idle', 'hudav') +
-      '<div class="hudm"><div class="px hudn">BARE<span class="ovrp">OVR ' + Math.round(ecOvr(c.s)) + '</span><span class="ovrp divp">' + ecDiv().k + '</span></div><div class="hudl">Age ' + c.age + ' · rec ladder' + (c.divPts ? ' · 1 more good finish to move up' : '') + '</div>' +
-      '<div class="hudchips">' + (c.ev && !c.ev.done ? '<span class="mdchip px">MATCH DAY</span>' : !c.pending && ecEventNow() ? '<span class="mdchip px">' + (ecEventNow().kind === 'league' ? 'LEAGUE NIGHT' : 'EVENT WEEK') + '</span>' : '') + '<span>' + c.rec.w + '-' + c.rec.l + '</span><span>' + icon('trophy', 11) + ' ' + c.titles.length + '</span>' + (EC_SUMMER(c.week) ? '<span>Quiet season</span>' : '') + '</div></div>' +
-      '<div class="hudr"><div class="px hudwk">WK ' + c.week + '</div><div class="hudl">' + cmMon(c.week) + ' ' + c.year + '</div><div class="hen">' + icon('bolt', 11) + segBar(E, 8, E < 30 ? 'var(--leg)' : 'var(--good)') + '</div></div></div>' +
-      '<div class="ecmeters">' + mt('Family', c.fam, '#D9568A') + mt('Work', c.work, '#3E7CC4') + '</div>' + (c.inj ? '<div class="injbar px">HURT · OUT ' + c.inj + ' WK</div>' : '') + (ecStress() ? '<div class="injbar px">STRESSED · LIFE IS OUT OF BALANCE (-XP, -FOCUS)</div>' : '');
-  }
-  function ecNav() {
-    var N = [['home', 'Home', 'home'], ['week', 'Week', 'train'], ['cal', 'Season', 'cal'], ['crew', 'Crew', 'team'], ['career', 'Career', 'cup']], dot = EC.pending || ecEventNow() || (EC.ev && !EC.ev.done), wdot = EC.ab && !EC.proj && abReady(EC).length && ecTab !== 'week';
-    return N.map(function (n) { return '<button type="button" class="nb' + (ecTab === n[0] ? ' on' : '') + '" data-ec="tab" data-v="' + n[0] + '" aria-label="' + n[1] + (wdot && n[0] === 'week' ? ' (an ability is ready to learn)' : '') + '">' + icon(n[2], 18) + '<span>' + n[1] + '</span>' + ((dot && n[0] === 'home') || (wdot && n[0] === 'week') ? '<em></em>' : '') + '</button>'; }).join('');
-  }
   function ecMsg(n) { var w = /^(Tavren|Prez|League|Work|Coach|Body)\b/.exec(n.t), who = w ? w[1] : 'Bare', col = ({ Tavren: 'var(--up)', Prez: '#D9568A', Work: '#3E7CC4', League: '#2E9E5B', Coach: '#2E9E5B', Body: '#8C6BC8' })[who] || 'var(--leg)', txt = w ? n.t.replace(/^[A-Za-z]+: /, '') : n.t; return '<div class="msg' + (n.big ? ' big' : '') + '"><span class="mav px" style="background:' + col + '">' + who.charAt(0) + '</span><div class="mbody"><div class="mwho"><b>' + who + '</b><span>' + cmMon(n.w) + ' ' + n.y + '</span></div><div>' + esc(txt) + '</div></div></div>'; }
   var ecHub = null;
   function ecHomeHub() {
@@ -11339,15 +11224,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var mult = clamp(c.energy / 70, 0.5, 1.1) * (ecStress() ? 0.8 : c.fam >= 50 && c.work >= 50 ? 1.08 : 1);
     return x * mult * ecAgeMult(c.age) * clamp((c.cap[k] - c.s[k]) / 14, 0.08, 1);
   }
-  function ecWeekScreen() {
-    var c = EC, sum = EC_SUMMER(c.week); ecBodyFix(c);
-    var plans = Object.keys(EC_PLAN).map(function (k) { var P = EC_PLAN[k]; return '<button type="button" class="stile wide' + (c.plan === k ? ' on' : '') + '" data-ec="plan" data-v="' + k + '"><span class="stn">' + P.l + '</span><span class="mini">' + P.d + ' ' + (Math.round(EC_HRS[k] * (sum ? 1.25 : 1) * 2) / 2) + ' h for volleyball · family ' + (P.fam > 0 ? '+' : '') + P.fam + ' · work ' + (P.work > 0 ? '+' : '') + P.work + '</span></button>'; }).join('');
-    return ecAlert() + '<section class="panel"><div class="ptitle px">' + icon('cal', 12) + ' HOW BARE SPENDS THE WEEK' + infoChip(sum ? 'Quiet season' : 'Busy season', 'The week plan sets how many hours Bare has for volleyball' + (sum ? ' (25% more in summer)' : '') + ' and how family and work move. Going over the hours is allowed: it costs energy, raises injury risk, and comes out of family and work time. Below 30, Family or Work makes Bare stressed (less XP and a little worse in matches). Keeping both at 50+ gives +8% XP.') + '</div><div class="stiles">' + plans + '</div></section>' +
-      trPanelHtml('ec') +
-      '<section class="panel"><div class="ptitle px">' + icon('star', 12) + ' BODY' + infoChip('Body', 'Starting measurements, then whatever the weeks build or lose. Weight comes from the Quest Log weigh-ins once synced.') + '</div>' + bodyHtml(c.bd, { net: NETS.m, ref: { tv: ecDiv().base * TVK }, age: c.age, wtNote: REAL && REAL.wt ? 'From your Quest Log weigh-in on ' + REAL.wtD + '.' : '' }) + '<div class="row">' + unitsBtn() + '</div></section>' +
-      '<section class="panel">' + dsubHtml(c, 'data-ec') + '</section>' + abPanelHtml(c, 'Bare', 'data-ec') +
-      '<section class="panel"><div class="row2"><button type="button" class="btn big gobtn" data-ec="week">Play the week</button><button type="button" class="btn big ghost" data-ec="until">Until next event</button></div></section>';
-  }
   function ecCal() {
     var c = EC, ev = ecEvents().filter(function (e) { return e.kind !== 'league'; });
     return ecAlert() + '<section class="panel"><div class="ptitle px">' + icon('cal', 12) + ' ' + c.year + ' SEASON · ' + ecDiv().k + infoChip('The season', 'League nights every week from April to early October, plus these tournaments. Win one (or finish runner-up twice) to move up a level.') + '</div>' +
@@ -11379,17 +11255,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       bodyHtml(b, { net: NETS.m, ref: { tv: tvOf(ovrOf(eli)) } }) + '<div class="row"><button type="button" class="btn ghost" id="eliBodyEdit">Edit measurements</button>' + unitsBtn() + '</div>' +
       '<label class="lk"><span>Bare\'s age</span><input type="number" id="ecAge" min="18" max="60" value="30" inputmode="numeric"></label>' +
       '<button type="button" class="btn big gobtn wide" data-ec="new">Start career</button></section>';
-  }
-  function renderEC() {
-    if (!$('ecRoot')) return;
-    EC = C.ec || null; SPRQ = []; if (EC) { abCareerFix(EC, 'Bare', eli); ecBodyFix(EC); try { ecAchSync(); } catch (e) {} }
-    $('ecRoot').classList.toggle('watching', !!ecBusy);
-    if (!EC) { $('ecHud').innerHTML = ''; $('ecNav').innerHTML = ''; $('ecScreen').innerHTML = ecStart(); sprFlush(); return; }
-    $('ecHud').innerHTML = ecHud(); $('ecNav').innerHTML = ecNav();
-    var esh = ecBusy ? '' : ecStoryHtml(); $('ecStory').innerHTML = esh; if (esh) { var EP = EC.pending, EA = EC.storyAfter, ew = EA ? (EC_CHOICES[EA.id] || {}).w : EP ? (EC_CHOICES[EP.id] || {}).w : 'Prez'; stStart($('ecStory'), ew, C.eliLook, EA ? 1 : 0, 'ec'); }
-    $('ecScreen').innerHTML = ecTab === 'week' ? ecWeekScreen() : ecTab === 'cal' ? ecCal() : ecTab === 'crew' ? ecCrew() : ecTab === 'career' ? ecCareer() : ecHomeHub();
-    sprFlush(); scrAnim('ec', ecTab);
-    if (ecTab === 'home' && $('heroEc') && (typeof tab === 'undefined' || tab === 'ec')) { cancelAnimationFrame(heroRAF); HERO_ID = 'heroEc'; HERO_EC = true; heroLoop(); }
   }
   function ecClick(e) {
     var b = e.target.closest('[data-ec]'); if (!b || b.closest('#arena')) return;
@@ -11743,7 +11608,11 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         ref.onSnapshot(function (snap) {
           if (pending > 0 || snap.metadata.hasPendingWrites) return;
           ASK_DB = false;
-          if (snap.exists) { C = cleanC(snap.data()); try { if (C.cm && !C.cm.retired) cmBodyFix(C.cm); } catch (x) {} renderAll(); setStatus('Saved'); }
+          // the device copy wins when it is newer (an account write failed, or this device played offline): keep it and send it up
+          var rd = snap.exists ? snap.data() : null, rAt = rd && +rd.savedAt > 0 ? +rd.savedAt : 0, lAt = synced ? (+C.savedAt > 0 ? +C.savedAt : 0) : bootAt;
+          synced = true;
+          if (rd && lAt > rAt) { save(); }
+          else if (snap.exists) { C = cleanC(rd); try { if (C.cm && !C.cm.retired) cmBodyFix(C.cm); } catch (x) {} renderAll(); setStatus('Saved'); }
           else setStatus('Your career saves here once you save a match or edit the roster.');
           try { askMaybe(); } catch (x) {}
         }, function () { ref = null; ASK_DB = false; setStatus('Saved on this device only'); });

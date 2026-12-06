@@ -236,7 +236,7 @@ async function resultScreen(browser, port) {
   if (got) {
     await p.waitForTimeout(500);
     await ev(p, "cmSplashQ.length = 0; $('cmOverlay').hidden = true; 1");
-    await p.evaluate(() => { const m = document.querySelector('[data-mo="go"]'); if (m && m.offsetParent) m.click(); document.getElementById('skip').click(); });
+    await p.evaluate(() => { document.getElementById('skip').click(); });
     await p.waitForTimeout(600);
     const btn = p.locator('#result [data-hl="rsave"]');
     check(await btn.count() === 1, 'no Save to Coach\'s Corner on the result screen');

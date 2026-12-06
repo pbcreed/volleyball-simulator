@@ -102,12 +102,11 @@ async function open(browser, options) {
 const shots = process.env.KR_SHOTS;
 const state = (page) => page.evaluate(() => window.krTest.state());
 const seen = new Set();
-// waits for the match to reach a state; "Their adjustment" (one stop per match) is answered with Keep playing, as a player would
+// waits for the match to reach a state
 async function until(page, fn, arg, timeout) {
   const t0 = Date.now();
   for (;;) {
     if (await page.evaluate(fn, arg)) return;
-    if (await page.locator('#moment').isVisible()) await page.locator('#moment [data-mo="go"]').click();
     if (Date.now() - t0 > timeout) throw new Error('timed out waiting for ' + fn);
     await page.waitForTimeout(80);
   }
@@ -207,7 +206,7 @@ async function slice(browser, options, label) {
     await page.locator('#pauseBtn').click();
     let rallies = 0, decisions = 0, handBack = false, instant = false, replays = 0, watched = false, skipped = 0;
     const want = ['receive', 'serve', 'set', 'attack', 'defend'], mine = new Set();
-    for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k))); round++) {
+    for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k)) || !handBack); round++) {
       // right after a key rally is decided, before it plays back, it can't be taken again and no timeout can simulate over it
       if (round) {
         const held = await state(page);
@@ -220,11 +219,11 @@ async function slice(browser, options, label) {
       const start = await state(page);
       const k = start.ri;
       rallies++;
-      // the last round hands back after its first decision
+      // the first key rally from the fourth round on hands back after its first decision (the fourth can pass without one)
       for (let step = 0; step < 12; step++) {
         const s = await state(page);
         if (!s.kr) break;
-        if (rallies === 4 && step === 0) {
+        if (rallies >= 4 && !handBack && step === 0) {
           // a press right as the decision appears is ignored (a double click from the last decision); a later one hands back
           const age = (await state(page)).d.age;
           await page.locator('#krBack').click();

@@ -119,9 +119,6 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
       // results screen: Continue goes back to the career
       const done = page.locator('#arena button').filter({ visible: true, hasText: /^Continue$/ });
       if (await done.count()) { await press(done.first()); await page.waitForTimeout(400); return; }
-      // the opponent adjusts mid-match and the game pauses to ask: answer with "Keep playing"
-      const keep = page.locator('#arena button').filter({ visible: true, hasText: /^Keep playing$/ });
-      if (await keep.count()) { await press(keep.first()); continue; }
       if (!skipped && Date.now() - t0 > skipAfterMs) { const s = await vis('#skip'); if (s) { await press(s); skipped = true; } }
     }
     problem('a watched match never finished');

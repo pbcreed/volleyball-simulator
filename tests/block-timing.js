@@ -12,7 +12,7 @@
 //
 // The game file is not modified: probes are added to an in-memory copy.
 //
-// Usage:  node tests/block-timing.js [--file game/index.html] [--seeds 1-2] [--report] [--json out.json]
+// Usage:  node tests/block-timing.js [--file game/index.html] [--seeds 1-3] [--report] [--json out.json]
 //   --report  print the numbers without asserting (use it to measure an old version)
 //   --rally N --debug  replay only rally N of each seed and print its rows
 'use strict';
@@ -24,7 +24,7 @@ const { chromium } = require('playwright');
 
 const arg = (name, dflt) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : dflt; };
 const FILE = path.resolve(arg('file', path.join(__dirname, '..', 'game', 'index.html')));
-const [S0, S1] = arg('seeds', '1-2').split('-').map(Number);
+const [S0, S1] = arg('seeds', '1-3').split('-').map(Number);
 const REPORT = process.argv.includes('--report');
 const URL = 'http://127.0.0.1:3991/index.html';
 
