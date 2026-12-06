@@ -146,9 +146,6 @@
   renderAll();
   // theme: the game is always light (the light and dark switch was removed on Eli's request, Dec 6 2026)
   document.documentElement.setAttribute('data-theme', 'light');
-  var uiStyle = 'clean'; try { uiStyle = localStorage.getItem('eli-style') === 'classic' ? 'classic' : 'clean'; } catch (e) {}
-  function applyStyle() { if (uiStyle === 'clean') document.documentElement.setAttribute('data-style', 'clean'); else document.documentElement.removeAttribute('data-style'); }
-  applyStyle();
   var tab = 'sim'; try { tab = localStorage.getItem('eli-career-tab') || 'sim'; } catch (e) {}
   // Bare's Rec Career is hidden and frozen (Eli, Dec 6) until it's rebuilt on Lily's finished systems:
   // it shows only for a save that already has a Bare career, which keeps playing as before. Don't build on ec* code.

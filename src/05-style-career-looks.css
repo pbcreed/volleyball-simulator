@@ -1,6 +1,7 @@
 /* ================= Lily's career: stage looks (data-look on #cmRoot) =================
    One layout, three skins. The career root carries data-look="youth|college|pro"; the chrome children carry .lkS.
-   Each look sets the game's palette variables (so every panel, chip and button follows) plus a few signature pieces.
+   Each look sets only colors (the game's palette variables, so every panel, chip and button follows) and its header bands.
+   Shapes and fonts are the same in every look: the Boardwalk ledger set in src/02 (docs/UI_STYLE_GUIDE.md).
    The match arena, story scenes and overlays inside #cmRoot are not .lkS, so they keep the game's own look.
    A highlight replay can reuse a look later: wrap it in any element with data-look and give the inner box .lkS.
    College colors come from the school (--sc-p primary, --sc-s secondary, --sc-hi highlight), set by lookApply(). */
@@ -10,8 +11,6 @@
   --bd: #E2C48F; --bd2: #D9B77B; --sh: 0 3px 0 rgba(138, 90, 59, .18);
   --lk-bar: #1F6F80; --lk-bar-ink: #FFF8EC; --lk-acc: #C4482D; --lk-acc-ink: #FFF8EC; --lk-acc-sh: #8F321F;
   --lk-cell: #E8664A; --lk-cell2: #1F6F80; --lk-off: #F7E3C0; --lk-off-bd: #E2C48F; --lk-wood: #8A5A3B; --lk-coral: #E8664A;
-  --f-body: 'Nunito', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
-  --f-ui2: 'Lilita One', 'Arial Rounded MT Bold', 'Trebuchet MS', 'Segoe UI', sans-serif; --f-display: var(--f-ui2);
   color-scheme: light;
 }
 [data-look="college"] > .lkS, :root[data-cmlook="college"] main[data-tab="cm"] > .tabs {
@@ -20,8 +19,6 @@
   --bd: color-mix(in srgb, var(--sc-p, #3A1E4D) 55%, transparent); --bd2: var(--sc-p, #3A1E4D); --sh: none;
   --lk-bar: var(--sc-p, #3A1E4D); --lk-bar-ink: #FBF6EC; --lk-acc: var(--sc-s, #B54A17); --lk-acc-ink: #FBF6EC; --lk-acc-sh: color-mix(in srgb, var(--sc-s, #B54A17) 70%, #000);
   --lk-cell: var(--sc-s, #B54A17); --lk-cell2: var(--sc-p, #3A1E4D); --lk-off: transparent; --lk-off-bd: #D2C2A4;
-  --f-body: 'Source Sans 3', 'Source Sans Pro', 'Segoe UI', system-ui, sans-serif;
-  --f-ui2: 'Graduate', 'Rockwell', 'Roboto Slab', Georgia, serif; --f-display: var(--f-ui2);
   color-scheme: light;
 }
 [data-look="pro"] > .lkS, :root[data-cmlook="pro"] main[data-tab="cm"] > .tabs {
@@ -30,21 +27,19 @@
   --bd: #2B3A6E; --bd2: #33437A; --sh: none;
   --lk-bar: #18234A; --lk-bar-ink: #EEF2FF; --lk-acc: #FFC93C; --lk-acc-ink: #0B1229; --lk-acc-sh: transparent; --lk-plate: #C2362A;
   --lk-cell: #FFC93C; --lk-cell2: #3FD0E0; --lk-off: #1B2750; --lk-off-bd: transparent; --lk-red: #E84A3C;
-  --f-body: 'Barlow', 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif;
-  --f-ui2: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', sans-serif; --f-display: var(--f-ui2);
   color-scheme: dark;
 }
 [data-look] > .lkS { color: var(--ink); font-family: var(--f-body); }
 /* ---- highlights (Career page) and Coach's Corner ---- */
 .hlTabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0 8px; }
-.hlTab { font: inherit; font-weight: 700; font-size: 13px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; min-height: 32px; }
+.hlTab { font: inherit; font-weight: 700; font-size: 13px; padding: 5px 12px; border: 1px solid var(--line); border-radius: var(--r); background: transparent; color: var(--ink); cursor: pointer; min-height: 32px; }
 .hlTab[aria-selected="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
 .hlTab:disabled { opacity: .45; cursor: default; }
 .hlTab small { font-size: 11px; opacity: .8; margin-left: 2px; }
 .hlWrap > .lkS { background: var(--panel); color: var(--ink); }
-.hlEraBox > .hlIn { border: 2px solid var(--lk-bar); border-radius: 8px; padding: 2px 10px; }
-.hlEraBox[data-look="youth"] > .hlIn { border-radius: 14px; border-color: var(--bd); }
-.hlEraBox[data-look="pro"] > .hlIn { border-radius: 2px; border-left: 4px solid var(--lk-acc); }
+.hlEraBox > .hlIn { border: 2px solid var(--lk-bar); border-radius: var(--r); padding: 2px 10px; }
+.hlEraBox[data-look="youth"] > .hlIn { border-color: var(--bd); }
+.hlEraBox[data-look="pro"] > .hlIn { border-left: 4px solid var(--lk-acc); }
 .hlCats { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
 .hlCat:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .hlCat { padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); min-width: 0; }
@@ -61,8 +56,6 @@
 .hlNone { color: var(--mute); font-size: 12px; }
 .hlGo { white-space: nowrap; padding: 4px 10px; font-size: 12px; min-height: 30px; }
 .hlWrap .btn.ghost.hlGo { background: var(--panel2); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
-.hlWrap[data-look="youth"] .hlGo { border-radius: 999px; }
-.hlWrap[data-look="pro"] .hlGo { border-radius: 2px; transform: skewX(-8deg); }
 .ccRow { display: grid; grid-template-columns: 82px 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
 .ccRow.empty { grid-template-columns: 82px 1fr; }
 .ccL { font-size: 10px; color: var(--mute); }
@@ -73,11 +66,10 @@
 .ccAsk > span { flex-basis: 100%; font-weight: 700; font-size: 13px; }
 .ccSave { margin: 8px 0; display: flex; justify-content: center; }
 /* archive frame around a replay: the bars wear the look of the stage it was played in */
-#arena > .hlWrap > .hlBar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; background: var(--lk-bar); color: var(--lk-bar-ink); font-family: var(--f-body); border-radius: 6px; }
-#arena > .hlWrap[data-look="youth"] > .hlBar { border-radius: 12px; }
-#arena > .hlWrap[data-look="pro"] > .hlBar { border-radius: 0; border-bottom: 3px solid var(--lk-acc); }
-#arena > .hlWrap[data-look="college"] > .hlBar { border-radius: 3px; border-bottom: 3px solid var(--lk-acc); }
-.hlBar .hlTag { font-family: var(--f-ui2); background: var(--lk-acc); color: var(--lk-acc-ink); padding: 2px 8px; border-radius: 3px; letter-spacing: .06em; font-size: 13px; }
+#arena > .hlWrap > .hlBar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; background: var(--lk-bar); color: var(--lk-bar-ink); font-family: var(--f-body); border-radius: var(--r); }
+#arena > .hlWrap[data-look="pro"] > .hlBar { border-bottom: 3px solid var(--lk-acc); }
+#arena > .hlWrap[data-look="college"] > .hlBar { border-bottom: 3px solid var(--lk-acc); }
+.hlBar .hlTag { font-family: var(--f-ui2); background: var(--lk-acc); color: var(--lk-acc-ink); padding: 2px 8px; border-radius: var(--r); letter-spacing: .06em; font-size: 13px; }
 .hlBar .hlEra { font-family: var(--f-ui2); font-size: 13px; letter-spacing: .04em; }
 .hlBar .hlT { flex: 1 1 260px; min-width: 0; }
 .hlBar .hlM { flex-basis: 100%; font-size: 12px; opacity: .9; }
@@ -116,7 +108,7 @@
 .lkStrip .nowT { display: flex; align-items: stretch; min-width: 0; font-weight: 700; }
 .lkStrip .nowK { display: none; }
 .lkStrip .stripR { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.lkStrip .mostH { background: color-mix(in srgb, var(--ball) 14%, transparent); padding: 3px 9px; border-radius: 999px; font-size: 12.5px; white-space: nowrap; }
+.lkStrip .mostH { background: color-mix(in srgb, var(--ball) 14%, transparent); padding: 3px 9px; border-radius: var(--r); font-size: 12.5px; white-space: nowrap; }
 .lkStrip .tcam { display: none; }
 .lkStrip .nowD { display: inline-block; }
 #cmRoot[data-look="college"] .lkStrip .nowD::first-letter, #cmRoot[data-look="pro"] .lkStrip .nowD::first-letter { text-transform: uppercase; }
@@ -125,11 +117,11 @@
 
 /* ---- half-hour blocks (Lily's Train > Hours) ---- */
 .hb { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.hbb { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 8px; border: 2px solid var(--line); background: var(--panel); color: var(--line); font: 800 17px/1 var(--f-body); display: grid; place-items: center; cursor: pointer; }
+.hbb { flex: none; width: 30px; height: 30px; padding: 0; border-radius: var(--r); border: 2px solid var(--line); background: var(--panel); color: var(--line); font: 800 17px/1 var(--f-body); display: grid; place-items: center; cursor: pointer; }
 .hbb.p { background: var(--line); color: var(--ball); }
 .hbb[aria-disabled="true"] { opacity: .4; cursor: default; }
-.hbc { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(var(--hbn, 16), minmax(0, 1fr)); gap: 3px 2px; padding: 3px; border-radius: 8px; cursor: pointer; touch-action: pan-y; }
-.hbc i { display: block; height: 20px; border-radius: 4px; background: var(--lk-off, var(--panel2)); border: 1.5px dashed var(--lk-off-bd, var(--bd2, var(--line))); box-sizing: border-box; }
+.hbc { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(var(--hbn, 16), minmax(0, 1fr)); gap: 3px 2px; padding: 3px; border-radius: var(--r); cursor: pointer; touch-action: pan-y; }
+.hbc i { display: block; height: 20px; border-radius: var(--r); background: var(--lk-off, var(--panel2)); border: 1.5px dashed var(--lk-off-bd, var(--bd2, var(--line))); box-sizing: border-box; }
 .hbc i.on { background: var(--hbcol, var(--lk-cell, var(--up))); border: 0; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18); }
 .hbc i:nth-child(2n) { margin-right: 2px; }
 .hbc i.bud { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18), 0 0 0 1px var(--leg); }

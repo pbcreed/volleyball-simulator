@@ -36,6 +36,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-06: One shape set for the whole UI (the Boardwalk ledger shapes: square 2px corners, 2px ink borders, one hard shadow): the Classic/Clean Style switch is removed, and the youth, college and pro looks keep only their colors and header bands (no look fonts or shapes). Eli.
 - 2026-12-06: The light/dark theme switch is removed; the game is always light. Eli.
 - 2026-12-06: Merge the whole UI lab ("Boardwalk ledger" look, attribute table, calendar, match screen with its 12 ideas) into the game. Eli.
 - 2026-12-06: Player world and calendar (R11, R12): W2 (an aging field, results by formula), U2 (individual players), C2 (calendar as data with the real tour shape and event choice), K2 (rolling 365-day ranking). Build order is still open. Eli.

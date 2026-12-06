@@ -5,7 +5,6 @@
   layApply();
   function layRerender() { layApply(); tipCloseAll(); try { if (typeof tab !== 'undefined' && tab === 'cm') renderCM(); else if (typeof tab !== 'undefined' && tab === 'ec') renderEC(); } catch (e) {} }
   if (LAYQ.addEventListener) LAYQ.addEventListener('change', layRerender); else if (LAYQ.addListener) LAYQ.addListener(layRerender);
-  try { if (!localStorage.getItem('eli-style')) document.documentElement.setAttribute('data-style', 'clean'); } catch (e) { document.documentElement.setAttribute('data-style', 'clean'); }
 
   /* ---- glossary for nested tooltips: [[key]] or [[key|label]] inside any tooltip text opens its own tooltip ---- */
   var GLOSS = {
@@ -320,13 +319,10 @@
     var nm = s && s.n ? String(s.n) : '', col = SCHOOL_COL[nm] || SCHOOL_ALT[nm ? hashN(nm) % SCHOOL_ALT.length : 0];
     return { n: nm || 'Lily', ini: (nm || 'L').charAt(0).toUpperCase(), p: conFit(col[0], [LOOK_PAPER, LOOK_CBG, LOOK_GOLD]), s: conFit(col[1], [LOOK_PAPER, LOOK_CBG]), hi: LOOK_GOLD };
   }
-  var LOOK_FONT = { youth: 'family=Lilita+One&family=Nunito:wght@500;700;800', college: 'family=Graduate&family=Source+Sans+3:wght@400;600;700;800', pro: 'family=Barlow+Condensed:ital,wght@0,600;0,800;1,800&family=Barlow:wght@400;600;700' }, lookFontDone = {};
-  // each look's fonts load the first time it is shown; offline, the fallback stacks in the CSS take over
-  function lookFonts(lk) { if (!LOOK_FONT[lk] || lookFontDone[lk]) return; lookFontDone[lk] = 1; try { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?' + LOOK_FONT[lk] + '&display=swap'; document.head.appendChild(l); } catch (e) {} }
   function lookApply() {
     var R = $('cmRoot'); if (!R) return; var c = C.cm, lk = c ? cmLook(c) : '';
     ['cmHud', 'cmTick', 'cmNav', 'cmScreen', 'cmInbox'].forEach(function (id) { var el = $(id); if (el) el.classList.add('lkS'); });
-    if (lk) { R.setAttribute('data-look', lk); lookFonts(lk); } else R.removeAttribute('data-look');
+    if (lk) R.setAttribute('data-look', lk); else R.removeAttribute('data-look');
     if (lk === 'college') { var S = lookSchool(cmSchoolOf(c)); R.style.setProperty('--sc-p', S.p); R.style.setProperty('--sc-s', S.s); R.style.setProperty('--sc-hi', S.hi); }
     lookSync();
   }
