@@ -27,6 +27,10 @@ Hard-edged and utilitarian like Football Manager and Kenshi panels, with the fra
 Skill bars become a Football Manager-style attribute table: Skill, Now (tier-colored), progress to ceiling bar, Cap, Next. Markup-only change in `cmCareerScreen`, CSS scoped to `.attrs`; no logic touched. Before: `docs/screenshots/ui-lab/career-before.png`. After: `career-after.png`, `career-after-phone.png`.
 Known follow-ups: the card header still wastes its right half (put the table beside the portrait on computer); run `npm test -- stage-looks` for contrast before anything leaves the lab.
 
+## Experiment 1b: Train > Hours (same branch)
+Table header becomes a colored strip (the look's own bar color), rows are lightly banded, hours and XP never wrap (the old "0.5 h" wrap showed in Eli's Dec 5 screenshot at the first-week layout), and the youth look's pill tabs become square underlined tabs. Rules are written once and use each look's own tokens, so they hold in all three looks. Before/after: `docs/screenshots/ui-lab/train-*.png`. `stage-looks` and `save-reload` pass.
+Banding must stay light: the green "+7 XP" text fails contrast on a darker band.
+
 ## Ownership and rules while architecture work is in progress
 - UI experiments live only on `claude/ui-lab-*` branches; none merge until remediation (R1-R3, then the R7 source split) is done.
 - After the split, the UI layer gets its own files (tokens and components, screens), and screens may not read game state except through the same accessors they use today.

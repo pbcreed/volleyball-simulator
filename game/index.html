@@ -1617,6 +1617,16 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 .ibMore { align-self: flex-start; margin-top: 4px; font-size: 13px; min-height: 32px; }
 :root[data-lay="phone"] .ibMore { min-height: 44px; }
 
+/* UI lab, Train > Hours as a ledger: header strip, banded rows, hours never wrap, square tabs in the youth look. */
+#cmRoot .trt .thr, #cmRoot .trt .thr b, #cmRoot .trt td.trg, #cmRoot .trt .tnx { white-space: nowrap; }
+#cmRoot .trt .thr { width: 64px; }
+#cmRoot[data-look] .trt thead th, #cmRoot[data-look="youth"] .trt thead th, #cmRoot[data-look="college"] .trt thead th, #cmRoot[data-look="pro"] .trt thead th { background: var(--lk-bar, var(--line)); color: var(--lk-bar-ink, var(--panel)); font-size: 10px; letter-spacing: .08em; padding: 5px 8px; border-bottom: 0; }
+#cmRoot .trt tbody tr:nth-child(even) th, #cmRoot .trt tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--panel2) 28%, transparent); }
+#cmRoot .trt tbody tr.on th, #cmRoot .trt tbody tr.on td { background: color-mix(in srgb, var(--sand) 22%, transparent); }
+#cmRoot .trt tbody th, #cmRoot .trt td { border-bottom: 1px solid color-mix(in srgb, var(--line) 18%, transparent); }
+#cmRoot[data-look="youth"] .subtabs { gap: 0; border-bottom: 2px solid var(--lk-bar); }
+#cmRoot[data-look="youth"] .stab { border-radius: 0; background: transparent; padding: 7px 14px; margin-bottom: -2px; border: 2px solid transparent; border-bottom: 0; }
+#cmRoot[data-look="youth"] .stab.on { background: var(--lk-bar); color: var(--lk-bar-ink); }
 </style>
 
 <div id="wipe" aria-hidden="true"><b></b></div>
