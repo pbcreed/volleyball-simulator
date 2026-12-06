@@ -34,6 +34,9 @@ Banding must stay light: the green "+7 XP" text fails contrast on a darker band.
 ## Experiment 1c: youth side menu
 The tilted wooden boards become a flat, square list with a coral marker on the active item; wood stays as the color. Same screen shows the ledger header strip is not yet applied to Home panels (next).
 
+## Experiment 1d: Career tab icon and squared Home
+The Career tab used the gold 16x16 trophy sprite (hand-drawn art, left untouched), which looked tiny and off next to the four white glyphs. The nav now uses a new white 8x8 `cup` glyph in the same style; the gold trophy stays for trophy shelves and results. In the youth look, pill buttons and chips become 3px-cornered. Not yet done: the Menu/music/Auto/Visuals bar is global (outside the career) and still pill-shaped in other modes; the 12px gold trophy in the "Trophy shelf" panel title reads as an hourglass.
+
 ## Ownership and rules while architecture work is in progress
 - UI experiments live only on `claude/ui-lab-*` branches; none merge until remediation (R1-R3, then the R7 source split) is done.
 - After the split, the UI layer gets its own files (tokens and components, screens), and screens may not read game state except through the same accessors they use today.
