@@ -167,7 +167,7 @@
   // three kinds of partner, each a real trade-off: the star, the grinder, the project
   function cmFit(a, b) { if (a === b && a !== 'allround') return 'poor'; if ((a === 'defender' && b === 'blocker') || (a === 'blocker' && b === 'defender')) return 'great'; return 'good'; }
   function cmPartnerOffers() {
-    var c = CM, r = cmRank(), fr = cmRankFrac(), bonus = (c.stage === 'pro' ? (r <= 10 ? 4 : r <= 30 ? 2 : 0) : (fr <= 0.04 ? 4 : fr <= 0.12 ? 2 : 0)) + (c.stage === 'college' && c.school ? c.school.pb : 0), o = cmOvr(c.s), arches = Object.keys(CM_PARCH);
+    var c = CM, fr = cmRankFrac(), bonus = (c.stage === 'pro' ? (fr <= 0.05 ? 4 : fr <= 0.15 ? 2 : 0) : (fr <= 0.04 ? 4 : fr <= 0.12 ? 2 : 0)) + (c.stage === 'college' && c.school ? c.school.pb : 0), o = cmOvr(c.s), arches = Object.keys(CM_PARCH);
     var comp = c.arch === 'defender' ? 'blocker' : c.arch === 'blocker' ? 'defender' : oneOf(arches.filter(function (a) { return a !== c.arch; }));
     var star = Object.assign(cmGenPartner(o + 4 + bonus, oneOf(arches)), { role: 'star', growth: 'peaked', xpm: 0.8, rel: rnd() < 0.5 ? 0.25 : 0.12, split: 0.4 });
     var grind = Object.assign(cmGenPartner(o + 1 + bonus, comp), { role: 'grinder', growth: 'steady', xpm: 1, rel: 0, split: 0.5 });
