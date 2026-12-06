@@ -1627,6 +1627,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 #cmRoot[data-look="youth"] .subtabs { gap: 0; border-bottom: 2px solid var(--lk-bar); }
 #cmRoot[data-look="youth"] .stab { border-radius: 0; background: transparent; padding: 7px 14px; margin-bottom: -2px; border: 2px solid transparent; border-bottom: 0; }
 #cmRoot[data-look="youth"] .stab.on { background: var(--lk-bar); color: var(--lk-bar-ink); }
+/* UI lab: youth side menu as a flat, square list (no tilted wood boards). Wood stays as the color. */
+:root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav { gap: 2px; }
+:root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav .nb, :root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav .nb:nth-child(2n), :root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav .nb:nth-child(3n) { background: var(--lk-wood); transform: none; border-radius: 0; box-shadow: inset 0 -2px 0 rgba(40, 22, 12, .45); min-height: 40px; font-size: 16px; padding: 7px 14px; border-left: 6px solid transparent; }
+:root[data-lay="desk"] #cmRoot[data-look="youth"] #cmNav .nb.on { background: var(--lk-bar); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .3); border-left-color: var(--lk-coral); }
 </style>
 
 <div id="wipe" aria-hidden="true"><b></b></div>

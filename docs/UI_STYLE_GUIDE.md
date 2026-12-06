@@ -31,6 +31,9 @@ Known follow-ups: the card header still wastes its right half (put the table bes
 Table header becomes a colored strip (the look's own bar color), rows are lightly banded, hours and XP never wrap (the old "0.5 h" wrap showed in Eli's Dec 5 screenshot at the first-week layout), and the youth look's pill tabs become square underlined tabs. Rules are written once and use each look's own tokens, so they hold in all three looks. Before/after: `docs/screenshots/ui-lab/train-*.png`. `stage-looks` and `save-reload` pass.
 Banding must stay light: the green "+7 XP" text fails contrast on a darker band.
 
+## Experiment 1c: youth side menu
+The tilted wooden boards become a flat, square list with a coral marker on the active item; wood stays as the color. Same screen shows the ledger header strip is not yet applied to Home panels (next).
+
 ## Ownership and rules while architecture work is in progress
 - UI experiments live only on `claude/ui-lab-*` branches; none merge until remediation (R1-R3, then the R7 source split) is done.
 - After the split, the UI layer gets its own files (tokens and components, screens), and screens may not read game state except through the same accessors they use today.
