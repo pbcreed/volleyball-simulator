@@ -1,8 +1,13 @@
 # Roadmap
 
-> **December 5, tidied by Claude:** the docs bot's automatic conflict fix (when #12, Key Moments polish, merged) had again put the old Work in progress table and a copy of the Decision log back inside `AGENTS.md`. All five Codex branches in that table are already merged, so their rows were dropped. Three December 3 Key Moments decisions were only in that copy; they're now in `docs/decisions.md`. `AGENTS.md` holds rules only again.
+## While you were away (nightly run, December 6, 2026)
+Pull request numbers below are in the new repo (recreated December 5).
+- **Merged December 6:** Key Rallies K1 hidden spatial rally (#16), K2 decisions and perception (#17), K3 Take rally in the Simulator (#18), K3R replay from the recording (#21), K4a volleyball IQ setting (#24), K4c IQ in every doubles match (#26), a blocker who leaves the net blocks nothing (#27); career safety N2 and N3 (#28); wind and drizzle switched off for now (#20); hype moments options write-up (#22); the audit fixes R1 dead duplicates (#29), R2 save-failure warning (#31), R4 one place for save repairs (#35), R5 instructions cleanup (#32), R6 CI balance check (#33), R8 resumed matches (#36), R14 playtest memory (#41); phone pro Training chips wrap (#37); CI save check gets 30 minutes (#40); Skill preset suggestion (#38).
+- **Merged by this run:** nothing (no open pull request qualified).
+- **Waiting on Eli:** #39 split source (R7, his merge), #30 and #34 UI lab looks (a decision, experiments, not for merging).
+- **Live page:** `main` at `3b8bab0`.
 
-**Updated:** December 5, 2026, by Claude (Key Rallies, section 5a). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
+**Updated:** December 6, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** the nightly run, or a Claude session in the Project when Eli asks. Pull requests don't edit statuses (`AGENTS.md`, rule 5). The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
 
 Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not started**, **Proposed** (needs Eli's go-ahead before anyone builds it).
@@ -15,11 +20,15 @@ Two facts shape every option:
 - **Neither assistant works on its own.** Each one works only when Eli opens a session. Eli merges every code pull request; docs-only ones merge automatically (see **Who merges** in `AGENTS.md`). Eli's review time is the real limit, so smaller pull requests help.
 - **The game code lives in about 30 parts in `src/`,** joined into the one shipped `game/index.html`. Two assistants editing the same part at once can still conflict; edits to different parts merge cleanly.
 **In `main`:** UI bug fixes (#1), the shared suggestions log (#2), phone career buttons (#3), measurements deferred during watched matches (#4), reference screenshots (#5), block coaching and Key Moments in Simulator doubles (#6), touch-coaching prototypes (#8), this roadmap (#9), the readability test (#11), the roadmap update (#15), the new working rules (#18), the follow-up playtest findings (#7), Key Moments polish with the block-timing fix (#12, #13), and the mannequin placeholder characters (#29).
+- **Almost all game code is in one file.** Two assistants editing the same part of `game/index.html` at once creates merge conflicts. Edits to different parts usually merge cleanly.
+**In `main` (old repo numbers, before December 5):** UI bug fixes (#1), the shared suggestions log (#2), phone career buttons (#3), measurements deferred during watched matches (#4), reference screenshots (#5), block coaching and Key Moments in Simulator doubles (#6), touch-coaching prototypes (#8), this roadmap (#9), the readability test (#11), the roadmap update (#15), the new working rules (#18), the follow-up playtest findings (#7), Key Moments polish with the block-timing fix (#12, #13), and the mannequin placeholder characters (#29).
 
 **Waiting for Eli:**
 
 | PR | What it is | Before merging |
 |---|---|---|
+| #39 | Split the game's source into parts (audit R7); the shipped game stays one identical file | Eli merges: it changes how every assistant edits the game |
+| #30, #34 | UI lab experiments: light "Boardwalk ledger" vs dark "Dusk Window" looks | A decision only; not for merging |
 
 **Closed by Eli (December 4):** #10 (ChatGPT's theme proposals; Claude's stage looks replace them) and #14 (ChatGPT's character studies).
 
@@ -46,15 +55,15 @@ Two facts shape every option:
 
 | # | Item | Who | Status |
 |---|---|---|---|
-| N2 | **Training can erase an unfinished tournament.** "Train 1 week only" stays enabled during an event and deletes the rest of it. | Claude | Not started. Needs Eli's approval. |
-| N3 | **Skipping a replay corrupts the match report and XP.** | ChatGPT | Not started. #12 changes how replays restore the score: ChatGPT to confirm whether that fixes this. |
+| N2 | **Training can erase an unfinished tournament.** "Train 1 week only" stays enabled during an event and deletes the rest of it. | Claude | **Done** (#28, December 6). |
+| N3 | **Skipping a replay corrupts the match report and XP.** | ChatGPT | **Done** (#28, December 6: replay restores the set line). |
 | N4 | Skip can drop a confirmed game-plan change. | ChatGPT | Not started. No longer blocked, because #6 has merged. |
 | N5 | Garbled highlight text ("andets a hand on it"). | ChatGPT | Not started. |
 | N6 | Rec "Family first" keeps the old training hours. | Claude | Not started. Eli picks: fit hours to the new budget, or warn before advancing. |
 | N7 | Rec week button does nothing on event day. | Claude | Not started. |
 | N8 | Keyboard focus slips behind the Scouting report. | Claude | Not started. |
 | N9 | A college-and-pro year is labeled "Pro tour" for the whole year. | Claude | Not started. |
-| N10 | Publish `main` to the live claude.ai page. | Claude only | **Done** (Dec 3 nightly). The live page was still the original v107 import, with nothing `main` lacked. Published `main` at `37b9dd3` (#1–#6, #8, #11), then again at `56ab8ff` with #12. Republish after each merge that changes the game. |
+| N10 | Publish `main` to the live claude.ai page. | Claude only | **Done**, now once a night (see **While you were away** for the commit live). |
 
 N2 and N3 come first because ordinary buttons can change career progress.
 
@@ -118,12 +127,12 @@ Eli approved the design on December 5 (worked out with ChatGPT). It is an option
 |---|---|---|
 | K | Design record, engine audit, phased plan | **Done** (#6, #9). Eli answered Q1–Q8 on December 5; Claude builds every step. |
 | KM | Key Moments clean-up: remove the manual bonus and the suggestions (Q4) | **Done** (#11, merged by Eli and published December 5). |
-| K0 | Groundwork: a stats yardstick for today's engine, safe per-match dice, a realism sheet with sources, and a gap report where today's engine differs from real volleyball | **In progress** (Claude). K0a harness and baseline: **Done** (#12). K0b safe dice: **Open PR** (#14). K0c realism sheet and gap report: **Done** (#15); Eli's answers to its section 7 are still open (`docs/realism.md`). |
-| K1 | Spatial rally model, hidden: metres, movement limits from the body, ball flight, an event clock; must match today's rates with every player on AI | Planned (Claude) |
-| K2 | Decision points, perception, commitment, techniques and aiming, hidden; a "human" making the AI's choices gets the AI's results | Planned (Claude) |
-| K3 | First playable slice in Simulator doubles (plain overhead court), for Eli's playtest | Planned (Claude) |
-| K3R | Basic recorded replay of the resolved rally, so the whole planning → replay loop can be playtested before K4 | Planned (Claude) |
-| K4 | Partner and opponent intelligence: IQ, tendencies, adaptation, deception, communication | Planned (Claude) |
+| K0 | Groundwork: a stats yardstick for today's engine, safe per-match dice, a realism sheet with sources, and a gap report where today's engine differs from real volleyball | **Done** (#12, #14, #15). Eli's answers to `docs/realism.md` section 7 are still open. |
+| K1 | Spatial rally model, hidden: metres, movement limits from the body, ball flight, an event clock; must match today's rates with every player on AI | **Done** (#16) |
+| K2 | Decision points, perception, commitment, techniques and aiming, hidden; a "human" making the AI's choices gets the AI's results | **Done** (#17) |
+| K3 | First playable slice in Simulator doubles (plain overhead court), for Eli's playtest | **Done** (#18, #27) |
+| K3R | Basic recorded replay of the resolved rally, so the whole planning → replay loop can be playtested before K4 | **Done** (#21) |
+| K4 | Partner and opponent intelligence: IQ, tendencies, adaptation, deception, communication | **In progress** (Claude). K4a IQ setting (#24) and K4c IQ in every doubles match (#26): **Done**. Next: the scouting note, the minimal re-tune, then K4b. |
 | K5 | Predictions from Lily's perceived information only: they never touch the real dice, and repeating them reveals nothing beyond her attributes | Planned (Claude) |
 | K6 | Full tactical interface on computer and phone | Planned (Claude) |
 | K7 | Full cinematic replay, building on K3R | Planned (Claude) |
