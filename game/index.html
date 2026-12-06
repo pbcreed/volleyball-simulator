@@ -2419,6 +2419,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     o.scene = raw && raw.scene && typeof raw.scene === 'object' ? JSON.parse(JSON.stringify(raw.scene)) : {};
     o.idle = raw && raw.idle && raw.idle.v === 1 && Array.isArray(raw.idle.duo) && raw.idle.duo.length === 2 ? JSON.parse(JSON.stringify(raw.idle)) : null;
     o.unl = raw && raw.unl && typeof raw.unl === 'object' ? JSON.parse(JSON.stringify(raw.unl)) : {};
+    if (raw && +raw.sv > 0) o.sv = +raw.sv;   // save version, read by migrate()
     o.eliBody = cleanBody(raw && raw.eliBody, 'm'); o.asked = raw && raw.asked && typeof raw.asked === 'object' ? JSON.parse(JSON.stringify(raw.asked)) : {};
     ['simPri', 'simRoll', 'simRollA'].forEach(function (k) { if (raw && raw[k] && typeof raw[k] === 'object') o[k] = JSON.parse(JSON.stringify(raw[k])); });
     return o;
@@ -9411,13 +9412,33 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function cmIdTxt(c) { var s = specTxt(c.spec); return s || (c.stage === 'youth' ? 'Aspiring ' : '') + (CM_ARCH[c.arch] ? CM_ARCH[c.arch].l : 'All-around'); }
   function pastTip(fx) { var t = []; if (fx.vj) t.push('jump ceiling +' + fx.vj + ' cm'); if (fx.str) t.push('strength ceiling +' + fx.str); if (fx.spd) t.push('speed +' + fx.spd); if (fx.cond) t.push('conditioning +' + fx.cond); if (fx.ski) Object.keys(fx.ski).forEach(function (k) { t.push(SKL[k] + ' +' + fx.ski[k]); }); return t.length ? t.join(', ') + '.' : 'No head start.'; }
   function cmPastProj() { var mp = (PAST.mom + PAST.dad) / 2 - 6.5; return 'Projected adult height: about ' + fLen(mp - 8.5) + ' to ' + fLen(mp + 8.5) + '. It narrows as she grows.'; }
+  /* ---- save repairs (audit R4): everything an older save needs is fixed here, once, right after a save is loaded,
+     synced or imported (and after a new career starts). Screens never repair the save. ---- */
+  var SAVE_V = 2;   // C.sv: 1 (or missing) = saved before Dec 6, 2026, when these repairs ran while drawing the career screens
+  function migrate() {
+    var c = C.cm, e = C.ec;
+    if (c) {
+      CM = c;
+      if (!c.retired) cmBodyFix(c);
+      if (!c.yr0) c.yr0 = { s: Object.assign({}, c.s), ab: Object.keys(c.ab || {}), rank: cmRank(), ovr: cmOvr(c.s) };
+      abCareerFix(c, 'Lily');
+      if (!c.pfix) cmPartnerFix(c);
+      if (c.pending && c.pending.type === 'partner' && c.pending.opts && c.pending.opts[0] && !c.pending.opts[0].role && !c.pending.opts[0].keep) c.pending.opts = cmPartnerChoice();   // older offers had no trade-offs
+      if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
+      if (!LOOK_N[c.lk]) c.lk = cmLookGuess(c);
+    }
+    if (e) { EC = e; abCareerFix(e, 'Bare', eli); ecBodyFix(e); }
+    C.sv = SAVE_V;
+  }
+  // after loading or replacing C: repair it, and save at once if anything changed (so a repair that rolls dice isn't rolled again on the next load)
+  function migrateAndSave() { var before = JSON.stringify(C); migrate(); if (JSON.stringify(C) !== before) save(); }
   function cmStart(P) {
     hlReset();
     if (typeof P === 'string') P = Object.assign({}, PAST, { asp: P });
     var c = cmNew(P.asp, P); C.cm = c; CM = c;
     cmNews('Happy 12th birthday, Lily! Mom and Dad signed her up for her first beach club season.', true);
     c.pending = { type: 'partner', opts: cmPartnerChoice() };
-    cmRivals(); cmNewGoals();
+    cmRivals(); cmNewGoals(); migrate();
     save(); renderCM();
   }
   /* ---- career UI ---- */
@@ -11247,7 +11268,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var b = e.target.closest('[data-ec]'); if (!b || b.closest('#arena')) return;
     var a = b.dataset.ec;
     if (a === 'hub') { sfx('blip', 0.8); ecHub = ecHub === b.dataset.v ? null : b.dataset.v; renderEC(); return; }
-    if (a === 'new') { var ag = clamp(parseInt($('ecAge').value, 10) || 30, 18, 60); C.ec = ecNew(ag); EC = C.ec; C.asked = C.asked || {}; C.asked.eli = 1; if (!C.eliBody) C.eliBody = cleanBody(EC.bd || eliBodyDefault(), 'm'); ecNews('Bare starts his rec career at ' + ecDiv().k + '. Partner: ' + ((ecMate(EC.partner) || {}).name || 'none yet') + '.', true); save(); renderEC(); return; }
+    if (a === 'new') { var ag = clamp(parseInt($('ecAge').value, 10) || 30, 18, 60); C.ec = ecNew(ag); EC = C.ec; migrate(); C.asked = C.asked || {}; C.asked.eli = 1; if (!C.eliBody) C.eliBody = cleanBody(EC.bd || eliBodyDefault(), 'm'); ecNews('Bare starts his rec career at ' + ecDiv().k + '. Partner: ' + ((ecMate(EC.partner) || {}).name || 'none yet') + '.', true); save(); renderEC(); return; }
     EC = C.ec; if (!EC) return;
     if (a === 'tab') { sfx('blip', 0.8); ecTab = b.dataset.v; try { localStorage.setItem('eli-ec-tab', ecTab); } catch (x) {} renderEC(); window.scrollTo(0, 0); return; }
     if (a === 'plan') EC.plan = b.dataset.v;
@@ -11283,12 +11304,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 
   /* ---- Lily: render ---- */
   function renderCM() {
-    CM = C.cm; if (CM && !CM.retired) { cmBodyFix(CM); if (!CM.pending && !(CM.ev && !CM.ev.done)) specMaybe(CM); } if (CM && !CM.yr0) CM.yr0 = { s: Object.assign({}, CM.s), ab: Object.keys(CM.ab || {}), rank: cmRank(), ovr: cmOvr(CM.s) }; if (CM) { abCareerFix(CM, 'Lily'); if (!CM.pfix) { cmPartnerFix(CM); save(); } }
-    if (CM && CM.pending && CM.pending.type === 'partner' && CM.pending.opts && CM.pending.opts[0] && !CM.pending.opts[0].role && !CM.pending.opts[0].keep) { CM.pending.opts = cmPartnerChoice(); save(); }
-    if (CM && !CM.retired && !CM.rivals) { cmRivals(); cmNewGoals(); save(); }
+    CM = C.cm;   // save repairs run in migrate(), when a save is loaded, never while drawing
+    if (CM && !CM.retired && !CM.pending && !(CM.ev && !CM.ev.done)) specMaybe(CM);
     cancelAnimationFrame(heroRAF); cancelAnimationFrame(STRIP.raf); SPRQ = [];
     var R = $('cmRoot'), ph = LAY() === 'phone'; shEnsure('cm');
-    if (CM && !LOOK_N[CM.lk]) CM.lk = cmLookGuess(CM);
     lookApply();
     R.classList.toggle('watching', !!cmBusy); R.classList.toggle('nocar', !CM || !!CM.retired);
     HERO_ID = 'hero'; HERO_EC = false;
@@ -11392,7 +11411,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function ecInboxScreen() { var h = '<section class="panel inboxp">' + inboxHtml(EC, ecMsg, 'ec') + '</section>'; inboxSeen(EC); return h; }
   function renderEC() {
     if (!$('ecRoot')) return;
-    EC = C.ec || null; SPRQ = []; if (EC) { abCareerFix(EC, 'Bare', eli); ecBodyFix(EC); try { ecAchSync(); } catch (e) {} }
+    EC = C.ec || null; SPRQ = []; if (EC) { try { ecAchSync(); } catch (e) {} }
     cancelAnimationFrame(STRIP.raf); shEnsure('ec');
     var R = $('ecRoot'), ph = LAY() === 'phone';
     R.classList.toggle('watching', !!ecBusy); R.classList.toggle('nocar', !EC);
@@ -11484,7 +11503,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function ioApply() {
     if (!IO.pend) return; C = IO.pend; IO.pend = null;
     HL = IO.pendH || hlClean(null); IO.pendH = null; hlStoreAll();
-    save(); try { unlSync(); } catch (e) {} renderAll(); try { mmShowcase(mmCur); } catch (e) {}
+    try { migrate(); } catch (e) {} save(); try { unlSync(); } catch (e) {} renderAll(); try { mmShowcase(mmCur); } catch (e) {}
     IO.msg = 'Save loaded.'; IO.copy = false; ioRedraw();
   }
   // Menu during a live match: the match pauses. Resume goes straight back; picking a different mode finishes the match first so the result still counts
@@ -11579,7 +11598,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   if (BIG.addEventListener) BIG.addEventListener('change', applyBig);
   applyBig();
   mmOpen();   // every device starts at the main menu; it's the only way to switch modes
-  try { if (C.cm && !C.cm.retired) cmBodyFix(C.cm); } catch (e) {}   // older Lily saves get their body numbers now (the sheet that confirms them waits for her career)
+  try { migrateAndSave(); } catch (e) {}   // older saves are repaired once, here (Lily's body numbers too: the sheet that confirms them waits for her career)
   setStatus('Saved on this device only');
   sceneInit([Object.assign({ name: 'Bare', isEli: true, look: C.eliLook }, eli), C.roster[0]], makeOpp(5.6, 2, ''), 2); drawScene();
   try {
@@ -11595,7 +11614,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
         ref.onSnapshot(function (snap) {
           if (pending > 0 || snap.metadata.hasPendingWrites) return;
           ASK_DB = false;
-          if (snap.exists) { C = cleanC(snap.data()); try { if (C.cm && !C.cm.retired) cmBodyFix(C.cm); } catch (x) {} renderAll(); setStatus('Saved'); }
+          if (snap.exists) { C = cleanC(snap.data()); try { migrateAndSave(); } catch (x) {} renderAll(); setStatus('Saved'); }
           else setStatus('Your career saves here once you save a match or edit the roster.');
           try { askMaybe(); } catch (x) {}
         }, function () { ref = null; ASK_DB = false; setStatus('Saved on this device only'); });
@@ -11603,6 +11622,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
           if (!snap.exists) return;
           REAL = realBuild(snap.data());
           if (REAL && REAL.wt && C.eliBody) C.eliBody.wt = REAL.wt;
+          if (C.ec) ecBodyFix(C.ec);   // weigh-ins reach Bare's career body too
           try { renderEliBody(); } catch (x) {} if (tab === 'ec') renderEC();
         }, function () {});
         db.doc('stats/eli').onSnapshot(function (snap) {
