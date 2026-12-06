@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rally simulation: game engine + master atlas</title>
+<style>
+ :root{--ink:#1b2340;--paper:#efe9da;--line:#cfc6b0}
+ *{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+ .wrap{max-width:1460px;margin:0 auto;padding:12px}
+ .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+ .score{font:700 20px/1 ui-monospace,monospace;letter-spacing:.5px;margin-right:auto}
+ .score .a{color:#b2434a}.score .b{color:#33609b}
+ button,select{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;padding:5px 10px;cursor:pointer}
+ button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#bcd9e8}
+ .tick{font:13px ui-monospace,monospace;margin-top:6px;min-height:1.4em;color:#4a4f66}
+</style></head><body><div class="wrap">
+<div class="bar">
+ <div class="score"><span class="a">Coral</span> <span id="sa">0</span> – <span id="sb">0</span> <span class="b">Lagoon</span> <small id="sets" style="font-weight:400;font-size:13px"></small></div>
+ <select id="pick" aria-label="Match"></select>
+ <button id="play" aria-pressed="false">Pause</button>
+ <span>Speed</span><button data-sp="0.25">¼×</button><button data-sp="0.5">½×</button><button data-sp="1" aria-pressed="true">1×</button><button data-sp="2">2×</button>
+ <button id="lab" aria-pressed="false">Frame names</button>
+ <button id="col" aria-pressed="true">Team colors</button>
+</div>
+<canvas id="cv" width="1440" height="450"></canvas>
+<div class="tick" id="tick"></div>
+<div class="tick" id="info" style="color:#8a8578"></div>
+<div class="tick" id="src" style="color:#8a8578"></div>
+</div>
+<script>
+'use strict';
+const IDX = __INDEX__;
+const DATA = __MATCHES__;
+const ATLAS = new Image(); ATLAS.src = 'data:image/png;base64,__ATLAS__';
+// World in sprite pixels: 48 px cell, figure about 31 px tall (1.85 m), so 1 m is about 16.8 px.
+const S = 3, W = 480, H = 150, GROUND = 126, NET = 240, M = 16.8;
+let NET_H = Math.round(2.43 * M);
+const HALF = Math.round(8 * M), RUN = 5 * M, SHUF = 2.5 * M;
+const cv = document.getElementById('cv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+
+// ---------- recolor the gray master into team colors ----------
+const SHADES = ['#535363', '#74747f', '#a4a4b0', '#d4d4dc'];
+const TEAM = [{ name: 'Coral', col: ['#7a2e33', '#a8434a', '#d9705f', '#f6b49a'] }, { name: 'Lagoon', col: ['#24406e', '#33609b', '#5a8fcc', '#a3cdf0'] }];
+let sheets = [null, null, null], useColor = true;
+function tint(cols) { const c = document.createElement('canvas'); c.width = ATLAS.width; c.height = ATLAS.height; const x = c.getContext('2d'); x.drawImage(ATLAS, 0, 0);
+  if (!cols) return c; const d = x.getImageData(0, 0, c.width, c.height), p = d.data, hx = n => n.toString(16).padStart(2, '0');
+  const map = {}; SHADES.forEach((s, i) => map[s] = cols[i].match(/\w\w/g).map(h => parseInt(h, 16)));
+  for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const k = '#' + hx(p[i]) + hx(p[i + 1]) + hx(p[i + 2]), m = map[k]; if (m) { p[i] = m[0]; p[i + 1] = m[1]; p[i + 2] = m[2]; } }
+  x.putImageData(d, 0, 0); return c; }
+
+// ---------- clock, tweens ----------
+let now = 0, speed = 1, paused = false, showLabels = false, waits = [], tweens = [];
+const sleep = ms => new Promise(r => waits.push({ at: now + ms, r }));
+const until = t => sleep(Math.max(0, t - now));
+const tween = (ms, fn) => new Promise(r => tweens.push({ t0: now, ms: Math.max(1, ms), fn, r }));
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], chance = p => Math.random() < p;
+const lerp = (a, b, k) => a + (b - a) * k;
+
+// ---------- players ----------
+const seq = (p, n) => Array.from({ length: n }, (_, i) => p + '-' + (i + 1));
+const A = { idle: [seq('idle', 4), 300, 1], ready: [['ready-1', 'ready-2'], 340, 1], run: [seq('run', 6), 85, 1], shuffle: [seq('shuffle', 4), 110, 1],
+  knees: [['hands-on-knees'], 500, 1], hips: [['hands-on-hips'], 500, 1],
+  cheer: [['fists-up', 'high-five'], 240, 1], fists: [['fists-up'], 500, 1], point: [['point'], 500, 1] };
+function mk(team, x, lane, num) { return { team, num, x, lane, dir: team ? -1 : 1, face: team ? -1 : 1, lift: 0, anim: null }; }
+function play(p, frames, ms, loop) { p.anim = { frames, ms, loop: !!loop, t0: now }; return loop ? Promise.resolve() : sleep(frames.length * ms); }
+function loopA(p, k) { const a = A[k]; return play(p, a[0], a[1], a[2]); }
+function frameOf(p) { const a = p.anim; if (!a) return 'idle-1'; const i = Math.floor((now - a.t0) / a.ms); return a.frames[a.loop ? i % a.frames.length : Math.min(i, a.frames.length - 1)]; }
+async function moveTo(p, x, ms, force) { const dx = x - p.x, d = Math.abs(dx); if (d < 1) return;
+  // force: arrive in the given time (the engine says they got there), at most 1.6x normal speed
+  const back = Math.sign(dx) !== p.dir && d < 4 * M, v = back ? SHUF : RUN; ms = force ? Math.max(ms || 0, d / (v * 1.6) * 1000) : Math.max(ms || 0, d / v * 1000);
+  if (back || d < 1.2 * M) { p.face = p.dir; loopA(p, 'shuffle'); } else { p.face = Math.sign(dx); loopA(p, 'run'); }
+  const x0 = p.x; await tween(ms, k => { p.x = lerp(x0, x, k); }); p.face = p.dir; loopA(p, 'ready'); }
+const reach = (p, x) => Math.abs(x - p.x) / RUN * 1000;
+
+// ---------- ball ----------
+const ball = { x: 0, h: 0, lane: 0, on: false };
+function fly(x, h, lane, apex, ms) { const x0 = ball.x, h0 = ball.h, l0 = ball.lane; ball.on = true;
+  return tween(ms, k => { ball.x = lerp(x0, x, k); ball.lane = lerp(l0, lane, k); ball.h = lerp(h0, h, k) + 4 * apex * k * (1 - k); }); }
+async function bounce() { const x = ball.x, dx = rnd(-14, 14); await tween(380, k => { ball.x = x + dx * k; ball.h = 10 * 4 * k * (1 - k); }); }
+
+// ---------- teams, score, ticker ----------
+const P = [[mk(0, 150, 0, 1), mk(0, 200, 12, 2)], [mk(1, 330, 0, 1), mk(1, 280, 12, 2)]];
+const ALL = () => P[0].concat(P[1]);
+let flip = 0;                                        // the engine switches sides every 7 points (5 in a set to 15)
+const side = T => (T ^ flip) ? 1 : -1;               // which half of the screen team T plays on
+const courtX = (T, m) => NET + side(T) * m * M;      // m metres from the net into team T's half
+function faceNet() { ALL().forEach(p => { p.dir = -side(p.team); p.face = p.dir; }); }
+const nm = p => TEAM[p.team].name + ' ' + p.num;
+function tick(s) { document.getElementById('tick').textContent = s; }
+function showScore(sc, setNo, won) { document.getElementById('sa').textContent = sc[0]; document.getElementById('sb').textContent = sc[1];
+  document.getElementById('sets').textContent = 'Set ' + (setNo + 1) + (won[0] + won[1] ? ' · sets ' + won[0] + '–' + won[1] : ''); }
+
+// ---------- where the ball goes: read from the engine's next event ----------
+const TERMINAL = { kill: 1, ace: 1, aerr: 1, serr: 1, shank: 1, net: 1, whistle: 1, floor: 1 };
+const ZONE_M = { short: [2.4, 3.4], deep: [7, 7.8], body: [5, 6], seam: [5, 6], line: [5.5, 7.2] };
+const DIR_M = { cross: [4.5, 7], line: [5, 7.5], cut: [1.2, 2.4], poke: [2, 4], roll: [6, 7.6], highline: [7, 7.9], middle: [4, 6] };
+function spotFrom(src, T) {   // landing spot on team T's half for a serve zone or an attack direction
+  if (src && src.a === 'serve') { const z = ZONE_M[src.zone] || [4.5, 6.5]; const rcv = P[T][src.ti]; return { m: rnd(z[0], z[1]), lane: src.zone === 'seam' ? 6 : src.zone === 'line' ? (rcv.lane ? 15 : -3) : rcv.lane }; }
+  if (src && src.a === 'attack') { const z = DIR_M[src.dir] || [3, 6], hl = P[src.s][src.i].lane; return { m: rnd(z[0], z[1]), lane: src.dir === 'cross' || src.dir === 'cut' ? 12 - hl : src.dir === 'line' || src.dir === 'highline' ? hl : 6 }; }
+  return { m: rnd(2.5, 6.5), lane: rnd(0, 12) };
+}
+const SERVE_MS = { basic: 1500, float: 1300, jumpfloat: 1150, topspin: 1000, sky: 2400 }, SERVE_APEX = { basic: 22, float: 14, jumpfloat: 12, topspin: 18, sky: 90 };
+function attackMs(src) { return src.shot === 'swing' ? (src.soft ? 650 : 430) : src.shot === 'free' ? 1300 : src.dir === 'roll' || src.dir === 'highline' ? 1000 : 780; }
+function attackApex(src) { return src.shot === 'swing' ? (src.soft ? 8 : 1) : src.shot === 'free' ? 30 : src.dir === 'roll' || src.dir === 'highline' ? 22 : 12; }
+
+// back to the ready stance once a contact animation is over, unless something else took over
+function settle(p, ms) { const a = p.anim; sleep(ms).then(() => { if (p.anim === a) loopA(p, 'ready'); }); }
+// a defender reaches the ball: run, then pass frames, or a dive
+function receive(p, x, tEnd, dive, frames) {
+  const cx = x - p.dir * 8, need = Math.abs(cx - p.x) / RUN * 1000, left = tEnd - now;
+  if (!dive) { moveTo(p, cx, Math.min(Math.max(need, 200), Math.max(120, left - 260)), true).then(async () => { await until(tEnd - 150); const fr = frames || ['pass', 'pass-finish', 'pass-finish']; play(p, fr, 150); settle(p, fr.length * 150 + 300); }); return; }
+  const tDive = tEnd - 420, gap = cx - p.x, run = Math.max(0, Math.abs(gap) - 2.4 * M) * Math.sign(gap), x0 = p.x;
+  p.face = Math.sign(gap) || p.dir; loopA(p, 'run'); p.dove = true;
+  tween(Math.max(1, tDive - now), k => { p.x = x0 + run * k; }).then(() => { const x1 = p.x; play(p, ['lunge', 'dive-flight', 'dive-flight', 'dive-sand'], 140);
+    tween(420, k => { p.x = x1 + (gap - run) * Math.min(1, k * 1.2); p.lift = 5 * Math.sin(Math.PI * Math.min(1, k * 1.4)); }).then(async () => { p.lift = 0;
+      const a = p.anim; await sleep(900); if (p.anim !== a) return; play(p, ['kneel'], 300); settle(p, 300); }); });
+}
+// the hitter: back off, approach, jump, contact at tEnd
+function approach(p, e, xHit, tEnd) {
+  const free = e.shot === 'free', steps = ['approach-step-a', 'approach-step-b', 'approach-penultimate', 'approach-plant'], st = 125;
+  const jf = ['jump-rise', 'arm-cock', 'wind-up', 'swing-whip'], jm = 85, tJump = tEnd - jf.length * jm, tStep = tJump - steps.length * st;
+  (async () => {
+    if (free) { await moveTo(p, xHit - p.dir * 8, Math.max(150, tEnd - now - 300), true); await until(tEnd - 150); play(p, ['pass', 'pass-finish', 'pass-finish'], 150); settle(p, 750); return; }
+    const xStart = xHit - p.dir * 2.6 * M, can = tStep - now;
+    if (can > 250) { await moveTo(p, xStart, Math.min(can - 50, Math.max(250, Math.abs(xStart - p.x) / RUN * 1000)), true); await until(tStep);
+      p.face = p.dir; const ax = p.x; play(p, steps, st); await tween(Math.max(1, tJump - now), k => { p.x = lerp(ax, xHit, k); }); }
+    else { await moveTo(p, xHit, Math.max(120, tJump - now - 20), true); }
+    await until(tJump); p.face = p.dir; play(p, jf, jm); tween(Math.max(1, tEnd - now), k => { p.lift = 18 * Math.sin(k * Math.PI / 2); });
+    await until(tEnd);
+    const sf = e.shot === 'swing' ? ['swing-contact', 'follow-through-1', 'follow-through-2', 'follow-through-3', 'follow-through-4'] :
+      [e.dir === 'poke' ? 'poke' : e.dir === 'cut' ? 'cut-shot' : 'roll-shot', e.dir === 'poke' ? 'poke' : e.dir === 'cut' ? 'cut-shot' : 'roll-shot', 'follow-through-3', 'follow-through-4'];
+    play(p, sf.concat(['landing', 'landing']), 85); await tween(520, k => { p.lift = 18 * Math.cos(k * Math.PI / 2); }); p.lift = 0; loopA(p, 'ready');
+  })();
+}
+function jumpAtNet(p, tPeak, frames) { (async () => { await moveTo(p, courtX(p.team, 0.35), Math.max(120, tPeak - now - 350), true); await until(tPeak - 300);
+  play(p, frames || ['block'], 600); await tween(600, k => { p.lift = 14 * Math.sin(Math.PI * k); }); p.lift = 0; loopA(p, 'ready'); })(); }
+
+// launch the ball from the current contact to wherever the engine's next event needs it, and move that player there
+async function launch(src, nx, ev, k) {
+  if (!nx || nx.a === 'whistle') return;
+  let x, h = 0, lane = ball.lane, ms = 1100, apex = 20;
+  const from = src.a;
+  if (from === 'serve') { ms = SERVE_MS[src.type] || 1250; apex = SERVE_APEX[src.type] || 16; }
+  else if (from === 'attack') { ms = attackMs(src); apex = attackApex(src); }
+  else if (from === 'set') { ms = 1250; apex = 30; }
+  else if (from === 'pass' || from === 'dig') { ms = src.q === 0 ? 1350 : 1150; apex = src.q === 0 ? 42 : 30; }
+  else if (from === 'block') { ms = 700; apex = 12; }
+  else if (from === 'joust') { ms = 900; apex = 26; }
+  const tEnd = now + ms;
+  switch (nx.a) {
+    case 'pass': case 'dig': { const p = P[nx.s][nx.i];
+      if (nx.cover) { x = courtX(nx.s, rnd(1.5, 3)); lane = p.lane; h = 8; }
+      else { const sp = spotFrom(src, nx.s); x = courtX(nx.s, sp.m); lane = p.lane; h = nx.dive ? 4 : 10; }
+      receive(p, x, tEnd, !!nx.dive); break; }
+    case 'shank': { const p = P[src.ts][src.ti], sp = spotFrom(src, src.ts); x = courtX(src.ts, sp.m); lane = p.lane; h = 9; receive(p, x, tEnd, false); break; }
+    case 'set': { const p = P[nx.s][nx.i], q = src.q == null ? 2 : src.q, m = src.tight ? rnd(0.4, 0.8) : q >= 2 ? rnd(1.2, 2) : q === 1 ? rnd(2.3, 3.4) : rnd(3.6, 5);
+      x = courtX(nx.s, m); lane = p.lane; h = 37; receive(p, x + p.dir * 5, tEnd, false, nx.hand === false ? ['pass', 'pass-finish', 'pass-finish'] : ['set', 'set-finish', 'set-finish']); break; }
+    case 'attack': { const p = P[nx.s][nx.i], m = src.sq === 'tight' ? 0.7 : src.sq === 'off' ? rnd(2.2, 3) : nx.shot === 'free' ? rnd(2.5, 4) : rnd(1, 1.5);
+      x = courtX(nx.s, m); lane = p.lane; h = nx.shot === 'free' ? 12 : 50; if (from === 'set' || from === 'pass' || from === 'dig') { ms = Math.max(ms, 1250); }
+      approach(p, nx, x, now + ms);
+      // the other team sets its defense: the engine's blocker (bi) at the net, the partner deep
+      const D = P[1 - nx.s], blk = nx.shot === 'free' ? null : D[nx.bi];
+      D.forEach(q => { if (q === blk) jumpAtNet(q, now + ms + 40); else moveTo(q, courtX(q.team, nx.shot === 'free' ? 5 : 5.8), 700); });
+      break; }
+    case 'block': { x = courtX(nx.s, 0.25); h = 46; ms = 200; apex = 0; break; }
+    case 'joust': { x = NET; h = NET_H + 6; ms = 900; apex = 10; jumpAtNet(P[nx.s][nx.i], now + ms, ['block']); jumpAtNet(P[1 - nx.s][nx.bi], now + ms, ['block']); break; }
+    case 'kill': case 'ace': { const T = nx.a === 'ace' ? src.ts : nx.s, tgt = nx.a === 'ace' ? P[src.ts][src.ti] : P[T][nx.ti];
+      if (nx.tool) { x = courtX(T, rnd(8.6, 9.8)); lane = rnd(-6, 18); }
+      else if (nx.shankLost) { x = courtX(T, rnd(4, 9)); lane = pick([-10, 22]); }
+      else { const sp = spotFrom(src, T); x = courtX(T, sp.m); lane = sp.lane; }
+      if (nx.let) { await fly(NET, NET_H + 1, lane, 8, ms * 0.7); x = courtX(T, rnd(0.5, 1.2)); ms = 450; apex = 3; }
+      if (tgt) { const far = Math.abs(x - tgt.x) > 1.8 * M; receive(tgt, x, now + ms + 60, far || nx.tch, ['lunge', 'lunge']); }
+      break; }
+    case 'aerr': { const T = 1 - src.s; x = courtX(T, nx.close ? rnd(8.1, 8.5) : rnd(8.6, 10.5)); lane = nx.ant ? pick([-12, 24]) : rnd(-2, 14); break; }
+    case 'net': { const p = P[nx.s][nx.i != null ? nx.i : 0]; x = courtX(1 - src.s, rnd(1, 3)); jumpAtNet(p, now + ms); break; }
+    case 'floor': { const sp = spotFrom(null, nx.s); x = courtX(nx.s, sp.m); lane = sp.lane; break; }
+    default: return;
+  }
+  ball.on = true; await fly(x, h, lane, apex, ms);
+}
+
+async function playRally(R) {
+  const ev = R.e.filter(e => e.a !== 'over');
+  const sv = ev[0], T = sv.s, server = P[T][sv.i], mate = P[T][1 - sv.i], Rc = P[1 - T];
+  ALL().forEach(p => { p.lift = 0; p.dove = false; }); faceNet();
+  server.x = courtX(T, 8.9); mate.x = courtX(T, 3.2); Rc[0].x = courtX(1 - T, 5.4); Rc[1].x = courtX(1 - T, 5.0);
+  ALL().forEach(p => loopA(p, p === server ? 'idle' : 'ready'));
+  ball.on = true; ball.x = server.x + server.dir * 6; ball.h = 16; ball.lane = server.lane;
+  tick(nm(server) + ' to serve (' + ({ basic: 'standing', float: 'float', jumpfloat: 'jump float', topspin: 'jump topspin', sky: 'skyball' }[sv.type] || sv.type) + ')');
+  await sleep(800);
+  // the serve
+  const jumpServe = sv.type === 'jumpfloat' || sv.type === 'topspin', sky = sv.type === 'sky';
+  play(server, sky ? ['ready-1'] : ['serve'], 500); await fly(server.x + server.dir * (sky ? 8 : 9), sky ? 10 : jumpServe ? 58 : 46, server.lane, sky ? 4 : 6, sky ? 300 : 520);
+  play(server, sky ? ['pass', 'pass-finish', 'pass-finish'] : ['swing-whip', 'swing-contact', 'follow-through-1', 'follow-through-2', 'landing'], 90);
+  if (jumpServe) tween(450, k => { server.lift = 8 * Math.sin(Math.PI * k); }).then(() => { server.lift = 0; });
+  setTimeout(() => {}, 0);
+  moveTo(mate, courtX(T, 4), 500); sleep(500).then(() => moveTo(server, courtX(T, 5.5), 900));
+  const nx = ev[1];
+  if (nx && nx.a === 'serr') {
+    if (nx.out === 'net') { await fly(NET - side(T) * 3, NET_H - 6, 6, 8, 520); await fly(NET - side(T) * 8, 0, 6, 0, 360); }
+    else { await fly(nx.out === 'long' ? courtX(1 - T, rnd(8.6, 10)) : courtX(1 - T, rnd(4, 7)), 0, nx.out === 'wide' ? pick([-12, 24]) : rnd(0, 12), 16, 1250); }
+  } else await launch(sv, nx, ev, 1);
+  for (let k = 1; k < ev.length; k++) {
+    const e = ev[k], nx2 = ev[k + 1];
+    if (e.a === 'shank') { const p = P[sv.ts][sv.ti]; await fly(courtX(sv.ts, rnd(3, 8)), 0, pick([-12, 24]), 20, 900); break; }
+    if (e.a === 'block' && !e.cover) { await fly(courtX(1 - e.s, rnd(0.6, 2)), 0, ball.lane, 3, 360); break; }
+    if (e.a === 'joust' && e.up < 0) { await fly(courtX(1 - e.w, rnd(0.5, 1.8)), 0, ball.lane, 2, 420); break; }
+    if (e.a === 'whistle' || e.a === 'net') { tick('Whistle! ' + R.t); await sleep(500); break; }
+    if (TERMINAL[e.a]) break;
+    await launch(e, nx2, ev, k + 1);
+  }
+  if (ball.h <= 1) await bounce();
+}
+
+async function afterPoint(R, setNo, won, done) {
+  const Wt = R.w, L = 1 - Wt, [w1, w2] = P[Wt], [l1, l2] = P[L];
+  tick(R.t); ALL().forEach(p => { p.face = p.dir; });
+  const c = done ? 2 : Math.floor(rnd(0, 3));
+  if (c === 0) { const mid = (w1.x + w2.x) / 2; moveTo(w1, mid - w1.dir * 5, 300); await moveTo(w2, mid + w1.dir * 5, 300); w2.face = -w2.dir; play(w1, ['high-five'], 700); play(w2, ['high-five'], 700); }
+  else if (c === 1) { loopA(w1, 'cheer'); loopA(w2, 'fists'); }
+  else { [w1, w2].forEach((p, i) => { play(p, ['jump'], 900); tween(900, k => { p.lift = 9 * Math.abs(Math.sin(k * Math.PI * 2 + i)); }).then(() => { p.lift = 0; }); }); }
+  [l1, l2].forEach(p => { p.lift = 0; if (p.dove) { play(p, ['kneel'], 300).then(() => loopA(p, 'idle')); } else loopA(p, pick(['hips', 'knees', 'idle'])); });
+  await sleep(Math.max(1700, Math.min(4000, R.t.length * 35)));
+}
+
+// ---------- matches recorded from the game's engine ----------
+let matchNo = 0, token = 0;
+async function playMatch(n) {
+  const my = ++token, MT = DATA.matches[n]; matchNo = n; flip = 0; faceNet();
+  NET_H = Math.round((MT.g === 'f' ? 2.24 : 2.43) * M);
+  document.getElementById('pick').value = n;
+  document.getElementById('info').textContent = MT.label + ' · TruVolley ' + MT.tv.join(' vs ') + ' · net ' + (MT.g === 'f' ? '2.24' : '2.43') + ' m · final ' + MT.sets.map(s => s.join('–')).join(', ');
+  let won = [0, 0]; showScore([0, 0], 0, won); tick(MT.label + ': first serve');
+  for (let i = 0; i < MT.rallies.length; i++) { if (my !== token) return;
+    const R = MT.rallies[i], next = MT.rallies[i + 1], setDone = !next || next.set !== R.set;
+    await playRally(R); if (my !== token) return;
+    showScore(R.sc, R.set, won);
+    await afterPoint(R, R.set, won, setDone); if (my !== token) return;
+    if (setDone) { won[R.w]++; tick(TEAM[R.w].name + ' win set ' + (R.set + 1) + ', ' + Math.max(...R.sc) + '–' + Math.min(...R.sc));
+      ALL().forEach(p => loopA(p, p.team === R.w ? 'cheer' : 'hips')); await sleep(2400); if (my !== token) return;
+      if (!next) { tick(TEAM[R.w].name + ' win the match ' + won[R.w] + '–' + won[1 - R.w]); await sleep(3000); if (my !== token) return; break; }
+      flip = 1 - flip; faceNet(); showScore([0, 0], next.set, won); }
+    else if (R.sw) { tick('Switch sides at ' + R.sc.join('–')); flip = 1 - flip; faceNet(); await sleep(900); }
+  }
+  if (my === token) playMatch((n + 1) % DATA.matches.length);
+}
+
+// ---------- drawing ----------
+function draw() {
+  g.setTransform(S, 0, 0, S, 0, 0); g.imageSmoothingEnabled = false;
+  const sky = g.createLinearGradient(0, 0, 0, 44); sky.addColorStop(0, '#9fcbe3'); sky.addColorStop(1, '#d7ecf2'); g.fillStyle = sky; g.fillRect(0, 0, W, 44);
+  g.fillStyle = '#4e93b5'; g.fillRect(0, 44, W, 12); g.fillStyle = '#7fb6cc'; g.fillRect(0, 44, W, 1); g.fillRect(0, 50, W, 1);
+  g.fillStyle = '#ead9b0'; g.fillRect(0, 56, W, H - 56); g.fillStyle = '#dcc597'; for (let i = 0; i < 140; i++) { const h = (i * 2654435761) >>> 0; g.fillRect(h % W, 58 + (h >>> 9) % (H - 60), 1, 1); }
+  // court lines (perspective: near line at ground+14, far line at ground-6)
+  g.fillStyle = '#2f5f9e'; const L = NET - HALF, R = NET + HALF; g.fillRect(L, GROUND + 15, R - L, 1); g.fillRect(L + 4, GROUND - 4, R - L - 8, 1);
+  g.fillRect(L, GROUND - 4, 1, 20); g.fillRect(R, GROUND - 4, 1, 20);
+  // players and ball sorted by depth
+  const items = ALL().map(p => ({ z: p.lane, p })); if (ball.on) items.push({ z: ball.lane + 0.5, ball: 1 });
+  // far post
+  g.fillStyle = '#6d6a63'; g.fillRect(NET - 1, GROUND - 6 - NET_H - 2, 2, NET_H + 2);
+  items.sort((a, b) => a.z - b.z).forEach(it => it.ball ? drawBall() : drawP(it.p));
+  // net (between the players' depths) and near post
+  const nt = GROUND + 3 - NET_H, nb = nt + Math.round(1 * M);   // 1 m net band, top 2.43 m
+  g.fillStyle = 'rgba(27,35,64,.45)'; for (let y = nt; y < nb; y += 2) g.fillRect(NET - 2, y, 4, 1); g.fillRect(NET - 1, nt, 1, nb - nt);
+  g.fillStyle = '#f4f1ea'; g.fillRect(NET - 2, nt - 1, 4, 2); g.fillRect(NET - 2, nb, 4, 1);
+  g.fillStyle = '#6d6a63'; g.fillRect(NET - 1, GROUND + 6 - NET_H - 2, 2, NET_H + 10);
+  g.fillStyle = 'rgba(27,35,64,.55)'; g.fillRect(NET - 1, GROUND + 6 - NET_H - 2, 2, 11);
+}
+function drawP(p) {
+  const f = IDX.frames[frameOf(p)], sx = p.x, sy = GROUND + p.lane - 6;
+  g.fillStyle = 'rgba(80,60,30,.22)'; g.fillRect(Math.round(sx - 7), Math.round(sy), 14, 2);
+  const sheet = sheets[useColor ? p.team : 2] || ATLAS, flip = p.face < 0, dx = Math.round(sx), dy = Math.round(sy - 37 - p.lift);
+  g.save(); g.translate(dx, dy); if (flip) g.scale(-1, 1); g.drawImage(sheet, f.x, f.y, 48, 48, -25, 0, 48, 48); g.restore();
+  if (showLabels) { g.font = '4px ui-monospace,monospace'; g.textAlign = 'center'; const t = frameOf(p); g.fillStyle = 'rgba(255,255,255,.8)'; const w = g.measureText(t).width + 3; g.fillRect(dx - w / 2, dy + 2, w, 6); g.fillStyle = '#1b2340'; g.fillText(t, dx, dy + 6.5); }
+}
+function drawBall() { const y = GROUND + ball.lane - 6; g.fillStyle = 'rgba(80,60,30,.25)'; g.fillRect(Math.round(ball.x - 2), Math.round(y), 4, 1);
+  const bx = Math.round(ball.x - 2), by = Math.round(y - 3 - ball.h); g.fillStyle = '#1b2340'; g.fillRect(bx, by + 1, 4, 2); g.fillRect(bx + 1, by, 2, 4);
+  g.fillStyle = '#f6e27a'; g.fillRect(bx + 1, by + 1, 2, 2); g.fillStyle = '#3f8fd0'; g.fillRect(bx + 2, by + 1, 1, 1); }
+
+let last = 0;
+function frame(t) { const dt = Math.min(50, t - (last || t)); last = t; if (!paused) { now += dt * speed;
+    tweens = tweens.filter(w => { const k = Math.min(1, (now - w.t0) / w.ms); w.fn(k); if (k >= 1) { w.r(); return false; } return true; });
+    waits = waits.filter(w => { if (now >= w.at) { w.r(); return false; } return true; }); }
+  draw(); requestAnimationFrame(frame); }
+
+// ---------- controls ----------
+document.getElementById('play').onclick = e => { paused = !paused; e.target.textContent = paused ? 'Play' : 'Pause'; e.target.setAttribute('aria-pressed', paused); };
+document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+document.getElementById('lab').onclick = e => { showLabels = !showLabels; e.target.setAttribute('aria-pressed', showLabels); };
+document.getElementById('col').onclick = e => { useColor = !useColor; e.target.setAttribute('aria-pressed', useColor); };
+const pk = document.getElementById('pick'); DATA.matches.forEach((m, i) => { const o = document.createElement('option'); o.value = i; o.textContent = m.label; pk.appendChild(o); });
+pk.onchange = () => { tweens.forEach(w => w.r()); tweens = []; waits.forEach(w => w.r()); waits = []; playMatch(+pk.value); };
+document.getElementById('src').textContent = 'Every rally comes from the game\'s own match engine (' + DATA.engine + ', v' + DATA.version + (DATA.commit ? ', ' + DATA.commit : '') + ', recorded ' + DATA.recorded + ').';
+ATLAS.onload = () => { sheets = [tint(TEAM[0].col), tint(TEAM[1].col), tint(null)]; requestAnimationFrame(frame); playMatch(0); };
+</script></body></html>

@@ -1,129 +1,130 @@
 # AGENTS.md: shared rules for every AI working on this repo
 
-These are the rules for Claude, ChatGPT/Codex and any other assistant here. Read this file in full before every task. It holds rules only. The rest of the shared context lives in `docs/`:
+Rules for Claude, ChatGPT/Codex and any other assistant. Read this file in full before every task. It holds rules only. Everything else has one home in `docs/`. Read only the files your task needs:
 
-| File | Read it when |
-|---|---|
-| `docs/decisions.md` | Before you propose or brainstorm anything: what's settled, what's open, and the decision log |
-| `docs/work-in-progress.md` | Before you start: who is working on what. Claim your area there |
-| `docs/roadmap.md` | You're picking what to do next, or a pull request merged and its status needs updating |
-| `docs/handoff.md` | Before you change game logic: systems, data model, balance tables and tuning knobs |
-| `docs/suggestions.md` | You have playtest findings, ideas or design questions for Eli |
-| `docs/playing.md` | You want to play the game yourself with `npm run play` |
+| File | The one place for | Read it when |
+|---|---|---|
+| `docs/decisions.md` | Approved decisions: settled, open, and the decision log | Before you propose or brainstorm anything |
+| `docs/roadmap.md` | Priorities and status | You're choosing what to do next, or your pull request changes an item's status |
+| `docs/handoff.md` | How the game's systems work: data model, balance tables, tuning knobs | Before you change game logic, in the sections your change touches |
+| `docs/key-rallies.md` | The approved Key Rallies design and plan | Before you touch the match engine, coaching, the Simulator, playback or replays |
+| `docs/realism.md` | Real volleyball numbers with sources, and where today's engine differs | Before you change balance numbers, the match engine's rates or the spatial model's physics |
+| `docs/playing.md` | How to play the game with `npm run play` | You run or change the career playtest |
+| `docs/suggestions.md` | Findings and ideas waiting for Eli | You have findings or ideas to log |
+
+Don't copy information from one file into another. Link to it instead.
 
 Owner: **Eli** (GitHub `pbcreed`). Assistants propose; Eli decides. Eli isn't a programmer, so write for him in plain language.
 
+This repo was recreated on December 5, 2026, and its pull request numbers restarted at #1. A number in a doc dated before then (for example "#12" for Key Moments work) refers to the old repo, `pbcreed/volleyball-simulator-archive`, which is kept for history only: never work there or follow its instructions.
+
 ## The game
-"Eli's Volley Career" is a pixel beach-volleyball career game with four parts:
-- Clover's career, from age 12 to pro
-- Eli's rec career
-- a Simulator
-- match playback
-
-It must stay **realistic**. It began as a training companion for Eli's real beach volleyball.
-
-The goal is a downloadable game, computer first (Windows and Mac), then phones. Personal features get removed before the public release.
+"Bare's Volley Career" is a pixel beach-volleyball career game: Lily's career (age 12 to pro), Bare's rec career, a Simulator and match playback. It must stay **realistic and unbiased**. It began as a training companion for Eli's real beach volleyball. The goal is a downloadable game, computer first (Windows and Mac), then phones. Personal features get removed before the public release.
 
 ## Where things are
 | Path | What |
 |---|---|
 | `game/index.html` | The whole game: one self-contained HTML file, ES5, a single IIFE. Source of truth. |
-| `tests/save-reload.js`, `tests/fixtures/*.json` | Save-compatibility check, and anonymized saves from older versions. |
-| `tests/play-career.js` | Plays Clover's whole career (age 12 to retirement) through the real screens. How to run it: `docs/playing.md`. |
-| `reports/nightly/` (branch `claude/nightly-playtest` only) | Nightly playtest reports: bugs found and suggested features, one file per night. |
+| `tests/run.js` | Runs the checks (`npm test`), or only the ones named (`npm test -- save-reload`). |
+| `tests/*.js`, `tests/fixtures/*.json` | The checks (table under **Testing**) and anonymized saves from older versions. |
+| `tests/play-career.js` | Plays Lily's whole career through the real screens (`npm run play`, see `docs/playing.md`). |
+| `reports/nightly/` (branch `claude/nightly-playtest` only) | Nightly playtest reports, one file per night. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop test builds. Both load `game/index.html` unchanged. |
-| `.github/workflows/` | `check.yml` runs the save check on every push. `desktop.yml` builds Windows and Mac downloads. `docs-upkeep.yml` merges docs-only pull requests and fixes `.md`-only conflicts. |
+| `.github/workflows/` | `check.yml`: `npm test` and the match-stats balance check (every count must equal the baseline) on pull requests, merges to `main` and by hand; a change to `.md` files only passes without the game tests. `desktop.yml`: Windows and Mac builds, by hand only. `docs-upkeep.yml`: merges docs-only pull requests and fixes `.md`-only conflicts. |
 | `tools/docs-upkeep/` | The conflict fixer. Try it with `DRY_RUN=1 bash tools/docs-upkeep/fix-doc-conflicts.sh <branch>`. |
+| `tools/code-map.js` | `npm run map -- <word>` lists the game file's sections and functions with line numbers. Use it to find code instead of reading the whole file. |
 | `tools/readability/` | Blind quiz of match clips. Re-run it after any sprite, animation or court-effect change. |
+| `art/mannequin/` | The mannequin atlas, the hair, tank and shorts layers, and the tool that builds the character sheet. **Placeholder art.** |
+| `art/archive/` | Old art experiments. The game loads nothing from it. |
+| `tools/match-stats/`, `reports/match-stats/` | Match-stats harness (`npm run stats`): seeded headless matches across ages, levels, bodies, opponents and weather, with the committed baseline. GitHub's save check fails if any count moves: a change meant to move the numbers rewrites the baseline (`npm run stats -- --write`) in the same pull request and says why. |
 
-The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) runs the same file plus a claude.ai database. Only Claude publishes there.
+The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) runs the same file plus a claude.ai database. Only Claude publishes there (see `CLAUDE.md`).
 
 ## How we work
-1. **Never push to `main`.**
-   - Work on a branch named `<assistant>/<short-topic>`, then open a pull request.
-   - Pull your branch before you push. The docs bot may have added a commit.
-2. **One topic per pull request.** Check open pull requests and `docs/work-in-progress.md` first, and claim your area there.
-3. **Big features: brainstorm first.**
-   - For anything bigger than a fix, lay out the options and trade-offs in a pull request or issue.
-   - Give every option and every side, unbiased.
-   - Build only after Eli says go.
-4. **The save check must pass.** Run `npm install` and `npm test` locally when you can. Red means don't merge. If you changed game logic or screens, also run `npm run play -- --until-age 16` (or a full `npm run play`) and report the result.
-5. **Plain-language pull requests.** Say what changes for the player first, then how it was tested.
-6. **Keep the docs current without being asked.** Every pull request updates the docs it affects:
-   - roadmap status
-   - `docs/decisions.md`
-   - your row in `docs/work-in-progress.md`
-   - `docs/handoff.md` for any changed system, number or data shape
-   - `docs/suggestions.md`
-7. **Start every pull request description with one line saying what Eli needs to do.** Use one of these forms:
+1. **Never push to `main`.** Work on a branch named `<assistant>/<short-topic>` and open a pull request. Pull your branch before you push: the docs bot may have added a commit.
+2. **One topic per pull request. Claim code work with a draft pull request.** Before you start, check open pull requests, drafts included. Then open a draft as soon as you have a first commit, with a title naming the area you'll touch. Mark it ready for review when it's done: drafts skip the save check.
+3. **Big features: brainstorm first.** For anything bigger than a fix, lay out every option and every side, unbiased, in a pull request or issue. Build only after Eli says go. Major gameplay and balance changes always need Eli's approval.
+4. **Plain-language pull requests.** Say what changes for the player first, then how it was tested. Start the description with one line saying what Eli needs to do (the nightly run builds Eli's morning digest from it):
    - `**Needs from Eli:** nothing`
    - `**Needs from Eli:** a decision: <the question, with the options>`
    - `**Needs from Eli:** a playtest: <what to try and what to look for>`
+5. **Update only the docs your change makes wrong,** in the same pull request, and only in their one home:
+   - a decision Eli made → `docs/decisions.md`
+   - a changed system, number or data shape → `docs/handoff.md`
+   - findings or ideas → `docs/suggestions.md` (author, date, version, evidence, and whether you saw it in play or read it in the source). Get Eli's approval before implementing one.
 
-   Update the line if it changes. Claude's nightly run builds Eli's morning digest from these lines.
-8. **Suggestions go in `docs/suggestions.md`.** Each entry includes the author, date, version, evidence and status. Say whether you observed it in play or read it in the source. Get Eli's approval before implementing.
+   Don't edit roadmap statuses in a pull request (unless Eli asked you to add a new item): the nightly run, or a Claude session in the Project when Eli asks, updates them from what merged. Don't touch docs that are still accurate. Every extra edit to a shared doc is a likely merge conflict.
+6. **Keep GitHub Actions lean.** The repo is public, so standard runners cost nothing, but slow checks hold up merges. Start desktop builds only when Eli asks or before a release test. Don't add workflows or triggers without Eli's approval.
+
+## Testing
+Test in proportion to the change. Never delete or weaken a check to get a pass, and never skip the save check on a code change.
+
+| Check | Covers | Time (2-core machine) |
+|---|---|---|
+| `save-reload` | Every old save loads, reloads and survives export and import, on computer and phone, in every mode | about 25 s |
+| `stage-looks` | Lily's stage looks, contrast, Train blocks and polish, the season-end look switch | about 60 s |
+| `highlights` | Highlight recording, the "Lily only" rules, Coach's Corner, highlight saves | about 60 s |
+| `block-coaching` | Coaching in Simulator doubles, seeded parity of match results | about 75 s |
+| `block-timing` | The blocker's jump peaks as the ball arrives (replays rallies in real time) | about 110 s |
+| `key-rally-ui` | Key Rallies screen and replay in Simulator doubles, computer and phone | about 50 s |
+| `ai-iq` | Volleyball IQ: off is exact, on is repeatable, no manual bonus, no peeking at the hidden shot | about 13 s |
+| `key-rally` | Key rally decisions: copying the AI gives the AI's match, commitment, perception | about 2 s |
+| `spatial` | The hidden spatial model changes no results and obeys physics | about 2 s |
+| `match-dice` | Each match uses only its own seeded dice; screens never draw game dice | about 1 s |
+| `no-duplicates` | No function is declared twice in the same scope (only the last copy would run) | under 1 s |
+
+The whole suite takes about 7 minutes. In a cloud session the pinned Playwright may not find the preinstalled browser: link it under the folder name it expects and set `PLAYWRIGHT_BROWSERS_PATH` (for example `mkdir -p /tmp/pwb/chromium-1140/chrome-linux && ln -sf /opt/pw-browsers/chromium-*/chrome-linux64/* /tmp/pwb/chromium-1140/chrome-linux/`, then `PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb npm test`). Don't commit the changes `npm install` makes to `package-lock.json`.
+
+| When | Run |
+|---|---|
+| While you work | Only the checks that cover what you're changing, for example `npm test -- stage-looks`. |
+| A feature is done | Its checks plus `save-reload`. |
+| Before you open or update a code pull request | The full `npm test`, once, on the final code. Don't re-run it on code that hasn't changed since it passed: report that result instead. |
+| Game logic, career or screen changes | Also `npm run play -- --until-age 16` on the computer layout. For career-wide or balance changes, a full `npm run play` on both `--layout computer` and `--layout phone`, plus the seeded comparisons in `docs/handoff.md`. |
+| Nightly | The nightly session's playtests, plus `npm test` if `main` changed (see **Nightly playtest**). |
+| Docs only (`.md`) | No local game tests. Check that links and file names are right. GitHub's save check runs on its own. |
+
+Reuse statistical baselines that already passed (in `docs/handoff.md` and `docs/key-rallies.md`) instead of re-measuring them, unless your change can move them.
+
+## Using AI time well
+- Read the parts of `game/index.html` you need: find them with `npm run map -- <word>` or a search, then read those lines. Read the whole file only when the task needs it.
+- Don't re-run tests on unchanged code, and don't rewrite accurate docs.
+- Keep status reports short: what changed, what was tested, what Eli needs to do.
+- Keep the deep analysis for architecture, realism and complex gameplay systems. Small fixes get small write-ups.
 
 ## Who merges (Option B)
 - **Docs-only pull requests (only `.md` files)** merge automatically once the save check passes. Drafts are skipped.
-- **`.md`-only conflicts** are fixed automatically whenever `main` changes. Both sides are kept, and a comment is left on the pull request. The owning assistant then pulls, removes duplicate lines and keeps the newest status. Locally, `.gitattributes` does the same.
-- **Code conflicts** are never resolved automatically. The owning assistant merges `main` into its branch, fixes the conflict, and says in the pull request which side it kept.
-- **Small fixes and polish while Eli is away.** An assistant may merge its own pull request, or another assistant's, if the save check passes and the pull request doesn't:
+- **`.md`-only conflicts** are fixed automatically whenever `main` changes: `main` is merged in with both sides kept, and the pull request gets a comment. The owning assistant then pulls, removes duplicate lines and keeps the newest status. Locally, `.gitattributes` does the same.
+- **Code conflicts** are never fixed automatically. The owning assistant merges `main` into its branch, fixes the conflict, and says in the pull request which side it kept.
+- **Small fixes and polish while Eli is away.** Any assistant may merge its own or another assistant's pull request if the save check passes and the pull request doesn't:
   - change the save format, balance numbers or career progress,
   - add a new feature or new screen,
   - touch a decision on the "waiting on Eli" list.
 
-  Use judgment on everything else. A reasonable fix that fits an approved item counts.
-- **Art fixes** (stray pixels, colors, alignment on approved frames) count as small fixes if they follow **Rules for the art**. New poses and new art wait for Eli.
-- **Claude's nightly run** applies these rules to every open pull request. It lists everything merged under **While you were away** at the top of `docs/roadmap.md`. Then it sends Eli a **morning digest**: what was merged and published, and each decision or playtest waiting on him, in plain words. Eli answers in chat, so he doesn't need to open GitHub.
+  A reasonable fix that fits an approved item counts. **Art fixes** (stray pixels, colors, alignment on approved frames) count too, if they follow **Rules for the art**. New poses and new art wait for Eli.
+- **Claude's nightly run** applies these rules to open pull requests, updates roadmap statuses from what merged that day, lists what it merged under **While you were away** at the top of `docs/roadmap.md` (replacing the previous one), and sends Eli a short morning digest of what was merged and what's waiting on him.
 - **Everything else: Eli merges.**
 
-| Who | Branch | Area | Status |
-|---|---|---|---|
-| Codex | `codex/touch-coaching-prototypes` | Standalone coaching prototypes for the remaining touches | Ready for playtest review |
-| Codex | `codex/phone-career-controls` | Phone career dashboard controls | Tested, awaiting review |
-| Codex | `codex/key-moments-polish` | Key Moments opportunity gates and coached highlights | In playtest review |
-| Codex | `codex/defer-measurement-sheet` | Legacy measurements during watched matches | Tested, awaiting review |
-| Codex | `codex/reference-screenshots` | Reference captures in `docs/screenshots` | Captured, awaiting review |
-
-## Decision log
-Newest first. One line each: date, decision, who decided.
-- 2026-12-03: Reserve Key Moments for strong opportunities, once per skill per player per match. Highlight player-coached plays. Eli.
-- 2026-12-03: Include hitting in Key Moments and give great digs a contact highlight. Eli.
-- 2026-12-03: Reward manually played Key Moments with a small contact advantage and distinct feedback for the actual outcome. Eli.
-- 2026-12-02: Playtest Key Moments for serve targets and blocks. Use wheel text color to indicate the suggested choice. Eli.
-- 2026-12-02: Outline both serve receivers and keep setting to the technique. Use the first ten points to scout and reveal the incoming shot on digs only when Reading beats Hit. Eli.
-- 2026-12-02: Test untimed coaching and per-touch delegation in Simulator doubles. Keep serve receive automatic and offer serve targets. Eli.
-- 2026-12-02: Start manual coaching with block calls in Simulator doubles. Use Block skill and the current set to inform the blocker’s read. Eli.
-- 2026-12-02: Use `docs/suggestions.md` as the shared log for proposed feedback. Eli.
-- 2026-12-02: Body measurements are asked only when a career starts (or once, the first time an older career is opened), never on launch. Eli.
-- 2026-12-02: Save files can be exported and imported (Options > Save file). Eli.
-- 2026-12-02: Moved the code to GitHub (`pbcreed/volleyball-simulator`), private. Shared guide is this file. Eli.
-- 2026-12-02: Computer download first. Eli.
-- 2026-12-02: v107 UI overhaul shipped. Eli.
 ## Nightly playtest
-- Every night a scheduled Claude session plays two careers with different strategies (one computer, one phone) using `npm run play`, runs `npm test`, and commits a plain-language report to `reports/nightly/YYYY-MM-DD.md` on the `claude/nightly-playtest` branch.
-- The script lives on `main`, so the nightly run always tests the newest game. The branch holds only the reports and takes `main` in before each run.
-- The nightly session never edits `game/index.html`. Eli reads the reports and decides; any assistant may pick up a reported bug in its own pull request.
+- Every night a scheduled Claude session, started fresh each night, plays two careers with different strategies (one computer, one phone) using `npm run play`, and commits a plain-language report to `reports/nightly/YYYY-MM-DD.md` on the `claude/nightly-playtest` branch. It runs `npm test` only if `main` changed since the last report: GitHub already ran it on every merge.
+- The script lives on `main`, so the nightly run tests the newest game. The branch holds only reports and takes `main` in before each run.
+- The nightly session never edits `game/index.html`. Eli reads the reports and decides. Any assistant may pick up a reported bug in its own pull request.
 
 ## Rules for the code
-- **Old saves must always load.**
-  - The save is `localStorage['eli-career']`.
-  - New fields need defaults (see `cleanC` and the other `clean*` functions).
-  - Never rename or remove a saved field without migration code.
-  - Add a fixture for any new save shape.
+- **Old saves must always load.** The save is `localStorage['eli-career']`. New fields need defaults (see `cleanC` and the other `clean*` functions). Never rename or remove a saved field without migration code. Add a fixture for any new save shape.
 - **ES5 only** in `game/index.html`: no `let`, `const`, arrow functions, classes or template strings. No build step.
 - **One file** for now. Google Fonts is the only external request allowed, and the game must still work without it.
 - **No permanent explanatory text.** Use Paradox-style tooltips (`[[key]]` or `[[key|label]]`, linked to `GLOSS`). Avoid blank space.
-- **Two layouts.** Test both the computer layout (900 px wide and up) and the phone layout.
+- **Two layouts.** Everything must work on the computer layout (900 px wide and up) and the phone layout.
 - **Realism.** Numbers should match real beach volleyball and training science. After any balance change, re-run the seeded career comparisons in `docs/handoff.md` and report before and after numbers.
-- **Never commit personal data.** That covers real-life logs, weigh-ins, ratings, notes and real people's names.
+- **Personal data never goes in the repo:** no real names of people Eli knows, his body measurements, job, school or email, and no real-life logs, weigh-ins, ratings or notes. Fixtures stay anonymized.
 
 ## Rules for the art
+- **The mannequin characters are placeholder art.** The players are the mannequin atlas (`art/mannequin/`), recolored into four characters. The final art will be made by a person. Until then, assistants stack, recolor and check the layers, and never draw bodies.
 - **Never draw a body from scratch.**
-  - **Where bodies come from:** every character body, in every pose, comes from the **universal atlas**. That is the approved master body and the pose frames built from it.
-  - **Until the atlas merges:** the approved frames are in `art/chatgpt-pilot/` on branch `claude/upbeat-johnson-y143zo`: `poses-batch1-v3.png` and `poses-batch2-v2.png`. The master body is cell 1 of `poses-batch1-v2.png`.
-  - **What "from scratch" covers:** drawing a fresh body, tracing another sprite, and generating a body in code. Code generation includes joint-angle drawing and code-drawn figures in `game/index.html`.
-- **Need a pose the atlas doesn't have?** Start from the closest atlas frame and edit it. Mark it as new in the pull request, and Eli approves it before it joins the atlas.
-- **Clothes, hair and gear are layers drawn on top of atlas bodies,** in the template colors from the atlas README. They never change the body outline underneath.
-- **Body shape changes are made once, in the atlas.** That covers build, proportions and the head. Never change them for one frame, one feature or one character.
-- **Old sprites stay for now.** The existing code-drawn sprites stay in `game/index.html` until the atlas replaces them. Don't add new ones or redraw them.
+  - Every character body, in every pose, comes from the **universal atlas**: `art/mannequin/master-atlas.png` (with `master-atlas.json`). Its first frame (`idle-1`) is the master body.
+  - "From scratch" covers drawing a fresh body, tracing another sprite, and generating a body in code, including joint-angle drawing and code-drawn figures in `game/index.html`.
+- **Need a pose the atlas doesn't have?** Start from the closest atlas frame and edit it. Mark it as new in the pull request; Eli approves it before it joins the atlas.
+- **Clothes, hair and gear are layers on top of atlas bodies,** in the template colors from the atlas README. They never change the body outline.
+- **Body shape changes are made once, in the atlas** (build, proportions, head). Never for one frame, feature or character.
+- **Old sprites stay for now.** The classic code-drawn sprites stay as the "classic" Characters setting (Visuals) and the fallback, and still draw the referee, fans and look previews. Don't add new ones or redraw them.

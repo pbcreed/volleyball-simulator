@@ -1,0 +1,40 @@
+// Shared helpers for tests that drive Lily's career quickly inside the page (no screenshots, no waiting).
+// serve(file): serves a copy of the game with a small test hook (window.RT) on a local port.
+// The hook can seed the game's dice and run code inside the game's scope; the game itself is unchanged.
+'use strict';
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+
+function instrument(html) {
+  const end = html.lastIndexOf('\n})();');
+  if (end < 0) throw new Error('game script end not found');
+  return html.slice(0, end) + `
+  window.RT = {
+    ev: function (x) { return eval(x); },
+    seed: function (s) { s = s >>> 0; rnd = function () { s = (1664525 * s + 1013904223) >>> 0; return s / 4294967296; }; }
+  };
+` + html.slice(end);
+}
+function serve(file, port) {
+  const html = instrument(fs.readFileSync(file, 'utf8'));
+  const srv = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(html); });
+  return new Promise((ok) => srv.listen(port, '127.0.0.1', () => ok(srv)));
+}
+// Runs inside the page: presses the career's own buttons until Lily reaches `untilAge` (or retires).
+// Picks are fixed (first option), so with seeded dice two runs of the same game file give the same career.
+const DRIVE = function (untilAge, maxSteps) {
+  var vis = function (b) { return b && b.offsetParent !== null && !b.disabled; };
+  var log = [], steps = 0;
+  var first = function (sel) { var L = document.querySelectorAll(sel); for (var i = 0; i < L.length; i++) if (vis(L[i])) return L[i]; return null; };
+  var order = ['#cmStory [data-act="choice"]', '#cmStory [data-act="storyok"]', '#cmStory [data-act="recapok"]', '[data-act="choice"]', '[data-act="storyok"]', '[data-act="recapok"]', '[data-act="partner"]', '[data-act="recruit"]', '[data-act="specpick"]', '[data-act="speclater"]', '[data-act="enter"]', '[data-act="simall"]', '[data-act="sim"]', '[data-act="cont"]'];
+  while (steps++ < maxSteps) {
+    var c = C.cm; if (!c || c.retired || c.age >= untilAge) break;
+    var sk = document.getElementById('askSkip'); if (vis(sk)) { sk.click(); continue; }
+    var b = null; for (var i = 0; i < order.length && !b; i++) b = first(order[i]);
+    if (!b) { log.push('stuck at age ' + c.age + ' week ' + c.week); break; }
+    b.click();
+  }
+  return { steps: steps, age: C.cm && C.cm.age, stage: C.cm && C.cm.stage, rec: C.cm && C.cm.rec, log: log };
+}.toString();
+module.exports = { serve, instrument, DRIVE };

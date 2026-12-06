@@ -1,0 +1,152 @@
+# Builds the game's mannequin sheet: Lily's approved gray body with ChatGPT's ponytail, tank and shorts layers stacked on top,
+# every frame in the master-atlas layout, and embeds it in game/index.html.
+#   python3 art/mannequin/build-game-sheet.py      (from the repo root; needs Pillow)
+#
+# The approved source layers stay unchanged. The builder positions and orients the hair and maps each layer’s palette
+# to "key" colors, so the game can recolor skin, hair, top and shorts per character.
+# The keys are the layer template colors, except where two layers share a color: then one of them is nudged by 1 in the blue channel
+# (hair's lightest shade, the scrunchie, the shorts stripe), so every pixel says which layer and shade it came from.
+#
+# Stacking rules (from the Lily audit, tools/stack-layers.py on the pilot branch):
+#   body (gray shades -> skin), then shorts, then tank, then ponytail (cell and offset per frame from layers/hair/offsets.json);
+#   where the ponytail covers the NEAR arm (light gray shades), that arm is drawn back over the hair;
+#   idle-2..4 and stand wear idle-1's clothes, so the idle loop doesn't flicker (their torsos are pixel-identical to idle-1's).
+#   Retired frames (master-atlas.json "retired") stay empty.
+import os, json, base64, io, re
+from PIL import Image
+HERE = os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)
+J = json.load(open('master-atlas.json')); M = Image.open('master-atlas.png').convert('RGBA'); names = list(J['frames'])
+HP = Image.open('layers/hair/ponytail.png').convert('RGBA'); HAIR = json.load(open('layers/hair/offsets.json'))
+def hx(h): return (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16))
+OLC = hx('#1b2340')
+# body gray -> skin key (shade 0 dark, 1 mid, 2 and 3 light; the same mapping Lily's approved preview uses)
+SK = {hx('#535363'): hx('#ac6949'), hx('#74747f'): hx('#e59a69'), hx('#a4a4b0'): hx('#ffc18d'), hx('#d4d4dc'): hx('#ffc18d')}
+KEY = {
+  'hair':   {hx('#ac6949'): hx('#ac6948'), hx('#814a36'): hx('#814a36'), hx('#57332d'): hx('#57332d'), hx('#38232b'): hx('#38232b'), hx('#d8463b'): hx('#d8463a'), OLC: OLC},
+  'top':    {hx('#f46a55'): hx('#f46a55'), hx('#d8463b'): hx('#d8463b'), hx('#8e3039'): hx('#8e3039'), hx('#f7f3e8'): hx('#f7f3e8'), OLC: OLC},
+  'shorts': {hx('#46516e'): hx('#46516e'), hx('#303957'): hx('#303957'), hx('#f7f3e8'): hx('#f7f3e9'), OLC: OLC},
+}
+def keyed(im, L):
+  im = im.copy(); px = im.load()
+  for y in range(im.size[1]):
+    for x in range(im.size[0]):
+      p = px[x, y]
+      if p[3]:
+        assert p[:3] in KEY[L], (L, x, y, p)   # an off-template color would recolor wrongly: stop rather than guess
+        px[x, y] = KEY[L][p[:3]] + (255,)
+  return im
+LIVE = {(f['x'], f['y']) for f in J['frames'].values()}
+LOCK = {'idle-2': 'idle-1', 'idle-3': 'idle-1', 'idle-4': 'idle-1', 'stand': 'idle-1'}
+def rows(path, L):
+  a = Image.new('RGBA', (384, 384))
+  for r in range(8):
+    s = Image.open('%s/master-r%d.png' % (path, r + 1)).convert('RGBA'); assert s.size == (192, 96), (path, r, s.size)
+    for i in range(8):
+      if (i * 48, r * 48) in LIVE: a.alpha_composite(s.crop(((i % 4) * 48, (i // 4) * 48, (i % 4) * 48 + 48, (i // 4) * 48 + 48)), (i * 48, r * 48))
+  for dst, src in LOCK.items():
+    fs, fd = J['frames'][src], J['frames'][dst]; piece = a.crop((fs['x'], fs['y'], fs['x'] + 48, fs['y'] + 48))
+    a.paste(Image.new('RGBA', (48, 48)), (fd['x'], fd['y'])); a.paste(piece, (fd['x'], fd['y']))
+  return keyed(a, L)
+T = rows('layers/top/tank', 'top'); S = rows('layers/shorts/short', 'shorts'); HK = keyed(HP, 'hair')
+def cell(im, n): f = J['frames'][n]; return im.crop((f['x'], f['y'], f['x'] + 48, f['y'] + 48))
+def occ(im): return {(x, y) for y in range(48) for x in range(48) if im.getpixel((x, y))[3] > 128}
+LIGHT = {hx('#a4a4b0'), hx('#d4d4dc')}; DARK = {hx('#535363'), hx('#74747f')}
+IDLEHEAD = {p for p in occ(cell(M, 'idle-1')) if p[1] <= 19}
+def paste(dst, src, o):
+  h = Image.new('RGBA', (48, 48)); h.paste(src.crop((max(0, -o[0]), max(0, -o[1]), 48, 48)), (max(0, o[0]), max(0, o[1]))); dst.alpha_composite(h)
+def near_over_hair(f, b, ci, o, hair):
+  bo = occ(b); hp = {(x + o[0], y + o[1]) for (x, y) in occ(hair)}
+  head = {(x + o[0], y + o[1]) for (x, y) in IDLEHEAD} if ci == 0 else {p for p in bo if p[1] <= max(y for _, y in hp)}
+  hid = {p for p in hp if p in bo and p not in head and 0 <= p[0] < 48 and 0 <= p[1] < 48}; fill = {p for p in hid if b.getpixel(p)[:3] != OLC}; seen = set(); px = f.load()
+  for p0 in fill:
+    if p0 in seen: continue
+    comp = []; st = [p0]; seen.add(p0)
+    while st:
+      q = st.pop(); comp.append(q)
+      for a in (-1, 0, 1):
+        for c in (-1, 0, 1):
+          r = (q[0] + a, q[1] + c)
+          if r in fill and r not in seen: seen.add(r); st.append(r)
+    lt = sum(b.getpixel(q)[:3] in LIGHT for q in comp); dk = sum(b.getpixel(q)[:3] in DARK for q in comp)
+    if lt <= dk: continue
+    ring = {(q[0] + a, q[1] + c) for q in comp for a in (-1, 0, 1) for c in (-1, 0, 1)}
+    for q in comp + [r for r in ring if r in hid and b.getpixel(r)[:3] == OLC]:
+      v = b.getpixel(q)[:3]; px[q] = SK.get(v, v) + (255,)
+  return f
+# Eli's hand-drawn setting frames (2026-12-04): the forearms cross the head in front of the hair.
+# Inclusive x-ranges per row, traced against Eli's frames, outlines included; only pixels the hair covered are restored.
+SET_ARM_OVER_HAIR = {
+  'set': {9: (27, 30), 10: (26, 30), 11: (25, 29), 12: (24, 28), 13: (23, 27), 14: (22, 26), 15: (21, 25),
+          16: (20, 24), 17: (19, 23), 18: (18, 22), 19: (18, 24), 20: (19, 21), 21: (20, 20)},
+  'set-finish': {7: (29, 32), 8: (28, 32), 9: (28, 32), 10: (27, 34), 11: (27, 34), 12: (26, 33), 13: (26, 32),
+                 14: (26, 32), 15: (25, 29), 17: (25, 28)},
+}
+# Inclusive x-ranges of the near arm, traced against the approved atlas.
+# These overlap the head silhouette, where the shade-based test alone
+# cannot distinguish the hitting arm from the head behind it.
+SWING_ARM_OVER_HAIR = {
+  'jump-rise': {9: (30, 33), 10: (29, 35), 11: (28, 34), 12: (28, 33),
+                13: (27, 32), 14: (26, 31), 15: (25, 30), 16: (24, 29), 17: (23, 28)},
+  'arm-cock': {14: (16, 17), 15: (15, 19), 16: (14, 19), 17: (13, 19),
+               18: (13, 21), 19: (13, 22), 20: (14, 23), 21: (15, 20)},
+  'wind-up': {13: (16, 19), 14: (14, 19), 15: (14, 19), 16: (13, 19),
+              17: (13, 22), 18: (13, 24), 19: (14, 24), 20: (15, 23), 21: (18, 22)},
+  'swing-whip': {13: (16, 19), 14: (15, 19), 15: (14, 20), 16: (14, 21),
+                 17: (14, 21), 18: (14, 22), 19: (15, 22), 20: (17, 21)},
+  'swing-contact': {6: (29, 35), 7: (29, 34), 8: (28, 33), 9: (28, 32),
+                    10: (27, 32), 11: (27, 32), 12: (27, 31), 13: (26, 31)},
+  'serve': {14: (15, 17), 15: (14, 19), 16: (13, 19), 17: (13, 19),
+            18: (13, 23), 19: (13, 26), 20: (14, 27), 21: (15, 20)},
+}
+# The head profile, including its outline, sits in front of the far arm.
+# Keep the brow-to-chin edge continuous where it crosses the upper arm.
+SERVE_FACE = {10: (27, 28), 11: (26, 28), 12: (25, 29), 13: (25, 29), 14: (25, 30), 15: (25, 30), 16: (25, 29), 17: (25, 28), 18: (23, 27), 19: (21, 26)}
+def swing_arm_over_hair(f, before_hair, hair, offset, n, spans=SWING_ARM_OVER_HAIR):
+  dx, dy = offset
+  for y, (left, right) in spans[n].items():
+    for x in range(left, right + 1):
+      hx, hy = x - dx, y - dy
+      if 0 <= hx < 48 and 0 <= hy < 48 and hair.getpixel((hx, hy))[3]:
+        pixel = before_hair.getpixel((x, y))
+        if pixel[3]:
+          f.putpixel((x, y), pixel)
+
+# The approved side-view ponytail follows the upward pitch of the head.
+# Rotate around the head, using whole-pixel sampling to keep the palette.
+SWING_HAIR_TILT = {
+  'jump-rise': 22, 'arm-cock': 25, 'wind-up': 27, 'swing-whip': 8,
+  'swing-contact': 34, 'serve': 28,
+}
+def dressed(n):
+  b = cell(M, n); f = b.copy(); px = f.load()
+  for y in range(48):
+    for x in range(48):
+      p = px[x, y]
+      if p[3] > 128 and p[:3] in SK: px[x, y] = SK[p[:3]] + (255,)
+  f.alpha_composite(cell(S, n)); f.alpha_composite(cell(T, n))
+  ci, o = HAIR[n]
+  hair = HK.crop((ci * 48, 0, ci * 48 + 48, 48))
+  if n in SWING_HAIR_TILT:
+    hair = hair.rotate(SWING_HAIR_TILT[n], resample=Image.Resampling.NEAREST, center=(26, 13))
+  before_hair = f.copy() if n in SWING_ARM_OVER_HAIR or n in SET_ARM_OVER_HAIR else None
+  paste(f, hair, o)
+  f = near_over_hair(f, b, ci, o, hair)
+  if n in SWING_ARM_OVER_HAIR:
+    swing_arm_over_hair(f, before_hair, hair, o, n)
+    if n == 'serve':
+      for y, (left, right) in SERVE_FACE.items():
+        for x in range(left, right + 1):
+          f.putpixel((x, y), before_hair.getpixel((x, y)))
+  if n in SET_ARM_OVER_HAIR:
+    swing_arm_over_hair(f, before_hair, hair, o, n, SET_ARM_OVER_HAIR)
+  return f
+out = Image.new('RGBA', (384, 384))
+for n in names: f = J['frames'][n]; out.alpha_composite(dressed(n), (f['x'], f['y']))
+out.save('game-sheet.png', optimize=True)
+buf = io.BytesIO(); out.save(buf, 'PNG', optimize=True); b64 = base64.b64encode(buf.getvalue()).decode()
+G = os.path.join(HERE, '..', '..', 'game', 'index.html'); src = open(G, encoding='utf8').read()
+pat = re.compile(r"(src: 'data:image/png;base64,)[A-Za-z0-9+/=]*(' \}; /\* mannequin sheet)")
+assert len(pat.findall(src)) == 1, 'marker not found in game/index.html'
+open(G, 'w', encoding='utf8').write(pat.sub(lambda m: m.group(1) + b64 + m.group(2), src))
+print('Saved art/mannequin/game-sheet.png (%d live frames, %d bytes) and embedded it in game/index.html' % (len(names), len(buf.getvalue())))
+

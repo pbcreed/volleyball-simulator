@@ -1,0 +1,216 @@
+# Realism sheet and gap report (Key Rallies K0c)
+
+**Status:** Eli answered section 7 on December 5 (see there), and the match dataset is now in (section 4b). Nothing in the game changes because of this file. It does two things:
+1. It collects real beach volleyball numbers, each with its source and how much to trust it.
+2. It lists where today's engine differs from them, with options for each gap.
+
+Eli's choices: gap 1 keep; gap 2 verify first, decide later (now verified, section 4b); gap 3 later; gap 4 keep today's numbers as a best guess; gap 5 remove wind and drizzle for now (its own pull request). Until a change is built, the Key Rallies engine (K1 onward) copies today's engine exactly.
+
+Read this before you change balance numbers, the match engine's rates, or the spatial model's physics. Today's engine numbers come from `reports/match-stats/baseline.md` (300 seeded matches per cell, made by `npm run stats`).
+
+## How much to trust each number
+| Grade | Meaning |
+|---|---|
+| **A** | Rulebook, or the number is in the study's own words (abstract or quoted text) |
+| **B** | Peer-reviewed, but either the number reached me second-hand, or it comes from a related group (indoor volleyball, another sand sport, a small sample) |
+| **C** | Unverified: a website, an unnamed study, or my memory of a rulebook |
+
+**What I could not do:** downloading the papers was blocked in this environment, so every number comes from search excerpts and abstracts. Grade B and C numbers should be checked against the full papers before they become tuning targets.
+
+**The match dataset (December 5):** Eli allowed the public TidyTuesday dataset (2020-05-19): 76,756 FIVB and AVP matches from 2000 to 2019, with scores, seeds and, for about 14,300 of them, per-player attack, serve, block and dig counts. Its numbers are grade A (counted from thousands of real matches) and are in section 4b. Only totals are used here; no player names.
+
+## 1. Rules and equipment
+| Item | Real | Grade | Engine today |
+|---|---|---|---|
+| Court | 16 × 8 m (8 × 8 per side). It shrank from 18 × 9 in 2001. | A | No metres yet. Playback uses a 2:1 world (320 × 160), the same shape. |
+| Net, adults | Men 2.43 m, women 2.24 m. Coed plays on the men's net. | A | `NETS` 243 / 224 ✓ |
+| Net, 12U | 6'11½" (2.12 m) in USA Volleyball's quick guide; some leagues use 7' (2.13 m) | B | 2.13 m ✓ |
+| Net, 14U | 7'4" (2.24 m) for girls and 7'4⅛" for boys, in AAU and local rules. I didn't find the current USA Volleyball beach rulebook text. | B | 2.24 m ✓ (boys and girls) |
+| Ball | 260–280 g, 66–68 cm around, 0.175–0.225 kg/cm² | C (from memory of the FIVB rulebook; the search didn't show the text) | Not modelled. K1 needs it for flight. |
+| Scoring | Sets to 21, win by 2; third set to 15; switch sides every 7 points (every 5 in set 3) | A | `LENS.best3` ✓ |
+
+## 2. Bodies and movement
+| Item | Real | Grade | Engine today |
+|---|---|---|---|
+| Elite height | About 179 cm for women and 194 cm for men, from a model of Spanish players (players get taller as the level rises) | A | `refBody` at pro tour (tv 8.25): 176 / 189 cm. Elite pro (9.5): 178.5 / 191 cm. Women match; elite men are 2–3 cm short. |
+| Reach | Not found for beach players | — | 1.33 × height (settled rule) |
+| Jump on sand | Spike jump 60 cm on sand vs 67.7 cm on a hard court (elite Austrian players, −11%). Countermovement jump −13% for women and −9.4% for men. One review says women's sand jump varies little. | A (spike), B (countermovement) | `sandK`: 80–90% of the hard-court jump (−10% to −20%; faster players lose less) ✓. The slow end is a bit beyond what was measured. |
+| Typical elite sand jump | 60 cm (spike jump, above) | A | Pro tour reference body: 47 cm (women), 61 cm (men). Elite pro: 49 / 64 cm. |
+| Attack height above the net | Not found | — | Pro tour: 57 cm (women), 69 cm (men). 12U: about 12 cm, so a typical 12-year-old barely reaches over the net. |
+| Sprint on sand | 20 m in 3.41 s on sand vs 3.09 s on a hard court; top speed 6.67 vs 7.58 m/s (elite female **beach handball** players) | B (another sand sport) | Not modelled. Speed only changes skill modifiers (`bodyMods`). |
+| Reaction time | About 0.35 s for volleyball players vs 0.41 s for non-athletes (a website citing an unnamed study). A 2013 study found no difference between volleyball players and sprinters. | C | Not modelled |
+| Rally length | Women 6.9 s per rally (2010–11 World Tour). Men 9.5 s (2023 Elite 16 and 2024 Olympics), with a work-to-rest ratio of 1 : 2.4. Rallies have grown longer over the years. | A | No clock. 5.1 contacts per rally at pro tour. |
+
+## 3. Ball speeds
+| Item | Real | Grade |
+|---|---|---|
+| Serve, fastest per player | FIVB World Tour 2005–12: men averaged 98.3 km/h (fastest 114); women 80.0 km/h (fastest 86.5). These are each player's best serves, so typical serves are slower. | A |
+| Serve, indoor reference | Jump serves 83–91 km/h; float serves 41–48 km/h | B (indoor) |
+| Serve mix, women | Jump float 44.8%, standing float 32.8%, jump spin 22.3% (more than 3,000 elite serves) | A |
+| Serve mix, men | Jump spin about 47% (women about 20%) | C (source unclear) |
+| Spike | No radar measurement of beach spikes found. Indoor: about 90–101 km/h (small radar study). The roadmap's 70–90 km/h for women's beach spikes has no source. | B (indoor) / C (beach) |
+
+None of these exist in today's engine. K1 needs them for flight times and for what a defender can reach.
+
+## 4. Match rates (the yardstick)
+Engine columns: even teams at pro tour (age 24, tv 8.25) and elite pro (age 30, tv 9.5), women unless noted. From the match-stats baseline with volleyball IQ in every doubles match (Key Rallies K4c, December 6).
+
+| Measure | Real (elite) | Grade | Engine 24 | Engine 30 | Verdict |
+|---|---|---|---:|---:|---|
+| Side-out (receiving team wins the point) | Women 61% of points in side-out, 39% in break point | A | 63.0% | 61.6% | ✓ |
+| Side-out, men | No verified number found | — | 62.9% | 62.0% | Unknown |
+| Receiving team scores on its first attack | Women 53%, men 56% of side-out chances | B (second-hand citation of a 965-match study) | 44.4% | 41.7% | **About 10 points low** (gap 2) |
+| Attack success, all attacks | Set winners 55.6%, losers 50.0% (elite women) | B | 45.1% | 41.0% | **About 8 points low** (gap 2) |
+| Aces | Men 4.7% (9,096 serves) and 5.1% (2003 event); about 7% in a mixed sample | A | 5.9% | 6.2% | ✓ (no women's number found) |
+| Serve errors | Men 12.1% and 7.7%; about 13% in a mixed sample. Jump serves miss 12% vs standing 4.2% (men). | A | 10.0% | 8.5% | ✓ |
+| Block use, women | Block on 47.7% of attacks, fake block (pull) 41.6%, no block 10.6% (Swiss elite and sub-elite players, 2015) | A | Not measured | — | A target for K1–K2's defender choices |
+| Rallies per two-set match | Men 80 ± 13 (all World Tour matches 2000–10). The same study found two-set matches 10 rallies shorter for men in 2006–10 than in 2000–05, so the recent figure is likely nearer 75. | A | 74 (men 74) | 73 | Probably ✓ (gap 1) |
+| Three-set matches between even teams | About 40% | B | 39% | 39% | ✓ (the engine's "even" teams vary a little) |
+| Upsets | No published beach upset rate found. NCAA top seeds won 96.5% of duals against non-seeds. A model on 10,095 AVP and FIVB matches gives about 55% to the higher-ranked team when nothing else differs. | B / C | +1 tv: about 95% wins; +2 tv: about 100% | — | Open question (gap 1) |
+
+Two independent sources (first-attack scoring and overall attack success) say the same thing: real elite attacks end more rallies than the engine's do. Side-out still matches, because the engine makes up the difference in later attacks.
+
+### Men compared with women
+- **Real:** men serve harder (fastest serves 98 vs 80 km/h, A) and use far more jump spin (C). They score a little more on the first attack (56% vs 53%, B). Their ace and error rates sit in the same range as the mixed samples.
+- **Engine:** men play exactly like women, apart from the net height and bodies. Every men's row in the baseline is within noise of the women's row.
+
+### Youth and recreational play
+- **Real:** I found no published beach numbers for 12U–16U or for rec leagues. Junior studies (U19, U21) found mixed results and small samples.
+- **Engine:** at 12U, aces are 10.5%, serve errors 10.7% and side-out 54.3%. The attack kills 38% of the time, and 42% of sets are won by 8 or more points. By 16U the engine is close to adult rates (aces 5.8%, side-out 60.8%).
+- **Eli's own experience is the best reference here** (question 4).
+
+## 4b. The match dataset (FIVB and AVP, 2000–2019), grade A
+Counted from the TidyTuesday file (a script that prints totals only, no names). "Serves" = points played (every rally starts with a serve). Attack errors in volleyball statistics normally include blocked attacks, so the engine's column adds its attack errors and its stuffed attacks. Per team per set unless noted. Women first, men in brackets.
+
+| Measure | AVP women (men) | FIVB women (men) | Engine 24 | Engine 30 | Verdict |
+|---|---:|---:|---:|---:|---|
+| Matches with full statistics | 6,519 (6,519) | 628 (646) | 300 | 300 | |
+| Kill % of all attacks | 50.3 (53.3) | 51.2 (53.8) | 45.1 | 41.0 | **5 to 10 points low** (gap 2, confirmed) |
+| Kill %, match winners / losers | 55.5 / 45.1 | 57.1 / 45.6 | | | The B source (55.6 / 50.0, set winners) agrees for winners |
+| Attack errors incl. blocked | 12.4 (15.5) | 10.1 (12.5) | 13.6 | 11.5 | A little high at 24 |
+| Hitting efficiency (kills − errors) / attacks | .378 (.378) | .411 (.413) | .315 | .295 | **About .1 low** (gap 2) |
+| Aces per serve | 5.9% (4.3%) | 6.9% (4.3%) | 5.9% | 6.2% | ✓ (the missing women's number) |
+| Serve errors per serve | 9.3% (9.7%) | 11.5% (11.1%) | 10.0% | 8.5% | ✓ |
+| Stuff blocks per team per set | 0.87 (1.53) | 0.96 (1.54) | 1.29 | 1.13 | **About 1.3 times too many** for women (1.6 before volleyball IQ; part of gap 2) |
+| Digs per team per set | 7.8 (5.9) | 6.1 (4.8) | 10.1 | 13.3 | **High, and rising with level** (gap 2; volleyball IQ added about 0.6 a set) |
+| Attacks per point played | 1.32 (1.22) | 1.23 (1.17) | | | |
+
+All matches with a score (AVP 11,230 women and 13,768 men; FIVB 24,810 women and 25,798 men):
+
+| Measure | AVP women (men) | FIVB women (men) | Engine (even teams) | Verdict |
+|---|---:|---:|---:|---|
+| Three-set matches | 29.1% (31.1%) | 32.0% (34.5%) | 35–39% | ✓ (the real figure mixes all matchups, so even teams would be higher) |
+| Sets to 21: the loser's average points | 15.7 (16.2) | 16.1 (16.7) | 16 | ✓ |
+| Sets to 21 won by 3 or less / by 8 or more | 33% / 27% (37% / 21%) | 37% / 22% (41% / 17%) | 35% / 20% | ✓ |
+| Rallies per two-set match | 72.8 (74.0) | 73.9 (75.4) | 73–74 | ✓ |
+| Match length, median | 42 min (47) | 39 min (42) | | |
+| The better seed wins, seeds 1–4 apart | 65.0% (59.8%) | 57.5% (55.9%) | | Upsets are common (gap 1) |
+| The better seed wins, seeds 5–12 apart | 79.6% (73.2%) | 69.3% (64.8%) | | |
+| The better seed wins, seeds 13+ apart | 92.7% (89.6%) | 80.5% (76.9%) | +1 tv: about 95% | The engine's level gaps decide more than real seeds do |
+
+**What it settles:**
+- **Gap 2 is real**, now with grade A numbers: pro attacks score 50–51% for women (53–54% for men), against the engine's 41–45%. The engine makes up for it with about 1.3 times too many stuff blocks for women (1.6 before volleyball IQ) and too many digs, more so at the higher levels, so side-out and match length still come out right.
+- **Serving, set scores, rally counts and three-set matches already match.**
+- **Upsets (gap 1, kept):** seeds aren't the game's tv scale, so this can't be turned into a target directly. But seeds 13 or more apart still lose 7–23% of the time, while the engine's 1 tv gap (about two thirds of a rating band) wins about 95%.
+- **Men (gap 3, later):** men kill about 3 points more, ace less (4.3% against 6–7%), block about 1.6 times more and dig less. The engine plays men exactly like women.
+- **Limits:** statistics exist for only part of the matches (mostly AVP). Seeds come from entry points, not true strength. Nothing here covers youth or rec play.
+
+## 5. Gap report: what differs, and the options
+Each option says what it would change. Any change to match rates also moves career balance, so the seeded career comparisons in `docs/handoff.md` would be re-run before and after.
+
+### Gap 1. How much a level gap decides a match
+- **What the engine does:** a team 1 tv better (8 skill points, about two thirds of a rating band, B to BB being 1.5 tv) wins about 95% of matches, and 2 tv better wins nearly all of them. Between even teams, the loser of a set to 21 averages 16 points, 35% of sets end within 3 points, and 20% by 8 or more.
+- **Evidence:** weak either way. Real rallies per match look about the same as the engine's (above). What 1 tv means in real-world terms is the game's own scale, so this is partly a feel question: how often should a lower-rated team pull off an upset?
+
+| Option | For | Against |
+|---|---|---|
+| **A. Keep** | Career balance stays as it is; results track effort and training closely. | Upsets almost never happen; a level gap feels like a wall. |
+| **B. Add "form on the day"** (a small random swing for each team in each match) | Upsets and close matches become more common, and average rates don't move. | Career results get noisier; the seeded career tables all change. |
+| **C. Flatten how skill turns into points** | Upsets become more common the cleanest way. | It changes every rate a little and is the hardest to tune. |
+
+To choose B or C, Eli would also set a target, for example "a team 1 tv better wins about 80% of the time".
+
+**Eli's choice (December 5): A, keep.** The dataset (section 4b) shows real upsets are more common than the engine's; that's there if he wants to revisit it.
+
+### Gap 2. Attacks end too few rallies at the top levels
+- **What the engine does:** at pro tour, the receiving team scores on its first attack 44% of the time (real: about 53% for women, 56% for men). All attacks succeed 45% of the time (real: 50–56%).
+- **The trend runs backwards:** the engine's kill rate falls as the level rises (45% at 24, 41% at 30, 38% for the strongest elite tier). Real elite attacks succeed more often, not less.
+- **What stays right:** side-out, because the engine adds extra digs and later attacks (10.1 digs per set at 24, 13.3 at 30).
+- **Evidence:** two sources agree, but both are grade B, so the first step is to check the full papers or the match dataset.
+- **Verified (December 5, section 4b):** the dataset confirms it with grade A numbers. Pro attacks score 50–51% (women), the engine's 41–45%. It also shows the engine's other half of the story: too many stuff blocks for women (about 1.6 times before volleyball IQ, 1.3 since K4c), and too many digs.
+
+| Option | For | Against |
+|---|---|---|
+| **A. Keep** | No balance change; side-out already matches. | Elite rallies run longer and more defensive than real ones; the trend runs backwards. |
+| **B. Shift points to the first attack** (stronger attacks or weaker defense at the high levels, tuned so side-out stays about 61%) | Closer to real elite play; shorter rallies; defense and digging matter a bit less. | Changes the value of defensive specializations and digging bodies; career tables move. |
+| **C. Verify first, decide later** | No change built on second-hand numbers. | The gap stays until the data is checked. |
+
+**Eli's choice (December 5): C.** The check is done (section 4b): the gap is real. **The decision is now open:** A (keep) or B (shift points to the first attack, with fewer stuffs and digs, tuned so side-out stays about 61%).
+
+### Gap 3. Men play like women
+- **What the engine does:** men's rates equal women's.
+- **Real:** men serve harder and use more jump spin, and score a little more on the first attack. This matters for Eli's own rec career (men's and coed nets) and for men's opponents.
+
+| Option | For | Against |
+|---|---|---|
+| **A. Keep** | Simple; the men's aces and errors already sit in the real range. | The men's game has no character of its own. |
+| **B. A men's profile** (serve mix and attack power tuned to men's numbers) | More realistic men's matches; the jump-spin serve becomes a real choice. | Needs verified men's numbers first (side-out, kill rates). |
+| **C. Later** (with gap 2's data check) | One tuning pass instead of two. | Waits. |
+
+**Eli's choice (December 5): C, later.** The men's numbers are now in section 4b for when it comes up.
+
+### Gap 4. Youth numbers have no reference
+- **What the engine does:** no correction is proposed, because there's nothing to measure against.
+- **The question for Eli:** do the 12U and 14U numbers in section 4 look like the youth beach you know? The main candidates are the 10.5% ace rate, the 10.7% serve error rate, and how lopsided sets are.
+- **Eli's answer (December 5):** there's nothing to measure against, so today's numbers stay as the best guess.
+
+### Gap 5. Weather has no reference
+- **What the engine does:** strong wind adds 1.5–3 points of serve errors, drizzle takes 2–3 points off kills, and an indoor sand gym has slightly fewer aces.
+- **Real:** I found no measured numbers.
+- **Proposal:** no change.
+- **Eli's choice (December 5): remove wind and drizzle for now** and try weather again later. Heat (tired legs) and sun in the eyes stay. Beach matches get no wind and no drizzle; a drizzle day becomes an overcast one, which has no effect on play and already hides the sun, so heat and sun come up as often as before. The weather code stays behind one switch (`WXOFF`). **Built in its own pull request (December 5):** in the match-stats harness it takes about 1.4 points off serve errors and 0.6 off aces at pro level (age 24: 11.3% → 9.9% and 7.0% → 6.4%), both still inside the real range; kills, blocks and digs don't move beyond noise. The engine columns in sections 4 and 4b are the new numbers.
+
+## 6. Physical defaults for the hidden spatial model (K1)
+K1 needs physical numbers that today's engine doesn't have. They are hidden, and K1 must still reproduce today's rates. So these numbers mostly set timing and what is physically reachable, which Key Rallies (K2–K3) will show. They were proposed defaults; **Eli approved them on December 5** ("fine").
+
+| Default | Value | Based on |
+|---|---|---|
+| Court and nets | 16 × 8 m; nets from `netOf` | Rules (A) |
+| Ball | 0.27 kg, 0.67 m around; gravity 9.81 m/s²; air drag about 0.035–0.04 per metre (standard air, a typical ball drag coefficient) | Rules (C) and physics |
+| Wind | Today's wind strengths (0–3) as a steady push on the ball. A float serve wobbles more, and more in the vertical plane (2020 float study, B). | Engine and B |
+| Running on sand | Top speed about 6.7 m/s for a fast adult woman (men about 8% faster). About 1 s to cover the first 3 m from a ready stance. Scaled by effective speed (`bodyStats.spdE`) and by youth growth (`matF`). | B, with my own derivation (C) |
+| Reaction to a contact | 0.30–0.35 s before the first step | C |
+| Contact height | Reach + sand jump (`bodyStats.touch`), exactly as today | Engine, matches A/B |
+| Serve speeds | Jump spin: women 70–80, men 85–98 km/h. Jump float 50–65. Standing float 45–55. Scaled by power. | A for the elite top end; the rest C |
+| Attack speeds | Hard spike: women 70–90, men 85–105 km/h. Shots (cut, poke, roll) 25–50. Scaled by power. | C |
+| Rally clock check | Women's rallies should average about 7 s and men's 8–10 s at elite level | A |
+
+## 7. Questions for Eli
+Answered December 5:
+- **Gap 1 (level gaps):** keep (A).
+- **Gap 2 (attacks end too few rallies):** verify first (C). Verified with the dataset (section 4b): the gap is real.
+- **Gap 3 (men):** later.
+- **Gap 4 (youth):** keep today's numbers as a best guess.
+- **Gap 5 (weather):** remove wind and drizzle for now; heat and sun stay.
+- **The match dataset:** allowed; used in section 4b.
+- **K1 defaults (section 6):** fine.
+
+Still open:
+1. **Gap 2, now that it's verified:** keep (A), or shift points to the first attack (B, fewer stuffs and digs, side-out held at about 61%)? B is a balance change, so the seeded career tables would be re-run before and after.
+2. **The sheet as the reference,** with grade C numbers treated as provisional (not answered directly; it's been used that way).
+
+## Sources
+Searched December 5, 2026. Links are to the pages the searches returned.
+- Link & Wenninger 2019, *Performance Streaks in Elite Beach Volleyball*, Frontiers in Psychology 10:919. 965 matches, 28,974 side-outs: [Frontiers](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2019.00919/full), [PMC](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6534039/). The 53% and 56% figures come from a ResearchGate page citing it: [ResearchGate](https://www.researchgate.net/publication/332765552_Performance_Streaks_in_Elite_Beach_Volleyball_-_Does_Failure_in_One_Sideout_Affect_Attacking_in_the_Next).
+- Elite women's side-out and break-point split (61% / 39%), and winners vs losers: [Technical and tactical game analysis of elite female beach volleyball](https://www.researchgate.net/publication/271209229_Technical_and_tactical_game_analysis_of_elite_female_beach_volleyball), [What makes the difference between winning and losing teams in elite women's beach volleyball](https://www.researchgate.net/publication/383869334_What_makes_the_difference_between_winning_and_losing_teams_in_elite_women's_beach_volleyball).
+- Men's serve outcomes (9,096 serves): [Beach volleyball performance benchmarks in men's high level](https://www.researchgate.net/publication/366504407_Beach_volleyball_performance_benchmarks_in_men%27s_high_level). Rhodes 2003: [Statistical Analysis of Men's FIVB Beach Volleyball Team Performance](https://www.researchgate.net/publication/233604545_Statistical_Analysis_of_Men's_FIVB_Beach_Volleyball_Team_Performance). Jump vs standing serve errors: [Effect of serve execution on serve efficacy](https://www.researchgate.net/publication/262007353_Effect_of_serve_execution_on_serve_efficacy_in_men's_and_women's_beach_volleyball). Mixed sample: [Coaches Corner](http://www.coachescorner.net.au/2015/12/the-art-of-beach-volleyball.html).
+- Serve mix (women), float effect: [PMC7739636](https://pmc.ncbi.nlm.nih.gov/articles/PMC7739636), [Reiser et al. 2020](https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2020.559277/pdf).
+- Serve speed peaks, FIVB World Tour 2005–12: [record](https://lida.sport-iat.de/twm/Record/4034196?lng=de). Indoor serve speeds: [The Sport Journal](https://thesportjournal.org/article/normative-profiles-for-serve-speed-for-the-training-of-the-serve-and-reception-in-volleyball/). Indoor spike radar: [PMC8018657](https://pmc.ncbi.nlm.nih.gov/articles/PMC8018657).
+- Rally duration and work-to-rest (men 2023–24; women 2010–11): [PMC12395615](https://pmc.ncbi.nlm.nih.gov/articles/PMC12395615/), [women's work-rest table](https://www.researchgate.net/figure/Work-time-rest-time-rallies-per-play-and-rallies-per-set-in-womens-beach-volleyball_tbl3_273573879).
+- Rallies per match, 2000–10: Palao, Valades & Ortega 2012, [PMC3590823](https://pmc.ncbi.nlm.nih.gov/articles/PMC3590823). Three sets between even teams: [PMC12426222](https://pmc.ncbi.nlm.nih.gov/articles/PMC12426222).
+- Upsets: [10,095-match prediction model](https://www.researchgate.net/publication/402789804_Performance_analysis_of_beach_volleyball_match_outcomes_A_validated_efficiency-based_prediction_model_from_10095_AVPFIVB_matches), [NCAA preview](https://volleyballmag.com/ncaa-beach-volleyball-preview-05024/).
+- Height model (Spanish players): [PMC7052714](https://pmc.ncbi.nlm.nih.gov/articles/PMC7052714). Jumps on sand: [PMC10443322](https://pmc.ncbi.nlm.nih.gov/articles/PMC10443322). Sand sprint, beach handball: [MDPI Applied Sciences 14(7):2952](https://mdpi.com/2076-3417/14/7/2952). Reaction time: [LiveStrong](https://www.livestrong.com/article/542916-what-are-the-positions-of-volleyball-how-many-players-are-there/), [2013 choice-reaction study](https://pubmed.ncbi.nlm.nih.gov/24050458/).
+- Block use (47.7 / 41.6 / 10.6%): a 2015 study of Swiss elite and sub-elite players, from a search excerpt. I couldn't match it to a link with certainty.
+- Junior performance: [PMC10402994](https://pmc.ncbi.nlm.nih.gov/articles/PMC10402994/), [U19, U21 and senior men](https://www.researchgate.net/publication/315723983_Performance_differences_between_winning_and_losing_under-19_under-21_and_senior_teams_in_men's_beach_volleyball).
+- Rules: [FIVB official rules page](https://www.fivb.com/beach-volleyball/the-game/official-rules-of-the-games/), [USA Volleyball quick guide](https://usavolleyball.org/wp-content/uploads/2020/12/QuickGuide-v26.1.pdf), [AAU beach rules](https://image.aausports.org/handbooks/volleyball/BEACHRULES.pdf).
+- Match dataset: TidyTuesday 2020-05-19, `vb_matches.csv` (76,756 FIVB and AVP matches, 2000–2019), [readme](https://github.com/rfordatascience/tidytuesday/blob/main/data/2020/2020-05-19/readme.md). Downloaded December 5, 2026 with Eli's permission; section 4b uses totals only.

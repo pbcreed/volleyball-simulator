@@ -1,4 +1,4 @@
-// Plays Clover's career from age 12 to retirement through the real game screen, the way a
+// Plays Lily's career from age 12 to retirement through the real game screen, the way a
 // player would: it only clicks buttons that are visible. Any assistant (Claude, ChatGPT/Codex,
 // others) or a person can run it to check that a whole career still plays start to finish.
 //
@@ -16,6 +16,8 @@
 //   --watch W        none | first (default: watch the first match at 8x, then skip to the result) |
 //                    key (watch the first match at each new level at 8x, up to 90 s each).
 //   --shots DIR      Saves a screenshot each birthday and at the end.
+//   --no-reload      Keeps one page open the whole career (normally it reloads at each birthday to
+//                    check the save). For measuring memory over many in-game years.
 //   --save FILE      Starts from a saved career (a save file exported from Options) instead of new.
 //   --strategy S     How she's managed (default balanced):
 //                      balanced  Balanced preset, re-planned when the hours budget grows, Taper when tired.
@@ -39,6 +41,7 @@ const RETIRE_AGE = +arg('retire-age', 34);
 const UNTIL_AGE = +arg('until-age', 0);
 const WATCH = arg('watch', 'first');
 const SHOTS = arg('shots', '');
+const NO_RELOAD = process.argv.includes('--no-reload');
 const SAVE = arg('save', '');
 const STRATEGY = arg('strategy', 'balanced');
 const JSON_OUT = arg('json', '');
@@ -65,6 +68,11 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
   // web fonts are optional; don't wait on them
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   const page = await ctx.newPage();
+  // memory: the page's JavaScript heap after a garbage collection (Chromium only), and the size of the saved game
+  const cdp = await ctx.newCDPSession(page).catch(() => null);
+  const heapMB = async () => { if (!cdp) return null; try { await cdp.send('HeapProfiler.collectGarbage'); const u = await cdp.send('Runtime.getHeapUsage'); return Math.round(u.usedSize / 1048576); } catch (e) { return null; } };
+  const domNodes = async () => { if (!cdp) return null; try { await cdp.send('Performance.enable'); const m = (await cdp.send('Performance.getMetrics')).metrics.find((x) => x.name === 'Nodes'); return m ? m.value : null; } catch (e) { return null; } };
+  const saveKB = () => page.evaluate(() => { let n = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || '').length; } return Math.round(n / 1024); });
   page.on('pageerror', (e) => problem('page error: ' + String(e && e.message || e)));
   page.on('dialog', (d) => d.accept());
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -119,9 +127,6 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
       // results screen: Continue goes back to the career
       const done = page.locator('#arena button').filter({ visible: true, hasText: /^Continue$/ });
       if (await done.count()) { await press(done.first()); await page.waitForTimeout(400); return; }
-      // the opponent adjusts mid-match and the game pauses to ask: answer with "Keep playing"
-      const keep = page.locator('#arena button').filter({ visible: true, hasText: /^Keep playing$/ });
-      if (await keep.count()) { await press(keep.first()); continue; }
       if (!skipped && Date.now() - t0 > skipAfterMs) { const s = await vis('#skip'); if (s) { await press(s); skipped = true; } }
     }
     problem('a watched match never finished');
@@ -165,19 +170,23 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
     wasInjured = injured;
     if (age !== null && age !== lastAge) {
       const rec = (h.match(/Record (\d+-\d+)/) || [])[1] || '';
-      const ovr = (h.match(/Clover (\d+)/) || [])[1] || '';
+      const ovr = (h.match(/Lily (\d+)/) || [])[1] || '';
       let hrs = '';   // weekly training hours vs. the budget, from Train > Hours
       if (await tab('train')) { await click('[data-act=sub][data-v=hours]'); hrs = await page.evaluate(() => { const m = ((document.querySelector('#cmRoot') || {}).innerText || '').match(/(\d+(?:\.\d)?) \/ (\d+) h/); return m ? m[1] + '/' + m[2] + ' h' : ''; }); await tab('home'); }
       // the hours budget grows with each level (8, 12, 20, 25 h), but a saved plan keeps its old hours: re-plan like a person would
       const bud = (hrs.match(/\/(\d+)/) || [])[1];
       if (bud && bud !== lastBudget) { if (lastBudget && !casual) { plan = ''; maxedAt = ''; } lastBudget = bud; }
-      birthdays.push({ age: age, stage: stage, ovr: +ovr || null, record: rec, training: hrs, energy: energy, injuries: injuries, secs: Math.round((Date.now() - t0) / 1000) });
-      log('Age ' + age + ' · ' + stage + ' · OVR ' + ovr + ' · career record ' + rec + (hrs ? ' · training ' + hrs : '') + ' · ' + Math.round((Date.now() - t0) / 1000) + 's');
+      // heap: after a year of play in one page (the page reloads at each birthday), then right after that reload
+      const heap = await heapMB(), save = await saveKB(), nodes = await domNodes();
+      const bd = { age: age, stage: stage, ovr: +ovr || null, record: rec, training: hrs, energy: energy, injuries: injuries, heapMB: heap, heapAfterReloadMB: null, domNodes: nodes, saveKB: save, secs: Math.round((Date.now() - t0) / 1000) };
+      birthdays.push(bd);
+      log('Age ' + age + ' · ' + stage + ' · OVR ' + ovr + ' · career record ' + rec + (hrs ? ' · training ' + hrs : '') + (heap !== null ? ' · heap ' + heap + ' MB, ' + nodes + ' nodes' : '') + ' · save ' + save + ' KB · ' + Math.round((Date.now() - t0) / 1000) + 's');
       await shot('age-' + age);
-      if (lastAge !== null) {   // birthday: reload the page and make sure the save comes back
+      if (lastAge !== null && !NO_RELOAD) {   // birthday: reload the page and make sure the save comes back
         await open();
         const a2 = await ageNow();
         if (a2 !== age) problem('save lost on reload: age ' + age + ' came back as ' + a2);
+        bd.heapAfterReloadMB = await heapMB();
       }
       lastAge = age;
       if (UNTIL_AGE && age >= UNTIL_AGE) { log('Reached age ' + age + ', stopping (--until-age).'); break; }

@@ -17,12 +17,20 @@ permissions:
   pull-requests: write
   issues: write
   actions: write
+# Overlapping runs don't stack: GitHub keeps one running and at most one waiting per group.
+# Auto-merge runs are grouped per commit, so one pull request's merge never drops another's.
+# Conflict-fixer runs share one group: a waiting run is replaced by the newest, which
+# handles every pull request against the latest main anyway. A running one is never cut off.
 concurrency:
-  group: docs-upkeep
+  group: docs-upkeep-${{ github.event_name == 'workflow_run' && format('merge-{0}', github.event.workflow_run.head_sha) || 'fix' }}
   cancel-in-progress: false
 jobs:
   merge-docs-only:
-    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+    # Skipped jobs cost nothing. Runs on main never belong to a pull request, so skip them too.
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch != 'main'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -39,7 +47,7 @@ jobs:
           if gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=merge -f sha="$SHA" >/dev/null; then
             gh api "repos/$REPO/issues/$pr/comments" -f body="Docs-only change: merged automatically after the save check passed." >/dev/null
             # A merge made by this workflow doesn't start other workflows, so start the conflict fixer.
-            gh workflow run docs-upkeep.yml --ref main
+            gh workflow run docs-upkeep.yml --repo "$REPO" --ref main
           else
             echo "Merge refused (probably already merged or main moved)."
           fi

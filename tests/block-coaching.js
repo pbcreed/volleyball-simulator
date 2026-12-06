@@ -37,15 +37,23 @@ const instrumented = html.slice(0, scriptEnd) + `
       keys.forEach(function (key) { if (!delegates || delegates.indexOf(key) < 0) touches[key] = true; });
       return coachedMatch(us, them, 2, plan, 'best3', touches, this.seeded(seed));
     },
-    moments: function (seed, us, them, plan, withBonus) {
+    // keyOffAfterChoice: once a Key Moment is offered, the rally carries on as if it were not a Key Moment.
+    // The same seed must then give the same rally: nothing after the choice may depend on Key Moments (no manual bonus).
+    moments: function (seed, us, them, plan, keyOffAfterChoice) {
       var driver = coachedMatch(us, them, 2, plan, 'best3', { key: true }, this.seeded(seed));
-      if (withBonus === false) {
+      if (keyOffAfterChoice) {
         var next = driver.next;
         driver.next = function (choice) {
-          var serve = KEY_SERVE_EDGE, block = KEY_BLOCK_EDGE, attack = KEY_ATTACK_EDGE;
-          KEY_SERVE_EDGE = KEY_BLOCK_EDGE = KEY_ATTACK_EDGE = 0;
+          var original = rally;
+          rally = function (T, sv, rotIdx, fmt, pl, streak, line, manual) {
+            if (!manual || !manual.key) return original.apply(null, arguments);
+            var view = Object.create(manual);
+            var result = original(T, sv, rotIdx, fmt, pl, streak, line, view);
+            if (result.decision) view.key = false;
+            return result;
+          };
           try { return next(choice); }
-          finally { KEY_SERVE_EDGE = serve; KEY_BLOCK_EDGE = block; KEY_ATTACK_EDGE = attack; }
+          finally { rally = original; }
         };
       }
       return driver;
@@ -285,9 +293,8 @@ async function engine(page) {
         test.read(95, 1, consistent),
       ],
       receivers: [test.serveRead(onServe.slice(0, -1), them()), test.serveRead(onServe, them())],
-      suggestedBlocks: [test.advice(decision, consistent.slice(0, 9), opponent).pick,
-        test.advice(decision, consistent, opponent).pick,
-        test.advice(decision, points(Array(7).fill('cross')), opponent).pick],
+      adviceKeys: [consistent.slice(0, 9), consistent, points(Array(7).fill('cross'))]
+        .map((sample) => Object.keys(test.advice(decision, sample, opponent))),
       suggestedAims: [test.aimRead(aimSample), test.aimRead(aimSample.slice(1)), test.aimRead(aimSample, 'basic'),
         test.aimRead(aimSample.concat(seamMiss, seamMiss, seamMiss))],
       digs, animatedDirections, rawDirection: raw.ev[0].dir,
@@ -310,15 +317,15 @@ async function engine(page) {
   assert.equal(result.aimedServe.body, 'body');
   assert.equal(result.aimedServe.seam, 'seam');
   console.log('Serve aim changes reception:', result.aimedServe);
-  assert.deepEqual(result.reads.map((read) => read.pick), ['', 'line', '', 'line', '', '']);
+  assert.deepEqual(result.reads.map((read) => Object.keys(read)), Array(6).fill(['note']), 'Scouting reports what was seen, never a call to make');
   assert.deepEqual(result.reads.map((read) => read.note), ['', 'Has favored line this set.',
     'Seen so far: 2 line-side, 0 cross-court, 0 other.', 'Has favored line this set.',
     'Seen so far: 2 line-side, 2 cross-court, 0 other.', 'No swings from this hitter yet.']);
-  assert.deepEqual(result.suggestedBlocks, [undefined, 'line', 'angle']);
+  assert.deepEqual(result.adviceKeys, [['note'], ['note'], ['note']], 'The coaching panel gets notes, never a suggested choice');
   assert.deepEqual(result.suggestedAims, ['seam', '', '', '']);
   assert.deepEqual(result.receivers, ['Hitter A · 2 tough in 3 / Hitter B · 0 tough in 2', 'Hitter A has struggled more with serves this set.']);
   assert.deepEqual(result.digs.map((read) => read.readDirection), [false, false, true]);
-  assert.deepEqual(result.digs.map((read) => read.recommend), [null, null, 'line']);
+  assert.deepEqual(result.digs.map((read) => read.bestCover), [null, null, 'line']);
   assert.deepEqual(result.digs.slice(0, 2).map((read) => read.details.includes('hard to read')), [true, true]);
   assert.match(result.digs[2].details, /line/i);
   assert.deepEqual(result.animatedDirections, [null, null, 'line']);
@@ -333,12 +340,13 @@ async function engine(page) {
   console.log('Seeded call changes rally:', outcome);
 }
 
-async function keyRewards(page) {
+async function keyNoBonus(page) {
   const result = await page.evaluate(() => {
     const test = window.volleyTest;
     const base = { serve: 53, pass: 61, hit: 62, block: 65, def: 62, set: 62, mental: 59 };
     const teams = (touch) => [
-      ['Blocker', 'Defender'].map((name) => ({ ...base, name, serve: touch === 'serve' ? 85 : 53,
+      // a strong server, so serve Key Moments come up often enough (without wind an 85 server rarely gets one)
+      ['Blocker', 'Defender'].map((name) => ({ ...base, name, serve: touch === 'serve' ? 95 : 53,
         hit: touch === 'attack' ? 82 : 62, def: touch === 'dig' ? 89 : 62, set: touch === 'set' ? 82 : 62,
         ab: { pull: 0.8, line: 1, hand: 1, float: 1 },
         atk: { can: ['line', 'cross'], fav: 'line', style: 'power' } })),
@@ -346,10 +354,10 @@ async function keyRewards(page) {
         { ...base, name: 'Hitter B', ab: { line: 1 }, atk: { can: ['line'], fav: 'line', style: 'power' } }],
     ];
     const plan = { serve: 'safe', off: 'balanced', blocker: 'p0', calls: ['read'], venue: 'beach' };
-    function sample(seed, touch, choice, bonus, manual) {
+    function sample(seed, touch, choice, keyOff, manual) {
       const [us, them] = teams(touch);
       const tactics = touch === 'serve' ? { ...plan, serve: 'tough' } : plan;
-      const driver = manual ? test.manual(seed, us, them, tactics, true) : test.moments(seed, us, them, tactics, bonus);
+      const driver = manual ? test.manual(seed, us, them, tactics, true) : test.moments(seed, us, them, tactics, keyOff);
       while (!driver.M.res && driver.pending()?.touch !== touch) driver.next('delegate');
       if (driver.M.res) return null;
       const point = driver.M.rallies.length;
@@ -368,16 +376,16 @@ async function keyRewards(page) {
       ['pull', 'block', 'pull', (e) => e.a === 'dig' && !e.lost],
       ['hit line', 'attack', 'line', (e) => e.a === 'kill' || (e.a === 'dig' && !!e.lost)],
     ]) {
-      const summary = counts[label] = { total: 0, before: 0, after: 0 };
+      const summary = counts[label] = { total: 0, good: 0 };
       const draws = touch === 'serve' ? 2600 : 1400;
       for (let seed = 1; seed <= draws; seed++) {
-        const before = sample(seed, touch, choice, false), after = sample(seed, touch, choice, true);
-        if (!before || !after) continue;
+        const after = sample(seed, touch, choice, false), plain = sample(seed, touch, choice, true);
+        if (!after || !plain) continue;
         summary.total++;
-        summary.before += Number(good(before.outcome));
-        summary.after += Number(good(after.outcome));
-        if (good(before.outcome) && !good(after.outcome)) throw new Error('Bonus worsened a favorable contact');
-        if (touch === 'serve' && (before.outcome.a === 'serr') !== (after.outcome.a === 'serr')) throw new Error('Bonus changed serve-error risk');
+        summary.good += Number(good(after.outcome));
+        if (JSON.stringify(after.rally.ev) !== JSON.stringify(plain.rally.ev) || after.rally.win !== plain.rally.win) {
+          throw new Error('A Key Moment changed the rally after the choice (manual bonus) for ' + label + ', seed ' + seed);
+        }
         if (touch === 'attack' && after.contact.dir !== choice) throw new Error('Key Moments changed the chosen shot');
         if (!after.contact.coached || after.rally.keyMoment !== touch) throw new Error('Manual contact lost its replay marker');
         if (touch === 'serve' && after.effect[1] === 'miss') clips.miss ||= after;
@@ -388,21 +396,20 @@ async function keyRewards(page) {
     }
     for (let seed = 1; seed <= 180 && (!clips.dig || !clips.manual); seed++) {
       if (!clips.dig) {
-        const dig = sample(seed, 'dig', 'base', true);
+        const dig = sample(seed, 'dig', 'base', false);
         if (dig?.outcome.great && !dig.outcome.lost) {
           clips.dig = dig;
           const events = dig.rally.ev.map(({ coached, ...event }) => event);
           clips.natural = { ...dig, natural: true, rally: { ...dig.rally, keyMoment: null, ev: events } };
         }
       }
-      if (!clips.manual) clips.manual = sample(seed, 'set', 'bump', true, true);
+      if (!clips.manual) clips.manual = sample(seed, 'set', 'bump', false, true);
     }
     return { counts, clips };
   });
-  console.log('Matched draws with and without Key Moments rewards:', result.counts);
+  console.log('Key Moment contacts, identical with Key Moments switched off after the choice:', result.counts);
   for (const [choice, summary] of Object.entries(result.counts)) {
-    assert(summary.total >= 1000 && summary.after > summary.before, 'Key Moment should improve contact for ' + choice);
-    assert((summary.after - summary.before) / summary.total <= 0.05, 'Observed bonus should stay modest for ' + choice);
+    assert(summary.total >= 1000, 'Enough matched contacts for ' + choice);
   }
   assert(result.clips.block && result.clips.miss && result.clips.live && result.clips.hit && result.clips.dig && result.clips.manual);
   return result.clips;
@@ -605,15 +612,8 @@ async function keyMoments(browser) {
     }
     assert.match(await panel.locator('#coachTitle').textContent(), /^Serve target/);
     assert.equal(await panel.locator('[data-coach="basic"], [data-coach="back"]').count(), 0);
-    const recommended = panel.locator('[data-coach-pick]');
-    assert.equal(await recommended.count(), 1);
-    assert.match(await recommended.getAttribute('aria-description'), /^Suggested\./);
-    const style = await recommended.evaluate((button) => ({
-      color: getComputedStyle(button).color,
-      decoration: getComputedStyle(button).textDecorationLine,
-    }));
-    assert.equal(style.color, 'rgb(139, 235, 166)');
-    assert.equal(style.decoration, 'underline');
+    assert.equal(await panel.locator('[data-coach-pick], [aria-description]').count(), 0, 'No choice is marked as suggested');
+    assert.doesNotMatch(await panel.textContent(), /Suggested|edge|margin/i, 'The panel neither suggests a choice nor promises a bonus');
     const point = await page.evaluate(() => window.volleyTest.live().M.rallies.length);
     await panel.locator('[data-coach="short"]').press('Space');
     await panel.waitFor({ state: 'hidden' });
@@ -692,7 +692,7 @@ async function keyContactPlayback(browser, clips) {
     let clips;
     try {
       await engine(page);
-      clips = await keyRewards(page);
+      clips = await keyNoBonus(page);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();
