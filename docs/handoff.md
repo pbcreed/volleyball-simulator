@@ -120,13 +120,13 @@ Nothing on screen yet; K3 builds the first screen on it. `krMatch(us, them, fmt,
   - A run under way can be cut. Straight on costs nothing, sideways half a stop (speed / (2 × acceleration)), and reversing a full stop plus a 0.08 s plant step.
   - Contacts, jumps and recovery can't be cut.
   - The timeline builder's `go()` uses the same rule for every player, and so does the reachable area.
-- **One-attack spots:** a defend spot goes in `ev.sp.once`, is read by `spCoverAdj`, then stored on the attack event (`spAt`) for the timeline. A blocker who chose a spot more than 1.2 m from the net can't block, tool or get a block touch, and doesn't jump. The block shadow now falls off with distance from the net (a sign fix to K1's hook).
+- **One-attack spots:** a defend spot goes in `ev.sp.once`, is read by `spCoverAdj`, then stored on the attack event (`spAt`) for the timeline. A blocker who chose a spot more than 1.2 m from the net blocks nothing: the attack is played as if no block were up (`bz = 'none'`, as after a pull), so no block, tool, block touch, jump, net fault or fake, the hitter gets the open-net bonus, the hitter's read sees no block, and either player may dig. The coverage view shows the same. The block shadow now falls off with distance from the net (a sign fix to K1's hook).
 - **Timeline changes for everyone (no result changes):** runs can be cut and redirected; after a dig, the team that just attacked runs back into its defence (blocker to the net, defender deep); `tl.busy` holds when each player is free.
 - `tests/key-rally.js` (in `npm test`) checks the following:
   - **Parity:** a human copying the AI gives exactly the AI's match, timelines included, across 10 matches and all six decision points.
   - **Rules:** only the career character is asked; commitment holds; perception is drawn once, and sharper for better readers; the change-of-direction costs.
   - **Random choices:** valid and physical.
-  - **Her choices matter:** aimed kills land near the aim; receiving from the net corner gets her aced more; defending far off gives up more kills.
+  - **Her choices matter:** aimed kills land near the aim; receiving from the net corner gets her aced more; defending far off gives up more kills; a blocker who leaves the net blocks nothing (more kills against her, she digs more, and the coverage view shows no block).
 
 ## Key rally screen (Key Rallies K3, Dec 5, Simulator doubles)
 
