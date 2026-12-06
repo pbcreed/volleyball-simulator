@@ -267,7 +267,7 @@
   function hlBar() {
     var A = $('arena'), R = HLR; if (!A || !R) return; var src = R.src, one = !!R.opts.clip, old = $('hlTop'); if (old) old.remove(); old = $('hlBot'); if (old) old.remove();
     var S = src.lk === 'college' ? lookSchool({ n: src.sch }) : null, sty = S ? ' style="--sc-p:' + S.p + ';--sc-s:' + S.s + ';--sc-hi:' + S.hi + '"' : '';
-    var top = document.createElement('div'); top.id = 'hlTop'; top.className = 'hlWrap'; top.setAttribute('data-look', src.lk); if (S) top.setAttribute('style', sty.slice(8, -1)); lookFonts(src.lk);
+    var top = document.createElement('div'); top.id = 'hlTop'; top.className = 'hlWrap'; top.setAttribute('data-look', src.lk); if (S) top.setAttribute('style', sty.slice(8, -1));
     var sc = one ? 'Set ' + (src.r.s + 1) + ' · ' + src.r.p[0] + '-' + src.r.p[1] : (src.res === 'W' ? 'Won ' : 'Lost ') + src.sets.map(function (s) { return s[0] + '-' + s[1]; }).join(', ');
     top.innerHTML = '<div class="lkS hlBar"><span class="hlTag">' + (one ? 'ARCHIVE' : 'COACH\'S CORNER') + '</span><span class="hlEra">' + esc(HL_ERAN[src.era] + (src.lk === 'college' && src.sch ? ' · ' + src.sch : '')) + '</span>' +
       '<span class="hlT"><b>' + esc(one ? R.opts.title || 'Highlight' : hlEvTxt(src)) + '</b>' + (one && R.opts.why ? ' · ' + esc(R.opts.why) : '') + '</span>' +
@@ -338,7 +338,6 @@
     var lk = tab === 'best' ? '' : tab, S = lk === 'college' ? lookSchool(cmSchoolOf(c)) : null;
     if (lk === 'college') { var any = HL.eras.college.clips[Object.keys(HL.eras.college.clips)[0]]; if (any && any.sch) S = lookSchool({ n: any.sch }); }
     var body = hlEraHtml(tab), wrap = lk ? '<div class="hlWrap hlEraBox" data-look="' + lk + '"' + (S ? ' style="--sc-p:' + S.p + ';--sc-s:' + S.s + ';--sc-hi:' + S.hi + '"' : '') + '><div class="lkS hlIn">' + body + '</div></div>' : '<div class="hlIn">' + body + '</div>';
-    if (lk) lookFonts(lk);
     var slots = HL.corner.map(function (m, i) { return m ? hlMatchRow(m, 'Slot ' + (i + 1), i) : '<div class="ccRow empty"><span class="ccL px">Slot ' + (i + 1) + '</span><span class="hlNone">Empty</span></div>'; }).join('');
     var last = HL.last ? hlMatchRow(HL.last, 'Last match', 'last') + (HLUI.ask === 'last' ? hlAskHtml('last') : '') : '';
     return '<section class="panel hlP" id="hlPanel"><div class="ptitle px">' + icon('ball', 12) + ' HIGHLIGHTS' + infoChip('Highlights', 'Lily\'s best plays, saved as real rallies after every match she plays (watched or simulated): the top ' + HL_N + ' in each category for each stage of her career. Replays play in the look of the stage they happened in. See [[hlnotable|notable play]].') + '</div>' +

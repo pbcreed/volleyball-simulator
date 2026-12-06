@@ -4,7 +4,7 @@ Owner: the UI/UX designer thread. Eli decides. Rules for how screens look. Gamep
 ## Audit, Dec 6 2026 (from real screenshots, both layouts)
 What reads as generic or inconsistent today:
 1. **Soft web-app shapes next to pixel art.** Pill tabs, 10px-rounded sub-tab bars, soft shadows and cream cards come from a generic app kit, and clash with the hard-edged sprites.
-2. **Four skins stacked on one UI.** Base CSS, then `data-style="clean"`, then three `data-look` skins (youth, college, pro), each overriding the one below (about 260 `data-style`/`data-look` rules). Same screen, three different tab and button shapes. Costly to change and easy to break.
+2. **Four skins stacked on one UI.** Base CSS, then `data-style="clean"`, then three `data-look` skins (youth, college, pro), each overriding the one below (about 260 `data-style`/`data-look` rules). Same screen, three different tab and button shapes. Costly to change and easy to break. *Fixed Dec 6: one shape set (see the last section).*
 3. **Wasted space and low density.** The Career player card is a 7-row list with a half-empty header; the right column is empty on Home and Train; numbers are 8-10px beside 13px labels.
 4. **Layout slips.** Train "Hours" cells wrap `0.5 h` onto two lines; skill labels use dotted underlines as the only tooltip cue.
 5. **Type is split three ways** (Press Start 2P, Chakra Petch, a serif fallback when web fonts fail) with no stated roles.
@@ -64,4 +64,4 @@ Ideas from the "Match screen: UI ideas" doc, all built on this branch (display o
 ## Ownership and rules while architecture work is in progress
 - UI experiments live only on `claude/ui-lab-*` branches; none merge until remediation (R1-R3, then the R7 source split) is done.
 - After the split, the UI layer gets its own files (tokens and components, screens), and screens may not read game state except through the same accessors they use today.
-- Collapse the four skin layers into one token set plus per-look token overrides (only colors and header art), then delete the shape overrides. Do this as its own PR after the split.
+- Done Dec 6 (Eli chose it): one shape set. Shapes live once in `src/02` (`--r: 2px` corners, 2px ink borders, at most a 3px hard shadow); the Style switch is gone; the youth, college and pro looks set only colors and header bands in `src/05` and `src/06`. A new screen gets its shapes from the shared classes, never from a look.

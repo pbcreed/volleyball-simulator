@@ -144,7 +144,6 @@
   function mmOptHtml() {
     var tg = function (id, on, lbl) { return '<div class="orow2"><span>' + lbl + '</span><button type="button" class="btn ghost" data-mmo="' + id + '" aria-pressed="' + on + '">' + (on ? 'On' : 'Off') + '</button></div>'; };
     return '<div class="ptitle px">OPTIONS</div>' + tg('music', MUS.on, 'Music') + tg('sound', SND.on, 'Sound effects') +
-      '<div class="orow2"><span>Style' + infoChip('Style', 'Classic: thick pixel borders and hard shadows. Clean: the same colors and pixel art with thin borders, soft shadows and rounder corners. Switch any time.') + '</span><button type="button" class="btn ghost" data-mmo="style">' + (uiStyle === 'clean' ? 'Clean' : 'Classic') + '</button></div>' +
       '<div class="orow2"><span>Look' + infoChip('Look', 'Lily\'s career only. Follow Lily\'s stage: a beach club in youth, varsity in her school\'s colors in college, a TV broadcast as a pro. The look changes at the end of a season. Or pick one look to keep.') + '</span><button type="button" class="btn ghost" data-mmo="look">' + esc(lookPrefTxt()) + '</button></div>' +
       '<div class="orow2"><span>Court, scene and player looks</span><button type="button" class="btn ghost" data-mmo="vis">Visuals</button></div>' +
       '<div class="orow2"><span>Save file' + infoChip('Save file', 'Export writes every career, the Simulator roster, match history, unlocks, Lily\'s highlights and Coach\'s Corner to a .json file you keep. Import loads a save file and replaces what is on this device. Use it to back up, or to move careers between the web game and the downloadable game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn ghost" data-mmo="export">Export</button><button type="button" class="btn ghost" data-mmo="import">Import</button></span></div>' +
@@ -235,7 +234,6 @@
       var k = o.dataset.mmo;
       if (k === 'music') musToggle();
       else if (k === 'sound') $('sndBtn').click();
-      else if (k === 'style') { uiStyle = uiStyle === 'clean' ? 'classic' : 'clean'; try { localStorage.setItem('eli-style', uiStyle); } catch (x) {} applyStyle(); }
       else if (k === 'look') { cmLookPref = LOOK_PREF[(LOOK_PREF.indexOf(cmLookPref) + 1) % LOOK_PREF.length]; try { localStorage.setItem('eli-look', cmLookPref); } catch (x) {} if (C.cm) renderCM(); }
       else if (k === 'vis') { mmClose(); if ($('visPanel').hidden) $('visBtn').click(); return; }
       else if (k === 'close') { $('mmOpt').hidden = true; IO.msg = ''; IO.pend = null; return; }
