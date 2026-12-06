@@ -186,11 +186,11 @@
   }
   function cmPartnerChoice() { var o = cmPartnerOffers(); if (CM.partner && !CM.partner.sub) o.push({ keep: true }); return o; }
   var CM_ROLEL = { star: 'The star', grinder: 'The grinder', project: 'The project' };
-  function cmPartnerPros(o) {
+  function cmPartnerPros(o, noTrait) {
     var c = CM, fit = cmFit(c.arch, o.arch), L = [], g = o.growth || 'steady', xm = o.xpm || 1;
     if (o.role === 'star') L.push(['+', 'Best player available right now']);
     if (o.role === 'project') L.push(['-', 'Lowest rated of these three offers']);
-    var tr = CM_TRAITS[cmTraitOf(o)]; if (tr) L.push([o.trait === 'nervous' ? '-' : o.trait === 'steady' || o.trait === 'fiery' ? '+' : '=', 'Personality: ' + tr.n + '. ' + tr.d]);
+    var tr = noTrait ? null : CM_TRAITS[cmTraitOf(o)]; if (tr) L.push([o.trait === 'nervous' ? '-' : o.trait === 'steady' || o.trait === 'fiery' ? '+' : '=', 'Personality: ' + tr.n + '. ' + tr.d]);
     L.push(fit === 'great' ? ['+', 'Great fit: their roles complement Lily. Better communication and morale'] : fit === 'poor' ? ['-', 'Poor fit: both want the same job. More mix-ups, worse morale'] : ['=', 'Good fit with Lily']);
     L.push(g === 'rising' ? ['+', 'Rising: improves about as fast as Lily on a normal Balanced week'] : g === 'peaked' ? ['-', 'Peaked: won\'t improve, may slip'] : ['=', 'Steady: improves a bit slower than Lily on a normal week']);
     if (xm > 1) L.push(['+', 'Lets Lily lead: +' + Math.round((xm - 1) * 100) + '% match XP for her']); else if (xm < 1) L.push(['-', 'Wants the spotlight: -' + Math.round((1 - xm) * 100) + '% match XP for Lily']);

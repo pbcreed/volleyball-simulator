@@ -81,7 +81,7 @@
     return L.join('');
   }
   function ecNav() {
-    var c = EC, ph = LAY() === 'phone', un = unreadN(c), N = [['home', 'Home', 'home'], ['week', 'Week', 'train'], ['cal', 'Season', 'cal'], ['crew', 'Crew', 'team'], ['career', 'Career', 'trophy']];
+    var c = EC, ph = LAY() === 'phone', un = unreadN(c), N = [['home', 'Home', 'home'], ['week', 'Week', 'train'], ['cal', 'Season', 'cal'], ['crew', 'Crew', 'team'], ['career', 'Career', 'cup']];
     if (ph) N.push(['inbox', 'Inbox', 'chat']);
     var dot = c.pending || ecEventNow() || (c.ev && !c.ev.done), wdot = c.ab && !c.proj && abReady(c).length && ecTab !== 'week';
     return N.map(function (n) { var on = (dot && n[0] === 'home' && ecTab !== 'home') || (wdot && n[0] === 'week'); return '<button type="button" class="nb' + (ecTab === n[0] ? ' on' : '') + '" data-ec="tab" data-v="' + n[0] + '"' + (ecTab === n[0] ? ' aria-current="page"' : '') + '>' + icon(n[2], ph ? 18 : 14) + '<span>' + n[1] + '</span>' + (on ? '<em></em>' : '') + (n[0] === 'inbox' && un ? '<i class="nbn">' + un + '</i>' : '') + '</button>'; }).join('') +
@@ -135,7 +135,7 @@
     else if (k === 'ec') { name = 'Bare'; sub = ec ? 'Rated ' + EC_DIV[ec.div].k + ' · OVR ' + Math.round(ecOvr(ec.s)) + ' · ' + ec.rec.w + '-' + ec.rec.l : 'Rec ladder: B to Open · new career'; stage = sprC(C.eliLook, tok('--up'), 'idle', 'show'); }
     else if (k === 'sim') { name = 'Simulator'; sub = (C.roster.length + 1) + ' players · any matchup'; stage = (C.roster[0] ? sprC(C.roster[0].look, tok('--opp'), 'ready', 'side') : '') + sprC(C.eliLook, tok('--up'), 'ready', 'show') + (C.roster[1] ? sprC(C.roster[1].look, tok('--opp'), 'ready', 'side', -1) : ''); }
     else if (k === 'idle') { var I0 = C.idle; name = 'Idle Tour'; sub = I0 ? idleTier(I0.tier).n + ' · ' + I0.rec.w + '-' + I0.rec.l + ' · $' + idleMoney(I0.money) : 'An endless ladder that plays itself while the app is open'; stage = I0 ? sprC(I0.duo[1].look, tok('--leg'), 'ready', 'side') + sprC(I0.duo[0].look, tok('--leg'), 'ready', 'show') : sprC(Object.assign({}, BASE_LOOK, { hair: 'spiky', hc: 'blond', sk: 3, head: 'visor', headc: 'teal' }), tok('--leg'), 'ready', 'show'); }
-    else if (k === 'opt') { name = 'Options'; sub = 'Music · sound · theme · visuals · save file'; stage = sprC(C.eliLook, tok('--up'), 'idle', 'show'); }
+    else if (k === 'opt') { name = 'Options'; sub = 'Music · sound · visuals · save file'; stage = sprC(C.eliLook, tok('--up'), 'idle', 'show'); }
     else { name = 'Exit'; sub = 'Take a break'; stage = sprC(cl, tok('--leg'), 'idle', 'show', 1, 0); }
     $('mmShow').innerHTML = '<div class="mmStage">' + stage + '</div><div class="mmName">' + esc(name) + '</div><div class="mmSub">' + esc(sub) + '</div>';
     sprFlush();
@@ -144,7 +144,6 @@
   function mmOptHtml() {
     var tg = function (id, on, lbl) { return '<div class="orow2"><span>' + lbl + '</span><button type="button" class="btn ghost" data-mmo="' + id + '" aria-pressed="' + on + '">' + (on ? 'On' : 'Off') + '</button></div>'; };
     return '<div class="ptitle px">OPTIONS</div>' + tg('music', MUS.on, 'Music') + tg('sound', SND.on, 'Sound effects') +
-      '<div class="orow2"><span>Theme</span><button type="button" class="btn ghost" data-mmo="theme">' + ({ auto: 'Auto', dark: 'Dark', light: 'Light' })[theme] + '</button></div>' +
       '<div class="orow2"><span>Style' + infoChip('Style', 'Classic: thick pixel borders and hard shadows. Clean: the same colors and pixel art with thin borders, soft shadows and rounder corners. Switch any time.') + '</span><button type="button" class="btn ghost" data-mmo="style">' + (uiStyle === 'clean' ? 'Clean' : 'Classic') + '</button></div>' +
       '<div class="orow2"><span>Look' + infoChip('Look', 'Lily\'s career only. Follow Lily\'s stage: a beach club in youth, varsity in her school\'s colors in college, a TV broadcast as a pro. The look changes at the end of a season. Or pick one look to keep.') + '</span><button type="button" class="btn ghost" data-mmo="look">' + esc(lookPrefTxt()) + '</button></div>' +
       '<div class="orow2"><span>Court, scene and player looks</span><button type="button" class="btn ghost" data-mmo="vis">Visuals</button></div>' +
@@ -236,7 +235,6 @@
       var k = o.dataset.mmo;
       if (k === 'music') musToggle();
       else if (k === 'sound') $('sndBtn').click();
-      else if (k === 'theme') $('themeBtn').click();
       else if (k === 'style') { uiStyle = uiStyle === 'clean' ? 'classic' : 'clean'; try { localStorage.setItem('eli-style', uiStyle); } catch (x) {} applyStyle(); }
       else if (k === 'look') { cmLookPref = LOOK_PREF[(LOOK_PREF.indexOf(cmLookPref) + 1) % LOOK_PREF.length]; try { localStorage.setItem('eli-look', cmLookPref); } catch (x) {} if (C.cm) renderCM(); }
       else if (k === 'vis') { mmClose(); if ($('visPanel').hidden) $('visBtn').click(); return; }

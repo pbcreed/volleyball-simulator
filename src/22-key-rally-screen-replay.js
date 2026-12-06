@@ -525,8 +525,8 @@
     arena.flip = false; arena.env = M.env; BGV = { venue: (M.env && M.env.venue) || 'beach', tod: (M.env && M.env.tod) || null }; $('envTxt').textContent = envText(M.env); updTO();
     $('feed').innerHTML = ''; $('feed2').innerHTML = ''; $('feed').classList.remove('done'); xpInit();
     var OPI = !driver && current && current.plan && current.plan.opp && OPP_ID[current.plan.opp.id];
-    if (OPI) addFeed('<div class="setline idnline"><b>' + OPI.n + '.</b> ' + OPI.d + ' <i>Counter: ' + OPI.tip + '</i></div>');
-    $('result').hidden = true; $('live').hidden = false; renderLive(M, -1); setMorale([0, 0]); sayPlay(' '); sayCall('');
+    if (OPI) addFeed('<div class="setline idnline"' + tipA('Scouting: ' + OPI.n, OPI.d + ' Counter: ' + OPI.tip) + '>Scouting: <b>' + esc(OPI.n) + '</b> <span class="mini">(hover or tap for the counter)</span></div>');
+    $('result').hidden = true; $('live').hidden = false; renderLive(M, -1); boardUpd(M, -1); setMorale([0, 0]); sayPlay(' '); sayCall('');
     var myId = loopId;
     requestAnimationFrame(function (ts) { tick(ts, myId); });
   }
@@ -736,6 +736,34 @@
     [['morUs', tm[0]], ['morThem', tm[1]]].forEach(function (m) {
       var el = $(m[0]); el.style.width = Math.round((m[1] + 1) / 2 * 100) + '%';
       el.style.backgroundColor = m[1] > 0.15 ? 'var(--good)' : m[1] < -0.15 ? 'var(--leg)' : 'var(--sand)';
+      var ve = $(m[0] + 'V'); if (ve) ve.textContent = (m[1] > 0.15 ? 'High ' : m[1] < -0.15 ? 'Low ' : 'Even ') + Math.round((m[1] + 1) / 2 * 100);
+    });
+  }
+  /* ---- scoreboard extras: serve, timeouts, point ladder, score bug on the court, player tips. Read-only: nothing here changes a result ---- */
+  function boardUpd(M, idx, ended) {
+    var r = idx >= 0 ? M.rallies[idx] : null, sv = -1;
+    if (ended) sv = -1; else if (r) sv = r.win; else if (!ended) { var f0 = M.rallies[0] && M.rallies[0].ev.filter(function (e) { return e.a === 'serve'; })[0]; if (f0) sv = f0.s; }
+    var to = r && r.state && r.state.to ? r.state.to : [0, 0];
+    [['usMeta', 0], ['themMeta', 1]].forEach(function (q) {
+      var el = $(q[0]); if (!el) return;
+      el.innerHTML = (sv === q[1] ? '<span class="sv"' + tipA('Serving', 'This team has the serve. Beach volleyball is rally scoring: whoever wins the point serves next.') + '>&#9679; Serving</span>' : '') +
+        '<span class="tos"' + tipA('Timeout', 'One timeout per team per set. A full dot is still available, an empty one is used.') + '>TO ' + (to[q[1]] ? '&#9675;' : '&#9679;') + '</span>';
+    });
+    var sc = r ? r.score : [0, 0], nm = function (id, d) { var t = $(id) ? $(id).textContent.trim() : d; return esc((t || d).slice(0, 3).toUpperCase()); };
+    var bug = $('sbug'); if (bug) bug.innerHTML = '<b>' + nm('usName', 'US') + '</b><span class="num">' + sc[0] + ' - ' + sc[1] + '</span><b>' + nm('themName', 'OPP') + '</b><i>S' + ((r ? r.set : 0) + 1) + '</i>';
+    var tk = $('ticker'); if (tk) tk.dataset.sv = sv;
+    var lad = $('pointStrip');
+    if (lad) {
+      var h = '', ls = -1;
+      for (var i = 0; i <= idx; i++) { var q = M.rallies[i]; if (q.set !== ls) { if (ls >= 0) h += '<span class="gap"></span>'; ls = q.set; } h += '<i class="lw' + q.win + '" title="Set ' + (q.set + 1) + ', ' + q.score[0] + '-' + q.score[1] + '"></i>'; }
+      lad.innerHTML = h; lad.hidden = idx < 0;
+    }
+    if (r) [['usFaces', 0], ['themFaces', 1]].forEach(function (q) {
+      var fs = $(q[0]) ? $(q[0]).querySelectorAll('.face') : [];
+      Array.prototype.forEach.call(fs, function (c, i) {
+        var E = r.box[q[1]][i], p = (q[1] ? M.them : M.us)[i]; if (!E || !p) return;
+        c.removeAttribute('title'); c.setAttribute('data-tiph', (p.name || 'Bare')); c.setAttribute('data-tip', E.k + ' kills, hitting ' + hitPct(E) + ', ' + E.dig + ' digs, ' + E.blk + ' blocks, ' + E.ace + ' aces, ' + (E.ae + E.se) + ' errors so far.');
+      });
     });
   }
   function roofPw(r, x) { var bl = arena.sides[x.s] && arena.sides[x.s][x.i], at = r.ev[r.ev.indexOf(x) - 1]; return bl ? clamp((((bl.p && bl.p.block) || 40) - 22) / 50, 0, 1) * (at && at.soft ? 0.55 : 1) : 0; }
@@ -752,6 +780,7 @@
     $('score').textContent = r.score[0] + ' - ' + r.score[1];
     var done = M.sets.filter(function (s, i) { return i < r.set; }).map(function (s) { return s[0] + '-' + s[1]; });
     $('setsTxt').textContent = 'Set ' + (r.set + 1) + (done.length ? ' · ' + done.join(', ') : '');
+    boardUpd(M, play.ri);
     if (!play.replay) addRallyLogs(r, play.ri, M); else if (play.replay.hl) hlLog(r, play.ri, M);
     if (r.win === 0) arena.cheer = performance.now();
     if (!play.replay) renderLive(M, play.ri);
@@ -821,11 +850,15 @@
     var b = idx >= 0 ? M.rallies[idx].box : [zero(M.us), zero(M.them)];
     var ei = Math.max(0, M.us.findIndex(function (p) { return p.isEli; })), E = b[0][ei];
     var done = M.rallies.slice(0, idx + 1), uw = done.filter(function (r) { return r.win === 0; }).length;
-    $('liveBody').innerHTML = '<span class="label">' + esc(M.us[ei].name || 'Bare') + "'s line · " + done.length + ' rallies played, you won ' + uw + '</span><div class="line">' +
-      [['Kills', E.k], ['Hit%', hitPct(E)], ['Aces', E.ace], ['Blocks', E.blk], ['Digs', E.dig], ['Assists', E.ast], ['Good sets', setPct(E)], ['Handling calls', E.bhe], ['Serve misses', E.se], ['Serves in', servePct(E)], ['Hit errors', E.ae], ['SR errors', E.sre], ['Pass rating', passRt(E)], ['Net faults', E.nf || 0]]
-        .map(function (x) { var d = { Kills: STD.K, 'Hit%': STD['Hit%'], Aces: STD.Ace, Blocks: STD.Blk, Digs: STD.Dig, Assists: STD.Ast, 'Good sets': STD['Set%'], 'Handling calls': STD.BHE, 'Serve misses': STD.SE, 'Serves in': STD['Srv%'], 'Hit errors': STD.E, 'SR errors': STD.SRE, 'Pass rating': STD.PR, 'Net faults': STD.NF }[x[0]]; return '<div' + (d ? tipA(x[0], d) : '') + '><b class="num">' + x[1] + '</b>' + x[0] + '</div>'; }).join('') + '</div>' +
-      '<span class="label">' + esc($('usName').textContent) + '</span>' + boxTable(M.us, b[0]) +
-      '<span class="label">' + esc($('themName').textContent) + '</span>' + boxTable(M.them, b[1]);
+    var D = { Kills: STD.K, 'Hit%': STD['Hit%'], Aces: STD.Ace, Blocks: STD.Blk, Digs: STD.Dig, Assists: STD.Ast, 'Good sets': STD['Set%'], 'Handling calls': STD.BHE, 'Serve misses': STD.SE, 'Serves in': STD['Srv%'], 'Hit errors': STD.E, 'SR errors': STD.SRE, 'Pass rating': STD.PR, 'Net faults': STD.NF },
+      tile = function (x) { var d = D[x[0]]; return '<div' + (d ? tipA(x[0], d) : '') + '><b class="num">' + x[1] + '</b>' + x[0] + '</div>'; },
+      key = [['Kills', E.k], ['Hit%', hitPct(E)], ['Digs', E.dig], ['Hit errors', E.ae]],
+      rest = [['Aces', E.ace], ['Blocks', E.blk], ['Assists', E.ast], ['Good sets', setPct(E)], ['Handling calls', E.bhe], ['Serve misses', E.se], ['Serves in', servePct(E)], ['SR errors', E.sre], ['Pass rating', passRt(E)], ['Net faults', E.nf || 0]],
+      head = '<span class="label">' + esc(M.us[ei].name || 'Bare') + "'s line · " + done.length + ' rallies played, you won ' + uw + '</span>',
+      full = '<div class="line">' + key.concat(rest).map(tile).join('') + '</div><span class="label">' + esc($('usName').textContent) + '</span>' + boxTable(M.us, b[0]) +
+        '<span class="label">' + esc($('themName').textContent) + '</span>' + boxTable(M.them, b[1]);
+    $('liveBody').innerHTML = head + '<div class="line key">' + key.map(tile).join('') + '</div><details class="lmore"><summary>All numbers and the box score</summary>' + full + '</details>';
+    if ($('feed3')) $('feed3').innerHTML = head + full;
   }
   function addRallyLogs(r, i, M) {
     if (r.kr != null || r.ev.some(function (e) { return !!e.coached; })) {

@@ -36,6 +36,8 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-06: The light/dark theme switch is removed; the game is always light. Eli.
+- 2026-12-06: Merge the whole UI lab ("Boardwalk ledger" look, attribute table, calendar, match screen with its 12 ideas) into the game. Eli.
 - 2026-12-06: Player world and calendar (R11, R12): W2 (an aging field, results by formula), U2 (individual players), C2 (calendar as data with the real tour shape and event choice), K2 (rolling 365-day ranking). Build order is still open. Eli.
 - 2026-12-06: Training presets never plan more hours than the weekly budget (they're scaled to fit). Bare's career is hidden and frozen: no new work on Bare's code; old Bare saves keep loading; Bare is rebuilt later on Lily's finished systems (replaces the audit's R10 twin merge). Old branches stay (they don't affect the game or the work). Eli.
 - 2026-12-06: Key Rallies K4c follow-ups: with "They adjust" gone, the player gets a "what we've seen" scouting note at their own timeouts and side switches (tendencies their team could see, not the opponents' plan; its own pull request after #26). The re-tune after K4c is minimal (A): correct only what volleyball IQ moved away from real volleyball and hold side-out; realism gap 2 stays open. Eli.

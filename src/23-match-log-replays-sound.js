@@ -23,7 +23,7 @@
       else if (e.a === 'over') line(e.s, '<b>' + who(e.s, e.i) + '</b> ' + tag(['g1', 'Overpass']));
       else if (e.a === 'floor') line(null, 'The ball drops.');
     });
-    return '<div class="pbr ' + side(r.win) + '"><div class="pbh"><span>Point ' + (idx + 1) + '</span><b>' + r.score[0] + '-' + r.score[1] + '</b></div>' + out.join('') + '</div>';
+    return '<div class="pbr ' + side(r.win) + '"><div class="pbh"><b class="num">' + (r.win === 0 ? '&#9650; ' : '&#9660; ') + r.score[0] + '-' + r.score[1] + '</b><span>Point ' + (idx + 1) + '</span></div>' + out.join('') + '</div>';
   }
   /* ---- XP in the log: bars at the top, gains and level-ups per point ---- */
   function xpBarHtml(e) {
@@ -61,8 +61,12 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest('.ftab'); if (!t) return;
     var k = t.dataset.ft;
+    if (k === 'plan') {   // shortcut: opens (or closes) the existing Game plan panel, which stays where Key Rallies expects it
+      var gb = $('gpBtn'); if (gb && !gb.hidden) { gb.click(); t.setAttribute('aria-pressed', String(!$('gpPanel').hidden)); if (!$('gpPanel').hidden) $('gpPanel').scrollIntoView({ block: 'nearest' }); }
+      return;
+    }
     document.querySelectorAll('.ftab').forEach(function (b) { b.setAttribute('aria-selected', String(b === t)); });
-    $('feed').hidden = k !== 'feed'; $('feed2').hidden = k !== 'feed2'; $('fkey').hidden = k !== 'feed2';
+    $('feed').hidden = k !== 'feed'; $('feed2').hidden = k !== 'feed2'; $('feed3').hidden = k !== 'feed3'; $('fkey').hidden = k !== 'feed2';
     $('logs').dataset.ft = k; var f = $(k); f.scrollTop = f.scrollHeight;
   });
   function addFeed(h) { var f = $('feed'); f.insertAdjacentHTML('beforeend', h); f.scrollTop = f.scrollHeight; }
@@ -73,6 +77,7 @@
     var M = play.M, last = M.sets[M.sets.length - 1], tmsg = '';
     $('score').textContent = last[0] + ' - ' + last[1];
     $('setsTxt').textContent = M.sets.map(function (s) { return s[0] + '-' + s[1]; }).join(', ');
+    boardUpd(M, M.rallies.length - 1, true); renderLive(M, M.rallies.length - 1);
     $('live').hidden = !ST.on; if (ST.on && ST.dr) stDrawer(ST.dr);   // close any panel so the result shows
     tmsg = advanceTour(M);
     if (C.tour && C.tour.done && C.tour.finish === 'Champion' && current && current.stage === 'final') arena.msg = 'CHAMPIONS!';
@@ -674,13 +679,26 @@
     if (!items.length) return '';
     return '<section class="key-review" aria-labelledby="keyReviewTitle"><h3 id="keyReviewTitle">Key Moments</h3><span class="mini">Won ' + won + ' of ' + items.length + ' coached points</span><ol>' + items.join('') + '</ol></section>';
   }
+  function resultStory(M) {
+    var R = M.rallies, best = [[0, 0], [0, 0]], run = 0, rs = -1, rw = -1, i;
+    for (i = 0; i < R.length; i++) { if (R[i].win === rw && R[i].set === rs) run++; else { run = 1; rw = R[i].win; rs = R[i].set; } if (run > best[rw][0]) best[rw] = [run, R[i].set + 1]; }
+    var lb = R.length ? R[R.length - 1].box : null, er = [0, 0];
+    if (lb) [0, 1].forEach(function (q) { lb[q].forEach(function (E) { er[q] += E.ae + E.se; }); });
+    var last = M.sets[M.sets.length - 1], close = M.sets.filter(function (x) { return Math.abs(x[0] - x[1]) <= 2; }).length;
+    var out = [];
+    out.push('Longest run: ' + (best[0][0] >= best[1][0] ? best[0][0] + ' points for you in set ' + best[0][1] : best[1][0] + ' points for them in set ' + best[1][1]) + '.');
+    out.push('Errors (hit and serve): you ' + er[0] + ', them ' + er[1] + '.');
+    if (close) out.push(close + (close === 1 ? ' set was' : ' sets were') + ' decided by two points or fewer.');
+    return out.join(' ');
+  }
   function showResult(M, tmsg) {
     var el = $('result'); el.hidden = false; el.className = 'result ' + (M.res === 'W' ? 'win' : 'loss');
     var L = M.line;
     el.innerHTML = '<div class="big">' + (M.res === 'W' ? 'Win' : 'Loss') + ' · ' + M.sets.map(function (s) { return s[0] + '-' + s[1]; }).join(', ') + '</div>' +
+      '<div class="mini rstory">' + esc(resultStory(M)) + '</div>' +
       (tmsg ? '<div class="tourmsg">' + esc(tmsg) + '</div>' : '') +
       keyReview(M) +
-      '<span class="label">' + esc((M.us.filter(function (p) { return p.isEli; })[0] || M.us[0]).name || 'Bare') + "'s line</span><div class=\"line\">" +
+      '<span class="label">' + esc((M.us.filter(function (p) { return p.isEli; })[0] || M.us[0]).name || 'Bare') + "'s line</span><div class=\"line key\" id=\"resLine\">" +
       (function () { var E = (M.us.filter(function (p) { return p.isEli; })[0] || M.us[0]).st; return [['Kills', E.k], ['Hit%', hitPct(E)], ['Aces', E.ace], ['Blocks', E.blk], ['Digs', E.dig], ['Assists', E.ast], ['Good sets', setPct(E)], ['Handling calls', E.bhe], ['Serve misses', E.se], ['Serves in', servePct(E)], ['Hit errors', E.ae], ['SR errors', E.sre], ['Pass rating', passRt(E)], ['Great digs', E.gd || 0], ['Net faults', E.nf || 0], ['Open-hand tips', E.oht || 0]]; })()
         .map(function (x) { var d = { Kills: STD.K, 'Hit%': STD['Hit%'], Aces: STD.Ace, Blocks: STD.Blk, Digs: STD.Dig, Assists: STD.Ast, 'Good sets': STD['Set%'], 'Handling calls': STD.BHE, 'Serve misses': STD.SE, 'Serves in': STD['Srv%'], 'Hit errors': STD.E, 'SR errors': STD.SRE, 'Pass rating': STD.PR, 'Net faults': STD.NF }[x[0]]; return '<div' + (d ? tipA(x[0], d) : '') + '><b class="num">' + x[1] + '</b>' + x[0] + '</div>'; }).join('') + '</div>' +
       '<span class="label">Momentum</span><div class="line">' + [['Pick-me-ups (us)', L.lifts || 0], ['Pick-me-ups (them)', L.oppLifts || 0], ['Times you got rattled', L.rattled || 0]].map(function (x) { return '<div><b class="num">' + x[1] + '</b>' + x[0] + '</div>'; }).join('') + '</div>' +
@@ -691,6 +709,14 @@
       '<span class="label">Box score: ' + esc(current.usLabel || (current.team || ['Bare'].concat(current.mates)).join(' + ')) + '</span>' + boxTable(M.us) +
       '<span class="label">Box score: ' + esc(current.opp || 'Opponents') + '</span>' + boxTable(M.them) +
       (current.cm ? hlResultHtml() + '<div class="row"><button type="button" class="btn big" id="cmDone">Continue</button></div>' : '<div class="row"><button type="button" class="btn" id="saveM">Save to history</button><button type="button" class="btn ghost" id="again">' + (current.stage ? (C.tour && C.tour.done ? 'New tournament' : 'Next tournament match') : 'Play again') + '</button></div>');
+    var rl = $('resLine');
+    if (rl) {
+      var want = ['Kills', 'Hit%', 'Digs', 'Hit errors'], det = document.createElement('details'), dl;
+      det.className = 'lmore'; det.innerHTML = '<summary>All of the numbers</summary><div class="line"></div>'; dl = det.lastChild;
+      Array.prototype.slice.call(rl.children).forEach(function (t) { if (want.indexOf(t.lastChild.textContent) < 0) dl.appendChild(t); });
+      Array.prototype.slice.call(rl.children).sort(function (x, y) { return want.indexOf(x.lastChild.textContent) - want.indexOf(y.lastChild.textContent); }).forEach(function (t) { rl.appendChild(t); });
+      rl.parentNode.insertBefore(det, rl.nextSibling);
+    }
     $('anBtn').addEventListener('click', function () { var bx = $('anBox'), op = bx.hidden; bx.hidden = !op; this.setAttribute('aria-expanded', String(op)); if (op) { AN.M = M; anRender(); } });
     if (current.cm) { $('cmDone').addEventListener('click', function () { var cb = current.onDone; $('arena').hidden = true; play = null; if (cb) cb(M); }); return; }
     $('saveM').addEventListener('click', function () {
