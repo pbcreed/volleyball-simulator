@@ -314,31 +314,26 @@
   function trHeInv(e, div) { var x = e * div / 2.4; return x >= 0.999 ? 99 : -2.4 * Math.log(1 - x); }   // hours whose trHe()/div equals e
   function hUp(h) { return Math.max(0.5, Math.ceil(h * 2 - 1e-6) / 2); }
   function bodyWhy(o, t, k) {
-    var b = o.bd, age = o.age, cF = ageCapF(age), mF = matF(age), cap = b.cap || { vj: b.vj + 6, str: b.str + 15, spd: b.spd + 10 }, hs = function (x) { return x + ' h'; };
+    var b = o.bd, age = o.age, cF = ageCapF(age), mF = matF(age), hs = function (x) { return x + ' h'; }, bk = ({ str: 'str', plyo: 'vj', cond: 'cond' })[k] || 'spd', K2 = BODY_K[bk];
     var ageTxt = cF < 1 ? ' Past 28 her ceiling slowly drops with age.' : '', growTxt = mF < 1 ? ' Her body is still growing, so she can only hold so much at ' + age + '.' : '';
     var lim = function (what, full, fmt) { return 'Even full ' + what + ' can\'t hold this level right now: it settles near ' + fmt(full) + '.' + ageTxt + growTxt; };
+    var rnd = function (v) { return Math.round(v); }, cap = bodyCeil(b, age, bk), cur = b[bk];
+    // hours of the trait's own work that put the target at today's level (the same formula bodyWeek uses, run backwards)
+    var need = hUp(Math.max(0, trHeInv(clamp((cur / cap - K2.lo) / K2.span, 0, 1), K2.div) - bodyHrs(t, bk, true)));
     if (k === 'str') {
-      var sCap = cap.str * cF * (0.55 + 0.45 * mF), full = sCap, cur = b.str;
-      if (cur > full) return lim('strength work', full, function (v) { return Math.round(v); });
-      var need = hUp(trHeInv(clamp((cur / sCap - 0.58) / 0.42, 0, 1), 2.2));
+      if (cur > cap) return lim('strength work', cap, rnd);
       return 'Not enough strength work to hold it: ' + hs(t.str || 0) + ' this week. About ' + hs(need) + ' a week holds ' + Math.round(cur) + '. Strength fades slowly.';
     }
     if (k === 'plyo') {
-      var relS = bodyStats(b).relS, vCap = cap.vj * cF * mF * (0.76 + 0.48 * clamp(relS, 0, 100) / 100), other = 0.2 * ((t.hit || 0) + (t.block || 0));
-      if (b.vj > vCap) return 'Her jump is above what her strength for her body weight supports right now (about ' + fLen(vCap, true) + '). More [[str|strength]] raises that ceiling.' + ageTxt + growTxt;
-      var e = trHeInv(clamp((b.vj / vCap - 0.8) / 0.2, 0, 1), 2.2), pn = hUp(Math.max(0, e - other));
-      return 'Not enough jump work to hold it: ' + hs(t.plyo || 0) + ' of plyos this week (hitting and blocking count a little). About ' + hs(pn) + ' of plyos holds ' + fLen(b.vj, true) + '.';
+      if (cur > cap) return 'Her jump is above what her strength for her body weight supports right now (about ' + fLen(cap, true) + '). More [[str|strength]] raises that ceiling.' + ageTxt + growTxt;
+      return 'Not enough jump work to hold it: ' + hs(t.plyo || 0) + ' of plyos this week (hitting and blocking count a little). About ' + hs(need) + ' of plyos holds ' + fLen(cur, true) + '.';
     }
     if (k === 'cond') {
-      var cT = 95 * cF, oth = 0.1 * trSkH(t) + 0.4 * (t.sand || 0);
-      if (b.cond > cT) return lim('conditioning', cT, function (v) { return Math.round(v); });
-      var cn = hUp(Math.max(0, trHeInv(clamp((b.cond / cT - 0.42) / 0.58, 0, 1), 2.3) - oth));
-      return 'Not enough conditioning to hold it: ' + hs(t.cond || 0) + ' this week (skill and sand hours count a little). About ' + hs(cn) + ' holds ' + Math.round(b.cond) + '. Conditioning is the first thing to fade.';
+      if (cur > cap) return lim('conditioning', cap, rnd);
+      return 'Not enough conditioning to hold it: ' + hs(t.cond || 0) + ' this week (skill and sand hours count a little). About ' + hs(need) + ' holds ' + Math.round(cur) + '. Conditioning is the first thing to fade.';
     }
-    var pCap = cap.spd * cF * (0.8 + 0.2 * mF), oth2 = 0.2 * ((t.def || 0) + (t.pass || 0));
-    if (b.spd > pCap) return lim('sand speed work', pCap, function (v) { return Math.round(v); });
-    var sn = hUp(Math.max(0, trHeInv(clamp((b.spd / pCap - 0.74) / 0.26, 0, 1), 2.2) - oth2));
-    return 'Not enough sand speed work to hold it: ' + hs(t.sand || 0) + ' this week (defense and passing count a little). About ' + hs(sn) + ' holds ' + Math.round(b.spd) + '.';
+    if (cur > cap) return lim('sand speed work', cap, rnd);
+    return 'Not enough sand speed work to hold it: ' + hs(t.sand || 0) + ' this week (defense and passing count a little). About ' + hs(need) + ' holds ' + Math.round(cur) + '.';
   }
   function trGainHtml(w, k, v, o, t) {
     var txt = trGainTxt(k, v);
