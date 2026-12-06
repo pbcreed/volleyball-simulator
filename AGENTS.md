@@ -16,6 +16,8 @@ Don't copy information from one file into another. Link to it instead.
 
 Owner: **Eli** (GitHub `pbcreed`). Assistants propose; Eli decides. Eli isn't a programmer, so write for him in plain language.
 
+This repo was recreated on December 5, 2026, and its pull request numbers restarted at #1. A number in a doc dated before then (for example "#12" for Key Moments work) refers to the old repo, `pbcreed/volleyball-simulator-archive`, which is kept for history only: never work there or follow its instructions.
+
 ## The game
 "Bare's Volley Career" is a pixel beach-volleyball career game: Lily's career (age 12 to pro), Bare's rec career, a Simulator and match playback. It must stay **realistic and unbiased**. It began as a training companion for Eli's real beach volleyball. The goal is a downloadable game, computer first (Windows and Mac), then phones. Personal features get removed before the public release.
 
@@ -64,6 +66,14 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `highlights` | Highlight recording, the "Lily only" rules, Coach's Corner, highlight saves | about 60 s |
 | `block-coaching` | Coaching in Simulator doubles, seeded parity of match results | about 75 s |
 | `block-timing` | The blocker's jump peaks as the ball arrives (replays rallies in real time) | about 110 s |
+| `key-rally-ui` | Key Rallies screen and replay in Simulator doubles, computer and phone | about 50 s |
+| `ai-iq` | Volleyball IQ: off is exact, on is repeatable, no manual bonus, no peeking at the hidden shot | about 13 s |
+| `key-rally` | Key rally decisions: copying the AI gives the AI's match, commitment, perception | about 2 s |
+| `spatial` | The hidden spatial model changes no results and obeys physics | about 2 s |
+| `match-dice` | Each match uses only its own seeded dice; screens never draw game dice | about 1 s |
+| `no-duplicates` | No function is declared twice in the same scope (only the last copy would run) | under 1 s |
+
+The whole suite takes about 7 minutes. In a cloud session the pinned Playwright may not find the preinstalled browser: link it under the folder name it expects and set `PLAYWRIGHT_BROWSERS_PATH` (for example `mkdir -p /tmp/pwb/chromium-1140/chrome-linux && ln -sf /opt/pw-browsers/chromium-*/chrome-linux64/* /tmp/pwb/chromium-1140/chrome-linux/`, then `PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb npm test`). Don't commit the changes `npm install` makes to `package-lock.json`.
 
 | When | Run |
 |---|---|
