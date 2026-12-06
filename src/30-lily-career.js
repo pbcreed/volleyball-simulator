@@ -234,28 +234,65 @@
     return out;
   }
   function cmOppSchool(w) { var c = CM, list = CM_SCHOOLS.filter(function (s) { return !c.school || s.n !== c.school.n; }); return list[(w * 3 + c.year) % list.length].n; }
+  // Lily's calendar, as data: one table per stage. cmEvents() turns this season's table into events.
+  // Each event: w = week, n = name, tier, fmt = format (pool, double, cap, kotb; none = plain bracket), rounds = 4 or 5,
+  // need = entry rule (rank: youth rank, wins: season wins, prank: pro rank). Field strength: youth add to the age group's base,
+  // college add to the school's base (or a fixed base), pro a fixed base or the tour formula.
+  var CM_CAL = {
+    youth: {
+      base: { 12: 14, 13: 21.5, 14: 27.5, 15: 33.5, 16: 38.5, 17: 43.5, 18: 46 },   // field strength by age; CM_DIV if missing
+      events: [
+        { w: 18, n: 'Spring Club Open', add: 0, tier: 'local', fmt: 'pool' },
+        { w: 21, n: 'Beach Bash', add: 0, tier: 'local', fmt: 'kotb' },
+        { w: 24, n: 'Summer Classic', add: 2, tier: 'local', fmt: 'double' },
+        { w: 27, n: 'Regional Championship', add: 4, tier: 'regional', fmt: 'pool' },
+        { w: 30, n: 'Sandstorm Open', add: 2, tier: 'local', fmt: 'cap' },
+        { w: 33, n: 'Junior Nationals', add: 8, tier: 'nationals', fmt: 'pool', rounds: 5, need: { rank: 60 } }
+      ]
+    },
+    college: {
+      duals: { from: 8, to: 16, spread: 9, off: -3 },   // weekly duals vs other schools: school base + (w*7 + year) % spread + off
+      events: [
+        { w: 18, n: 'Conference Championship', add: 3, tier: 'conference', fmt: 'double' },
+        { w: 20, n: 'NCAA Pairs Championship', base: 61, tier: 'ncaa', fmt: 'pool', rounds: 5, need: { wins: 5 } },
+        { w: 26, n: 'Amateur Open', base: 54, tier: 'open', fmt: 'cap' },
+        { w: 30, n: 'Summer Open (Queen of the Beach)', base: 56, tier: 'open', fmt: 'kotb' }
+      ]
+    },
+    pro: {
+      stops: { weeks: [16, 19, 22, 25, 28, 31, 34], base: 62, step: 2, lvBonus: 7, ptsFull: 420, chal: 0.45 },   // tour stops; lv = season points / ptsFull
+      olympics: { w: 31, from: 2040, every: 4, n: 'Olympic Games', base: 77, tier: 'olympics', fmt: 'pool', rounds: 5, need: { prank: 8 } },
+      events: [
+        { w: 37, n: 'Pro Tour Finals', base: 74, tier: 'finals', rounds: 4, need: { prank: 12 } }
+      ]
+    }
+  };
+  function cmCalEv(e, base) {
+    var E = { w: e.w, name: e.n, kind: 'tourney', base: base, tier: e.tier };
+    if (e.fmt) E.fmt = e.fmt;
+    E.rounds = evRounds(e.fmt, e.rounds || 4);
+    if (e.need) E.need = e.need;
+    return E;
+  }
   // this season's calendar, by stage
   function cmEvents() {
-    var c = CM, y = c.year, ev = [];
+    var c = CM, y = c.year, ev = [], T = CM_CAL[c.stage];
     if (c.stage === 'youth') {
-      var ag = c.week >= CM_BDAY ? c.age : c.age + 1, div = cmDiv(ag), b = ({ 12: 14, 13: 21.5, 14: 27.5, 15: 33.5, 16: 38.5, 17: 43.5, 18: 46 })[ag] || CM_DIV[div];
-      [[18, 'Spring Club Open', 0, 'local', 'pool'], [21, 'Beach Bash', 0, 'local', 'kotb'], [24, 'Summer Classic', 2, 'local', 'double'], [27, 'Regional Championship', 4, 'regional', 'pool'], [30, 'Sandstorm Open', 2, 'local', 'cap'], [33, 'Junior Nationals', 8, 'nationals', 'pool']].forEach(function (e) {
-        ev.push({ w: e[0], name: div + ' ' + e[1] + (e[4] === 'kotb' ? ' (Queen of the Beach)' : ''), kind: 'tourney', base: b + e[2], tier: e[3], fmt: e[4], rounds: evRounds(e[4], e[3] === 'nationals' ? 5 : 4), need: e[3] === 'nationals' ? { rank: 60 } : null });
+      var ag = c.week >= CM_BDAY ? c.age : c.age + 1, div = cmDiv(ag), b = T.base[ag] || CM_DIV[div];
+      T.events.forEach(function (e) {
+        var E = cmCalEv(e, b + e.add); E.name = div + ' ' + e.n + (e.fmt === 'kotb' ? ' (Queen of the Beach)' : ''); E.need = e.need || null; ev.push(E);
       });
     } else if (c.stage === 'college') {
-      var sb = c.school.base;
-      for (var w = 8; w <= 16; w++) ev.push({ w: w, name: 'Dual vs ' + cmOppSchool(w), kind: 'dual', base: sb + ((w * 7 + y) % 9) - 3, tier: 'dual' });
-      ev.push({ w: 18, name: 'Conference Championship', kind: 'tourney', base: sb + 3, tier: 'conference', fmt: 'double', rounds: evRounds('double', 4) });
-      ev.push({ w: 20, name: 'NCAA Pairs Championship', kind: 'tourney', base: 61, tier: 'ncaa', fmt: 'pool', rounds: CM_R5, need: { wins: 5 } });
-      ev.push({ w: 26, name: 'Amateur Open', kind: 'tourney', base: 54, tier: 'open', fmt: 'cap', rounds: CM_R4 });
-      ev.push({ w: 30, name: 'Summer Open (Queen of the Beach)', kind: 'tourney', base: 56, tier: 'open', fmt: 'kotb', rounds: evRounds('kotb') });
+      var sb = c.school.base, D = T.duals;
+      for (var w = D.from; w <= D.to; w++) ev.push({ w: w, name: 'Dual vs ' + cmOppSchool(w), kind: 'dual', base: sb + ((w * 7 + y) % D.spread) + D.off, tier: 'dual' });
+      T.events.forEach(function (e) { ev.push(cmCalEv(e, e.base != null ? e.base : sb + e.add)); });
     } else if (c.stage === 'pro') {
-      var oly = y >= 2040 && (y - 2040) % 4 === 0;
-      [16, 19, 22, 25, 28, 31, 34].forEach(function (w, i) {
-        if (oly && w === 31) ev.push({ w: 31, name: 'Olympic Games', kind: 'tourney', base: 77, tier: 'olympics', fmt: 'pool', rounds: CM_R5, need: { prank: 8 } });
-        else { var lv = clamp((c.pts || 0) / 420, 0, 1), chal = lv < 0.45; var pf = i % 2 === 0 ? 'double' : 'pool'; ev.push({ w: w, name: (chal ? 'Pro Challenge: ' : 'Pro Tour: ') + CM_CITY[(i + y) % CM_CITY.length], kind: 'tourney', base: 62 + (i % 3) * 2 + Math.round(7 * lv), tier: 'pro', fmt: pf, rounds: evRounds(pf, 5) }); }
+      var S = T.stops, O = T.olympics, oly = y >= O.from && (y - O.from) % O.every === 0;
+      S.weeks.forEach(function (w, i) {
+        if (oly && w === O.w) ev.push(cmCalEv(O, O.base));
+        else { var lv = clamp((c.pts || 0) / S.ptsFull, 0, 1), chal = lv < S.chal; var pf = i % 2 === 0 ? 'double' : 'pool'; ev.push({ w: w, name: (chal ? 'Pro Challenge: ' : 'Pro Tour: ') + CM_CITY[(i + y) % CM_CITY.length], kind: 'tourney', base: S.base + (i % 3) * S.step + Math.round(S.lvBonus * lv), tier: 'pro', fmt: pf, rounds: evRounds(pf, 5) }); }
       });
-      ev.push({ w: 37, name: 'Pro Tour Finals', kind: 'tourney', base: 74, tier: 'finals', rounds: CM_R4, need: { prank: 12 } });
+      T.events.forEach(function (e) { ev.push(cmCalEv(e, e.base)); });
     }
     return ev;
   }
