@@ -1636,14 +1636,17 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 #cmRoot[data-look="youth"] > .lkS .btn, #cmRoot[data-look="youth"] > .lkS .btn.big, :root[data-cmlook="youth"] main[data-tab="cm"] > .tabs .btn { border-radius: 3px; }
 #cmRoot[data-look="youth"] .trpre .btn { padding: 4px 10px; }
 /* UI lab: Calendar on a computer: the season grid on the left at a fixed size, the week detail and key beside it (was one very wide, mostly empty grid). */
-:root[data-lay="desk"] .calp { display: grid; grid-template-columns: 410px minmax(0, 1fr); gap: 10px 22px; align-items: start; }
+:root[data-lay="desk"] .calp { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 10px 22px; align-items: start; }
 :root[data-lay="desk"] .calp > .ptitle { grid-column: 1 / -1; }
 :root[data-lay="desk"] .calp { grid-template-rows: auto auto auto 1fr; }
 :root[data-lay="desk"] .calp > .months { grid-column: 1; grid-row: 2 / 5; }
 :root[data-lay="desk"] .calp > .calsel { grid-column: 2; grid-row: 2; }
 :root[data-lay="desk"] .calp > .fxkey { grid-column: 2; grid-row: 3; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 12px; }
-:root[data-lay="desk"] .calp .mcells { grid-template-columns: repeat(5, 54px); }
-:root[data-lay="desk"] .calp .cday { height: 28px; border-radius: 2px; border-width: 1px; font-size: 11px; }
+:root[data-lay="desk"] .calp .mcells { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+:root[data-lay="desk"] .calp .mrow { grid-template-columns: 44px 1fr; gap: 10px; }
+:root[data-lay="desk"] .calp .months { gap: 7px; }
+:root[data-lay="desk"] .calp .mlab { font-size: 11px; }
+:root[data-lay="desk"] .calp .cday { height: 40px; border-radius: 2px; border-width: 1px; font-size: 13px; }
 :root[data-lay="desk"] .calp .calsel { border-radius: 2px; border-width: 1px; }
 /* UI lab: Team > Partner on a computer: portrait and skills on the left, traits, chemistry and pros and cons on the right (was a tall one-column list with a blank right half). */
 :root[data-lay="desk"] .panel:has(> .sk7) { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 10px 22px; align-items: start; grid-template-rows: auto auto auto auto 1fr; row-gap: 6px; }
@@ -8586,11 +8589,11 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   }
   function cmPartnerChoice() { var o = cmPartnerOffers(); if (CM.partner && !CM.partner.sub) o.push({ keep: true }); return o; }
   var CM_ROLEL = { star: 'The star', grinder: 'The grinder', project: 'The project' };
-  function cmPartnerPros(o) {
+  function cmPartnerPros(o, noTrait) {
     var c = CM, fit = cmFit(c.arch, o.arch), L = [], g = o.growth || 'steady', xm = o.xpm || 1;
     if (o.role === 'star') L.push(['+', 'Best player available right now']);
     if (o.role === 'project') L.push(['-', 'Lowest rated of these three offers']);
-    var tr = CM_TRAITS[cmTraitOf(o)]; if (tr) L.push([o.trait === 'nervous' ? '-' : o.trait === 'steady' || o.trait === 'fiery' ? '+' : '=', 'Personality: ' + tr.n + '. ' + tr.d]);
+    var tr = noTrait ? null : CM_TRAITS[cmTraitOf(o)]; if (tr) L.push([o.trait === 'nervous' ? '-' : o.trait === 'steady' || o.trait === 'fiery' ? '+' : '=', 'Personality: ' + tr.n + '. ' + tr.d]);
     L.push(fit === 'great' ? ['+', 'Great fit: their roles complement Lily. Better communication and morale'] : fit === 'poor' ? ['-', 'Poor fit: both want the same job. More mix-ups, worse morale'] : ['=', 'Good fit with Lily']);
     L.push(g === 'rising' ? ['+', 'Rising: improves about as fast as Lily on a normal Balanced week'] : g === 'peaked' ? ['-', 'Peaked: won\'t improve, may slip'] : ['=', 'Steady: improves a bit slower than Lily on a normal week']);
     if (xm > 1) L.push(['+', 'Lets Lily lead: +' + Math.round((xm - 1) * 100) + '% match XP for her']); else if (xm < 1) L.push(['-', 'Wants the spotlight: -' + Math.round((1 - xm) * 100) + '% match XP for Lily']);
@@ -9714,7 +9717,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var c = CM, p = c.partner, rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
     var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' PARTNER</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + esc(p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
       '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
-      (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + '<div class="ebar"><span class="mini tt" tabindex="0"' + tipA('Chemistry', 'See [[chem|chemistry]].') + '>' + icon('heart', 11) + ' Chemistry</span>' + segBar(p.chem || 0, 10, 'var(--pink)') + '<b>' + Math.round(p.chem || 0) + '</b></div>' + cmPartnerPros(p) + '</section>' : '';
+      (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + '<div class="ebar"><span class="mini tt" tabindex="0"' + tipA('Chemistry', 'See [[chem|chemistry]].') + '>' + icon('heart', 11) + ' Chemistry</span>' + segBar(p.chem || 0, 10, 'var(--pink)') + '<b>' + Math.round(p.chem || 0) + '</b></div>' + cmPartnerPros(p, true) + '</section>' : '';
     var rivals = rv.length ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + rv.map(function (r) {
       var lead = r.w > r.l ? 'Lily leads' : r.w < r.l ? 'They lead' : r.w + r.l ? 'Dead even' : 'Haven\'t met yet';
       return '<div class="rival"><div class="rsprs">' + sprC(r.la, tok('--opp'), 'idle', 'mid', -1, 2) + sprC(r.lb, tok('--opp'), 'idle', 'mid', -1, 3) + '</div><div class="rinfo"><b>' + esc(r.a) + ' / ' + esc(r.b) + '</b><div class="mini">' + lead + ' · they play up about ' + r.edge + ' against her</div></div><div class="h2h px"><b>' + r.w + '-' + r.l + '</b><span>H2H</span></div></div>';
