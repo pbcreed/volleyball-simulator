@@ -150,6 +150,24 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     };
     var base6 = tally(asAI, 8800), net6 = tally(atNet, 8800), far6 = tally(farOff, 8800);
     out.recv = [base6.bad / base6.serves, net6.bad / net6.serves]; out.def = [base6.kills / base6.att, far6.kills / far6.att];
+    // a blocker who leaves the net blocks nothing: the attack is played with no block up (her own blocking turns only)
+    var offNet = function (move, seed0) {
+      var o = { att: 0, kills: 0, digs: 0, preview: true };
+      for (var i = 0; i < 24; i++) {
+        var tt = teams(600 + i, 8.25, 'f', null), drvB = krMatch(tt.us, tt.them, 2, plan(null, 'f'), 'best3', seed0 + i, null, 0), marks = [];
+        play(drvB, function (d) {
+          if (d.kind !== 'defend' || !d.area || d.info.role !== 'block') return d._ai;
+          marks.push([d.ev, d.ev.length]); if (!move) return d._ai;
+          var b = d.info.bases[d._ai.tech], sp = { u: b.u + 3, v: -b.v }, cv = d.cover(d._ai.tech, krClamp(d.area, sp));
+          if (krClamp(d.area, sp).u > 1.2 && Object.keys(cv).some(function (t) { return cv[t].b !== 0; })) o.preview = false;
+          return { tech: d._ai.tech, spot: sp };
+        });
+        marks.forEach(function (m) { var e = m[0][m[1]], nx = m[0][m[1] + 1]; if (!e || e.a !== 'attack') return; o.att++; if (nx && nx.a === 'kill') o.kills++; if (nx && nx.a === 'dig' && nx.i === 0) o.digs++; });
+      }
+      return o;
+    };
+    var onB = offNet(false, 9100), awayB = offNet(true, 9100);
+    out.offNet = { k: [onB.kills / onB.att, awayB.kills / awayB.att], dg: [onB.digs / onB.att, awayB.digs / awayB.att], preview: awayB.preview };
     return out;
   })()`));
 
@@ -167,6 +185,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.aimN > 10 && r.aimMedian < 1.2, 'an aimed kill lands near the aim (median ' + r.aimMedian.toFixed(2) + ' m over ' + r.aimN + ')');
   check(r.recv[1] > r.recv[0] + 0.03, 'receiving from the net corner: aces + scramble passes against her ' + (r.recv[0] * 100).toFixed(1) + '% -> ' + (r.recv[1] * 100).toFixed(1) + '%');
   check(r.def[1] > r.def[0] + 0.01, "defending far from the system's spot: opponents' kill rate " + (r.def[0] * 100).toFixed(1) + '% -> ' + (r.def[1] * 100).toFixed(1) + '%');
+  check(r.offNet.k[1] > r.offNet.k[0] + 0.02 && r.offNet.dg[1] > 3 * r.offNet.dg[0] && r.offNet.preview, 'a blocker who leaves the net blocks nothing: on her blocking turns the kill rate goes ' + (r.offNet.k[0] * 100).toFixed(1) + '% -> ' + (r.offNet.k[1] * 100).toFixed(1) + '%, she digs ' + (r.offNet.dg[0] * 100).toFixed(1) + '% -> ' + (r.offNet.dg[1] * 100).toFixed(1) + '%, and the coverage view shows no block');
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   if (r.bad.length) console.log('  first problems: ' + r.bad.join('\n                  '));
 
