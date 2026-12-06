@@ -1923,6 +1923,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   };
   var ABK = Object.keys(ABIL), CALLAB = { line: 'line1', angle: 'angle2', pull: 'pull', fake3: 'fake3', fake4: 'fake4' };
   function hashN(t) { var h = 7; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h >>> 0; }
+  // seeded dice: the engine, playback and replays all use it, so it lives here with hashN
+  function srng(seed) { var a = seed >>> 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   // defense is three things: reading the hitter, controlling hard balls, and refusing to let anything drop
   function dsubOf(p, k) {
     if (p[k] != null) return p[k];
@@ -2420,6 +2422,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   try { var ls = localStorage.getItem('eli-career'); if (ls) C = cleanC(JSON.parse(ls)); } catch (e) {}
   // when this device's copy was last saved, as loaded: saves made while the page starts up (repairs) must not make it look newer
   var bootAt = +C.savedAt > 0 ? +C.savedAt : 0, synced = false;
+  // the Visuals settings (src/30 draws the screen); the match engine reads the time of day, so they live with the state
+  var SCN_OPTS = { chars: ['mannequin', 'classic'], sky: ['auto', 'day', 'sunset', 'night'], sand: ['auto', 'golden', 'white', 'pink', 'dark', 'red clay'], lines: ['auto', 'blue', 'red', 'yellow', 'white', 'black'], tape: ['white', 'black', 'red', 'blue', 'gold'], ball: ['hand-drawn', 'classic', 'yellow & blue', 'red white & blue', 'pink', 'neon', 'all white'], crowd: ['normal', 'empty', 'light', 'packed'], palms: ['on', 'off'], clouds: ['on', 'off'] };
+  function scene() { var s = (C && C.scene) || {}, o = {}; Object.keys(SCN_OPTS).forEach(function (k) { o[k] = SCN_OPTS[k].indexOf(s[k]) >= 0 ? s[k] : SCN_OPTS[k][0]; }); return o; }
   setTimeout(function () { try { unlSync(); } catch (e) {} }, 0);
 
   function cleanC(raw) {
@@ -5876,8 +5881,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     else if (e.shot === 'swing' && !e.soft && pf > 0.35) { arena.pops.push({ x: b.x, d: b.d, z: b.z, t0: nw, big: false }); }
     else if (e.dir === 'poke') sparks(b, 3, ['--ball'], 0.4);
   }
-  // seeded per rally + contact, so the replay, the live view and the analysis court all put the ball in the same place
-  function srng(seed) { var a = seed >>> 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // seeded per rally + contact (srng, in src/10), so the replay, the live view and the analysis court all put the ball in the same place
   function spotR(r, k, tag) { var R = srng(hashN(tag + r.set + ':' + (r.spotScore || r.score).join('-') + ':' + k)); return function (a, b) { return a + R() * (b - a); }; }
   function atkZone(e, r, k, hd) {
     var q = spotR(r, k, 'z'), dir = e.s === 0 ? 1 : -1, D = e.dir || 'middle', lineD = hd < 0.5 ? q(0.08, 0.15) : q(0.85, 0.92), crossD = hd < 0.5 ? q(0.72, 0.92) : q(0.08, 0.28), X = function (a1, b1) { return NETX + dir * q(a1, b1); };
@@ -8414,13 +8418,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   }
 
   /* ---------- scene / visuals settings ---------- */
-  var SCN_OPTS = { chars: ['mannequin', 'classic'], sky: ['auto', 'day', 'sunset', 'night'], sand: ['auto', 'golden', 'white', 'pink', 'dark', 'red clay'], lines: ['auto', 'blue', 'red', 'yellow', 'white', 'black'], tape: ['white', 'black', 'red', 'blue', 'gold'], ball: ['hand-drawn', 'classic', 'yellow & blue', 'red white & blue', 'pink', 'neon', 'all white'], crowd: ['normal', 'empty', 'light', 'packed'], palms: ['on', 'off'], clouds: ['on', 'off'] };
+  // SCN_OPTS and scene() are in src/12: the match engine reads the time-of-day setting
   var SCN_L = { chars: 'Characters', sky: 'Time of day', sand: 'Sand', lines: 'Court lines', tape: 'Net tape', ball: 'Ball', crowd: 'Crowd', palms: 'Palm trees', clouds: 'Clouds' };
   var SKYC = { day: '#CFE3EE', sunset: '#E9A27A', night: '#1D2A5A' }, SANDC = { golden: '#E7C27D', white: '#F1E6CC', pink: '#EBC3B0', dark: '#B58F5A', 'red clay': '#C98B5E' };
   var LINEC = { blue: '#1F8FC4', red: '#D8463B', yellow: '#F2D24B', white: '#F7F3E8', black: '#1E1B22' }, TAPEC = { black: '#1E1B22', red: '#D8463B', blue: '#1F5FC4', gold: '#E2A93B' };
   var CROWD = { empty: 1.01, light: 0.65, normal: 0.35, packed: 0.04 }, CROWD_NOW = null;
   var CM_CROWD = { local: 0.82, regional: 0.62, nationals: 0.4, dual: 0.55, conference: 0.45, ncaa: 0.2, open: 0.35, pro: 0.18, finals: 0.06, olympics: 0.02 };
-  function scene() { var s = (C && C.scene) || {}, o = {}; Object.keys(SCN_OPTS).forEach(function (k) { o[k] = SCN_OPTS[k].indexOf(s[k]) >= 0 ? s[k] : SCN_OPTS[k][0]; }); return o; }
   var ELI_BALL = { a: '#FBF236', b: '#000000', c: '#AC3232' }, ELI_BALL_PX = ['aabb', 'caab', 'baac', 'bbaa'];
   function ballPal() {
     var b = scene().ball;

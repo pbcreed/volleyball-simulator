@@ -73,6 +73,7 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `key-rally` | Key rally decisions: copying the AI gives the AI's match, commitment, perception | about 2 s |
 | `spatial` | The hidden spatial model changes no results and obeys physics | about 2 s |
 | `match-dice` | Each match uses only its own seeded dice; screens never draw game dice | about 1 s |
+| `engine` | The match engine (`src/10` to `src/16`) plays seeded matches in plain Node, no browser: identical to the balance baseline, and it never touches the page, storage or screen code | about 15 s |
 | `save-safety` | The "not saved" warning, and the newer copy wins between this device and the claude.ai account | about 10 s |
 | `save-migrate` | Every old save is repaired once on load, gets the save version, and opening a screen never changes it | about 15 s |
 | `no-duplicates` | No function is declared twice in the same scope (only the last copy would run) | under 1 s |

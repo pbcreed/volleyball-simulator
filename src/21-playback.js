@@ -61,8 +61,7 @@
     else if (e.shot === 'swing' && !e.soft && pf > 0.35) { arena.pops.push({ x: b.x, d: b.d, z: b.z, t0: nw, big: false }); }
     else if (e.dir === 'poke') sparks(b, 3, ['--ball'], 0.4);
   }
-  // seeded per rally + contact, so the replay, the live view and the analysis court all put the ball in the same place
-  function srng(seed) { var a = seed >>> 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // seeded per rally + contact (srng, in src/10), so the replay, the live view and the analysis court all put the ball in the same place
   function spotR(r, k, tag) { var R = srng(hashN(tag + r.set + ':' + (r.spotScore || r.score).join('-') + ':' + k)); return function (a, b) { return a + R() * (b - a); }; }
   function atkZone(e, r, k, hd) {
     var q = spotR(r, k, 'z'), dir = e.s === 0 ? 1 : -1, D = e.dir || 'middle', lineD = hd < 0.5 ? q(0.08, 0.15) : q(0.85, 0.92), crossD = hd < 0.5 ? q(0.72, 0.92) : q(0.08, 0.28), X = function (a1, b1) { return NETX + dir * q(a1, b1); };
