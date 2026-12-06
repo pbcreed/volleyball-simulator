@@ -144,19 +144,11 @@
   // each panel renders on its own: one bad saved value can't stop the rest of the game (menu, buttons) from starting
   function renderAll() { [applyScene, simPriRender, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
   renderAll();
-  // theme: Auto follows the app/device; Dark and Light force it
-  var hostTheme = document.documentElement.getAttribute('data-theme'), theme = 'auto';
-  try { theme = localStorage.getItem('eli-career-theme') || 'auto'; } catch (e) {}
+  // theme: the game is always light (the light and dark switch was removed on Eli's request, Dec 6 2026)
+  document.documentElement.setAttribute('data-theme', 'light');
   var uiStyle = 'clean'; try { uiStyle = localStorage.getItem('eli-style') === 'classic' ? 'classic' : 'clean'; } catch (e) {}
   function applyStyle() { if (uiStyle === 'clean') document.documentElement.setAttribute('data-style', 'clean'); else document.documentElement.removeAttribute('data-style'); }
   applyStyle();
-  function applyTheme() {
-    if (theme === 'auto') { if (hostTheme) document.documentElement.setAttribute('data-theme', hostTheme); else document.documentElement.removeAttribute('data-theme'); }
-    else document.documentElement.setAttribute('data-theme', theme);
-    $('themeBtn').textContent = '\u25d0 ' + ({ auto: 'Auto', dark: 'Dark', light: 'Light' })[theme]; $('themeBtn').setAttribute('aria-label', 'Theme: ' + theme);
-  }
-  $('themeBtn').addEventListener('click', function () { theme = theme === 'auto' ? 'dark' : theme === 'dark' ? 'light' : 'auto'; try { localStorage.setItem('eli-career-theme', theme); } catch (e) {} applyTheme(); });
-  applyTheme();
   var tab = 'sim'; try { tab = localStorage.getItem('eli-career-tab') || 'sim'; } catch (e) {}
   function setTab(t) {
     if (t === 'idle') t = 'cm';   // Idle Tour is retired from the menu; its saved data stays put
