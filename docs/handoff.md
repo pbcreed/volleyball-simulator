@@ -235,6 +235,10 @@ Before, the blocker's jump was cued from the end of the set (the hitter's contac
 
 Shipped; details moved to [`docs/archive/handoff-ui-v107.md`](archive/handoff-ui-v107.md). The code is the source of truth for layout (`LAY()`), Continue, tooltips and Esc.
 
+## Lily's calendar (data, Dec 6, audit R12 piece C1)
+- `CM_CAL` (src/30) holds the season for each stage as a table: `youth` (field strength by age in `base`, six events with `add` on top), `college` (weekly duals rule, then four events with `add` on the school's base or a fixed `base`), `pro` (the tour-stop rule in `stops`, the Olympics rule in `olympics`, then the Finals). Event fields: `w` week, `n` name, `tier`, `fmt` (pool, double, cap, kotb; none = plain bracket), `rounds` (4 by default), `need` (entry rule: `rank`, `wins` or `prank`).
+- `cmEvents()` turns this season's table into events of the same shape as before (`w, name, kind, base, tier, fmt, rounds, need`). To change an event, edit the table. Checked identical to the old code in every stage, year 2038 to 2074, week, age, school and pro points level, and the seeded career (`tests/highlights.js --base`) is identical to `main` from 12 to 40.
+
 ## Where data lives
 - Career save: localStorage `eli-career` and (on claude.ai only) db doc `career/main`. Without `window.claude` the game saves to localStorage only ("Saved on this device only"), which is what the desktop builds use.
 - **`savedAt`** (Dec 6, audit R2): every `save()` stamps `C.savedAt` (ms). When `career/main` first arrives, the copy with the newer `savedAt` wins; the device copy is judged by the value it had at page load (`bootAt`), so repair saves during start-up don't make it look newer. A newer device copy is written up to the account. With no `savedAt` on either side the account wins, as before. Highlights docs still take the account copy.
