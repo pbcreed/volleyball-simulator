@@ -2245,7 +2245,19 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     else if (kind === 'taper') { sk(0.5); o.str = 0; o.plyo = 0; o.cond = B * 0.05; o.sand = B * 0.05; o.rec = 2; }
     else { sk(0.6); o.str = B * 0.12; o.plyo = B * 0.07; o.cond = B * 0.08; o.sand = B * 0.08; o.rec = 1; }
     if (o.mental != null && kind !== 'skill') o.mental = Math.min(o.mental, B * 0.05);
-    return trRound(o);
+    return trFit(o, B);
+  }
+  // a preset never plans more hours than the budget: scale it down, round to half hours, then trim the biggest rows
+  function trFit(o, B) {
+    var L = trLoad(o);
+    if (L > B && L > 0) TRK.forEach(function (k) { if (k !== 'rec') o[k] = (o[k] || 0) * B / L; });
+    trRound(o);
+    while (trLoad(o) > B) {
+      var big = null; TRK.forEach(function (k) { if (k !== 'rec' && (big === null || (o[k] || 0) > (o[big] || 0))) big = k; });
+      if (!big || !(o[big] > 0)) break;
+      o[big] -= 0.5;
+    }
+    return o;
   }
   // old saves: one focus skill and an intensity become an equivalent split
   function trFromOld(focus, intK, B) {

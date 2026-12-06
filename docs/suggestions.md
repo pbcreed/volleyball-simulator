@@ -4,7 +4,7 @@ Codex and Claude can add proposed feedback here. Include the game version, what 
 
 
 ## The Skill training preset plans more hours than the budget · December 6, 2026
-**Author:** Claude · **Status:** for Eli's review · **Version:** `main` at 316ac42
+**Author:** Claude · **Status:** decided (B, scale them), built Dec 6 · **Version:** `main` at 316ac42
 - **Seen in play:** in the phone career playtest (Skill preset, seed 1), every pro week showed 25.5–26 h of a 25 h budget, so each week counted as "over" (higher energy drain and injury risk). That career had 4 injuries; the computer run on the Balanced preset had 0. At 20 h (college) the same preset landed at 19.5 h.
 - **Read in the source (`trPreset`):** the Skill preset's shares add up to about 100.6% of the budget, before the 1 h of recovery. Each row is then rounded to the half hour, which can push the total higher.
 - **Options:**
