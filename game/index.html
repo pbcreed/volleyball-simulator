@@ -691,8 +691,8 @@ body.bigpic #arena:not(.stadium) .board .tside { flex-direction: column; align-i
 body.bigpic .wrap { max-width: 1280px; }
 /* big picture match: court on the left, scoreboard / controls / play-by-play beside it, all on one screen */
 body.bigpic #arena:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 16px; row-gap: 8px;
-  grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto auto auto;
-  grid-template-areas: "court head" "court gp" "court board" "court env" "court momo" "court feed" "tick feed" "live feed" "res res"; align-items: start; }
+  grid-template-rows: auto auto auto auto auto auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "court head" "court gp" "court board" "court env" "court momo" "court mpt" "court feed" "tick feed" "live feed" "res res"; align-items: start; }
 body.bigpic #arena > #live { align-self: start; }
 body.bigpic #arena > #logs { min-height: 260px; }
 body.bigpic #arena > .row { grid-area: head; margin: 0; flex-direction: column; align-items: stretch; gap: 6px; }
@@ -766,7 +766,7 @@ body.bigpic .nb { flex-direction: row; gap: 10px; font-size: 13px; min-height: 4
 .ovrp.divp { background: var(--up); color: #fff; }
 .ladder { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .ladder i { width: 10px; height: 2px; background: var(--line); display: block; }
-.lad { font-size: 9px; padding: 6px 8px; border: 2px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--mute); }
+.ptl { font-size: 9px; padding: 6px 8px; border: 2px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--mute); }
 .lad.done { background: color-mix(in srgb, var(--good) 25%, var(--bg)); color: var(--ink); } .lad.on { background: var(--sand); color: var(--on-accent); }
 .crewp { grid-template-columns: auto 1fr !important; align-items: center; }
 .crewp > span { display: flex; flex-direction: column; gap: 2px; }
@@ -1688,6 +1688,32 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 :root[data-lay] body:not(.stadium-on) #arena #spdSeg #tagBtn[aria-pressed="true"]::before, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #sndBtn[aria-pressed="true"]::before, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #musBtn2[aria-pressed="true"]::before { background: var(--good); border-color: var(--good); }
 #arena .board { border-radius: 3px; } #arena .board .sc { font-variant-numeric: tabular-nums; }
 :root[data-lay="phone"] body:not(.stadium-on) #arena #spdSeg .btn { min-height: 36px; font-size: 12px; padding: 4px 4px; }
+/* UI lab: match screen. Scoreboard extras, point ladder, score bug, lower-third caption, slim stats, plain-font log. Nothing here changes a result. */
+#arena .tcol { display: flex; flex-direction: column; gap: 2px; min-width: 0; } #arena .tcol.r { align-items: flex-end; }
+#arena .tmeta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .9; } #arena .tmeta.r { justify-content: flex-end; }
+#arena .tmeta .sv { color: var(--sand); } #arena .tmeta [data-tip] { cursor: help; }
+#arena .mm { position: relative; overflow: visible; margin-bottom: 13px; } #arena .mm i { border-radius: 1px; }
+#arena .mm em { position: absolute; top: 100%; left: 0; margin-top: 2px; font-style: normal; font-size: 10px; font-weight: 700; color: var(--mute); white-space: nowrap; } #arena .mm.r em { left: auto; right: 0; }
+.mpt { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0; } .mpt[hidden] { display: none; }
+.mpt i { width: 7px; height: 7px; border-radius: 1px; } .mpt .lw0 { background: var(--good); } .mpt .lw1 { background: var(--leg); } .mpt .gap { width: 8px; }
+.sbugW { height: 0; position: relative; z-index: 3; pointer-events: none; }
+.sbug { position: absolute; top: 8px; left: 8px; display: flex; align-items: center; gap: 6px; padding: 3px 8px; background: color-mix(in srgb, var(--line) 88%, transparent); color: var(--ball); border-radius: 2px; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.sbug .num { font-family: var(--f-display); font-size: 12px; } .sbug i { font-style: normal; color: var(--sand); }
+body.stadium-on .sbugW { display: none; }
+body.bigpic .sbugW { grid-area: court; width: 100%; max-width: calc((100vh - 150px) * 2); justify-self: center; align-self: start; }
+body.bigpic #arena > .mpt { grid-area: mpt; }
+#arena .ticker { background: var(--panel2); color: var(--ink); border: 2px solid var(--line); border-left: 6px solid var(--line); border-radius: 2px; padding: 3px 8px; margin-top: 0; font-weight: 600; }
+#arena .ticker[data-sv="0"] { border-left-color: var(--leg); } #arena .ticker[data-sv="1"] { border-left-color: var(--opp); }
+#arena .feed .setline.idnline { font-family: var(--f-body); font-size: 12px; font-weight: 600; cursor: help; padding: 2px 0; }
+#arena .feed, #arena .feed .hl, #arena .feed .xpline { font-family: var(--f-body); }
+#arena .pbh { font-size: 11px; } #arena .pbh b { font-size: 12px; letter-spacing: 0; }
+#arena .line.key { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#arena .lmore > summary { cursor: pointer; font-size: 12px; font-weight: 600; padding: 4px 0; color: var(--mute); }
+#arena .lmore[open] > summary { color: var(--ink); } #arena .lmore .line { margin-top: 6px; }
+#arena .rstory { font-size: 13px; color: var(--ink); }
+#arena .result .anbar .btn { background: transparent; color: var(--ink); border: 2px solid var(--line); box-shadow: none; width: auto; font-size: 13px; min-height: 36px; }
+#arena .ftab { white-space: nowrap; }
+#arena #feed3 > * { flex: none; }
 </style>
 
 <div id="wipe" aria-hidden="true"><b></b></div>
@@ -1837,12 +1863,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     </div>
     <div class="gpp" id="gpPanel" hidden></div>
     <div class="board" aria-live="polite">
-      <div class="tside"><div class="faces" id="usFaces"></div><div class="tn" id="usName">Bare + team</div></div>
+      <div class="tside"><div class="faces" id="usFaces"></div><div class="tcol"><div class="tn" id="usName">Bare + team</div><div class="tmeta" id="usMeta"></div></div></div>
       <div><div class="sc num" id="score">0 - 0</div><div class="sets num" id="setsTxt">Set 1</div><div class="sets" id="matchCoach" hidden></div></div>
-      <div class="tside r"><div class="tn r" id="themName">Opponents</div><div class="faces" id="themFaces"></div></div>
+      <div class="tside r"><div class="tcol r"><div class="tn r" id="themName">Opponents</div><div class="tmeta r" id="themMeta"></div></div><div class="faces" id="themFaces"></div></div>
     </div>
     <div class="mini" id="envTxt"></div>
-    <div class="momo" aria-label="Team morale"><div class="mm"><i id="morUs"></i></div><span class="label">Morale</span><div class="mm r"><i id="morThem"></i></div></div>
+    <div class="momo" aria-label="Team morale"><div class="mm" data-tiph="Your morale" data-tip="How fired up your team is. It rises with points, runs and big plays, and drops after errors and a run against you. Higher morale helps every touch a little."><i id="morUs"></i><em id="morUsV"></em></div><span class="label">Morale</span><div class="mm r" data-tiph="Their morale" data-tip="How fired up the other team is. A timeout or a run of your own points knocks it down."><i id="morThem"></i><em id="morThemV"></em></div></div>
+    <div class="mpt" id="pointStrip" aria-label="Every point so far, by who won it" hidden></div>
+    <div class="sbugW" aria-hidden="true"><div class="sbug" id="sbug"></div></div>
     <canvas id="court" width="640" height="320" role="img" aria-label="Pixel volleyball court showing the rally"></canvas>
     <section id="krPanel" aria-labelledby="krTitle" hidden>
       <div class="krHead"><b id="krTitle"></b><span class="mini num" id="krCtx"></span><button type="button" class="btn ghost" id="krTrail" aria-pressed="true" title="Everyone's path and the ball's flights so far">Trails</button></div>
@@ -1867,9 +1895,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     <div class="ticker" id="ticker"><span id="tkPlay">&nbsp;</span><span id="tkCall"></span></div>
     <div class="logs" id="logs">
       <div class="xpbar" id="xpBar" hidden aria-label="Skill XP this match"></div>
-      <div class="ftabs" role="tablist" aria-label="Match logs"><button type="button" role="tab" class="ftab" data-ft="feed" aria-selected="true">Highlights</button><button type="button" role="tab" class="ftab" data-ft="feed2" aria-selected="false">Play-by-play</button><i class="ftInk" aria-hidden="true"></i></div>
+      <div class="ftabs" role="tablist" aria-label="Match logs"><button type="button" role="tab" class="ftab" data-ft="feed" aria-selected="true">Highlights</button><button type="button" role="tab" class="ftab" data-ft="feed2" aria-selected="false">Play-by-play</button><button type="button" role="tab" class="ftab" data-ft="feed3" aria-selected="false">Stats</button><i class="ftInk" aria-hidden="true"></i></div>
       <div class="feed" id="feed" role="tabpanel" aria-label="Highlights: points, XP and level-ups"></div>
       <div class="feed pbp" id="feed2" role="tabpanel" aria-label="Play-by-play: every touch, graded" hidden></div>
+      <div class="feed pbp" id="feed3" role="tabpanel" aria-label="Full live stats and box score" hidden></div>
       <details class="fkey" id="fkey" hidden><summary class="mini">What the grades mean</summary><div class="fkeyB">
         <p><b>Pass</b> (0 to 3, like a coach's chart): <span class="g3">Perfect 3</span> lands on target so the setter can hand set and every option is open. <span class="g2">Good 2</span> is playable but the setter has to move. <span class="g1">Poor 1</span> is a scramble: usually a bump set or free ball. <span class="g0">0</span> is an ace or shank. <i>Tight</i> means it drifted toward the net (overpass and joust risk).</p>
         <p><b>Set</b>: <span class="g3">Perfect</span> gives the hitter a full, clean swing. <span class="g2">Good</span> is hittable. <span class="g1">Tight</span> is too close to the net, so the blocker eats it up. <span class="g1">Off the net</span> forces a shot instead of a swing. <span class="g0">Overset</span> goes over. <i>Hand</i> or <i>bump</i> shows how it was set.</p>
@@ -7128,8 +7157,8 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     arena.flip = false; arena.env = M.env; BGV = { venue: (M.env && M.env.venue) || 'beach', tod: (M.env && M.env.tod) || null }; $('envTxt').textContent = envText(M.env); updTO();
     $('feed').innerHTML = ''; $('feed2').innerHTML = ''; $('feed').classList.remove('done'); xpInit();
     var OPI = !driver && current && current.plan && current.plan.opp && OPP_ID[current.plan.opp.id];
-    if (OPI) addFeed('<div class="setline idnline"><b>' + OPI.n + '.</b> ' + OPI.d + ' <i>Counter: ' + OPI.tip + '</i></div>');
-    $('result').hidden = true; $('live').hidden = false; renderLive(M, -1); setMorale([0, 0]); sayPlay(' '); sayCall('');
+    if (OPI) addFeed('<div class="setline idnline"' + tipA('Scouting: ' + OPI.n, OPI.d + ' Counter: ' + OPI.tip) + '>Scouting: <b>' + esc(OPI.n) + '</b> <span class="mini">(hover or tap for the counter)</span></div>');
+    $('result').hidden = true; $('live').hidden = false; renderLive(M, -1); boardUpd(M, -1); setMorale([0, 0]); sayPlay(' '); sayCall('');
     var myId = loopId;
     requestAnimationFrame(function (ts) { tick(ts, myId); });
   }
@@ -7339,6 +7368,34 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     [['morUs', tm[0]], ['morThem', tm[1]]].forEach(function (m) {
       var el = $(m[0]); el.style.width = Math.round((m[1] + 1) / 2 * 100) + '%';
       el.style.backgroundColor = m[1] > 0.15 ? 'var(--good)' : m[1] < -0.15 ? 'var(--leg)' : 'var(--sand)';
+      var ve = $(m[0] + 'V'); if (ve) ve.textContent = (m[1] > 0.15 ? 'High ' : m[1] < -0.15 ? 'Low ' : 'Even ') + Math.round((m[1] + 1) / 2 * 100);
+    });
+  }
+  /* ---- scoreboard extras: serve, timeouts, point ladder, score bug on the court, player tips. Read-only: nothing here changes a result ---- */
+  function boardUpd(M, idx, ended) {
+    var r = idx >= 0 ? M.rallies[idx] : null, sv = -1;
+    if (ended) sv = -1; else if (r) sv = r.win; else if (!ended) { var f0 = M.rallies[0] && M.rallies[0].ev.filter(function (e) { return e.a === 'serve'; })[0]; if (f0) sv = f0.s; }
+    var to = r && r.state && r.state.to ? r.state.to : [0, 0];
+    [['usMeta', 0], ['themMeta', 1]].forEach(function (q) {
+      var el = $(q[0]); if (!el) return;
+      el.innerHTML = (sv === q[1] ? '<span class="sv"' + tipA('Serving', 'This team has the serve. Beach volleyball is rally scoring: whoever wins the point serves next.') + '>&#9679; Serving</span>' : '') +
+        '<span class="tos"' + tipA('Timeout', 'One timeout per team per set. A full dot is still available, an empty one is used.') + '>TO ' + (to[q[1]] ? '&#9675;' : '&#9679;') + '</span>';
+    });
+    var sc = r ? r.score : [0, 0], nm = function (id, d) { var t = $(id) ? $(id).textContent.trim() : d; return esc((t || d).slice(0, 3).toUpperCase()); };
+    var bug = $('sbug'); if (bug) bug.innerHTML = '<b>' + nm('usName', 'US') + '</b><span class="num">' + sc[0] + ' - ' + sc[1] + '</span><b>' + nm('themName', 'OPP') + '</b><i>S' + ((r ? r.set : 0) + 1) + '</i>';
+    var tk = $('ticker'); if (tk) tk.dataset.sv = sv;
+    var lad = $('pointStrip');
+    if (lad) {
+      var h = '', ls = -1;
+      for (var i = 0; i <= idx; i++) { var q = M.rallies[i]; if (q.set !== ls) { if (ls >= 0) h += '<span class="gap"></span>'; ls = q.set; } h += '<i class="lw' + q.win + '" title="Set ' + (q.set + 1) + ', ' + q.score[0] + '-' + q.score[1] + '"></i>'; }
+      lad.innerHTML = h; lad.hidden = idx < 0;
+    }
+    if (r) [['usFaces', 0], ['themFaces', 1]].forEach(function (q) {
+      var fs = $(q[0]) ? $(q[0]).querySelectorAll('.face') : [];
+      Array.prototype.forEach.call(fs, function (c, i) {
+        var E = r.box[q[1]][i], p = (q[1] ? M.them : M.us)[i]; if (!E || !p) return;
+        c.removeAttribute('title'); c.setAttribute('data-tiph', (p.name || 'Bare')); c.setAttribute('data-tip', E.k + ' kills, hitting ' + hitPct(E) + ', ' + E.dig + ' digs, ' + E.blk + ' blocks, ' + E.ace + ' aces, ' + (E.ae + E.se) + ' errors so far.');
+      });
     });
   }
   function roofPw(r, x) { var bl = arena.sides[x.s] && arena.sides[x.s][x.i], at = r.ev[r.ev.indexOf(x) - 1]; return bl ? clamp((((bl.p && bl.p.block) || 40) - 22) / 50, 0, 1) * (at && at.soft ? 0.55 : 1) : 0; }
@@ -7355,6 +7412,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     $('score').textContent = r.score[0] + ' - ' + r.score[1];
     var done = M.sets.filter(function (s, i) { return i < r.set; }).map(function (s) { return s[0] + '-' + s[1]; });
     $('setsTxt').textContent = 'Set ' + (r.set + 1) + (done.length ? ' · ' + done.join(', ') : '');
+    boardUpd(M, play.ri);
     if (!play.replay) addRallyLogs(r, play.ri, M); else if (play.replay.hl) hlLog(r, play.ri, M);
     if (r.win === 0) arena.cheer = performance.now();
     if (!play.replay) renderLive(M, play.ri);
@@ -7424,11 +7482,15 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var b = idx >= 0 ? M.rallies[idx].box : [zero(M.us), zero(M.them)];
     var ei = Math.max(0, M.us.findIndex(function (p) { return p.isEli; })), E = b[0][ei];
     var done = M.rallies.slice(0, idx + 1), uw = done.filter(function (r) { return r.win === 0; }).length;
-    $('liveBody').innerHTML = '<span class="label">' + esc(M.us[ei].name || 'Bare') + "'s line · " + done.length + ' rallies played, you won ' + uw + '</span><div class="line">' +
-      [['Kills', E.k], ['Hit%', hitPct(E)], ['Aces', E.ace], ['Blocks', E.blk], ['Digs', E.dig], ['Assists', E.ast], ['Good sets', setPct(E)], ['Handling calls', E.bhe], ['Serve misses', E.se], ['Serves in', servePct(E)], ['Hit errors', E.ae], ['SR errors', E.sre], ['Pass rating', passRt(E)], ['Net faults', E.nf || 0]]
-        .map(function (x) { var d = { Kills: STD.K, 'Hit%': STD['Hit%'], Aces: STD.Ace, Blocks: STD.Blk, Digs: STD.Dig, Assists: STD.Ast, 'Good sets': STD['Set%'], 'Handling calls': STD.BHE, 'Serve misses': STD.SE, 'Serves in': STD['Srv%'], 'Hit errors': STD.E, 'SR errors': STD.SRE, 'Pass rating': STD.PR, 'Net faults': STD.NF }[x[0]]; return '<div' + (d ? tipA(x[0], d) : '') + '><b class="num">' + x[1] + '</b>' + x[0] + '</div>'; }).join('') + '</div>' +
-      '<span class="label">' + esc($('usName').textContent) + '</span>' + boxTable(M.us, b[0]) +
-      '<span class="label">' + esc($('themName').textContent) + '</span>' + boxTable(M.them, b[1]);
+    var D = { Kills: STD.K, 'Hit%': STD['Hit%'], Aces: STD.Ace, Blocks: STD.Blk, Digs: STD.Dig, Assists: STD.Ast, 'Good sets': STD['Set%'], 'Handling calls': STD.BHE, 'Serve misses': STD.SE, 'Serves in': STD['Srv%'], 'Hit errors': STD.E, 'SR errors': STD.SRE, 'Pass rating': STD.PR, 'Net faults': STD.NF },
+      tile = function (x) { var d = D[x[0]]; return '<div' + (d ? tipA(x[0], d) : '') + '><b class="num">' + x[1] + '</b>' + x[0] + '</div>'; },
+      key = [['Kills', E.k], ['Hit%', hitPct(E)], ['Digs', E.dig], ['Hit errors', E.ae]],
+      rest = [['Aces', E.ace], ['Blocks', E.blk], ['Assists', E.ast], ['Good sets', setPct(E)], ['Handling calls', E.bhe], ['Serve misses', E.se], ['Serves in', servePct(E)], ['SR errors', E.sre], ['Pass rating', passRt(E)], ['Net faults', E.nf || 0]],
+      head = '<span class="label">' + esc(M.us[ei].name || 'Bare') + "'s line · " + done.length + ' rallies played, you won ' + uw + '</span>',
+      full = '<div class="line">' + key.concat(rest).map(tile).join('') + '</div><span class="label">' + esc($('usName').textContent) + '</span>' + boxTable(M.us, b[0]) +
+        '<span class="label">' + esc($('themName').textContent) + '</span>' + boxTable(M.them, b[1]);
+    $('liveBody').innerHTML = head + '<div class="line key">' + key.map(tile).join('') + '</div><details class="lmore"><summary>All numbers and the box score</summary>' + full + '</details>';
+    if ($('feed3')) $('feed3').innerHTML = head + full;
   }
   function addRallyLogs(r, i, M) {
     if (r.kr != null || r.ev.some(function (e) { return !!e.coached; })) {
@@ -7462,7 +7524,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       else if (e.a === 'over') line(e.s, '<b>' + who(e.s, e.i) + '</b> ' + tag(['g1', 'Overpass']));
       else if (e.a === 'floor') line(null, 'The ball drops.');
     });
-    return '<div class="pbr ' + side(r.win) + '"><div class="pbh"><span>Point ' + (idx + 1) + '</span><b>' + r.score[0] + '-' + r.score[1] + '</b></div>' + out.join('') + '</div>';
+    return '<div class="pbr ' + side(r.win) + '"><div class="pbh"><b class="num">' + (r.win === 0 ? '&#9650; ' : '&#9660; ') + r.score[0] + '-' + r.score[1] + '</b><span>Point ' + (idx + 1) + '</span></div>' + out.join('') + '</div>';
   }
   /* ---- XP in the log: bars at the top, gains and level-ups per point ---- */
   function xpBarHtml(e) {
@@ -7501,7 +7563,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var t = e.target.closest('.ftab'); if (!t) return;
     var k = t.dataset.ft;
     document.querySelectorAll('.ftab').forEach(function (b) { b.setAttribute('aria-selected', String(b === t)); });
-    $('feed').hidden = k !== 'feed'; $('feed2').hidden = k !== 'feed2'; $('fkey').hidden = k !== 'feed2';
+    $('feed').hidden = k !== 'feed'; $('feed2').hidden = k !== 'feed2'; $('feed3').hidden = k !== 'feed3'; $('fkey').hidden = k !== 'feed2';
     $('logs').dataset.ft = k; var f = $(k); f.scrollTop = f.scrollHeight;
   });
   function addFeed(h) { var f = $('feed'); f.insertAdjacentHTML('beforeend', h); f.scrollTop = f.scrollHeight; }
@@ -7512,6 +7574,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     var M = play.M, last = M.sets[M.sets.length - 1], tmsg = '';
     $('score').textContent = last[0] + ' - ' + last[1];
     $('setsTxt').textContent = M.sets.map(function (s) { return s[0] + '-' + s[1]; }).join(', ');
+    boardUpd(M, M.rallies.length - 1, true); renderLive(M, M.rallies.length - 1);
     $('live').hidden = !ST.on; if (ST.on && ST.dr) stDrawer(ST.dr);   // close any panel so the result shows
     tmsg = advanceTour(M);
     if (C.tour && C.tour.done && C.tour.finish === 'Champion' && current && current.stage === 'final') arena.msg = 'CHAMPIONS!';
@@ -8113,13 +8176,26 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (!items.length) return '';
     return '<section class="key-review" aria-labelledby="keyReviewTitle"><h3 id="keyReviewTitle">Key Moments</h3><span class="mini">Won ' + won + ' of ' + items.length + ' coached points</span><ol>' + items.join('') + '</ol></section>';
   }
+  function resultStory(M) {
+    var R = M.rallies, best = [[0, 0], [0, 0]], run = 0, rs = -1, rw = -1, i;
+    for (i = 0; i < R.length; i++) { if (R[i].win === rw && R[i].set === rs) run++; else { run = 1; rw = R[i].win; rs = R[i].set; } if (run > best[rw][0]) best[rw] = [run, R[i].set + 1]; }
+    var lb = R.length ? R[R.length - 1].box : null, er = [0, 0];
+    if (lb) [0, 1].forEach(function (q) { lb[q].forEach(function (E) { er[q] += E.ae + E.se; }); });
+    var last = M.sets[M.sets.length - 1], close = M.sets.filter(function (x) { return Math.abs(x[0] - x[1]) <= 2; }).length;
+    var out = [];
+    out.push('Longest run: ' + (best[0][0] >= best[1][0] ? best[0][0] + ' points for you in set ' + best[0][1] : best[1][0] + ' points for them in set ' + best[1][1]) + '.');
+    out.push('Errors (hit and serve): you ' + er[0] + ', them ' + er[1] + '.');
+    if (close) out.push(close + (close === 1 ? ' set was' : ' sets were') + ' decided by two points or fewer.');
+    return out.join(' ');
+  }
   function showResult(M, tmsg) {
     var el = $('result'); el.hidden = false; el.className = 'result ' + (M.res === 'W' ? 'win' : 'loss');
     var L = M.line;
     el.innerHTML = '<div class="big">' + (M.res === 'W' ? 'Win' : 'Loss') + ' · ' + M.sets.map(function (s) { return s[0] + '-' + s[1]; }).join(', ') + '</div>' +
+      '<div class="mini rstory">' + esc(resultStory(M)) + '</div>' +
       (tmsg ? '<div class="tourmsg">' + esc(tmsg) + '</div>' : '') +
       keyReview(M) +
-      '<span class="label">' + esc((M.us.filter(function (p) { return p.isEli; })[0] || M.us[0]).name || 'Bare') + "'s line</span><div class=\"line\">" +
+      '<span class="label">' + esc((M.us.filter(function (p) { return p.isEli; })[0] || M.us[0]).name || 'Bare') + "'s line</span><div class=\"line key\" id=\"resLine\">" +
       (function () { var E = (M.us.filter(function (p) { return p.isEli; })[0] || M.us[0]).st; return [['Kills', E.k], ['Hit%', hitPct(E)], ['Aces', E.ace], ['Blocks', E.blk], ['Digs', E.dig], ['Assists', E.ast], ['Good sets', setPct(E)], ['Handling calls', E.bhe], ['Serve misses', E.se], ['Serves in', servePct(E)], ['Hit errors', E.ae], ['SR errors', E.sre], ['Pass rating', passRt(E)], ['Great digs', E.gd || 0], ['Net faults', E.nf || 0], ['Open-hand tips', E.oht || 0]]; })()
         .map(function (x) { var d = { Kills: STD.K, 'Hit%': STD['Hit%'], Aces: STD.Ace, Blocks: STD.Blk, Digs: STD.Dig, Assists: STD.Ast, 'Good sets': STD['Set%'], 'Handling calls': STD.BHE, 'Serve misses': STD.SE, 'Serves in': STD['Srv%'], 'Hit errors': STD.E, 'SR errors': STD.SRE, 'Pass rating': STD.PR, 'Net faults': STD.NF }[x[0]]; return '<div' + (d ? tipA(x[0], d) : '') + '><b class="num">' + x[1] + '</b>' + x[0] + '</div>'; }).join('') + '</div>' +
       '<span class="label">Momentum</span><div class="line">' + [['Pick-me-ups (us)', L.lifts || 0], ['Pick-me-ups (them)', L.oppLifts || 0], ['Times you got rattled', L.rattled || 0]].map(function (x) { return '<div><b class="num">' + x[1] + '</b>' + x[0] + '</div>'; }).join('') + '</div>' +
@@ -8130,6 +8206,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
       '<span class="label">Box score: ' + esc(current.usLabel || (current.team || ['Bare'].concat(current.mates)).join(' + ')) + '</span>' + boxTable(M.us) +
       '<span class="label">Box score: ' + esc(current.opp || 'Opponents') + '</span>' + boxTable(M.them) +
       (current.cm ? hlResultHtml() + '<div class="row"><button type="button" class="btn big" id="cmDone">Continue</button></div>' : '<div class="row"><button type="button" class="btn" id="saveM">Save to history</button><button type="button" class="btn ghost" id="again">' + (current.stage ? (C.tour && C.tour.done ? 'New tournament' : 'Next tournament match') : 'Play again') + '</button></div>');
+    var rl = $('resLine');
+    if (rl) {
+      var want = ['Kills', 'Hit%', 'Digs', 'Hit errors'], det = document.createElement('details'), dl;
+      det.className = 'lmore'; det.innerHTML = '<summary>All of the numbers</summary><div class="line"></div>'; dl = det.lastChild;
+      Array.prototype.slice.call(rl.children).forEach(function (t) { if (want.indexOf(t.lastChild.textContent) < 0) dl.appendChild(t); });
+      Array.prototype.slice.call(rl.children).sort(function (x, y) { return want.indexOf(x.lastChild.textContent) - want.indexOf(y.lastChild.textContent); }).forEach(function (t) { rl.appendChild(t); });
+      rl.parentNode.insertBefore(det, rl.nextSibling);
+    }
     $('anBtn').addEventListener('click', function () { var bx = $('anBox'), op = bx.hidden; bx.hidden = !op; this.setAttribute('aria-expanded', String(op)); if (op) { AN.M = M; anRender(); } });
     if (current.cm) { $('cmDone').addEventListener('click', function () { var cb = current.onDone; $('arena').hidden = true; play = null; if (cb) cb(M); }); return; }
     $('saveM').addEventListener('click', function () {

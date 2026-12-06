@@ -49,6 +49,18 @@ Checked college and pro on Calendar, Team, Train: the new layouts hold in both (
 ## Experiment 1h: match screen
 The controls were 14 same-looking buttons in one block (about 200px on a computer, and on a phone they pushed the court off the screen). They are now three rows: speed (Pause, ½x to 8x, Skip), actions (Timeout, Take rally, Game plan, Stadium) and switches (Callouts, Sound, Music, shown as a small box that fills green when on). Same on phone, which brings the court back into view. Stadium mode keeps its own bar. Scoreboard corners squared. Only CSS and two empty spacer spans changed; play, sprites and sound untouched.
 
+## Experiment 1i: match screen, all 12 ideas
+Ideas from the "Match screen: UI ideas" doc, all built on this branch (display only, no result changes). Before: `docs/screenshots/ui-lab/match-desk-before.png`. After: `match-desk-after.png`, `match-phone-after.png`, `match-desk-end-after.png`.
+- Scoreboard shows who is serving and each team's timeout dot; morale bars say Low/Even/High with a number and a tooltip.
+- A small score bug sits on the court's top-left corner (HTML on top of the canvas, hidden in Stadium view).
+- A point strip shows every point as a green or red square, grouped by set.
+- The caption under the court is a lower-third bar with the serving team's color on its left edge.
+- Highlights and Play-by-play use the body font (pixel font only for set headers). Play-by-play rows lead with the score and a mark: up triangle for your point, down triangle for theirs.
+- Scouting notes became one line with a tooltip holding the counter advice.
+- Live stats show four numbers (kills, hitting %, digs, hit errors); everything else is under "All numbers and the box score". A third log tab, Stats, holds the full set.
+- Face tooltips show each player's live line. Results lead with one factual story line (longest run, errors, close sets), four key numbers, and the rest folded; the gold Analysis button is now a quiet outline button.
+- Left out on purpose: a Plan tab (the Game plan panel overlaps Key Rallies work).
+
 ## Ownership and rules while architecture work is in progress
 - UI experiments live only on `claude/ui-lab-*` branches; none merge until remediation (R1-R3, then the R7 source split) is done.
 - After the split, the UI layer gets its own files (tokens and components, screens), and screens may not read game state except through the same accessors they use today.
