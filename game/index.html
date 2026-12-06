@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Bare&#39;s Volley Career</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&family=Press+Start+2P&family=Pixelify+Sans:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: career-mode hub. Player card on top, then match setup, the pixel arena, roster, and career history. Same sand-and-night pixel identity as the Quest Log. */
 :root {
@@ -928,6 +928,21 @@ body.bigpic .nb { flex-direction: row; gap: 10px; font-size: 13px; min-height: 4
 .abgo { font-size: 12px; padding: 6px 8px; min-height: 36px; white-space: nowrap; }
 .dsub { display: grid; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 2px solid var(--panel2); }
 .dsub .mates .btn { font-size: 12px; }
+/* UI lab: Career > Player card as an attribute table (Football Manager-style density, hard edges). Scoped to .attrs. */
+.attrs { gap: 0; border: 2px solid var(--line); border-radius: 2px; background: var(--bg); }
+.attr { display: grid; grid-template-columns: 76px 34px minmax(80px, 1fr) 34px 54px; gap: 10px; align-items: center; padding: 5px 10px; border-top: 1px solid color-mix(in srgb, var(--line) 22%, transparent); font-size: 13px; font-weight: 600; }
+.attr:nth-child(even) { background: color-mix(in srgb, var(--panel2) 55%, transparent); }
+.attr.ah { border-top: 0; background: var(--line); color: var(--panel); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; padding: 4px 10px; }
+.attr.ah b { text-align: right; font-weight: 600; }
+.attr .av, .attr .ac { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--f-display); font-size: 12px; font-weight: 400; }
+.attr .ac { color: var(--mute); font-size: 10px; }
+.attr .av.t1 { color: var(--leg); } .attr .av.t2 { color: var(--ink); } .attr .av.t4 { color: var(--good); }
+.attr .cbar { height: 8px; border-width: 1px; border-radius: 0; }
+.attr .ax { display: block; height: 4px; background: var(--panel2); border: 1px solid var(--line); } .attr .ax i { display: block; height: 100%; background: var(--good); }
+:root[data-lay="desk"] .profile { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 10px 18px; align-items: start; }
+:root[data-lay="desk"] .profile > .ptitle, :root[data-lay="desk"] .profile > .lk { grid-column: 1 / -1; }
+:root[data-lay="desk"] .profile .pcard { grid-template-columns: 1fr; justify-items: start; gap: 8px; }
+:root[data-lay="phone"] .attr { grid-template-columns: 58px 30px minmax(50px, 1fr) 30px 40px; gap: 6px; padding: 5px 8px; }
 .srow { display: grid; grid-template-columns: 64px 1fr 28px; gap: 3px 8px; align-items: center; font-size: 13px; font-weight: 600; }
 .srow .xpt2 { grid-column: 2 / 3; } .srow b { font-size: 10px; font-weight: 400; text-align: right; }
 .shelf { display: flex; gap: 8px; overflow-x: auto; padding: 12px 8px 6px; background: var(--panel2); border: 2px solid var(--line); border-bottom: 8px solid var(--wood); border-radius: 4px; }
@@ -1602,6 +1617,86 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 .ibMore { align-self: flex-start; margin-top: 4px; font-size: 13px; min-height: 32px; }
 :root[data-lay="phone"] .ibMore { min-height: 44px; }
 
+/* ===== UI LAB "Dusk Window" (experiment, branch claude/ui-lab-dusk). One block, scoped to Lily's career, overrides every look.
+   Kenshi: muted umber and rust, worn-metal utility. Paradox: brass-trimmed bevelled frames, dense numbers, tooltips.
+   Classic handheld RPG: double-line windows and a cursor in menus. Delete this block to undo. */
+#cmRoot#cmRoot[data-look] > .lkS, :root[data-cmlook][data-cmlook] main[data-tab="cm"] > .tabs {
+  --bg: #17130F; --panel: #241E18; --panel2: #2E271F; --ink: #EADFC8; --mute: #A8977B; --line: #0B0907; --ball: #EADFC8;
+  --trim: #8A7146; --trim2: #C9A65E; --sand: #D9A441; --leg: #E26A48; --lk-loss: #E0A050; --up: #79B0A6; --good: #9BC064; --on-accent: #17130F; --opp: #79B0A6;
+  --bd: #3A3127; --bd2: #8A7146; --sh: none;
+  --lk-bar: #2A2219; --lk-bar-ink: #EADFC8; --lk-acc: #9E4426; --lk-acc-ink: #F5ECD8; --lk-acc-sh: #5E2814;
+  --lk-cell: #D9A441; --lk-cell2: #79B0A6; --lk-off: #2E271F; --lk-off-bd: #3A3127; --lk-wood: #2E271F; --lk-coral: #D9603F; --lk-red: #D9603F; --lk-plate: #2A2219;
+  --f-body: 'IBM Plex Sans Condensed', 'Arial Narrow', 'Segoe UI', sans-serif;
+  --f-ui2: 'Pixelify Sans', 'Press Start 2P', 'Courier New', monospace; --f-display: var(--f-ui2);
+  color-scheme: dark; color: var(--ink);
+}
+:root[data-cmlook][data-cmlook] body { background: #17130F repeating-linear-gradient(0deg, rgba(255,255,255,.015) 0 1px, transparent 1px 3px) fixed; }
+:root[data-cmlook][data-cmlook] main[data-tab="cm"] > .tabs .btn, :root[data-cmlook][data-cmlook] main[data-tab="cm"] > .tabs button { background: #2E271F; color: #EADFC8; border: 2px solid #0B0907; box-shadow: inset 1px 1px 0 #4A3F31, inset -1px -1px 0 #120E0A; border-radius: 2px; }
+/* windows: dark frame, brass inner line (the handheld-RPG double border), no soft shadow */
+#cmRoot#cmRoot[data-look] .panel, #cmRoot#cmRoot[data-look] .inbox, #cmRoot#cmRoot[data-look] #cmNav { background: var(--panel); border: 2px solid var(--line); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--trim), inset 0 0 0 3px var(--line), 0 2px 0 rgba(0,0,0,.5); padding: 14px; color: var(--ink); }
+#cmRoot#cmRoot[data-look] .ptitle, #cmRoot#cmRoot[data-look] .ibT { font-family: var(--f-ui2); font-size: 15px; font-weight: 600; letter-spacing: .04em; color: var(--trim2); text-transform: uppercase;
+  margin: -11px -11px 2px; padding: 6px 11px; background: linear-gradient(#2F281F, #241E18); border-bottom: 1px solid var(--trim); }
+#cmRoot#cmRoot[data-look] .ptitle svg { color: var(--trim2); }
+#cmRoot#cmRoot[data-look] .mini, #cmRoot#cmRoot[data-look] .bsub { color: var(--mute); }
+/* header: a brass-trimmed bar, chips as recessed readouts */
+#cmRoot#cmRoot[data-look] .bbar { background: var(--lk-bar); color: var(--ink); border: 2px solid var(--line); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--trim), inset 0 0 0 3px var(--line); background-image: none; }
+#cmRoot#cmRoot[data-look] .bbar::after, #cmRoot#cmRoot[data-look] .bbar::before { display: none; }
+#cmRoot#cmRoot[data-look] .bchip { background: #15110D; color: var(--mute); border: 1px solid #3A3127; border-radius: 2px; box-shadow: inset 0 1px 2px rgba(0,0,0,.6); font-family: var(--f-body); }
+#cmRoot#cmRoot[data-look] .bchip b { color: var(--ink); font-variant-numeric: tabular-nums; }
+#cmRoot#cmRoot[data-look] .bnm, #cmRoot#cmRoot[data-look] .sname { font-family: var(--f-ui2); color: var(--ink); }
+#cmRoot#cmRoot[data-look] .contb { background: var(--lk-acc); color: var(--lk-acc-ink); border: 2px solid var(--line); border-radius: 2px; box-shadow: inset 1px 1px 0 #C2603C, inset -2px -2px 0 var(--lk-acc-sh); clip-path: none; transform: none; }
+#cmRoot#cmRoot[data-look] .contb span { font-family: var(--f-ui2); font-size: 18px; }
+/* menu: a handheld-RPG list with a cursor, not wooden boards or pills */
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav { padding: 8px 6px; gap: 0; }
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav .nb { background: transparent; color: var(--ink); border: 0; border-radius: 0; box-shadow: none; transform: none; font-family: var(--f-ui2); font-size: 17px; font-weight: 400; letter-spacing: .03em; text-transform: uppercase; padding: 6px 10px 6px 26px; min-height: 36px; position: relative; }
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav .nb::before { content: ''; position: absolute; left: 10px; top: 50%; margin-top: -5px; border: 5px solid transparent; border-left: 7px solid transparent; }
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav .nb.on { background: #15110D; color: var(--trim2); box-shadow: inset 0 0 0 1px var(--trim); }
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav .nb.on::before { border-left-color: var(--trim2); }
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav .nb:hover::before { border-left-color: var(--mute); }
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav .wlT { color: var(--trim2); font-family: var(--f-ui2); border-top: 1px solid var(--bd); padding-top: 8px; margin-top: 6px; }
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav .wli { color: var(--ink); background: transparent; border: 0; }
+:root[data-lay="desk"] #cmRoot#cmRoot[data-look] #cmNav .wli.hot { color: var(--leg); }
+:root[data-lay="phone"] #cmRoot#cmRoot[data-look] #cmNav { padding: 4px; border-radius: 0; border-width: 2px 0 0; box-shadow: inset 0 1px 0 var(--trim); background: #1D1813; }
+:root[data-lay="phone"] #cmRoot#cmRoot[data-look] #cmNav .nb { background: transparent; color: var(--mute); border: 0; box-shadow: none; transform: none; font-family: var(--f-body); font-size: 11px; font-weight: 600; text-transform: none; border-radius: 2px; }
+:root[data-lay="phone"] #cmRoot#cmRoot[data-look] #cmNav .nb.on { background: #15110D; color: var(--trim2); box-shadow: inset 0 0 0 1px var(--trim); }
+/* buttons: bevelled metal plates */
+#cmRoot#cmRoot[data-look] .btn { background: #3A3127; color: var(--ink); border: 2px solid var(--line); border-radius: 2px; box-shadow: inset 1px 1px 0 #5A4C3B, inset -2px -2px 0 #1C1712; font-family: var(--f-body); font-weight: 600; text-transform: none; transform: none; }
+#cmRoot#cmRoot[data-look] .btn.big, #cmRoot#cmRoot[data-look] .btn.gold { background: var(--sand); color: var(--on-accent); box-shadow: inset 1px 1px 0 #F0CD7E, inset -2px -2px 0 #8F6A22; }
+#cmRoot#cmRoot[data-look] .btn.ghost { background: transparent; box-shadow: none; border-color: var(--bd2); }
+/* tiles, tables, chips */
+#cmRoot#cmRoot[data-look] .bt, #cmRoot#cmRoot[data-look] .tile, #cmRoot#cmRoot[data-look] .rival, #cmRoot#cmRoot[data-look] .tro, #cmRoot#cmRoot[data-look] .ach, #cmRoot#cmRoot[data-look] .ccRow, #cmRoot#cmRoot[data-look] .msg { background: #1D1813; border: 1px solid var(--bd); border-radius: 2px; box-shadow: none; color: var(--ink); }
+#cmRoot#cmRoot[data-look] .bt .label, #cmRoot#cmRoot[data-look] .tile .tl { color: var(--trim2); }
+#cmRoot#cmRoot[data-look] .rchip { background: #15110D; color: var(--trim2); border: 1px solid var(--trim); font-family: var(--f-ui2); font-size: 11px; }
+#cmRoot#cmRoot[data-look] .ovrbig { font-family: var(--f-ui2); font-size: 30px; color: var(--trim2); }
+#cmRoot#cmRoot[data-look] .attrs { background: #1A1511; border: 1px solid var(--trim); }
+#cmRoot#cmRoot[data-look] .attr { border-top-color: #2E271F; font-family: var(--f-body); font-size: 14px; }
+#cmRoot#cmRoot[data-look] .attr:nth-child(even) { background: rgba(255,255,255,.025); }
+#cmRoot#cmRoot[data-look] .attr.ah { background: #0F0C09; color: var(--trim2); font-size: 11px; }
+#cmRoot#cmRoot[data-look] .attr .av { font-family: var(--f-ui2); font-size: 16px; }
+#cmRoot#cmRoot[data-look] .cbar, #cmRoot#cmRoot[data-look] .xpt2, #cmRoot#cmRoot[data-look] .attr .ax { background: #0F0C09; border: 1px solid #3A3127; border-radius: 0; }
+#cmRoot#cmRoot[data-look] .cbar i { background: linear-gradient(#C9A65E, #8A7146); }
+#cmRoot#cmRoot[data-look] .cbar s { background: var(--leg); }
+#cmRoot#cmRoot[data-look] table th { color: var(--trim2); background: #0F0C09; border-color: var(--bd); }
+#cmRoot#cmRoot[data-look] table td { border-color: #2E271F; }
+#cmRoot#cmRoot[data-look] table tr.me td { background: rgba(217,164,65,.12); }
+:root[data-cmlook][data-cmlook] main[data-tab="cm"] > .tabs .modeLbl { color: #C9A65E; font-family: 'Pixelify Sans', monospace; letter-spacing: .06em; }
+/* numbers stay in the readable condensed face: the pixel face is for words, its 5 reads as S */
+#cmRoot#cmRoot[data-look] .attr .av, #cmRoot#cmRoot[data-look] .attr .ac, #cmRoot#cmRoot[data-look] .ovrbig, #cmRoot#cmRoot[data-look] .bovr, #cmRoot#cmRoot[data-look] .bt b { font-family: var(--f-body); font-weight: 700; font-variant-numeric: tabular-nums; }
+#cmRoot#cmRoot[data-look] .ibT { margin: 0; padding: 0; background: none; border: 0; }
+#cmRoot#cmRoot[data-look] .ibHd { margin: -11px -11px 8px; padding: 6px 11px; background: linear-gradient(#2F281F, #241E18); border-bottom: 1px solid var(--trim); }
+/* Train table: readable names and numbers, dark bars, visible minus buttons */
+#cmRoot#cmRoot[data-look] .trt tbody th, #cmRoot#cmRoot[data-look] .trrow3 .trn, #cmRoot#cmRoot[data-look] .trp .tt, #cmRoot#cmRoot[data-look] .trt .thr b, #cmRoot#cmRoot[data-look] .trrow3 > b, #cmRoot#cmRoot[data-look] .trm b, #cmRoot#cmRoot[data-look] .rcap b, #cmRoot#cmRoot[data-look] .trp b { font-family: var(--f-body); font-weight: 600; letter-spacing: 0; text-transform: none; font-size: 14px; font-variant-numeric: tabular-nums; }
+#cmRoot#cmRoot[data-look] .trt thead th { border-bottom: 1px solid var(--trim); color: var(--trim2); }
+#cmRoot#cmRoot[data-look] .trbar, #cmRoot#cmRoot[data-look] .cbar2 { background: #0F0C09; border: 1px solid #3A3127; border-radius: 0; }
+#cmRoot#cmRoot[data-look] .trbar i { background: var(--lk-acc); } #cmRoot#cmRoot[data-look] .cbar2 i { background: var(--trim2); border-radius: 0; } #cmRoot#cmRoot[data-look] .cbar2 s { background: var(--leg); }
+#cmRoot#cmRoot[data-look] .hbb { border: 1px solid var(--trim); color: var(--trim2); background: #1D1813; border-radius: 2px; }
+#cmRoot#cmRoot[data-look] .hbb.p { background: var(--trim2); color: var(--on-accent); }
+#cmRoot#cmRoot[data-look] .hbc i { border: 0; background: #2A231C; border-radius: 0; } #cmRoot#cmRoot[data-look] .hbc i.on { background: var(--sand); border-color: var(--sand); }
+#cmRoot#cmRoot[data-look] .trpre .btn[aria-pressed="true"] { background: var(--trim2); color: var(--on-accent); }
+#cmRoot#cmRoot[data-look] .coachN, #cmRoot#cmRoot[data-look] .tick .tkl .tl { background: #15110D; color: var(--trim2); border: 1px solid var(--trim); font-family: var(--f-body); }
+#cmRoot#cmRoot[data-look] .tick, #cmRoot#cmRoot[data-look] .echip { background: var(--panel); border: 1px solid var(--trim); border-radius: 2px; color: var(--ink); }
+#cmRoot#cmRoot[data-look] .echip.ok { background: var(--sand); color: var(--on-accent); } #cmRoot#cmRoot[data-look] .echip.dark { background: #15110D; color: var(--ink); }
+#cmRoot#cmRoot[data-look] .shield { filter: saturate(.6) brightness(.9); }
 </style>
 
 <div id="wipe" aria-hidden="true"><b></b></div>
@@ -9704,13 +9799,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   /* ---- career: profile, trophies, achievements, seasons, messages, settings ---- */
   function cmCareerScreen() {
     var c = CM, o = cmOvr(c.s), capAvg = SK.reduce(function (a, k) { return a + c.cap[k]; }, 0) / SK.length, pot = capAvg >= 86 ? 'A+' : capAvg >= 82 ? 'A' : capAvg >= 78 ? 'B' : 'C';
-    var bars = SK.map(function (k) { var pr = Math.min(100, Math.round(c.xp[k] / cmNeed(c.s[k]) * 100)); return '<div class="srow"><span>' + SKL[k] + '</span><span class="cbar"><i style="width:' + c.s[k] + '%"></i><s style="left:' + c.cap[k] + '%"></s></span><b class="px">' + c.s[k] + '</b><span class="xpt2"><i style="width:' + pr + '%"></i></span></div>'; }).join('');
+    var tier = function (v) { return v >= 80 ? 't4' : v >= 60 ? 't3' : v >= 40 ? 't2' : 't1'; };
+    var bars = '<div class="attr ah"><span>Skill</span><b>Now</b><span>Progress to ceiling</span><b>Cap</b><span>Next</span></div>' + SK.map(function (k) { var pr = Math.min(100, Math.round(c.xp[k] / cmNeed(c.s[k]) * 100)); return '<div class="attr"><span class="an">' + SKL[k] + '</span><b class="av ' + tier(c.s[k]) + '">' + c.s[k] + '</b><span class="cbar"><i style="width:' + c.s[k] + '%"></i><s style="left:' + c.cap[k] + '%"></s></span><b class="ac">' + c.cap[k] + '</b><span class="ax"><i style="width:' + pr + '%"></i></span></div>'; }).join('');
     var shelf = c.titles.length ? '<div class="shelf">' + c.titles.slice().reverse().map(function (t) { var oly = /Olympic/.test(t.n), fin = /Finals|NCAA|Nationals/.test(t.n); return '<div class="tro' + (oly ? ' oly' : fin ? ' maj' : '') + '">' + icon(oly ? 'medal' : fin ? 'trophy2' : 'trophy', 26) + '<span>' + t.y + '</span><small>' + esc(t.n.replace(/^(12U|14U|16U|18U) /, '').replace('Pro Tour: ', '')) + '</small></div>'; }).join('') + '</div>' : '<div class="mini">No titles yet. The shelf is waiting.</div>';
     var achv = '<div class="achs">' + CM_ACH.map(function (a) { var on = c.ach['a_' + a[0]], rw = Object.keys(LOCKS).filter(function (q) { return LOCKS[q] === 'cm_' + a[0]; }).map(function (q) { var kv = q.split(':'); return lookName(kv[0], kv[1]); });
       return '<div class="ach' + (on ? ' on' : '') + '"' + tipA(a[1], a[2] + (rw.length ? '\n\nUnlocks in the wardrobe: ' + rw.join(', ') + '.' : '')) + '>' + icon(on ? 'star' : 'plus', 14) + '<b>' + esc(a[1]) + '</b><small>' + (on ? on : esc(a[2])) + '</small>' + (rw.length ? '<small class="achrw">' + icon(on ? 'gear' : 'lock', 9) + ' ' + esc(rw.join(', ')) + '</small>' : '') + '</div>'; }).join('') + '</div>';
     var rows = c.seasons.concat(c.retired ? [] : [{ y: c.year, age: c.age, st: cmStageLbl(), w: c.season.w, l: c.season.l, t: c.season.titles, best: c.season.best || '-', rank: cmRank(), cur: true }]);
     var tbl = '<div class="box"><table><thead><tr><th>Year</th><th>Age</th><th>Level</th><th>W-L</th><th>Titles</th><th>Best</th><th>Rank</th></tr></thead><tbody>' + rows.slice().reverse().map(function (r) { return '<tr' + (r.cur ? ' class="me"' : '') + '><td>' + r.y + '</td><td>' + r.age + '</td><td>' + esc(r.st) + '</td><td>' + r.w + '-' + r.l + '</td><td>' + r.t + '</td><td>' + esc(r.best) + '</td><td>#' + r.rank + '</td></tr>'; }).join('') + '</tbody></table></div>';
-    return '<section class="panel profile"><div class="ptitle px">' + icon('star', 12) + ' PLAYER CARD</div><div class="pcard">' + sprC(c.look, tok('--leg'), 'idle', 'big', 1, 0) + '<div class="pinfo"><div class="dname">Lily</div><span class="rchip px">' + esc(cmIdTxt(c).toUpperCase()) + '</span><div class="mini">Potential ' + pot + ' · est. TruVolley ' + tvOf(o).toFixed(1) + '</div><div class="ovrbig px">' + Math.round(o) + '<small>OVR</small></div></div></div><div class="sgrid">' + bars + '</div>' + (c.stage === 'youth' && !c.retired ? '<label class="lk"><span>Aspiration (dream role)' + infoChip('Aspiration', '+10% XP in its skills (All-around: +3% in everything). No stat jump and no higher ceiling. It can change any time before college.') + '</span><select data-cm="asp">' + Object.keys(CM_ARCH).map(function (k) { return '<option value="' + k + '"' + (c.arch === k ? ' selected' : '') + '>' + CM_ARCH[k].l + '</option>'; }).join('') + '</select></label>' : '') + '</section>' +
+    return '<section class="panel profile"><div class="ptitle px">' + icon('star', 12) + ' PLAYER CARD</div><div class="pcard">' + sprC(c.look, tok('--leg'), 'idle', 'big', 1, 0) + '<div class="pinfo"><div class="dname">Lily</div><span class="rchip px">' + esc(cmIdTxt(c).toUpperCase()) + '</span><div class="mini">Potential ' + pot + ' · est. TruVolley ' + tvOf(o).toFixed(1) + '</div><div class="ovrbig px">' + Math.round(o) + '<small>OVR</small></div></div></div><div class="sgrid attrs">' + bars + '</div>' + (c.stage === 'youth' && !c.retired ? '<label class="lk"><span>Aspiration (dream role)' + infoChip('Aspiration', '+10% XP in its skills (All-around: +3% in everything). No stat jump and no higher ceiling. It can change any time before college.') + '</span><select data-cm="asp">' + Object.keys(CM_ARCH).map(function (k) { return '<option value="' + k + '"' + (c.arch === k ? ' selected' : '') + '>' + CM_ARCH[k].l + '</option>'; }).join('') + '</select></label>' : '') + '</section>' +
       (c.bd ? '<section class="panel"><div class="ptitle px">' + icon('star', 12) + ' BODY</div>' + cmBodyHtml(c) + '</section>' : '') + (c.retired ? '' : specPanelHtml(c)) +
       '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' TROPHY SHELF</div>' + shelf + '<div class="tstats"><div><b class="px">' + c.rec.w + '</b><span>wins</span></div><div><b class="px">' + c.titles.length + '</b><span>titles</span></div><div><b class="px">' + money(c.money) + '</b><span>prize money</span></div></div></section>' + hlCareerHtml() +
       '<section class="panel"><details class="fold"' + (cmFold.ach ? ' open' : '') + ' data-fold="ach"><summary><span class="ptitle px">' + icon('medal', 12) + ' ACHIEVEMENTS ' + Object.keys(c.ach).filter(function (k) { return k.indexOf('a_') === 0; }).length + '/' + CM_ACH.length + '</span></summary>' + achv + '</details></section>' +
