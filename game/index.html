@@ -2311,9 +2311,12 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   // opponents at higher levels have specializations too (shown in scouting)
   function oppSpec(p, tv) {
     if (tv < 6.5 || rnd() > (tv - 6) / 8) return;
-    var best = SK.slice().sort(function (a, b2) { return p[b2] - p[a]; })[0], opts = SPK.filter(function (k) { return (SPEC[k].sk || []).indexOf(best) >= 0; });
-    var k = opts.length && rnd() < 0.75 ? bpk(opts) : bpk(SPK); p.spec = {}; p.spec[k] = tv >= 9 && rnd() < 0.3 ? 2 : 1;
+    var best = SK.slice().sort(function (a, b2) { return p[b2] - p[a]; })[0], keys = SPK.filter(specOpen), opts = keys.filter(function (k) { return (SPEC[k].sk || []).indexOf(best) >= 0; });
+    var k = opts.length && rnd() < 0.75 ? bpk(opts) : bpk(keys); p.spec = {}; p.spec[k] = tv >= 9 && rnd() < 0.3 ? 2 : 1;
   }
+  // a specialization that can be picked now: Wind Whisperer is hidden from new picks while wind is switched off (Eli, Dec 5);
+  // players who already have it keep it
+  function specOpen(k) { return !(k === 'wind' && WXOFF.wind); }
   function specTxt(sp) { return Object.keys(sp || {}).filter(function (k) { return SPEC[k]; }).map(function (k) { return SPEC[k].n + (sp[k] > 1 ? ' ' + ROMAN[sp[k]] : ''); }).join(', '); }
 
   /* ---------- real life: Bare's trackers, synced by Claude into this game's storage on request ---------- */
@@ -2984,7 +2987,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (WXOFF.wind) str = 0;
     return { wind: dir, str: str, sun: !night && (wx === 'clear' || wx === 'hot'), beach: true, wx: wx, venue: 'beach', tod: tod };
   }
-  if (WXOFF.wind) SPEC.wind.d += ' Wind is switched off for now, so this ability does nothing until it returns. The serve and pass XP and caps still count.';
+  if (WXOFF.wind) SPEC.wind.d += ' Wind is switched off for now, so this ability does nothing until it returns, and nobody can pick it. The serve and pass XP and caps still count.';
 
   // Opponents adjust mid-match, like real teams do at a timeout or a side switch when they are losing:
   // they move their serve to the worse passer, change what the blocker takes away, or stop swinging so hard.
@@ -7888,7 +7891,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
   function specSlotIdx(c) { return clamp(specCount(c), 0, 2); }
   function specPickHtml(c) {
     var slot = specSlotIdx(c), when = ['at 16', 'in college', 'as a pro'][slot];
-    var cards = SPK.map(function (k) {
+    var cards = SPK.filter(specOpen).map(function (k) {
       var S = SPEC[k], have = (c.spec && c.spec[k]) || 0, v = specVal(c, k), need = specNeed(k, slot), ok = v >= need && have < 3;
       var boost = (S.sk || []).map(function (s) { return SKL[s]; }).concat(S.bd ? [{ spd: 'Sand speed', str: 'Strength', cond: 'Conditioning', vj: 'Vertical' }[S.bd]] : []).join(' + ');
       return { ok: ok, v: v - need, h: '<div class="dcard spc' + (ok ? '' : ' lockd') + '"><div class="px spn">' + esc(S.n.toUpperCase()) + (have ? ' · ' + ROMAN[have] + ' → ' + ROMAN[have + 1] : '') + '</div><span class="rchip px">' + esc(S.ab.toUpperCase()) + '</span><div class="mini">' + esc(S.d) + '</div><div class="mini"><b>Boosts:</b> ' + esc(boost) + ' (+20% XP, +4 ceiling)' + (S.pas ? ' · always on' : '') + '</div><div class="mini ' + (ok ? 'okc' : 'noc') + '">' + (ok ? 'Qualifies: ' : 'Needs ') + esc(String(specFmt(k, need))) + (ok ? '' : ', she has ' + esc(String(specFmt(k, v)))) + '</div><button type="button" class="btn big ' + (ok ? 'gobtn' : 'ghost') + '" data-act="specpick" data-k="' + k + '"' + (ok ? '' : ' disabled') + '>' + (have ? 'Upgrade to ' + ROMAN[have + 1] : 'Specialize') + '</button></div>' };
@@ -8392,7 +8395,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
     if (a === 'newcareer') { C.cm = null; save(); renderCM(); return; }
     if (cmBusy) return;
     if (a === 'trp') trApplyPreset('cm', b.dataset.v);
-    else if (a === 'specpick') { var sk2 = b.dataset.k; if (SPEC[sk2] && specVal(c, sk2) >= specNeed(sk2, specSlotIdx(c)) && specAdd(c, sk2)) { c.pending = null; c.specLater = 0; cmNews('Lily specializes: ' + SPEC[sk2].n + (c.spec[sk2] > 1 ? ' ' + ROMAN[c.spec[sk2]] : '') + '. New ability: ' + SPEC[sk2].ab + '.', true); try { cmToast('<span class="px tl">SPECIALIZATION</span><span class="up">' + esc(SPEC[sk2].n) + ' · ' + esc(SPEC[sk2].ab) + '</span>', 'gold'); } catch (x) {} } }
+    else if (a === 'specpick') { var sk2 = b.dataset.k; if (SPEC[sk2] && specOpen(sk2) && specVal(c, sk2) >= specNeed(sk2, specSlotIdx(c)) && specAdd(c, sk2)) { c.pending = null; c.specLater = 0; cmNews('Lily specializes: ' + SPEC[sk2].n + (c.spec[sk2] > 1 ? ' ' + ROMAN[c.spec[sk2]] : '') + '. New ability: ' + SPEC[sk2].ab + '.', true); try { cmToast('<span class="px tl">SPECIALIZATION</span><span class="up">' + esc(SPEC[sk2].n) + ' · ' + esc(SPEC[sk2].ab) + '</span>', 'gold'); } catch (x) {} } }
     else if (a === 'speclater') { c.pending = null; c.specLater = cmAbsW(c) + 8; }
     else if (a === 'specnow') { if (specOwed(c) && !c.pending && !(c.ev && !c.ev.done)) { c.specLater = 0; c.pending = { type: 'spec' }; cmTab = 'home'; } }
     else if (a === 'specmode') c.specMode = b.dataset.v === 'manual' ? 'manual' : 'auto';

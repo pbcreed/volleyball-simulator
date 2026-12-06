@@ -32,6 +32,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-06: Weather switched off (#20): Wind Whisperer is hidden from new picks until wind returns (B); Key Moments' fewer serve moments at pro level are accepted (A; Key Moments retires in K8). Eli.
 - 2026-12-05: Realism (`docs/realism.md`): gap 1 (level gaps) keep; gap 2 (attacks end too few rallies) verify first, decide later; gap 3 (men) later; gap 4 (youth) keep today's numbers as a best guess; gap 5 (weather) remove wind and drizzle for now, heat and sun stay; the TidyTuesday match dataset may be used; the K1 physical defaults are fine. Eli.
 - 2026-12-05: Eli's hand-drawn trophies, medal and ball go in the game: the trophy and medal icons, the big trophy for major titles (Nationals, NCAA, Tour Finals), and his ball as the new default match ball (the old balls stay in Visuals). Eli.
 - 2026-12-05: The match court zooms out (players keep their size, the court floor shrinks) so players and the net are realistically sized against the court. Eli.
