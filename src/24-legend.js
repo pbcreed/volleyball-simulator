@@ -14,7 +14,12 @@
     LEGEND.last = LEGEND.heroT = -1e9; LEGEND.bt = LEGEND.z = LEGEND.imp = LEGEND.word = LEGEND.tense = LEGEND.fire = null; LEGEND.faces = [];
     LEGEND.still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
-  function lgOn() { return !!(play && play.legend && !play.tlr && !play.done && speed < 8); }
+  // Key rally replays (Eli, Dec 7: "the legends mode should coincide with the key rallies during the replay") always get
+  // Legend, whatever the Hype setting: the point's last hit and great digs are hero shots. Its steps don't (no slow motion).
+  function lgOn() { if (!play || play.done) return false; if (play.tlr) return !play.tlr.step && !!play.tlr.lg; return !!(play.legend && speed < 8); }
+  function lgShow() { return !!(play && (play.tlr ? !play.tlr.step && play.tlr.lg : play.legend)); }
+  // the replay's next hero shot, and how close it is (seconds of replay time)
+  function lgNextHero() { var R = play && play.tlr; if (!R || !R.heroes) return null; for (var i = 0; i < R.heroes.length; i++) if (R.heroes[i].t > R.t) return R.heroes[i]; return null; }
   function lgFace(p, side) {   // the scoreboard portrait, drawn once per player and kept
     for (var i = 0; i < LEGEND.faces.length; i++) if (LEGEND.faces[i].p === p) return LEGEND.faces[i].c;
     var c = null; try { c = faceCanvas(p, tok(side === 0 ? '--leg' : '--opp'), side === 0 ? 1 : -1); } catch (e) {}
@@ -32,6 +37,11 @@
   }
   // Bullet time: the second half of the touch before a hero shot runs at a fifth of the speed, and the crowd goes quiet.
   function legendPace(cs) {
+    if (lgOn() && play.tlr) {   // the replay: bullet time over the last 0.45 s before a hero shot
+      var h = lgNextHero(), dtc = h ? h.t - play.tlr.t : 9; if (dtc > 0.45) return cs;
+      if (LEGEND.bt !== h) { LEGEND.bt = h; crowdHush(1.6); sfx('swell', 1); }
+      return Math.min(cs, 0.2 + 0.8 * clamp((dtc - 0.3) / 0.15, 0, 1));
+    }
     if (!lgOn() || !play.seg || !play.segs) return cs;
     var nx = play.segs[play.si], k = play.t / play.seg.dur;
     if (lgTier(nx) !== 2 || k < 0.5) return cs;
@@ -41,6 +51,7 @@
   // Contact. Called when a flagged segment starts, with the ball at the contact point.
   function legendHit(sg) {
     if (!lgOn() || !arena.ball) return;
+    if (sg.lg.tier === 2 && play.tlr) { LEGEND.last = arena.clock || 0; LEGEND.heroT = performance.now(); }
     var t = lgTier(sg), now = performance.now(), b = arena.ball, p = proj(b.x, b.d, b.z), K = sg.lg.k;
     var D = K === 'dig' || K === 'pancake';   // defense: blue instead of red
     var words = K === 'stuff' ? ['BLAM!', 'THWACK!', 'DENIED!'] : K === 'ace' ? ['ZOOM!', 'WHOOSH!', 'FWOOM!'] : K === 'pancake' ? ['PANCAKE!'] : D ? ['DUG IT!', 'NOT TODAY!', 'SAVED!', 'UP!'] : ['BAM!', 'WHAM!', 'SMASH!', 'KA-BOOM!'];
@@ -58,6 +69,7 @@
     if (!lgOn() || LEGEND.still) return null;
     var now = performance.now();
     if (LEGEND.z) { var a = now - LEGEND.z.t0; if (a < 520) return { z: 0.42 * (a < 140 ? 1 : Math.pow(1 - (a - 140) / 380, 2)), f: LEGEND.z.f, a: a < 140 ? 1 : Math.max(0, 1 - (a - 140) / 380) }; LEGEND.z = null; }
+    if (LEGEND.bt && play.tlr && LEGEND.bt === lgNextHero() && arena.ball) { var kt = clamp(1 - (LEGEND.bt.t - play.tlr.t) / 0.45, 0, 1); return { z: 0.36 * (1 - Math.pow(1 - kt, 2)), f: arena.ball, a: clamp(kt / 0.7, 0, 1) }; }
     if (LEGEND.bt && play.seg === LEGEND.bt && arena.ball) { var k = clamp((play.t / play.seg.dur - 0.5) / 0.5, 0, 1); return { z: 0.36 * (1 - Math.pow(1 - k, 2)), f: arena.ball, a: clamp(k / 0.7, 0, 1) }; }
     return null;
   }
@@ -69,7 +81,7 @@
   function lgDev(fn) { cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); fn(cx.canvas.width, cx.canvas.height); cx.restore(); }
   // Drawn by drawScene: 'court' after the court and players, 'top' last of all.
   function legendDraw(phase) {
-    if (!play || !play.legend) return;
+    if (!lgShow()) return;   // a Legend match, or a key rally replay
     var now = performance.now(), ink = tok('--ink');
     cx.save(); cx.setTransform(2, 0, 0, 2, 0, 0);
     if (phase === 'top') { lgBars(now, ink); cx.restore(); return; }
