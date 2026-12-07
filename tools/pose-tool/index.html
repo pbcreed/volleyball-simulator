@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stick figure pose tool</title>
+<meta name="claude:search" content="A 2D stick figure pose editor for pixel-art sprites. Drag joints with locked limb lengths, set near and far limb depth, overlay a reference sprite, build a frame timeline and export a PNG and JSON of joint coordinates. Like a simple rigging or pose-mannequin tool.">
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:13px/1.4 system-ui,sans-serif;background:#1d2230;color:#e8ecf4}
@@ -58,7 +59,7 @@ input[type=number]{width:56px}
    <button id="bJson">JSON</button> <button id="bBoth">Both</button> <button id="bCopy">Copy JSON</button></div>
    <div class="row"><textarea id="jsonBox" placeholder="Paste a pose JSON here, then Import"></textarea></div>
    <div class="row"><button id="bImp">Import pasted JSON</button> <input type="file" id="impFile" accept=".json"> <button id="bReset">New / reset</button></div>
-   <small id="msg"></small>
+   <small id="msg"></small><div id="out"></div>
   </fieldset>
   <small>Drag any joint. Elbows and knees swing their limb; wrists and ankles reach (bend side kept). Drag a hip to move the whole figure, a shoulder to lean the body, the head to tilt it. Ctrl/Cmd+Z undoes.</small>
  </div>
@@ -206,8 +207,8 @@ function sheetCanvas(list){var E=6,cols=Math.min(8,list.length),rows=Math.ceil(l
   drawCell(c,f,E,{ov:$('ovPng').checked,alpha:$('ovAlpha').value/100,grid:false});c.restore();
   c.fillStyle='#fff';c.font='12px sans-serif';c.fillText((i+1)+' '+f.name,(i%cols)*CELL*E+4,Math.floor(i/cols)*(CELL*E+16)+CELL*E+12);});return cv;}
 function dl(name,blobOrUrl){var a=document.createElement('a');a.download=name;a.href=typeof blobOrUrl==='string'?blobOrUrl:URL.createObjectURL(blobOrUrl);document.body.appendChild(a);a.click();a.remove();}
-function png(list,name){try{sheetCanvas(list).toBlob(function(b){dl(name,b);msg('Saved '+name);});}catch(e){msg('PNG failed: '+e.message);}}
-function json(){dl('poses.json',new Blob([toJson()],{type:'application/json'}));msg('Saved poses.json');}
+function png(list,name){try{var cv=sheetCanvas(list);var im=new Image();im.src=cv.toDataURL('image/png');im.style.maxWidth='100%';$('out').innerHTML='';$('out').appendChild(im);cv.toBlob(function(b){dl(name,b);msg('Saved '+name+' (if no download starts, right-click or long-press the picture below and save it)');});}catch(e){msg('PNG failed: '+e.message);}}
+function json(){$('jsonBox').value=toJson();dl('poses.json',new Blob([toJson()],{type:'application/json'}));msg('Saved poses.json');}
 $('bPng').onclick=function(){png(frames,'poses.png');};
 $('bPng1').onclick=function(){png([frames[cur]],frames[cur].name+'.png');};
 $('bJson').onclick=json;
