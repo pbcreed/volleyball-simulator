@@ -31,7 +31,7 @@ This repo was recreated on December 5, 2026, and its pull request numbers restar
 | `tests/play-career.js` | Plays Lily's whole career through the real screens (`npm run play`, see `docs/playing.md`). |
 | `reports/nightly/` (branch `claude/nightly-playtest` only) | Nightly playtest reports, one file per night. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop test builds. Both load `game/index.html` unchanged. |
-| `.github/workflows/` | `check.yml`: `npm test` and the match-stats balance check (every count must equal the baseline) on pull requests, merges to `main` and by hand; a change to `.md` files only passes without the game tests. `desktop.yml`: Windows and Mac builds, by hand only. `docs-upkeep.yml`: merges docs-only pull requests and fixes `.md`-only conflicts. |
+| `.github/workflows/` | `check.yml`: `npm test` and the match-stats balance check (every count must equal the baseline), run side by side, then one `saves` result that needs both, on pull requests, merges to `main` and by hand; a change to `.md` files only passes without the game tests. `desktop.yml`: Windows and Mac builds, by hand only. `docs-upkeep.yml`: merges docs-only pull requests and fixes `.md`-only conflicts. |
 | `tools/docs-upkeep/` | The conflict fixer. Try it with `DRY_RUN=1 bash tools/docs-upkeep/fix-doc-conflicts.sh <branch>`. |
 | `tools/build.js`, `tools/split.js` | `npm run build` joins `src/` into `game/index.html`. `npm run split` copies a direct edit of `game/index.html` back into `src/`. |
 | `tools/code-map.js` | `npm run map -- <word>` lists sections and functions with their `src/` part and line number. Use it to find code instead of reading whole parts. |

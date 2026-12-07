@@ -36,6 +36,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-07: GitHub's save check runs its two halves (the game tests and the balance check) side by side, so results come back sooner; the repo is public, so the extra runner minutes are free. Eli.
 - 2026-12-07: Key Rallies play step by step, like Your Only Move Is HUSTLE: after each Commit the match view plays up to her next decision, and on the computer she picks right on the match view (1C; replaces design rules 12 and 13). Feedback after each step: a one-line result (2A) and markers for her pick next to where the ball went (2B). The rest of the original plan (K5 "what if", K6 interface) stays. Eli.
 - 2026-12-07: Key Rallies K4b choices: 1A path-based digs, 2A hitters read the defense plus the open net, 3A geometry decides who digs, 4A hitter hesitation and the setter's fake on two, 5A anyone can fake (from stats), 6A seam calls everywhere (serves, digs, free balls), 7A Lily calls "mine/yours" in key rallies, 8B real volleyball as the target with realism gap 2 decided (option B: more first-attack kills, fewer stuffs and digs), 9B one pull request. Eli.
 - 2026-12-06: The three remaining causes of a far defend spot mattering little (the anchored model, the capped gain, hitters not aiming at the hole) are folded into K4b, not the minimal re-tune. Eli.
