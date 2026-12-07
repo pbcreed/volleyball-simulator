@@ -6,6 +6,7 @@
 //     and her partner become world players with the same names, looks and head-to-head, and the event in progress
 //     finishes on its old rules.
 //  5. Every older career starts the world ranking at least as high as its old rank (as a share of the table).
+//  6. A save that already has a player world (v112-lily-pro-world.json, a seeded pro career at 24) keeps it as saved.
 'use strict';
 const { chromium } = require('playwright');
 const { serve } = require('./lib-career');
@@ -58,7 +59,12 @@ async function one(browser, fx) {
   const strip = (t) => { const o = JSON.parse(t); delete o.savedAt; return JSON.stringify(o); };
   check(strip(again) === strip(after), fx + ': loading the repaired save again changes nothing');
   const rk = await page.evaluate(() => window.RT.ev('(function () { var c = C.cm; if (!c || c.retired || !c.world) return null; var m = cmMe(c); return { rk: m.rk, n: m.n, f: cmRankF(c), max: c.stage === "pro" ? 80 : 250, lbl: cmRankLbl() }; })()'));
-  if (rk) check(rk.rk / rk.n <= rk.f / rk.max + 2 / rk.n, fx + ': the world ranking starts her at ' + rk.lbl + ' of ' + rk.n + ' (old rank #' + rk.f + ' of ' + rk.max + ')');
+  const had = (JSON.parse(save).cm || {}).world;   // a save made after the world existed keeps its own world
+  if (rk && !had) check(rk.rk / rk.n <= rk.f / rk.max + 2 / rk.n, fx + ': the world ranking starts her at ' + rk.lbl + ' of ' + rk.n + ' (old rank #' + rk.f + ' of ' + rk.max + ')');
+  if (had) {
+    const now = await page.evaluate(() => window.RT.ev('(function () { var W = C.cm.world; return { seed: W.seed, y: W.y, n: W.P.length, rk: !!W.rk, at: cmRankLbl() }; })()'));
+    check(now.seed === had.seed && now.y === had.y && now.n === had.P.length && now.rk, fx + ': her saved world and ranking load as saved (' + now.n + ' players, season ' + now.y + ', ' + now.at + ')');
+  }
   if (fx === 'v111-lily-mid-tournament-rivals.json') {
     const o = JSON.parse(save).cm, n = JSON.parse(again).cm;
     const W = await page.evaluate(() => window.RT.ev(`(function () { var c = C.cm, W = c.world, by = function (id) { return wdById(W, id); };
