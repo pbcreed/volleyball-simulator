@@ -1,5 +1,5 @@
   /* ---------- playback ---------- */
-  var play = null, speed = 1, showTags = true, paused = false;
+  var play = null, speed = 1, showTags = true, paused = false, HYPE_NEXT = false;
   try { showTags = localStorage.getItem('eli-career-tags') !== '0'; } catch (e) {}
   $('tagBtn').setAttribute('aria-pressed', String(showTags)); $('ticker').hidden = !showTags;
   var CALLN = { line: 1, angle: 2, fake3: 3, fake4: 4, pull: 5 }, CALLS2 = { line: 'block line', angle: 'block angle', fake3: 'fake cross, block line', fake4: 'fake line, block cross', pull: 'pull' };

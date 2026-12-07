@@ -166,7 +166,12 @@ The first playable slice. Code: the "Key rally screen" block before `updateCoach
 - **Stadium view:** a side sheet next to the court on wide screens (`stFit` makes room), a bottom sheet under the dock on phones.
 - **Saves:** nothing new is saved (Simulator matches save only the result).
 
-## Key rally replay (Key Rallies K3R, Dec 5)
+## Legend, the Hype test (Simulator, Dec 7)
+Eli's Hype decision of Dec 6 (choices A and B, a Simulator test first; names Pro / Legend). The Simulator's **Hype (test)** setting (`#planHype`: Pro, the default, or Legend) sets `play.legend` for that match (`HYPE_NEXT`, read once by `startPlayback`; careers never set it). Looks only: the match is played before playback, and nothing in Legend draws match dice.
+- **Cut-in** (`legendCut` in `src/22`, drawn as `arena.cut` in `src/20`): after a point, a banner with speed lines for the play that ended it (KILL!, PUT AWAY, ACE!, STUFF!, WHAT A RALLY for 4+ attacks) and the player's name, for about 1.4 s. A second label, first match wins: a signature ability (Eraser on a stuff, Magician on a shot that scores, Sand Hound's Lost Cause, Momentum Thief's steal), CLUTCH (a set or match point won by a player with the Clutch ability), NERVES (a set or match point lost on an error by a nervous player), ON FIRE (a run of 3+). An extra cheer and clap. Reduced motion: no slide or moving lines.
+- **Slow motion:** the last two flights of a set or match point play at 0.45× (not in key rally replays, not at 8×).
+- The morale bars, run calls and crowd that every match already has are the "drama the numbers already have" part (choice B).
+
 
 Once a key rally is decided, the match view plays it from its recording (`rally.tl`) instead of the usual animation. Code: the "Key Rallies K3R" block after `krHandBack`; markup `#krSkip` next to `#krBtn`; checks in `tests/key-rally-ui.js`.
 - **When:** `step` starts a rally with `kr` and a `tl` (`tlrOk`: doubles, not a highlight replay) with `tlrStart` instead of `setRallySegments`. While `play.tlr` is set, `step` runs `tlrStep` and nothing else.

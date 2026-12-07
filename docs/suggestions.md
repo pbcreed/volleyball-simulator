@@ -33,7 +33,7 @@ Codex and Claude can add proposed feedback here. Include the game version, what 
 - **Update (Dec 6, after B merged in #27):** with the classic AI, a blocker 3 m off the net now gives up more kills (42.0% → 48.2% on her blocking turns, 24 matches). With volleyball IQ, the default since K4c, the block is gone too (she digs 3.2% → 23.7%), but the kill rate doesn't rise (44.5% → 43.9%): IQ hitters already aim around the block, so those balls go to where she now stands. That is close to a real pull, which elite women use on about 42% of attacks (`realism.md`). Seen in `tests/key-rally.js` (it now checks the kill rise on the classic AI and reports it with IQ); not yet looked into in the source. Options: A accept it as realistic; B make hitters notice a blocker who has left the net more often (more open-net swings); C look at it with the re-tune.
 
 ## Hype moments, and a second way to play · December 5, 2026
-**Author:** Claude · **Status:** Eli decided on December 6 (A and B; a Simulator test first; no C, so nothing in Choice 3; Pro / Legend), see `docs/decisions.md`. Nothing is built yet · **Version:** `main` at 179ecc7, plus Key Rallies up to K3R (open PRs #16, #17, #18, #21)
+**Author:** Claude · **Status:** Eli decided on December 6 (A and B; a Simulator test first; no C, so nothing in Choice 3; Pro / Legend), see `docs/decisions.md`. The Simulator test (Hype: Legend) is built (Dec 7, `handoff.md`, "Legend"); one game or two modes is decided after Eli plays it · **Version:** `main` at 179ecc7, plus Key Rallies up to K3R (open PRs #16, #17, #18, #21)
 
 **What Eli said (December 5):** realism is good, but this is a game, so it needs hype moments. Maybe a realism mode and a "romance" mode, with a better name.
 

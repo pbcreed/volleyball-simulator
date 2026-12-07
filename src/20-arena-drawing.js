@@ -969,6 +969,22 @@
       cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
       px(cx, W / 2 - 50, 66, 100, 22, L); px(cx, W / 2 - 48, 68, 96, 18, tok('--ink')); cx.fillStyle = tok('--sand'); cx.fillText('PAUSED', W / 2, 81);
     }
+    if (arena.cut) {   // Legend: a cut-in banner with speed lines for the play that ended the point (looks only)
+      var ca = performance.now() - arena.cut.t0, CD = 1400;
+      if (ca > CD) arena.cut = null;
+      else {
+        var cin = arena.cut.still ? 1 : Math.min(1, ca / 160), cout = ca > CD - 220 ? (CD - ca) / 220 : 1, cdir = (arena.cut.side === 0) !== !!arena.flip ? -1 : 1, cy0 = 54, ch = 34;
+        var off = Math.round((1 - cin) * W * cdir);
+        cx.globalAlpha = 0.95 * cout; px(cx, off - 3, cy0, W + 6, ch, tok('--ink'));
+        cx.globalAlpha = cout; px(cx, off - 3, cy0, W + 6, 2, tok('--ball')); px(cx, off - 3, cy0 + ch - 2, W + 6, 2, tok('--ball'));
+        for (var cl = 0; cl < 14; cl++) { var ly = cy0 + 4 + (cl * 7) % (ch - 8), lx = ((cl * 53 + (arena.cut.still ? 0 : ca * 0.9) * -cdir) % (W + 60) + W + 60) % (W + 60) - 30; px(cx, Math.round(lx) + off, ly, 18 + (cl % 3) * 8, 1, tok('--sand')); }
+        cx.textAlign = 'center'; cx.font = '16px "Press Start 2P", monospace'; cx.fillStyle = tok('--ball');
+        cx.fillText(arena.cut.big, W / 2 + off, cy0 + 20);
+        cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = tok('--sand');
+        cx.fillText((arena.cut.sub ? arena.cut.sub.toUpperCase() : '') + (arena.cut.sub && arena.cut.tag ? '  ·  ' : '') + (arena.cut.tag || ''), W / 2 + off, cy0 + 30);
+        cx.globalAlpha = 1;
+      }
+    }
     if (arena.msg) {
       cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
       var mw = Math.max(128, Math.ceil(cx.measureText(arena.msg).width) + 16), my = action || key ? 32 : 24;

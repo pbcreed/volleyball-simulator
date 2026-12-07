@@ -1774,6 +1774,8 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
         <select id="planTO"><option value="auto">Stop a 3-point run</option><option value="early">Stop a 2-point run</option><option value="late">Save it for a 4-point run</option><option value="never">Only when I call it</option></select></div>
       <div class="field"><label class="label" for="planIQ" data-tiph="Decisions (doubles)" data-tip="Volleyball IQ: each player reads the other side through her Mental and Reading, remembers what the other side has done this match, and acts on it. Blockers take away the shot they expect, hitters go where the block isn't, servers find the weaker passer, defenders and receivers shade toward what's coming. Both teams, yours included, and every doubles match in the careers. Classic: the old AI, where every player follows her habits, kept here to compare.">Decisions</label>
         <select id="planIQ"><option value="iq">Volleyball IQ</option><option value="classic">Classic (old)</option></select></div>
+      <div class="field"><label class="label" for="planHype" data-tiph="Hype (test)" data-tip="Pro: the match as it looks today. Legend: a test of bigger looks for the plays that happen (cut-ins on kills, aces, stuffs and great rallies, slow motion on set and match point, a name card when a signature ability fires, Clutch and On Fire calls) and the drama the numbers already have. Legend changes how a match looks, never what happens: the same match plays out point for point.">Hype (test)</label>
+        <select id="planHype"><option value="pro">Pro</option><option value="legend">Legend</option></select></div>
       <div class="field wide" id="planTgsBox"></div>
       <div class="field wide" id="planCallsBox"></div>
     </div>
@@ -6478,6 +6480,22 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
       px(cx, W / 2 - 50, 66, 100, 22, L); px(cx, W / 2 - 48, 68, 96, 18, tok('--ink')); cx.fillStyle = tok('--sand'); cx.fillText('PAUSED', W / 2, 81);
     }
+    if (arena.cut) {   // Legend: a cut-in banner with speed lines for the play that ended the point (looks only)
+      var ca = performance.now() - arena.cut.t0, CD = 1400;
+      if (ca > CD) arena.cut = null;
+      else {
+        var cin = arena.cut.still ? 1 : Math.min(1, ca / 160), cout = ca > CD - 220 ? (CD - ca) / 220 : 1, cdir = (arena.cut.side === 0) !== !!arena.flip ? -1 : 1, cy0 = 54, ch = 34;
+        var off = Math.round((1 - cin) * W * cdir);
+        cx.globalAlpha = 0.95 * cout; px(cx, off - 3, cy0, W + 6, ch, tok('--ink'));
+        cx.globalAlpha = cout; px(cx, off - 3, cy0, W + 6, 2, tok('--ball')); px(cx, off - 3, cy0 + ch - 2, W + 6, 2, tok('--ball'));
+        for (var cl = 0; cl < 14; cl++) { var ly = cy0 + 4 + (cl * 7) % (ch - 8), lx = ((cl * 53 + (arena.cut.still ? 0 : ca * 0.9) * -cdir) % (W + 60) + W + 60) % (W + 60) - 30; px(cx, Math.round(lx) + off, ly, 18 + (cl % 3) * 8, 1, tok('--sand')); }
+        cx.textAlign = 'center'; cx.font = '16px "Press Start 2P", monospace'; cx.fillStyle = tok('--ball');
+        cx.fillText(arena.cut.big, W / 2 + off, cy0 + 20);
+        cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = tok('--sand');
+        cx.fillText((arena.cut.sub ? arena.cut.sub.toUpperCase() : '') + (arena.cut.sub && arena.cut.tag ? '  ·  ' : '') + (arena.cut.tag || ''), W / 2 + off, cy0 + 30);
+        cx.globalAlpha = 1;
+      }
+    }
     if (arena.msg) {
       cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
       var mw = Math.max(128, Math.ceil(cx.measureText(arena.msg).width) + 16), my = action || key ? 32 : 24;
@@ -6487,7 +6505,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   }
 
   /* ---------- playback ---------- */
-  var play = null, speed = 1, showTags = true, paused = false;
+  var play = null, speed = 1, showTags = true, paused = false, HYPE_NEXT = false;
   try { showTags = localStorage.getItem('eli-career-tags') !== '0'; } catch (e) {}
   $('tagBtn').setAttribute('aria-pressed', String(showTags)); $('ticker').hidden = !showTags;
   var CALLN = { line: 1, angle: 2, fake3: 3, fake4: 4, pull: 5 }, CALLS2 = { line: 'block line', angle: 'block angle', fake3: 'fake cross, block line', fake4: 'fake line, block cross', pull: 'pull' };
@@ -7738,7 +7756,8 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     paused = false; if ($('pauseBtn')) { $('pauseBtn').setAttribute('aria-pressed', 'false'); $('pauseBtn').textContent = 'Pause'; }
     coachHide(); krHide(); $('krSkip').hidden = true; musPlay('match'); $('gpPanel').hidden = true; $('gpBtn').setAttribute('aria-expanded', 'false');
     loopId++; lastTs = 0; ambStop(); ambStart(M.env && M.env.beach, M.env && M.env.str);
-    play = { M: M, driver: driver, keyMoments: !!(driver && driver.keyMoments), ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1 };
+    play = { M: M, driver: driver, keyMoments: !!(driver && driver.keyMoments), ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1, legend: HYPE_NEXT };
+    HYPE_NEXT = false; arena.cut = null;
     var mode = $('matchCoach');
     mode.hidden = !driver;
     mode.textContent = driver ? (driver.keyMoments ? 'Key Moments' : setup.coach === 'manual' ? 'Manual (blocks)' : 'Manual (custom)') : '';
@@ -7764,6 +7783,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       var approach = play.seg === flight ? play.t / flight.dur : 0;
       coachSpeed = Math.min(coachSpeed, approach > 0.58 ? 0.6 : 1.2);
     }
+    if (play.legend && !play.tlr && speed < 8 && play.segs && play.si >= play.segs.length - 2) { var rSP = play.M.rallies[play.ri]; if (rSP && rSP.sp >= 0) coachSpeed = Math.min(coachSpeed, 0.45); }   // Legend: the last touches of a set or match point in slow motion
     var waitingForCall = play.coachDecision && !play.choice && !play.seg && play.si >= play.segs.length;
     var dt = paused || waitingForCall || (arena.hitstop && ts < arena.hitstop) ? 0 : Math.min(64, lastTs ? ts - lastTs : 16) * coachSpeed; lastTs = ts;
     arena.clock = (arena.clock || 0) + dt;
@@ -8022,6 +8042,29 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       out.map(function (x) { return '<span class="mini">' + x + '</span>'; }).join('') + '</div>';
   }
   function seenShow(M, upto) { var h = seenNote(M, upto); if (h) addFeed(h); return !!h; }
+  // Legend (the Hype test, Eli Dec 6: choices A and B): a cut-in for the play that ended the point, read from the rally's
+  // events. Looks only: nothing here draws match dice or changes a result.
+  function legendCut(r, run) {
+    var ev = r.ev, last = null, k, P = function (s, i) { return arena.sides[s] && arena.sides[s][i]; };
+    for (k = ev.length - 1; k >= 0 && !last; k--) if (ev[k].a === 'ace' || ev[k].a === 'kill' || (ev[k].a === 'block' && !ev[k].cover) || ev[k].a === 'serr' || ev[k].a === 'aerr') last = ev[k];
+    var big = '', who = null, tag = '', atk = null;
+    if (last && last.a === 'ace') { big = 'ACE!'; who = P(ev[0].s, ev[0].i); }
+    else if (last && last.a === 'kill') { for (k = ev.indexOf(last) - 1; k >= 0 && !atk; k--) if (ev[k].a === 'attack') atk = ev[k]; if (atk && atk.shot !== 'free') { who = P(atk.s, atk.i); big = atk.shot === 'swing' && !atk.soft ? 'KILL!' : 'PUT AWAY'; } }
+    else if (last && last.a === 'block') { who = P(last.s, last.i); big = 'STUFF!'; }
+    var nA = ev.filter(function (x) { return x.a === 'attack'; }).length;
+    if (!big && nA >= 4) big = 'WHAT A RALLY';
+    var p = who && who.p, press = r.sp >= 0 || r.mp;
+    if (p && last.a === 'block' && spk(p, 'eraser')) tag = SPEC.eraser.n.toUpperCase() + ' · ' + SPEC.eraser.ab;
+    else if (p && atk && (atk.shot === 'shot' || atk.soft) && spk(p, 'magician')) tag = SPEC.magician.n.toUpperCase() + ' · ' + SPEC.magician.ab;
+    else if (/Lost Cause/.test(r.text || '')) tag = SPEC.hound.n.toUpperCase() + ' · ' + SPEC.hound.ab;
+    else if (/steals the momentum back/.test(r.text || '')) tag = SPEC.thief.n.toUpperCase() + ' · ' + SPEC.thief.ab;
+    else if (p && press && abM(p, 'clutch') > 0) tag = 'CLUTCH';
+    else if (press && last && (last.a === 'serr' || last.a === 'aerr')) { var er = last.a === 'serr' ? P(ev[0].s, ev[0].i) : null; if (!er) for (k = ev.indexOf(last) - 1; k >= 0 && !er; k--) if (ev[k].a === 'attack') er = P(ev[k].s, ev[k].i); if (er && er.p && er.p.trait === 'nervous') { tag = 'NERVES'; who = er; } }
+    if (!tag && run >= 3) tag = 'ON FIRE · ' + run + ' STRAIGHT';
+    if (!big && !tag) return false;
+    arena.cut = { t0: performance.now(), big: big || (r.mp ? 'MATCH POINT WON' : r.sp >= 0 ? 'SET POINT WON' : 'POINT'), sub: who ? pName(who) : '', tag: tag, side: r.win, press: !!press, still: matchMedia('(prefers-reduced-motion: reduce)').matches };
+    return true;
+  }
   function endRally() {
     var M = play.M, r = M.rallies[play.ri], run = 0;
     for (var rj = play.ri; rj >= 0 && M.rallies[rj].win === r.win && M.rallies[rj].set === r.set; rj--) run++;   // current scoring run
@@ -8049,6 +8092,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       if (nearS) { sfx('ooh', 0.8); arena.crowdOoh = performance.now(); }
       arena.crowdPt = { t: performance.now(), side: r.win, big: !!bigS || run >= 4 };
       var runA = run >= 3 ? 1 + Math.min(0.8, (run - 2) * 0.2) : 1;   // the crowd gets louder with every point of a run
+      if (play.legend && legendCut(r, run)) { play.wait = Math.max(play.wait, 1500); sfx('cheer', 0.5 * (SND.crowd || 1)); if (arena.cut.tag) setTimeout(function () { sfx('clap', 0.9 * (SND.crowd || 1)); }, 300); }   // Legend: the crowd gets louder too
       sfx('cheer', (r.win === 0 ? 0.8 : 0.45) * (bigS ? 1.6 : 1) * runA * (SND.crowd || 1)); if (bigS || run >= 4) sfx('clap', 0.8 * runA * (SND.crowd || 1)); if (run >= 5) setTimeout(function () { sfx('chant', 0.9 * (SND.crowd || 1)); }, 700);
     }
     if (arena.fmt !== 6 && !r.sw) {
@@ -8542,7 +8586,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     var showResultAfter = !$('result').hidden;
     $('result').hidden = true;
     if (ST.on && ST.dr) stDrawer(ST.dr);
-    play = { M: { rallies: [r2], us: M.us, them: M.them, env: M.env, sets: M.sets, res: M.res, line: M.line }, keyMoments: play.keyMoments, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 300, done: false, lastSet: r.set, replay: { M: M, ri: ri, returnTo: returnTo, showResultAfter: showResultAfter, speed: speed } };
+    play = { M: { rallies: [r2], us: M.us, them: M.them, env: M.env, sets: M.sets, res: M.res, line: M.line }, keyMoments: play.keyMoments, legend: play.legend, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 300, done: false, lastSet: r.set, replay: { M: M, ri: ri, returnTo: returnTo, showResultAfter: showResultAfter, speed: speed } };
     $('coachStatus').textContent = '';
     arena.flip = ri ? !!M.rallies[ri - 1].state.flip : false; arena.ball = null; arena.msg = ''; arena.cheerAll = false;
     arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.x = pl.tx = pl.hx; pl.d = pl.td = pl.hd; pl.vx = pl.vd = 0; pl.jump = 0; pl.air = false; pl.jh = 0; pl.vz = 0; pl.apr = null; pl.pose = 'idle'; pl.ritual = null; pl.diveOn = false; pl.swingT = pl.atkT = pl.loadT = pl.drawT = null; pl._hx = null; pl.sprint = 0; }); });
@@ -8900,6 +8944,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     $('themName').textContent = current.opp || ('Opponents (' + oppTV.toFixed(1) + ')');
     $('score').textContent = '0 - 0'; $('setsTxt').textContent = 'Set 1';
     sceneInit(us, them, fmt);
+    HYPE_NEXT = $('planHype').value === 'legend';   // the Legend test (Hype, Eli Dec 6): looks only, the same match
     startPlayback(M, driver);
     (matchMedia('(max-height: 500px) and (orientation: landscape)').matches ? document.querySelector('#arena .board') : $('arena')).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
