@@ -1,6 +1,6 @@
 # Pose tool (stick figure for mannequin frames)
 
-`index.html` is a standalone page: open it in a browser (also published as a claude.ai artifact). It is **not** part of the game build, loads nothing from the game and never touches `localStorage['eli-career']` (it keeps only a draft under `pose-tool-draft-2`).
+`index.html` is a standalone page: open it in a browser (also published as a claude.ai artifact). It is **not** part of the game build, loads nothing from the game and never touches `localStorage['eli-career']` (it keeps only a draft under `pose-tool-draft-3`).
 
 Eli poses a stick figure over the approved mannequin frame and exports a PNG (what the pose looks like) and a JSON (exact joint coordinates). Workers use both as the reference when they fix or create a mannequin frame. The tool does not draw bodies: the body still comes from the atlas (see AGENTS.md, Rules for the art).
 
@@ -16,7 +16,7 @@ After the atlas changes, run `node tools/pose-tool/build.js` to re-embed it.
 ## JSON format (`pose-tool/1`, the one definition)
 ```
 { "format": "pose-tool/1", "cell": 48, "ground": 38, "facing": "right",
-  "rig": { "spine":10, "neck":7, "headR":5.5, "upperArm":5, "foreArm":5, "thigh":4.5, "shin":4.5, "shoulderOff":1.5, "hipOff":1 },
+  "rig": { "spine":10, "neck":7, "headR":5.5, "upperArm":5, "foreArm":5, "thigh":4.5, "shin":4.5, "shoulderOff":1.5, "hipOff":1, "turn":-1 },
   "frames": [ { "name": "block", "ref": "idle-1",
       "layer": { "armNear":"front", "armFar":"behind", "legNear":"front", "legFar":"behind" },
       "joints": { "head":[x,y], "chest":[x,y], "pelvis":[x,y],
@@ -26,4 +26,5 @@ After the atlas changes, run `node tools/pose-tool/build.js` to re-embed it.
 ```
 - Coordinates are pixels inside one 48x48 atlas cell: origin top left, y down, decimals allowed. `ground` is the y of the ground line (feet end on row 37). `head` is the head's center (radius `rig.headR`).
 - `ref` is the atlas frame shown underneath. `angles` (radians, 0 = pointing down) only exist so the file can be re-imported; workers read `joints`.
+- `rig.turn`: -1 (default) = body turned slightly toward the viewer like the mannequin (far shoulder and hip sit 1-1.5 px ahead of the near ones); 1 = turned away.
 - Default proportions are measured from `idle-1` (about 32 px tall).

@@ -52,7 +52,7 @@ input[type=number]{width:56px}
   </fieldset>
   <fieldset><legend>Body proportions <label><input type="checkbox" id="unlock"> unlock</label></legend>
    <div id="rig"></div>
-   <small>Locked by default so a pose never changes the body. Always faces right like every atlas frame (elbows and knees bend the natural way). Defaults are measured from the master body (<code>idle-1</code>).</small>
+   <small>Locked by default so a pose never changes the body. Faces right and is turned slightly toward the viewer like every atlas frame (far shoulder and hip sit a little ahead of the near ones) (elbows and knees bend the natural way). Defaults are measured from the master body (<code>idle-1</code>).</small>
   </fieldset>
   <fieldset><legend>Export / import</legend>
    <div class="row"><button id="bPng">PNG (all frames)</button> <button id="bPng1">PNG (this frame)</button>
@@ -71,7 +71,7 @@ input[type=number]{width:56px}
 var CELL=48,GROUND=38,FORMAT='pose-tool/1',S=12;
 var JN=['head','shoulderFar','shoulderNear','elbowFar','elbowNear','wristFar','wristNear','hipFar','hipNear','kneeFar','kneeNear','ankleFar','ankleNear'];
 var LIMBS=['armNear','armFar','legNear','legFar'];
-var RIGDEF={spine:10,neck:7,headR:5.5,upperArm:5,foreArm:5,thigh:4.5,shin:4.5,shoulderOff:1.5,hipOff:1};
+var RIGDEF={spine:10,neck:7,headR:5.5,upperArm:5,foreArm:5,thigh:4.5,shin:4.5,shoulderOff:1.5,hipOff:1,turn:-1};
 var rig=copy(RIGDEF),frames=[],cur=0,playing=false,timer=null,undo=[],drag=null,atlas=ATLAS?{img:null,frames:ATLAS.frames}:null,atlasImg=null,sel=null;
 function copy(o){return JSON.parse(JSON.stringify(o));}
 function $(id){return document.getElementById(id);}
@@ -89,9 +89,10 @@ function solve(p){
  var sa=a.spine,side=[Math.cos(sa-Math.PI),-Math.sin(sa-Math.PI)];
  J.pelvis=P;J.chest=chest;
  J.head=add(chest,sa+a.neck,rig.neck);
- J.shoulderNear=[chest[0]+side[0]*rig.shoulderOff,chest[1]+side[1]*rig.shoulderOff];
- J.shoulderFar=[chest[0]-side[0]*rig.shoulderOff,chest[1]-side[1]*rig.shoulderOff];
- J.hipNear=[P[0]+rig.hipOff,P[1]];J.hipFar=[P[0]-rig.hipOff,P[1]];
+ var tn=rig.turn<0?-1:1;
+ J.shoulderNear=[chest[0]+side[0]*rig.shoulderOff*tn,chest[1]+side[1]*rig.shoulderOff*tn];
+ J.shoulderFar=[chest[0]-side[0]*rig.shoulderOff*tn,chest[1]-side[1]*rig.shoulderOff*tn];
+ J.hipNear=[P[0]+rig.hipOff*tn,P[1]];J.hipFar=[P[0]-rig.hipOff*tn,P[1]];
  ['Near','Far'].forEach(function(s){
   var ar=a['arm'+s],lg=a['leg'+s];
   var u=sa+ar[0];J['elbow'+s]=add(J['shoulder'+s],u,rig.upperArm);
@@ -114,8 +115,8 @@ function ik(root,target,l1,l2,curElbow){
  return [best.u,wrap(ang(tx-eP[0],ty-eP[1])-best.u)];}
 function dragTo(p,name,pt){
  var J=solve(p),a=p.a,s=/Near$/.test(name)?'Near':'Far',sa=a.spine;
- if(/^hip/.test(name)){var off=(s==='Near'?1:-1)*rig.hipOff;p.pelvis=[pt[0]-off,pt[1]];}
- else if(/^shoulder/.test(name)){var o=(s==='Near'?1:-1)*rig.shoulderOff;
+ if(/^hip/.test(name)){var off=(s==='Near'?1:-1)*rig.hipOff*(rig.turn<0?-1:1);p.pelvis=[pt[0]-off,pt[1]];}
+ else if(/^shoulder/.test(name)){var o=(s==='Near'?1:-1)*rig.shoulderOff*(rig.turn<0?-1:1);
   var side=[Math.cos(sa-Math.PI),-Math.sin(sa-Math.PI)];
   a.spine=ang(pt[0]-o*side[0]-p.pelvis[0],pt[1]-o*side[1]-p.pelvis[1]);}
  else if(name==='head'){a.neck=wrap(ang(pt[0]-J.chest[0],pt[1]-J.chest[1])-sa);}
@@ -145,7 +146,7 @@ function drawPose(c,pose,k,opt){ /* k = canvas px per cell px */
  function body(){var col=opt.dim||'#c9ccd6';seg(c,g('pelvis'),g('chest'),k*4.5,col);
   seg(c,g('shoulderFar'),g('shoulderNear'),k*2,col);
   c.fillStyle=opt.dim||'rgba(223,226,234,.55)';c.beginPath();c.arc(g('head')[0],g('head')[1],rig.headR*k,0,7);c.fill();
-  if(!opt.dim){var h=g('head'),hr=rig.headR*k;c.fillStyle='#ffd04a';c.beginPath();c.moveTo(h[0]+hr*0.55,h[1]-k*1.1);c.lineTo(h[0]+hr*1.1,h[1]+k*0.3);c.lineTo(h[0]+hr*0.55,h[1]+k*0.9);c.closePath();c.fill();c.fillStyle='#222';c.beginPath();c.arc(h[0]+hr*0.4,h[1]-k*0.6,k*0.6,0,7);c.fill();}}
+  if(!opt.dim){var h=g('head'),hr=rig.headR*k;c.fillStyle='#ffd04a';c.beginPath();c.moveTo(h[0]+hr*0.6,h[1]-k*0.8);c.lineTo(h[0]+hr*1.05,h[1]+k*0.2);c.lineTo(h[0]+hr*0.6,h[1]+k*0.8);c.closePath();c.fill();c.fillStyle='#222';c.beginPath();c.arc(h[0]+hr*0.3,h[1]-k*0.5,k*0.55,0,7);c.arc(h[0]+hr*0.65,h[1]-k*0.5,k*0.55,0,7);c.fill();}}
  LIMBS.forEach(function(L){if(pose.layer[L]==='behind')limb(L);});
  body();
  LIMBS.forEach(function(L){if(pose.layer[L]!=='behind')limb(L);});
@@ -176,7 +177,7 @@ function buildStrip(){
   d.onclick=function(){cur=i;sync();};st.appendChild(d);});}
 /* ---------- UI plumbing ---------- */
 function snap(){undo.push(JSON.stringify({f:frames,c:cur,r:rig}));if(undo.length>100)undo.shift();save();}
-function save(){try{localStorage.setItem('pose-tool-draft-2',JSON.stringify({f:frames,r:rig}));}catch(e){}}
+function save(){try{localStorage.setItem('pose-tool-draft-3',JSON.stringify({f:frames,r:rig}));}catch(e){}}
 function sync(){var f=frames[cur];$('fName').value=f.name;$('fInfo').textContent='frame '+(cur+1)+' of '+frames.length;
  $('ovRef').value=f.ref;
  var d=$('depth');d.innerHTML='';LIMBS.forEach(function(L){var s=document.createElement('select');
@@ -187,9 +188,11 @@ function sync(){var f=frames[cur];$('fName').value=f.name;$('fInfo').textContent
  [['arm','arms'],['leg','legs']].forEach(function(k){var b=document.createElement('button');b.textContent='swap '+k[1]+': far forward / far back';
   b.onclick=function(){snap();swapPair(f,k[0]);render();};d.appendChild(b);d.appendChild(document.createElement('br'));});
  render();}
-function buildRig(){var d=$('rig');d.innerHTML='';Object.keys(RIGDEF).forEach(function(k){var l=document.createElement('label');l.textContent=k+' ';
+function buildRig(){var d=$('rig');d.innerHTML='';Object.keys(RIGDEF).forEach(function(k){if(k==='turn')return;var l=document.createElement('label');l.textContent=k+' ';
   var i=document.createElement('input');i.type='number';i.step='0.5';i.value=rig[k];i.disabled=!$('unlock').checked;
-  i.onchange=function(){snap();rig[k]=parseFloat(i.value)||RIGDEF[k];render();};l.appendChild(i);d.appendChild(l);});}
+  i.onchange=function(){snap();rig[k]=parseFloat(i.value)||RIGDEF[k];render();};l.appendChild(i);d.appendChild(l);});
+ var t=document.createElement('select');[['-1','turned toward viewer (like the mannequin)'],['1','turned away']].forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];t.appendChild(op);});
+ t.value=String(rig.turn<0?-1:1);t.onchange=function(){snap();rig.turn=parseInt(t.value,10);render();};d.appendChild(document.createElement('br'));d.appendChild(t);}
 function msg(t){$('msg').textContent=t;}
 function pt(e){var cv=$('view'),r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width/S,(e.clientY-r.top)*cv.height/r.height/S];}
 var cvEl=$('view');
@@ -236,7 +239,7 @@ $('bReset').onclick=function(){snap();rig=copy(RIGDEF);frames=[defPose('idle')];
 $('atlasFile').onchange=function(){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){atlasImg=im;buildRef();render();};im.src=r.result;};r.readAsDataURL(this.files[0]);};
 function buildRef(){var s=$('ovRef');s.innerHTML='';var names=atlas?Object.keys(atlas.frames):[];names.forEach(function(n){var o=document.createElement('option');o.value=n;o.textContent=n;s.appendChild(o);});}
 /* ---------- start ---------- */
-try{var d=JSON.parse(localStorage.getItem('pose-tool-draft-2'));if(d&&d.f&&d.f.length){frames=d.f;rig=Object.assign(copy(RIGDEF),d.r||{});}}catch(e){}
+try{var d=JSON.parse(localStorage.getItem('pose-tool-draft-3'));if(d&&d.f&&d.f.length){frames=d.f;rig=Object.assign(copy(RIGDEF),d.r||{});}}catch(e){}
 if(!frames.length)frames=[defPose('idle')];
 if(ATLAS){ATLAS.img=new Image();ATLAS.img.onload=render;ATLAS.img.src=ATLAS.png;atlas=ATLAS;}
 if(!atlas){$('ovOn').disabled=true;}
