@@ -8382,9 +8382,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         .map(function (x) { var d = { Kills: STD.K, 'Hit%': STD['Hit%'], Aces: STD.Ace, Blocks: STD.Blk, Digs: STD.Dig, Assists: STD.Ast, 'Good sets': STD['Set%'], 'Handling calls': STD.BHE, 'Serve misses': STD.SE, 'Serves in': STD['Srv%'], 'Hit errors': STD.E, 'SR errors': STD.SRE, 'Pass rating': STD.PR, 'Net faults': STD.NF }[x[0]]; return '<div' + (d ? tipA(x[0], d) : '') + '><b class="num">' + x[1] + '</b>' + x[0] + '</div>'; }).join('') + '</div>' +
       '<span class="label">Momentum</span><div class="line">' + [['Pick-me-ups (us)', L.lifts || 0], ['Pick-me-ups (them)', L.oppLifts || 0], ['Times you got rattled', L.rattled || 0]].map(function (x) { return '<div><b class="num">' + x[1] + '</b>' + x[0] + '</div>'; }).join('') + '</div>' +
       '<div class="anbar"><button type="button" class="btn big wide" id="anBtn" aria-expanded="false" data-tiph="Analysis and replays" data-tip="Break down every serve, pass, set, hit, block and dig, see what worked, and replay any play in slow motion. You can also tap any point in the play-by-play.">Analysis and replays</button></div><div id="anBox" hidden></div>' +
-      callTable(L) + abProgHtml(M) +
+      abProgHtml(M) +
+      '<details class="lmore"><summary>More analysis: block calls, how the points were won, the beach triangle</summary>' + callTable(L) +
       '<span class="label">How the points were won</span>' + pointsTable(M) +
-      '<span class="label">The beach triangle</span>' + phaseTable(M) +
+      '<span class="label">The beach triangle</span>' + phaseTable(M) + '</details>' +
       '<span class="label">Box score: ' + esc(current.usLabel || (current.team || ['Bare'].concat(current.mates)).join(' + ')) + '</span>' + boxTable(M.us) +
       '<span class="label">Box score: ' + esc(current.opp || 'Opponents') + '</span>' + boxTable(M.them) +
       (current.cm ? hlResultHtml() + '<div class="row"><button type="button" class="btn big" id="cmDone">Continue</button></div>' : '<div class="row"><button type="button" class="btn" id="saveM">Save to history</button><button type="button" class="btn ghost" id="again">' + (current.stage ? (C.tour && C.tour.done ? 'New tournament' : 'Next tournament match') : 'Play again') + '</button></div>');
