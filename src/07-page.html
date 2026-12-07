@@ -138,8 +138,10 @@
     <div class="mpt" id="pointStrip" aria-label="Every point so far, by who won it" hidden></div>
     <div class="sbugW" aria-hidden="true"><div class="sbug" id="sbug"></div></div>
     <canvas id="court" width="640" height="320" role="img" aria-label="Pixel volleyball court showing the rally"></canvas>
+    <canvas id="krOver" tabindex="0" role="img" aria-label="Key rally: tap or drag on the court to move your spot or aim" hidden></canvas>
     <section id="krPanel" aria-labelledby="krTitle" hidden>
       <div class="krHead"><b id="krTitle"></b><span class="mini num" id="krCtx"></span><button type="button" class="btn ghost" id="krTrail" aria-pressed="true" title="Everyone's path and the ball's flights so far">Trails</button></div>
+      <div class="krLast" id="krLast" aria-live="polite" hidden></div>
       <div class="krBody">
         <div class="krCv"><canvas id="krCourt" width="760" height="400" tabindex="0" role="img" aria-label="Overhead court: tap or drag to move your spot or aim"></canvas><div class="krKey" id="krKey"></div></div>
         <div class="krSide">

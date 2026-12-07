@@ -112,6 +112,11 @@ body.stadium-on #arena.stadium.stside.stplan > .board, body.stadium-on #arena.st
 body.stadium-on #arena.stadium #court { align-self: center; max-width: 100%; margin: 0 auto; border-radius: var(--r); border: 2px solid var(--line); flex: none; }
 body.stadium-on #arena.stadium #ticker { margin: 0; }
 #arena:not(.stadium) { position: relative; }
+.krLast { margin: 4px 0 6px; padding: 4px 8px; border-left: 3px solid var(--sand, #c4a466); background: var(--panel2); font-weight: 700; font-size: 13px; }
+#krOver { position: absolute; z-index: 4; touch-action: none; cursor: crosshair; }
+#krOver[hidden] { display: none; }
+#krPanel.onCourt #krCourt { display: none; }
+#krPanel.busy .krBody, #krPanel.busy .krAct { opacity: .5; pointer-events: none; }
 #krPanel { margin: 6px 0; padding: 8px; border: 2px solid var(--line); border-radius: var(--r); background: var(--panel); box-shadow: 0 3px 0 var(--line); }
 .krHead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
 .krHead b { font-size: 14px; }
