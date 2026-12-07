@@ -226,9 +226,9 @@ async function decide(page, touch, label, step) {
     }
   }
   if (shots) await page.screenshot({ path: path.join(shots, label + '-' + step + '-' + s.d.kind + '.png') });
+  await page.waitForTimeout(Math.max(0, 330 - (Date.now() - t0)));   // a click right after a decision appears is ignored, and Commit shows it is off until then
   assert(await commit.isEnabled(), 'Commit is ready');
   const before = s.d.committed;
-  await page.waitForTimeout(Math.max(0, 330 - (Date.now() - t0)));   // a click right after a decision appears is ignored
   await commit.click();
   const after = await state(page);
   if (after.kr && after.clip) clips++;   // Key rally steps: the match view plays up to her next decision
@@ -284,7 +284,7 @@ async function slice(browser, options, label) {
         if (rallies >= 4 && !handBack && step === 0) {
           // a press right as the decision appears is ignored (a double click from the last decision); a later one hands back
           const age = (await state(page)).d.age;
-          await page.locator('#krBack').click();
+          await page.locator('#krBack').click({ force: true });   // force: the button shows it is off for that moment, so press it anyway
           const early = await state(page);
           if (age < 200) { assert(early.kr && early.d && early.d.n === s.d.n, 'Hand back pressed right as the decision appears is ignored'); instant = true; }
           if (early.kr) {
