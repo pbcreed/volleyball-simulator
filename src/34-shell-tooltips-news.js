@@ -46,7 +46,7 @@
   function tipPlace(e, r, side) {
     var w = e.offsetWidth, hh = e.offsetHeight, vw = document.documentElement.clientWidth, vh = window.innerHeight, x, y;
     if (side) { x = r.right + 8; if (x + w > vw - 8) x = Math.max(8, r.left - w - 8); y = clamp(r.top - 6, 8, vh - hh - 8); }
-    else { x = clamp(r.left + r.width / 2 - w / 2, 8, vw - w - 8); y = r.bottom + 8; if (y + hh > vh - 8) y = Math.max(8, r.top - hh - 8); }
+    else { x = clamp(r.left + r.width / 2 - w / 2, 8, vw - w - 8); y = r.bottom + 12; if (y + hh > vh - 8) y = Math.max(8, r.top - hh - 12); }
     e.style.left = x + 'px'; e.style.top = y + 'px';
   }
   function tipShow(t) {
@@ -65,7 +65,7 @@
   }
   function tipCloseFrom(i) { for (var k = i; k < TIPS.stack.length; k++) TIPS.stack[k].hidden = true; }
   function tipHovered() { return TIPS.stack.some(function (e) { return !e.hidden && e.matches(':hover'); }) || (TIPS.tgt && TIPS.tgt.isConnected && TIPS.tgt.matches(':hover')); }
-  function tipHide() { clearTimeout(TIPS.timer); clearTimeout(TIPS.hideT); TIPS.hideT = setTimeout(function () { if (tipHovered()) return; tipCloseFrom(0); TIPS.tgt = null; }, 260); }
+  function tipHide() { clearTimeout(TIPS.timer); clearTimeout(TIPS.hideT); TIPS.hideT = setTimeout(function () { if (tipHovered()) return; tipCloseFrom(0); TIPS.tgt = null; TIPS.lastHide = Date.now(); }, 260); }
   function tipCloseAll() { clearTimeout(TIPS.timer); tipCloseFrom(0); TIPS.tgt = null; sheetClose(); }
   document.addEventListener('mouseover', function (e) {
     var g = e.target.closest && e.target.closest('.tipbox .gl'); clearTimeout(TIPS.glT);

@@ -2095,12 +2095,12 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   var TIPS = { el: null, tgt: null, timer: 0, lp: 0, ate: false };
   // phone layout and touch screens explain on tap or press-and-hold; hover and focus never pop the full-screen sheet
   // (a tap also fires a mouseover, which used to open it over the button just tapped)
-  document.addEventListener('mouseover', function (e) { if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t === TIPS.tgt) return; clearTimeout(TIPS.timer); if (!t) { tipHide(); return; } TIPS.timer = setTimeout(function () { tipShow(t); }, 220); });
+  document.addEventListener('mouseover', function (e) { if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t === TIPS.tgt) return; clearTimeout(TIPS.timer); if (!t) { tipHide(); return; } TIPS.timer = setTimeout(function () { tipShow(t); }, (TIPS.tgt || Date.now() - (TIPS.lastHide || 0) < 400) ? 150 : 650); });   // a calm 0.65 s pause before the first tip; moving between neighbours stays quick
   document.addEventListener('focusin', function (e) { if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t && e.target.matches(':focus-visible')) tipShow(t); });
   document.addEventListener('focusout', tipHide);
   document.addEventListener('scroll', tipHide, true);
   document.addEventListener('pointerdown', function (e) {
-    if (e.pointerType !== 'touch') { if (TIPS.tgt && !e.target.closest('[data-tip]')) tipHide(); return; }
+    if (e.pointerType !== 'touch') { clearTimeout(TIPS.timer); if (TIPS.tgt && !e.target.closest('.tipbox')) { tipCloseFrom(0); TIPS.tgt = null; TIPS.lastHide = Date.now(); } return; }   // pressing anything closes the tip so it never covers the click
     var t = e.target.closest('[data-tip]'); tipHide(); TIPS.ate = false; if (!t) return;
     TIPS.lp = setTimeout(function () { TIPS.ate = true; tipShow(t); }, 450);   // press and hold to read a tooltip on a phone
   });
@@ -11415,7 +11415,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   function tipPlace(e, r, side) {
     var w = e.offsetWidth, hh = e.offsetHeight, vw = document.documentElement.clientWidth, vh = window.innerHeight, x, y;
     if (side) { x = r.right + 8; if (x + w > vw - 8) x = Math.max(8, r.left - w - 8); y = clamp(r.top - 6, 8, vh - hh - 8); }
-    else { x = clamp(r.left + r.width / 2 - w / 2, 8, vw - w - 8); y = r.bottom + 8; if (y + hh > vh - 8) y = Math.max(8, r.top - hh - 8); }
+    else { x = clamp(r.left + r.width / 2 - w / 2, 8, vw - w - 8); y = r.bottom + 12; if (y + hh > vh - 8) y = Math.max(8, r.top - hh - 12); }
     e.style.left = x + 'px'; e.style.top = y + 'px';
   }
   function tipShow(t) {
@@ -11434,7 +11434,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   }
   function tipCloseFrom(i) { for (var k = i; k < TIPS.stack.length; k++) TIPS.stack[k].hidden = true; }
   function tipHovered() { return TIPS.stack.some(function (e) { return !e.hidden && e.matches(':hover'); }) || (TIPS.tgt && TIPS.tgt.isConnected && TIPS.tgt.matches(':hover')); }
-  function tipHide() { clearTimeout(TIPS.timer); clearTimeout(TIPS.hideT); TIPS.hideT = setTimeout(function () { if (tipHovered()) return; tipCloseFrom(0); TIPS.tgt = null; }, 260); }
+  function tipHide() { clearTimeout(TIPS.timer); clearTimeout(TIPS.hideT); TIPS.hideT = setTimeout(function () { if (tipHovered()) return; tipCloseFrom(0); TIPS.tgt = null; TIPS.lastHide = Date.now(); }, 260); }
   function tipCloseAll() { clearTimeout(TIPS.timer); tipCloseFrom(0); TIPS.tgt = null; sheetClose(); }
   document.addEventListener('mouseover', function (e) {
     var g = e.target.closest && e.target.closest('.tipbox .gl'); clearTimeout(TIPS.glT);
