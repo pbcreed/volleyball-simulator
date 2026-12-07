@@ -2800,7 +2800,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var a = autoAb(m);
     return Object.keys(ABC).map(function (cat) {
       var ks = ABK.filter(function (k) { return ABIL[k].c === cat && !ABIL[k].base; });
-      return '<div class="mini"><b>' + ABC[cat] + ':</b> ' + ks.map(function (k) { var A = ABIL[k]; return a[k] ? esc(A.n) : '<s title="Needs ' + (DSL[A.sk] || SKL[A.sk]) + ' ' + A.lv + '">' + esc(A.n) + ' (' + (DSL[A.sk] || SKL[A.sk]) + ' ' + A.lv + ')</s>'; }).join(', ') + '</div>';
+      return '<div class="mini"><b>' + ABC[cat] + ':</b> ' + ks.map(function (k) { var A = ABIL[k]; return a[k] ? esc(A.n) : '<s' + tipA('Locked', 'Needs ' + (DSL[A.sk] || SKL[A.sk]) + ' ' + A.lv) + '>' + esc(A.n) + ' (' + (DSL[A.sk] || SKL[A.sk]) + ' ' + A.lv + ')</s>'; }).join(', ') + '</div>';
     }).join('') + '<div class="mini">Shots and serves picked above only get used if the skill is high enough.</div>';
   }
   function renderEliLook() {
@@ -6804,7 +6804,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var loopId = 0;
   // scoreboard portraits: head and shoulders, cropped from each player's sprite
   function faceCanvas(p, J, f) {
-    var c = document.createElement('canvas'); c.width = 48; c.height = 48; c.className = 'face'; c.title = p.name || '';
+    var c = document.createElement('canvas'); c.width = 48; c.height = 48; c.className = 'face'; if (p.name) { c.setAttribute('data-tip', p.name); }
     var g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.setTransform(3, 0, 0, 3, 0, 0);
     g.fillStyle = mixC(J, tok('--line'), 0.55); g.fillRect(0, 0, 16, 16);
     player(mqSlotOfP(p), g, 8, 25, p.look || BASE_LOOK, J, null, 'idle', f, false, 0); return c;
@@ -7216,7 +7216,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function krPct(o, L, cv) {
     return Object.keys(o || {}).filter(function (k) { return o[k] >= 0.05; }).sort(function (a, b) { return o[b] - o[a]; })
-      .map(function (k) { var C = cv && cv[k] && KR_COV[cv[k]]; return (C ? '<i class="krcv" style="background:' + C[0] + ';border-color:' + C[1] + '" title="' + C[2] + '"></i>' : '') + esc(String(L[k] || k).replace(/^\d · /, '')) + ' ' + Math.round(o[k] * 100) + '%'; }).join(' · ');
+      .map(function (k) { var C = cv && cv[k] && KR_COV[cv[k]]; return (C ? '<i class="krcv" style="background:' + C[0] + ';border-color:' + C[1] + '"' + tipA('Coverage', C[2]) + '></i>' : '') + esc(String(L[k] || k).replace(/^\d · /, '')) + ' ' + Math.round(o[k] * 100) + '%'; }).join(' · ');
   }
   function krChip(h, th, t) { return '<span class="kc"' + (th ? tipA(th, t) : '') + '>' + h + '</span>'; }
   function krNm(p) { var n = (p && p.name) || 'Bare'; return esc(/^Opp\b/.test(n) ? n : n.split(' ')[0]); }
@@ -7785,7 +7785,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var lad = $('pointStrip');
     if (lad) {
       var h = '', ls = -1;
-      for (var i = 0; i <= idx; i++) { var q = M.rallies[i]; if (q.set !== ls) { if (ls >= 0) h += '<span class="gap"></span>'; ls = q.set; } h += '<i class="lw' + q.win + '" title="Set ' + (q.set + 1) + ', ' + q.score[0] + '-' + q.score[1] + '"></i>'; }
+      for (var i = 0; i <= idx; i++) { var q = M.rallies[i]; if (q.set !== ls) { if (ls >= 0) h += '<span class="gap"></span>'; ls = q.set; } h += '<i class="lw' + q.win + '"' + tipA('Rally', 'Set ' + (q.set + 1) + ', ' + q.score[0] + '-' + q.score[1]) + '></i>'; }
       lad.innerHTML = h; lad.hidden = idx < 0;
     }
     if (r) [['usFaces', 0], ['themFaces', 1]].forEach(function (q) {
