@@ -350,6 +350,8 @@
         // The defense makes its call; it can get lost in transition.
         var autoCall = function () {
           if (over) return 'line';
+          var pC = krPredPick(manual, 'calls');   // K5: in a prediction of her attack, their call as she reads it
+          if (pC) return pC;
           var md = blMode;
           if (iqAI && iqPart(plan, 'call')) { if (Array.isArray(md)) md = priPick(md); if ((!md || md === 'read') && rnd() < iqW(dps[blI], plan)) return iqCall(dps[blI]); }   // Key Rallies K4: a call on the read
           return chooseCall(md, hitter, dps[blI], sq);
@@ -388,6 +390,8 @@
               return { sigma: Math.round(sg * 100) / 100, shots: krBlur(R, mx, sg) };
             }
           }, function (ch) {
+            var pS = krPredPick(manual, 'shots', AK.can);   // K5: in a prediction, the shot she can't see yet is drawn from her read
+            if (pS) { dir = pS; shot = SWINGS.indexOf(dir) >= 0 ? 'swing' : 'shot'; if (pHes > 0) hes = rnd() < pHes; }
             var call = isBl ? ch.tech : ac;
             if (ch.spot) { ev.sp.once = ev.sp.once || {}; ev.sp.once['d' + dsd + dme] = ch.spot; }
             if (ch.seam) ev.sp.seam = { k: dsd, i: dme, call: ch.seam };
@@ -433,6 +437,8 @@
             facts: { block: seenB, def: seenD, dir: dir, hitter: hitI, sq: sq === 'over' ? 'off' : sq }, ai: { tech: bestT, aim: krAim || null },
             aimOk: function (a) { return a && isFinite(+a.u) && isFinite(+a.v) ? { u: +a.u, v: +a.v } : null; }
           }, function (ch) {
+            var pF = krPredPick(manual, 'fake');   // K5: in a prediction, the block is as she sees it, unless the what-if says it's a fake
+            if (pF && (seenB === 'line' || seenB === 'angle')) { faked = pF === 'fake'; bz = faked ? (seenB === 'line' ? 'angle' : 'line') : seenB; dz = faked ? (seenD === 'cross' ? 'line' : 'cross') : seenD; }
             var hyA2 = spHitPt(Tm.cs, hitI, sq === 'over' ? 'off' : sq).y, d0 = dir, newAim = ch.aim && (!krAim || ch.aim.u !== krAim.u || ch.aim.v !== krAim.v);
             if (ch.tech !== dir) { dir = ch.tech; shot = SWINGS.indexOf(dir) >= 0 ? 'swing' : 'shot'; adjusted = true; fooled = faked; if (vsm) abU(hitter, 'vision'); }
             if (dir !== d0) krAim = newAim ? krAimClamp(krAimArea(D.cs, hyA2, dir), ch.aim) : null;   // a new shot drops the old aim

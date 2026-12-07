@@ -137,10 +137,18 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 .krOpts .btn { padding: 4px 8px; font-size: 12px; min-height: 34px; }
 .krOpts .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 .krOpts .btn i { font-style: normal; opacity: .7; margin-left: 4px; letter-spacing: -1px; }
+.krWhat { display: flex; flex-direction: column; gap: 4px; }
+.krAns, .krPv { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.krAns .btn, .krPv .btn { padding: 3px 7px; font-size: 12px; min-height: 30px; }
+.krAns .btn[aria-pressed="true"], .krPv .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
+.krPv > .mini { flex-basis: 100%; }
+.krPg { text-align: left; border-left-width: 4px; }
+.krPg.up { border-left-color: #2e9e5b; }
+.krPg.dn { border-left-color: #e2574a; }
 .krAct { display: flex; gap: 6px; position: sticky; bottom: 0; z-index: 1; padding: 4px 0 2px; background: var(--panel); }
 .krAct .btn { flex: 1 1 auto; min-height: 36px; }
 #krBtn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
-@media (pointer: coarse) { .krOpts .btn, .krAct .btn { min-height: 42px; } }
+@media (pointer: coarse) { .krOpts .btn, .krAct .btn, .krAns .btn, .krPv .btn { min-height: 42px; } }
 /* Stadium: a side sheet next to the court on wide screens, a bottom sheet under it on phones */
 body.stadium-on #arena.stadium #krPanel:not([hidden]) { position: fixed; z-index: 96; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); top: var(--stDock, 45vh); bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); overflow-y: auto; overscroll-behavior: contain; margin: 0; }
 @media (min-width: 641px) { body.stadium-on #arena.stadium #krPanel:not([hidden]) { left: auto; top: calc(env(safe-area-inset-top, 0px) + 56px); bottom: auto; width: min(680px, 56vw); max-height: calc(100vh - 124px); } }

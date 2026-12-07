@@ -113,7 +113,7 @@ async function open(browser, options) {
 const shots = process.env.KR_SHOTS;
 const state = (page) => page.evaluate(() => window.krTest.state());
 const seen = new Set();
-let clips = 0, lines = 0;   // key rally steps and their result lines, per layout
+let clips = 0, lines = 0, whats = 0, answers = 0;   // key rally steps, their result lines and what-ifs, per layout
 // waits for the match to reach a state
 async function until(page, fn, arg, timeout) {
   const t0 = Date.now();
@@ -193,6 +193,19 @@ async function decide(page, touch, label, step) {
     }
   }
   if (s.d.kind === 'attack' && !dr.over) assert(dr.contact && legend.includes('Contact') && legend.includes('Shot area'), 'her contact point and shot areas are drawn when she attacks');
+  if (step % 2 === 0) {   // K5: a what-if before committing: results and a ghost, and the opponent's answer replays it
+    await page.locator('#krWhatBtn').click();
+    const pv = await page.locator('#krWhat .krPv').textContent();
+    assert(/What if/.test(pv) && /won \d+%/.test(pv) && await page.locator('#krWhat [data-krg]').count() > 0, 'a what-if shows how the copies went: ' + pv.slice(0, 80));
+    assert(await page.evaluate(() => window.krTest.noLeak()), 'a what-if shows no recommendation');
+    whats++;
+    const ans = page.locator('#krWhat [data-kra]');
+    if (await ans.count() > 1) {
+      await ans.nth(1).click();
+      assert(await ans.nth(1).getAttribute('aria-pressed') === 'true' && await page.locator('#krWhat .krPv').count() === 1, 'an opponent answer replays the what-if');
+      answers++;
+    }
+  }
   if (shots) await page.screenshot({ path: path.join(shots, label + '-' + step + '-' + s.d.kind + '.png') });
   assert(await commit.isEnabled(), 'Commit is ready');
   const before = s.d.committed;
@@ -227,7 +240,7 @@ async function slice(browser, options, label) {
     await btn.click(); assert((await state(page)).req, 'Take rally queues the next rally');
     await btn.click(); assert(!(await state(page)).req, 'a second press cancels it');
     await page.locator('#pauseBtn').click();
-    clips = 0; lines = 0;
+    clips = 0; lines = 0; whats = 0; answers = 0;
     let rallies = 0, decisions = 0, handBack = false, instant = false, replays = 0, watched = false, skipped = 0;
     const want = ['receive', 'serve', 'set', 'attack', 'defend'], mine = new Set();
     for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k)) || !handBack); round++) {
@@ -293,6 +306,7 @@ async function slice(browser, options, label) {
     assert(watched && skipped > 0, `a replay was watched and others skipped (${replays} replays)`);
     assert(decisions >= 3, `she made decisions on the court (${decisions})`);
     assert(clips > 0, `the match view played up to the next decision after a Commit (${clips} times)`);
+    assert(whats > 0, `what-ifs ran (${whats}, ${answers} with an opponent answer)`);
     assert(lines > 0, `a result line said what her last pick led to (${lines} times)`);
     assert.deepEqual(want.filter((k) => !mine.has(k)), [], `every common decision kind came up on the ${label} layout`);
     assert(handBack, 'Hand back was tried');
@@ -302,7 +316,7 @@ async function slice(browser, options, label) {
     assert((await state(page)).res, 'the match has a result');
     assert(await page.locator('#result').isVisible(), 'the result shows');
     assert.deepEqual(errors, [], 'no page errors');
-    console.log(`  ok   ${label}: ${rallies} key rallies, ${decisions} decisions made on the court (${[...mine].sort().join(', ')}), Hand back${instant ? ' (an instant press ignored)' : ''}, ${replays} replays (1 watched on the recording, ${skipped} skipped), match finished, no page errors`);
+    console.log(`  ok   ${label}: ${rallies} key rallies, ${decisions} decisions made on the court (${[...mine].sort().join(', ')}), Hand back${instant ? ' (an instant press ignored)' : ''}, ${replays} replays (1 watched on the recording, ${skipped} skipped), ${whats} what-ifs (${answers} with their answer), match finished, no page errors`);
   } finally {
     await context.close();
   }
