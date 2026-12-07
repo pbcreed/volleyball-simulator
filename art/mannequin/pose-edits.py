@@ -14,9 +14,38 @@ DARKER = {C['L']: C['l'], C['l']: C['m'], C['m']: C['d'], C['d']: C['d'], C['#']
 def cell(n, im=SRC): f = J[n]; return im.crop((f['x'], f['y'], f['x'] + 48, f['y'] + 48))
 def put(n, im): f = J[n]; A.paste(Image.new('RGBA', (48, 48)), (f['x'], f['y'])); A.paste(im, (f['x'], f['y']))
 
-# block: real beach blocks use both hands. The far arm (bent beside the head) is replaced by a copy of the raised near arm,
-# 2 px ahead and 1 px higher, one shade darker and drawn behind it, so the far hand shows just past the near one.
-def block():
+# block (rebuilt Dec 7 from Eli's stick-figure pose, tools/pose-tool): standing at the net, leaning in, both arms reaching
+# forward and up at about 45 degrees. Only atlas pixels, moved: head, torso and both arms are jump-rise's (the atlas frame with
+# two parallel raised arms), 5 px forward so its hips sit on idle-1's; hips and legs are idle-1's standing legs.
+# The tank and shorts layers are moved the same way (block_layers below); the ponytail uses jump-rise's placement moved 5 px
+# (build-game-sheet.py). The upright two-handed block it replaces is kept in art/archive/block-before-stick-pose/.
+BLOCK_DX, BLOCK_CUT = 5, 28                    # jump-rise down to row 28, idle-1 from row 29
+def block_from(get, mask=None):
+    out = Image.new('RGBA', (48, 48)); o = out.load(); lo = get('idle-1').load(); up = get('jump-rise').load()
+    for y in range(48):
+        for x in range(48):
+            if y > BLOCK_CUT and lo[x, y][3] and (mask is None or mask[x, y][3]): o[x, y] = lo[x, y]
+            sx = x - BLOCK_DX
+            if y <= BLOCK_CUT and sx >= 0 and up[sx, y][3] and (mask is None or mask[x, y][3]): o[x, y] = up[sx, y]
+    return out
+def block(): return block_from(cell)
+def block_layers(body):
+    def lcell(path, n):
+        g = J[n]; s = Image.open('layers/%s/master-r%d.png' % (path, g['y'] // 48 + 1)).convert('RGBA'); k = g['x'] // 48
+        return s.crop(((k % 4) * 48, (k // 4) * 48, (k % 4) * 48 + 48, (k // 4) * 48 + 48))
+    f = J['block']; r = f['y'] // 48 + 1; i = f['x'] // 48; at = ((i % 4) * 48, (i // 4) * 48)
+    for path in ('top/tank', 'shorts/short'):
+        lay = block_from(lambda n: lcell(path, n), body.load())
+        fn = 'layers/%s/master-r%d.png' % (path, r); s = Image.open(fn).convert('RGBA')
+        s.paste(Image.new('RGBA', (48, 48)), at); s.paste(lay, at); s.save(fn)
+        g = J['jump']; fn = 'layers/%s/master-r%d.png' % (path, g['y'] // 48 + 1); s = Image.open(fn).convert('RGBA'); k = g['x'] // 48   # jump keeps the upright block's layers
+        old = Image.open('../archive/block-before-stick-pose/block-%s.png' % ('tank' if 'tank' in path else 'shorts')).convert('RGBA')
+        s.paste(Image.new('RGBA', (48, 48)), ((k % 4) * 48, (k // 4) * 48)); s.paste(old, ((k % 4) * 48, (k // 4) * 48)); s.save(fn)
+
+# jump: was the only front-facing frame. Since the art pass it is the upright two-handed reach (the block before Dec 7's
+# stick-pose rebuild): the atlas block with the far arm (bent beside the head) replaced by a copy of the raised near arm,
+# 2 px ahead and 1 px higher, one shade darker and drawn behind it. The game lifts the frame off the sand while airborne.
+def jump():
     b = cell('block'); out = b.copy(); p = out.load(); q = b.load()
     for y in range(3, 6):                      # remove the far hand beside the head (the head's outline starts at row 6)
         for x in range(25, 31):
@@ -30,11 +59,6 @@ def block():
         for x in range(20, 47):
             if p[x, y] == C['#'] and sum(1 for a, c in ((1, 0), (-1, 0), (0, 1), (0, -1)) if p[x + a, y + c][3]) < 2: p[x, y] = C['.']
     return out
-
-# jump: the only front-facing frame. Side-on now: the new two-handed block, which is how a player goes straight up
-# (legs long, toes down). The game lifts the frame off the sand while airborne.
-def jump(bl):
-    return bl.copy()
 
 # kneel (rebuilt Dec 7 from Eli's stick-figure pose, tools/pose-tool): an upright half-kneel, back knee on the sand under
 # the hip with the shin and foot lying flat behind it, front thigh level, hands down at the sides. Only atlas pixels, moved:
@@ -94,6 +118,6 @@ def landing():
         if q[x, 22][3] and q[x, 23][3]: p[x, 22] = q[x, 22]
     return out
 
-bl = block(); kn = kneel(); put('block', bl); put('jump', jump(bl)); put('kneel', kn); put('landing', landing()); kneel_layers(kn)
+bl = block(); kn = kneel(); put('block', bl); put('jump', jump()); put('kneel', kn); put('landing', landing()); kneel_layers(kn); block_layers(bl)
 A.save('master-atlas.png', optimize=True)
-print('Edited block, jump, kneel and landing in art/mannequin/master-atlas.png (and the kneel tank and shorts layers)')
+print('Edited block, jump, kneel and landing in art/mannequin/master-atlas.png (and the block, jump and kneel tank and shorts layers)')
