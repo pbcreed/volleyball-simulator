@@ -4,7 +4,7 @@
 - **Merged since the last run (December 6-7):** split source into parts (#39, audit R7); docs diet (#43); one test hook (#44); training presets fit the hours budget (#45); Bare's Rec Career hidden and frozen (#46); one source for body-training maths (#47); engine test without a browser (#48); player world and calendar decision log (#49); Boardwalk ledger UI lab (#30); world and tour pieces 1-4: calendar as data (#50), player world (#53), world ranking (#55), real pro tour (#57); UI skins cleanup steps 1-2 (#51, #52); Key Rallies scouting note (#54), minimal re-tune (#56), K4b smarter defense (#58); Legend all out in the Simulator (#59) and in the career (#63); calmer tooltips (#60); Key Moments and both Manual modes retired (#61); parents and referee removed from match scenes (#62); match results with Continue pinned (#65).
 - **Merged by this run:** nothing. #64 (shared-name clash fix) left open: it renames the world's settings but `src/30b-lily-world.js` still reads the old name, which would break Lily's pro event fields. Sent back to its thread.
 - **Waiting on Eli:** #66 Key Rallies step by step (a playtest).
-- **Live page:** `main` at `1a9a792` (published Dec 7, 17:25 UTC, on Eli's request).
+- **Live page:** `main` at `ec79cc9` (published Dec 7, 17:40 UTC, on Eli's request).
 
 **Updated:** December 7, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** the nightly run, or a Claude session in the Project when Eli asks. Pull requests don't edit statuses (`AGENTS.md`, rule 5). The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
