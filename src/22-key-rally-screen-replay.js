@@ -945,7 +945,7 @@
       if (sg.sndEnd && speed < 8) sfx(sg.sndEnd);
       if (sg.dust && arena.ball) arena.dust = { x: arena.ball.x, d: arena.ball.d, t: 0, big: !!sg.impact };
       if (sg.impact) arena.shake = performance.now();
-      if (sg.boom && arena.ball) { var nB2 = performance.now(); arena.shakeBig = nB2; arena.hitstop = nB2 + 70; (arena.rings = arena.rings || []).push({ x: arena.ball.x, d: arena.ball.d, t0: nB2, big: true }); emitSand(arena.ball.x, arena.ball.d, 46, 2.1); emitSand(arena.ball.x, arena.ball.d, 20, 0.7); pressSand(arena.ball.x, arena.ball.d, 'dive', fxR()); if (speed < 8) sfx('boom', sg.boomA || 1); }
+      if (sg.boom && arena.ball) { var nB2 = performance.now(); arena.shakeBig = nB2; arena.hitstop = nB2 + FX.stopBoom; (arena.rings = arena.rings || []).push({ x: arena.ball.x, d: arena.ball.d, t0: nB2, big: true }); emitSand(arena.ball.x, arena.ball.d, 46, 2.1); emitSand(arena.ball.x, arena.ball.d, 20, 0.7); pressSand(arena.ball.x, arena.ball.d, 'dive', fxR()); if (speed < 8) sfx('boom', sg.boomA || 1); }
       arena.bs = 'normal';
       play.seg = null;
     }

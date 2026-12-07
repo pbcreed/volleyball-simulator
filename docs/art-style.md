@@ -18,7 +18,13 @@ The one home for how the game's pixel art looks: palette, sprite sizes, outline,
 
 ## Poses
 - Side-on, like every other pose (Eli, 2026-12-04). Real beach technique is the reference: a block uses both hands, a platform pass shows two joined forearms, a dive lands on the chest with arms out.
+- **Edited Dec 7 (waiting on Eli's approval):** `block` (both hands), `jump` (side-on), `kneel` (thin platform), `landing` (neck); see `art/mannequin/pose-edits.py`. No AI tool was used (Eli: no PixelLab).
 - **Fixing a pose** (option 5D, Eli 2026-12-07): layer problems (hair or tank covering an arm) are fixed in the layers. A wrong body may be drafted with an AI pixel tool from the closest atlas frame, then cleaned up by hand. Eli approves each frame before it joins the atlas, and the frame is marked `"made": "ai-draft (<tool>), edited"` in `master-atlas.json`, because Steam asks games to disclose AI-made art.
 
 ## Juice
-Drawing only: no effect reads the match dice or changes a result, and reduced motion turns off shake and flashes. Effects are always on (option 6A). Timings live in one table, `FX` (see `docs/handoff.md`, "Juice").
+Drawing only: no effect reads the match dice or changes a result. Effects are always on (option 6A); a device set to reduce motion gets no screen shake and no net ripple.
+- **One timing table:** `FX` in `src/20-arena-drawing.js` holds every freeze (hit-stop), shake, dust, shadow and net number (J9). Tune there, not in the playback code.
+- **Shadows (J1):** players' and the ball's shadows shrink and fade with height, so the ball's height and landing spot read at a glance.
+- **Sand (J3, J4):** every step, take-off, landing and dive already kicked sand; sprints now throw a bigger puff behind, and landings after a big jump throw more.
+- **Net ripple (J7):** the mesh ripples where the ball hits the net (serves and attacks into the net, let serves) and on a player's net fault.
+- **Also in place:** freezes on big contacts, screen shake on hard kills, impact pops and sparks, the hard-ball streak, and the Legend hero shots (`src/24-legend.js`).

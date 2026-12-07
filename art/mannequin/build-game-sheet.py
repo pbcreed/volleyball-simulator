@@ -36,7 +36,7 @@ def keyed(im, L):
         px[x, y] = KEY[L][p[:3]] + (255,)
   return im
 LIVE = {(f['x'], f['y']) for f in J['frames'].values()}
-LOCK = {'idle-2': 'idle-1', 'idle-3': 'idle-1', 'idle-4': 'idle-1', 'stand': 'idle-1'}
+LOCK = {'idle-2': 'idle-1', 'idle-3': 'idle-1', 'idle-4': 'idle-1', 'stand': 'idle-1', 'jump': 'block'}   # jump is the block body since the art pass (pose-edits.py)
 def rows(path, L):
   a = Image.new('RGBA', (384, 384))
   for r in range(8):
@@ -47,6 +47,7 @@ def rows(path, L):
     fs, fd = J['frames'][src], J['frames'][dst]; piece = a.crop((fs['x'], fs['y'], fs['x'] + 48, fs['y'] + 48))
     a.paste(Image.new('RGBA', (48, 48)), (fd['x'], fd['y'])); a.paste(piece, (fd['x'], fd['y']))
   return keyed(a, L)
+HAIR['jump'] = HAIR['block']; HAIR['landing'] = [HAIR['landing'][0], [HAIR['landing'][1][0], HAIR['landing'][1][1] - 1]]   # the landing head moved up 1 px (pose-edits.py)
 T = rows('layers/top/tank', 'top'); S = rows('layers/shorts/short', 'shorts'); HK = keyed(HP, 'hair')
 def cell(im, n): f = J['frames'][n]; return im.crop((f['x'], f['y'], f['x'] + 48, f['y'] + 48))
 def occ(im): return {(x, y) for y in range(48) for x in range(48) if im.getpixel((x, y))[3] > 128}

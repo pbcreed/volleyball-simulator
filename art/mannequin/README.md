@@ -10,6 +10,7 @@ Assistants still never draw bodies (AGENTS.md, Rules for the art).
 | `layers/top/tank/master-r1..8.png` | ChatGPT's tank, one file per atlas row (latest from `chatgpt/lily-layers`, commit `976676a`). |
 | `layers/shorts/short/master-r1..8.png` | ChatGPT's shorts, same layout and source. |
 | `eli/` | **Human-made.** Eli's own setting frames, drawn in Aseprite (2026-12-04): `Set.aseprite` (frame 0 set, frame 1 set-finish) and the PNG exports `set-eli.png`, `set-finish-eli.png`. They are the atlas cells `set` (x=240) and `set-finish` (x=288). The frames they replaced are in `art/archive/atlas-set-frames-before-eli/`. |
+| `pose-edits.py` | **Art pass edits (Dec 7, 2026), waiting on Eli's approval.** Rebuilds `master-atlas.png` from the pre-pass atlas in `art/archive/atlas-before-art-pass/`: `block` gets both hands up, `jump` becomes that side-on block (it was the only front-facing frame), `kneel` gets a thin joined-forearm platform, `landing` gets a neck. Run it, then `build-game-sheet.py`, then `npm run build`. To undo, copy the archived atlas back. |
 | `build-game-sheet.py` | Stacks the layers on the body and embeds the result in `src/20-arena-drawing.js`. Run it from the repo root after any layer changes: `python3 art/mannequin/build-game-sheet.py` (needs Pillow), then `npm run build`. |
 | `game-sheet.png` | What it built: Lily in her template colors. Every color is a key the game swaps per character. |
 
