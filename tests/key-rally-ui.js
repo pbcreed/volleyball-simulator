@@ -1,6 +1,8 @@
 // Key Rallies K3: the first playable slice. A watched Simulator doubles match, "Take rally", her decisions on the
 // overhead court (techniques, aims, dragging her spot inside the reachable area), Commit, Hand back, then the normal
 // playback and the end of the match. Computer and phone layouts, no page errors.
+// Dec 7 (choice 1C, 2A, 2B): after each Commit the match view plays up to the next decision; on the computer the
+// decision is drawn on the match view itself (#krOver), on the phone on the overhead court; a result line follows each step.
 // KR_SHOTS=<dir> saves screenshots of each decision for a person to look at.
 'use strict';
 
@@ -19,7 +21,7 @@ const instrumented = instrument(html, `
     live: function () { return play; },
     state: function () {
       var K = play && play.kr, d = K && K.d;
-      return { kr: !!K, req: !!(play && play.krReq), can: krCan(), held: krHeld(), to: toLeft(), ri: play ? play.ri : -1, n: play ? play.M.rallies.length : 0, res: play ? play.M.res : null, done: !!(play && play.done),
+      return { kr: !!K, clip: !!(play && play.tlr && play.tlr.step), req: !!(play && play.krReq), can: krCan(), held: krHeld(), to: toLeft(), ri: play ? play.ri : -1, n: play ? play.M.rallies.length : 0, res: play ? play.M.res : null, done: !!(play && play.done),
         d: d ? { kind: d.kind, n: d.n, options: d.options.map(function (o) { return o.id; }), area: d.area ? d.area.kind : null, aims: d.aims ? (Array.isArray(d.aims) ? 'list' : Object.keys(d.aims)) : null,
           role: d.info && d.info.role, sel: JSON.parse(JSON.stringify(K.sel)), committed: K.n, age: performance.now() - (K.at || 0) } : null };
     },
@@ -27,15 +29,24 @@ const instrumented = instrument(html, `
     spotOk: function () { var K = play.kr, d = K.d; return !K.sel.spot || krInArea(d.area, K.sel.spot); },
     // a canvas point (CSS pixels from the court's top-left) for a spot in a team's own frame
     toScreen: function (side, u, v) {
-      var K = play.kr, c = $('krCourt'), r = c.getBoundingClientRect(), q = spP(K.cs[side], u, v);
+      var K = play.kr, q = spP(K.cs[side], u, v);
+      if (KRV.mv) { var o = $('krOver'), ro = o.getBoundingClientRect(), pp = KRV.mv.P(q.x, q.y); return { x: ro.left + pp[0] / o.width * ro.width, y: ro.top + pp[1] / o.height * ro.height }; }   // the match view (computer)
+      var c = $('krCourt'), r = c.getBoundingClientRect();
       return { x: r.left + (c.width / 2 + q.x * KRV.s) / c.width * r.width, y: r.top + (c.height / 2 - q.y * KRV.s) / c.height * r.height };
+    },
+    // choice 1C (Eli, Dec 7): where the decision is drawn, and the match view's mapping taken back from the screen
+    where: function () {
+      var V = KRV.mv, o = $('krOver'), c = $('court'), ro = o.getBoundingClientRect(), rc = c.getBoundingClientRect(), err = 0;
+      if (V) for (var x = -7.5; x <= 7.5; x += 2.5) for (var y = -3.5; y <= 3.5; y += 1.75) { var pp = V.P(x, y), q = V.inv(pp[0], pp[1]); err = Math.max(err, Math.abs(q.x - x), Math.abs(q.y - y)); }
+      return { over: !o.hidden && ro.width > 0, top: $('krCourt').getBoundingClientRect().width > 0, onCourt: krOnCourt(), err: err,
+        fit: Math.max(Math.abs(ro.left - rc.left - c.clientLeft), Math.abs(ro.top - rc.top - c.clientTop), Math.abs(ro.width - c.clientWidth), Math.abs(ro.height - c.clientHeight)) };
     },
     aimOf: function (id) { var A = play.kr.d.aims[id]; return { u: A.u, v: A.v, r: A.r }; },
     // nothing on the decision tells the screen what the AI would choose
     noLeak: function () { var t = $('krPanel').textContent; return !/recommend|\bbest\b|suggest/i.test(t) && !/\bAI\b/.test(t); },
     key: function (k) { var r = play.M.rallies[k]; return r ? { kr: r.kr, ev: r.ev.length, tl: !!r.tl } : null; },
     // Key Rallies K3R: the replay of a decided key rally
-    replay: function () { var R = play && play.tlr; return R ? { t: R.t, t0: R.t0, lead: R.lead, end: R.end, ri: play.ri } : null; },
+    replay: function () { var R = play && play.tlr; return R && !R.step ? { t: R.t, t0: R.t0, lead: R.lead, end: R.end, ri: play.ri } : null; },
     // how far anyone is from the recording (after the lead-in, in arena units; a court is 276 long)
     replayDev: function () {
       var R = play && play.tlr, m = 0; if (!R || R.t < R.t0 + R.lead) return 0;
@@ -102,6 +113,7 @@ async function open(browser, options) {
 const shots = process.env.KR_SHOTS;
 const state = (page) => page.evaluate(() => window.krTest.state());
 const seen = new Set();
+let clips = 0, lines = 0;   // key rally steps and their result lines, per layout
 // waits for the match to reach a state
 async function until(page, fn, arg, timeout) {
   const t0 = Date.now();
@@ -122,7 +134,16 @@ async function decide(page, touch, label, step) {
   const t0 = Date.now();
   const s = await state(page);
   assert(s.d, 'a decision is on screen');
-  await page.locator('#krCourt').scrollIntoViewIfNeeded();
+  const w = await page.evaluate(() => window.krTest.where());
+  if (w.onCourt) {
+    assert(w.over && !w.top, 'on the computer the decision is drawn on the match view, with no overhead court');
+    assert(w.fit < 1.5, `the overlay sits exactly on the match view (off by ${w.fit} px)`);
+    assert(w.err < 1e-6, `a point on the sand maps back from the screen (off by ${w.err} m)`);
+    await page.locator('#court').scrollIntoViewIfNeeded();
+  } else {
+    assert(!w.over && w.top, 'on the phone the decision is drawn on the overhead court');
+    await page.locator('#krCourt').scrollIntoViewIfNeeded();
+  }
   seen.add(s.d.kind);
   assert(await page.locator('#krPanel').isVisible(), 'the key rally panel is visible');
   assert(await page.evaluate(() => window.krTest.noLeak()), 'the panel shows no recommendation');
@@ -178,6 +199,8 @@ async function decide(page, touch, label, step) {
   await page.waitForTimeout(Math.max(0, 330 - (Date.now() - t0)));   // a click right after a decision appears is ignored
   await commit.click();
   const after = await state(page);
+  if (after.kr && after.clip) clips++;   // Key rally steps: the match view plays up to her next decision
+  if (s.d.committed > 1 || after.clip) { const fb = await page.evaluate(() => { const e = document.getElementById('krLast'); return e && !e.hidden ? e.textContent : ''; }); if (fb) { lines++; assert(!/\b(should|mistake|wrong pick|bad pick|best|recommend)\b/i.test(fb), 'the result line states facts, never a grade: ' + fb); } }
   assert(!after.d || after.d.n !== s.d.n, 'the decision is gone once committed');
   if (after.d) {   // a fast second click (a double click) doesn't answer the next decision
     await commit.click({ force: true, timeout: 1000 }).catch(() => {});
@@ -204,6 +227,7 @@ async function slice(browser, options, label) {
     await btn.click(); assert((await state(page)).req, 'Take rally queues the next rally');
     await btn.click(); assert(!(await state(page)).req, 'a second press cancels it');
     await page.locator('#pauseBtn').click();
+    clips = 0; lines = 0;
     let rallies = 0, decisions = 0, handBack = false, instant = false, replays = 0, watched = false, skipped = 0;
     const want = ['receive', 'serve', 'set', 'attack', 'defend'], mine = new Set();
     for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k)) || !handBack); round++) {
@@ -221,6 +245,8 @@ async function slice(browser, options, label) {
       rallies++;
       // the first key rally from the fourth round on hands back after its first decision (the fourth can pass without one)
       for (let step = 0; step < 12; step++) {
+        // Key rally steps (Eli, Dec 7): the match view plays up to each decision before the decision shows
+        await until(page, () => { const x = window.krTest.state(); return !x.kr || !!x.d; }, null, 20000);
         const s = await state(page);
         if (!s.kr) break;
         if (rallies >= 4 && !handBack && step === 0) {
@@ -266,6 +292,8 @@ async function slice(browser, options, label) {
     }
     assert(watched && skipped > 0, `a replay was watched and others skipped (${replays} replays)`);
     assert(decisions >= 3, `she made decisions on the court (${decisions})`);
+    assert(clips > 0, `the match view played up to the next decision after a Commit (${clips} times)`);
+    assert(lines > 0, `a result line said what her last pick led to (${lines} times)`);
     assert.deepEqual(want.filter((k) => !mine.has(k)), [], `every common decision kind came up on the ${label} layout`);
     assert(handBack, 'Hand back was tried');
     // the match plays on to its end
@@ -294,6 +322,7 @@ async function replayRepeat(browser) {
       await until(page, () => { const s = window.krTest.state(); return s.can && !s.req; }, null, 60000);
       await page.locator('#krBtn').click();
       await until(page, () => window.krTest.state().kr, null, 60000);
+      await until(page, () => { const x = window.krTest.state(); return !x.kr || !!x.d; }, null, 20000);
       await page.locator('#krBack').click({ delay: 0 });
       await page.waitForFunction(() => { const x = window.krTest.state(); return !x.kr || x.d.age > 320; });
       if ((await state(page)).kr) await page.locator('#krBack').click();
@@ -310,7 +339,7 @@ async function replayRepeat(browser) {
     await until(page, () => { const s = window.krTest.state(); return s.can && !s.req; }, null, 60000);
     await page.locator('#krBtn').click();
     await until(page, () => window.krTest.state().kr, null, 60000);
-    await page.waitForFunction(() => window.krTest.state().d.age > 320);
+    await page.waitForFunction(() => { const x = window.krTest.state(); return x.d && x.d.age > 320; });
     await page.locator('#krBack').click();
     await until(page, () => !!window.krTest.replay(), null, 20000);
     await page.locator('#skip').click();

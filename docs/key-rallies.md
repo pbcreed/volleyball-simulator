@@ -26,8 +26,8 @@ Read this before you touch the match engine, coaching, the Simulator, playback o
 | 9 | Commitment | Movement and techniques have preparation, execution and recovery windows. Changing direction or cancelling has realistic consequences. |
 | 10 | Ball targeting | Pick a technique, then aim freely inside the area it can physically reach. |
 | 11 | AI | Each player has their own volleyball IQ, tendencies, experience, adaptation and deception. The AI gets the same information and physical limits as the human. |
-| 12 | Perspective | Keep the current match view and add an interactive overhead court for precise positioning and analysis. |
-| 13 | Turn progression | Jump straight to the next decision. Show analytical feedback, previous positions and optional trajectory trails. Full animation is kept for the replay. |
+| 12 | Perspective | On the computer, decisions are made right on the match view, in its own perspective. The phone keeps the overhead court for precise positioning. (Changed Dec 7, choice 1C; was: keep the match view and add an overhead court.) |
+| 13 | Turn progression | After each Commit the match view plays the rally up to her next decision, then holds that moment (like *Your Only Move Is HUSTLE*). The analytical feedback is a one-line result of her last pick and markers for her pick next to where the ball went, plus previous positions and optional trails. The full replay plays when the rally ends. (Changed Dec 7, choices 1C, 2A and 2B; was: jump straight to the next decision, all animation kept for the replay.) |
 | 14 | Execution | No built-in bonus for manual control. Advantages come only from better decisions, positioning, preparation and execution. |
 | 15 | Learning | The player discovers things for themselves. No coaching recommendations and no automatic grading of decisions. A tutorial comes later. |
 | 16 | Replay | Cinematic anime-style presentation: dramatic cameras, impact frames, speed lines, expressive animation and sound. Presentation never changes simulated outcomes. |

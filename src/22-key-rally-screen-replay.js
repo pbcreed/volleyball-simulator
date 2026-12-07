@@ -38,14 +38,174 @@
     var from = k ? { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k), forceTO: !!(M.rallies[k] && M.rallies[k].to === 0) } : null;
     var drv = krMatch(M.us, M.them, current.fmt, current.plan, current.len, k ? resimSeed(M, k, 'kr') : M.seed, from, ci, function (n) { return n === k; });
     play.kr = { k: k, drv: drv, ci: ci, cs: [c0, 1 - c0], hist: [], n: 0, d: null };
+    play.krCi = ci;
     drv.next();
     krBtnUpd(); updTO();
     krNext();
   }
   function krNext() {
     var K = play.kr, d = K.drv.decision();
-    if (d && K.drv.M.rallies.length === K.k) return krShow(d);
+    if (d && K.drv.M.rallies.length === K.k) return krStepTo(d);
     krFinish();
+  }
+  /* ---------- Key rally feedback (Eli, Dec 7, choices 2A and 2B): what her last pick led to ---------- */
+  // Facts only (rule 15: nothing grades a pick). The words come from the rally's events after her pick; the distance and
+  // the marks from the recording: her pick (gold) and where the ball was next played or came down (green when her team
+  // played it or it won the point, red when it beat them or went wrong).
+  var KR_DIR = { cross: 'cross', line: 'line', middle: 'seam', roll: 'roll shot', cut: 'cut shot', poke: 'poke', highline: 'high line shot' }, KR_Q = ['poor', 'good', 'perfect'];
+  function krShotW(e) { if (!e || e.shot === 'free') return 'free ball'; var w = KR_DIR[e.dir] || 'shot'; return e.shot === 'swing' && !e.soft && /^(cross|line|seam)$/.test(w) ? w + ' swing' : w; }
+  // her pick as a point on the sand (metres): her spot, her aim, or her serve's target
+  function krPickPt(d, s) {
+    var K = play.kr, A;
+    if (d.area) { var b = s.spot || krBase(d); return b ? spP(K.cs[0], b.u, b.v) : null; }
+    if (d.kind === 'serve') { A = (d.aims || []).filter(function (a) { return a.ri === s.ri && a.zone === s.zone && (a.zone !== 'line' || !!a.weak === !!s.weak); })[0]; return A ? spP(K.cs[1], A.u, A.v) : null; }
+    if (d.aims && !Array.isArray(d.aims)) { A = s.aim || (s.tech && d.aims[s.tech]); return A ? spP(K.cs[1], A.u, A.v) : null; }
+    return null;
+  }
+  function krOutcome(K, h, ev, tl, n) {
+    if (!h) return null;
+    var M = play.M, nm = function (s, i) { return krNm((s === 0 ? M.us : M.them)[i]); }, me = function (e) { return e.s === 0 && e.i === K.ci; };
+    var after = ev.slice(h.ev), find = function (f) { for (var j = 0; j < after.length; j++) if (f(after[j])) return after[j]; return null; };
+    var acts = (tl && tl.acts) || [], w = [], ball = null, good = null;
+    // where the ball went after a contact by side s at or after her pick: the other side's next touch, or where it came down
+    var flightOf = function (s, kinds) {
+      for (var j = 0; j < acts.length; j++) { var a = acts[j]; if (a.t < h.t - 1e-6 || a.s !== s || kinds.indexOf(a.a) < 0) continue;
+        for (var q = j + 1; q < acts.length; q++) if (acts[q].a !== 'block jump' && acts[q].s !== s) return { x: acts[q].x, y: acts[q].y };
+        var f = tl.fl[tl.fl.length - 1]; if (f && f.t0 >= a.t - 1e-6) { var e = spAt(f, f.T); return { x: e.x, y: e.y }; }
+        return null; }
+      return null;
+    };
+    // how far from her pick it was played or came down (left out under 0.2 m: a zone's own spot says nothing new)
+    var dist = function (lab) { if (!ball || !h.pt) return ''; var m = Math.sqrt(Math.pow(ball.x - h.pt.x, 2) + Math.pow(ball.y - h.pt.y, 2)); return m < 0.2 ? '' : ' ' + m.toFixed(1) + ' m from ' + lab + '.'; };
+    var k = h.kind, e, o;
+    if (k === 'receive') {
+      e = find(function (x) { return x.a === 'serve' || x.a === 'serr' || x.a === 'ace'; });
+      if (find(function (x) { return x.a === 'serr'; })) { w.push('Their serve went out.'); good = true; }
+      else {
+        ball = flightOf(1, ['serve']);
+        o = find(function (x) { return x.a === 'pass' || x.a === 'ace' || x.a === 'shank'; });
+        if (!o || o.a === 'ace') { w.push('Ace: it came down' + (dist('your spot') || '.')); good = false; }
+        else if (o.a === 'pass' && me(o)) { w.push('You passed it, ' + KR_Q[o.q] + '.' + (dist('your spot') ? ' It came' + dist('your spot') : '')); good = true; }
+        else if (o.a === 'pass') { w.push('It went to ' + nm(o.s, o.i) + ' (' + KR_Q[o.q] + ' pass).'); good = true; }
+        else { w.push('Shanked.'); good = false; }
+      }
+    } else if (k === 'defend') {
+      e = find(function (x) { return x.a === 'attack' && x.s === 1; });
+      if (e) {
+        w.push('They hit a ' + krShotW(e) + '.');
+        ball = flightOf(1, ['attack']);
+        o = find(function (x) { return x.a === 'block' || x.a === 'dig' || x.a === 'kill' || x.a === 'aerr' || x.a === 'net' || x.a === 'whistle'; });
+        if (!o) { good = null; }
+        else if (o.a === 'block' && me(o)) { w.push(o.cover ? 'You got a touch on it at the net.' : 'You blocked it.'); good = true; }
+        else if (o.a === 'block') { w.push(nm(o.s, o.i) + ' blocked it.'); good = true; }
+        else if (o.a === 'dig' && me(o)) { w.push('You dug it, ' + KR_Q[o.q] + '.' + (dist('your spot') ? ' It came' + dist('your spot') : '')); good = true; }
+        else if (o.a === 'dig') { w.push(nm(o.s, o.i) + ' dug it.' + (dist('your spot') ? ' It came' + dist('your spot') : '')); good = true; }
+        else if (o.a === 'kill') { w.push('It went down' + (dist('your spot') || '.')); good = false; }
+        else if (o.a === 'aerr') { w.push('It went out.'); good = true; }
+        else { w.push('Fault at the net.'); good = o.s === 1; }
+      } else w.push('No attack came: ' + (find(function (x) { return x.a === 'over'; }) ? 'they sent it over.' : 'the rally ended first.'));
+    } else if (k === 'serve') {
+      e = find(function (x) { return x.a === 'serve'; });
+      if (find(function (x) { return x.a === 'serr'; })) { w.push('Your serve went out.'); good = false; }
+      else {
+        ball = flightOf(0, ['serve']);
+        o = find(function (x) { return x.a === 'pass' || x.a === 'ace' || x.a === 'shank'; });
+        var to = e && e.ti != null ? ' to ' + nm(1, e.ti) : '';
+        if (!o || o.a === 'ace') { w.push('Ace' + to + '!' + (dist('your target') ? ' It landed' + dist('your target') : '')); good = true; }
+        else if (o.a === 'pass') { w.push('Served' + to + ': ' + KR_Q[o.q] + ' pass.' + (dist('your target') ? ' It went' + dist('your target') : '')); good = o.q < 2 ? true : null; }
+        else { w.push('Served' + to + ': shanked!'); good = true; }
+      }
+    } else if (k === 'attack' || k === 'adjust') {
+      e = find(function (x) { return x.a === 'attack' && me(x); });
+      if (e) {
+        var sw = krShotW(e); sw = sw.charAt(0).toUpperCase() + sw.slice(1);
+        ball = flightOf(0, ['attack']);
+        o = find(function (x) { return x.a === 'block' || x.a === 'dig' || x.a === 'kill' || x.a === 'aerr' || x.a === 'net' || x.a === 'whistle'; });
+        if (!o) w.push(sw + '.');
+        else if (o.a === 'kill') { w.push(sw + ': kill!' + (dist('your aim') ? ' It landed' + dist('your aim') : '')); good = true; }
+        else if (o.a === 'block' && !o.cover) { w.push(sw + ': blocked by ' + nm(o.s, o.i) + '.'); good = false; }
+        else if (o.a === 'block') { w.push(sw + ': touched by the block.'); good = null; }
+        else if (o.a === 'dig') { w.push(sw + ': dug by ' + nm(o.s, o.i) + ', ' + KR_Q[o.q] + '.' + (dist('your aim') ? ' It went' + dist('your aim') : '')); good = null; }
+        else if (o.a === 'aerr') { w.push(sw + ': out.'); good = false; }
+        else { w.push(sw + ': fault.'); good = false; }
+      }
+    } else if (k === 'set') {
+      e = find(function (x) { return x.a === 'set' && me(x); });
+      if (e) w.push('Your set: ' + (KR_SQ[e.sq] || e.sq) + '.');
+      o = find(function (x) { return x.a === 'attack' && x.s === 0 && !me(x); });
+      if (o) {
+        var r2 = find(function (x) { return x.a === 'kill' || (x.a === 'block' && !x.cover) || x.a === 'dig' && x.s === 1 || x.a === 'aerr'; });
+        w.push(nm(0, o.i) + "'s " + krShotW(o) + (r2 ? ': ' + (r2.a === 'kill' ? 'kill!' : r2.a === 'block' ? 'blocked.' : r2.a === 'aerr' ? 'out.' : 'dug.') : '.'));
+        good = r2 ? r2.a === 'kill' : null;
+      }
+    }
+    return { n: n, txt: w.join(' '), pick: h.pt, ball: ball, good: good };
+  }
+  // 2B on either court: her pick (gold, dashed), where the ball went (a ring, green or red) and a line between them
+  function krFbPaint(V, fb) {
+    if (!fb || !fb.ball) return;
+    var g = V.g, u = V.u, line = function (a, b) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
+    var circ = function (x, y, r, fill, stroke, lw) {
+      g.beginPath();
+      if (V.top) { var c = V.P(x, y); g.arc(c[0], c[1], r * V.S, 0, Math.PI * 2); }
+      else for (var k = 0; k < 24; k++) { var an = k / 24 * Math.PI * 2, q = V.P(x + r * Math.cos(an), y + r * Math.sin(an)); if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }
+      g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw * u; g.stroke(); }
+    };
+    var col = fb.good === true ? '#2e9e5b' : fb.good === false ? '#d2412f' : '#fffaf0';
+    if (fb.pick) {
+      g.setLineDash([3 * u, 3 * u]); g.strokeStyle = 'rgba(184,134,11,0.9)'; g.lineWidth = 1.5 * u; line(V.P(fb.pick.x, fb.pick.y), V.P(fb.ball.x, fb.ball.y));
+      circ(fb.pick.x, fb.pick.y, 0.35, null, 'rgba(184,134,11,0.9)', 2); g.setLineDash([]);
+    }
+    circ(fb.ball.x, fb.ball.y, 0.3, 'rgba(255,250,240,0.35)', col, 3);
+  }
+  /* ---------- Key rally steps (Eli, Dec 7, choice 1C): the match view plays the rally up to each decision ---------- */
+  // After each Commit the match view plays the rally from her last decision to the next one, from the timeline the
+  // decision itself carries (d.now: the spatial model's recording so far), then holds that moment while she picks.
+  // Before the serve there is no recording yet: everyone walks to the serve formation. Looks only: a clip reads the
+  // recording and never the match dice, so it can't change a result.
+  function krLastT(K) { var h = K.hist[K.hist.length - 1]; return h ? h.t : null; }
+  function krStepTo(d) {
+    var K = play.kr, now = d.now || {}, t0 = krLastT(K);
+    $('krPanel').classList.toggle('busy', K.n > 0);
+    var h = K.hist[K.hist.length - 1];
+    KRV.fb = h && now.tl ? krOutcome(K, h, d.ev, now.tl, K.n + 1) : null;
+    if (now.tl && now.tl.acts.length) krClip(now.tl, { ev: d.ev, win: -1 }, t0, now.t, true, function () { krShow(d); });
+    else if (now.form) krClip(null, null, 0, 0, true, function () { krShow(d); }, now.form);
+    else krShow(d);
+  }
+  // one clip: tl from t0 (null: the start, with a walk-on from where everyone stands) to t1; form: walk to a formation
+  function krClip(tl, r, t0, t1, mid, done, form) {
+    var motion = !matchMedia('(prefers-reduced-motion: reduce)').matches, K = play.kr, cs = tl ? tl.cs : K.cs, a0 = tl ? tl.acts[0].t : 0, far = 0;
+    var tgt = function (s, i, t) { return tlrPt({ cs: cs }, form ? form[s][i] : spPosAt(tl, s, i, Math.max(t, a0 - TLR.toss))); };
+    var st = t0 == null ? a0 - TLR.toss : t0;
+    arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tgt(s, i, st); far = Math.max(far, Math.sqrt(Math.pow(q.x - pl.x, 2) + Math.pow((q.d - pl.d) * 138, 2))); }); });
+    var lead = t0 == null ? clamp(far / 70, form ? 0.6 : TLR.lead, 2.2) : 0.3;
+    if (t0 == null) st -= lead;
+    if (form) t1 = st + lead + 0.2;
+    play.segs = []; play.si = 0; play.seg = null; play.from = play.to = null;
+    play.tlr = { step: true, mid: mid, done: done, form: form, cs: cs, r: r || { ev: [], win: -1 }, tl: tl, t: st, t0: st, a0: a0, lead: lead, end: t1, motion: motion && !mid, bs: 'normal', landed: !!mid, ci: 0, cam: null,
+      from: arena.sides.map(function (sd) { return sd.map(function (pl) { return { x: pl.x, d: pl.d }; }); }), action: { text: mid ? 'Live' : 'Point', motion: motion } };
+    play.tlr.cues = tl ? tlrCues(play.tlr.r, tl) : [];
+    var thr = t0 == null ? st + lead - 0.05 : t0 + 0.001;
+    while (play.tlr.ci < play.tlr.cues.length && play.tlr.cues[play.tlr.ci].t < thr) play.tlr.ci++;   // what the last clip already played stays done
+    if (form || t0 == null) arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.apr = null; pl.ritual = null; pl.jump = 0; pl.pose = 'ready'; }); });
+    arena.trail = []; arena.path = []; arena.msg = '';
+    if (form) arena.ball = null;
+    play.keyAction = play.tlr.action;
+    var b = $('krSkip'); if (b) { b.hidden = false; b.textContent = mid ? 'Skip' : 'Skip replay'; }
+  }
+  // the clip is over: everyone holds the moment of the decision
+  function krClipEnd(R) {
+    arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) {
+      var q = tlrPt({ cs: R.cs }, R.form ? R.form[s][i] : spPosAt(R.tl, s, i, Math.max(R.end, R.a0 - TLR.toss)));
+      pl.x = pl.tx = q.x; pl.d = pl.td = q.d; pl.vx = 0; pl.vd = 0;
+    }); });
+    if (!R.mid) arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.jump = 0; pl.air = false; pl.jh = 0; pl.vz = 0; if (pl.pose === 'block' || pl.pose === 'serve' || pl.pose === 'set') pl.pose = 'ready'; }); });
+    if (!R.landed && R.last) arena.ball = R.last;
+    play.tlr = null; play.keyAction = null; play.segs = null;   // playback picks up the rally where it stood
+    var b = $('krSkip'); if (b) { b.hidden = true; b.textContent = 'Skip replay'; }
+    $('krPanel').classList.remove('busy');
+    if (R.done) R.done();
   }
   // the rally is decided: the rest of the match plays on its own, then playback carries on from the key rally
   function krFinish() {
@@ -55,7 +215,16 @@
     play.krLast = K.k; play.krCi = K.ci;
     M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
     current.res = M.res; current.sets = M.sets; current.line = M.line;
+    var t0 = krLastT(K), r = M.rallies[K.k];
     play.kr = null; krHide();
+    if (t0 != null && r && r.tl && r.tl.acts && r.tl.acts.length && tlrOk(r)) {   // her last decision to the end of the point, then the replay
+      var fb = krOutcome(K, K.hist[K.hist.length - 1], r.ev, r.tl, -1);
+      play.kr = K; krClip(r.tl, r, t0, r.tl.end + TLR.tail, false, function () {
+        play.wait = Math.max(play.wait, fb && fb.txt ? 2200 : 700);
+        if (fb && fb.txt) { sayPlay(fb.txt); KRV.hold = { fb: fb, cs: K.cs, until: performance.now() + 2200 }; }
+      }); play.kr = null;
+      if (fb && fb.txt) addFeed('<div class="setline">' + esc(fb.txt) + '</div>');
+    }
     addFeed('<div class="setline">Key rally' + (K.n ? ': ' + K.n + (K.n > 1 ? ' decisions' : ' decision') : ': nothing came to ' + esc((M.us[K.ci].name || 'Bare').split(' ')[0])) + '</div>');
     krBtnUpd(); updTO();
   }
@@ -121,6 +290,7 @@
   }
   function tlrStart(r) {
     var tl = r.tl, a0 = tl.acts[0].t, far = 0;
+    KRV.hold = null; krOverOff();
     // walk everyone from where the last rally left them to their recorded spots at a jog (about 4 m/s), then the toss
     arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tlrPt(tl, spPosAt(tl, s, i, a0 - TLR.toss)); far = Math.max(far, Math.sqrt(Math.pow(q.x - pl.x, 2) + Math.pow((q.d - pl.d) * 138, 2))); }); });
     var lead = clamp(far / 70, TLR.lead, 2.6), t0 = a0 - TLR.toss - lead;
@@ -149,6 +319,7 @@
     var R = play.tlr, tl = R.tl;
     R.t += dt / 1000;
     tlrPlace(R, dt);
+    if (R.form) { if (R.t >= R.end) tlrEnd(); return; }
     var b = tlrBall(R);
     if (b) {
       arena.ball = { x: b.x, d: b.d, z: b.z }; R.last = arena.ball; arena.bs = R.bs;
@@ -171,7 +342,7 @@
   function tlrPlace(R, dt) {
     var tl = R.tl, u = clamp((R.t - R.t0) / R.lead, 0, 1), e = u * u * (3 - 2 * u), dts = dt / 1000;
     arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) {
-      var q = tlrPt(tl, spPosAt(tl, s, i, Math.max(R.t, R.a0 - TLR.toss))), f = R.from[s][i];
+      var q = R.form ? tlrPt({ cs: R.cs }, R.form[s][i]) : tlrPt(tl, spPosAt(tl, s, i, Math.max(R.t, R.a0 - TLR.toss))), f = R.from[s][i];
       var x = f.x + (q.x - f.x) * e, d = f.d + (q.d - f.d) * e, ox = pl.x, od = pl.d;
       pl.x = pl.tx = x; pl.d = pl.td = d;
       if (dts > 0) { pl.vx = (x - ox) / dts; pl.vd = (d - od) / dts; }
@@ -185,6 +356,7 @@
   }
   function tlrEnd() {
     var R = play.tlr; if (!R) return;
+    if (R.step) return krClipEnd(R);
     var tl = R.tl;
     arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) {
       var q = tlrPt(tl, spPosAt(tl, s, i, tl.end));
@@ -197,6 +369,7 @@
   }
   function tlrSkip() { if (play && play.tlr) { play.keyContact = null; arena.hitstop = 0; tlrEnd(); } }
   function krHide() {
+    KRV.hold = null; krOverOff();
     var b = $('krPanel'); KRV.drag = false; if (!b || b.hidden) return;
     if (b.contains(document.activeElement)) $('pauseBtn').focus({ preventScroll: true });
     b.hidden = true; if (ST.on) stFit();
@@ -207,6 +380,7 @@
     K.sel = { tech: d.options.length === 1 ? d.options[0].id : null, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null, hes: false };
     if (d.kind === 'adjust') { K.sel.tech = d.info.dir; if (K.lastTech === d.info.dir && K.lastAim) K.sel.aim = K.lastAim; }
     $('krTitle').textContent = KR_KIND[d.kind] + ' · ' + ((d.player && d.player.name) || 'Bare').split(' ')[0];
+    var fbl = $('krLast'); if (fbl) { fbl.textContent = KRV.fb && KRV.fb.txt ? KRV.fb.txt : ''; fbl.hidden = !(KRV.fb && KRV.fb.txt); }
     $('krCtx').textContent = 'Set ' + (pt.set + 1) + ' · ' + sc[0] + '-' + sc[1] + ' · ' + (we ? 'we serve' : 'they serve') + (pt.mp ? ' · match point' : pt.sp >= 0 ? ' · set point' : '');
     var wasHidden = $('krPanel').hidden; $('krPanel').hidden = false;
     if (ST.on && ST.dr) stDrawer(ST.dr); else if (ST.on && wasHidden) stFit();
@@ -353,20 +527,68 @@
     for (var s = 0; s < 2; s++) for (var i = 0; i < 2; i++) o[s][i] = tl ? spPosAt(tl, s, i, t) : now.form ? now.form[s][i] : { x: 0, y: 0 };
     return o;
   }
+  // Where a decision is drawn (Eli, Dec 7, choice 1C): on the computer, right on the match view, in its own perspective
+  // (#krOver, a canvas laid over #court); on the phone, on the overhead court (#krCourt) as before.
+  function krOnCourt() { return LAY() === 'desk'; }
   function krDraw() {
-    var c = $('krCourt'), K = play && play.kr, d = K && K.d; if (!c || !d) return;
-    // drawn at the size it shows on screen (sharp on any phone); u = device pixels per CSS pixel
+    var K = play && play.kr, d = K && K.d, on = !!d && krOnCourt(), V;
+    $('krPanel').classList.toggle('onCourt', on);
+    if (!d) { krOverOff(); return; }
+    if (on) V = krMainView(); else { krOverOff(); V = krTopView(); }
+    if (V) krPaint(V, K, d);
+  }
+  // after the last stretch of a key rally: what her last pick led to stays on the match view while the point settles
+  function krHoldDraw() {
+    var H = KRV.hold, V;
+    if (!H || performance.now() > H.until || !play || play.kr || play.tlr || !krOnCourt() || !(V = krMainView(H.cs))) { KRV.hold = null; krOverOff(); return; }
+    V.g.setTransform(1, 0, 0, 1, 0, 0); V.g.clearRect(0, 0, V.W, V.H); krFbPaint(V, H.fb);
+  }
+  function krOverOff() { var o = $('krOver'); if (o && !o.hidden) { o.hidden = true; KRV.mv = null; KRV.drag = false; } }
+  // the overhead court, drawn at the size it shows on screen (sharp on any phone); u = device pixels per CSS pixel
+  function krTopView() {
+    var c = $('krCourt'); if (!c) return null;
     var u = Math.min(3, window.devicePixelRatio || 1), W = Math.round(Math.max(200, c.clientWidth || 380) * u), H = Math.round(W * 10 / 19);
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-    var g = c.getContext('2d'), S = KRV.s = W / 19, s = K.sel, now = d.now || {}, tl = now.tl, t = now.t || 0;
-    var P = function (x, y) { return [W / 2 + x * S, H / 2 - y * S]; }, G = function (cs, u, v) { var q = spP(cs, u, v); return P(q.x, q.y); };
+    var S = KRV.s = W / 19;
+    return { top: true, g: c.getContext('2d'), u: u, W: W, H: H, S: S, P: function (x, y) { return [W / 2 + x * S, H / 2 - y * S]; } };
+  }
+  // the match view: metres -> arena units (tlrPt) -> the court's projection (proj) and its camera this frame (arena.vm,
+  // backing pixels of #court) -> overlay pixels. inv() takes an overlay pixel back to a point on the sand, in metres.
+  function krMainView(csIn) {
+    var cv0 = $('court'), o = $('krOver'); if (!cv0 || !o || !cv0.clientWidth) return null;
+    var u = Math.min(3, window.devicePixelRatio || 1), cw = cv0.clientWidth, ch = cv0.clientHeight;
+    o.hidden = false;
+    o.style.left = (cv0.offsetLeft + cv0.clientLeft) + 'px'; o.style.top = (cv0.offsetTop + cv0.clientTop) + 'px'; o.style.width = cw + 'px'; o.style.height = ch + 'px';
+    var W = Math.round(cw * u), H = Math.round(ch * u); if (o.width !== W || o.height !== H) { o.width = W; o.height = H; }
+    var m = arena.vm || [2, 0, 0, 2, 0, 0], k = W / cv0.width, cs = csIn || play.kr.cs, s0 = spS(cs[0]), AW = NETX * 2;
+    var P = function (x, y, z) { var a = tlrPt({ cs: cs }, { x: x, y: y, z: z || 0 }), q = proj(a.x, a.d, a.z); return [(m[0] * q.x + m[2] * q.y + m[4]) * k, (m[1] * q.x + m[3] * q.y + m[5]) * k]; };
+    var inv = function (px, py) {
+      var lx = (px / k - m[4]) / m[0], ly = (py / k - m[5]) / m[3];
+      var dd = ((ly - CZY) / CZ + GDEP / 2) / GDEP, kk = 0.8 + 0.2 * dd, ax = ((lx - AW / 2) / CZ - (dd - 0.5) * 40) / kk + AW / 2;
+      if (arena.flip) ax = AW - ax;
+      return { x: (NETX - ax) / (s0 * TLR.px), y: (dd - 0.5) / (s0 * TLR.d) };
+    };
+    return (KRV.mv = { top: false, c: o, g: o.getContext('2d'), u: u, W: W, H: H, P: P, inv: inv });
+  }
+  function krPaint(V, K, d) {
+    var g = V.g, u = V.u, W = V.W, H = V.H, S = V.S, P = V.P, s = K.sel, now = d.now || {}, tl = now.tl, t = now.t || 0;
+    var G = function (cs, u, v) { var q = spP(cs, u, v); return P(q.x, q.y); };
     var line = function (a, b) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
     var dot = function (p, r, fill, stroke, lw) { g.beginPath(); g.arc(p[0], p[1], r * u, 0, Math.PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = (lw || 2) * u; g.stroke(); } };
+    // a circle on the sand, r in metres (a flat ellipse in the match view's perspective)
+    var circ = function (x, y, r, fill, stroke, lw) {
+      if (V.top) return dot(P(x, y), r * S / u, fill, stroke, lw);
+      g.beginPath(); for (var k = 0; k < 24; k++) { var an = k / 24 * Math.PI * 2, q = P(x + r * Math.cos(an), y + r * Math.sin(an)); if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.closePath();
+      if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = (lw || 2) * u; g.stroke(); }
+    };
+    var gdot = function (x, y, r, fill, stroke, lw) { if (V.top) dot(P(x, y), r, fill, stroke, lw); else circ(x, y, r / 20, fill, stroke, lw); };   // a marker on the sand (r in overhead pixels, about 20 a metre)
     g.setTransform(1, 0, 0, 1, 0, 0); g.setLineDash([]); g.globalAlpha = 1;
-    g.fillStyle = '#c4a466'; g.fillRect(0, 0, W, H);
-    var a0 = P(-8, 4); g.fillStyle = '#e3c98f'; g.fillRect(a0[0], a0[1], 16 * S, 8 * S);
-    g.strokeStyle = '#fffaf0'; g.lineWidth = 2 * u; g.strokeRect(a0[0], a0[1], 16 * S, 8 * S);
-    g.strokeStyle = '#1b2340'; g.lineWidth = 3 * u; line(P(0, 4.5), P(0, -4.5));
+    if (V.top) {
+      g.fillStyle = '#c4a466'; g.fillRect(0, 0, W, H);
+      var a0 = P(-8, 4); g.fillStyle = '#e3c98f'; g.fillRect(a0[0], a0[1], 16 * S, 8 * S);
+      g.strokeStyle = '#fffaf0'; g.lineWidth = 2 * u; g.strokeRect(a0[0], a0[1], 16 * S, 8 * S);
+      g.strokeStyle = '#1b2340'; g.lineWidth = 3 * u; line(P(0, 4.5), P(0, -4.5));
+    } else g.clearRect(0, 0, W, H);
     // the area she can reach (receive: anywhere on her court; defend: what her legs allow before the hit)
     var A = d.area, c0 = K.cs[0], c1 = K.cs[1];
     if (A) {
@@ -379,26 +601,26 @@
     krShades(d).forEach(function (B) {
       var bp = spBlockPt(B.dcs, B.hp, B.z), mine = d.kind === 'defend' && (d.info || {}).role === 'block' && s.spot;
       if (mine) { if (s.spot.u > 1.2) return; bp = spP(c0, s.spot.u, s.spot.v); }   // her hands go where she stands; away from the net, no block
-      g.strokeStyle = 'rgba(27,35,64,' + Math.min(1, 0.3 + 0.7 * B.a).toFixed(3) + ')'; g.lineWidth = 4 * u; g.lineCap = 'round'; line(P(bp.x, bp.y - 0.45), P(bp.x, bp.y + 0.45)); g.lineCap = 'butt';
+      g.strokeStyle = 'rgba(27,35,64,' + Math.min(1, 0.3 + 0.7 * B.a).toFixed(3) + ')'; g.lineWidth = 4 * u; g.lineCap = 'round'; line(P(bp.x, bp.y - 0.45, 2.35), P(bp.x, bp.y + 0.45, 2.35)); g.lineCap = 'butt';
     });
     // coverage (defense): a dot where each of their shots lands, coloured by what meets it; the bigger, the more likely as she reads the hitter
     var cov = krCover(d), ctC = krContact(d);
     if (d.kind === 'defend' && ctC) Object.keys(cov).forEach(function (t) {
       var q = spShotPt(K.cs[0], ctC.p.y, t), nx = cov.line && cov.highline ? (t === 'line' ? -0.35 : t === 'highline' ? 0.35 : 0) : 0, C = KR_COV[cov[t]], pr = d.see && d.see.shots ? d.see.shots[t] || 0 : 0.15;
-      dot(P(q.x + spS(K.cs[0]) * nx, q.y), 3.5 + 5 * Math.sqrt(pr), C[0], C[1], cov[t] === 'open' ? 2 : 1.5);
+      gdot(q.x + spS(K.cs[0]) * nx, q.y, 3.5 + 5 * Math.sqrt(pr), C[0], C[1], cov[t] === 'open' ? 2 : 1.5);
     });
     // where her shots can go (attack), or the serve targets
     if (d.aims && !Array.isArray(d.aims)) Object.keys(d.aims).forEach(function (id) {
-      var Ar = d.aims[id], cp = G(c1, Ar.u, Ar.v), on = s.tech === id;
+      var Ar = d.aims[id], cm = spP(c1, Ar.u, Ar.v), on = s.tech === id;
       if (s.tech && !on) return;
-      dot(cp, Ar.r * S / u, on ? 'rgba(226,87,74,0.22)' : null, on ? 'rgba(168,58,34,0.95)' : 'rgba(168,58,34,0.45)', on ? 2.5 : 1.5);
-      var Cv = cov[id] && KR_COV[cov[id]], rr = Ar.r * S * 0.7071;   // her coverage read, as a badge on the circle's rim
-      if (Cv) dot([cp[0] + rr, cp[1] - rr], 4.5, cov[id] === 'open' ? '#fbe3dc' : Cv[0], Cv[1], 1.5);
+      circ(cm.x, cm.y, Ar.r, on ? 'rgba(226,87,74,0.22)' : null, on ? 'rgba(168,58,34,0.95)' : 'rgba(168,58,34,0.45)', on ? 2.5 : 1.5);
+      var Cv = cov[id] && KR_COV[cov[id]], rr = Ar.r * 0.7071;   // her coverage read, as a badge on the circle's rim
+      if (Cv) dot(P(cm.x + rr, cm.y + rr), 4.5, cov[id] === 'open' ? '#fbe3dc' : Cv[0], Cv[1], 1.5);
     });
     if (d.kind === 'serve') d.aims.forEach(function (a) {
       if (a.weak && a.zone !== 'line') return;
       var on = s.zone === a.zone && s.ri === a.ri && (a.zone !== 'line' || !!a.weak === !!s.weak), mine = s.ri == null || s.ri === a.ri;
-      dot(G(c1, a.u, a.v), on ? 7 : 5, on ? '#e2574a' : mine ? 'rgba(255,250,240,0.85)' : 'rgba(255,250,240,0.35)', '#a83a22', on ? 2.5 : 1.5);
+      var am = spP(c1, a.u, a.v); gdot(am.x, am.y, on ? 7 : 5, on ? '#e2574a' : mine ? 'rgba(255,250,240,0.85)' : 'rgba(255,250,240,0.35)', '#a83a22', on ? 2.5 : 1.5);
     });
     // trails: everyone's path and the ball's flights so far; earlier decisions as faded rings
     if (tl && KRV.trails) {
@@ -414,7 +636,7 @@
       tl.fl.forEach(function (f, j0) {
         if (f.t0 >= t) return; var Tt = Math.min(f.T, t - f.t0), pa = null, pz = null; g.beginPath();
         g.strokeStyle = j0 === lastF ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.45)';
-        for (var j = 0; j <= 14; j++) { var b = spAt(f, Tt * j / 14), pb = P(b.x, b.y); if (j) g.lineTo(pb[0], pb[1]); else g.moveTo(pb[0], pb[1]); if (j === 13) pa = pb; if (j === 14) pz = pb; }
+        for (var j = 0; j <= 14; j++) { var b = spAt(f, Tt * j / 14), pb = P(b.x, b.y, b.z); if (j) g.lineTo(pb[0], pb[1]); else g.moveTo(pb[0], pb[1]); if (j === 13) pa = pb; if (j === 14) pz = pb; }
         g.stroke();
         if (j0 === lastF && pa && pz) {   // an arrowhead where the newest flight was heading
           var an = Math.atan2(pz[1] - pa[1], pz[0] - pa[0]), L = 7 * u;
@@ -425,21 +647,23 @@
     }
     K.hist.slice(-1).forEach(function (h) {   // where everyone was at her previous decision
       var ps = tl ? krPos(d, h.t) : h.form; if (!ps) return;
-      for (var s2 = 0; s2 < 2; s2++) for (var i2 = 0; i2 < 2; i2++) dot(P(ps[s2][i2].x, ps[s2][i2].y), 7, null, s2 === 0 ? 'rgba(31,143,196,0.6)' : 'rgba(226,87,74,0.6)', 2);
+      for (var s2 = 0; s2 < 2; s2++) for (var i2 = 0; i2 < 2; i2++) gdot(ps[s2][i2].x, ps[s2][i2].y, 7, null, s2 === 0 ? 'rgba(31,143,196,0.6)' : 'rgba(226,87,74,0.6)', 2);
     });
+    if (KRV.fb && KRV.fb.n === K.n) krFbPaint(V, KRV.fb);   // what her last pick led to
     // her marker: where she will stand
     var ps0 = krPos(d, t), ct = krContact(d);
     if (ct) {   // the attack's contact point, with a dashed line from the hitter
-      var cp0 = P(ct.p.x, ct.p.y), hp0 = P(ps0[ct.s][ct.i].x, ps0[ct.s][ct.i].y);
+      var cp0 = P(ct.p.x, ct.p.y, ct.p.z || 0), hp0 = P(ps0[ct.s][ct.i].x, ps0[ct.s][ct.i].y);
       g.strokeStyle = 'rgba(27,35,64,0.8)'; g.lineWidth = 1.2 * u; g.setLineDash([2 * u, 2 * u]); line(hp0, cp0); g.setLineDash([]);
       dot(cp0, 6, null, '#1b2340', 2); dot(cp0, 1.6, '#1b2340');
     }
     if (A) {
       var sp = s.spot || krBase(d), mp = G(c0, sp.u, sp.v), me = P(ps0[0][K.ci].x, ps0[0][K.ci].y);
       g.strokeStyle = '#1b2340'; g.lineWidth = 1.5 * u; g.setLineDash([3 * u, 3 * u]); line(me, mp); g.setLineDash([]);
-      dot(mp, 9, 'rgba(242,194,91,0.4)', '#b8860b', 2.5); g.strokeStyle = '#b8860b'; g.lineWidth = 1.5 * u; line([mp[0] - 5 * u, mp[1]], [mp[0] + 5 * u, mp[1]]); line([mp[0], mp[1] - 5 * u], [mp[0], mp[1] + 5 * u]);
+      var mm = spP(c0, sp.u, sp.v); gdot(mm.x, mm.y, 9, 'rgba(242,194,91,0.4)', '#b8860b', 2.5); g.strokeStyle = '#b8860b'; g.lineWidth = 1.5 * u; line([mp[0] - 5 * u, mp[1]], [mp[0] + 5 * u, mp[1]]); line([mp[0], mp[1] - 5 * u], [mp[0], mp[1] + 5 * u]);
     }
     if (s.aim && d.aims && !Array.isArray(d.aims)) { var ap = G(c1, s.aim.u, s.aim.v), e6 = 6 * u; g.strokeStyle = '#1b2340'; g.lineWidth = 2.5 * u; line([ap[0] - e6, ap[1] - e6], [ap[0] + e6, ap[1] + e6]); line([ap[0] - e6, ap[1] + e6], [ap[0] + e6, ap[1] - e6]); }
+    if (!V.top) { var hq = ps0[0][K.ci]; circ(hq.x, hq.y, 0.5, null, '#f2c25b', 2.5); return; }   // the sprites are the players; her ring at her feet
     // players now, and the ball
     g.font = 'bold ' + Math.round(11 * u) + 'px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); g.textAlign = 'center'; g.textBaseline = 'middle';
     [play.M.us, play.M.them].forEach(function (ps, s3) { ps.forEach(function (p, i3) {
@@ -484,11 +708,27 @@
   });
   $('krCourt').addEventListener('pointermove', function (e) { if (KRV.drag && play && play.kr && play.kr.d) krPoint(krEvPt(e), true); });
   ['pointerup', 'pointercancel'].forEach(function (n) { $('krCourt').addEventListener(n, function () { KRV.drag = false; }); });
-  $('krCourt').addEventListener('keydown', function (e) {
+  // the same on the match view (computer): the overlay takes taps and drags while a decision is up
+  function krOverPt(e) { var V = KRV.mv, o = $('krOver'), r = o.getBoundingClientRect(); return V.inv((e.clientX - r.left) / r.width * o.width, (e.clientY - r.top) / r.height * o.height); }
+  $('krOver').addEventListener('pointerdown', function (e) {
+    if (!play || !play.kr || !play.kr.d || !KRV.mv) return;
+    e.preventDefault(); KRV.drag = true; try { this.setPointerCapture(e.pointerId); } catch (x) {}
+    krPoint(krOverPt(e), false);
+  });
+  $('krOver').addEventListener('pointermove', function (e) { if (KRV.drag && KRV.mv && play && play.kr && play.kr.d) krPoint(krOverPt(e), true); });
+  ['pointerup', 'pointercancel'].forEach(function (n) { $('krOver').addEventListener(n, function () { KRV.drag = false; }); });
+  $('krOver').addEventListener('keydown', krKeys);
+  $('krCourt').addEventListener('keydown', krKeys);
+  function krKeys(e) {
     var K = play && play.kr, d = K && K.d, D = { ArrowLeft: [-0.25, 0], ArrowRight: [0.25, 0], ArrowUp: [0, 0.25], ArrowDown: [0, -0.25] }[e.key]; if (!d || !D) return;
     var at = d.area ? (K.sel.spot || krBase(d)) : K.sel.aim, cs = d.area ? K.cs[0] : K.cs[1]; if (!at) return;
-    e.preventDefault(); var q = spP(cs, at.u, at.v); krPoint({ x: q.x + D[0], y: q.y + D[1] }, true);
-  });
+    e.preventDefault(); var q = spP(cs, at.u, at.v), V = e.currentTarget.id === 'krOver' && KRV.mv;
+    if (V) {   // the match view's perspective: the arrows move on screen, so read which way metres run there
+      var o = V.P(q.x, q.y), ex = V.P(q.x + 1, q.y), ey = V.P(q.x, q.y + 1);
+      D = [D[0] * (ex[0] >= o[0] ? 1 : -1), D[1] * (ey[1] <= o[1] ? 1 : -1)];
+    }
+    krPoint({ x: q.x + D[0], y: q.y + D[1] }, true);
+  }
   $('krPanel').addEventListener('click', function (e) {
     var K = play && play.kr, d = K && K.d, b = e.target.closest('button'); if (!d || !b) return;
     var s = K.sel;
@@ -515,8 +755,9 @@
     if (s.seam) ch.seam = s.seam;
     if (d.hes) ch.hes = !!s.hes;
     if (d.kind === 'attack' || d.kind === 'adjust') { K.lastTech = ch.tech; K.lastAim = ch.aim || null; }
-    K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null });
-    K.d = null;
+    K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s) });
+    KRV.fb = null;
+    K.d = null; krOverOff();
     if (K.drv.commit(d, ch)) krNext();
   }
   function startPlayback(M) {
@@ -621,11 +862,13 @@
     if (arena.dust) { arena.dust.t += dt / 80; if (arena.dust.t > 6) arena.dust = null; }
     if (!play.done) step(dt);
     drawScene();
+    if (play && play.kr && play.kr.d && KRV.mv) krDraw();   // the overlay follows the match view's camera every frame
+    else if (KRV.hold) krHoldDraw();
     if (play && !(play.done && !arena.dust)) requestAnimationFrame(function (t) { tick(t, id); }); else lastTs = 0;
   }
   function step(dt) {
-    if (play.kr) return;   // a key rally is being planned: playback waits
     if (play.keyContact && performance.now() < play.keyContact.stopUntil) return;
+    if (play.kr) { if (play.tlr && play.tlr.step) tlrStep(dt); return; }   // a key rally is being planned: only its step clips move
     var M = play.M;
     if (play.wait > 0) {
       if (play.swAt && (arena.clock || 0) >= play.swAt) { play.swAt = 0; arena.flip = !arena.flip; arena.fade = performance.now(); arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.tx = pl.hx; pl.td = pl.hd; }); }); }

@@ -758,6 +758,7 @@
       var zx = clamp(focus.x, 24, W - 24), zy = clamp(focus.y, 16, H - 16);
       cx.setTransform(2 * zoom, 0, 0, 2 * zoom, Math.round((shk - zx * (zoom - 1)) * 2), Math.round((shk / 2 - zy * (zoom - 1)) * 2));
     } else if (shk) cx.setTransform(2, 0, 0, 2, shk * 2, Math.round(shk / 2) * 2);
+    var VM = cx.getTransform(); arena.vm = [VM.a, VM.b, VM.c, VM.d, VM.e, VM.f];   // this frame's camera, for the key rally overlay (#krOver)
     px(cx, -3, -3, W + 6, H + 6, indoor ? tok('--panel2') : tok('--sky'));
     cx.drawImage(bgCanvas(indoor), 0, 0);
     var GYMV = arena.env && arena.env.venue === 'gym';
