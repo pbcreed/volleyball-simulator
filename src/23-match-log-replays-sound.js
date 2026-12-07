@@ -90,15 +90,6 @@
     if (!play || play.done) return;
     if (play.replay) { replayDone(); drawScene(); return; }
     play.krReq = false; if (play.kr) krHandBack();
-    if (play.driver) {
-      coachHide();
-      if (play.planReq) { play.planReq = false; liveReplan(); }
-      if (play.toReq) { play.toReq = false; liveTimeout(); }
-      play.driver.next(play.choice);
-      play.choice = null;
-      while (!play.M.res) play.driver.next();
-      updateCoachedResult();
-    }
     if (play.swAt) { play.swAt = 0; arena.flip = !arena.flip; }
     if (play.tlr) { play.tlr = null; play.keyAction = null; play.keyContact = null; $('krSkip').hidden = true; }   // a key rally replay in progress ends with the rest
     var M = play.M;
@@ -294,10 +285,6 @@
       priHtml('gp-tgs', 'Serve targets', TG_ITEMS, tg, { share: tgShare(tg.length) }) + priHtml('gp-calls', 'Block calls', CALL_ITEMS, cl) + '</div>';
   }
   function liveReplan() {
-    if (play.driver) {
-      if (current.onPlan) current.onPlan(current.plan);
-      return true;
-    }
     var M = play.M, k = play.ri; if (!k) return false;
     var M2 = seededSim(M.us, M.them, current.fmt, current.plan, current.len, resimSeed(M, k, 'plan:' + JSON.stringify(current.plan)), { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k) });
     M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
@@ -317,7 +304,6 @@
   });
   function liveTimeout() {
     var M = play.M, k = play.ri; if (!k || toLeft() < 1) return;
-    if (play.driver) { play.driver.timeout(); return; }
     var M2 = seededSim(M.us, M.them, current.fmt, current.plan, current.len, resimSeed(M, k, 'timeout'), { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k), forceTO: true });
     M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
     current.res = M.res; current.sets = M.sets; current.line = M.line;
@@ -418,7 +404,7 @@
     var showResultAfter = !$('result').hidden;
     $('result').hidden = true;
     if (ST.on && ST.dr) stDrawer(ST.dr);
-    play = { M: { rallies: [r2], us: M.us, them: M.them, env: M.env, sets: M.sets, res: M.res, line: M.line }, keyMoments: play.keyMoments, legend: play.legend, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 300, done: false, lastSet: r.set, replay: { M: M, ri: ri, returnTo: returnTo, showResultAfter: showResultAfter, speed: speed } };
+    play = { M: { rallies: [r2], us: M.us, them: M.them, env: M.env, sets: M.sets, res: M.res, line: M.line }, legend: play.legend, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 300, done: false, lastSet: r.set, replay: { M: M, ri: ri, returnTo: returnTo, showResultAfter: showResultAfter, speed: speed } };
     $('coachStatus').textContent = '';
     arena.flip = ri ? !!M.rallies[ri - 1].state.flip : false; arena.ball = null; arena.msg = ''; arena.cheerAll = false;
     arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.x = pl.tx = pl.hx; pl.d = pl.td = pl.hd; pl.vx = pl.vd = 0; pl.jump = 0; pl.air = false; pl.jh = 0; pl.vz = 0; pl.apr = null; pl.pose = 'idle'; pl.ritual = null; pl.diveOn = false; pl.swingT = pl.atkT = pl.loadT = pl.drawT = null; pl._hx = null; pl.sprint = 0; }); });
@@ -645,7 +631,7 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-rp],[data-anp],[data-ans]');
     if (t && t.closest('#arena')) {
-      if (t.dataset.rp != null) { replayRally(+t.dataset.rp, t.closest('.key-review') ? t : null); return; }
+      if (t.dataset.rp != null) { replayRally(+t.dataset.rp); return; }
       if (t.dataset.anp) { var pr = t.dataset.anp.split('-'); AN.s = +pr[0]; AN.i = +pr[1]; anRender(); return; }
       if (t.dataset.ans) { AN.sk = t.dataset.ans; anRender(); return; }
     }
@@ -663,21 +649,6 @@
   function abProgHtml(M) {
     var me = M.us.filter(function (p) { return p.abRef && p._prog && p._prog.length; })[0]; if (!me) return '';
     return '<span class="label">New abilities getting reps</span><div class="abreps">' + me._prog.map(function (g) { return '<div><b>' + esc(ABIL[g.k].n) + '</b><span class="xpt2"><i style="width:' + Math.round(g.b * 100) + '%"></i></span><span class="mini">' + Math.round(g.a * 100) + '% → ' + Math.round(g.b * 100) + '% reliable (' + g.n + ' use' + (g.n === 1 ? '' : 's') + ')</span></div>'; }).join('') + '</div>';
-  }
-  function keyReview(M) {
-    var items = [], won = 0;
-    M.rallies.forEach(function (r, i) {
-      if (!r.keyMoment) return;
-      var k = r.ev.findIndex(function (e) { return e.coached; }), contact = r.ev[k];
-      var result = keyContactResult(contact, r.ev[k + 1]);
-      if (!result) return;
-      if (r.win === 0) won++;
-      var choice = keyPlayLabel(contact);
-      items.push('<li class="anrow"><span><b>' + esc(choice) + '</b><span class="mini">Set ' + (r.set + 1) + ' · ' + r.spotScore.join('–') + ' · ' + esc(result[0]) + '</span></span>' +
-        '<button type="button" class="clip" data-rp="' + i + '" aria-label="Replay point ' + (i + 1) + '">▶ Replay</button></li>');
-    });
-    if (!items.length) return '';
-    return '<section class="key-review" aria-labelledby="keyReviewTitle"><h3 id="keyReviewTitle">Key Moments</h3><span class="mini">Won ' + won + ' of ' + items.length + ' coached points</span><ol>' + items.join('') + '</ol></section>';
   }
   function resultStory(M) {
     var R = M.rallies, best = [[0, 0], [0, 0]], run = 0, rs = -1, rw = -1, i;
@@ -697,7 +668,6 @@
     el.innerHTML = '<div class="big">' + (M.res === 'W' ? 'Win' : 'Loss') + ' · ' + M.sets.map(function (s) { return s[0] + '-' + s[1]; }).join(', ') + '</div>' +
       '<div class="mini rstory">' + esc(resultStory(M)) + '</div>' +
       (tmsg ? '<div class="tourmsg">' + esc(tmsg) + '</div>' : '') +
-      keyReview(M) +
       '<span class="label">' + esc((M.us.filter(function (p) { return p.isEli; })[0] || M.us[0]).name || 'Bare') + "'s line</span><div class=\"line key\" id=\"resLine\">" +
       (function () { var E = (M.us.filter(function (p) { return p.isEli; })[0] || M.us[0]).st; return [['Kills', E.k], ['Hit%', hitPct(E)], ['Aces', E.ace], ['Blocks', E.blk], ['Digs', E.dig], ['Assists', E.ast], ['Good sets', setPct(E)], ['Handling calls', E.bhe], ['Serve misses', E.se], ['Serves in', servePct(E)], ['Hit errors', E.ae], ['SR errors', E.sre], ['Pass rating', passRt(E)], ['Great digs', E.gd || 0], ['Net faults', E.nf || 0], ['Open-hand tips', E.oht || 0]]; })()
         .map(function (x) { var d = { Kills: STD.K, 'Hit%': STD['Hit%'], Aces: STD.Ace, Blocks: STD.Blk, Digs: STD.Dig, Assists: STD.Ast, 'Good sets': STD['Set%'], 'Handling calls': STD.BHE, 'Serve misses': STD.SE, 'Serves in': STD['Srv%'], 'Hit errors': STD.E, 'SR errors': STD.SRE, 'Pass rating': STD.PR, 'Net faults': STD.NF }[x[0]]; return '<div' + (d ? tipA(x[0], d) : '') + '><b class="num">' + x[1] + '</b>' + x[0] + '</div>'; }).join('') + '</div>' +
@@ -763,9 +733,7 @@
     var plan = { opp: idnPlan(simIdn, them), venue: $('planVenue').value, serve: $('planServe').value, tgs: simPri().tgs.slice(), calls: simPri().calls.slice(), off: $('planOff').value, blocker: $('planBlock').value, setStyle: $('planSet').value, opt: $('planOpt').value, to: $('planTO').value };
     if (fmt === 2 && $('planIQ').value === 'classic') plan.iq = false;   // the old AI, for comparison (volleyball IQ is the default in doubles: see matchDriver)
     var len = setup.len || 'best3';
-    var touches = simCoachedTouches();
-    var driver = touches ? coachedMatch(us, them, fmt, plan, len, touches) : null;
-    var M = driver ? driver.M : seededSim(us, them, fmt, plan, len);
+    var M = seededSim(us, them, fmt, plan, len);
     var teamTV = tvOf(us.reduce(function (s, p) { return s + ovrOf(p); }, 0) / us.length);
     current = { date: today(), fmt: fmt, ev: setup.ev, oppTV: oppTV, opp: fromRoster ? them.map(function (p) { return p.name; }).join(' + ') : String($('oppName').value || names.join(' & ') || '').slice(0, 40), mates: mates.map(function (m) { return m.name; }), team: us.map(function (p) { return p.name; }), eli: us.some(function (p) { return p.isEli; }), usLabel: us.map(function (p) { return p.name; }).join(' + '),
       res: M.res, sets: M.sets, line: M.line, teamTV: Math.round(teamTV * 10) / 10, plan: plan, onPlan: function (pl) { $('planServe').value = pl.serve; simPri().tgs = planTgs(pl).slice(); simPri().calls = planCalls(pl).slice(); simPriRender(); $('planOff').value = pl.off; $('planSet').value = pl.setStyle; $('planOpt').value = pl.opt; $('planTO').value = pl.to; if ($('planBlock').querySelector('option[value="' + pl.blocker + '"]')) $('planBlock').value = pl.blocker; }, len: setup.len || 'best3', stage: tourSt ? tourSt.k : null };
@@ -777,7 +745,7 @@
     $('score').textContent = '0 - 0'; $('setsTxt').textContent = 'Set 1';
     sceneInit(us, them, fmt);
     HYPE_NEXT = $('planHype').value === 'legend';   // the Legend test (Hype, Eli Dec 6): looks only, the same match
-    startPlayback(M, driver);
+    startPlayback(M);
     (matchMedia('(max-height: 500px) and (orientation: landscape)').matches ? document.querySelector('#arena .board') : $('arena')).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
   $('play').addEventListener('click', startMatch);
@@ -816,8 +784,8 @@
   function stFit() {
     var A = $('arena'), cv = $('court');
     if (!ST.on || A.hidden) { cv.style.width = ''; cv.style.height = ''; return; }
-    var used = 0; Array.prototype.forEach.call(A.children, function (el) { if (el === cv || el.id === 'coachPanel' || el.hidden || getComputedStyle(el).position === 'fixed' || getComputedStyle(el).display === 'none') return; used += el.getBoundingClientRect().height; });
-    var cs = getComputedStyle(A), gap = parseFloat(cs.rowGap) || 0, vis = Array.prototype.filter.call(A.children, function (el) { return el.id !== 'coachPanel' && !el.hidden && getComputedStyle(el).display !== 'none' && getComputedStyle(el).position !== 'fixed'; }).length;
+    var used = 0; Array.prototype.forEach.call(A.children, function (el) { if (el === cv || el.hidden || getComputedStyle(el).position === 'fixed' || getComputedStyle(el).display === 'none') return; used += el.getBoundingClientRect().height; });
+    var cs = getComputedStyle(A), gap = parseFloat(cs.rowGap) || 0, vis = Array.prototype.filter.call(A.children, function (el) { return !el.hidden && getComputedStyle(el).display !== 'none' && getComputedStyle(el).position !== 'fixed'; }).length;
     var availH = A.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used - gap * Math.max(0, vis - 1) - 6;
     var availW = A.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), wide = innerWidth > 640;
     var krOn = !$('krPanel').hidden, side = ST.dr === 'plan' || krOn ? Math.min(680, innerWidth * 0.56) : Math.min(420, innerWidth * 0.46), resOn = !$('result').hidden;
@@ -859,7 +827,7 @@
     if (e.code !== 'Space' && e.key !== ' ') return;
     var t = e.target, tg = t && t.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || (t && t.isContentEditable)) return;
     if (!play || play.done || $('arena').hidden) return;
-    if (tg === 'BUTTON' && (t.closest('#coachPanel') || (!$('arena').contains(t) && t.id !== 'play'))) return;
+    if (tg === 'BUTTON' && !$('arena').contains(t) && t.id !== 'play') return;
     e.preventDefault(); if (e.repeat) return; if (tg === 'BUTTON') t.blur(); setPause(!paused);
   });
 

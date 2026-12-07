@@ -325,16 +325,18 @@ async function replayRepeat(browser) {
 }
 
 async function hiddenElsewhere(browser) {
+  // Key Moments and both Manual modes were retired (Eli, Dec 7): the Simulator has no coaching choice, and Take rally is
+  // the way to play your own touches in a doubles match.
   const { context, page, errors } = await open(browser, { viewport: { width: 1280, height: 800 } });
   try {
     await page.locator('.mmList [data-mm="sim"]').click();
-    await page.getByRole('button', { name: 'Key Moments', exact: true }).click();
+    for (const name of ['Key Moments', 'Manual (blocks)', 'Manual (custom)']) assert.equal(await page.getByRole('button', { name, exact: true }).count(), 0, name + ' is gone');
+    assert.equal(await page.locator('#planCoach, #coachPanel, #coachDelegates').count(), 0, 'no coaching setup or panel left');
     await page.locator('[data-u="rand"]').click();
     await page.locator('#play').click();
-    await page.waitForTimeout(300);
-    assert(await page.locator('#krBtn').isHidden(), 'Take rally is hidden in a coached match');
+    await page.waitForFunction(() => !document.getElementById('krBtn').hidden, null, { timeout: 15000 });
     assert.deepEqual(errors, []);
-    console.log('  ok   Take rally is hidden in a coached match (Key Moments)');
+    console.log('  ok   no Key Moments or Manual coaching in the Simulator; Take rally is offered in a doubles match');
   } finally {
     await context.close();
   }

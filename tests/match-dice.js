@@ -5,7 +5,7 @@
 //     and the same rally is laid out the same way every time it is shown.
 //  4. Re-simulating the rest of a watched match (game plan, timeout, fired ability) uses dice derived from the match's seed,
 //     so the same change at the same rally gives the same result.
-//  5. A coached match stores its seed, and the seed alone replays its automatic version.
+//  5. A key rally match stores its seed, and with no rally taken the seed alone replays it.
 // Run: node tests/match-dice.js
 'use strict';
 const path = require('node:path');
@@ -80,8 +80,8 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     out.resumeTwice = abA !== ab0 && strip(S1) === strip(S2) && ab1 === ab2;
     out.hidRecorded = !!(Mh.rallies[k - 1].hid && Mh.rallies[k - 1].hid.length === 4 && Mh.rallies[k - 1].hid[0].u);
 
-    // 5. a coached match stores its seed; with every touch automatic its seed replays it
-    var f = teams(11), dr = coachedMatch(f.us, f.them, 2, plan(), 'best3', {});
+    // 5. a key rally match stores its seed; with no rally taken its seed replays it
+    var f = teams(11), dr = krMatch(f.us, f.them, 2, plan(), 'best3', null, null, 0, function () { return false; });
     while (!dr.M.res) dr.next();
     var g = teams(11), Mg = seededSim(g.us, g.them, 2, plan(), 'best3', dr.seed);
     out.coachedSeed = typeof dr.seed === 'number' && dr.M.seed === dr.seed && strip(Mg) === strip(dr.M);
@@ -100,7 +100,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.hidRecorded, 'every rally records the hidden player state (ability uses, Target Lock, Read & Erase)');
   check(r.resumeTwice, 'resuming the same players twice from the same rally gives the same match and the same ability learning');
   check(r.resumeFresh, 'and it matches a resume by players who never played the discarded rest of the match');
-  check(r.coachedSeed, 'a coached match stores its seed, and the seed replays its automatic version');
+  check(r.coachedSeed, 'a key rally match stores its seed, and with no rally taken the seed replays it');
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 
   await browser.close(); srv.close();
