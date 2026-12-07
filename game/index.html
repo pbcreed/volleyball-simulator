@@ -1163,7 +1163,11 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 .tsBtn { width: 44px; height: 44px; border-radius: var(--r); border: 0; background: color-mix(in srgb, var(--ball) 12%, transparent); color: var(--ball); font-size: 20px; cursor: pointer; }
 .tsHint { margin-top: 10px; font-size: 12px; color: color-mix(in srgb, var(--ball) 65%, transparent); }
 @media (prefers-reduced-motion: reduce) { #tipSheet.in .tsCard, .tick, .inbox.flash { animation: none; } }
-.tipbox { pointer-events: auto; }
+.tipbox.lock { pointer-events: auto; }
+.tipbox[data-lv="0"]::after { content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: var(--sand); }
+.tipbox[data-lv="0"]:not([hidden])::after { animation: tipLock 1.1s linear 0s forwards; }
+.tipbox.lock::after { animation: none !important; width: 100%; }
+@keyframes tipLock { from { width: 0; } to { width: 100%; } }
 .tipbox[data-lv="1"] { z-index: 201; } .tipbox[data-lv="2"] { z-index: 202; } .tipbox[data-lv="3"] { z-index: 203; }
 
 /* v107 polish */
@@ -2074,7 +2078,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var TIPS = { el: null, tgt: null, timer: 0, lp: 0, ate: false };
   // phone layout and touch screens explain on tap or press-and-hold; hover and focus never pop the full-screen sheet
   // (a tap also fires a mouseover, which used to open it over the button just tapped)
-  document.addEventListener('mouseover', function (e) { if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t === TIPS.tgt) return; clearTimeout(TIPS.timer); if (!t) { tipHide(); return; } TIPS.timer = setTimeout(function () { tipShow(t); }, (TIPS.tgt || Date.now() - (TIPS.lastHide || 0) < 400) ? 150 : 650); });   // a calm 0.65 s pause before the first tip; moving between neighbours stays quick
+  document.addEventListener('mouseover', function (e) { if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t === TIPS.tgt) return; clearTimeout(TIPS.timer); if (!t) { tipHide(); return; } TIPS.timer = setTimeout(function () { tipShow(t); }, (TIPS.tgt || Date.now() - (TIPS.lastHide || 0) < 400) ? TIP_NEXT : TIP_WAIT); });   // a calm pause before the first tip, a shorter one between neighbours (Eli, Dec 7: never at once)
   document.addEventListener('focusin', function (e) { if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t && e.target.matches(':focus-visible')) tipShow(t); });
   document.addEventListener('focusout', tipHide);
   document.addEventListener('scroll', tipHide, true);
@@ -11711,6 +11715,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
 
   /* ---- tooltip stack (computer) and bottom-sheet stack (phone / touch) ---- */
   TIPS.stack = []; TIPS.sheet = []; TIPS.touch = false;
+  // like Crusader Kings III (Eli, Dec 7): a tip waits before it opens, closes as soon as the pointer leaves what it explains,
+  // and only after resting on that a while longer does it lock (the bar along its bottom fills): a locked tip stays open
+  // while the pointer is on it, so its underlined words can open their own tips. An unlocked tip never catches the pointer.
+  var TIP_WAIT = 650, TIP_NEXT = 350, TIP_LOCK = 1100;
   function tipSheetMode() { return LAY() === 'phone' || TIPS.touch; }
   function tipLevel(i) { while (TIPS.stack.length <= i) { var e = document.createElement('div'); e.className = 'tipbox'; e.setAttribute('role', 'tooltip'); e.hidden = true; e.dataset.lv = TIPS.stack.length; TIPS.stack.push(e); } var host = document.fullscreenElement || document.body; if (TIPS.stack[i].parentNode !== host) host.appendChild(TIPS.stack[i]); return TIPS.stack[i]; }
   function tipBox() { return tipLevel(0); }
@@ -11725,18 +11733,19 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var h = t.getAttribute('data-tiph');
     if (tipSheetMode()) { sheetOpen(h, s, true); return; }
     tipCloseFrom(1); var e = tipLevel(0);
-    e.innerHTML = (h ? '<b>' + esc(h) + '</b>' : '') + glRich(s); e.hidden = false; TIPS.tgt = t;
+    e.innerHTML = (h ? '<b>' + esc(h) + '</b>' : '') + glRich(s); e.classList.remove('lock'); e.hidden = false; TIPS.tgt = t;
     tipPlace(e, t.getBoundingClientRect(), false);
+    clearTimeout(TIPS.lockT); TIPS.lockT = setTimeout(function () { if (TIPS.tgt === t && !e.hidden && t.matches(':hover')) e.classList.add('lock'); }, TIP_LOCK);
   }
   function tipOpenGl(g) {
     var G = GLOSS[g.dataset.g], box = g.closest('.tipbox'); if (!G || !box) return;
     var lv = +box.dataset.lv + 1; tipCloseFrom(lv + 1); var e = tipLevel(lv);
-    e.innerHTML = '<b>' + esc(G.l.charAt(0).toUpperCase() + G.l.slice(1)) + '</b>' + glRich(G.d); e.hidden = false;
+    e.innerHTML = '<b>' + esc(G.l.charAt(0).toUpperCase() + G.l.slice(1)) + '</b>' + glRich(G.d); e.classList.add('lock'); e.hidden = false;   // opened from a locked tip, so it is locked too
     tipPlace(e, box.getBoundingClientRect(), true);
   }
   function tipCloseFrom(i) { for (var k = i; k < TIPS.stack.length; k++) TIPS.stack[k].hidden = true; }
   function tipHovered() { return TIPS.stack.some(function (e) { return !e.hidden && e.matches(':hover'); }) || (TIPS.tgt && TIPS.tgt.isConnected && TIPS.tgt.matches(':hover')); }
-  function tipHide() { clearTimeout(TIPS.timer); clearTimeout(TIPS.hideT); TIPS.hideT = setTimeout(function () { if (tipHovered()) return; tipCloseFrom(0); TIPS.tgt = null; TIPS.lastHide = Date.now(); }, 260); }
+  function tipHide() { clearTimeout(TIPS.timer); clearTimeout(TIPS.hideT); var lk = TIPS.stack[0] && TIPS.stack[0].classList.contains('lock'); TIPS.hideT = setTimeout(function () { if (tipHovered()) return; clearTimeout(TIPS.lockT); tipCloseFrom(0); TIPS.tgt = null; TIPS.lastHide = Date.now(); }, lk ? 260 : 40); }   // unlocked: gone almost at once
   function tipCloseAll() { clearTimeout(TIPS.timer); tipCloseFrom(0); TIPS.tgt = null; sheetClose(); }
   document.addEventListener('mouseover', function (e) {
     var g = e.target.closest && e.target.closest('.tipbox .gl'); clearTimeout(TIPS.glT);
