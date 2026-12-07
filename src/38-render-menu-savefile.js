@@ -12,7 +12,7 @@
     if (CM.retired) { $('cmNav').innerHTML = ''; $('cmInbox').innerHTML = ''; $('cmScreen').innerHTML = cmRetiredHtml(); sprFlush(); heroLoop(); return; }
     if (cmTab === 'inbox' && !ph) cmTab = 'home';
     var T = { home: cmHomeHtml, train: cmTrainScreen, cal: cmCalScreen, team: cmTeamScreen, career: cmCareerScreen, inbox: cmInboxScreen }[cmTab] || cmHomeHtml;
-    $('cmScreen').innerHTML = T(); $('cmNav').innerHTML = cmNavHtml(); scrAnim('cm', cmTab);
+    $('cmScreen').innerHTML = T(); $('cmNav').innerHTML = cmNavHtml(); scrAnim('cm', cmTab, cmTab === 'train' ? cmSubV : '');
     if (cmWeekHeld(CM)) $('cmScreen').querySelectorAll('[data-act="week"],[data-act="toevent"],[data-act="practice"]').forEach(function (b2) { b2.disabled = true; });
     $('cmInbox').innerHTML = ph ? '' : inboxHtml(CM, bubble, 'cm'); if (!ph) inboxSeen(CM);
     tickDraw('cm');
@@ -219,9 +219,16 @@
   function mmResume() { var L = MM_LIVE; MM_LIVE = null; if (!L) { mmClose(); return; } BGV = L.bgv; mmClose(); if (play && !play.done) setPause(L.wasPaused); }
   function wipeGo(t) { var w = $('wipe'); w.querySelector('b').textContent = t; w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); clearTimeout(w._t); w._t = setTimeout(function () { w.classList.remove('go'); }, 700); }
   var SCR_LAST = SCR_LAST || {};
-  function scrAnim(k, tab) {
+  function paneIn(el) { if (!el) return; el.classList.remove('paneIn'); void el.offsetWidth; el.classList.add('paneIn'); clearTimeout(el._pt); el._pt = setTimeout(function () { el.classList.remove('paneIn'); }, 700); }
+  function scrAnim(k, tab, sub) {
     if (!SCR_LAST) SCR_LAST = {};   // may run during startup, before this part of the script has set it up
-    if (SCR_LAST[k] === tab) return; var first = !(k in SCR_LAST); SCR_LAST[k] = tab; if (first) return;
+    var key = tab + (sub ? ':' + sub : '');
+    if (SCR_LAST[k] === key) return; var first = !(k in SCR_LAST), was = SCR_LAST[k] || ''; SCR_LAST[k] = key; if (first) return;
+    if (sub && was.split(':')[0] === tab) {   // same tab, new sub-tab: the header stays put and the body below it slides in
+      var hd = $(k + 'Screen').querySelector('.scrhd'), nx = hd && hd.nextElementSibling;
+      while (nx) { paneIn(nx); nx = nx.nextElementSibling; }
+      return;
+    }
     var el = $(k + 'Screen'); el.classList.remove('scrIn'); void el.offsetWidth; el.classList.add('scrIn'); clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('scrIn'); }, 800);
     var nb = document.querySelector('#' + k + 'Nav .nb.on'); if (nb) nb.classList.add('pop');
   }
