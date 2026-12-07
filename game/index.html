@@ -10178,7 +10178,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       cmRivals();
     } else if (c.stage === 'college') c.pending = { type: 'partner', opts: cmPartnerChoice() };
     if (c.stage !== 'youth') cmNewGoals();
-    c.lk = c.stage;   // the look changes here, at season end (a mid-season move up keeps the old look until now)
+    c.lk = c.stage;   // the look follows a move up at season end; graduation switches it at once (cmTransitions)
     c.yr0 = { s: Object.assign({}, c.s), ab: Object.keys(c.ab || {}), rank: cmRank(), ovr: cmOvr(c.s) };
   }
   function cmRecapHtml() {
@@ -10196,7 +10196,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmTransitions() {
     var c = CM;
     if (c.stage === 'youth' && c.age >= 17 && c.week === 44 && !c.recruited) { c.recruited = true; c.pending = { type: 'recruit', opts: cmOffers() }; cmNews('College offers are in!', true); }
-    if (c.stage === 'college' && c.week === 22) { c.collegeYr++; if (c.collegeYr >= 4) { c.stage = 'pro'; c.pts = 0; cmNews('Lily graduates from ' + c.school.n + ' and turns pro!', true); c.pending = { type: 'partner', opts: cmPartnerChoice() }; cmRivals(); cmNewGoals(); } }
+    if (c.stage === 'college' && c.week === 22) { c.collegeYr++; if (c.collegeYr >= 4) { c.stage = 'pro'; c.lk = 'pro'; c.pts = 0; cmNews('Lily graduates from ' + c.school.n + ' and turns pro!', true); c.pending = { type: 'partner', opts: cmPartnerChoice() }; cmRivals(); cmNewGoals(); } }
     if (c.stage === 'pro' && c.week === 10 && !c.pending) c.pending = { type: 'partner', opts: cmPartnerChoice() };
   }
   // one week passes
@@ -10968,7 +10968,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (!c.retired && !c.world) cmWorldInit(c);   // older saves get their player world once (rivals and partner join it)
       if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank
       if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
-      if (!LOOK_N[c.lk]) c.lk = cmLookGuess(c);
+      if (!LOOK_N[c.lk] || (c.stage === 'pro' && c.lk !== 'pro')) c.lk = cmLookGuess(c);   // a pro wears the pro look (older saves kept varsity until season end)
     }
     if (e) { EC = e; abCareerFix(e, 'Bare', eli); ecBodyFix(e); }
     C.sv = SAVE_V;
@@ -11917,9 +11917,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
      Only the skin changes (CSS in the "stage looks" block); every screen keeps the same layout and controls. */
   var LOOK_N = { youth: 'Beach club', college: 'Varsity', pro: 'Broadcast' }, LOOK_PREF = ['auto', 'youth', 'college', 'pro'];
   var cmLookPref = 'auto'; try { var lkp = localStorage.getItem('eli-look'); if (LOOK_N[lkp]) cmLookPref = lkp; } catch (e) {}
-  // The stage whose look this season wears (CM.lk). It changes only at season end, so the year she graduates stays varsity.
-  // Saves from before v108 have no CM.lk: a pro with a school and no finished pro season is still in her graduation year.
-  function cmLookGuess(c) { if (!c || c.stage === 'youth') return 'youth'; if (c.stage === 'college') return 'college'; return c.school && !(c.seasons || []).some(function (s) { return s && s.st === 'Pro tour'; }) ? 'college' : 'pro'; }
+  // The stage whose look Lily wears now (CM.lk). It changes at season end, except that turning pro at graduation switches it at once (Eli, Dec 7).
+  // Saves from before v108 have no CM.lk, and saves from before Dec 7 can be a pro still in varsity colors: both get the look of her stage.
+  function cmLookGuess(c) { return c && (c.stage === 'college' || c.stage === 'pro') ? c.stage : 'youth'; }
   function cmLookStage(c) { return c && LOOK_N[c.lk] ? c.lk : cmLookGuess(c); }
   function cmLook(c) { return LOOK_N[cmLookPref] ? cmLookPref : cmLookStage(c); }
   function lookPrefTxt() { return LOOK_N[cmLookPref] || 'Follow Lily\'s stage'; }
