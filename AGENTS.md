@@ -24,7 +24,8 @@ This repo was recreated on December 5, 2026, and its pull request numbers restar
 ## Where things are
 | Path | What |
 |---|---|
-| `game/index.html` | The whole game: one self-contained HTML file, ES5, a single IIFE. Source of truth. |
+| `src/` | The game's source: about 30 numbered parts (page, styles, then the script by area: engine, playback, careers, screens). Edit these. Together they are one ES5 IIFE, so a `.js` part isn't a module and can't run alone. |
+| `game/index.html` | The whole game as one self-contained HTML file: the `src/` parts joined, unchanged (`npm run build`). This is what ships, what the tests load and what's published. Don't edit it by hand. |
 | `tests/run.js` | Runs the checks (`npm test`), or only the ones named (`npm test -- save-reload`). |
 | `tests/*.js`, `tests/fixtures/*.json` | The checks (table under **Testing**) and anonymized saves from older versions. |
 | `tests/play-career.js` | Plays Lily's whole career through the real screens (`npm run play`, see `docs/playing.md`). |
@@ -32,7 +33,8 @@ This repo was recreated on December 5, 2026, and its pull request numbers restar
 | `desktop/electron/`, `desktop/tauri/` | Desktop test builds. Both load `game/index.html` unchanged. |
 | `.github/workflows/` | `check.yml`: `npm test` and the match-stats balance check (every count must equal the baseline) on pull requests, merges to `main` and by hand; a change to `.md` files only passes without the game tests. `desktop.yml`: Windows and Mac builds, by hand only. `docs-upkeep.yml`: merges docs-only pull requests and fixes `.md`-only conflicts. |
 | `tools/docs-upkeep/` | The conflict fixer. Try it with `DRY_RUN=1 bash tools/docs-upkeep/fix-doc-conflicts.sh <branch>`. |
-| `tools/code-map.js` | `npm run map -- <word>` lists the game file's sections and functions with line numbers. Use it to find code instead of reading the whole file. |
+| `tools/build.js`, `tools/split.js` | `npm run build` joins `src/` into `game/index.html`. `npm run split` copies a direct edit of `game/index.html` back into `src/`. |
+| `tools/code-map.js` | `npm run map -- <word>` lists sections and functions with their `src/` part and line number. Use it to find code instead of reading whole parts. |
 | `tools/readability/` | Blind quiz of match clips. Re-run it after any sprite, animation or court-effect change. |
 | `art/mannequin/` | The mannequin atlas, the hair, tank and shorts layers, and the tool that builds the character sheet. **Placeholder art.** |
 | `art/archive/` | Old art experiments. The game loads nothing from it. |
@@ -64,16 +66,20 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `save-reload` | Every old save loads, reloads and survives export and import, on computer and phone, in every mode | about 25 s |
 | `stage-looks` | Lily's stage looks, contrast, Train blocks and polish, the season-end look switch | about 60 s |
 | `highlights` | Highlight recording, the "Lily only" rules, Coach's Corner, highlight saves | about 60 s |
-| `block-coaching` | Coaching in Simulator doubles, seeded parity of match results | about 75 s |
 | `block-timing` | The blocker's jump peaks as the ball arrives (replays rallies in real time) | about 110 s |
 | `key-rally-ui` | Key Rallies screen and replay in Simulator doubles, computer and phone | about 50 s |
 | `ai-iq` | Volleyball IQ: off is exact, on is repeatable, no manual bonus, no peeking at the hidden shot | about 13 s |
 | `key-rally` | Key rally decisions: copying the AI gives the AI's match, commitment, perception | about 2 s |
 | `spatial` | The hidden spatial model changes no results and obeys physics | about 2 s |
 | `match-dice` | Each match uses only its own seeded dice; screens never draw game dice | about 1 s |
+| `engine` | The match engine (`src/10` to `src/16`) plays seeded matches in plain Node, no browser: identical to the balance baseline, and it never touches the page, storage or screen code | about 15 s |
+| `world` | The player world (`src/17`) in plain Node: repeatable, real-looking ages and careers, the results formula agrees with the engine, upsets match the real tour, stays small | about 2 s |
+| `save-safety` | The "not saved" warning, and the newer copy wins between this device and the claude.ai account | about 10 s |
+| `save-migrate` | Every old save is repaired once on load (an old save gets its player world), gets the save version, and opening a screen never changes it | about 15 s |
 | `no-duplicates` | No function is declared twice in the same scope (only the last copy would run) | under 1 s |
+| `build-current` | `game/index.html` is exactly the `src/` parts joined | under 1 s |
 
-The whole suite takes about 7 minutes. In a cloud session the pinned Playwright may not find the preinstalled browser: link it under the folder name it expects and set `PLAYWRIGHT_BROWSERS_PATH` (for example `mkdir -p /tmp/pwb/chromium-1140/chrome-linux && ln -sf /opt/pw-browsers/chromium-*/chrome-linux64/* /tmp/pwb/chromium-1140/chrome-linux/`, then `PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb npm test`). Don't commit the changes `npm install` makes to `package-lock.json`.
+The whole suite takes about 6 minutes. In a cloud session the pinned Playwright may not find the preinstalled browser: link it under the folder name it expects and set `PLAYWRIGHT_BROWSERS_PATH` (for example `mkdir -p /tmp/pwb/chromium-1140/chrome-linux && ln -sf /opt/pw-browsers/chromium-*/chrome-linux64/* /tmp/pwb/chromium-1140/chrome-linux/`, then `PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb npm test`). Don't commit the changes `npm install` makes to `package-lock.json`.
 
 | When | Run |
 |---|---|
@@ -87,7 +93,7 @@ The whole suite takes about 7 minutes. In a cloud session the pinned Playwright 
 Reuse statistical baselines that already passed (in `docs/handoff.md` and `docs/key-rallies.md`) instead of re-measuring them, unless your change can move them.
 
 ## Using AI time well
-- Read the parts of `game/index.html` you need: find them with `npm run map -- <word>` or a search, then read those lines. Read the whole file only when the task needs it.
+- Read only the `src/` parts you need: find them with `npm run map -- <word>` or a search. Read everything only when the task needs it.
 - Don't re-run tests on unchanged code, and don't rewrite accurate docs.
 - Keep status reports short: what changed, what was tested, what Eli needs to do.
 - Keep the deep analysis for architecture, realism and complex gameplay systems. Small fixes get small write-ups.
@@ -108,12 +114,14 @@ Reuse statistical baselines that already passed (in `docs/handoff.md` and `docs/
 ## Nightly playtest
 - Every night a scheduled Claude session, started fresh each night, plays two careers with different strategies (one computer, one phone) using `npm run play`, and commits a plain-language report to `reports/nightly/YYYY-MM-DD.md` on the `claude/nightly-playtest` branch. It runs `npm test` only if `main` changed since the last report: GitHub already ran it on every merge.
 - The script lives on `main`, so the nightly run tests the newest game. The branch holds only reports and takes `main` in before each run.
-- The nightly session never edits `game/index.html`. Eli reads the reports and decides. Any assistant may pick up a reported bug in its own pull request.
+- The nightly session never edits the game (`src/` or `game/index.html`). Eli reads the reports and decides. Any assistant may pick up a reported bug in its own pull request.
 
 ## Rules for the code
 - **Old saves must always load.** The save is `localStorage['eli-career']`. New fields need defaults (see `cleanC` and the other `clean*` functions). Never rename or remove a saved field without migration code. Add a fixture for any new save shape.
-- **ES5 only** in `game/index.html`: no `let`, `const`, arrow functions, classes or template strings. No build step.
-- **One file** for now. Google Fonts is the only external request allowed, and the game must still work without it.
+- **Edit `src/`, then run `npm run build`,** and commit both. The build only joins the parts, so there's nothing to install. If you edited `game/index.html` directly (or merged a branch that did), run `npm run split` instead. `npm test` fails while the two don't match. When a merge conflicts in both, fix it in `src/` and rebuild; never hand-merge `game/index.html`.
+- **Bare's Rec Career is hidden and frozen** (Eli, Dec 6; see `docs/decisions.md`). Build new features for Lily only. Don't change `ec*` code except to keep old saves loading and playing. Bare is rebuilt later on Lily's systems.
+- **ES5 only** in the game: no `let`, `const`, arrow functions, classes or template strings.
+- **The shipped game is one file.** Google Fonts is the only external request allowed, and the game must still work without it.
 - **No permanent explanatory text.** Use Paradox-style tooltips (`[[key]]` or `[[key|label]]`, linked to `GLOSS`). Avoid blank space.
 - **Two layouts.** Everything must work on the computer layout (900 px wide and up) and the phone layout.
 - **Realism.** Numbers should match real beach volleyball and training science. After any balance change, re-run the seeded career comparisons in `docs/handoff.md` and report before and after numbers.

@@ -1,0 +1,332 @@
+  /* ================= v107: strategy-game layout (desktop and a separate phone layout) ================= */
+  var LAYQ = matchMedia('(min-width: 900px)');
+  function LAY() { return (LAYQ || matchMedia('(min-width: 900px)')).matches ? 'desk' : 'phone'; }
+  function layApply() { document.documentElement.setAttribute('data-lay', LAY()); }
+  layApply();
+  function layRerender() { layApply(); tipCloseAll(); try { if (typeof tab !== 'undefined' && tab === 'cm') renderCM(); else if (typeof tab !== 'undefined' && tab === 'ec') renderEC(); } catch (e) {} }
+  if (LAYQ.addEventListener) LAYQ.addEventListener('change', layRerender); else if (LAYQ.addListener) LAYQ.addListener(layRerender);
+
+  /* ---- glossary for nested tooltips: [[key]] or [[key|label]] inside any tooltip text opens its own tooltip ---- */
+  var GLOSS = {
+    hlnotable: { l: 'Notable play', d: 'Highlights only count Lily\'s own plays. A notable play is one of hers: a kill (including a joust she wins outright), an ace or service winner, a stuff block, or a great dig, a pancake, or a clean (OK or perfect) dig that is diving or on a hard-driven ball. A point her partner wins on her own never counts.' },
+    energy: { l: 'Energy', d: 'How fresh she is, 0 to 100. Training costs energy, [[recovery]] gives some back. Low energy means less XP (x0.45 when drained, up to x1.1 fresh), worse play in matches, and three times the [[injury]] risk under 25.' },
+    injury: { l: 'injury risk', d: 'The chance of getting hurt this week. Jumping work (plyos, blocking, hitting, sand) loads the knees; hitting and serving load the shoulder. It climbs steeply past the [[budget|hours budget]], when [[energy]] is under 25 and during growth spurts. [[recovery|Recovery]] lowers it.' },
+    recovery: { l: 'Recovery', d: 'Sleep, mobility and easy days. Each hour (up to 3) cuts injury risk by 10% and gives back about 2.5 [[energy]]. In your Quest Log, sleep and mobility sessions count here.' },
+    budget: { l: 'hours budget', d: 'How many hours a week she realistically has: about 8 in youth club, 12 in high school club, 20 in college (the NCAA in-season limit), 25 as a pro. For Bare it depends on the week plan, plus 25% in summer. Going over is allowed but drains [[energy]] and raises [[injury]] risk steeply.' },
+    load: { l: 'training load', d: 'Weighted hours: plyos count 1.6, blocking and hitting 0.9, serving 0.6, strength 0.5, sand speed and conditioning 0.4, defense 0.3, passing and setting 0.15. Compared with half the [[budget|hours budget]].' },
+    xp: { l: 'XP', d: 'Skill experience. A skill point costs 24 + 2.6 x its level. The first hours in a skill each week count most, and a week only absorbs so much in total. XP is then scaled by [[energy]], age, distance from the [[ceiling]] and the [[practice|practice grade]].' },
+    ceiling: { l: 'ceiling', d: 'The highest a skill can realistically go (the red tick). Growth slows as a skill gets close to it. A [[spec|specialization]] raises the ceiling of its skills by 4 per tier.' },
+    practice: { l: 'practice grade', d: 'The first training week of each month plays a practice. A to D, it sets XP for the whole month (-5% to +15%) and how she starts matches until the next practice.' },
+    spec: { l: 'specialization', d: 'An identity picked at 16, in college and as a pro. Each tier gives +20%/+28%/+36% XP in its skills, +4 [[ceiling]] per tier and a unique [[ability]] that gets stronger (x1, x1.5, x1.9).' },
+    ability: { l: 'ability', d: 'A learned move: a serve, a shot, a block call or a special trick. New ones are shaky at first and get reliable with match reps.' },
+    ovr: { l: 'OVR', d: 'Overall rating: the average of the seven skills (serve, pass, set, hit, block, defense, mental).' },
+    tv: { l: 'TruVolley', d: 'A real-world style level rating (about 0 to 13). Rec B players sit around 3 to 4, Open players 6 to 7, top pros 10+.' },
+    chem: { l: 'chemistry', d: 'How well the pair works together, 0 to 100. It builds every week and every match together. Higher chemistry means fewer block-call mix-ups and better morale.' },
+    rank: { l: 'ranking points', d: 'Points from event finishes, scaled by how big the event is. A result counts for 365 days. Pro and college rank teams like the FIVB: a team\'s best 8 results together; entry lists and seeds add each player\'s best 3 of their last 4. Youth ranks each player on her own: her best 4 results in her age group.' },
+    reach: { l: 'reach', d: 'Standing reach: about 1.33 x height. Add the vertical to get the touch, and compare it with the net to see how far above it she can hit and block.' },
+    vert: { l: 'vertical', d: 'Jump height on a hard court. Sand takes about 15% off. Plyos and strength raise it toward a personal limit; heavy leg work right before an event lowers it that week.' },
+    cond: { l: 'conditioning', d: 'Engine. Higher conditioning makes training hours cheaper in [[energy]] and slows fatigue late in long rallies and third sets.' },
+    str: { l: 'strength', d: 'Raises hitting power and blocking, and supports the [[vert|vertical]]. Builds slowly and fades without upkeep.' },
+    spd: { l: 'sand speed', d: 'First-step quickness in sand. Helps defense, chasing shanks and getting to the ball on time.' },
+    fatigue: { l: 'fatigue', d: 'Builds with every rally in a match. Better [[cond|conditioning]] slows it; tired players hit, jump and move worse late.' },
+    stress: { l: 'stress', d: 'If Family or Work drops under 30, Bare is stressed: x0.8 XP and slightly worse in matches. Keeping both at 50 or more gives +8% XP.' },
+    realweek: { l: 'real week', d: 'A week Bare actually logged in his Quest Log. It plays out as logged: dates and counts only, never written notes.' },
+    cont: { l: 'Continue', d: 'Advances week by week until something needs you: a decision, a match or event, an injury, a new ability ready to learn, a specialization pick or low energy.' }
+  };
+  function glRich(s) {
+    return esc(s).replace(/\n/g, '<br>').replace(/\[\[([A-Za-z0-9_]+)(?:\|([^\]]+))?\]\]/g, function (m, k, l) { var G = GLOSS[k]; return G ? '<span class="gl" tabindex="0" data-g="' + k + '">' + (l || G.l) + '</span>' : (l || k); });
+  }
+  function glPlain(s) { return String(s || '').replace(/\[\[([A-Za-z0-9_]+)(?:\|([^\]]+))?\]\]/g, function (m, k, l) { return l || (GLOSS[k] ? GLOSS[k].l : k); }); }
+
+  /* ---- tooltip stack (computer) and bottom-sheet stack (phone / touch) ---- */
+  TIPS.stack = []; TIPS.sheet = []; TIPS.touch = false;
+  function tipSheetMode() { return LAY() === 'phone' || TIPS.touch; }
+  function tipLevel(i) { while (TIPS.stack.length <= i) { var e = document.createElement('div'); e.className = 'tipbox'; e.setAttribute('role', 'tooltip'); e.hidden = true; e.dataset.lv = TIPS.stack.length; TIPS.stack.push(e); } var host = document.fullscreenElement || document.body; if (TIPS.stack[i].parentNode !== host) host.appendChild(TIPS.stack[i]); return TIPS.stack[i]; }
+  function tipBox() { return tipLevel(0); }
+  function tipPlace(e, r, side) {
+    var w = e.offsetWidth, hh = e.offsetHeight, vw = document.documentElement.clientWidth, vh = window.innerHeight, x, y;
+    if (side) { x = r.right + 8; if (x + w > vw - 8) x = Math.max(8, r.left - w - 8); y = clamp(r.top - 6, 8, vh - hh - 8); }
+    else { x = clamp(r.left + r.width / 2 - w / 2, 8, vw - w - 8); y = r.bottom + 12; if (y + hh > vh - 8) y = Math.max(8, r.top - hh - 12); }
+    e.style.left = x + 'px'; e.style.top = y + 'px';
+  }
+  function tipShow(t) {
+    var s = t && t.getAttribute('data-tip'); if (!s) return;
+    var h = t.getAttribute('data-tiph');
+    if (tipSheetMode()) { sheetOpen(h, s, true); return; }
+    tipCloseFrom(1); var e = tipLevel(0);
+    e.innerHTML = (h ? '<b>' + esc(h) + '</b>' : '') + glRich(s); e.hidden = false; TIPS.tgt = t;
+    tipPlace(e, t.getBoundingClientRect(), false);
+  }
+  function tipOpenGl(g) {
+    var G = GLOSS[g.dataset.g], box = g.closest('.tipbox'); if (!G || !box) return;
+    var lv = +box.dataset.lv + 1; tipCloseFrom(lv + 1); var e = tipLevel(lv);
+    e.innerHTML = '<b>' + esc(G.l.charAt(0).toUpperCase() + G.l.slice(1)) + '</b>' + glRich(G.d); e.hidden = false;
+    tipPlace(e, box.getBoundingClientRect(), true);
+  }
+  function tipCloseFrom(i) { for (var k = i; k < TIPS.stack.length; k++) TIPS.stack[k].hidden = true; }
+  function tipHovered() { return TIPS.stack.some(function (e) { return !e.hidden && e.matches(':hover'); }) || (TIPS.tgt && TIPS.tgt.isConnected && TIPS.tgt.matches(':hover')); }
+  function tipHide() { clearTimeout(TIPS.timer); clearTimeout(TIPS.hideT); TIPS.hideT = setTimeout(function () { if (tipHovered()) return; tipCloseFrom(0); TIPS.tgt = null; TIPS.lastHide = Date.now(); }, 260); }
+  function tipCloseAll() { clearTimeout(TIPS.timer); tipCloseFrom(0); TIPS.tgt = null; sheetClose(); }
+  document.addEventListener('mouseover', function (e) {
+    var g = e.target.closest && e.target.closest('.tipbox .gl'); clearTimeout(TIPS.glT);
+    if (g) { TIPS.glT = setTimeout(function () { tipOpenGl(g); }, 160); return; }
+    var bx = e.target.closest && e.target.closest('.tipbox'); if (bx) { clearTimeout(TIPS.hideT); tipCloseFrom(+bx.dataset.lv + 2); }
+  });
+  document.addEventListener('focusin', function (e) { var g = e.target.closest && e.target.closest('.tipbox .gl'); if (g) tipOpenGl(g); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (TIPS.sheet.length || TIPS.stack.some(function (x) { return !x.hidden; }))) { if (TIPS.sheet.length) sheetBack(); else tipCloseAll(); e.stopPropagation(); } }, true);
+  document.addEventListener('pointerdown', function (e) { TIPS.touch = e.pointerType === 'touch'; }, true);
+  // phone: tapping something that only explains (not a button, link or field) opens its sheet; buttons keep press-and-hold
+  document.addEventListener('click', function (e) {
+    if (!tipSheetMode()) return;
+    var t = e.target.closest && e.target.closest('[data-tip]'); if (!t || e.target.closest('#tipSheet')) return;
+    if (e.target.closest('button, a, input, select, label, summary, [data-act], [data-ec]') && !t.matches('.infoc, .tt, .bchip')) return;
+    e.preventDefault(); e.stopPropagation(); sheetOpen(t.getAttribute('data-tiph'), t.getAttribute('data-tip'), true);
+  }, true);
+  function sheetEl() { var s = $('tipSheet'); if (!s) { s = document.createElement('div'); s.id = 'tipSheet'; s.hidden = true; s.innerHTML = '<div class="tsBack" data-ts="close"></div><section class="tsCard" role="dialog" aria-modal="true"></section>'; document.body.appendChild(s); } var host = document.fullscreenElement || document.body; if (s.parentNode !== host) host.appendChild(s); return s; }
+  function sheetOpen(h, s, reset) { if (reset) TIPS.sheet = []; TIPS.sheet.push({ h: h || '', s: s }); sheetDraw(); }
+  function sheetBack() { TIPS.sheet.pop(); if (TIPS.sheet.length) sheetDraw(); else sheetClose(); }
+  function sheetClose() { TIPS.sheet = []; var s = $('tipSheet'); if (s) s.hidden = true; }
+  function sheetDraw() {
+    var s = sheetEl(), top = TIPS.sheet[TIPS.sheet.length - 1], card = s.querySelector('.tsCard'), n = TIPS.sheet.length;
+    card.setAttribute('aria-label', top.h || 'Details');
+    card.innerHTML = '<div class="tsHd">' + (n > 1 ? '<button type="button" class="tsBtn" data-ts="back" aria-label="Back">&#8249;</button>' : '') + '<span class="tsCrumb">' + TIPS.sheet.map(function (x, i) { return i === n - 1 ? '<b>' + esc(x.h || 'Details') + '</b>' : esc(x.h || '...'); }).join(' &#8250; ') + '</span><button type="button" class="tsBtn" data-ts="close" aria-label="Close">&#10005;</button></div>' +
+      '<div class="tsBody">' + glRich(top.s) + '</div>' + (/\[\[/.test(top.s) ? '<div class="tsHint">Tap an underlined word for its own explanation.</div>' : '');
+    s.hidden = false; s.classList.remove('in'); void s.offsetWidth; s.classList.add('in');
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-ts]'); if (b) { e.preventDefault(); if (b.dataset.ts === 'back') sheetBack(); else sheetClose(); return; }
+    var g = e.target.closest && e.target.closest('#tipSheet .gl, .tipbox .gl'); if (!g) return;
+    var G = GLOSS[g.dataset.g]; if (!G) return; e.preventDefault();
+    if (g.closest('#tipSheet')) sheetOpen(G.l.charAt(0).toUpperCase() + G.l.slice(1), G.d, false); else tipOpenGl(g);
+  });
+
+  /* ---- breakdown tooltips (Paradox style: every number says where it comes from) ---- */
+  function riskParts(o, t, ctx) {
+    var B = Math.max(1, ctx.B), L = trLoad(t), Lr = L / B, bd = o.bd, rec = Math.min(3, t.rec || 0);
+    var wl = (t.plyo || 0) * 1.6 + (t.block || 0) * 0.9 + (t.hit || 0) * 0.9 + (t.serve || 0) * 0.6 + (t.str || 0) * 0.5 + (t.sand || 0) * 0.4 + (t.def || 0) * 0.3 + ((t.pass || 0) + (t.set || 0)) * 0.15 + (t.cond || 0) * 0.4;
+    var mx = 0; TRK.forEach(function (k) { if (k !== 'rec' && (t[k] || 0) > mx) mx = t[k]; });
+    var P = [['From the [[load|training load]] (' + (Math.round(wl * 10) / 10) + ' of ' + (0.5 * B) + ')', 0.0085 * wl / (0.5 * B), 1]];
+    P.push(['Over the [[budget|hours budget]] (' + (Math.round(L * 2) / 2) + ' of ' + B + ' h)', Math.exp(2 * Math.max(0, Lr - 1))]);
+    P.push(['[[energy|Energy]] ' + Math.round(ctx.energy != null ? ctx.energy : 70) + ' (x3 under 25)', (ctx.energy != null ? ctx.energy : 70) < 25 ? 3 : 1]);
+    P.push(['[[recovery|Recovery]] ' + rec + ' h', 1 - 0.1 * rec]);
+    if ((ctx.age || 20) >= 30) P.push(['Age 30+', 1.25]);
+    if (bd && bd.spurt) P.push(['Growth spurt', 1.35]);
+    if (L > 3 && mx > L * 0.4) P.push(['Piled into one area (over 40% of the hours)', 1.3]);
+    if ((ctx.riskM || 1) !== 1) P.push(['Physio', ctx.riskM]);
+    return P;
+  }
+  function riskTip(o, t, ctx, R) {
+    var P = riskParts(o, t, ctx), rk = R.risk * 100;
+    return P.map(function (p) { return p[0] + ': ' + (p[2] ? (p[1] * 100).toFixed(2) + '%' : 'x' + p[1].toFixed(2)); }).join('\n') + '\n= ' + (rk < 0.95 ? rk.toFixed(1) : Math.round(rk)) + '% this week. See [[injury]].';
+  }
+  function energyTip(o, t, ctx, R) {
+    var B = Math.max(1, ctx.B), L = trLoad(t), Lr = L / B, cond = o.bd ? o.bd.cond : 50, rec = Math.min(3, t.rec || 0), base = ctx.base != null ? ctx.base : 20;
+    var a = 22 * Lr * (1.22 - cond / 300), ov = Lr > 1 ? 40 * Math.pow(Lr - 1, 1.5) : 0;
+    return 'Weekly bounce-back: +' + base + '\nTraining (' + (Math.round(L * 2) / 2) + ' of ' + B + ' h, [[cond|conditioning]] ' + Math.round(cond) + '): -' + a.toFixed(1) + (ov ? '\nOver the [[budget|hours budget]]: -' + ov.toFixed(1) : '') + (rec ? '\n[[recovery|Recovery]] ' + rec + ' h: +' + (2.5 * rec).toFixed(1) : '') + '\n= ' + (R.dE >= 0 ? '+' : '') + R.dE.toFixed(1) + ' this week. See [[energy]].';
+  }
+
+  /* ---- ticker: one line for big moments (replaces the pop-ups) ---- */
+  var TICK = { cm: [], ec: [] };
+  function tickPush(m, html, cls) { TICK[m].unshift({ h: html, c: cls || '', t: Date.now() }); if (TICK[m].length > 6) TICK[m].length = 6; tickDraw(m); }
+  function tickDraw(m) {
+    var el = $(m + 'Tick'); if (!el) return; var x = TICK[m][0], fresh = x && Date.now() - x.t < 20000;
+    el.hidden = !fresh; if (!fresh) return;
+    el.innerHTML = '<button type="button" class="tkl ' + x.c + '" data-tk="' + m + '">' + x.h + '</button>' + (TICK[m].filter(function (q) { return Date.now() - q.t < 20000; }).length > 1 ? '<span class="tkn">+' + (TICK[m].filter(function (q) { return Date.now() - q.t < 20000; }).length - 1) + ' more in the inbox</span>' : '');
+    clearTimeout(el._t); el._t = setTimeout(function () { tickDraw(m); }, 20500);
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-tk]'); if (!b) return; var m = b.dataset.tk; if (LAY() === 'phone') { if (m === 'cm') { cmTab = 'inbox'; renderCM(); } else { ecTab = 'inbox'; renderEC(); } } else { var ib = $(m + 'Inbox'); if (ib) { ib.classList.remove('flash'); void ib.offsetWidth; ib.classList.add('flash'); } } });
+
+  /* ---- shell pieces shared by both careers ---- */
+  function shEnsure(m) {
+    var r = $(m + 'Root'); if (!r) return; r.classList.add('bsh');
+    if (!$(m + 'Tick')) { var t = document.createElement('div'); t.id = m + 'Tick'; t.className = 'tick'; t.hidden = true; t.setAttribute('aria-live', 'polite'); r.insertBefore(t, $(m + 'Screen')); }
+    if (!$(m + 'Inbox')) { var a = document.createElement('aside'); a.id = m + 'Inbox'; a.className = 'inbox'; a.setAttribute('aria-label', 'Inbox'); r.insertBefore(a, $(m + 'ArenaSlot')); }
+  }
+  shEnsure('cm'); shEnsure('ec');
+  function bChip(lbl, val, h, tip, cls) { return '<span class="bchip' + (cls ? ' ' + cls : '') + '" tabindex="0"' + tipA(h, tip) + '>' + lbl + (val !== '' && val != null ? ' <b>' + val + '</b>' : '') + '</span>'; }
+  function newsId(o) { o.nid = (o.nid || 0) + 1; return o.nid; }
+  function unreadN(o) { var s = o.seenId || 0; return (o.news || []).filter(function (n) { return n.id && n.id > s; }).length; }
+  var ibAll = false;   // Lily's inbox: newest five plus anything unread, the rest behind "See all" (not saved)
+  function inboxHtml(o, fmt, m) {
+    var s = o.seenId || 0, n = unreadN(o), all = (o.news || []).slice(0, 30), cut = m === 'cm' && all.length > 5;
+    var show = cut && !ibAll ? all.filter(function (x, i) { return i < 5 || (x.id && x.id > s); }) : all;
+    return '<div class="ibHd"><h2 class="ibT">Inbox</h2><span class="mini">' + (n ? n + ' new' : 'All read') + '</span></div><div class="ibList">' +
+      show.map(function (x) { return '<div class="ibIt' + (x.id && x.id > s ? ' new' : '') + '">' + fmt(x) + '</div>'; }).join('') + (all.length ? '' : '<div class="mini">Nothing yet.</div>') +
+      (cut && (ibAll || show.length < all.length) ? '<button type="button" class="btn ghost ibMore" data-ibmore aria-expanded="' + ibAll + '">' + (ibAll ? 'Show fewer' : 'See all (' + all.length + ')') + '</button>' : '') + '</div>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-ibmore]'); if (!b) return;
+    ibAll = !ibAll; renderCM();
+    var nb = Array.prototype.filter.call(document.querySelectorAll('[data-ibmore]'), function (x) { return x.offsetParent !== null; })[0]; if (nb) nb.focus();
+  });
+  function inboxSeen(o) { if (o && o.nid && o.seenId !== o.nid) { o.seenId = o.nid; save(); } }
+  function contBtn(m, nd, ns) {
+    var at = m === 'cm' ? 'data-act' : 'data-ec';
+    return '<button type="button" class="contb' + (nd ? ' need' : '') + '" ' + at + '="cont"' + tipA('Continue', nd ? 'Something needs you first: ' + nd + '. Continue takes you to it.' : 'Advances week by week and stops at: ' + ns + '. It also stops sooner if a decision, an injury, a new [[ability]] or low [[energy]] comes up.') + '><span>' + (nd ? 'Go to it' : 'Continue') + ' &#9656;</span><small>' + esc(nd ? 'Needs you: ' + nd : 'Stops at: ' + ns) + '</small></button>';
+  }
+  function wlItem(t, sub, at, v, cls) { return '<button type="button" class="wli' + (cls ? ' ' + cls : '') + '" ' + at + '="tab" data-v="' + v + '"><b>' + t + '</b><span>' + sub + '</span></button>'; }
+
+  /* ---- news with ids (for the inbox), and the ticker instead of pop-ups ---- */
+  function cmNews(t, big) { CM.news.unshift({ y: CM.year, w: CM.week, t: t, big: !!big, id: newsId(CM) }); if (CM.news.length > 60) CM.news.length = 60; }
+  function cmToast(html, cls) { try { sfx(cls === 'lvl' ? 'lvl' : 'blip'); } catch (e) {} tickPush('cm', html, cls); }
+
+  /* ---- Continue (Football Manager style) ---- */
+  // the week can't move on while an event is under way or its result is showing, an event this week waits to be entered or skipped, or a decision waits
+  function cmWeekHeld(c) { return !!(c && !c.retired && (cmNeedsYou(c) || (c.ev && c.ev.done))); }
+  function cmNeedsYou(c) {
+    if (!c || c.retired) return '';
+    var P = c.pending; if (P) return ({ partner: 'Partner draft', recruit: 'Offer letters', choice: 'A decision', spec: 'Specialization pick', retire: 'Retirement' })[P.type] || 'A decision';
+    if (c.ev && !c.ev.done) return 'Match day: ' + c.ev.name;
+    var N = cmEventNow(); if (N && N.q && !c.inj) return 'Event this week: ' + N.name;
+    return '';
+  }
+  function cmNextStop(c) {
+    var L = [], w = c.week;
+    cmEvents().forEach(function (e) { if (e.w > w) L.push([e.w - w, e.name + (e.need ? ' (if she qualifies)' : '')]); });
+    if (c.stage === 'youth') L.push([((CM_BDAY - w + 52) % 52) || 52, 'Birthday and partner draft']); else L.push([53 - w, 'New season']);
+    if (c.stage === 'college' && w < 22) L.push([22 - w, c.collegeYr >= 3 ? 'Graduation' : 'End of the school year']);
+    if (c.stage === 'pro' && w < 10) L.push([10 - w, 'Partner choice']);
+    if (c.stage === 'youth' && c.age >= 17 && !c.recruited && w < 44) L.push([44 - w, 'College offers']);
+    L.sort(function (a, b) { return a[0] - b[0]; }); var x = L[0];
+    return x ? x[1] + ' · ' + x[0] + ' wk' + (x[0] > 1 ? 's' : '') : 'Next week';
+  }
+  function cmSpecDue(c) { return specOwed(c) > 0 && !(c.specLater && cmAbsW(c) < c.specLater); }
+  function cmContinue() {
+    var c = CM = C.cm; if (!c || c.retired || cmBusy) return;
+    if (c.ev && c.ev.done) cmWeek(false);
+    if (cmNeedsYou(c)) { cmTab = 'home'; return; }
+    var inj0 = !!c.inj, ab0 = !c.proj && abReady(c).length > 0, e0 = c.energy >= 25, n = 0;
+    while (n++ < 60) {
+      cmWeek(true, null, true);
+      if (c.retired || c.pending || (c.ev && !c.ev.done) || !!c.inj !== inj0 || cmSpecDue(c) || (e0 && c.energy < 25)) break;
+      var N = cmEventNow(); if (N && N.q && !c.inj) break;
+      if (!ab0 && !c.proj && abReady(c).length) break;
+    }
+    if (cmNeedsYou(c) || cmSpecDue(c)) cmTab = 'home';
+    else if (!ab0 && !c.proj && abReady(c).length) { cmTab = 'train'; cmSubV = 'abil'; }
+  }
+
+  /* ---- Lily: top bar, nav and watch list ---- */
+  function cmHudHtml() {
+    var c = CM, o = cmOvr(c.s), E = Math.round(c.energy), nd = cmNeedsYou(c), ns = c.retired ? '' : cmNextStop(c), S = cmShopCfg(c);
+    var chips = [
+      bChip('Rank', '#' + cmRank(), cmRankLbl(), Math.round(c.pts) + ' [[rank|ranking points]] this season. ' + cmRankLbl() + '.'),
+      bChip('Record', c.rec.w + '-' + c.rec.l, 'Career record', 'This season: ' + c.season.w + '-' + c.season.l + (c.season.best ? ', best finish ' + c.season.best : '') + '.'),
+      bChip('Energy', E, 'Energy', E + ' of 100 now. See [[energy]].', E < 25 ? 'bad' : E < 45 ? 'warn' : ''),
+      c.inj ? bChip('Health', esc(cmInjName(c)) + ' · ' + c.inj + ' wk', 'Injured', 'Out ' + c.inj + ' more week' + (c.inj > 1 ? 's' : '') + '. Training turns into recovery until then.', 'bad') : bChip('Health', '<i class="hdot" aria-hidden="true"></i>Healthy', 'Healthy', 'No injuries. Keep the [[injury]] risk down with [[recovery]] hours and by staying near the [[budget|hours budget]].'),
+      bChip(S.key === 'bud' ? 'Club budget' : S.key === 'nil' ? 'NIL' : 'Prize money', money(S.bal), S.title.charAt(0) + S.title.slice(1).toLowerCase(), S.intro + ' ' + S.tip),
+      bChip('Wk ' + c.week, cmMon(c.week) + ' ' + c.year, 'Calendar', 'Week ' + c.week + ' of 52. Her birthday is week ' + CM_BDAY + '.')
+    ];
+    var who = '<div class="bwho">' + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<div><div class="bnm">Lily <span class="bovr"' + tipA('OVR ' + Math.round(o), SK.map(function (k) { return SKL[k] + ' ' + c.s[k]; }).join(' · ') + '\nSee [[ovr|OVR]].') + ' tabindex="0">' + Math.round(o) + '</span></div><div class="bsub">Age ' + c.age + ' · ' + esc(cmStageLbl()) + (c.spec && specTxt(c.spec) ? ' · ' + esc(specTxt(c.spec)) : '') + '</div></div></div>';
+    var lk = cmLook(c);
+    if (LAY() === 'phone') {
+      var all = 'OVR ' + Math.round(o) + ' · ' + cmRankLbl() + '\nRecord ' + c.rec.w + '-' + c.rec.l + ' (this season ' + c.season.w + '-' + c.season.l + ')\n[[energy|Energy]] ' + E + (c.inj ? ' · injured, out ' + c.inj + ' wk' : ' · healthy') + '\n' + S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '\nWeek ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year;
+      return '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + contBtn('cm', nd, ns) + '</div>');
+    }
+    return '<div class="bbar">' + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : contBtn('cm', nd, ns)) + '</div>';
+  }
+  function cmWatch(c) {
+    var L = [], at = 'data-act', nd = cmNeedsYou(c);
+    if (nd) L.push(wlItem(esc(nd), 'Needs you now', at, 'home', 'hot'));
+    if (c.inj) L.push(wlItem('Injured', 'Out ' + c.inj + ' wk', at, 'train', 'hot'));
+    if (c.energy < 30) L.push(wlItem('Low energy', Math.round(c.energy) + ' of 100', at, 'train', 'warn'));
+    if (c.proj && ABIL[c.proj]) L.push(wlItem('Learning ' + esc(ABIL[c.proj].n), Math.round(((c.prog || {})[c.proj] || 0) / ABIL[c.proj].wk * 100) + '% learned', at, 'train'));
+    else if (c.ab && abReady(c).length) L.push(wlItem('Ability ready', abReady(c).length + ' to choose from', at, 'train', 'warn'));
+    if (cmSpecDue(c)) L.push(wlItem('Specialization', 'A pick is waiting', at, 'train', 'warn'));
+    var nx = cmNextEvent(); if (nx) L.push(wlItem(esc(nx.name), 'in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : ''), at, 'cal'));
+    if (c.goals) L.push(wlItem('Season goals', c.goals.list.filter(function (x) { return x.done; }).length + ' / ' + c.goals.list.length + ' done', at, 'home'));
+    var sp = specSlots(c) >= 3 ? '' : c.age < 16 ? 'At 16' : c.stage === 'youth' ? 'In college' : c.stage === 'college' ? 'As a pro' : '';
+    if (sp && !cmSpecDue(c)) L.push(wlItem('Next spec pick', sp, at, 'train'));
+    return L.join('');
+  }
+  function cmNavHtml() {
+    var c = CM, ph = LAY() === 'phone', un = unreadN(c), N = [['home', 'Home', 'home'], ['train', 'Train', 'train'], ['cal', 'Calendar', 'cal'], ['team', 'Team', 'team'], ['career', 'Career', 'cup']];
+    if (ph) N.push(['inbox', 'Inbox', 'chat']);
+    var dot = c.pending || cmEventNow() || (c.ev && !c.ev.done) ? 'home' : '', tdot = (c.ab && !c.proj && abReady(c).length) || cmSpecDue(c);
+    return N.map(function (n) { var on = (dot === n[0] || (tdot && n[0] === 'train')) && cmTab !== n[0]; return '<button type="button" class="nb' + (cmTab === n[0] ? ' on' : '') + '" data-act="tab" data-v="' + n[0] + '"' + (cmTab === n[0] ? ' aria-current="page"' : '') + '>' + icon(n[2], ph ? 18 : 14) + '<span>' + n[1] + '</span>' + (on ? '<em></em>' : '') + (n[0] === 'inbox' && un ? '<i class="nbn">' + un + '</i>' : '') + '</button>'; }).join('') +
+      (ph ? '' : '<div class="wlT">Watch list</div>' + cmWatch(c));
+  }
+
+  /* ---- living layer: a court strip that shows the drill getting the most hours ---- */
+  var STRIP = { raf: 0 };
+  function trTopAll(t) { var b = 'rec', bv = 0; TRK.forEach(function (k) { if ((t[k] || 0) > bv) { bv = t[k]; b = k; } }); return { k: b, h: bv }; }
+  function stripHtml(m, t, who, extra) {
+    var T = trTopAll(t || {}), nm = SKL[T.k] || TRL[T.k] || 'Recovery';
+    if (m === 'cm') { var S = trSandTop(t), sm = stripMostHtml(S); return '<div class="strip lkStrip"><div class="stripH"><span class="nowT" id="stripNow-cm" data-k="' + S.k + '">' + stripCapHtml(S) + '</span><span class="stripR"><span class="mostH" id="stripMost-cm"' + (sm ? '' : ' hidden') + '>' + sm + '</span>' + (extra || '') + '<span class="tcam" aria-hidden="true"><i></i>TRAINING CAM</span></span></div><canvas id="strip-' + m + '" width="720" height="120" role="img" aria-label="' + esc(who) + ': ' + esc(DRILL_N[S.k] || DRILL_N.rec) + '"></canvas></div>'; }
+    return '<div class="strip"><canvas id="strip-' + m + '" width="720" height="120" role="img" aria-label="' + esc(who) + ' working on ' + esc(nm) + '"></canvas><div class="stripL"><span>Most hours: <b>' + esc(nm) + '</b> · ' + T.h + ' h</span>' + (extra || '') + '</div></div>';
+  }
+  function stripStart(m) {
+    cancelAnimationFrame(STRIP.raf); var el = $('strip-' + m); if (!el) return;
+    var o = m === 'cm' ? C.cm : C.ec; if (!o) return;
+    var t = (m === 'ec' ? trCtx('ec').t : o.tr) || {}, key = m === 'cm' ? trSandTop(t).k : trTopAll(t).k, look = m === 'cm' ? o.look : C.eliLook;
+    var mate = m === 'cm' ? (o.partner ? o.partner.look : C.eliLook) : ((ecMate(o.partner) || {}).look || BASE_LOOK), g = el.getContext('2d'), J = tok(m === 'cm' ? '--leg' : '--up'), J2 = tok('--up');
+    var fr = function () {
+      if (!el.isConnected) return;
+      var now = performance.now(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 720, 120);
+      g.setTransform(3, 0, 0, 3, -36 * 3, -44 * 3); g.imageSmoothingEnabled = false; g.drawImage(bgCanvas(false), 0, 0);
+      try { stripDraw(g, key, now, look, mate, J, J2, m === 'cm'); } catch (e) {}
+      g.setTransform(1, 0, 0, 1, 0, 0); STRIP.raf = requestAnimationFrame(fr);
+    };
+    fr();
+  }
+  function stripDraw(g, k, now, look, mate, J, J2, cm) {   // cm: Lily's strip uses the mannequins; Bare's stays classic
+    var Y = 82, BB = ballPal(), ball = function (x, y) { px(g, Math.round(x) - 1, Math.round(y) - 1, 3, 3, BB.m); px(g, Math.round(x) - 1, Math.round(y) - 1, 2, 1, BB.a); };
+    var sh = function (x, w) { g.globalAlpha = 0.22; px(g, Math.round(x - w / 2), Y, w, 2, tok('--line')); g.globalAlpha = 1; };
+    var P = function (per) { return (now % per) / per; }, arc = function (x0, y0, x1, y1, h, u) { return { x: x0 + (x1 - x0) * u, y: y0 + (y1 - y0) * u - h * 4 * u * (1 - u) }; };
+    var cx = 110, mx = 186, pose = 'ready', jh = 0, f = 1, b = null, mp = 'idle', withMate = true;
+    if (k === 'pass') { var u = P(1700); mp = u < 0.12 ? 'serve' : 'idle'; if (u < 0.55) b = arc(mx - 4, Y - 18, cx + 4, Y - 10, 14, u / 0.55); else b = arc(cx + 4, Y - 10, cx + 22, Y - 26, 16, (u - 0.55) / 0.45); pose = u > 0.47 && u < 0.62 ? 'pass' : u >= 0.62 && u < 0.75 ? 'passx' : 'ready'; }
+    else if (k === 'set') { var u2 = P(1700); if (u2 < 0.5) b = arc(mx - 4, Y - 14, cx + 2, Y - 24, 18, u2 / 0.5); else b = arc(cx + 2, Y - 24, cx + 40, Y - 30, 22, (u2 - 0.5) / 0.5); pose = u2 > 0.38 && u2 < 0.52 ? 'set' : u2 >= 0.52 && u2 < 0.68 ? 'setx' : 'ready'; mp = u2 < 0.1 ? 'pass' : 'idle'; }
+    else if (k === 'hit') { var u3 = P(2100), x3 = cx - 22 + Math.min(1, u3 / 0.5) * 26; cx = x3; pose = u3 < 0.5 ? (Math.floor(u3 * 8) % 2 ? 'astepB' : 'astepA') : u3 < 0.58 ? 'load' : u3 < 0.66 ? 'rise' : u3 < 0.74 ? 'whip' : u3 < 0.8 ? 'swing1' : u3 < 0.88 ? 'swing2' : 'land'; jh = u3 >= 0.58 && u3 < 0.88 ? 10 * Math.sin(Math.PI * (u3 - 0.58) / 0.3) : 0; b = u3 < 0.74 ? arc(mx - 10, Y - 16, cx + 4, Y - 22 - 10, 24, Math.max(0, (u3 - 0.2) / 0.54)) : arc(cx + 4, Y - 32, cx + 90, Y - 2, 0, (u3 - 0.74) / 0.26); mp = 'ready'; }
+    else if (k === 'serve') { var u4 = P(2000); withMate = false; pose = u4 < 0.45 ? 'cock' : u4 < 0.52 ? 'contact' : u4 < 0.7 ? 'swing1' : 'swing2'; b = u4 < 0.5 ? { x: cx + 3, y: Y - 22 - 16 * Math.sin(Math.PI * u4 / 0.5) } : arc(cx + 3, Y - 24, cx + 140, Y - 10, 12, (u4 - 0.5) / 0.5); }
+    else if (k === 'block') { var u5 = P(1500); cx = 150; pose = 'block'; jh = u5 < 0.5 ? 12 * Math.sin(Math.PI * u5 / 0.5) : 0; mx = 200; mp = u5 < 0.25 ? 'swing' : 'ready'; }
+    else if (k === 'def') { var u6 = P(2200); mp = u6 < 0.15 ? 'swing' : 'ready'; pose = u6 < 0.35 ? 'ready' : u6 < 0.5 ? 'diveF' : u6 < 0.75 ? 'dive' : u6 < 0.88 ? 'kneel' : 'ready'; if (u6 >= 0.35 && u6 < 0.75) cx += (u6 - 0.35) * 30; b = u6 < 0.45 ? arc(mx - 6, Y - 20, cx + 10, Y - 4, 4, u6 / 0.45) : arc(cx + 10, Y - 4, cx + 24, Y - 30, 20, Math.min(1, (u6 - 0.45) / 0.4)); }
+    else if (k === 'str') { withMate = false; var u7 = P(1600); pose = u7 < 0.5 ? 'load' : 'rise'; jh = u7 < 0.5 ? -1 : 0; }
+    else if (k === 'plyo') { withMate = false; var u8 = P(900); pose = u8 < 0.15 ? 'load' : u8 < 0.85 ? 'jump' : 'land'; jh = u8 >= 0.15 && u8 < 0.85 ? 14 * Math.sin(Math.PI * (u8 - 0.15) / 0.7) : 0; }
+    else if (k === 'cond') { withMate = false; var u9 = P(3600), go = u9 < 0.5; cx = 70 + (go ? u9 / 0.5 : 1 - (u9 - 0.5) / 0.5) * 140; f = go ? 1 : -1; pose = 'run'; }
+    else if (k === 'sand') { withMate = false; var ua = P(1400); cx = 110 + Math.sin(ua * Math.PI * 2) * 22; pose = 'shuffle'; }
+    else if (k === 'mental') { var ub = P(2600); pose = ub < 0.8 ? 'idle' : 'five'; mp = ub < 0.8 ? 'idle' : 'five'; mx = 128; }
+    else { withMate = false; var uc = P(3000); pose = uc < 0.6 ? 'kneel' : 'idle'; }
+    if (withMate) { sh(mx, 9); player(cm ? 1 : null, g, mx, Y, mate, J2, null, mp, -1, false, now); }
+    sh(cx, 9); player(cm ? 0 : null, g, Math.round(cx), Math.round(Y - jh), look, J, null, pose, f, false, now);
+    if (b) { sh(b.x, 4); ball(b.x, b.y); }
+  }
+
+  /* ---- Lily: Train with sub-tabs ---- */
+  var ecSubV = 'plan'; try { ecSubV = localStorage.getItem('eli-ec-sub') || 'plan'; } catch (e) {}
+  var cmSubV = 'hours'; try { cmSubV = localStorage.getItem('eli-cm-sub') || 'hours'; } catch (e) {}
+
+  /* ---- Lily's look follows her stage: beach club (youth), varsity (college), TV broadcast (pro). Options > Look can lock one. ----
+     Only the skin changes (CSS in the "stage looks" block); every screen keeps the same layout and controls. */
+  var LOOK_N = { youth: 'Beach club', college: 'Varsity', pro: 'Broadcast' }, LOOK_PREF = ['auto', 'youth', 'college', 'pro'];
+  var cmLookPref = 'auto'; try { var lkp = localStorage.getItem('eli-look'); if (LOOK_N[lkp]) cmLookPref = lkp; } catch (e) {}
+  // The stage whose look this season wears (CM.lk). It changes only at season end, so the year she graduates stays varsity.
+  // Saves from before v108 have no CM.lk: a pro with a school and no finished pro season is still in her graduation year.
+  function cmLookGuess(c) { if (!c || c.stage === 'youth') return 'youth'; if (c.stage === 'college') return 'college'; return c.school && !(c.seasons || []).some(function (s) { return s && s.st === 'Pro tour'; }) ? 'college' : 'pro'; }
+  function cmLookStage(c) { return c && LOOK_N[c.lk] ? c.lk : cmLookGuess(c); }
+  function cmLook(c) { return LOOK_N[cmLookPref] ? cmLookPref : cmLookStage(c); }
+  function lookPrefTxt() { return LOOK_N[cmLookPref] || 'Follow Lily\'s stage'; }
+  // school colors: [primary, secondary]. lookSchool() darkens either one until text on it (and it, as text) passes 4.5:1
+  var SCHOOL_COL = { 'Pacific Tech': ['#12355B', '#1F8A8A'], 'Sunset State': ['#3A1E4D', '#C8551E'], 'Gulf Coast University': ['#0E5A44', '#C98A12'], 'Red River College': ['#8C1C26', '#3B5A78'], 'Prairie A&M': ['#5A1F2B', '#B8913A'], 'Lakeshore University': ['#1D4E89', '#4F8FBF'] };
+  var SCHOOL_ALT = [['#1E2A4F', '#B8432F'], ['#0F4C3A', '#C9A227'], ['#4B1E5A', '#D27D2D'], ['#7A1F1F', '#5C6B7A'], ['#123E6B', '#E08A2E']];
+  var LOOK_PAPER = '#FBF6EC', LOOK_CBG = '#F4EEE2', LOOK_GOLD = '#E3B23C';
+  function hexRgb(h) { h = String(h || '').replace('#', ''); if (h.length === 3) h = h.replace(/(.)/g, '$1$1'); var n = parseInt(h, 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function rgbHex(r) { return '#' + r.map(function (v) { v = clamp(Math.round(v), 0, 255); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
+  function relLum(h) { var c = hexRgb(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  function conRatio(a, b) { var x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function conFit(bg, inks, min) { var c = hexRgb(bg), h = rgbHex(c), i = 0; while (i++ < 60 && inks.some(function (t) { return conRatio(h, t) < (min || 4.5); })) { c = c.map(function (v) { return v * 0.95; }); h = rgbHex(c); } return h; }
+  function cmSchoolOf(c) { return c ? c.school || (c.committed && !c.committed.pro ? c.committed : null) : null; }
+  function lookSchool(s) {
+    var nm = s && s.n ? String(s.n) : '', col = SCHOOL_COL[nm] || SCHOOL_ALT[nm ? hashN(nm) % SCHOOL_ALT.length : 0];
+    return { n: nm || 'Lily', ini: (nm || 'L').charAt(0).toUpperCase(), p: conFit(col[0], [LOOK_PAPER, LOOK_CBG, LOOK_GOLD]), s: conFit(col[1], [LOOK_PAPER, LOOK_CBG]), hi: LOOK_GOLD };
+  }
+  function lookApply() {
+    var R = $('cmRoot'); if (!R) return; var c = C.cm, lk = c ? cmLook(c) : '';
+    ['cmHud', 'cmTick', 'cmNav', 'cmScreen', 'cmInbox'].forEach(function (id) { var el = $(id); if (el) el.classList.add('lkS'); });
+    if (lk) R.setAttribute('data-look', lk); else R.removeAttribute('data-look');
+    if (lk === 'college') { var S = lookSchool(cmSchoolOf(c)); R.style.setProperty('--sc-p', S.p); R.style.setProperty('--sc-s', S.s); R.style.setProperty('--sc-hi', S.hi); }
+    lookSync();
+  }
+  // the page background and the mode bar follow the look only while Lily's career is on screen
+  function lookSync() { var R = $('cmRoot'), lk = typeof tab !== 'undefined' && tab === 'cm' && R ? R.getAttribute('data-look') : ''; if (lk) document.documentElement.setAttribute('data-cmlook', lk); else document.documentElement.removeAttribute('data-cmlook'); }
+  function lookCrestHtml(c, small) { var S = lookSchool(cmSchoolOf(c)); return '<div class="lkCrest"><span class="shield" aria-hidden="true">' + esc(S.ini) + '</span>' + (small ? '' : '<span class="sname">' + esc(S.n) + '</span>') + '</div>'; }
+

@@ -14,7 +14,7 @@
 //      plus the ticker line shown under the court.
 //
 // The game file is not modified. Test-only hooks are added to an in-memory
-// copy, the same way tests/block-coaching.js does it.
+// copy, the same way the checks in tests/ do it.
 //
 // Usage:  node tools/readability/capture.js [--per 5] [--out tools/readability/out]
 'use strict';

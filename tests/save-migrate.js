@@ -2,6 +2,10 @@
 //  1. Each fixture loads with C.sv = 2 and its careers repaired (yr0, abilities, rivals, look, training hours, body).
 //  2. Drawing the career screens never writes the save: opening Lily's and Bare's careers leaves it byte-for-byte unchanged.
 //  3. Loading the repaired save again changes nothing (repairs are idempotent and saved at once).
+//  4. An older save mid-tournament with rivals (v111-lily-mid-tournament-rivals.json) gets its player world once: the rivals
+//     and her partner become world players with the same names, looks and head-to-head, and the event in progress
+//     finishes on its old rules.
+//  5. Every older career starts the world ranking at least as high as its old rank (as a share of the table).
 'use strict';
 const { chromium } = require('playwright');
 const { serve } = require('./lib-career');
@@ -32,7 +36,7 @@ async function one(browser, fx) {
     const S = JSON.parse(localStorage.getItem('eli-career')), c = S.cm, e = S.ec;
     return {
       sv: S.sv,
-      cm: c ? { yr0: !!c.yr0, ab: !!c.ab, prog: !!c.prog, pfix: c.pfix === 1, rivals: c.retired || Array.isArray(c.rivals), lk: ['youth', 'college', 'pro'].indexOf(c.lk) >= 0, tr: c.retired || !!c.tr, bd: c.retired || !!(c.bd && c.bd.h) } : null,
+      cm: c ? { yr0: !!c.yr0, ab: !!c.ab, prog: !!c.prog, pfix: c.pfix === 1, rivals: c.retired || Array.isArray(c.rivals), lk: ['youth', 'college', 'pro'].indexOf(c.lk) >= 0, tr: c.retired || !!c.tr, bd: c.retired || !!(c.bd && c.bd.h), world: c.retired || !!(c.world && c.world.P.length > 100) } : null,
       ec: e ? { ab: !!e.ab, tr: !!e.tr, bd: !!(e.bd && e.bd.h) } : null,
     };
   });
@@ -53,6 +57,38 @@ async function one(browser, fx) {
   const again = await page.evaluate(() => localStorage.getItem('eli-career'));
   const strip = (t) => { const o = JSON.parse(t); delete o.savedAt; return JSON.stringify(o); };
   check(strip(again) === strip(after), fx + ': loading the repaired save again changes nothing');
+  const rk = await page.evaluate(() => window.RT.ev('(function () { var c = C.cm; if (!c || c.retired || !c.world) return null; var m = cmMe(c); return { rk: m.rk, n: m.n, f: cmRankF(c), max: c.stage === "pro" ? 80 : 250, lbl: cmRankLbl() }; })()'));
+  if (rk) check(rk.rk / rk.n <= rk.f / rk.max + 2 / rk.n, fx + ': the world ranking starts her at ' + rk.lbl + ' of ' + rk.n + ' (old rank #' + rk.f + ' of ' + rk.max + ')');
+  if (fx === 'v111-lily-mid-tournament-rivals.json') {
+    const o = JSON.parse(save).cm, n = JSON.parse(again).cm;
+    const W = await page.evaluate(() => window.RT.ev(`(function () { var c = C.cm, W = c.world, by = function (id) { return wdById(W, id); };
+      return { riv: c.rivals.map(function (r) { var a = by(r.pa), b = by(r.pb); return { a: r.a, b: r.b, w: r.w, l: r.l, na: a && a.n, nb: b && b.n, la: a && JSON.stringify(a.lk) === JSON.stringify(r.la), lb: b && JSON.stringify(b.lk) === JSON.stringify(r.lb), paired: !!(a && b && a.m === b.i) }; }),
+        partner: c.partner && by(c.partner.wid) ? { n: by(c.partner.wid).n, m: by(c.partner.wid).m, name: c.partner.name } : null, ev: c.ev ? { wd: !!c.ev.wd, done: c.ev.done } : null }; })()`));
+    check(W.riv.length === o.rivals.length && W.riv.every((r, i) => r.na === o.rivals[i].a && r.nb === o.rivals[i].b && r.la && r.lb && r.paired && r.w === o.rivals[i].w && r.l === o.rivals[i].l), fx + ': ' + W.riv.length + ' rivals are world players with the same names, looks and head-to-head ' + W.riv.map((r) => r.a + '/' + r.b + ' ' + r.w + '-' + r.l).join(', '));
+    check(W.partner && W.partner.n === o.partner.name && W.partner.m === 'L', fx + ': her partner ' + o.partner.name + ' is a world player paired with Lily');
+    check(W.ev && !W.ev.wd && !W.ev.done && n.ev.log.length === o.ev.log.length, fx + ': the event in progress (' + o.ev.name + ', ' + o.ev.log.length + ' matches played) keeps its old rules');
+    const fin = await page.evaluate(() => window.RT.ev('(function () { var g = 0; while (C.cm.ev && !C.cm.ev.done && g++ < 10) cmPlay(false); return { done: C.cm.ev && C.cm.ev.done, fin: C.cm.ev && C.cm.ev.finish, log: C.cm.ev && C.cm.ev.log.length }; })()'));
+    check(fin.done && fin.fin, fx + ': it finishes on the old rules: ' + fin.fin + ' after ' + fin.log + ' matches');
+  }
+  if (fx === 'v110-save-version.json') {
+    // the real tour (decision C2): a pro event from an older save still finishes on its old rules; a new Futures event plays its draw
+    const T = await page.evaluate(() => window.RT.ev(`(function () { var c = C.cm, W = c.world, g = 0;
+      c.ev = { w: c.week, name: 'Pro Tour: Austin', kind: 'tourney', tier: 'pro', fmt: 'double', rounds: evRounds('double', 5), base: 64, ri: 0, pw: 0, pl: 0, log: [], done: false };
+      cmWorldEnter(c, c.ev); while (c.ev && !c.ev.done && g++ < 12) cmPlay(false);
+      var old = { done: c.ev.done, fin: c.ev.finish, td: !!c.ev.td };
+      c.ev = null; c.week = 12; c.money = 0; delete c.evDone[c.year + '-12']; delete c.evDone[c.year + '-11']; delete c.evDone[c.year + '-10']; c.pending = null;
+      var N = cmEventNow(); if (!N || !N.q) return { old: old, n: N && N.name, need: N && cmNeedTxt(N) };
+      c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; cmWorldEnter(c, c.ev);
+      var E = c.ev, D = JSON.stringify(E.td), seen = []; g = 0;
+      while (c.ev && !c.ev.done && g++ < 12) { seen.push(evRd(c.ev)); cmPlay(false); }
+      var R1 = JSON.stringify(wdTourWalk(JSON.parse(D), E.tw, true).fin), R2 = JSON.stringify(wdTourWalk(JSON.parse(D), E.tw, true).fin);
+      var ids = E.td.dir.concat(E.td.q).filter(function (id) { return id !== 'L'; }), wk = wdWk(c.year, 12);
+      var rec = ids.every(function (id) { return id.split('-').every(function (pid) { var p = wdById(W, +pid); return p && p.res.some(function (x) { return wdDec(x).wk === wk; }); }); });
+      return { old: old, n: N.name, tier: N.tier, fin: E.finish, rounds: seen, teams: ids.length + 1, same: R1 === R2, rec: rec, done: !!W.done[E.wd.k], lily: W.L.res.some(function (x) { return wdDec(x).wk === wk && wdDec(x).tier === 'futures'; }) }; })()`));
+    check(T.old.done && T.old.fin && !T.old.td, fx + ': an old-style pro event finishes on its old rules (' + T.old.fin + ')');
+    check(T.tier === 'futures' && T.fin, fx + ': ' + T.n + ' plays its draw: ' + (T.rounds || []).join(', ') + ' -> ' + T.fin + (T.need ? ' (' + T.need + ')' : ''));
+    check(T.same && T.rec && T.done && T.lily, fx + ': walking the same draw gives the same event, and all ' + T.teams + ' teams, Lily included, got their finish');
+  }
   check(!errs.length, fx + ': no page errors ' + errs.slice(0, 2).join(' | '));
   await ctx.close();
 }

@@ -6,6 +6,7 @@
 //   node tools/match-stats/run.js --matches 60          quicker, noisier
 //   node tools/match-stats/run.js --only "f 24"         only cells whose id contains the text
 //   node tools/match-stats/run.js --write               also rewrite reports/match-stats/baseline.{json,md}
+//   node tools/match-stats/run.js --save <file>         also save this run (same shape as baseline.json), to --compare later
 //   The matches play as the game does: since Key Rallies K4c every doubles match has volleyball IQ, on the spatial model.
 //   node tools/match-stats/run.js --iq-off tgt,recv,call,tilt,adj,def,mem
 //        switches parts of volleyball IQ off again, to measure each part
@@ -24,6 +25,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const { grid } = require('./cells');
 const { pageCode } = require('./page');
+const { instrument } = require('../../tests/lib-career');
 const { rates, markdown, compare } = require('./report');
 
 const root = path.join(__dirname, '..', '..');
@@ -38,10 +40,8 @@ const outDir = path.join(root, 'reports', 'match-stats');
 
 async function main() {
   const html = fs.readFileSync(gameFile, 'utf8');
-  const end = html.lastIndexOf('\n})();');
-  if (end < 0) throw new Error('game script end not found');
   const body = pageCode.toString();
-  const page = html.slice(0, end) + '\n' + body.slice(body.indexOf('{') + 1, body.lastIndexOf('}')) + html.slice(end);
+  const page = instrument(html, '\n' + body.slice(body.indexOf('{') + 1, body.lastIndexOf('}')));
   const url = 'http://127.0.0.1:3993/index.html';
 
   const browser = await chromium.launch();
@@ -71,6 +71,7 @@ async function main() {
   }
   console.log(cells.length + ' cells, ' + out.cells.reduce((a, x) => a + x.raw.matches, 0) + ' matches in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
 
+  if (opt('--save', '')) fs.writeFileSync(path.resolve(opt('--save', '')), JSON.stringify(out));
   const baselinePath = opt('--compare', '');
   if (baselinePath) {
     const base = JSON.parse(fs.readFileSync(path.resolve(baselinePath), 'utf8'));
@@ -85,7 +86,7 @@ async function main() {
     fs.writeFileSync(path.join(outDir, 'baseline.json'), '{"matchesPerCell":' + out.matchesPerCell + ',"game":' + JSON.stringify(out.game) + ',"cells":[\n' + cellsJson.join(',\n') + '\n]}\n');
     fs.writeFileSync(path.join(outDir, 'baseline.md'), markdown(out));
     console.log('Wrote reports/match-stats/baseline.json and baseline.md');
-  } else if (!baselinePath) {
+  } else if (!baselinePath && !opt('--save', '')) {
     const head = out.cells.find((x) => x.cell.id === 'f 24 typ opp+0 rand mixed') || out.cells[0];
     console.log(JSON.stringify(head.rates, null, 1));
   }
