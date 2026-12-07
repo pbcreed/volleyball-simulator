@@ -61,7 +61,7 @@ input[type=number]{width:56px}
    <div class="row"><button id="bImp">Import pasted JSON</button> <input type="file" id="impFile" accept=".json"> <button id="bReset">New / reset</button></div>
    <small id="msg"></small><div id="out"></div>
   </fieldset>
-  <small>Drag any joint. Elbows and knees swing their limb; wrists and ankles reach (bend side kept). Drag a hip to move the whole figure, a shoulder to lean the body, the head to tilt it. Ctrl/Cmd+Z undoes.</small>
+  <small>Drag any joint. Elbows and knees swing their limb; wrists and ankles reach (bend side kept). Use <b>flip bend</b> (Limb depth box) to put an elbow or knee on the other side. Drag a hip to move the whole figure, a shoulder to lean the body, the head to tilt it. Ctrl/Cmd+Z undoes.</small>
  </div>
 </div>
 <script>
@@ -124,6 +124,13 @@ function dragTo(p,name,pt){
  else if(/^knee/.test(name)){var h=J['hip'+s];a['leg'+s][0]=ang(pt[0]-h[0],pt[1]-h[1]);}
  else if(/^ankle/.test(name)){var r2_=ik(J['hip'+s],pt,rig.thigh,rig.shin,J['knee'+s]);a['leg'+s]=[r2_[0],r2_[1]];}
 }
+/* flip a limb's bend to the other side, keeping the hand/foot where it is */
+function flip(p,L){var J=solve(p),s=L.slice(3),isArm=L.indexOf('arm')===0,a=p.a;
+ var R=J[(isArm?'shoulder':'hip')+s],E=J[(isArm?'elbow':'knee')+s],T=J[(isArm?'wrist':'ankle')+s];
+ var dx=T[0]-R[0],dy=T[1]-R[1],dd=dx*dx+dy*dy||1,t=((E[0]-R[0])*dx+(E[1]-R[1])*dy)/dd;
+ var F=[R[0]+dx*t,R[1]+dy*t],E2=[2*F[0]-E[0],2*F[1]-E[1]];
+ var l1=isArm?rig.upperArm:rig.thigh,l2=isArm?rig.foreArm:rig.shin,r=ik(R,T,l1,l2,E2);
+ if(isArm)a['arm'+s]=[wrap(r[0]-a.spine),r[1]];else a['leg'+s]=[r[0],r[1]];}
 /* ---------- drawing ---------- */
 function seg(c,p,q,w,col){c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();}
 function drawPose(c,pose,k,opt){ /* k = canvas px per cell px */
@@ -173,7 +180,8 @@ function sync(){var f=frames[cur];$('fName').value=f.name;$('fInfo').textContent
  var d=$('depth');d.innerHTML='';LIMBS.forEach(function(L){var s=document.createElement('select');
   ['front','behind'].forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=v;s.appendChild(o);});
   s.value=f.layer[L];s.onchange=function(){snap();f.layer[L]=s.value;render();};
-  var l=document.createElement('label');l.textContent=L.replace('Near',' near').replace('Far',' far')+': ';l.appendChild(s);d.appendChild(l);});
+  var l=document.createElement('label');l.textContent=L.replace('Near',' near').replace('Far',' far')+': ';l.appendChild(s);d.appendChild(l);
+  var b=document.createElement('button');b.textContent='flip bend';b.onclick=function(){snap();flip(f,L);render();};d.appendChild(b);d.appendChild(document.createElement('br'));});
  render();}
 function buildRig(){var d=$('rig');d.innerHTML='';Object.keys(RIGDEF).forEach(function(k){var l=document.createElement('label');l.textContent=k+' ';
   var i=document.createElement('input');i.type='number';i.step='0.5';i.value=rig[k];i.disabled=!$('unlock').checked;
