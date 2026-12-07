@@ -1,13 +1,14 @@
   // Legend, all out (Eli, Dec 7: "sports anime", "how people make pixel art moments epic", "stick man fights").
   // The Legend test's camera and effects. Looks only: it reads segments and rallies the engine already decided, draws on
   // top of the court and uses only the cosmetic dice (fxR, fxOne). What each effect copies and why: docs/handoff.md.
-  //   hero shot   the hit that ends a big point: bullet time and silence before contact, a punch-in on the ball, the court
+  //   hero shot   the hit that ends a big point, or a great dig (in blue): bullet time and silence before contact, a punch-in on the ball, the court
   //               fading around it with focus lines, a two-frame impact frame, a freeze and a written sound effect.
   //               At most one every 18 s of match time for a powerful hit (35 s for others), always on set and match point:
   //               anime keeps its big cuts rare.
   //   tension     set and match point: letterbox bars, the color drains, a heartbeat, an eye close-up of the server.
   //   cut-in      the point card gets the scorer's portrait, faces of the other side reacting, red for a signature move.
   //   on fire     a team on a run of 3 or more burns.
+  //   fooled      a red ?! over a defender beaten by a roll or cut shot.
   var LEGEND = { last: -1e9, heroT: -1e9, still: false, bt: null, z: null, imp: null, word: null, tense: null, fire: null, faces: [] };
   function legendReset() {
     LEGEND.last = LEGEND.heroT = -1e9; LEGEND.bt = LEGEND.z = LEGEND.imp = LEGEND.word = LEGEND.tense = LEGEND.fire = null; LEGEND.faces = [];
@@ -41,12 +42,13 @@
   function legendHit(sg) {
     if (!lgOn() || !arena.ball) return;
     var t = lgTier(sg), now = performance.now(), b = arena.ball, p = proj(b.x, b.d, b.z), K = sg.lg.k;
-    var words = K === 'stuff' ? ['BLAM!', 'THWACK!', 'DENIED!'] : K === 'ace' ? ['ZOOM!', 'WHOOSH!', 'FWOOM!'] : ['BAM!', 'WHAM!', 'SMASH!', 'KA-BOOM!'];
+    var D = K === 'dig' || K === 'pancake';   // defense: blue instead of red
+    var words = K === 'stuff' ? ['BLAM!', 'THWACK!', 'DENIED!'] : K === 'ace' ? ['ZOOM!', 'WHOOSH!', 'FWOOM!'] : K === 'pancake' ? ['PANCAKE!'] : D ? ['DUG IT!', 'NOT TODAY!', 'SAVED!', 'UP!'] : ['BAM!', 'WHAM!', 'SMASH!', 'KA-BOOM!'];
     var up = p.y > 60 ? -24 : 26;
-    LEGEND.word = { t0: now, txt: fxOne(words), x: clamp(p.x + (p.x < W / 2 ? 18 : -18), 46, W - 46), y: clamp(p.y + up, 24, H - 24), rot: (fxR() < 0.5 ? -1 : 1) * (0.1 + fxR() * 0.12), big: t === 2 };
+    LEGEND.word = { t0: now, d: D, txt: fxOne(words), x: clamp(p.x + (p.x < W / 2 ? 18 : -18), 46, W - 46), y: clamp(p.y + up, 24, H - 24), rot: (fxR() < 0.5 ? -1 : 1) * (0.1 + fxR() * 0.12), big: t === 2 };
     LEGEND.bt = null;
     if (t === 2) {
-      if (!LEGEND.still) { LEGEND.z = { t0: now, f: { x: b.x, d: b.d, z: b.z } }; LEGEND.imp = { t0: now }; arena.shakeBig = now; }
+      if (!LEGEND.still) { LEGEND.z = { t0: now, f: { x: b.x, d: b.d, z: b.z } }; LEGEND.imp = { t0: now, d: D }; arena.shakeBig = now; }
       arena.hitstop = Math.max(arena.hitstop || 0, now + 130);
       sfx('impact', 1);
     } else sfx('impact', 0.4);
@@ -99,7 +101,7 @@
       else {
         lgDev(function (w, h) {
           if (ia < 55) { cx.globalCompositeOperation = 'difference'; cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, w, h); }
-          else { cx.globalCompositeOperation = 'saturation'; cx.fillStyle = '#808080'; cx.fillRect(0, 0, w, h); cx.globalCompositeOperation = 'multiply'; cx.fillStyle = tok('--fx-hard'); cx.fillRect(0, 0, w, h); }
+          else { cx.globalCompositeOperation = 'saturation'; cx.fillStyle = '#808080'; cx.fillRect(0, 0, w, h); cx.globalCompositeOperation = 'multiply'; cx.fillStyle = tok(LEGEND.imp.d ? '--up' : '--fx-hard'); cx.fillRect(0, 0, w, h); }
         });
         lgBurst(F.x, F.y, 9 + ia / 8, ia < 55 ? ink : tok('--ball'), ia < 55 ? tok('--ball') : ink);
       }
@@ -114,7 +116,7 @@
         cx.setTransform(co, sn, -sn, co, (LEGEND.word.x + jx) * 2, LEGEND.word.y * 2);
         cx.globalAlpha = wa > WD - 200 ? (WD - wa) / 200 : 1;
         cx.font = '16px "Press Start 2P", monospace'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-        cx.fillStyle = tok('--fx-hard'); cx.fillText(tx, 3, 3);
+        cx.fillStyle = tok(LEGEND.word.d ? '--up' : '--fx-hard'); cx.fillText(tx, 3, 3);
         cx.fillStyle = ink; [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -2], [0, 2], [-2, 0], [2, 0]].forEach(function (o) { cx.fillText(tx, o[0], o[1]); });
         cx.fillStyle = LEGEND.word.big ? tok('--sand') : tok('--ball'); cx.fillText(tx, 0, 0);
       }
@@ -162,7 +164,23 @@
     LEGEND.fire = run >= 3 ? { side: r.win, n: run } : null;
   }
   // On fire: flames rise behind each player of a team on a run of 3 or more.
+  // Fooled: a red ?! pops over a defender who reads a roll or cut shot too late.
+  function legendHuh(pl) { if (!lgOn()) return; pl.lgHuh = performance.now(); sfx('tap', 0.8); }
+  function lgHuhItems(items) {
+    var now = performance.now();
+    arena.sides.forEach(function (sd) { sd.forEach(function (pl) {
+      var a = pl.lgHuh ? now - pl.lgHuh : 1e9; if (a > 1000) return;
+      items.push({ d: pl.d + 0.002, draw: function () {
+        var b = proj(pl.x, pl.d, 0), s = LEGEND.still || a > 120 ? 1 : 1.8 - 0.8 * a / 120, y = b.y - (pl.jh || 0) - 34 - (LEGEND.still ? 0 : Math.min(4, a / 40));
+        cx.save(); cx.setTransform(2 * s, 0, 0, 2 * s, b.x * 2, y * 2); cx.globalAlpha = a > 800 ? (1000 - a) / 200 : 1;
+        cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+        cx.fillStyle = tok('--ink'); [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]].forEach(function (o) { cx.fillText('?!', o[0], o[1]); });
+        cx.fillStyle = tok('--fx-hard'); cx.fillText('?!', 0, 0); cx.restore();
+      } });
+    }); });
+  }
   function legendItems(items) {
+    if (lgOn()) lgHuhItems(items);
     if (!LEGEND.fire || !lgOn() || !arena.sides[LEGEND.fire.side]) return;
     var now = performance.now(), F = LEGEND.fire, nF = Math.min(26, 14 + (F.n - 3) * 4), hot = tok('--fx-hard'), cols = ['#FFF6D0', '#FF9A1F', hot, '#7A1E12'];   // white-hot to dark red, so it reads on sand
     arena.sides[F.side].forEach(function (pl, j) { items.push({ d: pl.d + 0.0005, draw: function () {   // in front, around the body's edges
