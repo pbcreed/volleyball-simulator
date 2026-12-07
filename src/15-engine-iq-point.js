@@ -74,7 +74,7 @@
   function krAsk(m, kind, ev, info, done) {
     m.n = (m.n || 0) + 1;
     var R = srng(hashN('krsee:' + m.seed + ':' + m.n)), d = { kr: true, kind: kind, touch: kind, ev: ev, n: m.n, player: info.player, opponent: info.opponent || null,
-      options: info.options || [], aims: info.aims || null, area: info.area || null, seam: !!info.seamOk, now: info.now || null, info: info.facts || {}, _ai: info.ai };
+      options: info.options || [], aims: info.aims || null, area: info.area || null, seam: !!info.seamOk, hes: !!info.hesOk, now: info.now || null, info: info.facts || {}, _ai: info.ai };
     d.see = info.see ? info.see(R) : null;   // drawn once, here, and then fixed
     d.cover = info.cover || null;
     d.resume = function (choice) {
@@ -83,7 +83,8 @@
       if (info.aimOk) ok.aim = ch.aim != null && info.aimOk(ch.aim) ? info.aimOk(ch.aim) : ai.aim || null;
       ok.spot = d.area && ch.spot ? krClamp(d.area, ch.spot) : ai.spot || null;
       if (info.seamOk) ok.seam = ch.seam === 'mine' || ch.seam === 'yours' ? ch.seam : null;   // K4b (choice 7A): who takes a seam ball, called before the attack
-      m.log.push({ kind: kind, n: d.n, choice: ok, same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined }) });
+      if (info.hesOk) ok.hes = typeof ch.hes === 'boolean' ? ch.hes : !!ai.hes;   // K4b (choices 4A, 5A): hold the swing a beat
+      m.log.push({ kind: kind, n: d.n, choice: ok, same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai.hes : undefined }) });
       return done(ok);
     };
     return { decision: d };

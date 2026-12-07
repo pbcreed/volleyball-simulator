@@ -4038,7 +4038,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   function krAsk(m, kind, ev, info, done) {
     m.n = (m.n || 0) + 1;
     var R = srng(hashN('krsee:' + m.seed + ':' + m.n)), d = { kr: true, kind: kind, touch: kind, ev: ev, n: m.n, player: info.player, opponent: info.opponent || null,
-      options: info.options || [], aims: info.aims || null, area: info.area || null, seam: !!info.seamOk, now: info.now || null, info: info.facts || {}, _ai: info.ai };
+      options: info.options || [], aims: info.aims || null, area: info.area || null, seam: !!info.seamOk, hes: !!info.hesOk, now: info.now || null, info: info.facts || {}, _ai: info.ai };
     d.see = info.see ? info.see(R) : null;   // drawn once, here, and then fixed
     d.cover = info.cover || null;
     d.resume = function (choice) {
@@ -4047,7 +4047,8 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       if (info.aimOk) ok.aim = ch.aim != null && info.aimOk(ch.aim) ? info.aimOk(ch.aim) : ai.aim || null;
       ok.spot = d.area && ch.spot ? krClamp(d.area, ch.spot) : ai.spot || null;
       if (info.seamOk) ok.seam = ch.seam === 'mine' || ch.seam === 'yours' ? ch.seam : null;   // K4b (choice 7A): who takes a seam ball, called before the attack
-      m.log.push({ kind: kind, n: d.n, choice: ok, same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined }) });
+      if (info.hesOk) ok.hes = typeof ch.hes === 'boolean' ? ch.hes : !!ai.hes;   // K4b (choices 4A, 5A): hold the swing a beat
+      m.log.push({ kind: kind, n: d.n, choice: ok, same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai.hes : undefined }) });
       return done(ok);
     };
     return { decision: d };
@@ -4391,7 +4392,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       ev.push({ a: 'over', s: side, i: fromI });
       return attack(T, 1 - side, oi, 2, fmt, plan, streak, line, ev, depth + 1, true, false, manual);
     }
-    var setterI = -1, setter = null, sq = 'over', sk = 0;
+    var setterI = -1, setter = null, sq = 'over', sk = 0, optFake = false;
     if (!over) {
       if (ps.length === 2) setterI = 1 - fromI;
       else {
@@ -4404,18 +4405,23 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     var optB = side === 0 ? ({ never: -9, sometimes: 0, often: 0.3 })[plan.opt || 'sometimes'] : (({ never: -9, often: 0.3 })[(plan.opp && plan.opp.opt) || ''] || 0);
     var optionChance = tightP && optB > -1 && opM > 0 ?
       (0.45 + 0.55 * opM) * clamp(0.4 + (setter.hit - 45) / 90 + optB + (side === 0 && plan.off === 'power' ? 0.1 : side === 0 && plan.off === 'place' ? -0.05 : 0), 0.12, 0.95) : 0;
+    // K4b (Eli, Dec 7, choices 4A and 5A): off a good pass a setter who can attack on two may show the attack, then hand set.
+    // A blocker who honours it is late to the hitter. How often comes from her stats (volleyball IQ and Hit), never a free bonus.
+    var fakeOk = !over && setter && !tightP && q >= 1 && ps.length === 2 && fmt !== 6 && iqOn(plan) && opM > 0 && abM(setter, 'hand') > 0;
+    var pFake = fakeOk ? clamp(0.03 + (aiIQ(setter, plan) - 55) / 250 + (setter.hit - 50) / 400, 0, 0.1) * (0.5 + 0.5 * opM) : 0;
     // Key Rallies K2: her set. The AI's option call is drawn here with the automatic rally's dice; her technique replaces it.
     if (side === 0 && setter && !over && ps.length === 2 && krMine(manual, 0, setterI)) {
-      var krOpt = optionChance > 0 && rnd() < optionChance;
+      var krOpt = optionChance > 0 && rnd() < optionChance, krFake = fakeOk && rnd() < pFake;
       var hm0 = abM(setter, 'hand'), st0 = plan.setStyle || 'auto', wet0 = ENV.wx === 'drizzle';
       var aiHand = !hm0 ? false : st0 === 'hand' ? true : st0 === 'bump' ? false : wet0 ? (q === 2 && setter.set >= 50) : (q === 2 || (q === 1 && setter.set >= 50));
       var sOpts = [{ id: 'bump', label: 'Bump set', m: 1 }];
       if (hm0) sOpts.push({ id: 'hand', label: tightP && abM(setter, 'jset') ? 'Jump set' : 'Hand set', m: hm0 });
       if (tightP && opM) sOpts.push({ id: 'option', label: 'Attack on two', m: opM });
+      if (fakeOk) sOpts.push({ id: 'fake', label: 'Fake on two, set', m: opM });
       return krAsk(manual, 'set', ev, {
         player: setter, opponent: dps[blI], options: sOpts, now: krNow(manual, ev, T, plan),
         facts: { q: q, tight: !!tightP, hitter: fromI, wet: wet0 },
-        ai: { tech: krOpt ? 'option' : aiHand ? 'hand' : 'bump' }
+        ai: { tech: krOpt ? 'option' : aiHand ? (krFake ? 'fake' : 'hand') : 'bump' }
       }, function (ch) { return resolveSet(ch.tech, true); });
     }
     if (side === 0 && setter && mayCoach(manual, 'set', setterI)) {
@@ -4451,6 +4457,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       if (!over) {
         // tight to the net: the setter may attack it on two (an option) instead of setting (a key rally drew the AI's call already)
         var optGo = krSet ? setChoice === 'option' : setChoice === 'option' || (!setChoice && optionChance > 0 && rnd() < optionChance);
+        optFake = krSet ? setChoice === 'fake' : !optGo && fakeOk && rnd() < pFake;   // the same die as the key rally's (K4b)
         if (optGo) abU(setter, 'opt');
         if (!optGo && tightP && ps.length === 2 && fmt !== 6 && rnd() < 0.14) {
           var atJoust = ev.length, j = joust(T, side, setterI, fmt, plan, streak, line, ev, depth, manual);
@@ -4461,6 +4468,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
           var style = setChoice ? (setChoice === 'bump' ? 'bump' : 'hand') : side === 0 ? (plan.setStyle || 'auto') : 'auto';
           var wetB = ENV.wx === 'drizzle', hm = abM(setter, 'hand'), hand = !hm ? false : style === 'hand' ? true : style === 'bump' ? false : wetB ? (q === 2 && setter.set >= 50) : (q === 2 || (q === 1 && setter.set >= 50));
           if (hand) abU(setter, 'hand');
+          optFake = optFake && hand;   // the fake needs her hands up
           sk = eff(setter, 'set', side, streak) - (ENV.sun && Tm.cs === 0 ? 2 : 0);
           setter.st.sa++; if (setter.isEli) line.sets++;
           // ball-handling call (doubles, lifts) on hand sets, worse off bad passes
@@ -4471,7 +4479,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
             setter.st.bhe++; if (setter.isEli) line.bhe = (line.bhe || 0) + 1;
             return { win: 1 - side, ev: ev, text: 'Whistle: ' + oneOf(['double contact on ', 'lift called on ', 'ball-handling call on ']) + nm(setter) + (q === 0 ? ' trying to hand set a scramble.' : '.') };
           }
-          var pg = goodSetChance(sk, q, tightP, wetB, hand, hm, jsm, bsm, spk(setter, 'qb')), rq = rnd();
+          var pg = goodSetChance(sk, q, tightP, wetB, hand, hm, jsm, bsm, spk(setter, 'qb')) * (optFake ? 0.96 : 1), rq = rnd();   // selling the attack costs a little precision
           if (rq < pg * 0.6) sq = 'perfect'; else if (rq < pg) sq = 'good';
           else { var b2 = rnd(); sq = b2 < 0.36 ? 'tight' : b2 < 0.9 ? 'off' : 'overset'; }
           if (sq === 'perfect' || sq === 'good') setter.st.sg++;
@@ -4499,11 +4507,12 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       }
       // jump set: a setter who has learned it rises to save tight passes, and good setters sometimes jump a clean pass to set it higher and faster
       var jsGo = !over && sq !== 'option' && hand && fmt !== 6 && (setChoice === 'jump' ||
-        ((!setChoice || (krSet && setChoice === 'hand')) && jsm > 0 && (tightP || (q === 2 && setter.set >= 62 && rnd() < 0.18 + 0.4 * jsm))));
+        ((!setChoice || (krSet && (setChoice === 'hand' || setChoice === 'fake'))) && jsm > 0 && (tightP || (q === 2 && setter.set >= 62 && rnd() < 0.18 + 0.4 * jsm))));
       if (!over && sq !== 'option') recordSet(sq).js = jsGo || undefined;
       function recordSet(quality) {
         var e = { a: 'set', s: side, i: setterI, sq: quality, hand: hand };
         if (setChoice) { e.coached = 'set'; e.choice = setChoice; }
+        if (optFake) e.fake = true;
         ev.push(e);
         return e;
       }
@@ -4511,9 +4520,12 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       // who digs: in doubles the blocker only gets a touch now and then; bigger lineups never use the blocker
       // scramble with an off-the-net set: just send a free ball over
       if (!over && q === 0 && sq === 'off' && rnd() < 0.6 && !spk(ps[hitI], 'bruiser')) {
-        var fi = Math.floor(rnd() * dps.length);
-        ev.push({ a: 'attack', s: side, i: hitI, shot: 'free', bi: blI });
-        ev.push({ a: 'dig', s: 1 - side, i: fi, q: rnd() < 0.75 ? 2 : 1, free: true });
+        var fi = Math.floor(rnd() * dps.length), fq = rnd() < 0.75 ? 2 : 1, fseam;
+        // K4b (choice 6A): a free ball between the two is a seam ball too. Called cleanly it is an easy pass; both going
+        // for it gives a playable ball at best, and neither going leaves a scramble.
+        if (iqOn(plan) && dps.length === 2 && rnd() < 0.25) { var rF = rnd(), pF = seamP(dps, 1 - side, plan); fseam = rF < pF ? 'ok' : rF < pF + (1 - pF) / 2 ? 'both' : 'none'; if (fseam !== 'ok') fq = fseam === 'both' ? 1 : 0; }
+        ev.push({ a: 'attack', s: side, i: hitI, shot: 'free', bi: blI }); if (fseam) ev[ev.length - 1].seam = fseam;
+        ev.push({ a: 'dig', s: 1 - side, i: fi, q: fq, free: true });
         return attack(T, 1 - side, fi, ev[ev.length - 1].q, fmt, plan, streak, line, ev, depth + 1, false, false, manual);
       }
       var Q = SETQ[sq], brz = spk(hitter, 'bruiser'); if (brz && (sq === 'off' || sq === 'tight')) Q = { a: Math.max(Q.a, 1 + 2 * brz), err: Math.min(Q.err, 1.05), blk: Math.min(Q.blk, 1.2), shot: Q.shot * 0.3 };
@@ -4525,7 +4537,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       var swings = AK.can.filter(function (t) { return SWINGS.indexOf(t) >= 0; }), shots = AK.can.filter(function (t) { return SWINGS.indexOf(t) < 0; });
       if (PRESS.on) pShot = clamp(pShot + 0.08, 0.02, 0.95);
       var BW = { cross: 5, middle: 3, line: 2, roll: 4, poke: 3, highline: 2, cut: 1.5 };
-      var iqTilt = null;   // Key Rallies K4: set below for a hitter who reads the block
+      var hes = false, iqTilt = null;   // hes: K4b hesitation; Key Rallies K4: set below for a hitter who reads the block
       function shotWeight(t) { return BW[t] * shotMul(AK, t) * (iqTilt ? iqTilt[t] || 1 : 1); }
       var blockSkill = eff(dps[blI], 'block', 1 - side, streak), hs = eff(hitter, 'hit', side, streak);
       var pPow = Math.max(0.03, Math.pow(clamp((hitter.hit + (hitter._bm ? hitter._bm.pw : 0) - 18) / 32, 0, 1), 2));
@@ -4579,6 +4591,9 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
         if (iqErr[t] == null) { var sw = SWINGS.indexOf(t) >= 0, dm = abM(hitter, t) || 0.5; iqErr[t] = sw ? pPow * hitError(DIRQ[t], true, false, dm) + (1 - pPow) * hitError(DIRQ[t], true, true, dm) : hitError(DIRQ[t], false, false, dm); }
         return iqErr[t];
       }
+      // K4b (choices 4A and 5A): a hitter may hold her swing a beat to watch the defenders commit. Off a good set only;
+      // how often comes from her volleyball IQ and Hit. The defender can't read her early, but the swing loses a little.
+      var pHes = iqAI && (sq === 'perfect' || sq === 'good') ? clamp(0.03 + (aiIQ(hitter, plan) - 50) / 250 + (hitter.hit - 50) / 400, 0, 0.18) * (sq === 'perfect' ? 1 : 0.7) : 0;
       function iqVal(t, c) { return shotChance(t, c, true) - shotChance(t, c, false) - errChance(t); }
       // the hitter leans toward the shots the calls she expects leave open: her scouting of this blocker, then what he has called
       if (iqAI && iqPart(plan, 'tilt') && AK.can.length > 1) {
@@ -4629,7 +4644,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       if (side === 0 && dps.length === 2 && krMine(manual, 0, hitI)) {
         var kShot = rnd() < pShot ? 'shot' : 'swing';
         if (kShot === 'shot' && !shots.length) kShot = 'swing'; else if (kShot === 'swing' && !swings.length) kShot = 'shot';
-        var kPool = kShot === 'swing' ? swings : shots, kDir = kPool[pick(kPool, shotWeight)];
+        var kPool = kShot === 'swing' ? swings : shots, kDir = kPool[pick(kPool, shotWeight)], kHes = pHes > 0 && rnd() < pHes;
         var hyA = spHitPt(Tm.cs, hitI, sq === 'over' ? 'off' : sq).y, kAreas = {};
         AK.can.forEach(function (t) { kAreas[t] = krAimArea(D.cs, hyA, t); });
         var kBl = dps[blI], kMode = (plan.opp && plan.opp.calls) || 'read';
@@ -4638,12 +4653,12 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
           options: AK.can.map(function (t) { return { id: t, label: ATL[t], m: abM(hitter, t) || 0.5, swing: SWINGS.indexOf(t) >= 0 }; }),
           aims: kAreas, facts: { sq: sq, over: !!over, power: Math.round(pPow * 100) / 100, hitter: hitI },
           aimOk: function (a) { return a && isFinite(+a.u) && isFinite(+a.v) ? { u: +a.u, v: +a.v } : null; },
-          ai: { tech: kDir, aim: null },
+          ai: { tech: kDir, aim: null, hes: pHes > 0 ? kHes : undefined }, hesOk: pHes > 0,
           see: function (R) {   // the block call she expects, as she reads the blocker
             var sg = krSigma(((hitter._rd || 50) + hitter.hit) / 2 + 10 * abM(hitter, 'vision'), (abM(kBl, 'fake3') || abM(kBl, 'fake4')) ? 0.3 : 0);
             return { sigma: Math.round(sg * 100) / 100, calls: krBlur(R, iqAI ? iqCallMix(kBl) : callMix(over ? 'line' : kMode, hitter, kBl, sq), sg) };
           }
-        }, function (ch) { return resolveShot(ch.tech, ch.aim ? krAimClamp(kAreas[ch.tech], ch.aim) : null); });
+        }, function (ch) { return resolveShot(ch.tech, ch.aim ? krAimClamp(kAreas[ch.tech], ch.aim) : null, pHes > 0 ? !!ch.hes : false); });
       }
       if (side === 0 && mayCoach(manual, 'attack', hitI) && (!manual.key || (AK.can.length > 1 && AK.can.some(function (dir) {
         return (shotChance(dir, 'line', true) + shotChance(dir, 'angle', true)) / 2 >= KEY_MIN.attack;
@@ -4658,11 +4673,12 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       }
       return resolveShot(null);
 
-      function resolveShot(chosenDir, krAim) {
+      function resolveShot(chosenDir, krAim, krHes) {
         var shot = chosenDir ? (SWINGS.indexOf(chosenDir) >= 0 ? 'swing' : 'shot') : rnd() < pShot ? 'shot' : 'swing';
         if (shot === 'shot' && !shots.length) shot = 'swing'; else if (shot === 'swing' && !swings.length) shot = 'shot';
         var pool = shot === 'swing' ? swings : shots;
         var dir = chosenDir || pool[pick(pool, shotWeight)];
+        hes = krHes != null ? krHes : pHes > 0 && rnd() < pHes;   // the same die as the key rally's (K4b)
         // The defense makes its call; it can get lost in transition.
         var autoCall = function () {
           if (over) return 'line';
@@ -4738,6 +4754,9 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
         var vsm = abM(hitter, 'vision'), hsk = eff(hitter, 'hit', side, streak), pAdj = clamp(0.08 + ((iqAI && iqPart(plan, 'adj') ? (hsk + aiIQ(hitter, plan)) / 2 : hsk) - 50) / 70 + (sq === 'perfect' ? 0.08 : 0), 0.04, 0.45) * (0.3 + 0.7 * vsm);   // K4: a smart hitter sees the block more often
         var awayB = !over && ev.sp && spAway(ev.sp, 1 - side, blI);
         if (awayB && iqAI) pAdj = Math.min(0.9, pAdj * 2 + 0.25);   // K4b (choice 2A): a blocker who has left the net is easy to see: an open net
+        if (hes) pAdj = Math.min(0.9, pAdj + 0.08);   // K4b: holding the swing gives her longer to see them
+        // K4b: the setter showed the attack on two. A blocker who doesn't read the fake honours her and is late to the hitter.
+        var optLate = optFake && bz !== 'none' && !over && rnd() >= clamp(0.35 + (aiIQ(dps[blI], plan) - 50) / 150, 0.1, 0.8);
         var adjusted = false, fooled = false;
         var seeIt = !over && rnd() < pAdj, krHit = krMine(manual, side, hitI) && dps.length === 2;
         if (seeIt && (!chosenAttack || krHit)) {   // a shot the player picked is the shot that is hit, unless she sees the block and changes it (key rally)
@@ -4782,8 +4801,8 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
           });
         }
         // power has to be earned: weak arms mostly get the ball over with a soft swing. A real spike is rare until Hit is about 40, routine from about 50.
-        var soft = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && rnd() > pPow;
-        var CQ = cover(bz, dz, dir, late);
+        var soft = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && rnd() > pPow * (hes ? 0.85 : 1);
+        var CQ = cover(bz, dz, dir, late || optLate);
         // who digs depends on the call
         var digI, digWho = null;
         if (dps.length === 2) {
@@ -4807,17 +4826,18 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
         var DQ = DIRQ[dir], pw = style === 'power' && shot === 'swing' && !soft;
         var dm = abM(hitter, dir) || 0.5; abU(hitter, dir);   // a shot you just learned is shaky until it has reps
         var hardB = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && !soft, hv = hardB ? abM(hitter, 'heavy') : 0; if (hv) abU(hitter, 'heavy');
-        var a = hitStrength(DQ, CQ, shot === 'swing', soft, dm, hv);
+        var a = hitStrength(DQ, CQ, shot === 'swing', soft, dm, hv) - (hes ? 3 : 0);
         // defense: good defenders read the shot, cover holes from mix-ups, and track down slow shots
         // defense: Reading gets you to the spot, Digging controls hard balls, Effort runs down everything else
         var dP = dps[digI], Rd = dP._rd, Gd = dP._dg, Fd = dP._ef, snm = !hardB ? abM(dP, 'sniff') : 0;
         var readIt = rnd() < clamp((Rd - 45) / 70 + snm * 0.08, 0, 0.48);
         if (snm) abU(dP, 'sniff');
+        if (hes) readIt = false;   // K4b: she can't read a swing that hasn't started
         var mgc = shot === 'shot' || soft ? spk(hitter, 'magician') : 0; if (mgc && readIt && rnd() < 0.7 * Math.min(1.2, mgc)) readIt = false;
         dP._dv = hardB ? 0.45 * Rd + 0.4 * Gd + 0.15 * Fd : 0.45 * Rd + 0.15 * Gd + 0.4 * Fd;
         var dRaw = dP._dv;
         var dig = eff(dP, '_dv', 1 - side, streak) - (sq === 'option' ? 5 : 0) - (ENV.sun && D.cs === 0 ? 2 : 0) + (CQ.d < 0 ? CQ.d * (1 - clamp((Rd - 45) / 80, 0, 0.5)) : CQ.d) + (readIt ? 5 : 0) + (!hardB ? Math.max(0, Fd - 45) * ((dir === 'roll' || dir === 'highline' || soft) ? 0.2 : 0) + Math.max(0, Rd - 45) * ((dir === 'roll' || dir === 'highline' || soft) ? 0.06 : 0) : 0) + (dRaw - 50) * 0.12 - 4 * mgc;
-        var pErr = hitError(DQ, shot === 'swing', soft, dm);
+        var pErr = hitError(DQ, shot === 'swing', soft, dm) * (hes ? 1.3 : 1);
         if (seal && bz !== 'none') abU(dps[blI], 'seal');
         var pBlk = blockChance(dir, a, CQ, bz !== 'none');
         var spA = ev.sp ? spCoverAdj(ev.sp, T, side, hitI, digI, blI, bz, dz, dir, hardB, soft, sq === 'option' ? 'tight' : over ? 'off' : sq) : null;
@@ -4829,7 +4849,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
         hitter._ld = [dir, ldd[0]];
         var pKill = sig((a - dig) / 10 - 0.5) * (shot === 'shot' ? 0.9 : 1);
         var r = rnd(), pre = sq === 'option' ? 'Option off a tight pass: ' : sq === 'tight' ? 'Tight set, ' : sq === 'off' ? 'Set off the net, ' : '';
-        ev.push({ a: 'attack', s: side, i: hitI, shot: shot, soft: soft, dir: dir, bi: blI, over: !!over, call: call, adj: adjusted, miss: miss, faked: faked, late: late, opt: sq === 'option' });
+        ev.push({ a: 'attack', s: side, i: hitI, shot: shot, soft: soft, dir: dir, bi: blI, over: !!over, call: call, adj: adjusted, miss: miss, faked: faked, late: late, opt: sq === 'option', hes: hes || undefined, optFake: optFake || undefined, optLate: optLate || undefined });
         var attackEvent = ev[ev.length - 1];
         if (ev.sp && ev.sp.once) { attackEvent.spAt = ev.sp.once; ev.sp.once = null; }   // her spot for this attack (key rally), for the timeline
         if (seamBall) attackEvent.seam = seamRes || 'ok';   // a seam ball: 'ok' (called cleanly), 'both' or 'none'
@@ -7029,7 +7049,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   var KR_SQ = { perfect: 'perfect', good: 'good', tight: 'tight', off: 'off the net', option: 'on two', over: 'overpass' };
   var KR_TIPS = {
     defend: { line: 'The blocker takes away the line. The defender covers the angle (cross-court).', angle: 'The blocker takes away the angle (cross-court). The defender covers the line.', fake3: 'Show angle, then slide and take the line. The defender covers the angle.', fake4: 'Show line, then take the angle. The defender covers the line.', pull: 'No block: the blocker drops off the net and both defend.' },
-    set: { bump: 'A forearm set: safe, a little less accurate.', hand: 'A hand set: cleaner, but refs whistle doubles and lifts, more so with a wet ball.', option: 'Attack the ball on the second contact instead of setting.' },
+    set: { bump: 'A forearm set: safe, a little less accurate.', hand: 'A hand set: cleaner, but refs whistle doubles and lifts, more so with a wet ball.', option: 'Attack the ball on the second contact instead of setting.', fake: 'Show the attack on two, then hand set. A blocker who believes it is late to your partner; the set is a touch less accurate.' },
     shot: { cross: 'A hard swing across the court, to the far corner.', roll: 'A soft topspin shot over the block, deep into the court.' },
     serve: { basic: 'A plain serve: safe, rarely an ace.' }
   };
@@ -7222,7 +7242,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   function krShow(d) {
     var K = play.kr, pt = K.drv.point(), sc = pt.spotScore || [0, 0], we = d.ev.length ? d.ev[0].s === 0 : d.kind === 'serve';
     K.d = d; K.n++; K.at = performance.now();
-    K.sel = { tech: d.options.length === 1 ? d.options[0].id : null, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null };
+    K.sel = { tech: d.options.length === 1 ? d.options[0].id : null, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null, hes: false };
     if (d.kind === 'adjust') { K.sel.tech = d.info.dir; if (K.lastTech === d.info.dir && K.lastAim) K.sel.aim = K.lastAim; }
     $('krTitle').textContent = KR_KIND[d.kind] + ' · ' + ((d.player && d.player.name) || 'Bare').split(' ')[0];
     $('krCtx').textContent = 'Set ' + (pt.set + 1) + ' · ' + sc[0] + '-' + sc[1] + ' · ' + (we ? 'we serve' : 'they serve') + (pt.mp ? ' · match point' : pt.sp >= 0 ? ' · set point' : '');
@@ -7268,6 +7288,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     else if (d.aims && s.tech) o.push(s.aim ? 'aimed' : 'usual spot');
     if (d.area) { var b = krBase(d); o.push(s.spot ? 'move ' + Math.sqrt(Math.pow(s.spot.u - b.u, 2) + Math.pow(s.spot.v - b.v, 2)).toFixed(1) + ' m' : 'stay'); }
     if (s.seam) o.push('seam ' + s.seam);
+    if (s.hes) o.push('hesitate');
     return o.join(' · ');
   }
   function krRender() {
@@ -7289,10 +7310,11 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       var stip = tipA('Seam balls', 'A ball between you and your partner. Mine: you take it. Yours: she does. No call: whoever is closer goes. A call she misses can mean you both go for it, or neither does.');
       h += ['mine', 'yours'].map(function (k) { return '<button type="button" class="btn ghost" data-krs="' + k + '" aria-pressed="' + (s.seam === k) + '"' + stip + '>' + (k === 'mine' ? 'Seam: mine' : 'Seam: yours') + '</button>'; }).join('');
     }
+    if (d.hes) h += '<button type="button" class="btn ghost" data-krh="1" aria-pressed="' + !!s.hes + '"' + tipA('Hesitate', 'Hold your swing a beat to watch the defenders commit. They can\'t read you early and you see the court longer, but the swing is a little weaker and a little riskier.') + '>Hesitate</button>';   // K4b (choices 4A, 5A)
     $('krAims').hidden = !h; $('krAims').innerHTML = h;
     $('krSum').innerHTML = krSum();
     $('krCommit').disabled = !krReady();
-    $('krReset').disabled = !(s.spot || s.aim || s.zone || s.seam || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));
+    $('krReset').disabled = !(s.spot || s.aim || s.zone || s.seam || s.hes || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));
     krDraw();
     $('krKey').innerHTML = krKeyHtml(d);
   }
@@ -7512,12 +7534,13 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     var settled = performance.now() - (K.at || 0) > 300;   // a double click doesn't also answer the next decision
     if (b.id === 'krCommit') { if (settled) krCommit(); return; }
     if (b.id === 'krBack') { if (settled) krHandBack(); return; }
-    if (b.id === 'krReset') { var t0 = d.options.length === 1 || d.kind === 'adjust' ? s.tech : null; K.sel = { tech: t0, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null }; krRender(); return; }
+    if (b.id === 'krReset') { var t0 = d.options.length === 1 || d.kind === 'adjust' ? s.tech : null; K.sel = { tech: t0, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null, hes: false }; krRender(); return; }
     if (b.dataset.krt) { if (s.tech !== b.dataset.krt) { s.tech = b.dataset.krt; s.aim = null; } krRender(); return; }
     if (b.dataset.krr != null) { s.ri = +b.dataset.krr; if (!d.aims.some(function (a) { return a.ri === s.ri && a.weak; })) s.weak = false; krRender(); return; }
     if (b.dataset.krz) { s.zone = s.zone === b.dataset.krz ? null : b.dataset.krz; krRender(); return; }
     if (b.dataset.krw) { s.weak = !s.weak; krRender(); }
     if (b.dataset.krs) { s.seam = s.seam === b.dataset.krs ? null : b.dataset.krs; krRender(); }
+    if (b.dataset.krh) { s.hes = !s.hes; krRender(); }
   });
   addEventListener('resize', function () { if (play && play.kr && play.kr.d) krDraw(); });
   function krCommit() {
@@ -7528,6 +7551,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     else if (s.aim) ch.aim = s.aim;
     if (s.spot) ch.spot = s.spot;
     if (s.seam) ch.seam = s.seam;
+    if (d.hes) ch.hes = !!s.hes;
     if (d.kind === 'attack' || d.kind === 'adjust') { K.lastTech = ch.tech; K.lastAim = ch.aim || null; }
     K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null });
     K.d = null;

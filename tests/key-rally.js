@@ -153,8 +153,8 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     // a blocker who leaves the net blocks nothing: the attack is played with no block up (her own blocking turns only)
     // On the classic AI (iq: false), the AI this check was written against: it must raise the kill rate. With volleyball IQ
     // (the default since K4c) the hitters already play around the block, so most of what she would have blocked goes to where
-    // she now stands and becomes her dig: the block must still be gone (her digs at least triple, the preview shows no block),
-    // and the kill change is reported, not required (a finding for Eli, see docs/suggestions.md).
+    // she now stands and becomes her dig: the block must still be gone (her digs rise, the preview shows no block). Since K4b
+    // the hitters also see the open net and the hole she left, so the kill rate must rise too.
     var offNet = function (move, seed0, iqOn) {
       var o = { att: 0, kills: 0, digs: 0, preview: true };
       for (var i = 0; i < 24; i++) {
@@ -181,6 +181,19 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
       return o;
     };
     out.seam = { mine: seamT('mine'), yours: seamT('yours') };
+    // K4b (choices 4A, 5A): her hesitation and her setter's fake are played as she chose them
+    var fk = { hesAsk: 0, hesOn: 0, hesOff: 0, fakeAsk: 0, fakeOn: 0, aiHes: 0, aiFake: 0 };
+    for (var hi = 0; hi < 8; hi++) {
+      var ttH = teams(800 + hi, 8.25, 'f', null), drvH = krMatch(ttH.us, ttH.them, 2, plan(null, 'f'), 'best3', 9500 + hi, null, 0), hm = [];
+      var MH = play(drvH, function (d) {
+        if (d.kind === 'attack' && d.hes) { fk.hesAsk++; if (d._ai.hes) fk.aiHes++; var on = fk.hesAsk % 2 === 0; if (on) fk.hesOff++; hm.push([d.ev, d.ev.length, on]); return { tech: d._ai.tech, aim: d._ai.aim, hes: on }; }
+        if (d.kind === 'set' && d.options.some(function (o) { return o.id === 'fake'; })) { fk.fakeAsk++; if (d._ai.tech === 'fake') fk.aiFake++; return { tech: 'fake' }; }
+        return d._ai;
+      });
+      hm.forEach(function (m) { var e = m[0].slice(m[1]).filter(function (x) { return x.a === 'attack'; })[0]; if (e && !!e.hes === m[2]) { if (m[2]) fk.hesOn++; } else fk.bad = (fk.bad || 0) + 1; });
+      MH.rallies.forEach(function (rl) { rl.ev.forEach(function (e) { if (e.a === 'set' && e.s === 0 && e.fake && e.choice === 'fake') fk.fakeOn++; }); });
+    }
+    out.fk = fk;
     var onB = offNet(false, 9100), awayB = offNet(true, 9100), onQ = offNet(false, 9100, true), awayQ = offNet(true, 9100, true);
     out.offNet = { k: [onB.kills / onB.att, awayB.kills / awayB.att], dg: [onB.digs / onB.att, awayB.digs / awayB.att], preview: awayB.preview };
     out.offNetIQ = { k: [onQ.kills / onQ.att, awayQ.kills / awayQ.att], dg: [onQ.digs / onQ.att, awayQ.digs / awayQ.att], preview: awayQ.preview };
@@ -203,9 +216,10 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.def[1] > r.def[0] + 0.01, "defending far from the system's spot: opponents' kill rate " + (r.def[0] * 100).toFixed(1) + '% -> ' + (r.def[1] * 100).toFixed(1) + '%');
   check(r.offNet.k[1] > r.offNet.k[0] + 0.02 && r.offNet.dg[1] > 3 * r.offNet.dg[0] && r.offNet.preview, 'a blocker who leaves the net blocks nothing (classic AI): on her blocking turns the kill rate goes ' + (r.offNet.k[0] * 100).toFixed(1) + '% -> ' + (r.offNet.k[1] * 100).toFixed(1) + '%, she digs ' + (r.offNet.dg[0] * 100).toFixed(1) + '% -> ' + (r.offNet.dg[1] * 100).toFixed(1) + '%, and the coverage view shows no block');
   // K4b (choice 2A): IQ hitters see the open net and the holes, so the kill rate must rise (it was only reported before)
-  check(r.offNetIQ.k[1] > r.offNetIQ.k[0] + 0.05 && r.offNetIQ.dg[1] > 2 * r.offNetIQ.dg[0] && r.offNetIQ.preview, 'a blocker who leaves the net blocks nothing (volleyball IQ): the kill rate goes ' + (r.offNetIQ.k[0] * 100).toFixed(1) + '% -> ' + (r.offNetIQ.k[1] * 100).toFixed(1) + '%, she digs ' + (r.offNetIQ.dg[0] * 100).toFixed(1) + '% -> ' + (r.offNetIQ.dg[1] * 100).toFixed(1) + '%, the coverage view shows no block');
+  check(r.offNetIQ.k[1] > r.offNetIQ.k[0] + 0.05 && r.offNetIQ.dg[1] > r.offNetIQ.dg[0] + 0.04 && r.offNetIQ.preview, 'a blocker who leaves the net blocks nothing (volleyball IQ): the kill rate goes ' + (r.offNetIQ.k[0] * 100).toFixed(1) + '% -> ' + (r.offNetIQ.k[1] * 100).toFixed(1) + '%, she digs ' + (r.offNetIQ.dg[0] * 100).toFixed(1) + '% -> ' + (r.offNetIQ.dg[1] * 100).toFixed(1) + '%, the coverage view shows no block');
   check(r.defIQ[1] > r.defIQ[0] + 0.04, "defending far from the system's spot (volleyball IQ): opponents' kill rate " + (r.defIQ[0] * 100).toFixed(1) + '% -> ' + (r.defIQ[1] * 100).toFixed(1) + '%');
   check(r.seam.mine.asked > 0 && r.seam.mine.mine > r.seam.mine.part && r.seam.yours.part > r.seam.yours.mine, 'her seam call: calling mine she digs ' + r.seam.mine.mine + ' and her partner ' + r.seam.mine.part + ' of the called balls; calling yours ' + r.seam.yours.mine + ' and ' + r.seam.yours.part);
+  check(r.fk.hesAsk > 10 && r.fk.hesOn > 0 && !r.fk.bad && r.fk.aiHes < r.fk.hesAsk && r.fk.fakeAsk > 5 && r.fk.fakeOn > 0 && r.fk.aiFake < r.fk.fakeAsk, 'her hesitation and her fake on two: asked ' + r.fk.hesAsk + ' times to hesitate (the AI would have ' + r.fk.aiHes + '); she hesitated ' + r.fk.hesOff + ' times, ' + r.fk.hesOn + ' attacks hesitant, ' + (r.fk.bad || 0) + ' not as she chose; offered the fake ' + r.fk.fakeAsk + ' times (the AI would have ' + r.fk.aiFake + '), ' + r.fk.fakeOn + ' fakes played');
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   if (r.bad.length) console.log('  first problems: ' + r.bad.join('\n                  '));
 
