@@ -38,24 +38,6 @@
           <button type="button" class="btn ghost" data-f="6" aria-pressed="false">Indoor 6's</button>
         </div>
       </div>
-      <div class="field" id="coachSetup"><span class="label">Tactical coaching</span>
-        <div class="seg" id="planCoach" role="group" aria-label="Tactical coaching">
-          <button type="button" class="btn ghost" data-coaching="auto" aria-pressed="true">Automatic</button>
-          <button type="button" class="btn ghost" data-coaching="moments" aria-pressed="false" title="Coach high-chance plays after scouting, once per skill per player each match">Key Moments</button>
-          <button type="button" class="btn ghost" data-coaching="manual" aria-pressed="false">Manual (blocks)</button>
-          <button type="button" class="btn ghost" data-coaching="all" aria-pressed="false" aria-controls="coachDelegates">Manual (custom)</button>
-        </div>
-        <fieldset id="coachDelegates" hidden>
-          <legend class="label">Auto-delegate</legend>
-          <div class="seg">
-            <label><input type="checkbox" value="serve"> Serve</label>
-            <label><input type="checkbox" value="set"> Set</label>
-            <label><input type="checkbox" value="attack"> Attack</label>
-            <label><input type="checkbox" value="block"> Block</label>
-            <label><input type="checkbox" value="dig"> Dig</label>
-          </div>
-        </fieldset>
-      </div>
       <div class="field"><span class="label">Event</span>
         <div class="seg" id="evSeg" role="group" aria-label="Event">
           <button type="button" class="btn ghost" data-e="League" aria-pressed="true">League</button>
@@ -150,7 +132,7 @@
     <div class="gpp" id="gpPanel" hidden></div>
     <div class="board" aria-live="polite">
       <div class="tside"><div class="faces" id="usFaces"></div><div class="tcol"><div class="tn" id="usName">Bare + team</div><div class="tmeta" id="usMeta"></div></div></div>
-      <div><div class="sc num" id="score">0 - 0</div><div class="sets num" id="setsTxt">Set 1</div><div class="sets" id="matchCoach" hidden></div></div>
+      <div><div class="sc num" id="score">0 - 0</div><div class="sets num" id="setsTxt">Set 1</div></div>
       <div class="tside r"><div class="tcol r"><div class="tn r" id="themName">Opponents</div><div class="tmeta r" id="themMeta"></div></div><div class="faces" id="themFaces"></div></div>
     </div>
     <div class="mini" id="envTxt"></div>
@@ -170,12 +152,6 @@
           <div class="krAct"><button type="button" class="btn" id="krCommit">Commit</button><button type="button" class="btn ghost" id="krReset">Reset</button><button type="button" class="btn ghost" id="krBack" data-tiph="Hand back" data-tip="She plays the rest of this rally on her own.">Hand back</button></div>
         </div>
       </div>
-    </section>
-    <section id="coachPanel" aria-labelledby="coachTitle" hidden>
-      <div id="coachTitle" aria-live="polite"></div>
-      <button type="button" id="coachScout" aria-controls="coachDetails" aria-expanded="false"><span aria-hidden="true">?</span></button>
-      <div id="coachDetails" hidden><strong id="coachReadTitle"></strong><span id="coachRead"></span><small id="coachReadNote"></small></div>
-      <div id="coachChoices" role="group" aria-label="Tactical choices"></div>
     </section>
     <div id="coachStatus" role="status"></div>
     <div class="ticker" id="ticker"><span id="tkPlay">&nbsp;</span><span id="tkCall"></span></div>

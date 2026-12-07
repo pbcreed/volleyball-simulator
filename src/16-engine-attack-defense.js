@@ -140,33 +140,6 @@
         ai: { tech: krOpt ? 'option' : aiHand ? (krFake ? 'fake' : 'hand') : 'bump' }
       }, function (ch) { return resolveSet(ch.tech, true); });
     }
-    if (side === 0 && setter && mayCoach(manual, 'set', setterI)) {
-      var setOptions = ['bump'], mastery = abM(setter, 'hand');
-      if (mastery) {
-        setOptions.push('hand');
-        if (abM(setter, 'jset')) setOptions.push('jump');
-      }
-      if (tightP && opM) setOptions.push('option');
-      var detail = 'Bump set is available from this pass.';
-      if (mastery) {
-        var setSkill = eff(setter, 'set', side, streak) - (ENV.sun && Tm.cs === 0 ? 2 : 0);
-        var handRisk = handlingRisk(ENV.wx === 'drizzle', true, setSkill, q, mastery);
-        // Describe the ball the setter sees, not which technique to use (no recommendations, Key Rallies point 15).
-        detail = q === 0 ? 'Scramble pass: low and off target.' : handRisk >= 0.06
-          ? 'A hard ball to hand set cleanly.'
-          : 'A clean pass to set.';
-      }
-      if (!manual.key || (q > 0 && setOptions.length > 1 && setOptions.some(function (choice) {
-        if (choice === 'option') return false;
-        var wet = ENV.wx === 'drizzle', hand = choice !== 'bump';
-        var sk = eff(setter, 'set', side, streak) - (ENV.sun && Tm.cs === 0 ? 2 : 0);
-        return (1 - handlingRisk(wet, hand, sk, q, mastery)) * goodSetChance(sk, q, tightP, wet, hand, mastery,
-          tightP ? abM(setter, 'jset') : 0, 0, spk(setter, 'qb')) >= KEY_MIN.set;
-      }))) return touchDecision('set', ev, setter, ps[fromI], setOptions, {
-        title: tightP ? 'Tight pass' : ['Scramble pass', 'Playable pass', 'Perfect pass'][q], details: detail,
-        keyMoment: manual.key
-      }, resolveSet);
-    }
     return resolveSet(null);
 
     function resolveSet(setChoice, krSet) {
@@ -284,16 +257,6 @@
         }
         return swing ? pPow * chance(false) + (1 - pPow) * chance(true) : chance(false);
       }
-      function blockOpportunity(call) {
-        // Use the hitter's usual mix rather than the hidden direction sampled for this swing.
-        function average(pool) {
-          var total = 0, chance = 0;
-          pool.forEach(function (dir) { var weight = Math.max(0.01, shotWeight(dir)); total += weight; chance += weight * shotChance(dir, call, false); });
-          return total ? chance / total : 0;
-        }
-        var chance = !swings.length ? average(shots) : !shots.length ? average(swings) : (1 - pShot) * average(swings) + pShot * average(shots);
-        return chance * (1 - CALLMISS[call]);
-      }
       // the hitter's shot mix: what the other side reads (her tendencies, no dice)
       function shotMix() {
         var mx = {}, tw = 0, th = 0;
@@ -376,17 +339,6 @@
           }
         }, function (ch) { return resolveShot(ch.tech, ch.aim ? krAimClamp(kAreas[ch.tech], ch.aim) : null, pHes > 0 ? !!ch.hes : false); });
       }
-      if (side === 0 && mayCoach(manual, 'attack', hitI) && (!manual.key || (AK.can.length > 1 && AK.can.some(function (dir) {
-        return (shotChance(dir, 'line', true) + shotChance(dir, 'angle', true)) / 2 >= KEY_MIN.attack;
-      })))) {
-        return touchDecision('attack', ev, hitter, dps[blI], AK.can, {
-          title: ({ perfect: 'Perfect set', good: 'Good set', option: 'Attack on two', tight: 'Tight set', off: 'Off-net set', over: 'Overpass' })[sq],
-          details: sq === 'tight' ? 'The ball is close to the tape. Read the hands in front of you.' :
-            sq === 'off' ? 'The ball is off the net.' :
-            'Choose the shot from the approach and the space on court.',
-          keyMoment: manual.key
-        }, resolveShot);
-      }
       return resolveShot(null);
 
       function resolveShot(chosenDir, krAim, krHes) {
@@ -441,14 +393,6 @@
             if (ch.seam) ev.sp.seam = { k: dsd, i: dme, call: ch.seam };
             return resolveAttack(call, shot, dir, call !== ac ? 'block' : null);
           });
-        }
-        if (side === 1 && !over && mayCoach(manual, 'block', blI)) {
-          var calls = CALLS.filter(function (c) { return abM(dps[blI], CALLAB[c]) > 0; });
-          if (!manual.key || calls.some(function (c) { return blockOpportunity(c) >= KEY_MIN.block; })) return touchDecision('block', ev, dps[blI], hitter, calls, {
-            title: 'Block call', details: sq === 'off' ? 'The set is off the net. There is space behind the block.' :
-              sq === 'tight' ? 'The ball is tight to the tape.' : 'Watch the hitter’s approach and choose your coverage.',
-            keyMoment: manual.key
-          }, function (choice) { return resolveAttack(choice || autoCall(), shot, dir, choice ? 'block' : null); });
         }
         return resolveAttack(autoCall(), shot, dir, chosenDir ? 'attack' : sq === 'option' && setChoice ? 'set' : null, chosenDir, krAim);
       }
@@ -619,19 +563,6 @@
           });
         }
         if (r < pErr + pBlk) { if (cs) cs.stuff++; ev.push({ a: 'block', s: 1 - side, i: blI }); hitter.st.ae++; dps[blI].st.blk++; if (dps[blI].isEli) line.blocks++; return { win: 1 - side, ev: ev, text: pre + nm(dps[blI]) + oneOf([' stuffs ', ' roofs ', ' blocks ']) + nm(hitter) + ' at the net!' + (fooled ? ' Sold the fake perfectly.' : '') }; }
-        if (side === 1 && (digI !== blI || bz === 'none') && mayCoach(manual, 'dig', digI)) {
-          var digs = ['base', 'line', 'cross', 'split'];
-          if (abM(dP, 'tomahawk')) digs.push('tomahawk');
-          var read = digRead(Rd, hitter.hit, dir, CQ.d);
-          var coverage = DIG[read.bestCover];
-          var bestDig = coverage ? Math.max(dig, coveredDig(coverage[dir])) : dig;
-          var available = 1 - pErr - pBlk;
-          var receiveChance = 1 - sig((a - bestDig) / 10 - 0.5) * (shot === 'shot' ? 0.9 : 1) / available;
-          if (!manual.key || ((hardB || CQ.d < 0) && receiveChance * (hardB ? cleanDigChance(abM(dP, 'tomahawk')) : 1) >= KEY_MIN.dig)) {
-            read.keyMoment = manual.key;
-            return touchDecision('dig', ev, dP, hitter, digs, read, resolveDig);
-          }
-        }
         return resolveDig(null);
 
         function coveredDig(coverage) {

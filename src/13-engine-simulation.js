@@ -91,12 +91,11 @@
     var snap = function (p) { return Object.assign({}, p.st); };
     var prev = [us.map(snap), them.map(snap)], forceTO = !!(from && from.forceTO), TOT = { early: 2, auto: 3, late: 4, never: 99 };
     var M = { rallies: rallies, sets: S.sets, res: null, line: S.line, us: us, them: them, env: S.env };
-    var pending = null, point = null, moments = manual && manual.key ? us.map(function () { return {}; }) : null;
+    var pending = null, point = null;
     function next(choice) {
       if (M.res) return M;
       if (pending) {
         var resume = pending.resume;
-        if (moments && pending.options.indexOf(Array.isArray(choice) ? choice[0] : choice) >= 0) point.keyMoment = pending.touch;
         pending = null;
         pending = resume(choice).decision || null;
         return M;
@@ -145,16 +144,9 @@
         pointTouches = manual.on(rallies.length) ? manual : null;
         if (pointTouches) { manual.n = 0; manual.at = rallies.length; manual.seed = hashN('kr:' + (M.seed == null ? 0 : M.seed) + ':' + rallies.length); manual.tlSeed = hashN('sp:' + S.s + ':' + sc.join('-') + ':' + rallies.length); }
       }
-      if (moments) pointTouches = sc[0] + sc[1] < 10 ? null : {
-        key: true, available: function (touch, i) { return !pointTouches.offered && !moments[i][touch]; }
-      };
       var rPlan = pointPlan;
       if (iqOn(plan) && fmt === 2) { S.mem = S.mem || {}; rPlan = Object.assign({}, rPlan, { _mem: S.mem }); }   // Key Rallies K4: what each player has seen this match
       var r = rally(T, S.srv, S.rot[S.srv], fmt, rPlan, S.streak, S.line, pointTouches);
-      if (moments && r.decision) {
-        pointTouches.offered = true;
-        moments[us.indexOf(r.decision.player)][r.decision.touch] = true;
-      }
       return afterDecision(r, commitPoint);
 
       function commitPoint(r) {
@@ -182,7 +174,6 @@
         if (point) {
           var played = rallies[rallies.length - 1];
           played.spotScore = point.spotScore;
-          if (point.keyMoment) played.keyMoment = point.keyMoment;
         }
         point = null;
         return r;
@@ -191,8 +182,7 @@
     return {
       M: M, next: next,
       pending: function () { return pending; },
-      point: function () { point.ev = pending.ev; return point; },
-      timeout: function () { forceTO = true; }
+      point: function () { point.ev = pending.ev; return point; }
     };
   }
   // Carry the work after a touch across any decision reached deeper in that rally.
@@ -229,15 +219,6 @@
   // Re-simulating the rest of a watched match (new game plan, timeout, fired ability) uses dice derived from the match's seed,
   // the rally it resumes after and what changed, so the result never depends on how much playback happened before it.
   function resimSeed(M, k, why) { return M.seed == null ? newSeed() : hashN(M.seed + ':' + k + ':' + why); }
-  function coachedMatch(us, them, fmt, plan, len, touches, random) {
-    // Keep scene effects and other simulations from consuming this match's random draws or context.
-    var ctx = matchCtx(random ? 0 : newSeed(), random);
-    var driver = ctx.run(function () { return matchDriver(us, them, fmt, plan, len, null, touches); }), next = driver.next;
-    if (ctx.seed != null) driver.seed = driver.M.seed = ctx.seed;
-    driver.keyMoments = !!touches.key;
-    driver.next = function (choice) { return ctx.run(function () { return next(choice); }); };
-    return driver;
-  }
 
   var K = 0.4;
   // Mental decides how hard errors hit you, how fast you bounce back, and whether you lift or drag your teammates.
@@ -316,32 +297,4 @@
   var SHOT_RM = [3.2, 2.2, 1.7, 1.35, 1.15, 1.05, 1];
   function shotMul(AK, t) { if (AK.pri && AK.pri.length) { var i = AK.pri.indexOf(t); return i < 0 ? 0.5 : SHOT_RM[i] || 1; } return t === AK.fav ? 3 : 1; }
   function pick(arr, wf) { var tot = 0, w = arr.map(function (x) { var v = Math.max(0.01, wf(x)); tot += v; return v; }); var r = rnd() * tot; for (var i = 0; i < arr.length; i++) { r -= w[i]; if (r <= 0) return i; } return arr.length - 1; }
-  function digRead(reading, hitting, direction, baseCoverage) {
-    var read = reading > hitting;
-    var best = 'base', merit = baseCoverage;
-    if (read) ['line', 'cross', 'split'].forEach(function (key) {
-      if (DIG[key][direction] > merit) { best = key; merit = DIG[key][direction]; }
-    });
-    return {
-      title: 'Incoming shot', readDirection: read, bestCover: read ? best : null,
-      details: read ? ATL[direction] : 'The swing is hard to read.'
-    };
-  }
   var SERVE_AIMS = { body: 'Body', deep: 'Deep corner', short: 'Short', seam: 'Seam', line: 'Sideline' };
-  // Opportunity thresholds select prompts. Outcome odds are still resolved by the touch itself.
-  var KEY_MIN = { serve: 0.055, block: 0.24, attack: 0.70, set: 0.82, dig: 0.48 };
-  // No manual-control bonus (Key Rallies point 14): a coached touch uses exactly the same odds as an automatic one.
-  function mayCoach(manual, touch, i) {
-    return manual && (manual.key ? manual.available(touch, i) : manual[touch]);
-  }
-  function touchDecision(touch, ev, player, other, options, context, resume, aims) {
-    return { decision: {
-      touch: touch, ev: ev, player: player, opponent: other, options: options, aims: aims,
-      context: context, resume: function (choice) {
-        var technique = Array.isArray(choice) ? choice[0] : choice;
-        if (options.indexOf(technique) < 0) return resume(null);
-        var aim = Array.isArray(choice) && choice[1];
-        return resume(technique, aims && Object.prototype.hasOwnProperty.call(aims, aim) ? aim : null);
-      }
-    } };
-  }
