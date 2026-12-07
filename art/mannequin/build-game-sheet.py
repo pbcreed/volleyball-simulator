@@ -50,7 +50,7 @@ def rows(path, L):
 HAIR['kneel'] = [HAIR['idle-1'][0], [HAIR['idle-1'][1][0], HAIR['idle-1'][1][1] + 4]]   # kneel: upper body is idle-1 lowered 4 px (pose-edits.py)
 HAIR['jump'] = HAIR['block']   # jump is the upright block body from before the stick-pose rebuild, with its ponytail placement (pose-edits.py)
 HAIR['block'] = [HAIR['jump-rise'][0], [HAIR['jump-rise'][1][0] + 5, HAIR['jump-rise'][1][1]]]   # block: upper body is jump-rise moved 5 px forward (pose-edits.py)
-HAIR['landing'] = [HAIR['hands-on-knees'][0], [HAIR['hands-on-knees'][1][0] + 4, HAIR['hands-on-knees'][1][1]]]   # landing: hands-on-knees moved 4 px forward (pose-edits.py)
+HAIR['landing'] = HAIR['approach-plant']   # landing reuses the approach-plant crouch (pose-edits.py)
 T = rows('layers/top/tank', 'top'); S = rows('layers/shorts/short', 'shorts'); HK = keyed(HP, 'hair')
 def cell(im, n): f = J['frames'][n]; return im.crop((f['x'], f['y'], f['x'] + 48, f['y'] + 48))
 def occ(im): return {(x, y) for y in range(48) for x in range(48) if im.getpixel((x, y))[3] > 128}

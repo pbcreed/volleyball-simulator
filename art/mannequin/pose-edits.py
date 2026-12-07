@@ -109,22 +109,30 @@ def kneel_layers(body):
         fn = 'layers/%s/master-r%d.png' % (path, r); s = Image.open(fn).convert('RGBA')
         s.paste(Image.new('RGBA', (48, 48)), at); s.paste(lay, at); s.save(fn)
 
-# landing (rebuilt Dec 7 from Eli's stick-figure pose, tools/pose-tool): a low two-foot landing, leaning forward, both arms
-# hanging down to the knees. It is the whole hands-on-knees frame moved 4 px forward, which puts the head, lean and hands on
-# his pose (his knees bend a little more). Tank and shorts move the same way; the ponytail uses hands-on-knees' placement
-# moved 4 px (build-game-sheet.py). The arms-out landing it replaces is kept in art/archive/landing-before-stick-pose/.
-LAND_DX = 4
-def shifted(im, dx):
-    out = Image.new('RGBA', (48, 48)); out.alpha_composite(im, (dx, 0)); return out
-def landing(): return shifted(cell('hands-on-knees'), LAND_DX)
+# approach-plant layers (fixed Dec 7, Eli): the tank was painted on the near arm (the thin piece in front) and the shorts sat
+# on the knee. Her body is the big shape behind the arms: the tank now covers the torso and the shorts the hips, leaving both
+# arms and the knee bare. Layer pixels only, on the body's fill (never its outline). Old layers: art/archive/approach-plant-layers-before-fix/.
+PLANT_TANK = {24: (22, 26), 25: (21, 26), 26: (20, 25), 27: (19, 22)}      # row: inclusive x range
+PLANT_SHORTS = {28: (18, 21), 29: (18, 22), 30: (18, 22), 31: (19, 21)}
+TANK = {C['L']: (244, 106, 85, 255), C['l']: (216, 70, 59, 255), C['m']: (216, 70, 59, 255), C['d']: (142, 48, 57, 255)}
+SHORTS = {C['L']: (70, 81, 110, 255), C['l']: (70, 81, 110, 255), C['m']: (48, 57, 87, 255), C['d']: (48, 57, 87, 255)}
+TRIM = (247, 243, 232, 255)
+def plant_layer(spans, ramp, trim):
+    b = cell('approach-plant').load(); out = Image.new('RGBA', (48, 48)); o = out.load()
+    for y, (x0, x1) in spans.items():
+        for x in range(x0, x1 + 1):
+            if b[x, y] in ramp: o[x, y] = ramp[b[x, y]]
+    o[trim[0], trim[1]] = TRIM
+    return out
+# landing (Dec 7, Eli): reuses the approach-plant crouch as it is, with its fixed layers and its ponytail placement
+# (build-game-sheet.py). The arms-out landing it replaces is kept in art/archive/landing-before-stick-pose/.
+def landing(): return cell('approach-plant')
 def landing_layers():
-    f = J['landing']; g = J['hands-on-knees']
-    for path in ('top/tank', 'shorts/short'):
-        s = Image.open('layers/%s/master-r%d.png' % (path, g['y'] // 48 + 1)).convert('RGBA'); k = g['x'] // 48
-        lay = shifted(s.crop(((k % 4) * 48, (k // 4) * 48, (k % 4) * 48 + 48, (k // 4) * 48 + 48)), LAND_DX)
-        fn = 'layers/%s/master-r%d.png' % (path, f['y'] // 48 + 1); s = Image.open(fn).convert('RGBA'); i = f['x'] // 48; at = ((i % 4) * 48, (i // 4) * 48)
-        s.paste(Image.new('RGBA', (48, 48)), at); s.paste(lay, at); s.save(fn)
+    for path, lay in (('top/tank', plant_layer(PLANT_TANK, TANK, (25, 26))), ('shorts/short', plant_layer(PLANT_SHORTS, SHORTS, (18, 30)))):
+        for n in ('approach-plant', 'landing'):
+            f = J[n]; fn = 'layers/%s/master-r%d.png' % (path, f['y'] // 48 + 1); s = Image.open(fn).convert('RGBA'); i = f['x'] // 48; at = ((i % 4) * 48, (i // 4) * 48)
+            s.paste(Image.new('RGBA', (48, 48)), at); s.paste(lay, at); s.save(fn)
 
 bl = block(); kn = kneel(); put('block', bl); put('jump', jump()); put('kneel', kn); put('landing', landing()); kneel_layers(kn); block_layers(bl); landing_layers()
 A.save('master-atlas.png', optimize=True)
-print('Edited block, jump, kneel and landing in art/mannequin/master-atlas.png (and the block, jump, kneel and landing tank and shorts layers)')
+print('Edited block, jump, kneel and landing in art/mannequin/master-atlas.png (and the block, jump, kneel, landing and approach-plant tank and shorts layers)')

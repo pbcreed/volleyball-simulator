@@ -18,7 +18,7 @@ The one home for how the game's pixel art looks: palette, sprite sizes, outline,
 
 ## Poses
 - Side-on, like every other pose (Eli, 2026-12-04). Real beach technique is the reference: a block uses both hands, a platform pass shows two joined forearms, a dive lands on the chest with arms out.
-- **Edited Dec 7 (waiting on Eli's approval):** `block` (leaning in, both arms forward and up, from Eli's stick pose), `jump` (side-on, both hands straight up), `kneel` (upright half-kneel, from Eli's stick pose), `landing` (low, arms down to the knees, from Eli's stick pose); see `art/mannequin/pose-edits.py`. No AI tool was used (Eli: no PixelLab).
+- **Edited Dec 7 (waiting on Eli's approval):** `block` (leaning in, both arms forward and up, from Eli's stick pose), `jump` (side-on, both hands straight up), `kneel` (upright half-kneel, from Eli's stick pose), `landing` (reuses the `approach-plant` crouch); see `art/mannequin/pose-edits.py`. No AI tool was used (Eli: no PixelLab).
 - **Fixing a pose** (option 5D, Eli 2026-12-07): layer problems (hair or tank covering an arm) are fixed in the layers. A wrong body may be drafted with an AI pixel tool from the closest atlas frame, then cleaned up by hand. Eli approves each frame before it joins the atlas, and the frame is marked `"made": "ai-draft (<tool>), edited"` in `master-atlas.json`, because Steam asks games to disclose AI-made art.
 
 ## Juice
