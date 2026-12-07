@@ -205,7 +205,7 @@
     }); });
     if (!R.mid) arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.jump = 0; pl.air = false; pl.jh = 0; pl.vz = 0; if (pl.pose === 'block' || pl.pose === 'serve' || pl.pose === 'set') pl.pose = 'ready'; }); });
     if (!R.landed && R.last) arena.ball = R.last;
-    play.tlr = null; play.keyAction = null; play.segs = null;   // playback picks up the rally where it stood
+    play.tlr = null; play.keyAction = null; play.segs = null; arena.trailC = null;   // playback picks up the rally where it stood
     var b = $('krSkip'); if (b) { b.hidden = true; b.textContent = 'Skip replay'; }
     $('krPanel').classList.remove('busy');
     if (R.done) R.done();
@@ -215,7 +215,7 @@
     var K = play.kr, M = play.M, M2 = K.drv.M;
     while (!M2.res) K.drv.next();
     if (M2.rallies[K.k]) M2.rallies[K.k].kr = K.n;
-    play.krLast = K.k; play.krCi = K.ci;
+    play.krLast = K.k; play.krCi = K.ci; play.krHist = K.hist;   // K7: her picks, for the replay's tags
     M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
     current.res = M.res; current.sets = M.sets; current.line = M.line;
     var t0 = krLastT(K), r = M.rallies[K.k];
@@ -246,10 +246,18 @@
   var TLR_SND = { serve: 'serve', pass: 'bump', dig: 'dig', block: 'block' }, TLR_SAY = { serve: 'serve', pass: 'pass', set: 'set', attack: 'attack', dig: 'dig', block: 'block touch', joust: 'joust at the net' };
   function tlrOk(r) { return !!(r && r.kr && r.tl && r.tl.v === 1 && r.tl.acts && r.tl.acts.length && play && !play.replay && arena && arena.fmt === 2 && arena.sides[0].length === 2 && arena.sides[1].length === 2); }
   function tlrPt(tl, p) { var s0 = spS(tl.cs[0]); return { x: NETX - s0 * p.x * TLR.px, d: 0.5 + s0 * p.y * TLR.d, z: Math.max(0, (p.z || 0) * TLR.z) }; }
+  // each timeline act's event in rally.ev (the n-th act of a kind is the n-th event of that kind); block jumps have none
+  function tlrEvs(r, tl) {
+    var used = {};
+    return tl.acts.map(function (a) {
+      if (a.a === 'block jump') return null;
+      var k = 0, n = used[a.a] || 0; for (var j = 0; j < r.ev.length; j++) if (r.ev[j].a === a.a && k++ === n) { used[a.a] = n + 1; return r.ev[j]; }
+      return null;
+    });
+  }
   // the cues that animate the recording: run-ups, jumps and contacts, each at its recorded time (seconds)
   function tlrCues(r, tl) {
-    var q = [], used = {}, A = arena.sides, me = play.krCi || 0;
-    var evOf = function (a) { var k = 0, n = used[a] || 0; for (var j = 0; j < r.ev.length; j++) if (r.ev[j].a === a && k++ === n) { used[a] = n + 1; return r.ev[j]; } return null; };
+    var q = [], A = arena.sides, me = play.krCi || 0, EV = tlrEvs(r, tl);
     // Legend in the replay (Eli, Dec 7): the hit that ends the point and great digs are hero shots
     var lgOf = function (a, e) {
       if (!e) return null; var j = r.ev.indexOf(e), nx = r.ev[j + 1];
@@ -260,9 +268,9 @@
       return null;
     };
     var cue = function (t, fn) { q.push({ t: t, fn: fn }); };
-    tl.acts.forEach(function (a) {
+    tl.acts.forEach(function (a, ai) {
       var pl = A[a.s] && A[a.s][a.i]; if (!pl) return;
-      var e = a.a === 'block jump' ? null : evOf(a.a), mine = a.s === 0 && a.i === me, lg = lgOf(a, e);
+      var e = EV[ai], mine = a.s === 0 && a.i === me, lg = lgOf(a, e);
       if (lg) { var LT = { t: a.t, lg: lg }; q.push({ t: a.t, hero: LT, fn: function () {} }); }
       if (lg && lg.fooled) {   // the defender the shot beat: a red ?! as it lands
         var lf = null; tl.fl.forEach(function (f) { if (!lf && f.t0 >= a.t - 1e-6) lf = f; });
@@ -272,7 +280,8 @@
       var touch = function (snd, amt, bs) { return function () {
         if (snd) sfx(snd, amt);
         if (a.a !== 'block jump') sayPlay(pName(pl) + ' · ' + (TLR_SAY[a.a] || a.a));
-        play.tlr.bs = bs || 'normal'; arena.trail = [];
+        play.tlr.bs = bs || 'normal'; arena.trail = []; arena.trailC = null; play.tlr.trail = false;
+        if (!play.tlr.step && a.a === 'attack' && bs && bs !== 'normal') { play.tlr.trail = true; arena.trailC = FXC[bs]; }   // K7 (5C): every attack's trail in its shot color
         if (lg && !play.tlr.step) { legendHit({ lg: lg }); return; }   // the replay's hero shot (Legend)
         if (mine && a.a !== 'block jump' && !play.tlr.step) showKeyContact([(TLR_SAY[a.a] || a.a).replace(/^./, function (c) { return c.toUpperCase(); }), 'live']);   // steps play straight through (Eli, Dec 7)
       }; };
@@ -295,7 +304,7 @@
           cue(a.t - (lead(J) + 190) / 1000, function () { pl.loadT = arena.clock; pl.loadDur = 180; pl.swK = kd; pl.big = big; });
           cue(a.t - (lead(J) + 10) / 1000, function () { pl.jump = J; pl.atkJ = J; pl.atkT = arena.clock; if (arena.fmt !== 6) { emitSand(pl.x, pl.d, big ? 10 : 6, big ? 1 : 0.75, pl.side === 0 ? -1 : 1); pressSand(pl.x, pl.d, 'skid', fxR()); } });
         }
-        cue(a.t, function () { pl.swingT = arena.clock; if (free) pl.bumpT = arena.clock; touch(free ? 'bump' : kd === 'hard' ? 'spike' : 'shot', kd === 'hard' ? 0.6 + 0.7 * powOf(pl) : 1, kd === 'hard' ? 'hard' : 'normal')(); });
+        cue(a.t, function () { pl.swingT = arena.clock; if (free) pl.bumpT = arena.clock; touch(free ? 'bump' : kd === 'hard' ? 'spike' : 'shot', kd === 'hard' ? 0.6 + 0.7 * powOf(pl) : 1, kcAtkBs(kd))(); });
       } else if (a.a === 'block jump') {
         cue(a.t, function () { pl.jump = 14; pl.pose = 'block'; });
         cue(a.t + 0.75, function () { if (pl.pose === 'block') pl.pose = 'ready'; });
@@ -320,6 +329,7 @@
       from: arena.sides.map(function (sd) { return sd.map(function (pl) { return { x: pl.x, d: pl.d }; }); }), action: { text: 'Replay', motion: motion } };
     play.tlr.cues = tlrCues(r, tl); play.tlr.lg = true;   // Legend in every key rally replay, whatever the Hype setting (Eli, Dec 7)
     play.tlr.heroes = play.tlr.cues.filter(function (c) { return c.hero; }).map(function (c) { return c.hero; });
+    kcPlan(play.tlr);   // K7: slow motion, pick tags, the turning point and the line call
     arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.apr = null; pl.ritual = null; pl.jump = 0; pl.pose = 'ready'; }); });
     arena.trail = []; arena.path = []; arena.msg = '';
     play.keyAction = play.tlr.action;
@@ -343,9 +353,9 @@
     var b = tlrBall(R);
     if (b) {
       arena.ball = { x: b.x, d: b.d, z: b.z }; R.last = arena.ball; arena.bs = R.bs;
-      if (R.bs === 'hard') { arena.trail.push({ x: b.x, d: b.d, z: b.z }); if (arena.trail.length > 10) arena.trail.shift(); } else if (arena.trail.length) arena.trail.shift();
-      var k = 1 - Math.exp(-dt / TLR.cam);
-      if (!R.cam) R.cam = { x: b.x, d: b.d, z: b.z }; else { R.cam.x += (b.x - R.cam.x) * k; R.cam.d += (b.d - R.cam.d) * k; R.cam.z += (b.z - R.cam.z) * k; }
+      if (R.bs === 'hard' || R.trail) { arena.trail.push({ x: b.x, d: b.d, z: b.z }); if (arena.trail.length > 10) arena.trail.shift(); } else if (arena.trail.length) arena.trail.shift();
+      var k = 1 - Math.exp(-dt / (R.step ? TLR.cam : FX.camEase)), cg = R.step ? b : kcLead(R, b);   // K7 (2C): the replay's camera leans toward the next touch
+      if (!R.cam) R.cam = { x: cg.x, d: cg.d, z: cg.z }; else { R.cam.x += (cg.x - R.cam.x) * k; R.cam.d += (cg.d - R.cam.d) * k; R.cam.z += (cg.z - R.cam.z) * k; }
     }
     while (R.ci < R.cues.length && R.cues[R.ci].t <= R.t) R.cues[R.ci++].fn();
     var lf = tl.fl[tl.fl.length - 1];
@@ -383,7 +393,7 @@
       pl.x = pl.tx = q.x; pl.d = pl.td = q.d; pl.vx = 0; pl.vd = 0; pl.jump = 0; pl.air = false; pl.jh = 0; pl.vz = 0; if (pl.pose === 'block' || pl.pose === 'serve' || pl.pose === 'set') pl.pose = 'ready';
     }); });
     if (!R.landed && R.last) arena.ball = R.last;
-    play.tlr = null; play.keyAction = null;
+    play.tlr = null; play.keyAction = null; arena.trailC = null;
     var b = $('krSkip'); if (b) b.hidden = true;
     endRally();
   }
@@ -880,7 +890,7 @@
     var K = play && play.kr, d = K && K.d; if (!d || !krReady()) return;
     var s = K.sel, ch = krChoice(d, s);
     if (d.kind === 'attack' || d.kind === 'adjust') { K.lastTech = ch.tech; K.lastAim = ch.aim || null; }
-    K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s) });
+    K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s), lbl: kcPickLbl(d, ch) });
     KRV.fb = null;
     K.d = null; krOverOff();
     if (K.drv.commit(d, ch)) krNext();
@@ -913,6 +923,7 @@
       playSpeed = Math.min(playSpeed, approach > 0.58 ? 0.6 : 1.2);
     }
     if (play.legend && !play.tlr && speed < 8 && play.segs && play.si >= play.segs.length - 2) { var rSP = play.M.rallies[play.ri]; if (rSP && rSP.sp >= 0) playSpeed = Math.min(playSpeed, 0.45); }   // Legend: the last touches of a set or match point in slow motion
+    playSpeed = kcPace(playSpeed);   // K7: slow motion on her touches, the turning point and a close line call
     playSpeed = legendPace(playSpeed);   // Legend: bullet time before a hero shot
     var dt = paused || (arena.hitstop && ts < arena.hitstop) ? 0 : Math.min(64, lastTs ? ts - lastTs : 16) * playSpeed; lastTs = ts;
     arena.clock = (arena.clock || 0) + dt;
@@ -1017,7 +1028,8 @@
         return;
       }
       arena.msg = '';
-      if (tlrOk(r)) tlrStart(r); else setRallySegments(r);
+      if (tlrOk(r)) { tlrStart(r); krBtnUpd(); return; }   // the replay runs from the next frame; its end calls endRally once (tlrEnd)
+      setRallySegments(r);
       krBtnUpd();
     }
     if (!play.seg) {

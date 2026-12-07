@@ -27,4 +27,5 @@ Drawing only: no effect reads the match dice or changes a result. Effects are al
 - **Shadows (J1):** players' and the ball's shadows shrink and fade with height, so the ball's height and landing spot read at a glance.
 - **Sand (J3, J4):** every step, take-off, landing and dive already kicked sand; sprints now throw a bigger puff behind, and landings after a big jump throw more.
 - **Net ripple (J7):** the mesh ripples where the ball hits the net (serves and attacks into the net, let serves) and on a player's net fault.
+- **Key rally replay (K7):** speed lines behind hard balls and sprinting players, a trail in every attack's shot color, slow motion on her touches and the turning point, and the line-call panel (ball print beside the line). Numbers are in `FX`; details in `docs/handoff.md` under the key rally replay.
 - **Also in place:** freezes on big contacts, screen shake on hard kills, impact pops and sparks, the hard-ball streak, and the Legend hero shots (`src/24-legend.js`).

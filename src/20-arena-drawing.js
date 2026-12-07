@@ -482,7 +482,11 @@
     sandStep: 3, sandStepFast: 6, sandSprint: 9, sprint: 170,   // grains per step; a sprint is faster than this (world px/s)
     sandTakeoff: 11, sandLand: 16, sandLandBig: 24, bigJump: 14, // a big jump rises higher than this (world px)
     shadowFade: 70, shadowMin: 0.45,       // shadows shrink and fade until this height, down to this share of their size
-    net: 520, netPx: 2, netReach: 0.22     // net ripple: how long, how far the mesh moves, how far along the net it spreads
+    net: 520, netPx: 2, netReach: 0.22,    // net ripple: how long, how far the mesh moves, how far along the net it spreads
+    // the key rally replay (K7, Eli 2026-12-07; times in seconds of replay time)
+    camZoom: 0.30, camLead: 0.4, camEase: 220,      // action camera: how far in, how far it leans toward the next touch, how slowly it follows (ms)
+    slowHer: 0.5, slowTurn: 0.4, slowCall: 0.12,     // replay speed on her touches, on the turning point, and as a close ball lands
+    speedRun: 170                                    // a player running faster than this (world px/s) trails speed lines
   };
   function fxMotion() { return !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
   // A shadow on the sand under something z world px up: smaller and fainter the higher it is, so the ball's height reads (J1).
@@ -769,8 +773,13 @@
     if (keyAge >= KEY_HOLD) key = null;
     var action = play && !play.done && play.keyAction;
     var inFlight = action && play.seg && play.seg.keyFlight && arena.ball;
-    var zoom = 1, focusBall = null, lgz = null;
-    if (key && key.motion) {
+    var zoom = 1, focusBall = null, lgz = null, R7 = play && play.tlr && !play.tlr.step && play.tlr.motion && play.tlr.cam ? play.tlr : null;
+    arena.camZ = 0;
+    if (R7) {   // K7 (2C): the replay's action camera, with her contact punch and Legend's punch-in on top
+      zoom += (arena.camZ = FX.camZoom * clamp((R7.t - R7.t0) / R7.lead, 0, 1)); focusBall = R7.cam;
+      if (key && key.motion) zoom += KEY_LOOK[key.tone].zoom * Math.pow(Math.max(0, 1 - keyAge / 680), 1.4);
+      if (lgShow() && (lgz = legendZoom())) { zoom += lgz.z; focusBall = lgz.f; }
+    } else if (key && key.motion) {
       zoom += KEY_LOOK[key.tone].zoom * Math.pow(Math.max(0, 1 - keyAge / 680), 1.4);
       focusBall = key.ball;
     } else if (inFlight && action.motion) {
@@ -835,7 +844,7 @@
     } });
     if (arena.ball && arena.trail && arena.trail.length > 1) items.push({ d: clamp(arena.ball.d, 0, 1), draw: function () {
       var tr = arena.trail, last = proj(tr[tr.length - 1].x, tr[tr.length - 1].d, tr[tr.length - 1].z);
-      var hc = tok('--fx-hard'), nT = tr.length;
+      var hc = tok(arena.trailC || '--fx-hard'), nT = tr.length;
       tr.slice(0, -1).forEach(function (q, i) { var g2 = proj(q.x, q.d, q.z), sz = i > nT - 4 ? 3 : 2; cx.globalAlpha = 0.25 + (i / nT) * 0.6; px(cx, Math.round(g2.x) - 1, Math.round(g2.y) - 2, sz, sz, hc); });
       for (var u = 1; u < nT; u++) { var a1 = proj(tr[u - 1].x, tr[u - 1].d, tr[u - 1].z), b1 = proj(tr[u].x, tr[u].d, tr[u].z); cx.globalAlpha = 0.5 * u / nT; line(a1.x, a1.y - 1, b1.x, b1.y - 1, hc); }
       cx.globalAlpha = 1;
@@ -862,6 +871,7 @@
       px(cx, bx - 2 + P1[0], by - 3 + P1[1], 2, 1, BB.a); px(cx, bx - 2 + P2[0], by - 3 + P2[1], 2, 1, BB.b);
     } });
     if (lgShow()) legendItems(items);
+    if (play && play.tlr && !play.tlr.step) kcItems(items);   // K7: speed lines (src/22a)
     items.sort(function (p, q2) { return p.d - q2.d; }).forEach(function (it) { it.draw(); });
     if (arena.sparks && arena.sparks.length) {
       arena.sparks.forEach(function (q) { var g7 = proj(q.x, clamp(q.d, -0.1, 1.1), q.z), sc7 = tok(q.col); cx.globalAlpha = clamp(q.life / q.max, 0, 1); px(cx, Math.round(g7.x), Math.round(g7.y) - 1, 2, 2, sc7); px(cx, Math.round(g7.x - q.vx * 0.03), Math.round(g7.y) - 1 + Math.round(q.vz * 0.02), 1, 1, sc7); });
@@ -972,6 +982,7 @@
       }
     }
     if (lgShow()) legendDraw('court');   // Legend: hero shots, set point color drain (src/24)
+    if (play && play.tlr && !play.tlr.step) kcDraw();   // K7: her pick tags, the turning point, the line call (src/22a)
     if (action || key) drawKeyBeat(action, key, keyAge, L);
     if (play && play.replay && !play.done) { cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'left'; px(cx, 4, 4, 70, 14, L); cx.fillStyle = pal(tok('--sand')); cx.fillText('REPLAY', 9, 14); cx.textAlign = 'center'; }
     if (paused && play && !play.done) {
