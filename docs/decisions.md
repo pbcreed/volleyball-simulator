@@ -36,6 +36,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-07: GitHub's save check runs its two halves (the game tests and the balance check) side by side, so results come back sooner; the repo is public, so the extra runner minutes are free. Eli.
 - 2026-12-07: Key Rallies K4b choices: 1A path-based digs, 2A hitters read the defense plus the open net, 3A geometry decides who digs, 4A hitter hesitation and the setter's fake on two, 5A anyone can fake (from stats), 6A seam calls everywhere (serves, digs, free balls), 7A Lily calls "mine/yours" in key rallies, 8B real volleyball as the target with realism gap 2 decided (option B: more first-attack kills, fewer stuffs and digs), 9B one pull request. Eli.
 - 2026-12-06: The three remaining causes of a far defend spot mattering little (the anchored model, the capped gain, hitters not aiming at the hole) are folded into K4b, not the minimal re-tune. Eli.
 - 2026-12-07: Retire Key Moments and both Manual modes now, on their own, before K8 (1B, 2A). The Simulator keeps Automatic play plus Take rally (3A). Their checks are replaced in the same pull request (4A). Eli.

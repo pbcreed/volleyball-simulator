@@ -15,12 +15,16 @@ concurrency:
   group: save-check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  saves:
+  # The game tests and the balance check run side by side (Eli, 2026-12-07), so results come back in about
+  # the time of the slower one instead of both added up. "saves" is the one result branch protection and
+  # docs-upkeep wait for: it passes only if both halves passed, or if the change touches .md files only.
+  scope:
     # Draft pull requests are skipped until they're marked ready for review.
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    # npm test takes 10-13 min on GitHub and the balance check about 8 more, so 20 was too tight.
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      docs: ${{ steps.scope.outputs.docs }}
     steps:
       # A change that touches only .md files can't break the game, so it passes without the
       # game tests (docs-upkeep still needs this check to pass before it merges docs).
@@ -42,36 +46,81 @@ jobs:
           else
             echo "docs=false" >> "$GITHUB_OUTPUT"; echo "Code or other files changed (or the list was unavailable): running every test."
           fi
-      - if: steps.scope.outputs.docs != 'true'
-        uses: actions/checkout@v4
-      - if: steps.scope.outputs.docs != 'true'
-        uses: actions/setup-node@v4
+  tests:
+    needs: scope
+    if: needs.scope.outputs.docs != 'true'
+    runs-on: ubuntu-latest
+    # npm test takes about 15 min on GitHub.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - if: steps.scope.outputs.docs != 'true'
-        run: npm install --no-audit --no-fund
+      - run: npm install --no-audit --no-fund
       - name: Read the Playwright version
-        if: steps.scope.outputs.docs != 'true'
         id: pw
         run: echo "version=$(node -p "require('./package.json').devDependencies.playwright")" >> "$GITHUB_OUTPUT"
       - name: Restore the cached test browser
-        if: steps.scope.outputs.docs != 'true'
         id: pw-cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
       - name: Download the test browser (cache miss)
-        if: steps.scope.outputs.docs != 'true' && steps.pw-cache.outputs.cache-hit != 'true'
+        if: steps.pw-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
       - name: Install the browser's system packages (cache hit)
-        if: steps.scope.outputs.docs != 'true' && steps.pw-cache.outputs.cache-hit == 'true'
+        if: steps.pw-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      - if: steps.scope.outputs.docs != 'true'
-        run: npm test
-      # Balance check (decided 2026-12-06, audit R6): plays 50,400 seeded headless matches (about 80 s) and
-      # requires every count to match reports/match-stats/baseline.json. A change meant to move the match
-      # numbers rewrites the baseline in the same pull request (npm run stats -- --write) and says why.
+      - run: npm test
+  balance:
+    needs: scope
+    if: needs.scope.outputs.docs != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - name: Read the Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('./package.json').devDependencies.playwright")" >> "$GITHUB_OUTPUT"
+      - name: Restore the cached test browser
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
+      - name: Download the test browser (cache miss)
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Install the browser's system packages (cache hit)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      # Balance check (decided 2026-12-06, audit R6): plays 50,400 seeded headless matches and requires every
+      # count to match reports/match-stats/baseline.json. A change meant to move the match numbers rewrites the
+      # baseline in the same pull request (npm run stats -- --write) and says why.
       - name: Match numbers unchanged (balance check)
-        if: steps.scope.outputs.docs != 'true'
         run: npm run stats -- --compare reports/match-stats/baseline.json --strict
+  saves:
+    needs: [scope, tests, balance]
+    # always(): a skipped or failed half must turn this red, never leave it skipped (a skipped required check
+    # would let a pull request merge).
+    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Both halves passed (or .md files only)
+        env:
+          SCOPE: ${{ needs.scope.result }}
+          DOCS: ${{ needs.scope.outputs.docs }}
+          TESTS: ${{ needs.tests.result }}
+          BALANCE: ${{ needs.balance.result }}
+        run: |
+          echo "scope=$SCOPE docs=$DOCS tests=$TESTS balance=$BALANCE"
+          if [ "$SCOPE" = "success" ] && [ "$DOCS" = "true" ]; then echo "Only .md files changed."; exit 0; fi
+          if [ "$SCOPE" = "success" ] && [ "$TESTS" = "success" ] && [ "$BALANCE" = "success" ]; then exit 0; fi
+          echo "The game tests or the balance check did not pass."; exit 1
