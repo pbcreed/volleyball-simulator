@@ -52,7 +52,7 @@ input[type=number]{width:56px}
   </fieldset>
   <fieldset><legend>Body proportions <label><input type="checkbox" id="unlock"> unlock</label></legend>
    <div id="rig"></div>
-   <small>Locked by default so a pose never changes the body. Defaults are measured from the master body (<code>idle-1</code>).</small>
+   <small>Locked by default so a pose never changes the body. Always faces right like every atlas frame (elbows and knees bend the natural way). Defaults are measured from the master body (<code>idle-1</code>).</small>
   </fieldset>
   <fieldset><legend>Export / import</legend>
    <div class="row"><button id="bPng">PNG (all frames)</button> <button id="bPng1">PNG (this frame)</button>
@@ -80,7 +80,7 @@ function dir(a){return [Math.sin(a),Math.cos(a)];}
 function ang(dx,dy){return Math.atan2(dx,dy);}
 function add(p,a,l){var d=dir(a);return [p[0]+d[0]*l,p[1]+d[1]*l];}
 function defPose(name){return {name:name||'pose',ref:'idle-1',pelvis:[25,28],
- a:{spine:Math.PI,neck:0,armNear:[Math.PI+0.15,-0.3],armFar:[Math.PI-0.2,-0.25],legNear:[0.06,0.1],legFar:[-0.08,0.05]},
+ a:{spine:Math.PI,neck:0,armNear:[Math.PI+0.15,0.35],armFar:[Math.PI-0.2,0.3],legNear:[0.06,-0.1],legFar:[-0.08,-0.05]},
  layer:{armNear:'front',armFar:'behind',legNear:'front',legFar:'behind'}};}
 /* forward kinematics: angles + rig -> joint coordinates (cell pixels) */
 function solve(p){
@@ -136,7 +136,7 @@ function drawPose(c,pose,k,opt){ /* k = canvas px per cell px */
  function body(){var col=opt.dim||'#c9ccd6';seg(c,g('pelvis'),g('chest'),k*4.5,col);
   seg(c,g('shoulderFar'),g('shoulderNear'),k*2,col);
   c.fillStyle=opt.dim||'rgba(223,226,234,.55)';c.beginPath();c.arc(g('head')[0],g('head')[1],rig.headR*k,0,7);c.fill();
-  if(!opt.dim){c.fillStyle='#555e78';var h=g('head');c.fillRect(h[0]+rig.headR*k*0.45,h[1]-k*0.5,k*1.6,k*1.2);}}
+  if(!opt.dim){var h=g('head'),hr=rig.headR*k;c.fillStyle='#ffd04a';c.beginPath();c.moveTo(h[0]+hr*0.55,h[1]-k*1.1);c.lineTo(h[0]+hr*1.1,h[1]+k*0.3);c.lineTo(h[0]+hr*0.55,h[1]+k*0.9);c.closePath();c.fill();c.fillStyle='#222';c.beginPath();c.arc(h[0]+hr*0.4,h[1]-k*0.6,k*0.6,0,7);c.fill();}}
  LIMBS.forEach(function(L){if(pose.layer[L]==='behind')limb(L);});
  body();
  LIMBS.forEach(function(L){if(pose.layer[L]!=='behind')limb(L);});
@@ -155,6 +155,7 @@ function drawCell(c,pose,k,o){
 function render(){
  var cv=$('view'),c=cv.getContext('2d'),p=frames[cur];c.clearRect(0,0,cv.width,cv.height);
  var J=drawCell(c,p,S,{ov:$('ovOn').checked,alpha:$('ovAlpha').value/100,grid:$('grid').checked,onion:$('onion').checked&&cur>0&&!playing,prev:frames[cur-1]});
+ c.fillStyle='#ffd04a';c.font='bold 14px sans-serif';c.fillText('facing right \u2192',cv.width-130,20);
  if(!playing){JN.forEach(function(n){var x=J[n][0]*S,y=J[n][1]*S;c.fillStyle=n===sel?'#ffd04a':'#fff';c.strokeStyle='#000';c.lineWidth=1.5;
   c.beginPath();c.arc(x,y,6,0,7);c.fill();c.stroke();});}
  buildStrip();}
