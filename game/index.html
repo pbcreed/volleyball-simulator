@@ -7676,8 +7676,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (CZ) {   // her coverage from her spot, on her court: a roll shot (light) and a hard swing (darker)
       var cn = [P(0, -4), P(spS(c0) * 8, -4), P(spS(c0) * 8, 4), P(0, 4)];
       g.save(); g.beginPath(); cn.forEach(function (q, k) { if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.clip();
-      g.setLineDash([5 * u, 3 * u]); circ(CZ.x, CZ.y, CZ.soft, 'rgba(46,158,91,0.18)', 'rgba(30,110,60,0.8)', 1.5); g.setLineDash([]);
-      circ(CZ.x, CZ.y, CZ.hard, 'rgba(46,158,91,0.38)', 'rgba(30,110,60,0.95)', 2);
+      var zc = P(CZ.x, CZ.y), zr = function (r) { var e1 = P(CZ.x + r, CZ.y), e2 = P(CZ.x, CZ.y + r); return Math.max(Math.abs(e1[0] - zc[0]) + Math.abs(e1[1] - zc[1]), Math.abs(e2[0] - zc[0]) + Math.abs(e2[1] - zc[1])) || 1; };
+      var glow = function (r, a0, a1) { var gz = g.createRadialGradient(zc[0], zc[1], 0, zc[0], zc[1], zr(r)); gz.addColorStop(0, 'rgba(46,158,91,' + a0 + ')'); gz.addColorStop(1, 'rgba(46,158,91,' + a1 + ')'); return gz; };
+      g.setLineDash([4 * u, 4 * u]); circ(CZ.x, CZ.y, CZ.soft, glow(CZ.soft, 0.3, 0.06), 'rgba(30,110,60,0.55)', 1.2); g.setLineDash([]);   // a glow that fades out to its rim
+      circ(CZ.x, CZ.y, CZ.hard, glow(CZ.hard, 0.55, 0.25), 'rgba(30,110,60,0.8)', 1.5);
       g.restore();
     } else if (A) {
       g.beginPath();
@@ -7700,7 +7702,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var dx0 = 0 - hp.x, dy0 = bp.y - hp.y, L0 = Math.sqrt(dx0 * dx0 + dy0 * dy0) || 1, De = Math.max(L0, 4), ax = -dx0 / L0 * De, ay = bp.y - dy0 / L0 * De;
       var yAt = function (yn, x) { return ay + (yn - ay) * (x - ax) / ((0 - ax) || 1e-6); };   // the lane's edge through yn at the net
       var hc = P(x0, bp.y), hf = P(x1, clamp(yAt(bp.y, x1), -4, 4)), hr = Math.sqrt((hf[0] - hc[0]) * (hf[0] - hc[0]) + (hf[1] - hc[1]) * (hf[1] - hc[1])) || 1;   // fades out from the hands
-      [[0.8 - pen, 0.6]].forEach(function (w) {   // one shape, one fade (Eli, Dec 7: "one solid gradient")
+      // one shape, one fade (Eli, Dec 7: "one solid gradient"), feathered: ten lanes stacked, narrowest on top, so it
+      // darkens toward the middle and the edges melt into the sand
+      [0.3, 0.38, 0.46, 0.54, 0.62, 0.7, 0.78, 0.86, 0.94, 1].map(function (f2) { return [(0.8 - pen) * f2, 0.12]; }).forEach(function (w) {
         if (w[0] <= 0) return;
         var q = [], n = 12, k2;   // each edge in steps, kept on the court (from a hitter close to the net the lines fan out wide)
         for (k2 = 0; k2 <= n; k2++) { var xa = x0 + (x1 - x0) * k2 / n; q.push(P(xa, clamp(yAt(bp.y - w[0], xa), -4, 4))); }
@@ -7709,7 +7713,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         gr.addColorStop(0, 'rgba(27,35,64,' + al.toFixed(3) + ')'); gr.addColorStop(0.4, 'rgba(27,35,64,' + (al * 0.45).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(27,35,64,0)');
         g.beginPath(); q.forEach(function (p2, k2) { if (k2) g.lineTo(p2[0], p2[1]); else g.moveTo(p2[0], p2[1]); }); g.closePath(); g.fillStyle = gr; g.fill();
       });
-      g.strokeStyle = 'rgba(27,35,64,' + Math.min(1, 0.3 + 0.7 * B.a).toFixed(3) + ')'; g.lineWidth = 4 * u; g.lineCap = 'round'; line(P(bp.x, bp.y - 0.45, 2.35), P(bp.x, bp.y + 0.45, 2.35)); g.lineCap = 'butt';
+      var h0 = P(bp.x, bp.y - 0.45, 2.35), h1 = P(bp.x, bp.y + 0.45, 2.35); g.lineCap = 'round';
+      g.strokeStyle = 'rgba(255,250,240,' + (0.35 + 0.4 * B.a).toFixed(3) + ')'; g.lineWidth = 7 * u; line(h0, h1);   // a light rim, so the hands read on any sprite
+      g.strokeStyle = 'rgba(27,35,64,' + Math.min(1, 0.3 + 0.7 * B.a).toFixed(3) + ')'; g.lineWidth = 4 * u; line(h0, h1); g.lineCap = 'butt';
     });
     // coverage (defense; Eli, Dec 7: cones, not dots): a cone from the hitter to where each of their shots lands, coloured by
     // what meets it there; the stronger, the more likely as she reads the hitter. The least likely are drawn first.
@@ -7719,9 +7725,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var ex = q.x + spS(K.cs[0]) * nx, ey = q.y, dx = ex - ctC.p.x, dy = ey - ctC.p.y, L = Math.sqrt(dx * dx + dy * dy) || 1, hw = SWINGS.indexOf(t) >= 0 ? 0.8 : 0.6, px = -dy / L * hw, py = dx / L * hw;
       var a = P(ctC.p.x, ctC.p.y), b = P(ex + px, ey + py), c = P(ex - px, ey - py);
       g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.closePath();
-      g.globalAlpha = 0.25 + 0.6 * Math.sqrt(o.pr); g.fillStyle = C[0]; g.fill(); g.globalAlpha = 1;
-      g.strokeStyle = C[1]; g.lineWidth = (cov[t] === 'open' ? 2 : 1.2) * u; g.stroke();
-      circ(ex, ey, hw, null, C[1], 1.2);
+      var soft = krConesOff(d);   // with her block picked, the blocked shots sit inside its shadow: quieter, no hard rim
+      g.globalAlpha = soft ? 0.2 + 0.35 * Math.sqrt(o.pr) : 0.25 + 0.6 * Math.sqrt(o.pr); g.fillStyle = C[0]; g.fill(); g.globalAlpha = 1;
+      g.strokeStyle = soft ? 'rgba(255,250,240,0.45)' : C[1]; g.lineWidth = (cov[t] === 'open' ? 2 : soft ? 1 : 1.2) * u; g.stroke();
+      circ(ex, ey, hw, soft ? 'rgba(27,35,64,0.18)' : null, soft ? 'rgba(255,250,240,0.55)' : C[1], soft ? 1 : 1.2);
     });
     // where her shots can go (attack), or the serve targets
     if (d.aims && !Array.isArray(d.aims)) Object.keys(d.aims).forEach(function (id) {
