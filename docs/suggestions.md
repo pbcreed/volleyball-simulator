@@ -3,6 +3,12 @@
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
 
+## Close "out" balls land where real rules would call them in · December 7, 2026
+**Author:** Claude · **Status:** waiting on Eli · **Version:** branch `claude/project-thread-08h7fw` (K7)
+- **Read in the source (`src/14`, attack errors with `close`):** the spatial model puts a close out ball's center 4 to 20 cm outside the line (8.04 to 8.2 m, or 4.03 to 4.2 m). Under the FIVB rules the line is part of the court and a ball is in if any part touches it. A beach ball's radius is about 10.5 cm, so a center up to about 13 to 15 cm outside the middle of the line (lines are 5 to 8 cm wide) still touches it. Most of these balls would be called in on a real court.
+- **What K7 does today:** the line-call panel draws the print clear of the line by the recorded distance, so it agrees with the engine's call. Results are unchanged.
+- **Options:** A: leave it (the panel already agrees with the call). B: move close outs to 16 to 30 cm outside the line in the spatial model; the spatial numbers are looks only and change no results, but the `spatial` check's limits would need a look.
+
 ## The Skill training preset plans more hours than the budget · December 6, 2026
 **Author:** Claude · **Status:** decided (B, scale them), built Dec 6 · **Version:** `main` at 316ac42
 - **Seen in play:** in the phone career playtest (Skill preset, seed 1), every pro week showed 25.5–26 h of a 25 h budget, so each week counted as "over" (higher energy drain and injury risk). That career had 4 injuries; the computer run on the Balanced preset had 0. At 20 h (college) the same preset landed at 19.5 h.

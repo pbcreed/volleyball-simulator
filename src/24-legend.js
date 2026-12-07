@@ -75,7 +75,7 @@
   }
   function lgFocus() {   // where the hero shot sits on screen (the zoom keeps it in place), and how strong the fade is
     var Z = legendZoom(); if (!Z) return null;
-    var p = proj(Z.f.x, Z.f.d, Z.f.z), zx = clamp(p.x, 24, W - 24), zy = clamp(p.y, 16, H - 16), zm = 1 + Z.z;
+    var p = proj(Z.f.x, Z.f.d, Z.f.z), zx = clamp(p.x, 24, W - 24), zy = clamp(p.y, 16, H - 16), zm = 1 + Z.z + (arena.camZ || 0);   // K7: on top of the replay's action camera
     return { x: zx + zm * (p.x - zx), y: zy + zm * (p.y - zy), r: 30 * zm, a: Z.a };
   }
   function lgDev(fn) { cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); fn(cx.canvas.width, cx.canvas.height); cx.restore(); }

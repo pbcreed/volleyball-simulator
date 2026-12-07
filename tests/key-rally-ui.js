@@ -47,6 +47,15 @@ const instrumented = instrument(html, `
     key: function (k) { var r = play.M.rallies[k]; return r ? { kr: r.kr, ev: r.ev.length, tl: !!r.tl } : null; },
     // Key Rallies K3R: the replay of a decided key rally
     replay: function () { var R = play && play.tlr; return R && !R.step ? { t: R.t, t0: R.t0, lead: R.lead, end: R.end, ri: play.ri } : null; },
+    // K7: what the replay plans from the recording: slow motion on each of her touches, a tag for each of her picks
+    k7: function () {
+      var R = play.tlr, me = play.krCi || 0, her = R.tl.acts.filter(function (a) { return a.s === 0 && a.i === me && a.a !== 'block jump'; });
+      var slowHer = her.filter(function (a) { return R.slow.some(function (w) { return w.k === FX.slowHer && a.t > w.t0 && a.t < w.t1; }); }).length;
+      var gaps = [kcGap({ x: 8.04, y: 1 }), kcGap({ x: -3, y: -4.1 }), kcGap({ x: 7.97, y: 0 })];
+      return { her: her.length, slowHer: slowHer, tags: R.tags.filter(function (g) { return !g.turn; }).length, picks: play.krLast === play.ri && play.krHist ? play.krHist.length : 0,
+        labels: R.tags.every(function (g) { return typeof g.txt === 'string' && g.txt.length > 0 && g.t1 > g.t0; }), turns: R.tags.filter(function (g) { return g.turn; }).length,
+        gapOk: gaps[0].base && Math.abs(gaps[0].gap - 0.04) < 1e-9 && !gaps[1].base && Math.abs(gaps[1].gap - 0.1) < 1e-9 && Math.abs(gaps[2].gap + 0.03) < 1e-9 };
+    },
     // how far anyone is from the recording (after the lead-in, in arena units; a court is 276 long)
     replayDev: function () {
       var R = play && play.tlr, m = 0; if (!R || R.t < R.t0 + R.lead) return 0;
@@ -64,7 +73,7 @@ const instrumented = instrument(html, `
         arena.clock = clock0; play.ri = k; play.segs = null; play.tlr = null; play.wait = 0; play.keyContact = null; play.keyAction = null; arena.hitstop = 0; arena.ball = null; lastTs = 0;
       };
       performance.now = function () { return fake; }; window.requestAnimationFrame = function () { return 0; };
-      var runs = [], dev = 0, beats = 0, moved = 0;
+      var runs = [], dev = 0, beats = 0, moved = 0, camZ = 0;
       try {
         for (var run = 0; run < 2; run++) {
           restore(); fake = fake0; tlrStart(r);
@@ -75,6 +84,7 @@ const instrumented = instrument(html, `
             tr.push([T.t, arena.ball && [arena.ball.x, arena.ball.d, arena.ball.z], T.cam && [T.cam.x, T.cam.d, T.cam.z], arena.sides.map(function (sd) { return sd.map(function (pl) { return [pl.x, pl.d, pl.jh || 0, pl.pose]; }); }), play.keyContact ? play.keyContact.text : null]);
             if (run === 0) {
               if (play.keyContact && play.keyContact.text !== last) { beats++; last = play.keyContact.text; }
+              camZ = Math.max(camZ, arena.camZ || 0);
               if (arena.ball && tr.length > 1 && tr[tr.length - 2][1]) moved = Math.max(moved, Math.abs(arena.ball.x - tr[tr.length - 2][1][0]));
               if (T.t >= T.t0 + T.lead) arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tlrPt(T.tl, spPosAt(T.tl, s, i, Math.max(T.t, T.a0 - TLR.toss))); dev = Math.max(dev, Math.abs(q.x - pl.x), Math.abs(q.d - pl.d) * 138); }); });
             }
@@ -84,7 +94,7 @@ const instrumented = instrument(html, `
       } finally { performance.now = keepNow; window.requestAnimationFrame = keepRaf; lastTs = 0; requestAnimationFrame(function (ts) { tick(ts, id); }); }
       var A0 = JSON.parse(runs[0]), A1 = JSON.parse(runs[1]), fd = -1;
       for (var z = 0; z < Math.max(A0.length, A1.length) && fd < 0; z++) if (JSON.stringify(A0[z]) !== JSON.stringify(A1[z])) fd = z;
-      return { firstDiff: fd < 0 ? null : { frame: fd, a: A0[fd], b: A1[fd] }, frames: A0.length, same: runs[0] === runs[1], dev: dev, beats: beats, moved: moved, sameResult: res0 === result(), played: play.ri === k + 1, end: !play.tlr };
+      return { firstDiff: fd < 0 ? null : { frame: fd, a: A0[fd], b: A1[fd] }, frames: A0.length, same: runs[0] === runs[1], dev: dev, beats: beats, moved: moved, sameResult: res0 === result(), played: play.ri === k + 1, end: !play.tlr, camZ: camZ };
     },
     stale: function () { return play.M.rallies.filter(function (r) { return r.kr != null; }).length; },
     // what the court's key lists, and whether the block and the contact point are drawn
@@ -113,7 +123,7 @@ async function open(browser, options) {
 const shots = process.env.KR_SHOTS;
 const state = (page) => page.evaluate(() => window.krTest.state());
 const seen = new Set();
-let clips = 0, lines = 0, whats = 0, answers = 0;   // key rally steps, their result lines and what-ifs, per layout
+let clips = 0, lines = 0, whats = 0, answers = 0, k7tags = 0, k7turns = 0;   // key rally steps, their result lines and what-ifs, per layout
 // waits for the match to reach a state
 async function until(page, fn, arg, timeout) {
   const t0 = Date.now();
@@ -249,7 +259,7 @@ async function slice(browser, options, label) {
     await btn.click(); assert((await state(page)).req, 'Take rally queues the next rally');
     await btn.click(); assert(!(await state(page)).req, 'a second press cancels it');
     await page.locator('#pauseBtn').click();
-    clips = 0; lines = 0; whats = 0; answers = 0;
+    clips = 0; lines = 0; whats = 0; answers = 0; k7tags = 0; k7turns = 0;
     let rallies = 0, decisions = 0, handBack = false, instant = false, replays = 0, watched = false, skipped = 0;
     const want = ['receive', 'serve', 'set', 'attack', 'defend'], mine = new Set();
     for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k)) || !handBack); round++) {
@@ -297,6 +307,12 @@ async function slice(browser, options, label) {
       if (await page.evaluate(() => !!window.krTest.replay())) {
         replays++;
         assert(await page.locator('#krSkip').isVisible(), 'Skip replay shows during the replay');
+        assert.equal((await page.evaluate(() => window.krTest.replay())).ri, k, 'the replay is of the key rally itself: its point is scored once, when the replay ends');
+        const k7 = await page.evaluate(() => window.krTest.k7());
+        assert(k7.slowHer === k7.her, `K7: each of her touches slows down (${k7.slowHer} of ${k7.her})`);
+        assert(k7.tags === k7.picks && k7.labels && k7.turns <= 1, `K7: a tag for each of her picks (${k7.tags} tags, ${k7.picks} picks, ${k7.turns} turning point)`);
+        assert(k7.gapOk, 'K7: the line call measures the gap to the nearest line');
+        k7tags += k7.tags; k7turns += k7.turns;
         if (replays === 1) {
           let dev = 0, samples = 0;
           while (await page.evaluate(() => !!window.krTest.replay())) { dev = Math.max(dev, await page.evaluate(() => window.krTest.replayDev())); samples++; await page.waitForTimeout(120); }
@@ -325,7 +341,7 @@ async function slice(browser, options, label) {
     assert((await state(page)).res, 'the match has a result');
     assert(await page.locator('#result').isVisible(), 'the result shows');
     assert.deepEqual(errors, [], 'no page errors');
-    console.log(`  ok   ${label}: ${rallies} key rallies, ${decisions} decisions made on the court (${[...mine].sort().join(', ')}), Hand back${instant ? ' (an instant press ignored)' : ''}, ${replays} replays (1 watched on the recording, ${skipped} skipped), ${whats} what-ifs (${answers} with their answer), match finished, no page errors`);
+    console.log(`  ok   ${label}: ${rallies} key rallies, ${decisions} decisions made on the court (${[...mine].sort().join(', ')}), Hand back${instant ? ' (an instant press ignored)' : ''}, ${replays} replays (1 watched on the recording, ${skipped} skipped), ${whats} what-ifs (${answers} with their answer), ${k7tags} pick tags and ${k7turns} turning points in replays, match finished, no page errors`);
   } finally {
     await context.close();
   }
@@ -356,6 +372,7 @@ async function replayRepeat(browser) {
       assert(out.frames > 200 && out.moved > 0, `the replay moves (${out.frames} frames)`);
       assert(out.dev < 1e-6, `after the lead-in everyone is where the recording has them (off by ${out.dev})`);
       assert(out.played && out.end, 'the rally counts once, after its replay');
+      assert(Math.abs(out.camZ - 0.30) < 1e-9, `K7 (2C): the replay's action camera zooms in to +0.30 (${out.camZ})`);
     }
     assert(out && out.beats > 0, 'a replay with her own touches shows their contact bursts');
     // skipping to the end of the match in the middle of a replay ends the replay with it
