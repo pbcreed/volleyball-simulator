@@ -124,8 +124,8 @@
   function cmDiv(a) { return wdDiv(a); }
   function cmMon(w) { return CM_MON[Math.min(11, Math.floor((w - 1) * 12 / 52))]; }
   function cmOvr(s) { return SK.reduce(function (a, k) { return a + s[k]; }, 0) / SK.length; }
-  function cmRank() { var c = CM; return c.stage === 'pro' ? Math.max(1, Math.round(80 * Math.exp(-c.pts / 300))) : Math.max(1, Math.round(250 * Math.exp(-c.pts / 220))); }
-  function cmRankLbl() { var c = CM; return (c.stage === 'pro' ? 'World #' : c.stage === 'college' ? 'Collegiate #' : cmDiv(c.age) + ' national #') + cmRank(); }
+  function cmRank() { var c = CM; return c.world && !c.retired ? cmMe(c).rk : cmRankF(c); }   // her place in the world's table (src/30b)
+  function cmRankLbl() { var c = CM; return (c.stage === 'pro' ? 'World #' : c.stage === 'college' ? 'Collegiate #' : c.world && !c.retired ? cmDiv(cmAgeAtEvent(c)) + ' #' : cmDiv(c.age) + ' national #') + cmRank(); }
   function cmStageLbl() { var c = CM; return c.retired ? 'Retired' : c.stage === 'pro' ? 'Pro tour' : c.stage === 'college' ? c.school.n + ' · Year ' + Math.min(4, c.collegeYr + 1) : cmDiv(c.age) + ' club'; }
   function cmName() { return oneOf(CM_FIRST) + ' ' + oneOf(CM_LAST); }
   function cmOrd(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
@@ -167,7 +167,7 @@
   // three kinds of partner, each a real trade-off: the star, the grinder, the project
   function cmFit(a, b) { if (a === b && a !== 'allround') return 'poor'; if ((a === 'defender' && b === 'blocker') || (a === 'blocker' && b === 'defender')) return 'great'; return 'good'; }
   function cmPartnerOffers() {
-    var c = CM, r = cmRank(), bonus = (r <= 10 ? 4 : r <= 30 ? 2 : 0) + (c.stage === 'college' && c.school ? c.school.pb : 0), o = cmOvr(c.s), arches = Object.keys(CM_PARCH);
+    var c = CM, fr = cmRankFrac(), bonus = (c.stage === 'pro' ? (fr <= 0.05 ? 4 : fr <= 0.15 ? 2 : 0) : (fr <= 0.04 ? 4 : fr <= 0.12 ? 2 : 0)) + (c.stage === 'college' && c.school ? c.school.pb : 0), o = cmOvr(c.s), arches = Object.keys(CM_PARCH);
     var comp = c.arch === 'defender' ? 'blocker' : c.arch === 'blocker' ? 'defender' : oneOf(arches.filter(function (a) { return a !== c.arch; }));
     var star = Object.assign(cmGenPartner(o + 4 + bonus, oneOf(arches)), { role: 'star', growth: 'peaked', xpm: 0.8, rel: rnd() < 0.5 ? 0.25 : 0.12, split: 0.4 });
     var grind = Object.assign(cmGenPartner(o + 1 + bonus, comp), { role: 'grinder', growth: 'steady', xpm: 1, rel: 0, split: 0.5 });
@@ -219,7 +219,7 @@
     if (gap > 12) { var cut = Math.round(gap - 8); SK.forEach(function (k) { c.partner.s[k] = clamp(c.partner.s[k] - cut, 5, 95); }); cmNews('Rebalance: partners were improving far too fast (a bug, not anything you did). ' + c.partner.name.split(' ')[0] + "'s ratings were brought back to about 8 OVR above Lily's.", true); }
   }
   function cmOffers() {
-    var o = cmOvr(CM.s) + (cmRank() <= 20 ? 4 : cmRank() <= 50 ? 2 : 0), out = [];
+    var fr = cmRankFrac(), o = cmOvr(CM.s) + (fr <= 0.08 ? 4 : fr <= 0.2 ? 2 : 0), out = [];   // top 8% / 20% of her age group
     ['Elite', 'Strong', 'Solid'].forEach(function (t) { var el = CM_SCHOOLS.filter(function (s) { return s.tier === t && s.min <= o; }); if (el.length) out.push(oneOf(el)); });
     if (o >= 58) out.push({ pro: true, n: 'Turn pro now' });
     return out;
@@ -255,7 +255,7 @@
     return ev;
   }
   function cmQual(E) { var n = E.need; if (!n) return true; if (n.rank) return cmRank() <= n.rank; if (n.wins) return CM.season.w >= n.wins; if (n.prank) return cmRank() <= n.prank; return true; }
-  function cmNeedTxt(E) { var n = E.need; return n.rank ? 'top ' + n.rank + ' only, she is #' + cmRank() : n.wins ? n.wins + '+ wins this season, she has ' + CM.season.w : 'top ' + n.prank + ' in the world, she is #' + cmRank(); }
+  function cmNeedTxt(E) { var n = E.need; return n.rank ? 'top ' + n.rank + ' in her age group only, she is #' + cmRank() : n.wins ? n.wins + '+ wins this season, she has ' + CM.season.w : 'top ' + n.prank + ' in the world, she is #' + cmRank(); }
   function cmEventNow() { var c = CM; if (c.evDone[c.year + '-' + c.week]) return null; var E = cmEvents().filter(function (e) { return e.w === c.week; })[0]; if (!E) return null; E.q = cmQual(E); return E; }
   function cmNextEvent() { var c = CM, E = cmEvents().filter(function (e) { return e.w > c.week; })[0]; return E ? { name: E.name, inW: E.w - c.week } : null; }
   // what she can use depends on her skills; what she uses is up to you

@@ -124,3 +124,33 @@
     var busy = {}; if (c.ev && c.ev.wd) c.ev.wd.f.forEach(function (x) { busy[x[0]] = busy[x[1]] = 1; });
     wdWeek(W, c.year, c.week, null, busy);
   }
+
+  /* ---- Lily's ranking (decision K2): her place in the world's table at her level (src/17 wdTable). Youth: her own best
+     4 results in her age group; college and pro: her team's (Lily and her current partner) best 8 results together. */
+  var cmRkMemo = { k: '', v: null };
+  function cmTable(c) {
+    var W = c.world, wk = wdWk(c.year, c.week), pid = c.partner && c.partner.wid, key = [c.year, c.week, W.r, W.L.res.length, pid, cmLvl(c)].join(':');
+    if (cmRkMemo.k !== key) cmRkMemo = { k: key, v: wdTable(W, cmLvl(c), c.year, wk, { ids: pid ? [pid] : [] }) };
+    return cmRkMemo.v;
+  }
+  function cmMe(c) { var T = cmTable(c); for (var i = 0; i < T.length; i++) if (T[i].me) return { rk: T[i].rk, n: T.length, pts: T[i].pts, T: T }; return { rk: T.length, n: T.length, pts: 0, T: T }; }
+  // the old formula rank, from season points (careers without a world, and the starting place for older saves)
+  function cmRankF(c) { return c.stage === 'pro' ? Math.max(1, Math.round(80 * Math.exp(-c.pts / 300))) : Math.max(1, Math.round(250 * Math.exp(-c.pts / 220))); }
+  // her rank as a share of the table (1 = last): rules written for the old 250-place youth scale use this
+  function cmRankFrac() { var c = CM; if (!c.world || c.retired) return cmRankF(c) / (c.stage === 'pro' ? 80 : 250); var m = cmMe(c); return m.rk / m.n; }
+  // older saves, once: carried points put her where her old rank was, as a share of today's table; they expire in 365 days
+  function cmRankInit(c) {
+    var W = c.world; if (!W || W.rk) return; W.rk = 1;
+    var T = cmTable(c), want = Math.max(1, Math.round(cmRankF(c) / (c.stage === 'pro' ? 80 : 250) * T.length)), others = T.filter(function (e) { return !e.me; });
+    var ref = others[Math.min(others.length, want) - 1], pts = ref ? ref.pts + 1 : 0, mine = cmMe(c).pts;
+    if (pts > mine) { W.L.cy = [{ wk: wdWk(c.year, c.week), p: pts - mine }]; cmRkMemo.k = ''; }
+  }
+  // the table on the Season sheet: the top five, then the rows around her
+  function cmRankHtml(c) {
+    if (!c.world || c.retired) return '';
+    var m = cmMe(c), T = m.T, show = T.filter(function (e) { return e.rk <= 5 || Math.abs(e.rk - m.rk) <= 1; }), last = 0, h = '';
+    show.forEach(function (e) { if (e.rk > last + 1) h += '<div class="rkrow gap">…</div>'; last = e.rk; h += '<div class="rkrow' + (e.me ? ' me' : '') + '"><span>' + e.rk + '</span><b>' + esc(e.n) + '</b><span>' + e.pts + '</span></div>'; });
+    var how = c.stage === 'youth' ? 'Youth, like USA Volleyball: each player on her own, her best 4 results in the last 365 days, in her age group.' : 'Like the FIVB: a result counts for 365 days. The table is each team\'s best 8 results together, so a new partnership starts from what the two have won together. Entry lists and seeds use each player\'s best 3 of their last 4 results, added for the pair.';
+    return '<div class="rktab"><div class="ptitle px">' + icon('trophy', 10) + ' ' + esc(c.stage === 'pro' ? 'WORLD RANKING' : c.stage === 'college' ? 'COLLEGE RANKING' : cmDiv(cmAgeAtEvent(c)) + ' RANKING') + infoChip('Ranking', how) + '</div>' + h + '</div>';
+  }
+  function cmAgeAtEvent(c) { return c.week >= CM_BDAY ? c.age : c.age + 1; }

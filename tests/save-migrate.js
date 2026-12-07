@@ -5,6 +5,7 @@
 //  4. An older save mid-tournament with rivals (v111-lily-mid-tournament-rivals.json) gets its player world once: the rivals
 //     and her partner become world players with the same names, looks and head-to-head, and the event in progress
 //     finishes on its old rules.
+//  5. Every older career starts the world ranking at least as high as its old rank (as a share of the table).
 'use strict';
 const { chromium } = require('playwright');
 const { serve } = require('./lib-career');
@@ -56,6 +57,8 @@ async function one(browser, fx) {
   const again = await page.evaluate(() => localStorage.getItem('eli-career'));
   const strip = (t) => { const o = JSON.parse(t); delete o.savedAt; return JSON.stringify(o); };
   check(strip(again) === strip(after), fx + ': loading the repaired save again changes nothing');
+  const rk = await page.evaluate(() => window.RT.ev('(function () { var c = C.cm; if (!c || c.retired || !c.world) return null; var m = cmMe(c); return { rk: m.rk, n: m.n, f: cmRankF(c), max: c.stage === "pro" ? 80 : 250, lbl: cmRankLbl() }; })()'));
+  if (rk) check(rk.rk / rk.n <= rk.f / rk.max + 2 / rk.n, fx + ': the world ranking starts her at ' + rk.lbl + ' of ' + rk.n + ' (old rank #' + rk.f + ' of ' + rk.max + ')');
   if (fx === 'v111-lily-mid-tournament-rivals.json') {
     const o = JSON.parse(save).cm, n = JSON.parse(again).cm;
     const W = await page.evaluate(() => window.RT.ev(`(function () { var c = C.cm, W = c.world, by = function (id) { return wdById(W, id); };

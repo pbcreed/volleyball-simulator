@@ -9,6 +9,8 @@
 //     the seeds are 1 to 4 apart (real FIVB 57.5%, AVP 65.0%), 65 to 80% when 5 to 12 apart (69.3%, 79.6%) and 77 to 93%
 //     when 13 or more apart (80.5%, 92.7%); overall the better seed loses 26 to 35% (26.5 to 34% in 10,095 matches).
 //  6. Small: results older than 365 days are trimmed and the world stays under 100 KB.
+//  7. Rankings (decision K2): a player's entry points are their best 3 of their last 4 results in 365 days, a team's
+//     table points its best 8 results together, a youth player's points her best 4; carried points count until they expire.
 // Run: node tests/world.js   (about 3 s)
 'use strict';
 const fs = require('node:fs');
@@ -18,7 +20,7 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const fails = [];
 const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.push(msg); console.log('  FAIL ' + msg); } };
-const NAMES = ['wdNew', 'wdSeason', 'wdWeek', 'wdTeams', 'wdLvl', 'wdWin', 'wdEvents', 'wdField', 'wdBracket', 'wdWk', 'wdDec', 'WD', 'WD_AGE', 'CM_CAL'];
+const NAMES = ['wdEntry', 'wdTablePts', 'wdYouthPts', 'wdEnc', 'wdPtsOf', 'wdTable', 'wdNew', 'wdSeason', 'wdWeek', 'wdTeams', 'wdLvl', 'wdWin', 'wdEvents', 'wdField', 'wdBracket', 'wdWk', 'wdDec', 'WD', 'WD_AGE', 'CM_CAL'];
 
 // 1. a context with only the JavaScript language: any page, storage or dice use is a ReferenceError
 function load() {
@@ -124,6 +126,19 @@ const size = JSON.stringify(W20).length, last = W20.y * 52 + 52;
 const old = W20.P.reduce((n, p) => n + p.res.filter((x) => A.wdDec(x).wk <= last - 104).length, 0);
 check(size < 100 * 1024, 'world after 20 seasons: ' + (size / 1024).toFixed(1) + ' KB, ' + W20.P.length + ' players (under 100 KB)');
 check(old === 0, 'no results older than the trimming window are kept');
+
+// 7. rankings, on hand-made results (week 2100*52+30 is "now")
+const now = 2100 * 52 + 30, R = (wkAgo, tier, fin) => A.wdEnc(now - wkAgo, tier, fin), P = (tier, fin) => A.wdPtsOf(tier, fin);
+const pl = { res: [R(1, 'pro', 'qf'), R(5, 'pro', 'champ'), R(9, 'pro', 'early'), R(14, 'pro', 'final'), R(20, 'pro', 'champ'), R(60, 'pro', 'champ')] };
+check(A.wdEntry(pl, now) === P('pro', 'champ') + P('pro', 'final') + P('pro', 'qf'), 'entry points: best 3 of the last 4 results (' + A.wdEntry(pl, now) + '; the older champion finish and the one past 365 days don\'t count)');
+const mate = { res: pl.res.slice(0, 3).concat([R(30, 'pro', 'semi')]) };
+check(A.wdTablePts(pl, mate, now) === P('pro', 'qf') + P('pro', 'champ') + P('pro', 'early'), 'table points: only the results the two won together (' + A.wdTablePts(pl, mate, now) + ')');
+const many = { res: [] }; for (let i = 0; i < 11; i++) many.res.push(R(2 + i * 4, 'pro', i < 9 ? 'semi' : 'champ'));
+check(A.wdTablePts(many, many, now) === 2 * P('pro', 'champ') + 6 * P('pro', 'semi'), 'table points: a team\'s best 8 results (' + A.wdTablePts(many, many, now) + ')');
+check(A.wdYouthPts({ res: [R(3, 'local', 'champ'), R(8, 'nationals', 'semi'), R(12, 'regional', 'final'), R(20, 'local', 'qf'), R(25, 'local', 'early')] }, now) === P('local', 'champ') + P('nationals', 'semi') + P('regional', 'final') + P('local', 'qf'), 'youth points: her best 4 results');
+check(A.wdEntry({ res: [], cy: [{ wk: now - 10, p: 333 }] }, now) === 333 && A.wdEntry({ res: [], cy: [{ wk: now - 60, p: 333 }] }, now) === 0, 'carried points count for 365 days, then expire');
+const tw = run(55, 3), ty = tw.y, tt = A.wdTable(tw, 'p', ty, ty * 52 + 52, { ids: [] });
+check(tt.length > 40 && tt.every((e, i) => e.rk === i + 1 && (i === 0 || tt[i - 1].pts >= e.pts)) && tt.filter((e) => e.me).length === 1, 'the pro table lists ' + tt.length + ' teams in order, with Lily once');
 
 if (fails.length) { console.log('\n' + fails.length + ' world check(s) failed'); process.exit(1); }
 console.log('\nThe player world runs on its own, repeatably and realistically');

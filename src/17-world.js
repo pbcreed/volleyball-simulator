@@ -33,7 +33,7 @@
         { w: 24, n: 'Summer Classic', add: 2, tier: 'local', fmt: 'double' },
         { w: 27, n: 'Regional Championship', add: 4, tier: 'regional', fmt: 'pool' },
         { w: 30, n: 'Sandstorm Open', add: 2, tier: 'local', fmt: 'cap' },
-        { w: 33, n: 'Junior Nationals', add: 8, tier: 'nationals', fmt: 'pool', rounds: 5, need: { rank: 60 } }
+        { w: 33, n: 'Junior Nationals', add: 8, tier: 'nationals', fmt: 'pool', rounds: 5, need: { rank: 16 } }   // top 16 of her age group's table
       ]
     },
     college: {
@@ -136,7 +136,7 @@
     W.P.forEach(function (p) { if (p.st === 'x' && typeof p.m === 'number' && p.m && M[p.m]) { M[p.m].m = 0; p.m = 0; } });
     W.P = W.P.filter(function (p) { return p.st !== 'x' || p.k; });
     W.P.forEach(function (p) { wdTrim(p, wdWk(y, 1)); });
-    wdTrim(W.L, wdWk(y, 1));
+    wdTrim(W.L, wdWk(y, 1)); if (W.L.cy) W.L.cy = W.L.cy.filter(function (c) { return c.wk > wdWk(y, 1) - 52; });
     Object.keys(W.done).forEach(function (k) { if (+k.split('-')[0] < y - 1) delete W.done[k]; });
     wdPair(W, y, false);
   }
@@ -175,9 +175,6 @@
     });
     return T;
   }
-  // a player's points from results in the last 365 days (placeholder until the FIVB ranking, piece K2)
-  function wdPts(p, wk) { return (p.res || []).reduce(function (a, x) { var d = wdDec(x); return d.wk > wk - 52 && d.wk <= wk ? a + wdPtsOf(d.tier, d.fin) : a; }, 0); }
-  function wdTeamPts(t, wk) { return wdPts(t.p[0], wk) + wdPts(t.p[1], wk); }
 
   // the quick formula: the chance team A beats team B, from their OVRs. Its slope (per OVR point) is fitted to the match
   // engine's own results (reports/match-stats/baseline.json): younger, lower-rated players are less predictable.
@@ -211,7 +208,7 @@
   // an event's entry list: teams near the event's level (the top events take the teams with the most points)
   function wdField(W, ev, y, wk, n, skip, width) {
     var T = wdTeams(W, ev.lvl, y, ev.sc).filter(function (t) { return !skip || (!skip[t.p[0].i] && !skip[t.p[1].i]); }), out = [];
-    if (ev.top) return T.sort(function (a, b) { return (wdTeamPts(b, wk) - wdTeamPts(a, wk)) || (b.o - a.o); }).slice(0, n);
+    if (ev.top) return T.sort(function (a, b) { return (wdTeamEntry(b, wk) - wdTeamEntry(a, wk)) || (b.o - a.o); }).slice(0, n);
     var wt = T.map(function (t) { var d = (t.o - ev.base) / (width || WD.field); return Math.exp(-d * d) + 1e-6; });
     while (out.length < n && T.length) {
       var sum = wt.reduce(function (a, b) { return a + b; }, 0), r = wdR(W) * sum, j = 0;
@@ -221,7 +218,7 @@
     return out;
   }
   function wdRec(p, wk, tier, fin) { p.res.push(wdEnc(wk, tier, fin)); }
-  function wdSeeded(field, wk) { return field.slice().sort(function (a, b) { return (wdTeamPts(b, wk) - wdTeamPts(a, wk)) || (b.o - a.o) || (a.p[0].i - b.p[0].i); }); }
+  function wdSeeded(field, wk) { return field.slice().sort(function (a, b) { return (wdTeamEntry(b, wk) - wdTeamEntry(a, wk)) || (b.o - a.o) || (a.p[0].i - b.p[0].i); }); }
   // seed positions in a bracket of size n (1 plays n, 2 plays n-1, and the top two can only meet in the final)
   function wdSlots(n) { var s = [1]; while (s.length < n) { var m = s.length * 2 + 1, t = []; s.forEach(function (x) { t.push(x, m - x); }); s = t; } return s; }
 
@@ -317,4 +314,34 @@
     var age = lvl === 'c' ? 20 : lvl === 'p' ? 24 + Math.floor(wdR(W) * 6) : wdDivAges(lvl.slice(1))[Math.floor(wdR(W) * 2)];
     var np = wdAdd(W, y - age, o, lvl.charAt(0), lvl === 'c' ? (sc != null ? sc : 0) : null);
     return np;
+  }
+
+  /* ---- rankings (decision K2, FIVB style). A result counts for 365 days.
+     Pro and college, like the FIVB: a player's entry points are their best 3 of their last 4 results; a team's entry points
+     are its two players' entry points added (entry lists and seeds use these); the ranking table is each team's best 8
+     results together. Youth, like USA Volleyball's junior rankings: each player on her own, best 4 results, in her age group.
+     Old saves place Lily at her old rank with carried points (W.L.cy: [{ wk, p }]) that count as results until they expire. */
+  var WD_RK = { entryLast: 4, entryBest: 3, table: 8, youth: 4 };
+  function wdResPts(res, wk) { return (res || []).map(wdDec).filter(function (d) { return d.wk > wk - 52 && d.wk <= wk; }).map(function (d) { return { wk: d.wk, p: wdPtsOf(d.tier, d.fin), x: d }; }); }
+  function wdCarry(L, wk) { return (L && L.cy || []).filter(function (c) { return c.wk > wk - 52 && c.wk <= wk; }).map(function (c) { return { wk: c.wk, p: c.p }; }); }
+  function wdBest(list, n) { return list.map(function (r) { return r.p; }).sort(function (a, b) { return b - a; }).slice(0, n).reduce(function (a, b) { return a + b; }, 0); }
+  function wdEntry(p, wk) { var L = wdResPts(p.res, wk).concat(wdCarry(p, wk)).sort(function (a, b) { return b.wk - a.wk; }).slice(0, WD_RK.entryLast); return wdBest(L, WD_RK.entryBest); }
+  function wdTeamEntry(t, wk) { return wdEntry(t.p[0], wk) + wdEntry(t.p[1], wk); }
+  // results a pair earned together (both players hold the same result)
+  function wdShared(a, b, wk) { var hb = {}; (b.res || []).forEach(function (x) { hb[x] = (hb[x] || 0) + 1; }); return wdResPts((a.res || []).filter(function (x) { if (hb[x]) { hb[x]--; return true; } return false; }), wk); }
+  function wdTablePts(a, b, wk) { return wdBest(wdShared(a, b, wk).concat(wdCarry(a, wk)), WD_RK.table); }
+  function wdYouthPts(p, wk) { return wdBest(wdResPts(p.res, wk).concat(wdCarry(p, wk)), WD_RK.youth); }
+  // the ranking table at a level: youth lists players, college and pro list teams. lily: { ids: partner ids } adds her entry.
+  function wdTable(W, lvl, y, wk, lily) {
+    var out = [];
+    if (lvl.charAt(0) === 'y') {
+      W.P.forEach(function (p) { if (wdLvl(p, y) === lvl) out.push({ ids: [p.i], n: p.n, pts: wdYouthPts(p, wk) }); });
+      if (lily) out.push({ ids: ['L'], n: 'Lily', pts: wdYouthPts(W.L, wk), me: true });
+    } else {
+      wdTeams(W, lvl, y).forEach(function (t) { out.push({ ids: [t.p[0].i, t.p[1].i], n: t.p[0].n + ' / ' + t.p[1].n, pts: wdTablePts(t.p[0], t.p[1], wk), o: t.o }); });
+      if (lily) { var q = lily.ids && lily.ids.length ? wdById(W, lily.ids[0]) : null; out.push({ ids: ['L'].concat(q ? [q.i] : []), n: 'Lily' + (q ? ' / ' + q.n : ''), pts: q ? wdTablePts(W.L, q, wk) : wdBest(wdCarry(W.L, wk), WD_RK.table), me: true }); }
+    }
+    out.sort(function (a, b) { return (b.pts - a.pts) || (a.me ? -1 : b.me ? 1 : 0) || ((b.o || 0) - (a.o || 0)); });
+    out.forEach(function (e, i) { e.rk = i + 1; });
+    return out;
   }

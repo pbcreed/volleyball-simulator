@@ -70,6 +70,11 @@ body.bigpic .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); align-con
 .tile .tsub { font-size: 12px; color: var(--mute); line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .tile.on { background: var(--sand); color: var(--on-accent); } .tile.on .tl, .tile.on .tsub { color: var(--on-accent); }
 .rvrow { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 2px solid var(--line); border-radius: var(--r); background: var(--bg); font-size: 13px; }
+.rktab { margin: 8px 0; }
+.rkrow { display: grid; grid-template-columns: 2.4em 1fr auto; gap: 8px; padding: 3px 6px; font-size: 13px; border-bottom: 1px solid var(--line); }
+.rkrow b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rkrow.me { background: var(--bg); font-weight: 700; }
+.rkrow.gap { display: block; text-align: center; color: var(--mute); border-bottom: 0; padding: 0; }
 .ladder { display: flex; gap: 6px; flex-wrap: wrap; } .lstep { border: 2px solid var(--line); border-radius: var(--r); padding: 6px 10px; font-weight: 700; background: var(--bg); color: var(--mute); }
 .lstep.past { color: var(--ink); } .lstep.on { background: var(--sand); color: var(--on-accent); }
 .sheetbg { position: fixed; inset: 0; background: color-mix(in srgb, var(--line) 55%, transparent); z-index: 60; } .sheetbg.anim { animation: shFade .2s ease; }
@@ -4929,7 +4934,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
         { w: 24, n: 'Summer Classic', add: 2, tier: 'local', fmt: 'double' },
         { w: 27, n: 'Regional Championship', add: 4, tier: 'regional', fmt: 'pool' },
         { w: 30, n: 'Sandstorm Open', add: 2, tier: 'local', fmt: 'cap' },
-        { w: 33, n: 'Junior Nationals', add: 8, tier: 'nationals', fmt: 'pool', rounds: 5, need: { rank: 60 } }
+        { w: 33, n: 'Junior Nationals', add: 8, tier: 'nationals', fmt: 'pool', rounds: 5, need: { rank: 16 } }   // top 16 of her age group's table
       ]
     },
     college: {
@@ -5032,7 +5037,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     W.P.forEach(function (p) { if (p.st === 'x' && typeof p.m === 'number' && p.m && M[p.m]) { M[p.m].m = 0; p.m = 0; } });
     W.P = W.P.filter(function (p) { return p.st !== 'x' || p.k; });
     W.P.forEach(function (p) { wdTrim(p, wdWk(y, 1)); });
-    wdTrim(W.L, wdWk(y, 1));
+    wdTrim(W.L, wdWk(y, 1)); if (W.L.cy) W.L.cy = W.L.cy.filter(function (c) { return c.wk > wdWk(y, 1) - 52; });
     Object.keys(W.done).forEach(function (k) { if (+k.split('-')[0] < y - 1) delete W.done[k]; });
     wdPair(W, y, false);
   }
@@ -5071,9 +5076,6 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     });
     return T;
   }
-  // a player's points from results in the last 365 days (placeholder until the FIVB ranking, piece K2)
-  function wdPts(p, wk) { return (p.res || []).reduce(function (a, x) { var d = wdDec(x); return d.wk > wk - 52 && d.wk <= wk ? a + wdPtsOf(d.tier, d.fin) : a; }, 0); }
-  function wdTeamPts(t, wk) { return wdPts(t.p[0], wk) + wdPts(t.p[1], wk); }
 
   // the quick formula: the chance team A beats team B, from their OVRs. Its slope (per OVR point) is fitted to the match
   // engine's own results (reports/match-stats/baseline.json): younger, lower-rated players are less predictable.
@@ -5107,7 +5109,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   // an event's entry list: teams near the event's level (the top events take the teams with the most points)
   function wdField(W, ev, y, wk, n, skip, width) {
     var T = wdTeams(W, ev.lvl, y, ev.sc).filter(function (t) { return !skip || (!skip[t.p[0].i] && !skip[t.p[1].i]); }), out = [];
-    if (ev.top) return T.sort(function (a, b) { return (wdTeamPts(b, wk) - wdTeamPts(a, wk)) || (b.o - a.o); }).slice(0, n);
+    if (ev.top) return T.sort(function (a, b) { return (wdTeamEntry(b, wk) - wdTeamEntry(a, wk)) || (b.o - a.o); }).slice(0, n);
     var wt = T.map(function (t) { var d = (t.o - ev.base) / (width || WD.field); return Math.exp(-d * d) + 1e-6; });
     while (out.length < n && T.length) {
       var sum = wt.reduce(function (a, b) { return a + b; }, 0), r = wdR(W) * sum, j = 0;
@@ -5117,7 +5119,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     return out;
   }
   function wdRec(p, wk, tier, fin) { p.res.push(wdEnc(wk, tier, fin)); }
-  function wdSeeded(field, wk) { return field.slice().sort(function (a, b) { return (wdTeamPts(b, wk) - wdTeamPts(a, wk)) || (b.o - a.o) || (a.p[0].i - b.p[0].i); }); }
+  function wdSeeded(field, wk) { return field.slice().sort(function (a, b) { return (wdTeamEntry(b, wk) - wdTeamEntry(a, wk)) || (b.o - a.o) || (a.p[0].i - b.p[0].i); }); }
   // seed positions in a bracket of size n (1 plays n, 2 plays n-1, and the top two can only meet in the final)
   function wdSlots(n) { var s = [1]; while (s.length < n) { var m = s.length * 2 + 1, t = []; s.forEach(function (x) { t.push(x, m - x); }); s = t; } return s; }
 
@@ -5213,6 +5215,36 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     var age = lvl === 'c' ? 20 : lvl === 'p' ? 24 + Math.floor(wdR(W) * 6) : wdDivAges(lvl.slice(1))[Math.floor(wdR(W) * 2)];
     var np = wdAdd(W, y - age, o, lvl.charAt(0), lvl === 'c' ? (sc != null ? sc : 0) : null);
     return np;
+  }
+
+  /* ---- rankings (decision K2, FIVB style). A result counts for 365 days.
+     Pro and college, like the FIVB: a player's entry points are their best 3 of their last 4 results; a team's entry points
+     are its two players' entry points added (entry lists and seeds use these); the ranking table is each team's best 8
+     results together. Youth, like USA Volleyball's junior rankings: each player on her own, best 4 results, in her age group.
+     Old saves place Lily at her old rank with carried points (W.L.cy: [{ wk, p }]) that count as results until they expire. */
+  var WD_RK = { entryLast: 4, entryBest: 3, table: 8, youth: 4 };
+  function wdResPts(res, wk) { return (res || []).map(wdDec).filter(function (d) { return d.wk > wk - 52 && d.wk <= wk; }).map(function (d) { return { wk: d.wk, p: wdPtsOf(d.tier, d.fin), x: d }; }); }
+  function wdCarry(L, wk) { return (L && L.cy || []).filter(function (c) { return c.wk > wk - 52 && c.wk <= wk; }).map(function (c) { return { wk: c.wk, p: c.p }; }); }
+  function wdBest(list, n) { return list.map(function (r) { return r.p; }).sort(function (a, b) { return b - a; }).slice(0, n).reduce(function (a, b) { return a + b; }, 0); }
+  function wdEntry(p, wk) { var L = wdResPts(p.res, wk).concat(wdCarry(p, wk)).sort(function (a, b) { return b.wk - a.wk; }).slice(0, WD_RK.entryLast); return wdBest(L, WD_RK.entryBest); }
+  function wdTeamEntry(t, wk) { return wdEntry(t.p[0], wk) + wdEntry(t.p[1], wk); }
+  // results a pair earned together (both players hold the same result)
+  function wdShared(a, b, wk) { var hb = {}; (b.res || []).forEach(function (x) { hb[x] = (hb[x] || 0) + 1; }); return wdResPts((a.res || []).filter(function (x) { if (hb[x]) { hb[x]--; return true; } return false; }), wk); }
+  function wdTablePts(a, b, wk) { return wdBest(wdShared(a, b, wk).concat(wdCarry(a, wk)), WD_RK.table); }
+  function wdYouthPts(p, wk) { return wdBest(wdResPts(p.res, wk).concat(wdCarry(p, wk)), WD_RK.youth); }
+  // the ranking table at a level: youth lists players, college and pro list teams. lily: { ids: partner ids } adds her entry.
+  function wdTable(W, lvl, y, wk, lily) {
+    var out = [];
+    if (lvl.charAt(0) === 'y') {
+      W.P.forEach(function (p) { if (wdLvl(p, y) === lvl) out.push({ ids: [p.i], n: p.n, pts: wdYouthPts(p, wk) }); });
+      if (lily) out.push({ ids: ['L'], n: 'Lily', pts: wdYouthPts(W.L, wk), me: true });
+    } else {
+      wdTeams(W, lvl, y).forEach(function (t) { out.push({ ids: [t.p[0].i, t.p[1].i], n: t.p[0].n + ' / ' + t.p[1].n, pts: wdTablePts(t.p[0], t.p[1], wk), o: t.o }); });
+      if (lily) { var q = lily.ids && lily.ids.length ? wdById(W, lily.ids[0]) : null; out.push({ ids: ['L'].concat(q ? [q.i] : []), n: 'Lily' + (q ? ' / ' + q.n : ''), pts: q ? wdTablePts(W.L, q, wk) : wdBest(wdCarry(W.L, wk), WD_RK.table), me: true }); }
+    }
+    out.sort(function (a, b) { return (b.pts - a.pts) || (a.me ? -1 : b.me ? 1 : 0) || ((b.o || 0) - (a.o || 0)); });
+    out.forEach(function (e, i) { e.rk = i + 1; });
+    return out;
   }
   /* ---------- arena drawing ---------- */
   var cv = $('court'), cx = cv.getContext('2d'), W = 320, H = 160, NETX = 160;
@@ -8978,8 +9010,8 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   function cmDiv(a) { return wdDiv(a); }
   function cmMon(w) { return CM_MON[Math.min(11, Math.floor((w - 1) * 12 / 52))]; }
   function cmOvr(s) { return SK.reduce(function (a, k) { return a + s[k]; }, 0) / SK.length; }
-  function cmRank() { var c = CM; return c.stage === 'pro' ? Math.max(1, Math.round(80 * Math.exp(-c.pts / 300))) : Math.max(1, Math.round(250 * Math.exp(-c.pts / 220))); }
-  function cmRankLbl() { var c = CM; return (c.stage === 'pro' ? 'World #' : c.stage === 'college' ? 'Collegiate #' : cmDiv(c.age) + ' national #') + cmRank(); }
+  function cmRank() { var c = CM; return c.world && !c.retired ? cmMe(c).rk : cmRankF(c); }   // her place in the world's table (src/30b)
+  function cmRankLbl() { var c = CM; return (c.stage === 'pro' ? 'World #' : c.stage === 'college' ? 'Collegiate #' : c.world && !c.retired ? cmDiv(cmAgeAtEvent(c)) + ' #' : cmDiv(c.age) + ' national #') + cmRank(); }
   function cmStageLbl() { var c = CM; return c.retired ? 'Retired' : c.stage === 'pro' ? 'Pro tour' : c.stage === 'college' ? c.school.n + ' · Year ' + Math.min(4, c.collegeYr + 1) : cmDiv(c.age) + ' club'; }
   function cmName() { return oneOf(CM_FIRST) + ' ' + oneOf(CM_LAST); }
   function cmOrd(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
@@ -9021,7 +9053,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   // three kinds of partner, each a real trade-off: the star, the grinder, the project
   function cmFit(a, b) { if (a === b && a !== 'allround') return 'poor'; if ((a === 'defender' && b === 'blocker') || (a === 'blocker' && b === 'defender')) return 'great'; return 'good'; }
   function cmPartnerOffers() {
-    var c = CM, r = cmRank(), bonus = (r <= 10 ? 4 : r <= 30 ? 2 : 0) + (c.stage === 'college' && c.school ? c.school.pb : 0), o = cmOvr(c.s), arches = Object.keys(CM_PARCH);
+    var c = CM, fr = cmRankFrac(), bonus = (c.stage === 'pro' ? (fr <= 0.05 ? 4 : fr <= 0.15 ? 2 : 0) : (fr <= 0.04 ? 4 : fr <= 0.12 ? 2 : 0)) + (c.stage === 'college' && c.school ? c.school.pb : 0), o = cmOvr(c.s), arches = Object.keys(CM_PARCH);
     var comp = c.arch === 'defender' ? 'blocker' : c.arch === 'blocker' ? 'defender' : oneOf(arches.filter(function (a) { return a !== c.arch; }));
     var star = Object.assign(cmGenPartner(o + 4 + bonus, oneOf(arches)), { role: 'star', growth: 'peaked', xpm: 0.8, rel: rnd() < 0.5 ? 0.25 : 0.12, split: 0.4 });
     var grind = Object.assign(cmGenPartner(o + 1 + bonus, comp), { role: 'grinder', growth: 'steady', xpm: 1, rel: 0, split: 0.5 });
@@ -9073,7 +9105,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     if (gap > 12) { var cut = Math.round(gap - 8); SK.forEach(function (k) { c.partner.s[k] = clamp(c.partner.s[k] - cut, 5, 95); }); cmNews('Rebalance: partners were improving far too fast (a bug, not anything you did). ' + c.partner.name.split(' ')[0] + "'s ratings were brought back to about 8 OVR above Lily's.", true); }
   }
   function cmOffers() {
-    var o = cmOvr(CM.s) + (cmRank() <= 20 ? 4 : cmRank() <= 50 ? 2 : 0), out = [];
+    var fr = cmRankFrac(), o = cmOvr(CM.s) + (fr <= 0.08 ? 4 : fr <= 0.2 ? 2 : 0), out = [];   // top 8% / 20% of her age group
     ['Elite', 'Strong', 'Solid'].forEach(function (t) { var el = CM_SCHOOLS.filter(function (s) { return s.tier === t && s.min <= o; }); if (el.length) out.push(oneOf(el)); });
     if (o >= 58) out.push({ pro: true, n: 'Turn pro now' });
     return out;
@@ -9109,7 +9141,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     return ev;
   }
   function cmQual(E) { var n = E.need; if (!n) return true; if (n.rank) return cmRank() <= n.rank; if (n.wins) return CM.season.w >= n.wins; if (n.prank) return cmRank() <= n.prank; return true; }
-  function cmNeedTxt(E) { var n = E.need; return n.rank ? 'top ' + n.rank + ' only, she is #' + cmRank() : n.wins ? n.wins + '+ wins this season, she has ' + CM.season.w : 'top ' + n.prank + ' in the world, she is #' + cmRank(); }
+  function cmNeedTxt(E) { var n = E.need; return n.rank ? 'top ' + n.rank + ' in her age group only, she is #' + cmRank() : n.wins ? n.wins + '+ wins this season, she has ' + CM.season.w : 'top ' + n.prank + ' in the world, she is #' + cmRank(); }
   function cmEventNow() { var c = CM; if (c.evDone[c.year + '-' + c.week]) return null; var E = cmEvents().filter(function (e) { return e.w === c.week; })[0]; if (!E) return null; E.q = cmQual(E); return E; }
   function cmNextEvent() { var c = CM, E = cmEvents().filter(function (e) { return e.w > c.week; })[0]; return E ? { name: E.name, inW: E.w - c.week } : null; }
   // what she can use depends on her skills; what she uses is up to you
@@ -9560,6 +9592,36 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     var busy = {}; if (c.ev && c.ev.wd) c.ev.wd.f.forEach(function (x) { busy[x[0]] = busy[x[1]] = 1; });
     wdWeek(W, c.year, c.week, null, busy);
   }
+
+  /* ---- Lily's ranking (decision K2): her place in the world's table at her level (src/17 wdTable). Youth: her own best
+     4 results in her age group; college and pro: her team's (Lily and her current partner) best 8 results together. */
+  var cmRkMemo = { k: '', v: null };
+  function cmTable(c) {
+    var W = c.world, wk = wdWk(c.year, c.week), pid = c.partner && c.partner.wid, key = [c.year, c.week, W.r, W.L.res.length, pid, cmLvl(c)].join(':');
+    if (cmRkMemo.k !== key) cmRkMemo = { k: key, v: wdTable(W, cmLvl(c), c.year, wk, { ids: pid ? [pid] : [] }) };
+    return cmRkMemo.v;
+  }
+  function cmMe(c) { var T = cmTable(c); for (var i = 0; i < T.length; i++) if (T[i].me) return { rk: T[i].rk, n: T.length, pts: T[i].pts, T: T }; return { rk: T.length, n: T.length, pts: 0, T: T }; }
+  // the old formula rank, from season points (careers without a world, and the starting place for older saves)
+  function cmRankF(c) { return c.stage === 'pro' ? Math.max(1, Math.round(80 * Math.exp(-c.pts / 300))) : Math.max(1, Math.round(250 * Math.exp(-c.pts / 220))); }
+  // her rank as a share of the table (1 = last): rules written for the old 250-place youth scale use this
+  function cmRankFrac() { var c = CM; if (!c.world || c.retired) return cmRankF(c) / (c.stage === 'pro' ? 80 : 250); var m = cmMe(c); return m.rk / m.n; }
+  // older saves, once: carried points put her where her old rank was, as a share of today's table; they expire in 365 days
+  function cmRankInit(c) {
+    var W = c.world; if (!W || W.rk) return; W.rk = 1;
+    var T = cmTable(c), want = Math.max(1, Math.round(cmRankF(c) / (c.stage === 'pro' ? 80 : 250) * T.length)), others = T.filter(function (e) { return !e.me; });
+    var ref = others[Math.min(others.length, want) - 1], pts = ref ? ref.pts + 1 : 0, mine = cmMe(c).pts;
+    if (pts > mine) { W.L.cy = [{ wk: wdWk(c.year, c.week), p: pts - mine }]; cmRkMemo.k = ''; }
+  }
+  // the table on the Season sheet: the top five, then the rows around her
+  function cmRankHtml(c) {
+    if (!c.world || c.retired) return '';
+    var m = cmMe(c), T = m.T, show = T.filter(function (e) { return e.rk <= 5 || Math.abs(e.rk - m.rk) <= 1; }), last = 0, h = '';
+    show.forEach(function (e) { if (e.rk > last + 1) h += '<div class="rkrow gap">…</div>'; last = e.rk; h += '<div class="rkrow' + (e.me ? ' me' : '') + '"><span>' + e.rk + '</span><b>' + esc(e.n) + '</b><span>' + e.pts + '</span></div>'; });
+    var how = c.stage === 'youth' ? 'Youth, like USA Volleyball: each player on her own, her best 4 results in the last 365 days, in her age group.' : 'Like the FIVB: a result counts for 365 days. The table is each team\'s best 8 results together, so a new partnership starts from what the two have won together. Entry lists and seeds use each player\'s best 3 of their last 4 results, added for the pair.';
+    return '<div class="rktab"><div class="ptitle px">' + icon('trophy', 10) + ' ' + esc(c.stage === 'pro' ? 'WORLD RANKING' : c.stage === 'college' ? 'COLLEGE RANKING' : cmDiv(cmAgeAtEvent(c)) + ' RANKING') + infoChip('Ranking', how) + '</div>' + h + '</div>';
+  }
+  function cmAgeAtEvent(c) { return c.week >= CM_BDAY ? c.age : c.age + 1; }
   /* ---- practice: a session you can watch or sim, graded against what the drill usually gives ---- */
   var CM_SESS = {
     balanced: ['SCRIMMAGE', 'A quick game to 11 against the practice pair.', null],
@@ -9781,7 +9843,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       { k: 'rank', n: rankT, t: 'Climb to #' + rankT + ' in the rankings' },
       { k: 'skill', sk: weak, n: Math.min(99, c.s[weak] + step), t: 'Get ' + SKL[weak] + ' (her weakest for her role) to ' + Math.min(99, c.s[weak] + step) }
     ];
-    if (c.stage === 'youth' && c.age >= 13) pool.push({ k: 'rank', n: 60, t: 'Qualify for Junior Nationals (top 60)' });
+    if (c.stage === 'youth' && c.age >= 13) { var JN = CM_CAL.youth.events.filter(function (e) { return e.tier === 'nationals'; })[0], jn = c.world ? JN.need.rank : 60; pool.push({ k: 'rank', n: jn, t: 'Qualify for Junior Nationals (top ' + jn + ')' }); }
     if (c.stage === 'pro') pool.push({ k: 'rank', n: 12, t: 'Qualify for the Tour Finals (top 12)' });
     var pick = [{ k: 'wins', n: winsN, t: 'Win ' + winsN + ' matches' }];
     while (pick.length < 3) { var g = oneOf(pool); pool.splice(pool.indexOf(g), 1); if (g.k === 'rank' && pick.some(function (x) { return x.k === 'rank'; })) continue; pick.push(g); }
@@ -10046,6 +10108,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       if (!c.pfix) cmPartnerFix(c);
       if (c.pending && c.pending.type === 'partner' && c.pending.opts && c.pending.opts[0] && !c.pending.opts[0].role && !c.pending.opts[0].keep) c.pending.opts = cmPartnerChoice();   // older offers had no trade-offs
       if (!c.retired && !c.world) cmWorldInit(c);   // older saves get their player world once (rivals and partner join it)
+      if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank
       if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
       if (!LOOK_N[c.lk]) c.lk = cmLookGuess(c);
     }
@@ -10058,7 +10121,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     hlReset();
     if (typeof P === 'string') P = Object.assign({}, PAST, { asp: P });
     var c = cmNew(P.asp, P); C.cm = c; CM = c;
-    c.world = cmWorldMake(c, Math.floor(rnd() * 4294967296));   // the player world: its seed is the career's only draw for it
+    c.world = cmWorldMake(c, Math.floor(rnd() * 4294967296)); c.world.rk = 1;   // the player world: its seed is the career's only draw for it
     cmNews('Happy 12th birthday, Lily! Mom and Dad signed her up for her first beach club season.', true);
     c.pending = { type: 'partner', opts: cmPartnerChoice() };
     cmRivals(); cmNewGoals(); migrate();
@@ -10262,7 +10325,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     if (cmHub === 'scout' && !(E && !E.done)) cmHub = null;
     var dr = cmHub === 'scout' ? cmScoutHtml(cmNextOpp()) : cmHub === 'plan' && E && !E.done ? cmPlayHtml().replace('<details class="fold"', '<details class="fold" open') : cmHub === 'goals' ? cmGoalsMini() : cmHub === 'msgs' ? '<section class="panel"><div class="ptitle px">' + icon('chat', 12) + ' MESSAGES</div><div class="msgs">' + c.news.slice(0, 6).map(bubble).join('') + '</div><button type="button" class="btn ghost wide" data-act="tab" data-v="career">All messages</button></section>' :
       cmHub === 'rivals' ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + (rv.length ? rv.map(function (r) { var I = r.idn && OPP_ID[r.idn]; return '<div class="rvrow"><b>' + esc(r.a + ' / ' + r.b) + '</b><span>Head-to-head <b>' + r.w + '-' + r.l + '</b>' + (I ? ' · ' + esc(I.n) : '') + '</span>' + (r.last ? '<span class="mini">Last: ' + (r.last.res === 'W' ? 'won ' : 'lost ') + esc(r.last.sets) + ' at ' + esc(r.last.ev) + '</span>' : '<span class="mini">Not met yet</span>') + '</div>'; }).join('') : '<div class="mini">Rivals show up as Lily climbs.</div>') + '</section>' :
-      cmHub === 'season' ? '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' THIS SEASON</div><div class="plan"><div><span class="mini">Record</span><b>' + c.season.w + '-' + c.season.l + '</b></div><div><span class="mini">Ranking</span><b>' + esc(cmRankLbl()) + '</b></div><div><span class="mini">Titles</span><b>' + (c.season.titles || 0) + '</b></div><div><span class="mini">Best finish</span><b>' + esc(c.season.best || '-') + '</b></div></div><button type="button" class="btn ghost wide" data-act="tab" data-v="cal">Full calendar</button></section>' : '';
+      cmHub === 'season' ? '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' THIS SEASON</div><div class="plan"><div><span class="mini">Record</span><b>' + c.season.w + '-' + c.season.l + '</b></div><div><span class="mini">Ranking</span><b>' + esc(cmRankLbl()) + '</b></div><div><span class="mini">Titles</span><b>' + (c.season.titles || 0) + '</b></div><div><span class="mini">Best finish</span><b>' + esc(c.season.best || '-') + '</b></div></div>' + cmRankHtml(c) + '<button type="button" class="btn ghost wide" data-act="tab" data-v="cal">Full calendar</button></section>' : '';
     return '<div class="hub">' + hubStage('hero', 'Lily and her partner passing on the beach', stageBanner() + ' · ' + cmMon(c.week) + ' ' + c.year, hd[0], hd[1], c.retired ? '' : 'clover') + '<div class="hubact">' + cmWeekPanel() + '</div></div>' +
       hubTiles(T, cmHub, 'act') + hubSheet(dr, 'act', cmHub, ({ scout: 'Scouting report', plan: 'Game plan', goals: 'Season goals', rivals: 'Rivals', season: 'This season', msgs: 'Messages' })[cmHub] || '');
   }
@@ -10719,7 +10782,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     ovr: { l: 'OVR', d: 'Overall rating: the average of the seven skills (serve, pass, set, hit, block, defense, mental).' },
     tv: { l: 'TruVolley', d: 'A real-world style level rating (about 0 to 13). Rec B players sit around 3 to 4, Open players 6 to 7, top pros 10+.' },
     chem: { l: 'chemistry', d: 'How well the pair works together, 0 to 100. It builds every week and every match together. Higher chemistry means fewer block-call mix-ups and better morale.' },
-    rank: { l: 'ranking points', d: 'Points from event finishes, scaled by how big the event is. They decay at the new year. The rank comes from the points.' },
+    rank: { l: 'ranking points', d: 'Points from event finishes, scaled by how big the event is. A result counts for 365 days. Pro and college rank teams like the FIVB: a team\'s best 8 results together; entry lists and seeds add each player\'s best 3 of their last 4. Youth ranks each player on her own: her best 4 results in her age group.' },
     reach: { l: 'reach', d: 'Standing reach: about 1.33 x height. Add the vertical to get the touch, and compare it with the net to see how far above it she can hit and block.' },
     vert: { l: 'vertical', d: 'Jump height on a hard court. Sand takes about 15% off. Plyos and strength raise it toward a personal limit; heavy leg work right before an event lowers it that week.' },
     cond: { l: 'conditioning', d: 'Engine. Higher conditioning makes training hours cheaper in [[energy]] and slows fatigue late in long rallies and third sets.' },
