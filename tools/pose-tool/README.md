@@ -1,6 +1,6 @@
 # Pose tool (stick figure for mannequin frames)
 
-`index.html` is a standalone page: open it in a browser (also published as a claude.ai artifact). It is **not** part of the game build, loads nothing from the game and never touches `localStorage['eli-career']` (it keeps only a draft under `pose-tool-draft`).
+`index.html` is a standalone page: open it in a browser (also published as a claude.ai artifact). It is **not** part of the game build, loads nothing from the game and never touches `localStorage['eli-career']` (it keeps only a draft under `pose-tool-draft-2`).
 
 Eli poses a stick figure over the approved mannequin frame and exports a PNG (what the pose looks like) and a JSON (exact joint coordinates). Workers use both as the reference when they fix or create a mannequin frame. The tool does not draw bodies: the body still comes from the atlas (see AGENTS.md, Rules for the art).
 

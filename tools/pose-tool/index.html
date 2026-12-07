@@ -167,7 +167,7 @@ function buildStrip(){
   d.onclick=function(){cur=i;sync();};st.appendChild(d);});}
 /* ---------- UI plumbing ---------- */
 function snap(){undo.push(JSON.stringify({f:frames,c:cur,r:rig}));if(undo.length>100)undo.shift();save();}
-function save(){try{localStorage.setItem('pose-tool-draft',JSON.stringify({f:frames,r:rig}));}catch(e){}}
+function save(){try{localStorage.setItem('pose-tool-draft-2',JSON.stringify({f:frames,r:rig}));}catch(e){}}
 function sync(){var f=frames[cur];$('fName').value=f.name;$('fInfo').textContent='frame '+(cur+1)+' of '+frames.length;
  $('ovRef').value=f.ref;
  var d=$('depth');d.innerHTML='';LIMBS.forEach(function(L){var s=document.createElement('select');
@@ -224,7 +224,7 @@ $('bReset').onclick=function(){snap();rig=copy(RIGDEF);frames=[defPose('idle')];
 $('atlasFile').onchange=function(){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){atlasImg=im;buildRef();render();};im.src=r.result;};r.readAsDataURL(this.files[0]);};
 function buildRef(){var s=$('ovRef');s.innerHTML='';var names=atlas?Object.keys(atlas.frames):[];names.forEach(function(n){var o=document.createElement('option');o.value=n;o.textContent=n;s.appendChild(o);});}
 /* ---------- start ---------- */
-try{var d=JSON.parse(localStorage.getItem('pose-tool-draft'));if(d&&d.f&&d.f.length){frames=d.f;rig=Object.assign(copy(RIGDEF),d.r||{});}}catch(e){}
+try{var d=JSON.parse(localStorage.getItem('pose-tool-draft-2'));if(d&&d.f&&d.f.length){frames=d.f;rig=Object.assign(copy(RIGDEF),d.r||{});}}catch(e){}
 if(!frames.length)frames=[defPose('idle')];
 if(ATLAS){ATLAS.img=new Image();ATLAS.img.onload=render;ATLAS.img.src=ATLAS.png;atlas=ATLAS;}
 if(!atlas){$('ovOn').disabled=true;}
