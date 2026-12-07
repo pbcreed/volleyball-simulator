@@ -299,9 +299,9 @@
      Only the skin changes (CSS in the "stage looks" block); every screen keeps the same layout and controls. */
   var LOOK_N = { youth: 'Beach club', college: 'Varsity', pro: 'Broadcast' }, LOOK_PREF = ['auto', 'youth', 'college', 'pro'];
   var cmLookPref = 'auto'; try { var lkp = localStorage.getItem('eli-look'); if (LOOK_N[lkp]) cmLookPref = lkp; } catch (e) {}
-  // The stage whose look this season wears (CM.lk). It changes only at season end, so the year she graduates stays varsity.
-  // Saves from before v108 have no CM.lk: a pro with a school and no finished pro season is still in her graduation year.
-  function cmLookGuess(c) { if (!c || c.stage === 'youth') return 'youth'; if (c.stage === 'college') return 'college'; return c.school && !(c.seasons || []).some(function (s) { return s && s.st === 'Pro tour'; }) ? 'college' : 'pro'; }
+  // The stage whose look Lily wears now (CM.lk). It changes at season end, except that turning pro at graduation switches it at once (Eli, Dec 7).
+  // Saves from before v108 have no CM.lk, and saves from before Dec 7 can be a pro still in varsity colors: both get the look of her stage.
+  function cmLookGuess(c) { return c && (c.stage === 'college' || c.stage === 'pro') ? c.stage : 'youth'; }
   function cmLookStage(c) { return c && LOOK_N[c.lk] ? c.lk : cmLookGuess(c); }
   function cmLook(c) { return LOOK_N[cmLookPref] ? cmLookPref : cmLookStage(c); }
   function lookPrefTxt() { return LOOK_N[cmLookPref] || 'Follow Lily\'s stage'; }

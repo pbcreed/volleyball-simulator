@@ -486,7 +486,7 @@
       if (!c.retired && !c.world) cmWorldInit(c);   // older saves get their player world once (rivals and partner join it)
       if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank
       if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
-      if (!LOOK_N[c.lk]) c.lk = cmLookGuess(c);
+      if (!LOOK_N[c.lk] || (c.stage === 'pro' && c.lk !== 'pro')) c.lk = cmLookGuess(c);   // a pro wears the pro look (older saves kept varsity until season end)
     }
     if (e) { EC = e; abCareerFix(e, 'Bare', eli); ecBodyFix(e); }
     C.sv = SAVE_V;
