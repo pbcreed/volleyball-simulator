@@ -3979,11 +3979,11 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   // volleyball IQ and Mental, and pressure. SEAM.gap: how close (seconds to spare) two defenders must be for a dig to be a seam ball.
   // Key Rallies K4b (Eli, Dec 7, choice 8B; realism gap 2, option B): real pro attacks end more rallies than the engine's did,
   // with fewer stuff blocks and digs (docs/realism.md 4b). On the volleyball IQ engine only: a defender's skill above
-  // REAL.dig0 adds less to her dig (REAL.dig of each point is taken back), and a blocker's stuffs shrink toward REAL.blk
-  // as her Block rises from REAL.blk0 to REAL.blk0 + 20. Youth numbers have no reference (gap 4), so they barely move.
-  var REAL = { dig: 0.2, dig0: 55, blk: 0.8, blk0: 45 };
-  function realDig(plan, raw) { return iqOn(plan) ? REAL.dig * Math.max(0, raw - REAL.dig0) : 0; }
-  function realBlk(plan, bs) { return iqOn(plan) ? 1 - (1 - REAL.blk) * clamp((bs - REAL.blk0) / 20, 0, 1) : 1; }
+  // GAP2.dig0 adds less to her dig (GAP2.dig of each point is taken back), and a blocker's stuffs shrink toward GAP2.blk
+  // as her Block rises from GAP2.blk0 to GAP2.blk0 + 20. Youth numbers have no reference (gap 4), so they barely move.
+  var GAP2 = { dig: 0.2, dig0: 55, blk: 0.8, blk0: 45 };
+  function realDig(plan, raw) { return iqOn(plan) ? GAP2.dig * Math.max(0, raw - GAP2.dig0) : 0; }
+  function realBlk(plan, bs) { return iqOn(plan) ? 1 - (1 - GAP2.blk) * clamp((bs - GAP2.blk0) / 20, 0, 1) : 1; }
   var SEAM = { gap: 0.15, reach: -0.4, base: 0.84, both: 10, none: 35 };
   function seamP(ps, s, plan) {
     var ch = s === 0 && plan && plan.chem != null ? plan.chem : 40, iq = (aiIQ(ps[0], plan) + aiIQ(ps[1], plan)) / 2, mt = ((ps[0].mental || 50) + (ps[1].mental || 50)) / 2;
