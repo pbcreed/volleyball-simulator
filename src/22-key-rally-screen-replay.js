@@ -687,12 +687,17 @@
     // the block: the hands at the net and the shadow they cast on the sand behind them (Eli, Dec 7: bigger, darkest where
     // the block is surest, fading as it widens). The shadow is the hitter's lines through the hands, as in spShadow: a solid
     // core where the hands are squarely in the way (0.45 m each side), an edge out to 0.8 m where they only get a touch,
-    // a little narrower when her hands are off the net. A read: the darker, the more likely.
+    // a little narrower when her hands are off the net, spread as a lane (below). A read: the darker, the more likely.
     krShades(d).forEach(function (B) {
       var bp = spBlockPt(B.dcs, B.hp, B.z), mine = d.kind === 'defend' && (d.info || {}).role === 'block' && s.spot;
       if (mine) { if (s.spot.u > 1.2) return; bp = spP(c0, s.spot.u, s.spot.v); }   // her hands go where she stands; away from the net, no block
       var hp = B.hp, sd = spS(B.dcs), pen = Math.max(0, Math.abs(bp.x) - 0.6), x0 = sd * 0.15, x1 = sd * 8;
-      var yAt = function (yn, x) { return hp.y + (yn - hp.y) * (x - hp.x) / ((0 - hp.x) || 1e-6); };   // the line from the hitter through yn at the net
+      // the lane the block takes away, as coaches draw it (Eli, Dec 7, from a block-coverage diagram): aimed from the hitter
+      // through the hands, but spreading as if seen from 4 m back, not the contact point. From a contact right at the net the
+      // true lines fan across the whole court, yet a hard swing that steep lands short, so the block doesn't own that much
+      // sand. Which shots the block takes away is still the cones' job (the rally's own tables).
+      var dx0 = 0 - hp.x, dy0 = bp.y - hp.y, L0 = Math.sqrt(dx0 * dx0 + dy0 * dy0) || 1, De = Math.max(L0, 4), ax = -dx0 / L0 * De, ay = bp.y - dy0 / L0 * De;
+      var yAt = function (yn, x) { return ay + (yn - ay) * (x - ax) / ((0 - ax) || 1e-6); };   // the lane's edge through yn at the net
       var hc = P(x0, bp.y), hf = P(x1, clamp(yAt(bp.y, x1), -4, 4)), hr = Math.sqrt((hf[0] - hc[0]) * (hf[0] - hc[0]) + (hf[1] - hc[1]) * (hf[1] - hc[1])) || 1;   // fades out from the hands
       [[0.8 - pen, 0.3], [0.45 - pen, 0.6]].forEach(function (w) {
         if (w[0] <= 0) return;
