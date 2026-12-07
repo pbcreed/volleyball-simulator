@@ -47,7 +47,7 @@ def rows(path, L):
     fs, fd = J['frames'][src], J['frames'][dst]; piece = a.crop((fs['x'], fs['y'], fs['x'] + 48, fs['y'] + 48))
     a.paste(Image.new('RGBA', (48, 48)), (fd['x'], fd['y'])); a.paste(piece, (fd['x'], fd['y']))
   return keyed(a, L)
-HAIR['kneel'] = HAIR['hands-on-knees']   # kneel: upper body from hands-on-knees since Eli's stick-figure pose (pose-edits.py)
+HAIR['kneel'] = [HAIR['idle-1'][0], [HAIR['idle-1'][1][0], HAIR['idle-1'][1][1] + 4]]   # kneel: upper body is idle-1 lowered 4 px (pose-edits.py)
 HAIR['jump'] = HAIR['block']; HAIR['landing'] = [HAIR['landing'][0], [HAIR['landing'][1][0], HAIR['landing'][1][1] - 1]]   # the landing head moved up 1 px (pose-edits.py)
 T = rows('layers/top/tank', 'top'); S = rows('layers/shorts/short', 'shorts'); HK = keyed(HP, 'hair')
 def cell(im, n): f = J['frames'][n]; return im.crop((f['x'], f['y'], f['x'] + 48, f['y'] + 48))
