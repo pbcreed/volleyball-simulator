@@ -20,7 +20,7 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const fails = [];
 const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.push(msg); console.log('  FAIL ' + msg); } };
-const NAMES = ['wdEntry', 'wdTablePts', 'wdYouthPts', 'wdEnc', 'wdPtsOf', 'wdTable', 'wdNew', 'wdSeason', 'wdWeek', 'wdTeams', 'wdLvl', 'wdWin', 'wdEvents', 'wdField', 'wdBracket', 'wdWk', 'wdDec', 'WD', 'WD_AGE', 'CM_CAL'];
+const NAMES = ['wdEntry', 'wdTablePts', 'wdYouthPts', 'wdEnc', 'wdPtsOf', 'wdTable', 'wdNew', 'wdSeason', 'wdWeek', 'wdTeams', 'wdLvl', 'wdWin', 'wdEvents', 'wdField', 'wdBracket', 'wdWk', 'wdDec', 'WD_SET', 'WD_AGE', 'CM_CAL'];
 
 // 1. a context with only the JavaScript language: any page, storage or dice use is a ReferenceError
 function load() {
