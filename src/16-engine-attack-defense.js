@@ -265,7 +265,7 @@
         return -shortPen - sjPen + 0.8 * qbF + hs + Q.a + dq.k + coverage.a + (offP === 'power' && swing && !soft ? 4 : 0) + (style === 'power' && swing && !soft ? 3 : 0) + (soft ? -6 : 0) + (depth === 0 && !over ? 7 : 0) - (1 - dm) * 5 + heavy * 3 + (swing && !soft ? 1.5 * brz : 0) - (sq === 'option' ? (1 - opM) * 4 : 0);
       }
       function blockChance(dir, strength, coverage, atNet) {
-        var chance = 0.15 * Math.exp((blockSkill - strength) / 22) * Q.blk * DIRQ[dir].b * coverage.b * (1 + 0.25 * (atNet ? seal : 0));
+        var chance = 0.15 * realBlk(plan, blockSkill) * Math.exp((blockSkill - strength) / 22) * Q.blk * DIRQ[dir].b * coverage.b * (1 + 0.25 * (atNet ? seal : 0));
         return atNet && eraser && ldd[0] === dir && ldd[1] === dir ? chance * (1 + 1.6 * eraser) : chance;
       }
       function hitError(dq, swing, soft, dm) {
@@ -279,7 +279,7 @@
           var budget = 1 - hitError(DIRQ[dir], swing, soft, dm), block = blockChance(dir, a, coverage, cs[0] !== 'none');
           if (!scoring) return Math.max(0, Math.min(block, budget));
           var defender = dps[1 - blI], raw = 0.45 * defender._rd + (hard ? 0.4 * defender._dg + 0.15 * defender._ef : 0.15 * defender._dg + 0.4 * defender._ef);
-          var defense = eff(defender, '_dv', 1 - side, streak, raw) + coverage.d + (raw - 50) * 0.12;
+          var defense = eff(defender, '_dv', 1 - side, streak, raw) + coverage.d + (raw - 50) * 0.12 - realDig(plan, raw);
           return Math.max(0, Math.min(budget - block, sig((a - defense) / 10 - 0.5) * (swing ? 1 : 0.9)));
         }
         return swing ? pPow * chance(false) + (1 - pPow) * chance(true) : chance(false);
@@ -552,7 +552,7 @@
         var mgc = shot === 'shot' || soft ? spk(hitter, 'magician') : 0; if (mgc && readIt && rnd() < 0.7 * Math.min(1.2, mgc)) readIt = false;
         dP._dv = hardB ? 0.45 * Rd + 0.4 * Gd + 0.15 * Fd : 0.45 * Rd + 0.15 * Gd + 0.4 * Fd;
         var dRaw = dP._dv;
-        var dig = eff(dP, '_dv', 1 - side, streak) - (sq === 'option' ? 5 : 0) - (ENV.sun && D.cs === 0 ? 2 : 0) + (CQ.d < 0 ? CQ.d * (1 - clamp((Rd - 45) / 80, 0, 0.5)) : CQ.d) + (readIt ? 5 : 0) + (!hardB ? Math.max(0, Fd - 45) * ((dir === 'roll' || dir === 'highline' || soft) ? 0.2 : 0) + Math.max(0, Rd - 45) * ((dir === 'roll' || dir === 'highline' || soft) ? 0.06 : 0) : 0) + (dRaw - 50) * 0.12 - 4 * mgc;
+        var dig = eff(dP, '_dv', 1 - side, streak) - (sq === 'option' ? 5 : 0) - (ENV.sun && D.cs === 0 ? 2 : 0) + (CQ.d < 0 ? CQ.d * (1 - clamp((Rd - 45) / 80, 0, 0.5)) : CQ.d) + (readIt ? 5 : 0) + (!hardB ? Math.max(0, Fd - 45) * ((dir === 'roll' || dir === 'highline' || soft) ? 0.2 : 0) + Math.max(0, Rd - 45) * ((dir === 'roll' || dir === 'highline' || soft) ? 0.06 : 0) : 0) + (dRaw - 50) * 0.12 - 4 * mgc - realDig(plan, dRaw);
         var pErr = hitError(DQ, shot === 'swing', soft, dm) * (hes ? 1.3 : 1);
         if (seal && bz !== 'none') abU(dps[blI], 'seal');
         var pBlk = blockChance(dir, a, CQ, bz !== 'none');
