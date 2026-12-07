@@ -81,8 +81,8 @@
     var y = c.year, wk = wdWk(y, E.w), key = cmEvKey(c, E), lvl = cmLvl(c), f;
     if (E.kind === 'dual') f = wdTeams(W, 'c', y, cmSchIdx(cmOppSchool(E.w)));
     else {
-      var ev = { lvl: lvl, base: E.base + 1.5, top: E.tier === 'olympics' || E.tier === 'finals', sc: null }, n = (E.tier === 'finals' ? 8 : WD.n) - 1;
-      f = wdField(W, ev, y, wk, n, null, WD.lily);
+      var ev = { lvl: lvl, base: E.base + 1.5, top: E.tier === 'olympics' || E.tier === 'finals', sc: null }, n = (E.tier === 'finals' ? 8 : WD_SET.n) - 1;
+      f = wdField(W, ev, y, wk, n, null, WD_SET.lily);
       (c.rivals || []).forEach(function (r) {
         if (r.stage !== c.stage) return;
         var t = cmTeamOf(W, [r.pa, r.pb]);
