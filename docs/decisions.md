@@ -36,6 +36,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-07: Real tour balance: the pro partner bonus follows Lily's real ranking (top 5% / 15% of the table), and the fuller pro season's extra match XP stays (her OVR at 30 rises about 3). Eli.
 - 2026-12-06: One shape set for the whole UI (the Boardwalk ledger shapes: square 2px corners, 2px ink borders, one hard shadow): the Classic/Clean Style switch is removed, and the youth, college and pro looks keep only their colors and header bands (no look fonts or shapes). Eli.
 - 2026-12-06: The light/dark theme switch is removed; the game is always light. Eli.
 - 2026-12-06: Merge the whole UI lab ("Boardwalk ledger" look, attribute table, calendar, match screen with its 12 ideas) into the game. Eli.
