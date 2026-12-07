@@ -36,16 +36,54 @@ def block():
 def jump(bl):
     return bl.copy()
 
-# kneel: the platform was a 7-row skin wedge. Now two joined forearms, 3 px thick with an outline, angled slightly down.
+# kneel (rebuilt Dec 7 from Eli's stick-figure pose, tools/pose-tool): an upright half-kneel, back knee on the sand under
+# the hip with the shin and foot lying flat behind it, front thigh level, hands down at the sides. Only atlas pixels, moved:
+# head, torso, arms and hips from idle-1 (lowered 4 px); the back thigh is idle-1's near thigh, straight down; the back shin
+# and foot are a piece of dive-sand's leg lying on the sand; the front leg is the old kneel's (knee lowered 3 px by
+# dropping 3 shin rows). The tank and shorts layers are moved the same way (kneel_layers below); the ponytail uses
+# idle-1's offset lowered 4 px (build-game-sheet.py). The thin-platform kneel is kept in art/archive/kneel-before-stick-pose/.
+OL = C['#']
+UPPER = lambda x, y: y <= 29            # idle-1 down to the hips
+FARARM = lambda x, y: x >= 30 and 24 <= y <= 28   # idle-1's far arm (the one on the face side)
+KNEEL = [  # (source frame, which pixels, dx, dy); later pieces draw over earlier ones
+    ('kneel', lambda x, y: x >= 29 and 28 <= y <= 30, -4, 3),                     # front (far) thigh and knee, lowered 3
+    ('kneel', lambda x, y: x >= 29 and 34 <= y <= 37, -4, 0),                     # front shin and foot
+    ('dive-sand', lambda x, y: 7 <= x <= 14 and 30 <= y <= 33, 9, 3),            # back shin and foot, flat on the sand
+    ('idle-1', lambda x, y: 30 <= y <= 32 and x <= (25 if y == 32 else 27), 0, 4),  # back thigh, hip straight down to the knee
+    ('idle-1', lambda x, y: UPPER(x, y) and not FARARM(x, y), 0, 4),               # head, upright torso, near arm, hips
+    ('idle-1', lambda x, y: FARARM(x, y) and y <= 25, 0, 4),                       # far upper arm stays on the shoulder
+    ('idle-1', lambda x, y: FARARM(x, y) and 26 <= y <= 27, 1, 4),                 # forearm 1 px forward
+    ('idle-1', lambda x, y: FARARM(x, y) and y == 28, 2, 4),                       # hand 2 px forward (the arm leans forward, Eli)
+]
+KNEEL_TANK = [('idle-1', UPPER, 0, 4)]
+KNEEL_SHORTS = [('kneel', lambda x, y: x >= 29 and 28 <= y <= 30, -4, 3), ('idle-1', UPPER, 0, 4)]
+def compose(pieces, get, mask=None):
+    out = Image.new('RGBA', (48, 48)); o = out.load()
+    for n, keep, dx, dy in pieces:
+        s = get(n).load()
+        for y in range(48):
+            for x in range(48):
+                nx, ny = x + dx, y + dy
+                if s[x, y][3] and keep(x, y) and 0 <= nx < 48 and 0 <= ny < 48 and (mask is None or mask[nx, ny][3]):
+                    if mask is None and n == 'idle-1' and 30 <= y <= 32 and o[nx, ny][3] and s[x, y] == OL and o[nx, ny] != OL: continue  # the thigh's outline doesn't cut the shin
+                    o[nx, ny] = s[x, y]
+    if mask is None:
+        for x in range(48):              # outline along the sand under the back shin and knee
+            if o[x, 36][3] and o[x, 36] != OL and not o[x, 37][3]: o[x, 37] = OL
+    return out
 def kneel():
-    k = cell('kneel'); p = k.load()
-    for y in range(18, 30):
-        for x in range(30, 44): p[x, y] = C['.']
-    for x in range(29, 42):
-        dy = (x - 29) // 3                      # angled down toward the ball, 1 px every 3 px
-        p[x, 20 + dy] = C['#']; p[x, 21 + dy] = C['L']; p[x, 22 + dy] = C['l']; p[x, 23 + dy] = C['m']; p[x, 24 + dy] = C['#']
-    for y in range(21 + 4, 24 + 4): p[42, y] = C['#']
-    return k
+    return compose(KNEEL, cell)
+def kneel_layers(body):
+    # the old kneel's layers are read from the archive, so running this twice gives the same result
+    f = J['kneel']; r = f['y'] // 48 + 1; i = f['x'] // 48; at = ((i % 4) * 48, (i // 4) * 48)
+    def lcell(path, n):
+        if n == 'kneel': return Image.open('../archive/kneel-before-stick-pose/kneel-%s.png' % ('tank' if 'tank' in path else 'shorts')).convert('RGBA')
+        g = J[n]; s = Image.open('layers/%s/master-r%d.png' % (path, g['y'] // 48 + 1)).convert('RGBA'); k = g['x'] // 48
+        return s.crop(((k % 4) * 48, (k // 4) * 48, (k % 4) * 48 + 48, (k // 4) * 48 + 48))
+    for path in ('top/tank', 'shorts/short'):
+        lay = compose(KNEEL_SHORTS if 'short' in path else KNEEL_TANK, lambda n: lcell(path, n), body.load())
+        fn = 'layers/%s/master-r%d.png' % (path, r); s = Image.open(fn).convert('RGBA')
+        s.paste(Image.new('RGBA', (48, 48)), at); s.paste(lay, at); s.save(fn)
 
 # landing: the head sat on the shoulders with no neck. Head and shoulders move up 1 px; the gap becomes neck.
 def landing():
@@ -56,6 +94,6 @@ def landing():
         if q[x, 22][3] and q[x, 23][3]: p[x, 22] = q[x, 22]
     return out
 
-bl = block(); put('block', bl); put('jump', jump(bl)); put('kneel', kneel()); put('landing', landing())
+bl = block(); kn = kneel(); put('block', bl); put('jump', jump(bl)); put('kneel', kn); put('landing', landing()); kneel_layers(kn)
 A.save('master-atlas.png', optimize=True)
-print('Edited block, jump, kneel and landing in art/mannequin/master-atlas.png')
+print('Edited block, jump, kneel and landing in art/mannequin/master-atlas.png (and the kneel tank and shorts layers)')

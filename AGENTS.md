@@ -136,6 +136,7 @@ Reuse statistical baselines that already passed (in `docs/handoff.md` and `docs/
 - **Never draw a body from scratch.**
   - Every character body, in every pose, comes from the **universal atlas**: `art/mannequin/master-atlas.png` (with `master-atlas.json`). Its first frame (`idle-1`) is the master body.
   - "From scratch" covers drawing a fresh body, tracing another sprite, and generating a body in code, including joint-angle drawing and code-drawn figures in `game/index.html`.
+- **Pose references.** When Eli supplies a stick-figure export (PNG + JSON from `tools/pose-tool/`, format in its README), match the joint positions and limb depth when you fix or create a frame.
 - **Need a pose the atlas doesn't have?** Start from the closest atlas frame and edit it. Mark it as new in the pull request; Eli approves it before it joins the atlas.
 - **AI-drafted poses** (Eli, 2026-12-07): a body pose may be drafted with an AI pixel tool from the closest atlas frame and cleaned up by hand. Eli approves each frame, and it is marked as AI-drafted in `master-atlas.json` (see `docs/art-style.md`).
 - **Clothes, hair and gear are layers on top of atlas bodies,** in the template colors from the atlas README. They never change the body outline.
