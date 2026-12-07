@@ -330,7 +330,14 @@
         else { ideal = spP(ownCs, rr(3.5, 6), rr(-3.2, 3.2)); apex = rr(2.6, 6); }
         var zc = nx.a === 'attack' ? Bd[s][ti].touch * 0.95 : nx.js ? Bd[s][ti].touch * 0.9 : nx.hand ? Bd[s][ti].h + 0.3 : 1.0;
         ideal.z = zc;
+        var tPass = cur.t;
         meet(s, ti, ideal, zc, spTh(cur.p.z, zc, apex), nx.a === 'set' ? 'set' : 'attack', k + 1, e.shank ? 1.4 : 0.8, { prep: nx.a === 'attack' ? 0.4 : 0.2, rec: 0.35, extra: nx.a === 'set' ? { sq: nx.sq, hand: !!nx.hand } : { opt: true } });
+        // transition: while the pass is in the air, the hitter gets to where her approach starts, so she can hit at the net
+        var ha = nx.a === 'set' ? ev[k + 2] : null;
+        if (ha && ha.a === 'attack' && ha.s === s && !ha.over && ha.shot !== 'free') {
+          var hl = spLoc(cs[s], spHitPt(cs[s], ha.i, nx.sq)), ht = spP(cs[s], hl.u + 2.4, hl.v);
+          go(s, ha.i, ht.x, ht.y, tPass + Bd[s][ha.i].react, cur.t, 'transition');
+        }
         k += 1; continue;
       }
       if (e.a === 'set') {
