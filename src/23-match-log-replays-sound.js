@@ -920,6 +920,9 @@
       else if (k === 'key-edge' || k === 'key-live') { tone(t, 0.16, 'sine', 165, 75, 0.22, 0.004); tone(t + 0.065, 0.18, 'triangle', k === 'key-edge' ? 530 : 385, 0, 0.095); }
       else if (k === 'key-miss') { tone(t, 0.22, 'triangle', 230, 115, 0.18, 0.005); nz(t, 0.13, 'lowpass', 620, 0.8, 0.12); }
       else if (k === 'chant') { [0, 0.28, 0.56, 0.7, 0.84].forEach(function (d0) { for (var m = 0; m < 7; m++) nz(t + d0 + Math.random() * 0.025, 0.035, 'bandpass', 1400 + Math.random() * 800, 1.4, 0.07 * a); }); }   // clap, clap, clap-clap-clap
+      else if (k === 'impact') { tone(t, 0.38, 'sine', 120, 30, 0.7 * a, 0.002); nz(t, 0.06, 'highpass', 2500, 0.7, 0.5 * a, 0.001); nz(t, 0.42, 'lowpass', 420, 0.8, 0.5 * a, 0.003); tone(t, 0.14, 'square', 90, 45, 0.2 * a, 0.002); }   // Legend: the hero shot's crack and drop
+      else if (k === 'swell') { var fs = nz(t, 0.6, 'bandpass', 300, 1.2, 0.2 * a, 0.5); fs.frequency.exponentialRampToValueAtTime(2600, t + 0.55); tone(t, 0.6, 'sine', 55, 110, 0.18 * a, 0.5); }   // Legend: the rush into bullet time
+      else if (k === 'heart') { tone(t, 0.13, 'sine', 70, 40, 0.5 * a, 0.004); tone(t + 0.17, 0.11, 'sine', 64, 38, 0.38 * a, 0.004); }   // Legend: a heartbeat on set point
       else if (k === 'blip') tone(t, 0.06, 'square', 660, 0, 0.05 * a);
       else if (k === 'tap') tone(t, 0.05, 'square', 880, 0, 0.06 * a);
       else if (k === 'lvl') [523, 659, 784, 1047].forEach(function (fq, i) { tone(t + i * 0.07, 0.12, 'square', fq, 0, 0.06 * a); });

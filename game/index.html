@@ -6263,7 +6263,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     if (keyAge >= KEY_HOLD) key = null;
     var action = play && !play.done && play.keyAction;
     var inFlight = action && play.seg && play.seg.keyFlight && arena.ball;
-    var zoom = 1, focusBall = null;
+    var zoom = 1, focusBall = null, lgz = null;
     if (key && key.motion) {
       zoom += KEY_LOOK[key.tone].zoom * Math.pow(Math.max(0, 1 - keyAge / 680), 1.4);
       focusBall = key.ball;
@@ -6273,7 +6273,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     } else if (play && play.tlr && play.tlr.cam && play.tlr.motion) {   // Key Rallies K3R: the camera follows the ball
       zoom += TLR.zoom * clamp((play.tlr.t - play.tlr.t0) / play.tlr.lead, 0, 1);
       focusBall = play.tlr.cam;
-    }
+    } else if (play && play.legend && (lgz = legendZoom())) { zoom += lgz.z; focusBall = lgz.f; }   // Legend: the punch-in on a hero shot
     cx.setTransform(2, 0, 0, 2, 0, 0); cx.imageSmoothingEnabled = false; px(cx, 0, 0, W, H, indoor ? tok('--panel2') : tok('--sky'));
     if (zoom > 1) {
       var focus = proj(focusBall.x, focusBall.d, focusBall.z);
@@ -6364,6 +6364,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       var P1 = [[0, 0], [2, 0], [2, 2], [0, 2]][ph], P2 = [[2, 2], [0, 2], [0, 0], [2, 0]][ph];
       px(cx, bx - 2 + P1[0], by - 3 + P1[1], 2, 1, BB.a); px(cx, bx - 2 + P2[0], by - 3 + P2[1], 2, 1, BB.b);
     } });
+    if (play && play.legend) legendItems(items);
     items.sort(function (p, q2) { return p.d - q2.d; }).forEach(function (it) { it.draw(); });
     if (arena.sparks && arena.sparks.length) {
       arena.sparks.forEach(function (q) { var g7 = proj(q.x, clamp(q.d, -0.1, 1.1), q.z), sc7 = tok(q.col); cx.globalAlpha = clamp(q.life / q.max, 0, 1); px(cx, Math.round(g7.x), Math.round(g7.y) - 1, 2, 2, sc7); px(cx, Math.round(g7.x - q.vx * 0.03), Math.round(g7.y) - 1 + Math.round(q.vz * 0.02), 1, 1, sc7); });
@@ -6473,6 +6474,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
         cx.globalAlpha = 1;
       }
     }
+    if (play && play.legend) legendDraw('court');   // Legend: hero shots, set point color drain (src/24)
     if (action || key) drawKeyBeat(action, key, keyAge, L);
     if (play && play.replay && !play.done) { cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'left'; px(cx, 4, 4, 70, 14, L); cx.fillStyle = tok('--sand'); cx.fillText('REPLAY', 9, 14); cx.textAlign = 'center'; }
     if (paused && play && !play.done) {
@@ -6480,27 +6482,13 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
       px(cx, W / 2 - 50, 66, 100, 22, L); px(cx, W / 2 - 48, 68, 96, 18, tok('--ink')); cx.fillStyle = tok('--sand'); cx.fillText('PAUSED', W / 2, 81);
     }
-    if (arena.cut) {   // Legend: a cut-in banner with speed lines for the play that ended the point (looks only)
-      var ca = performance.now() - arena.cut.t0, CD = 1400;
-      if (ca > CD) arena.cut = null;
-      else {
-        var cin = arena.cut.still ? 1 : Math.min(1, ca / 160), cout = ca > CD - 220 ? (CD - ca) / 220 : 1, cdir = (arena.cut.side === 0) !== !!arena.flip ? -1 : 1, cy0 = 54, ch = 34;
-        var off = Math.round((1 - cin) * W * cdir);
-        cx.globalAlpha = 0.95 * cout; px(cx, off - 3, cy0, W + 6, ch, tok('--ink'));
-        cx.globalAlpha = cout; px(cx, off - 3, cy0, W + 6, 2, tok('--ball')); px(cx, off - 3, cy0 + ch - 2, W + 6, 2, tok('--ball'));
-        for (var cl = 0; cl < 14; cl++) { var ly = cy0 + 4 + (cl * 7) % (ch - 8), lx = ((cl * 53 + (arena.cut.still ? 0 : ca * 0.9) * -cdir) % (W + 60) + W + 60) % (W + 60) - 30; px(cx, Math.round(lx) + off, ly, 18 + (cl % 3) * 8, 1, tok('--sand')); }
-        cx.textAlign = 'center'; cx.font = '16px "Press Start 2P", monospace'; cx.fillStyle = tok('--ball');
-        cx.fillText(arena.cut.big, W / 2 + off, cy0 + 20);
-        cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = tok('--sand');
-        cx.fillText((arena.cut.sub ? arena.cut.sub.toUpperCase() : '') + (arena.cut.sub && arena.cut.tag ? '  ·  ' : '') + (arena.cut.tag || ''), W / 2 + off, cy0 + 30);
-        cx.globalAlpha = 1;
-      }
-    }
+    if (arena.cut) legendCutDraw();   // Legend: the point card (src/24)
     if (arena.msg) {
       cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
       var mw = Math.max(128, Math.ceil(cx.measureText(arena.msg).width) + 16), my = action || key ? 32 : 24;
       px(cx, W / 2 - mw / 2, my, mw, 16, L); cx.fillStyle = tok('--sand'); cx.fillText(arena.msg, W / 2, my + 12);
     }
+    if (play && play.legend) legendDraw('top');
     cx.setTransform(2, 0, 0, 2, 0, 0);
   }
 
@@ -6734,7 +6722,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
         segs.push({ dur: Math.max(900, Math.round(Math.hypot(sp.x - sbx, (sp.d - sd0) * 138) / 95 * 1000) + 450), pre: function () {
             sides.forEach(function (sd) { sd.forEach(function (pl) { pl.tx = pl.hx; pl.td = pl.hd; pl.pose = 'idle'; pl.jump = 0; pl.dove = false; pl.ritual = null; }); }); sp.tx = sbx; sp.td = sd0;
             arena.ref = { pose: 'point', f: ((e.s === 0) !== !!arena.flip) ? -1 : 1, until: (arena.clock || 0) + 650 };
-            if (r.sp >= 0) { arena.msg = r.mp ? 'MATCH POINT' : 'SET POINT'; if (speed < 8) { sfx('clap', 0.7); crowdHush(r.mp ? 2.6 : 1.8); } }
+            if (r.sp >= 0) { arena.msg = r.mp ? 'MATCH POINT' : 'SET POINT'; if (speed < 8) { sfx('clap', 0.7); crowdHush(r.mp ? 2.6 : 1.8); } if (play && play.legend && speed < 8) { arena.msg = ''; legendTense(r, sp); } }
             if (sgP && arena.fmt !== 6) { sgP.tx = NETX + sg(e.s) * 12; sgP.td = clamp(sgP.hd + (0.5 - sgP.hd) * 0.6, 0.25, 0.75); if (dCall || !r.spotScore || e.s === 1) sgP.sig = { n: dCall ? CALLN[dCall.call] : (fxR() < 0.5 ? 1 : 2), t0: performance.now() + 250 }; }
           },
           from: function () { return arena.ball ? { x: arena.ball.x, d: arena.ball.d, z: 0 } : { x: NETX, d: 1.15, z: 0 }; }, to: function () { return { x: sbx + sdir * 4, d: sd0, z: 11 }; }, h: 26 });
@@ -6746,7 +6734,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
         segs.push({ dur: tossD, pre: function () { if (SA.j) sp.tx = sbx + sdir * (SA.j >= 10 ? 7 : 3); if (r.sp >= 0) arena.msg = ''; }, from: function () { return hand(sp); }, to: function () { return { x: (SA.j ? sbx + sdir * (SA.j >= 10 ? 7 : 3) : sbx) + sdir * 4, d: sd0, z: 11 + SA.j + 6 }; }, h: SA.j ? 30 : 18,
           cues: (SA.j ? [{ at: -lead(SA.j), fn: function () { sp.jump = SA.j; sp.pose = 'serve'; } }] : []).concat(SDRAW[e.type] ? [{ at: -SDRAW[e.type], fn: function () { sp.drawT = arena.clock; sp.big = e.type === 'topspin'; } }] : []) });
         var SB = ({ basic: ['lob', 'BASIC'], sky: ['lob', 'SKYBALL'], float: ['float', 'FLOAT'], jumpfloat: ['float', 'JUMP FLOAT'], topspin: ['hard', 'TOPSPIN'] })[e.type] || ['float', 'SERVE'];
-        segs.push({ bs: SB[0], say: pName(sp) + ' · ' + SVL[e.type].toLowerCase() + ' serve' + (sp.p.abRef && sp.p._ab && e.type !== 'basic' && sp.p._ab[e.type] < 0.75 ? ' (still learning it)' : ''), dur: SA.d, cues: nx && nx.a === 'pass' ? [{ at: -260, fn: function () { rp.bumpPrepT = arena.clock; } }] : null, pre: function () { sp.pose = 'serve'; sp.swingT = arena.clock; sp.swK = e.type === 'topspin' ? 'hard' : e.type === 'float' || e.type === 'jumpfloat' ? 'poke' : 'none'; if (e.type === 'topspin' && arena.ball) { var nw0 = performance.now(); arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw0, big: powOf(sp) > 0.6 }); arena.hitstop = nw0 + 45; } rp.tx = lx; rp.td = ld; rp.pose = 'ready'; if (nx && nx.a === 'serr' && nx.out !== 'net') { rp.tx = rp.x + (lx - rp.x) * 0.5; rp.td = rp.d + (ld - rp.d) * 0.5; } if (e.zone === 'seam' && rOther) { rOther.tx = rOther.x + (lx - rOther.x) * 0.6; rOther.td = rOther.d + (ld - rOther.d) * 0.6; if (nx && nx.a === 'pass') say(rp, 'Mine!'); } if (e.zone === 'short' && nx && nx.a === 'pass') rp.sprint = arena.clock + SA.d; if (sides[e.s].length === 2) { var pt = sides[e.s][1 - e.i]; pt.tx = NETX + sg(e.s) * 9; pt.td = 0.5; } },
+        segs.push({ bs: SB[0], lg: nx && nx.a === 'ace' && !nx.let ? { k: 'ace', big: e.type === 'topspin' || e.type === 'jumpfloat' } : null, say: pName(sp) + ' · ' + SVL[e.type].toLowerCase() + ' serve' + (sp.p.abRef && sp.p._ab && e.type !== 'basic' && sp.p._ab[e.type] < 0.75 ? ' (still learning it)' : ''), dur: SA.d, cues: nx && nx.a === 'pass' ? [{ at: -260, fn: function () { rp.bumpPrepT = arena.clock; } }] : null, pre: function () { sp.pose = 'serve'; sp.swingT = arena.clock; sp.swK = e.type === 'topspin' ? 'hard' : e.type === 'float' || e.type === 'jumpfloat' ? 'poke' : 'none'; if (e.type === 'topspin' && arena.ball) { var nw0 = performance.now(); arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw0, big: powOf(sp) > 0.6 }); arena.hitstop = nw0 + 45; } rp.tx = lx; rp.td = ld; rp.pose = 'ready'; if (nx && nx.a === 'serr' && nx.out !== 'net') { rp.tx = rp.x + (lx - rp.x) * 0.5; rp.td = rp.d + (ld - rp.d) * 0.5; } if (e.zone === 'seam' && rOther) { rOther.tx = rOther.x + (lx - rOther.x) * 0.6; rOther.td = rOther.d + (ld - rOther.d) * 0.6; if (nx && nx.a === 'pass') say(rp, 'Mine!'); } if (e.zone === 'short' && nx && nx.a === 'pass') rp.sprint = arena.clock + SA.d; if (sides[e.s].length === 2) { var pt = sides[e.s][1 - e.i]; pt.tx = NETX + sg(e.s) * 9; pt.td = 0.5; } },
           from: bnow,
           to: function () { return nx && nx.a === 'ace' && nx.let ? { x: NETX, d: (sp.d + ld) / 2, z: NETH + 1 } : nx && nx.a === 'serr' && nx.out !== 'net' ? { x: lx, d: ld, z: 0 } : nx && nx.a === 'serr' ? { x: NETX + (e.s === 0 ? -3 : 3), d: (sp.d + ld) / 2, z: NETH - 8 } : { x: lx + (rp.side === 0 ? 4 : -4), d: ld, z: nx && nx.a === 'ace' ? 0 : 11 }; },
           h: SA.h, post: function () { sp.pose = 'idle'; sp.tx = sp.hx; sp.td = sp.hd; } });
@@ -6940,7 +6928,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
         if (res.a === 'aerr' && D === 'poke') ST = { dur: 260, h: 4, bs: 'tip', tag: 'POKE' };
         if (res.a === 'kill' && D === 'roll') ST = { dur: 840, h: 44, bs: 'roll', tag: 'ROLL' };
         if (res.a === 'block' && !free && !e.soft && ['roll', 'highline', 'poke', 'cut'].indexOf(D) >= 0) ST = { dur: 360, h: 5, bs: 'tip', tag: ST.tag };   // a placed shot only gets blocked when it's hit flat into the hands
-        segs.push({ dur: ST.dur, h: ST.h, bs: ST.bs, say: pName(ap) + ' · ' + (free ? 'free ball over' : (e.opt ? 'option, ' : '') + (e.soft ? 'soft ' : '') + ATL[D].toLowerCase()) + (e.adj ? ' (read the block)' : '') + (!free && ap.p.abRef && ap.p._ab && ap.p._ab[D] < 0.75 ? ' (still learning it)' : ''), pre: function () { if (free) { ap.jump = 0; ap.pose = 'set'; ap.bumpT = arena.clock; if (fxR() < 0.45) ap.awayT = arena.clock; return; } ap.swingT = arena.clock; ap.swK = swKind(e); ap.big = bigA; contactFx(ap, e, bigA, pfA); if (digPre) digPre(); sides[e.s].forEach(function (pl) { if (pl !== ap && !(res.cover && res.a === 'block')) { pl.tx = pl.hx; pl.td = pl.hd; } }); },   // the hitter's partner drops back to defense as the ball goes over
+        segs.push({ dur: ST.dur, h: ST.h, bs: ST.bs, lg: !free && ST.bs === 'hard' && !e.soft && res.a === 'kill' && !res.tool && !res.tch ? { k: 'kill', big: bigA } : null, say: pName(ap) + ' · ' + (free ? 'free ball over' : (e.opt ? 'option, ' : '') + (e.soft ? 'soft ' : '') + ATL[D].toLowerCase()) + (e.adj ? ' (read the block)' : '') + (!free && ap.p.abRef && ap.p._ab && ap.p._ab[D] < 0.75 ? ' (still learning it)' : ''), pre: function () { if (free) { ap.jump = 0; ap.pose = 'set'; ap.bumpT = arena.clock; if (fxR() < 0.45) ap.awayT = arena.clock; return; } ap.swingT = arena.clock; ap.swK = swKind(e); ap.big = bigA; contactFx(ap, e, bigA, pfA); if (digPre) digPre(); sides[e.s].forEach(function (pl) { if (pl !== ap && !(res.cover && res.a === 'block')) { pl.tx = pl.hx; pl.td = pl.hd; } }); },   // the hitter's partner drops back to defense as the ball goes over
           from: bnow, to: tgt, track: blkTrack,
           post: function () { if (arena.ball && !free) { r.land = r.land || {}; r.land[k] = { x: arena.ball.x, d: arena.ball.d }; } sides.forEach(function (sd) { sd.forEach(function (pl) { if (pl.pose !== 'ready' && pl.pose !== 'dive') pl.pose = 'idle'; }); }); if (res.a === 'dig') { toBase(e.s); if (!res.touch && !res.free && gp) digFx(gp, res); } },
           dust: res.a !== 'dig' && res.a !== 'block' && !free && !res.cover && !res.tool && !res.ant && !res.tch, impact: ST.bs === 'hard' && (res.a === 'kill' || res.a === 'aerr') && !res.ant && !res.tch, boom: bigA && res.a === 'kill' && !res.tool && !res.tch && !res.close, boomA: 0.8 + 0.5 * pfA, cues: [].concat(killCue ? [{ at: -Math.min(ST.dur - 10, Math.round(ST.dur * 0.4), 420), fn: killCue }] : [], diveCue ? [{ at: -Math.min(ST.dur - 10, 390), fn: diveCue }] : [], res.a === 'dig' && !res.dive && !res.touch && gp ? [{ at: -Math.min(ST.dur - 10, 200), fn: function () { gp.bumpPrepT = arena.clock; } }] : []) });   // dives launch so the ball arrives as they land
@@ -6971,7 +6959,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
         if (res.a === 'kill' && res.tch) segs.push({ dur: 420, h: 14, from: bnow, to: function () { return { x: arena.ball.x + dir * rr(6, 22), d: clamp(arena.ball.d + rr(-0.18, 0.18), -0.1, 1.1), z: 0 }; }, dust: true, pre: function () { sparks(arena.ball, 8, ['--ball', '--sand'], 0.8); if (speed < 8) sfx('dig', 0.7); } });   // fingertips: it squirts off and dies
         if (res.a === 'block' && !res.cover) {   // the stuff scales with who's playing: a kid's block is the ball bouncing off hands; a pro roof gets the full treatment
           var stP = P(1 - e.s, res.i), stS = null, bpw = clamp((((stP.p && stP.p.block) || 40) - 22) / 50, 0, 1) * (e.soft ? 0.55 : 1) * (0.7 + 0.3 * powOf(ap)), stT = bpw >= 0.62 ? 3 : bpw >= 0.35 ? 2 : 1;
-          segs.push({ dur: stT === 3 ? 190 : stT === 2 ? 260 : 380, h: stT === 3 ? 0 : stT === 2 ? 3 : 9, bs: stT === 3 ? 'hard' : 'normal', from: bnow, to: function () { return stS; }, boom: stT === 3, boomA: 1.25, impact: stT >= 2, dust: true,
+          segs.push({ dur: stT === 3 ? 190 : stT === 2 ? 260 : 380, h: stT === 3 ? 0 : stT === 2 ? 3 : 9, bs: stT === 3 ? 'hard' : 'normal', from: bnow, to: function () { return stS; }, boom: stT === 3, boomA: 1.25, lg: stT >= 2 ? { k: 'stuff', big: stT === 3 } : null, impact: stT >= 2, dust: true,
             pre: function () { var nw = performance.now(); stS = { x: NETX - dir * rr(stT === 1 ? 4 : 8, stT === 1 ? 14 : 22), d: clamp(arena.ball.d + rr(-0.12, 0.12), 0.06, 0.94), z: 0 };
               if (stT === 3) { arena.hitstop = nw + 150; arena.shakeBig = nw; arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: true }); arena.impact = { x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: true }; sparks(arena.ball, 22, ['--ball', '--sand', '--fx-hard'], 1.4); }
               else if (stT === 2) { arena.hitstop = nw + 60; arena.shake = nw; arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: false }); sparks(arena.ball, 9, ['--ball', '--sand'], 1); }
@@ -7757,7 +7745,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
     coachHide(); krHide(); $('krSkip').hidden = true; musPlay('match'); $('gpPanel').hidden = true; $('gpBtn').setAttribute('aria-expanded', 'false');
     loopId++; lastTs = 0; ambStop(); ambStart(M.env && M.env.beach, M.env && M.env.str);
     play = { M: M, driver: driver, keyMoments: !!(driver && driver.keyMoments), ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1, legend: HYPE_NEXT };
-    HYPE_NEXT = false; arena.cut = null;
+    HYPE_NEXT = false; arena.cut = null; legendReset();
     var mode = $('matchCoach');
     mode.hidden = !driver;
     mode.textContent = driver ? (driver.keyMoments ? 'Key Moments' : setup.coach === 'manual' ? 'Manual (blocks)' : 'Manual (custom)') : '';
@@ -7784,6 +7772,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       coachSpeed = Math.min(coachSpeed, approach > 0.58 ? 0.6 : 1.2);
     }
     if (play.legend && !play.tlr && speed < 8 && play.segs && play.si >= play.segs.length - 2) { var rSP = play.M.rallies[play.ri]; if (rSP && rSP.sp >= 0) coachSpeed = Math.min(coachSpeed, 0.45); }   // Legend: the last touches of a set or match point in slow motion
+    coachSpeed = legendPace(coachSpeed);   // Legend: bullet time before a hero shot
     var waitingForCall = play.coachDecision && !play.choice && !play.seg && play.si >= play.segs.length;
     var dt = paused || waitingForCall || (arena.hitstop && ts < arena.hitstop) ? 0 : Math.min(64, lastTs ? ts - lastTs : 16) * coachSpeed; lastTs = ts;
     arena.clock = (arena.clock || 0) + dt;
@@ -7920,6 +7909,7 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       if (play.from) arena.ball = { x: play.from.x, d: play.from.d, z: play.from.z };
       if (!arena.trail) arena.trail = [];
       arena.bs = s.bs || 'normal'; if (arena.bs !== 'hard') arena.trail = []; play.lastDot = -999;
+      if (s.lg && play.legend) legendHit(s);
       if (s.say) sayPlay(s.say);
       if (s.snd && speed < 8) { sfx(s.snd, s.sndA); if (s.snd === 'spike' || s.snd === 'shot') { play.nAtk = (play.nAtk || 0) + 1; if (play.nAtk >= 3) sfx('build', Math.min(1.6, 0.6 + 0.25 * (play.nAtk - 3)) * (SND.crowd || 1)); } }
     }
@@ -8047,28 +8037,31 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   function legendCut(r, run) {
     var ev = r.ev, last = null, k, P = function (s, i) { return arena.sides[s] && arena.sides[s][i]; };
     for (k = ev.length - 1; k >= 0 && !last; k--) if (ev[k].a === 'ace' || ev[k].a === 'kill' || (ev[k].a === 'block' && !ev[k].cover) || ev[k].a === 'serr' || ev[k].a === 'aerr') last = ev[k];
-    var big = '', who = null, tag = '', atk = null;
+    var big = '', who = null, tag = '', atk = null, tech = false;
     if (last && last.a === 'ace') { big = 'ACE!'; who = P(ev[0].s, ev[0].i); }
     else if (last && last.a === 'kill') { for (k = ev.indexOf(last) - 1; k >= 0 && !atk; k--) if (ev[k].a === 'attack') atk = ev[k]; if (atk && atk.shot !== 'free') { who = P(atk.s, atk.i); big = atk.shot === 'swing' && !atk.soft ? 'KILL!' : 'PUT AWAY'; } }
     else if (last && last.a === 'block') { who = P(last.s, last.i); big = 'STUFF!'; }
     var nA = ev.filter(function (x) { return x.a === 'attack'; }).length;
     if (!big && nA >= 4) big = 'WHAT A RALLY';
     var p = who && who.p, press = r.sp >= 0 || r.mp;
-    if (p && last.a === 'block' && spk(p, 'eraser')) tag = SPEC.eraser.n.toUpperCase() + ' · ' + SPEC.eraser.ab;
-    else if (p && atk && (atk.shot === 'shot' || atk.soft) && spk(p, 'magician')) tag = SPEC.magician.n.toUpperCase() + ' · ' + SPEC.magician.ab;
-    else if (/Lost Cause/.test(r.text || '')) tag = SPEC.hound.n.toUpperCase() + ' · ' + SPEC.hound.ab;
-    else if (/steals the momentum back/.test(r.text || '')) tag = SPEC.thief.n.toUpperCase() + ' · ' + SPEC.thief.ab;
+    if (p && last.a === 'block' && spk(p, 'eraser')) { tag = SPEC.eraser.n.toUpperCase() + ' · ' + SPEC.eraser.ab; tech = true; }
+    else if (p && atk && (atk.shot === 'shot' || atk.soft) && spk(p, 'magician')) { tag = SPEC.magician.n.toUpperCase() + ' · ' + SPEC.magician.ab; tech = true; }
+    else if (/Lost Cause/.test(r.text || '')) { tag = SPEC.hound.n.toUpperCase() + ' · ' + SPEC.hound.ab; tech = true; }
+    else if (/steals the momentum back/.test(r.text || '')) { tag = SPEC.thief.n.toUpperCase() + ' · ' + SPEC.thief.ab; tech = true; }
     else if (p && press && abM(p, 'clutch') > 0) tag = 'CLUTCH';
     else if (press && last && (last.a === 'serr' || last.a === 'aerr')) { var er = last.a === 'serr' ? P(ev[0].s, ev[0].i) : null; if (!er) for (k = ev.indexOf(last) - 1; k >= 0 && !er; k--) if (ev[k].a === 'attack') er = P(ev[k].s, ev[k].i); if (er && er.p && er.p.trait === 'nervous') { tag = 'NERVES'; who = er; } }
     if (!tag && run >= 3) tag = 'ON FIRE · ' + run + ' STRAIGHT';
     if (!big && !tag) return false;
-    arena.cut = { t0: performance.now(), big: big || (r.mp ? 'MATCH POINT WON' : r.sp >= 0 ? 'SET POINT WON' : 'POINT'), sub: who ? pName(who) : '', tag: tag, side: r.win, press: !!press, still: matchMedia('(prefers-reduced-motion: reduce)').matches };
+    arena.cut = { t0: performance.now(), big: big || (r.mp ? 'MATCH POINT WON' : r.sp >= 0 ? 'SET POINT WON' : 'POINT'), sub: who ? pName(who) : '', tag: tag, side: r.win, press: !!press, still: LEGEND.still, tech: tech,
+      p: who && who.p, pside: who ? who.side : r.win,
+      react: (press || performance.now() - LEGEND.heroT < 4000) ? (arena.sides[1 - r.win] || []).slice(0, 2).map(function (pl) { return { p: pl.p, side: pl.side }; }) : [] };
     return true;
   }
   function endRally() {
     var M = play.M, r = M.rallies[play.ri], run = 0;
     for (var rj = play.ri; rj >= 0 && M.rallies[rj].win === r.win && M.rallies[rj].set === r.set; rj--) run++;   // current scoring run
     if (play.replay) run = 0;
+    if (play.legend) legendEnd(r, run);
     if (r.mor) {
       setMorale(r.mor.tm);
       arena.sides.forEach(function (sd, si) { sd.forEach(function (pl, i) { pl.mor = r.mor.ps[si][i]; }); });
@@ -9088,6 +9081,9 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
       else if (k === 'key-edge' || k === 'key-live') { tone(t, 0.16, 'sine', 165, 75, 0.22, 0.004); tone(t + 0.065, 0.18, 'triangle', k === 'key-edge' ? 530 : 385, 0, 0.095); }
       else if (k === 'key-miss') { tone(t, 0.22, 'triangle', 230, 115, 0.18, 0.005); nz(t, 0.13, 'lowpass', 620, 0.8, 0.12); }
       else if (k === 'chant') { [0, 0.28, 0.56, 0.7, 0.84].forEach(function (d0) { for (var m = 0; m < 7; m++) nz(t + d0 + Math.random() * 0.025, 0.035, 'bandpass', 1400 + Math.random() * 800, 1.4, 0.07 * a); }); }   // clap, clap, clap-clap-clap
+      else if (k === 'impact') { tone(t, 0.38, 'sine', 120, 30, 0.7 * a, 0.002); nz(t, 0.06, 'highpass', 2500, 0.7, 0.5 * a, 0.001); nz(t, 0.42, 'lowpass', 420, 0.8, 0.5 * a, 0.003); tone(t, 0.14, 'square', 90, 45, 0.2 * a, 0.002); }   // Legend: the hero shot's crack and drop
+      else if (k === 'swell') { var fs = nz(t, 0.6, 'bandpass', 300, 1.2, 0.2 * a, 0.5); fs.frequency.exponentialRampToValueAtTime(2600, t + 0.55); tone(t, 0.6, 'sine', 55, 110, 0.18 * a, 0.5); }   // Legend: the rush into bullet time
+      else if (k === 'heart') { tone(t, 0.13, 'sine', 70, 40, 0.5 * a, 0.004); tone(t + 0.17, 0.11, 'sine', 64, 38, 0.38 * a, 0.004); }   // Legend: a heartbeat on set point
       else if (k === 'blip') tone(t, 0.06, 'square', 660, 0, 0.05 * a);
       else if (k === 'tap') tone(t, 0.05, 'square', 880, 0, 0.06 * a);
       else if (k === 'lvl') [523, 659, 784, 1047].forEach(function (fq, i) { tone(t + i * 0.07, 0.12, 'square', fq, 0, 0.06 * a); });
@@ -9201,6 +9197,216 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
   document.addEventListener('pointerdown', function () { if (MUS.on && MUS.want && !MUS.timer) { actx(); setTimeout(function () { musPlay(MUS.want); }, 50); } }, { passive: true });
 
 
+  // Legend, all out (Eli, Dec 7: "sports anime", "how people make pixel art moments epic", "stick man fights").
+  // The Legend test's camera and effects. Looks only: it reads segments and rallies the engine already decided, draws on
+  // top of the court and uses only the cosmetic dice (fxR, fxOne). What each effect copies and why: docs/handoff.md.
+  //   hero shot   the hit that ends a big point: bullet time and silence before contact, a punch-in on the ball, the court
+  //               fading around it with focus lines, a two-frame impact frame, a freeze and a written sound effect.
+  //               At most one every 18 s of match time for a powerful hit (35 s for others), always on set and match point:
+  //               anime keeps its big cuts rare.
+  //   tension     set and match point: letterbox bars, the color drains, a heartbeat, an eye close-up of the server.
+  //   cut-in      the point card gets the scorer's portrait, faces of the other side reacting, red for a signature move.
+  //   on fire     a team on a run of 3 or more burns.
+  var LEGEND = { last: -1e9, heroT: -1e9, still: false, bt: null, z: null, imp: null, word: null, tense: null, fire: null, faces: [] };
+  function legendReset() {
+    LEGEND.last = LEGEND.heroT = -1e9; LEGEND.bt = LEGEND.z = LEGEND.imp = LEGEND.word = LEGEND.tense = LEGEND.fire = null; LEGEND.faces = [];
+    LEGEND.still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function lgOn() { return !!(play && play.legend && !play.tlr && !play.done && speed < 8); }
+  function lgFace(p, side) {   // the scoreboard portrait, drawn once per player and kept
+    for (var i = 0; i < LEGEND.faces.length; i++) if (LEGEND.faces[i].p === p) return LEGEND.faces[i].c;
+    var c = null; try { c = faceCanvas(p, tok(side === 0 ? '--leg' : '--opp'), side === 0 ? 1 : -1); } catch (e) {}
+    LEGEND.faces.push({ p: p, c: c }); return c;
+  }
+  // 2 = hero shot, 1 = the written sound only. Decided once per hit, when the touch before it starts.
+  function lgTier(sg) {
+    if (!sg || !sg.lg) return 0;
+    if (sg.lg.tier == null) {
+      var r = play.M.rallies[play.ri], press = !!(r && (r.sp >= 0 || r.mp)), ck = arena.clock || 0;   // match time, so 3x speed doesn't change how often
+      sg.lg.tier = press || ck - LEGEND.last > (sg.lg.big ? 18000 : 35000) ? 2 : 1;
+      if (sg.lg.tier === 2) { LEGEND.last = ck; LEGEND.heroT = performance.now(); }
+    }
+    return sg.lg.tier;
+  }
+  // Bullet time: the second half of the touch before a hero shot runs at a fifth of the speed, and the crowd goes quiet.
+  function legendPace(cs) {
+    if (!lgOn() || !play.seg || !play.segs) return cs;
+    var nx = play.segs[play.si], k = play.t / play.seg.dur;
+    if (lgTier(nx) !== 2 || k < 0.5) return cs;
+    if (LEGEND.bt !== play.seg) { LEGEND.bt = play.seg; crowdHush(1.6); sfx('swell', 1); }
+    return Math.min(cs, 0.2 + 0.8 * Math.max(0, 1 - (k - 0.5) / 0.12));
+  }
+  // Contact. Called when a flagged segment starts, with the ball at the contact point.
+  function legendHit(sg) {
+    if (!lgOn() || !arena.ball) return;
+    var t = lgTier(sg), now = performance.now(), b = arena.ball, p = proj(b.x, b.d, b.z), K = sg.lg.k;
+    var words = K === 'stuff' ? ['BLAM!', 'THWACK!', 'DENIED!'] : K === 'ace' ? ['ZOOM!', 'WHOOSH!', 'FWOOM!'] : ['BAM!', 'WHAM!', 'SMASH!', 'KA-BOOM!'];
+    var up = p.y > 60 ? -24 : 26;
+    LEGEND.word = { t0: now, txt: fxOne(words), x: clamp(p.x + (p.x < W / 2 ? 18 : -18), 46, W - 46), y: clamp(p.y + up, 24, H - 24), rot: (fxR() < 0.5 ? -1 : 1) * (0.1 + fxR() * 0.12), big: t === 2 };
+    LEGEND.bt = null;
+    if (t === 2) {
+      if (!LEGEND.still) { LEGEND.z = { t0: now, f: { x: b.x, d: b.d, z: b.z } }; LEGEND.imp = { t0: now }; arena.shakeBig = now; }
+      arena.hitstop = Math.max(arena.hitstop || 0, now + 130);
+      sfx('impact', 1);
+    } else sfx('impact', 0.4);
+  }
+  // The punch-in: zooms toward the ball as bullet time builds, holds on the contact point, then snaps back.
+  function legendZoom() {
+    if (!lgOn() || LEGEND.still) return null;
+    var now = performance.now();
+    if (LEGEND.z) { var a = now - LEGEND.z.t0; if (a < 520) return { z: 0.42 * (a < 140 ? 1 : Math.pow(1 - (a - 140) / 380, 2)), f: LEGEND.z.f, a: a < 140 ? 1 : Math.max(0, 1 - (a - 140) / 380) }; LEGEND.z = null; }
+    if (LEGEND.bt && play.seg === LEGEND.bt && arena.ball) { var k = clamp((play.t / play.seg.dur - 0.5) / 0.5, 0, 1); return { z: 0.36 * (1 - Math.pow(1 - k, 2)), f: arena.ball, a: clamp(k / 0.7, 0, 1) }; }
+    return null;
+  }
+  function lgFocus() {   // where the hero shot sits on screen (the zoom keeps it in place), and how strong the fade is
+    var Z = legendZoom(); if (!Z) return null;
+    var p = proj(Z.f.x, Z.f.d, Z.f.z), zx = clamp(p.x, 24, W - 24), zy = clamp(p.y, 16, H - 16), zm = 1 + Z.z;
+    return { x: zx + zm * (p.x - zx), y: zy + zm * (p.y - zy), r: 30 * zm, a: Z.a };
+  }
+  function lgDev(fn) { cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); fn(cx.canvas.width, cx.canvas.height); cx.restore(); }
+  // Drawn by drawScene: 'court' after the court and players, 'top' last of all.
+  function legendDraw(phase) {
+    if (!play || !play.legend) return;
+    var now = performance.now(), ink = tok('--ink');
+    cx.save(); cx.setTransform(2, 0, 0, 2, 0, 0);
+    if (phase === 'top') { lgBars(now, ink); cx.restore(); return; }
+    // Set and match point: the color drains out of the court.
+    if (LEGEND.tense && lgOn() && now > LEGEND.tense.t0) lgDev(function (w, h) { cx.globalAlpha = 0.55 * Math.min(1, (now - LEGEND.tense.t0) / 400); cx.globalCompositeOperation = 'saturation'; cx.fillStyle = '#808080'; cx.fillRect(0, 0, w, h); });
+    // The hero shot: everything but the ball fades away, focus lines close in on it.
+    var F = lgFocus();
+    if (F && F.a > 0) {
+      var R = F.r * (1.6 - 0.6 * F.a), fb = Math.floor(now / 70);
+      cx.globalAlpha = 0.62 * F.a;
+      for (var y = 0; y < H; y++) {
+        var dy = y + 0.5 - F.y;
+        if (Math.abs(dy) >= R) { px(cx, 0, y, W, 1, ink); continue; }
+        var hw = Math.sqrt(R * R - dy * dy), x1 = Math.max(0, Math.round(F.x - hw)), x2 = Math.min(W, Math.round(F.x + hw));
+        px(cx, 0, y, x1, 1, ink); px(cx, x2, y, W - x2, 1, ink);
+      }
+      cx.globalAlpha = 0.8 * F.a; cx.fillStyle = tok('--ball');
+      for (var i = 0; i < 24; i++) {
+        var an = (i + hash(i * 7 + fb) * 0.8) / 24 * Math.PI * 2, r0 = R + 3 + hash(i * 13 + fb) * 16, wd = 0.012 + hash(i + fb * 3) * 0.022;
+        cx.beginPath(); cx.moveTo(F.x + Math.cos(an) * r0, F.y + Math.sin(an) * r0);
+        cx.lineTo(F.x + Math.cos(an - wd) * 340, F.y + Math.sin(an - wd) * 340); cx.lineTo(F.x + Math.cos(an + wd) * 340, F.y + Math.sin(an + wd) * 340); cx.closePath(); cx.fill();
+      }
+      cx.globalAlpha = 1;
+    }
+    // The impact frame: one inverted frame, one red-and-black frame, a white burst where the ball was hit.
+    if (LEGEND.imp) {
+      var ia = now - LEGEND.imp.t0;
+      if (ia > 120 || !F) LEGEND.imp = null;
+      else {
+        lgDev(function (w, h) {
+          if (ia < 55) { cx.globalCompositeOperation = 'difference'; cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, w, h); }
+          else { cx.globalCompositeOperation = 'saturation'; cx.fillStyle = '#808080'; cx.fillRect(0, 0, w, h); cx.globalCompositeOperation = 'multiply'; cx.fillStyle = tok('--fx-hard'); cx.fillRect(0, 0, w, h); }
+        });
+        lgBurst(F.x, F.y, 9 + ia / 8, ia < 55 ? ink : tok('--ball'), ia < 55 ? tok('--ball') : ink);
+      }
+    }
+    // The written sound: pops in big, shakes, settles, fades.
+    if (LEGEND.word) {
+      var wa = now - LEGEND.word.t0, WD = LEGEND.word.big ? 950 : 650;
+      if (wa > WD) LEGEND.word = null;
+      else {
+        var s = (LEGEND.word.big ? 1 : 0.62) * (wa < 90 && !LEGEND.still ? 1.9 - 0.9 * wa / 90 : 1), jx = !LEGEND.still && wa < 260 ? (Math.floor(wa / 30) % 2 ? 1 : -1) : 0;
+        var co = Math.cos(LEGEND.word.rot) * 2 * s, sn = Math.sin(LEGEND.word.rot) * 2 * s, tx = LEGEND.word.txt;
+        cx.setTransform(co, sn, -sn, co, (LEGEND.word.x + jx) * 2, LEGEND.word.y * 2);
+        cx.globalAlpha = wa > WD - 200 ? (WD - wa) / 200 : 1;
+        cx.font = '16px "Press Start 2P", monospace'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+        cx.fillStyle = tok('--fx-hard'); cx.fillText(tx, 3, 3);
+        cx.fillStyle = ink; [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -2], [0, 2], [-2, 0], [2, 0]].forEach(function (o) { cx.fillText(tx, o[0], o[1]); });
+        cx.fillStyle = LEGEND.word.big ? tok('--sand') : tok('--ball'); cx.fillText(tx, 0, 0);
+      }
+    }
+    cx.restore();
+  }
+  function lgBurst(x, y, r, fill, rim) {   // a spiky manga burst
+    var n = 12;
+    [[r + 2, rim], [r, fill]].forEach(function (q) {
+      cx.beginPath();
+      for (var i = 0; i <= n * 2; i++) { var an = i / (n * 2) * Math.PI * 2, rr2 = i % 2 ? q[0] * 0.45 : q[0] * (0.85 + 0.3 * hash(i)); cx[i ? 'lineTo' : 'moveTo'](x + Math.cos(an) * rr2, y + Math.sin(an) * rr2); }
+      cx.closePath(); cx.fillStyle = q[1]; cx.fill();
+    });
+    px(cx, Math.round(x) - 2, Math.round(y) - 2, 4, 4, ballPal().m);
+  }
+  // Set and match point: letterbox bars and, for the first moments, a close-up of the server's eyes.
+  function lgBars(now, ink) {
+    var T = LEGEND.tense; if (!T || !lgOn()) return;
+    var a = now - T.t0; if (a < 0) return;
+    var bh = Math.round(14 * (LEGEND.still ? 1 : Math.min(1, a / 300)));
+    px(cx, 0, 0, W, bh, ink); px(cx, 0, H - bh, W, bh, ink);
+    var CU = 1700; if (a > CU || !T.p) return;
+    var left = (T.side === 0) !== !!arena.flip, cin = LEGEND.still ? 1 : Math.min(1, a / 180), cout = a > CU - 220 ? (CU - a) / 220 : 1;
+    var off = Math.round((1 - cin) * W * (left ? -1 : 1)), y0 = 22, hh = 30;
+    cx.globalAlpha = cout;
+    px(cx, off, y0, W, hh, ink); px(cx, off, y0, W, 1, tok('--ball')); px(cx, off, y0 + hh - 1, W, 1, tok('--ball'));
+    var fc = lgFace(T.p, T.side), fw = 65, fx0 = left ? 6 : W - 6 - fw;   // eyes and brows only: 9 by 4 sprite pixels
+    if (fc) lgDev(function () { cx.globalAlpha = cout; cx.imageSmoothingEnabled = false; cx.drawImage(fc, T.side === 0 ? 18 : 3, 17, 27, 12, (fx0 + off) * 2, (y0 + 0.5) * 2, fw * 2, (hh - 1) * 2); });
+    cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
+    var tx0 = left ? (W + fw + 6) / 2 : (W - fw - 6) / 2;
+    cx.font = '16px "Press Start 2P", monospace'; cx.fillStyle = tok('--fx-hard'); cx.fillText(T.mp ? 'MATCH POINT' : 'SET POINT', tx0 + off, y0 + 18);
+    cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = tok('--sand'); cx.fillText(String(T.p.name || '').toUpperCase() + ' TO SERVE', tx0 + off, y0 + 27);
+    cx.globalAlpha = 1;
+  }
+  function legendTense(r, srv) {   // called when a set or match point's serve starts
+    if (!lgOn()) return;
+    // The close-up waits for the last point's card, and the serve waits for the close-up: time stops for a moment.
+    var now = performance.now(), t0 = arena.cut ? Math.max(now, arena.cut.t0 + 1400) : now;
+    LEGEND.tense = { t0: t0, mp: !!r.mp, p: srv && srv.p, side: srv ? srv.side : 0 };
+    arena.hitstop = Math.max(arena.hitstop || 0, t0 + 1200);
+    [0, 760, 1520].forEach(function (d) { setTimeout(function () { if (LEGEND.tense && lgOn()) sfx('heart', 1); }, t0 - now + d); });
+  }
+  function legendEnd(r, run) {   // the point is over
+    LEGEND.tense = null; LEGEND.bt = null;
+    LEGEND.fire = run >= 3 ? { side: r.win, n: run } : null;
+  }
+  // On fire: flames rise behind each player of a team on a run of 3 or more.
+  function legendItems(items) {
+    if (!LEGEND.fire || !lgOn() || !arena.sides[LEGEND.fire.side]) return;
+    var now = performance.now(), F = LEGEND.fire, nF = Math.min(26, 14 + (F.n - 3) * 4), hot = tok('--fx-hard'), cols = ['#FFF6D0', '#FF9A1F', hot, '#7A1E12'];   // white-hot to dark red, so it reads on sand
+    arena.sides[F.side].forEach(function (pl, j) { items.push({ d: pl.d + 0.0005, draw: function () {   // in front, around the body's edges
+      var b = proj(pl.x, pl.d, 0), by = b.y - (pl.jh || 0);
+      for (var i = 0; i < nF; i++) {
+        var ph = LEGEND.still ? hash(i * 5 + j) : (now / (520 + hash(i + j * 9) * 380) + hash(i * 3 + j)) % 1, sd = i % 2 ? 1 : -1;
+        var x = b.x + sd * (5 + hash(i * 11 + j) * 7) * (1 - ph * 0.5) + (LEGEND.still ? 0 : Math.sin(now / 140 + i) * 1.2), y = by - 2 - ph * 34;
+        cx.globalAlpha = 0.95 - ph * 0.5; px(cx, Math.round(x) - (ph < 0.35 ? 1 : 0), Math.round(y), ph < 0.35 ? 3 : ph < 0.6 ? 2 : 1, ph < 0.35 ? 4 : ph < 0.6 ? 2 : 1, cols[Math.min(3, Math.floor(ph * 4))]);
+      }
+      cx.globalAlpha = 1;
+    } }); });
+  }
+  // The point card: an ink band through the court with the scorer's portrait, the other side's faces reacting,
+  // and a red band when a signature ability won the point.
+  function legendCutDraw() {
+    var C = arena.cut, ca = performance.now() - C.t0, CD = 1400;
+    if (ca > CD) { arena.cut = null; return; }
+    cx.save(); cx.setTransform(2, 0, 0, 2, 0, 0); cx.textBaseline = 'alphabetic';
+    var cin = C.still ? 1 : Math.min(1, ca / 160), cout = ca > CD - 220 ? (CD - ca) / 220 : 1, left = (C.side === 0) !== !!arena.flip, cdir = left ? -1 : 1, cy0 = 54, ch = 34;
+    var off = Math.round((1 - cin) * W * cdir), band = C.tech ? tok('--fx-hard') : tok('--ink'), edge = C.tech ? tok('--ink') : tok('--ball');
+    cx.globalAlpha = 0.95 * cout; px(cx, off - 3, cy0, W + 6, ch, band);
+    cx.globalAlpha = cout; px(cx, off - 3, cy0, W + 6, 2, edge); px(cx, off - 3, cy0 + ch - 2, W + 6, 2, edge);
+    for (var cl = 0; cl < 14; cl++) { var ly = cy0 + 4 + (cl * 7) % (ch - 8), lx = ((cl * 53 + (C.still ? 0 : ca * 0.9) * -cdir) % (W + 60) + W + 60) % (W + 60) - 30; px(cx, Math.round(lx) + off, ly, 18 + (cl % 3) * 8, 1, C.tech ? tok('--sand') : tok('--sand')); }
+    var fc = C.p ? lgFace(C.p, C.pside) : null, pw = fc ? 40 : 0, px0 = left ? 6 : W - 6 - pw;
+    if (fc) {
+      px(cx, px0 + off - 1, cy0 - 5, pw + 2, ch + 10, edge);
+      px(cx, px0 + off, cy0 - 4, pw, ch + 8, tok('--ink'));
+      lgDev(function () { cx.globalAlpha = cout; cx.imageSmoothingEnabled = false; cx.drawImage(fc, 4, 0, 40, 42, (px0 + off) * 2, (cy0 - 4) * 2, pw * 2, (ch + 8) * 2); });
+    }
+    var tcx = W / 2 + (fc ? (left ? pw / 2 : -pw / 2) : 0) + off;
+    cx.textAlign = 'center'; cx.font = '16px "Press Start 2P", monospace'; cx.fillStyle = C.tech ? tok('--ink') : tok('--ball');
+    cx.fillText(C.big, tcx, cy0 + 20);
+    cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = C.tech ? tok('--ball') : tok('--sand');
+    cx.fillText((C.sub ? C.sub.toUpperCase() : '') + (C.sub && C.tag ? '  ·  ' : '') + (C.tag || ''), tcx, cy0 + 30);
+    // the other side's faces, one after the other: manga reaction panels
+    (C.react || []).forEach(function (q, i) {
+      var t0 = 260 + i * 180; if (ca < t0) return;
+      var f2 = lgFace(q.p, q.side); if (!f2) return;
+      var pin = C.still ? 1 : Math.min(1, (ca - t0) / 90), bx = left ? W - 34 - i * 30 : 6 + i * 30, by = 18 - Math.round((1 - pin) * 8);
+      cx.globalAlpha = cout * pin; px(cx, bx - 1, by - 1, 28, 30, tok('--ink')); px(cx, bx, by, 26, 28, tok('--panel'));
+      lgDev(function () { cx.globalAlpha = cout * pin; cx.imageSmoothingEnabled = false; cx.drawImage(f2, 6, 2, 36, 38, bx * 2, by * 2, 52, 56); });
+      cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = tok('--fx-hard'); cx.textAlign = 'center'; cx.fillText(i ? '!?' : '!!', bx + 22, by + 9);
+    });
+    cx.globalAlpha = 1; cx.restore();
+  }
   /* ---------- career ---------- */
   var FMT = { 2: 'Doubles', 4: "Coed 4's", 6: "Indoor 6's" };
   function renderCareer() {

@@ -752,7 +752,7 @@
     if (keyAge >= KEY_HOLD) key = null;
     var action = play && !play.done && play.keyAction;
     var inFlight = action && play.seg && play.seg.keyFlight && arena.ball;
-    var zoom = 1, focusBall = null;
+    var zoom = 1, focusBall = null, lgz = null;
     if (key && key.motion) {
       zoom += KEY_LOOK[key.tone].zoom * Math.pow(Math.max(0, 1 - keyAge / 680), 1.4);
       focusBall = key.ball;
@@ -762,7 +762,7 @@
     } else if (play && play.tlr && play.tlr.cam && play.tlr.motion) {   // Key Rallies K3R: the camera follows the ball
       zoom += TLR.zoom * clamp((play.tlr.t - play.tlr.t0) / play.tlr.lead, 0, 1);
       focusBall = play.tlr.cam;
-    }
+    } else if (play && play.legend && (lgz = legendZoom())) { zoom += lgz.z; focusBall = lgz.f; }   // Legend: the punch-in on a hero shot
     cx.setTransform(2, 0, 0, 2, 0, 0); cx.imageSmoothingEnabled = false; px(cx, 0, 0, W, H, indoor ? tok('--panel2') : tok('--sky'));
     if (zoom > 1) {
       var focus = proj(focusBall.x, focusBall.d, focusBall.z);
@@ -853,6 +853,7 @@
       var P1 = [[0, 0], [2, 0], [2, 2], [0, 2]][ph], P2 = [[2, 2], [0, 2], [0, 0], [2, 0]][ph];
       px(cx, bx - 2 + P1[0], by - 3 + P1[1], 2, 1, BB.a); px(cx, bx - 2 + P2[0], by - 3 + P2[1], 2, 1, BB.b);
     } });
+    if (play && play.legend) legendItems(items);
     items.sort(function (p, q2) { return p.d - q2.d; }).forEach(function (it) { it.draw(); });
     if (arena.sparks && arena.sparks.length) {
       arena.sparks.forEach(function (q) { var g7 = proj(q.x, clamp(q.d, -0.1, 1.1), q.z), sc7 = tok(q.col); cx.globalAlpha = clamp(q.life / q.max, 0, 1); px(cx, Math.round(g7.x), Math.round(g7.y) - 1, 2, 2, sc7); px(cx, Math.round(g7.x - q.vx * 0.03), Math.round(g7.y) - 1 + Math.round(q.vz * 0.02), 1, 1, sc7); });
@@ -962,6 +963,7 @@
         cx.globalAlpha = 1;
       }
     }
+    if (play && play.legend) legendDraw('court');   // Legend: hero shots, set point color drain (src/24)
     if (action || key) drawKeyBeat(action, key, keyAge, L);
     if (play && play.replay && !play.done) { cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'left'; px(cx, 4, 4, 70, 14, L); cx.fillStyle = tok('--sand'); cx.fillText('REPLAY', 9, 14); cx.textAlign = 'center'; }
     if (paused && play && !play.done) {
@@ -969,27 +971,13 @@
       cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
       px(cx, W / 2 - 50, 66, 100, 22, L); px(cx, W / 2 - 48, 68, 96, 18, tok('--ink')); cx.fillStyle = tok('--sand'); cx.fillText('PAUSED', W / 2, 81);
     }
-    if (arena.cut) {   // Legend: a cut-in banner with speed lines for the play that ended the point (looks only)
-      var ca = performance.now() - arena.cut.t0, CD = 1400;
-      if (ca > CD) arena.cut = null;
-      else {
-        var cin = arena.cut.still ? 1 : Math.min(1, ca / 160), cout = ca > CD - 220 ? (CD - ca) / 220 : 1, cdir = (arena.cut.side === 0) !== !!arena.flip ? -1 : 1, cy0 = 54, ch = 34;
-        var off = Math.round((1 - cin) * W * cdir);
-        cx.globalAlpha = 0.95 * cout; px(cx, off - 3, cy0, W + 6, ch, tok('--ink'));
-        cx.globalAlpha = cout; px(cx, off - 3, cy0, W + 6, 2, tok('--ball')); px(cx, off - 3, cy0 + ch - 2, W + 6, 2, tok('--ball'));
-        for (var cl = 0; cl < 14; cl++) { var ly = cy0 + 4 + (cl * 7) % (ch - 8), lx = ((cl * 53 + (arena.cut.still ? 0 : ca * 0.9) * -cdir) % (W + 60) + W + 60) % (W + 60) - 30; px(cx, Math.round(lx) + off, ly, 18 + (cl % 3) * 8, 1, tok('--sand')); }
-        cx.textAlign = 'center'; cx.font = '16px "Press Start 2P", monospace'; cx.fillStyle = tok('--ball');
-        cx.fillText(arena.cut.big, W / 2 + off, cy0 + 20);
-        cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = tok('--sand');
-        cx.fillText((arena.cut.sub ? arena.cut.sub.toUpperCase() : '') + (arena.cut.sub && arena.cut.tag ? '  ·  ' : '') + (arena.cut.tag || ''), W / 2 + off, cy0 + 30);
-        cx.globalAlpha = 1;
-      }
-    }
+    if (arena.cut) legendCutDraw();   // Legend: the point card (src/24)
     if (arena.msg) {
       cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
       var mw = Math.max(128, Math.ceil(cx.measureText(arena.msg).width) + 16), my = action || key ? 32 : 24;
       px(cx, W / 2 - mw / 2, my, mw, 16, L); cx.fillStyle = tok('--sand'); cx.fillText(arena.msg, W / 2, my + 12);
     }
+    if (play && play.legend) legendDraw('top');
     cx.setTransform(2, 0, 0, 2, 0, 0);
   }
 
