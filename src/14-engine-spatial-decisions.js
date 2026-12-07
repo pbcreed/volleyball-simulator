@@ -102,13 +102,13 @@
     var ds = 1 - side, dcs = T[ds].cs, pl = sp.plan || {}, hp = spHitPt(T[side].cs, hitI, sq || 'perfect'), hB = spBody(T[side].ps[hitI], pl); hp.z = hB.touch * 0.97;
     var tp = spShotPt(dcs, hp.y, dir), Tf = spShotT(hp, tp, dir, soft, (pl.net || NETS.f) / 100, hB), R = hard ? 0.9 : 1.6;
     var s = [0, 1].map(function (i) { var v = spDigSlack(spBody(T[ds].ps[i], pl), spDefAt(sp, T, ds, i, blI, bz, dz, hp), hp, tp, Tf, R, hard); return i === blI && bz !== 'none' ? v - SP_LAND : v; });
-    return { i: s[0] >= s[1] ? 0 : 1, gap: Math.abs(s[0] - s[1]), best: Math.max(s[0], s[1]) };
+    return { i: s[0] >= s[1] ? 0 : 1, gap: Math.abs(s[0] - s[1]), best: Math.max(s[0], s[1]), s: s };
   }
   // ... and what that is worth in dig points against the AI's spots for the call (anchored, as K1: with everyone on her
   // usual spot it is 0). It counts whoever plays the ball, so leaving a ball to a partner who can't get there costs too.
   function spDigAdj(sp, T, side, hitI, blI, bz, dz, dir, hard, soft, sq) {
     var w = spDigWho(sp, T, side, hitI, blI, bz, dz, dir, hard, soft, sq), w0 = spDigWho({ plan: sp.plan, at: {} }, T, side, hitI, blI, bz, dz, dir, hard, soft, sq);
-    w.d = spGain(w.best, 6, 14) - spGain(w0.best, 6, 14); return w;
+    w.b0 = w0.best; w.d = spGain(w.best, 6, 14) - spGain(w0.best, 6, 14); return w;
   }
   function spGain(s, up, dn) { return s >= 0 ? up * (1 - Math.exp(-s / 0.25)) : -dn * (1 - Math.exp(s / 0.3)); }
   // serve zones (receiving team frame) for receiver i

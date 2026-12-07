@@ -10,6 +10,14 @@
   function iqPart(plan, k) { return iqOn(plan) && !(plan.iqOff && plan.iqOff[k]); }
   function aiIQ(p, plan) { return clamp(0.5 * (p.mental != null ? p.mental : 50) + 0.5 * (p._rd != null ? p._rd : p.def != null ? p.def : 50) + Math.min(0, ((plan && plan.age) || 18) - 18) * 1.5, 5, 95); }
   function iqW(p, plan) { return clamp((aiIQ(p, plan) - IQ.lo) / IQ.span, 0, 1); }
+  // Key Rallies K4b (Eli, Dec 7, choice 6A): seam balls, between the two partners. The right one takes it, both go, or
+  // neither does. A clean call comes from chemistry (the career team's; other teams count as settled, 40), both players'
+  // volleyball IQ and Mental, and pressure. SEAM.gap: how close (seconds to spare) two defenders must be for a dig to be a seam ball.
+  var SEAM = { gap: 0.15, reach: -0.4, base: 0.84, both: 10, none: 35 };
+  function seamP(ps, s, plan) {
+    var ch = s === 0 && plan && plan.chem != null ? plan.chem : 40, iq = (aiIQ(ps[0], plan) + aiIQ(ps[1], plan)) / 2, mt = ((ps[0].mental || 50) + (ps[1].mental || 50)) / 2;
+    return clamp(SEAM.base + (ch - 40) / 400 + (iq - 50) / 300 + (mt - 50) / 400 - (PRESS && PRESS.on ? 0.04 : 0), 0.6, 0.97);
+  }
   // this match's memory (S.mem, handed to the rally as plan._mem): what each player has done so far
   function iqSeen(plan, kind, s, i) { var m = plan && !(plan.iqOff && plan.iqOff.mem) && plan._mem; return (m && m[kind] && m[kind][s + ':' + i]) || null; }
   function iqMemAdd(mem, ev) {
@@ -66,7 +74,7 @@
   function krAsk(m, kind, ev, info, done) {
     m.n = (m.n || 0) + 1;
     var R = srng(hashN('krsee:' + m.seed + ':' + m.n)), d = { kr: true, kind: kind, touch: kind, ev: ev, n: m.n, player: info.player, opponent: info.opponent || null,
-      options: info.options || [], aims: info.aims || null, area: info.area || null, now: info.now || null, info: info.facts || {}, _ai: info.ai };
+      options: info.options || [], aims: info.aims || null, area: info.area || null, seam: !!info.seamOk, now: info.now || null, info: info.facts || {}, _ai: info.ai };
     d.see = info.see ? info.see(R) : null;   // drawn once, here, and then fixed
     d.cover = info.cover || null;
     d.resume = function (choice) {
@@ -74,7 +82,8 @@
       ok.tech = d.options.some(function (o) { return o.id === ch.tech; }) ? ch.tech : ai.tech;
       if (info.aimOk) ok.aim = ch.aim != null && info.aimOk(ch.aim) ? info.aimOk(ch.aim) : ai.aim || null;
       ok.spot = d.area && ch.spot ? krClamp(d.area, ch.spot) : ai.spot || null;
-      m.log.push({ kind: kind, n: d.n, choice: ok, same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null }) });
+      if (info.seamOk) ok.seam = ch.seam === 'mine' || ch.seam === 'yours' ? ch.seam : null;   // K4b (choice 7A): who takes a seam ball, called before the attack
+      m.log.push({ kind: kind, n: d.n, choice: ok, same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined }) });
       return done(ok);
     };
     return { decision: d };
@@ -282,7 +291,7 @@
         if (PRESS.on && mode !== 'tough') { pErr *= 0.78; pAce *= 0.85; }
         pErr *= 1 + (1 - stm) * 0.9; pAce *= 0.7 + 0.3 * stm;   // a new serve misses a lot until it has reps
         if (PRESS.on && abM(server, 'ice')) { var icm = abM(server, 'ice'); pErr *= 1 - 0.3 * icm; pAce *= 1 + 0.15 * icm; }
-        pErr *= ZQ.e; pAce *= ZQ.a; if (zone === 'seam') pShank *= 1.15;
+        pErr *= ZQ.e; pAce *= ZQ.a; if (zone === 'seam') pShank *= iqOn(plan) && B.ps.length === 2 ? 1 + 1.5 * (1 - seamP(B.ps, 1 - sv, plan)) : 1.15;   // K4b: the seam serve tests their communication
         var bdk = spk(rcv, 'bedrock'); if (bdk) { pAce *= 1 - 0.45 * Math.min(1.3, bdk); pShank *= 1 - 0.45 * Math.min(1.3, bdk); receive += 3 * bdk; }
         return { err: pErr, ace: pAce, shank: pShank, pass: receive, wet: wet, windRead: wsR };
       }

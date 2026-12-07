@@ -204,7 +204,7 @@
   function krShow(d) {
     var K = play.kr, pt = K.drv.point(), sc = pt.spotScore || [0, 0], we = d.ev.length ? d.ev[0].s === 0 : d.kind === 'serve';
     K.d = d; K.n++; K.at = performance.now();
-    K.sel = { tech: d.options.length === 1 ? d.options[0].id : null, aim: null, spot: null, ri: null, zone: null, weak: false };
+    K.sel = { tech: d.options.length === 1 ? d.options[0].id : null, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null };
     if (d.kind === 'adjust') { K.sel.tech = d.info.dir; if (K.lastTech === d.info.dir && K.lastAim) K.sel.aim = K.lastAim; }
     $('krTitle').textContent = KR_KIND[d.kind] + ' · ' + ((d.player && d.player.name) || 'Bare').split(' ')[0];
     $('krCtx').textContent = 'Set ' + (pt.set + 1) + ' · ' + sc[0] + '-' + sc[1] + ' · ' + (we ? 'we serve' : 'they serve') + (pt.mp ? ' · match point' : pt.sp >= 0 ? ' · set point' : '');
@@ -249,6 +249,7 @@
     if (d.kind === 'serve') o.push(s.zone ? (s.ri != null ? krNm(play.M.them[s.ri]) : 'who?') + ' · ' + KR_ZONE[s.zone] + (s.weak ? ', weak side' : '') : 'her own aim');
     else if (d.aims && s.tech) o.push(s.aim ? 'aimed' : 'usual spot');
     if (d.area) { var b = krBase(d); o.push(s.spot ? 'move ' + Math.sqrt(Math.pow(s.spot.u - b.u, 2) + Math.pow(s.spot.v - b.v, 2)).toFixed(1) + ' m' : 'stay'); }
+    if (s.seam) o.push('seam ' + s.seam);
     return o.join(' · ');
   }
   function krRender() {
@@ -266,10 +267,14 @@
         Object.keys(KR_ZONE).map(function (z) { return '<button type="button" class="btn ghost" data-krz="' + z + '" aria-pressed="' + (s.zone === z) + '">' + KR_ZONE[z] + '</button>'; }).join('') +
         (s.ri != null && hasW(s.ri) ? '<button type="button" class="btn ghost" data-krw="1" aria-pressed="' + s.weak + '">Weak side</button>' : '');
     }
+    if (d.seam) {   // K4b (Eli, Dec 7, choice 7A): who takes a ball between the two, called before the attack
+      var stip = tipA('Seam balls', 'A ball between you and your partner. Mine: you take it. Yours: she does. No call: whoever is closer goes. A call she misses can mean you both go for it, or neither does.');
+      h += ['mine', 'yours'].map(function (k) { return '<button type="button" class="btn ghost" data-krs="' + k + '" aria-pressed="' + (s.seam === k) + '"' + stip + '>' + (k === 'mine' ? 'Seam: mine' : 'Seam: yours') + '</button>'; }).join('');
+    }
     $('krAims').hidden = !h; $('krAims').innerHTML = h;
     $('krSum').innerHTML = krSum();
     $('krCommit').disabled = !krReady();
-    $('krReset').disabled = !(s.spot || s.aim || s.zone || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));
+    $('krReset').disabled = !(s.spot || s.aim || s.zone || s.seam || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));
     krDraw();
     $('krKey').innerHTML = krKeyHtml(d);
   }
@@ -489,11 +494,12 @@
     var settled = performance.now() - (K.at || 0) > 300;   // a double click doesn't also answer the next decision
     if (b.id === 'krCommit') { if (settled) krCommit(); return; }
     if (b.id === 'krBack') { if (settled) krHandBack(); return; }
-    if (b.id === 'krReset') { var t0 = d.options.length === 1 || d.kind === 'adjust' ? s.tech : null; K.sel = { tech: t0, aim: null, spot: null, ri: null, zone: null, weak: false }; krRender(); return; }
+    if (b.id === 'krReset') { var t0 = d.options.length === 1 || d.kind === 'adjust' ? s.tech : null; K.sel = { tech: t0, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null }; krRender(); return; }
     if (b.dataset.krt) { if (s.tech !== b.dataset.krt) { s.tech = b.dataset.krt; s.aim = null; } krRender(); return; }
     if (b.dataset.krr != null) { s.ri = +b.dataset.krr; if (!d.aims.some(function (a) { return a.ri === s.ri && a.weak; })) s.weak = false; krRender(); return; }
     if (b.dataset.krz) { s.zone = s.zone === b.dataset.krz ? null : b.dataset.krz; krRender(); return; }
     if (b.dataset.krw) { s.weak = !s.weak; krRender(); }
+    if (b.dataset.krs) { s.seam = s.seam === b.dataset.krs ? null : b.dataset.krs; krRender(); }
   });
   addEventListener('resize', function () { if (play && play.kr && play.kr.d) krDraw(); });
   function krCommit() {
@@ -503,6 +509,7 @@
     if (d.kind === 'serve') { if (s.zone && s.ri != null) ch.aim = s.ri + ':' + s.zone + (s.weak ? ':w' : ''); }
     else if (s.aim) ch.aim = s.aim;
     if (s.spot) ch.spot = s.spot;
+    if (s.seam) ch.seam = s.seam;
     if (d.kind === 'attack' || d.kind === 'adjust') { K.lastTech = ch.tech; K.lastAim = ch.aim || null; }
     K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null });
     K.d = null;

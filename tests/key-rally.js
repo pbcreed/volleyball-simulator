@@ -170,6 +170,17 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
       }
       return o;
     };
+    // K4b (choice 7A): her seam call before the attack decides who takes a ball between them
+    var seamT = function (call) {
+      var o = { mine: 0, part: 0, asked: 0 };
+      for (var i = 0; i < 16; i++) {
+        var tt = teams(700 + i, 3.4, 'f', 14), drvS = krMatch(tt.us, tt.them, 2, plan(14, 'f'), 'best3', 9300 + i, null, 0);
+        var M7 = play(drvS, function (d) { if (d.kind === 'defend' && d.seam) { o.asked++; return { tech: d._ai.tech, spot: d._ai.spot, seam: call }; } return d._ai; });
+        M7.rallies.forEach(function (rl) { rl.ev.forEach(function (e, k) { var n = rl.ev[k + 1]; if (e.a === 'attack' && e.s === 1 && e.seamCall && e.seam === 'ok' && n && n.a === 'dig') { if (n.i === 0) o.mine++; else o.part++; } }); });
+      }
+      return o;
+    };
+    out.seam = { mine: seamT('mine'), yours: seamT('yours') };
     var onB = offNet(false, 9100), awayB = offNet(true, 9100), onQ = offNet(false, 9100, true), awayQ = offNet(true, 9100, true);
     out.offNet = { k: [onB.kills / onB.att, awayB.kills / awayB.att], dg: [onB.digs / onB.att, awayB.digs / awayB.att], preview: awayB.preview };
     out.offNetIQ = { k: [onQ.kills / onQ.att, awayQ.kills / awayQ.att], dg: [onQ.digs / onQ.att, awayQ.digs / awayQ.att], preview: awayQ.preview };
@@ -194,6 +205,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   // K4b (choice 2A): IQ hitters see the open net and the holes, so the kill rate must rise (it was only reported before)
   check(r.offNetIQ.k[1] > r.offNetIQ.k[0] + 0.05 && r.offNetIQ.dg[1] > 2 * r.offNetIQ.dg[0] && r.offNetIQ.preview, 'a blocker who leaves the net blocks nothing (volleyball IQ): the kill rate goes ' + (r.offNetIQ.k[0] * 100).toFixed(1) + '% -> ' + (r.offNetIQ.k[1] * 100).toFixed(1) + '%, she digs ' + (r.offNetIQ.dg[0] * 100).toFixed(1) + '% -> ' + (r.offNetIQ.dg[1] * 100).toFixed(1) + '%, the coverage view shows no block');
   check(r.defIQ[1] > r.defIQ[0] + 0.04, "defending far from the system's spot (volleyball IQ): opponents' kill rate " + (r.defIQ[0] * 100).toFixed(1) + '% -> ' + (r.defIQ[1] * 100).toFixed(1) + '%');
+  check(r.seam.mine.asked > 0 && r.seam.mine.mine > r.seam.mine.part && r.seam.yours.part > r.seam.yours.mine, 'her seam call: calling mine she digs ' + r.seam.mine.mine + ' and her partner ' + r.seam.mine.part + ' of the called balls; calling yours ' + r.seam.yours.mine + ' and ' + r.seam.yours.part);
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   if (r.bad.length) console.log('  first problems: ' + r.bad.join('\n                  '));
 

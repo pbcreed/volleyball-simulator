@@ -402,7 +402,7 @@
           return krAsk(manual, 'defend', ev, {
             player: dps[dme], opponent: hitter, now: nowD, area: areaD,
             options: (isBl ? okCalls : [ac]).map(function (c) { return { id: c, label: CALLL[c], m: abM(dps[blI], CALLAB[c]) }; }),
-            facts: { role: isBl ? 'block' : 'defend', sq: sq, hitter: hitI, call: ac, bases: basesD },
+            facts: { role: isBl ? 'block' : 'defend', sq: sq, hitter: hitI, call: ac, bases: basesD }, seamOk: iqOn(plan),
             ai: { tech: ac, spot: null },
             cover: function (c, spot) {   // the coverage view: what each of the hitter's shots meets for call c with her at spot (the tables and her spot, no dice)
               var CSc = CALLSET[c], o = {}, spC = { plan: plan, at: {} }; if (spot) spC.at['d' + dsd + dme] = spot;
@@ -423,6 +423,7 @@
           }, function (ch) {
             var call = isBl ? ch.tech : ac;
             if (ch.spot) { ev.sp.once = ev.sp.once || {}; ev.sp.once['d' + dsd + dme] = ch.spot; }
+            if (ch.seam) ev.sp.seam = { k: dsd, i: dme, call: ch.seam };
             return resolveAttack(call, shot, dir, call !== ac ? 'block' : null);
           });
         }
@@ -512,6 +513,14 @@
           else if (bz === 'none') digI = rD < 0.5 ? blI : 1 - blI;
           else digI = rD < (dir === 'roll' || dir === 'highline' || dir === 'cut' ? 0 : 0.12) ? blI : 1 - blI;   // rolls, high lines and cuts go over or around the block: the defender plays them
         } else { var dc = dps.map(function (p2, i) { return i; }).filter(function (i) { return bz === 'none' || i !== blI; }); digI = dc[Math.floor(rnd() * dc.length)]; }
+        // K4b (choice 6A): a seam ball, when the two are about as close: her call (key rally) or the one with more time, if they
+        // communicate; otherwise both go for it (a collision) or neither does
+        var seamRes = null, seamBall = false, seamPick = digWho && ev.sp.seam && ev.sp.seam.k === 1 - side ? ev.sp.seam : null;
+        if (digWho && digWho.gap < SEAM.gap && digWho.best > SEAM.reach && digI === digWho.i) {
+          seamBall = true; var rS = rnd(), pS = seamP(dps, 1 - side, plan), want = seamPick ? (seamPick.call === 'mine' ? seamPick.i : 1 - seamPick.i) : digWho.i;
+          if (rS < pS) { if (want !== digI) { digI = want; digWho.i = want; digWho.d = spGain(digWho.s[want], 6, 14) - spGain(digWho.b0, 6, 14); } }
+          else seamRes = rS < pS + (1 - pS) / 2 ? 'both' : 'none';
+        }
         var DQ = DIRQ[dir], pw = style === 'power' && shot === 'swing' && !soft;
         var dm = abM(hitter, dir) || 0.5; abU(hitter, dir);   // a shot you just learned is shaky until it has reps
         var hardB = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && !soft, hv = hardB ? abM(hitter, 'heavy') : 0; if (hv) abU(hitter, 'heavy');
@@ -530,6 +539,7 @@
         var pBlk = blockChance(dir, a, CQ, bz !== 'none');
         var spA = ev.sp ? spCoverAdj(ev.sp, T, side, hitI, digI, blI, bz, dz, dir, hardB, soft, sq === 'option' ? 'tight' : over ? 'off' : sq) : null;
         if (digWho && digI === digWho.i) dig += digWho.d;   // K4b: where everyone stands, against the AI's spots
+        if (seamRes) dig -= seamRes === 'both' ? SEAM.both : SEAM.none;
         else if (spA && spA.d) dig += spA.d;
         if (spA && spA.b !== 1) pBlk *= spA.b;
         var blAway = spA ? spAway(ev.sp, 1 - side, blI) : false;
@@ -539,6 +549,8 @@
         ev.push({ a: 'attack', s: side, i: hitI, shot: shot, soft: soft, dir: dir, bi: blI, over: !!over, call: call, adj: adjusted, miss: miss, faked: faked, late: late, opt: sq === 'option' });
         var attackEvent = ev[ev.length - 1];
         if (ev.sp && ev.sp.once) { attackEvent.spAt = ev.sp.once; ev.sp.once = null; }   // her spot for this attack (key rally), for the timeline
+        if (seamBall) attackEvent.seam = seamRes || 'ok';   // a seam ball: 'ok' (called cleanly), 'both' or 'none'
+        if (ev.sp && ev.sp.seam) { if (seamPick) attackEvent.seamCall = seamPick.call; ev.sp.seam = null; }
         if (krAim) attackEvent.aim = krAim;
         if (coached) {
           attackEvent.coached = coached;
@@ -643,6 +655,7 @@
             if (sq === 'perfect' && rnd() < 0.35) kt += ' Perfect set from ' + nm(setter) + '.';
             else if (sq === 'off' || sq === 'tight') kt = nm(hitter) + ' saves a ' + (sq === 'tight' ? 'tight' : 'bad') + ' set and' + kt.slice(nm(hitter).length).replace(/^ /, ' ');
             if (sq === 'option') kt = 'Option! ' + kt + ' ' + oneOf(['Caught them off guard.', 'Nobody was home.', 'Straight off the tight pass.']);
+            if (seamRes) kt = (seamRes === 'none' ? 'Seam ball: ' + nm(dps[0]) + ' and ' + nm(dps[1]) + ' both leave it. ' : 'Seam ball: ' + nm(dps[0]) + ' and ' + nm(dps[1]) + ' both go for it. ') + kt;
             return { win: side, ev: ev, text: kt };
           }
           var touch = digI === blI && bz !== 'none' && !blAway;
