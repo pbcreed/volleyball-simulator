@@ -164,7 +164,7 @@
   var TIPS = { el: null, tgt: null, timer: 0, lp: 0, ate: false };
   // phone layout and touch screens explain on tap or press-and-hold; hover and focus never pop the full-screen sheet
   // (a tap also fires a mouseover, which used to open it over the button just tapped)
-  document.addEventListener('mouseover', function (e) { if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t === TIPS.tgt) return; clearTimeout(TIPS.timer); if (!t) { tipHide(); return; } TIPS.timer = setTimeout(function () { tipShow(t); }, (TIPS.tgt || Date.now() - (TIPS.lastHide || 0) < 400) ? 150 : 650); });   // a calm 0.65 s pause before the first tip; moving between neighbours stays quick
+  document.addEventListener('mouseover', function (e) { if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t === TIPS.tgt) return; clearTimeout(TIPS.timer); if (!t) { tipHide(); return; } TIPS.timer = setTimeout(function () { tipShow(t); }, (TIPS.tgt || Date.now() - (TIPS.lastHide || 0) < 400) ? TIP_NEXT : TIP_WAIT); });   // a calm pause before the first tip, a shorter one between neighbours (Eli, Dec 7: never at once)
   document.addEventListener('focusin', function (e) { if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t && e.target.matches(':focus-visible')) tipShow(t); });
   document.addEventListener('focusout', tipHide);
   document.addEventListener('scroll', tipHide, true);

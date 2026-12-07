@@ -116,6 +116,7 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 #krOver { position: absolute; z-index: 4; touch-action: none; cursor: crosshair; }
 #krOver[hidden] { display: none; }
 #krPanel.onCourt #krCourt { display: none; }
+#krPanel.lite .krRead, #krPanel.lite .krOpts .btn i { display: none; }
 #krPanel.busy .krBody, #krPanel.busy .krAct { opacity: .5; pointer-events: none; }
 #krPanel { margin: 6px 0; padding: 8px; border: 2px solid var(--line); border-radius: var(--r); background: var(--panel); box-shadow: 0 3px 0 var(--line); }
 .krHead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }

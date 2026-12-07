@@ -223,9 +223,9 @@
     play.kr = null; krHide(); play.krFeed = [];   // the feed waits for the point to end, so it doesn't tell the replay's ending (review fix)
     if (t0 != null && r && r.tl && r.tl.acts && r.tl.acts.length && tlrOk(r)) {   // her last decision to the end of the point, then the replay
       var fb = krOutcome(K, K.hist[K.hist.length - 1], r.ev, r.tl, -1);
-      play.kr = K; krClip(r.tl, r, t0, r.tl.end + TLR.tail, false, function () {
-        play.wait = Math.max(play.wait, fb && fb.txt ? 2200 : 700);
-        if (fb && fb.txt) { sayPlay(fb.txt); KRV.hold = { fb: fb, cs: K.cs, until: performance.now() + 2200 }; }
+      play.kr = K; krClip(r.tl, r, t0, r.tl.end + FX.tailLast, false, function () {
+        play.wait = Math.max(play.wait, fb && fb.txt ? FX.holdLast : 500);
+        if (fb && fb.txt) { sayPlay(fb.txt); KRV.hold = { fb: fb, cs: K.cs, until: performance.now() + FX.holdLast }; }
       }); play.kr = null;
       if (fb && fb.txt) play.krFeed.push('<div class="setline">' + esc(fb.txt) + '</div>');
     }
@@ -318,15 +318,14 @@
     return q.sort(function (x, y) { return x.t - y.t; });
   }
   function tlrStart(r) {
-    var tl = r.tl, a0 = tl.acts[0].t, far = 0;
+    var tl = r.tl, a0 = tl.acts[0].t;
     KRV.hold = null; krOverOff();
-    // walk everyone from where the last rally left them to their recorded spots at a jog (about 4 m/s), then the toss
-    arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tlrPt(tl, spPosAt(tl, s, i, a0 - TLR.toss)); far = Math.max(far, Math.sqrt(Math.pow(q.x - pl.x, 2) + Math.pow((q.d - pl.d) * 138, 2))); }); });
-    var lead = clamp(far / 70, TLR.lead, 2.6), t0 = a0 - TLR.toss - lead;
+    var lead = 0.05, t0 = a0 - TLR.toss - lead;   // S4a (Eli, Dec 7): everyone starts on their spot and the replay opens on the toss
+    arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tlrPt(tl, spPosAt(tl, s, i, a0 - TLR.toss)); pl.x = pl.tx = q.x; pl.d = pl.td = q.d; pl.vx = pl.vd = 0; }); });
     fxRnd = srng(hashN('krfx:' + r.set + ':' + (r.spotScore || r.score || []).join('-')));
     play.segs = []; play.si = 0; play.seg = null; play.from = play.to = null;
     var motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    play.tlr = { r: r, tl: tl, t: t0, t0: t0, a0: a0, lead: lead, end: tl.end + TLR.tail, motion: motion, bs: 'normal', landed: false, ci: 0, cam: null,
+    play.tlr = { r: r, tl: tl, t: t0, t0: t0, a0: a0, lead: lead, end: tl.end + FX.tailReplay, motion: motion, bs: 'normal', landed: false, ci: 0, cam: null,
       from: arena.sides.map(function (sd) { return sd.map(function (pl) { return { x: pl.x, d: pl.d }; }); }), action: { text: 'Replay', motion: motion } };
     play.tlr.cues = tlrCues(r, tl); play.tlr.lg = true;   // Legend in every key rally replay, whatever the Hype setting (Eli, Dec 7)
     play.tlr.heroes = play.tlr.cues.filter(function (c) { return c.hero; }).map(function (c) { return c.hero; });
@@ -364,7 +363,9 @@
       R.landed = true;
       if (b.z < 3) { pressSand(b.x, b.d, 'ball', fxR()); emitSand(b.x, b.d, R.bs === 'hard' ? 40 : 22, R.bs === 'hard' ? 1.45 : 0.95); arena.dust = { x: b.x, d: b.d, t: 0, big: R.bs === 'hard' }; sfx('sand'); }
       if (R.r.win === 0) arena.cheer = performance.now();
+      if (R.bs === 'hard' && b.z < 3) R.bnc = kcBounce(lf);   // a hard swing's ball bounces off the sand (Eli, Dec 7)
     }
+    if (R.bnc) { var bq = kcBounceAt(R.bnc, R.t - (lf.t0 + lf.T)); if (bq) { var bp = tlrPt(tl, bq); arena.ball = { x: bp.x, d: bp.d, z: bp.z }; R.last = arena.ball; } }
     if (!play.keyAction) play.keyAction = R.action;
     if (R.t >= R.end) tlrEnd();
   }
@@ -503,6 +504,7 @@
     var wh = krWhatHtml(K, d); $('krWhat').hidden = !wh; $('krWhat').innerHTML = wh;
     $('krSum').innerHTML = krSum();
     $('krTrack').innerHTML = krTrackHtml(d);
+    $('krPanel').classList.toggle('lite', !KRV.trails);   // B1 (Eli, Dec 7): your choices first; her read, the odds and the mastery pips behind More
     var vb = $('krView'); vb.hidden = LAY() === 'desk'; vb.setAttribute('aria-pressed', String(KRV.view === 'match')); $('krTrail').setAttribute('aria-pressed', String(KRV.trails));
     $('krCommit').disabled = !krReady() || performance.now() - (K.at || 0) <= KR_SETTLE;
     $('krReset').disabled = !(s.spot || s.aim || s.zone || s.seam || s.hes || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));
@@ -572,7 +574,7 @@
       : { block: 'As you read it, their block takes this shot away.', cover: 'As you read it, a defender is there.', part: 'As you read it, a defender can get there, but not easily.', open: 'As you read it, nobody is there: your best chance.' };
     ['block', 'cover', 'part', 'open'].forEach(function (k) {
       if (!seen[k]) return; var C = KR_COV[k];
-      it('<circle cx="8" cy="5" r="3.4" fill="' + C[0] + '" stroke="' + C[1] + '" stroke-width="1.3"/>', C[2], cvTip[k] + (d.kind === 'defend' ? ' One dot for each of their shots, where it lands; the bigger, the more likely, as you read the hitter.' : ' Shown as a badge on each shot area.'));
+      it(d.kind === 'defend' ? '<path d="M1 5 L15 1.5 L15 8.5 Z" fill="' + C[0] + '" stroke="' + C[1] + '" stroke-width="1.1"/>' : '<circle cx="8" cy="5" r="3.4" fill="' + C[0] + '" stroke="' + C[1] + '" stroke-width="1.3"/>', C[2], cvTip[k] + (d.kind === 'defend' ? ' One cone for each of their shots, from the hitter to where it lands; the stronger, the more likely, as you read the hitter.' : ' Shown as a badge on each shot area.'));
     });
     return o.join('');
   }
@@ -623,7 +625,7 @@
       if (arena.flip) ax = AW - ax;
       return { x: (NETX - ax) / (s0 * TLR.px), y: (dd - 0.5) / (s0 * TLR.d) };
     };
-    return (KRV.mv = { top: false, c: o, g: o.getContext('2d'), u: u, W: W, H: H, P: P, inv: inv });
+    return (KRV.mv = { top: false, c: o, g: o.getContext('2d'), u: u, W: W, H: H, P: P, inv: inv, cs: cs, tf: [m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k, m[5] * k] });
   }
   function krPaint(V, K, d) {
     var g = V.g, u = V.u, W = V.W, H = V.H, S = V.S, P = V.P, s = K.sel, now = d.now || {}, tl = now.tl, t = now.t || 0;
@@ -658,11 +660,17 @@
       if (mine) { if (s.spot.u > 1.2) return; bp = spP(c0, s.spot.u, s.spot.v); }   // her hands go where she stands; away from the net, no block
       g.strokeStyle = 'rgba(27,35,64,' + Math.min(1, 0.3 + 0.7 * B.a).toFixed(3) + ')'; g.lineWidth = 4 * u; g.lineCap = 'round'; line(P(bp.x, bp.y - 0.45, 2.35), P(bp.x, bp.y + 0.45, 2.35)); g.lineCap = 'butt';
     });
-    // coverage (defense): a dot where each of their shots lands, coloured by what meets it; the bigger, the more likely as she reads the hitter
+    // coverage (defense; Eli, Dec 7: cones, not dots): a cone from the hitter to where each of their shots lands, coloured by
+    // what meets it there; the stronger, the more likely as she reads the hitter. The least likely are drawn first.
     var cov = krCover(d), ctC = krContact(d);
-    if (d.kind === 'defend' && ctC) Object.keys(cov).forEach(function (t) {
-      var q = spShotPt(K.cs[0], ctC.p.y, t), nx = cov.line && cov.highline ? (t === 'line' ? -0.35 : t === 'highline' ? 0.35 : 0) : 0, C = KR_COV[cov[t]], pr = d.see && d.see.shots ? d.see.shots[t] || 0 : 0.15;
-      gdot(q.x + spS(K.cs[0]) * nx, q.y, 3.5 + 5 * Math.sqrt(pr), C[0], C[1], cov[t] === 'open' ? 2 : 1.5);
+    if (d.kind === 'defend' && ctC) Object.keys(cov).map(function (t) { return { t: t, pr: d.see && d.see.shots ? d.see.shots[t] || 0 : 0.15 }; }).sort(function (a, b) { return a.pr - b.pr; }).forEach(function (o) {
+      var t = o.t, q = spShotPt(K.cs[0], ctC.p.y, t), nx = cov.line && cov.highline ? (t === 'line' ? -0.35 : t === 'highline' ? 0.35 : 0) : 0, C = KR_COV[cov[t]];
+      var ex = q.x + spS(K.cs[0]) * nx, ey = q.y, dx = ex - ctC.p.x, dy = ey - ctC.p.y, L = Math.sqrt(dx * dx + dy * dy) || 1, hw = SWINGS.indexOf(t) >= 0 ? 0.8 : 0.6, px = -dy / L * hw, py = dx / L * hw;
+      var a = P(ctC.p.x, ctC.p.y), b = P(ex + px, ey + py), c = P(ex - px, ey - py);
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.closePath();
+      g.globalAlpha = 0.25 + 0.6 * Math.sqrt(o.pr); g.fillStyle = C[0]; g.fill(); g.globalAlpha = 1;
+      g.strokeStyle = C[1]; g.lineWidth = (cov[t] === 'open' ? 2 : 1.2) * u; g.stroke();
+      circ(ex, ey, hw, null, C[1], 1.2);
     });
     // where her shots can go (attack), or the serve targets
     if (d.aims && !Array.isArray(d.aims)) Object.keys(d.aims).forEach(function (id) {
@@ -791,6 +799,11 @@
     }
     krPoint({ x: q.x + D[0], y: q.y + D[1] }, true);
   }
+  $('krPanel').addEventListener('mouseover', function (e) {   // G2c (Eli, Dec 7): point at an outcome to play it as the ghost
+    var K = play && play.kr, b = e.target.closest && e.target.closest('[data-krg]'); if (!K || !K.pv || !b || K.pv.g === +b.dataset.krg) return;
+    K.pv.g = +b.dataset.krg; K.pv.t0 = performance.now();
+    Array.prototype.forEach.call($('krWhat').querySelectorAll('[data-krg]'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+  });
   $('krPanel').addEventListener('click', function (e) {
     var K = play && play.kr, d = K && K.d, b = e.target.closest('button'); if (!d || !b) return;
     var s = K.sel;
@@ -878,7 +891,8 @@
     var still = matchMedia('(prefers-reduced-motion: reduce)').matches, a = still ? span : ((performance.now() - P.t0) / 1000) % cyc, t = t0 + Math.min(span, a);
     var dot = function (p, r, fill, stroke, lw) { g.beginPath(); g.arc(p[0], p[1], r * u, 0, Math.PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = (lw || 2) * u; g.stroke(); } };
     g.save(); g.setLineDash([3 * u, 2 * u]);
-    for (var s2 = 0; s2 < 2; s2++) for (var i2 = 0; i2 < 2; i2++) {
+    if (!V.top && V.tf && mqOn()) krGhostFigs(V, K, tl, t);   // G1a, G4b, G5a (Eli, Dec 7): the players themselves, see-through, on the match view
+    else for (var s2 = 0; s2 < 2; s2++) for (var i2 = 0; i2 < 2; i2++) {
       var q = spPosAt(tl, s2, i2, t), her = s2 === 0 && i2 === K.ci;
       dot(V.P(q.x, q.y), her ? 11 : 9, s2 === 0 ? 'rgba(31,143,196,0.3)' : 'rgba(226,87,74,0.3)', her ? '#f2c25b' : s2 === 0 ? '#1f8fc4' : '#e2574a', 2.5);
     }
@@ -892,6 +906,24 @@
     var bl = spBallAt(tl, t) || (fz ? spAt(fz, fz.T) : null);
     if (bl) { var gb = V.P(bl.x, bl.y, bl.z || 0); dot(gb, 6, 'rgba(255,250,240,0.7)', '#1b2340', 2); }
     if (a >= span && run.ball) dot(V.P(run.ball.x, run.ball.y), 9, null, run.good === true ? '#2e9e5b' : run.good === false ? '#e2574a' : '#fffaf0', 3);   // where it went, as in the feedback
+    g.restore();
+  }
+  // the ghost players: each one's own atlas sprite at about half strength, where the copy has her at time t, in the pose of
+  // what she is doing then (a contact, a jump, running or ready), facing the net. Looks only; drawn on the overlay.
+  var KR_GPOSE = { serve: 'contact', pass: 'pass', dig: 'pass', set: 'set', attack: 'contact', block: 'block', 'block jump': 'block', joust: 'block' };
+  function krGhostFigs(V, K, tl, t) {
+    var g = V.g, F = V.tf, now = performance.now(), figs = [];
+    for (var s = 0; s < 2; s++) for (var i = 0; i < 2; i++) {
+      var q = spPosAt(tl, s, i, t), q2 = spPosAt(tl, s, i, t + 0.05), sp = Math.sqrt(Math.pow(q2.x - q.x, 2) + Math.pow(q2.y - q.y, 2)) / 0.05;
+      var ac = null; tl.acts.forEach(function (a) { if (a.s === s && a.i === i && Math.abs(a.t - t) < 0.22 && (!ac || Math.abs(a.t - t) < Math.abs(ac.t - t))) ac = a; });
+      var pose = ac ? KR_GPOSE[ac.a] || 'ready' : sp > 1.5 ? 'run' : 'ready', jz = 0;
+      if (ac && (ac.a === 'attack' || ac.a === 'block' || ac.a === 'block jump') && ac.z > 2) jz = Math.max(0, 0.55 * (1 - Math.pow((t - ac.t) / 0.3, 2)));   // in the air at the net
+      var A = tlrPt({ cs: V.cs }, { x: q.x, y: q.y, z: 0 }), pr = proj(A.x, A.d, 0), pl = arena.sides[s] && arena.sides[s][i];
+      figs.push({ d: A.d, X: Math.round(pr.x), Y: Math.round(pr.y - jz * TLR.z), ci: pl ? mqSlot(pl) : s * 2 + i, f: (s === 0) !== !!arena.flip ? 1 : -1, pose: pose, her: s === 0 && i === K.ci });
+    }
+    figs.sort(function (a, b) { return a.d - b.d; });   // back to front
+    g.save(); g.setTransform(F[0], F[1], F[2], F[3], F[4], F[5]);
+    figs.forEach(function (o) { g.globalAlpha = o.her ? 0.6 : 0.45; mqDraw(g, o.X, o.Y, o.ci, o.pose, o.f, now, null, o.her); });
     g.restore();
   }
   function krCommit() {
@@ -1037,6 +1069,7 @@
         return;
       }
       arena.msg = '';
+      if (tlrOk(r) && r.kr > 0 && !kcWorth(r)) { endRally(); krBtnUpd(); return; }   // a ball that just went out isn't replayed (Eli, Dec 7): the last step showed it
       if (tlrOk(r)) { tlrStart(r); krBtnUpd(); return; }   // the replay runs from the next frame; its end calls endRally once (tlrEnd)
       setRallySegments(r);
       krBtnUpd();

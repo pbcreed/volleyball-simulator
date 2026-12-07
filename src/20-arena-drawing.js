@@ -485,8 +485,11 @@
     net: 520, netPx: 2, netReach: 0.22,    // net ripple: how long, how far the mesh moves, how far along the net it spreads
     // the key rally replay (K7, Eli 2026-12-07; times in seconds of replay time)
     camZoom: 0.30, camLead: 0.4, camEase: 220,      // action camera: how far in, how far it leans toward the next touch, how slowly it follows (ms)
-    slowHer: 0.5, slowTurn: 0.4, slowCall: 0.12,     // replay speed on her touches, on the turning point, and as a close ball lands
-    speedRun: 170                                    // a player running faster than this (world px/s) trails speed lines
+    slowCall: 0.12,                                  // replay speed as a close ball lands (her touches and the turning point play at full speed since Dec 7)
+    speedRun: 170,                                   // a player running faster than this (world px/s) trails speed lines
+    // after a key rally (Eli, 2026-12-07: less dead time, and a hard swing's ball bounces)
+    tailLast: 0.5, tailReplay: 0.8, holdLast: 1200,  // seconds the last step and the replay run on after the ball lands; ms the result line holds
+    bounceUp: 0.42, bounceFwd: 0.55, bounceLoss: 0.4, bounceMax: 4.2, bounceN: 2   // a hard swing's bounce: share of the landing speed kept up and forward, kept per bounce, top speed up (m/s), bounces
   };
   function fxMotion() { return !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
   // A shadow on the sand under something z world px up: smaller and fainter the higher it is, so the ball's height reads (J1).
@@ -776,7 +779,7 @@
     var zoom = 1, focusBall = null, lgz = null, R7 = play && play.tlr && !play.tlr.step && play.tlr.motion && play.tlr.cam ? play.tlr : null;
     arena.camZ = 0;
     if (R7) {   // K7 (2C): the replay's action camera, with her contact punch and Legend's punch-in on top
-      zoom += (arena.camZ = FX.camZoom * clamp((R7.t - R7.t0) / R7.lead, 0, 1)); focusBall = R7.cam;
+      zoom += (arena.camZ = FX.camZoom * clamp((R7.t - R7.t0) / Math.max(R7.lead, 0.6), 0, 1)); focusBall = R7.cam;
       if (key && key.motion) zoom += KEY_LOOK[key.tone].zoom * Math.pow(Math.max(0, 1 - keyAge / 680), 1.4);
       if (lgShow() && (lgz = legendZoom())) { zoom += lgz.z; focusBall = lgz.f; }
     } else if (key && key.motion) {
