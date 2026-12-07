@@ -23,7 +23,7 @@
     if (d.kind === 'serve') return a || T.serve[id] || '';
     return '';
   }
-  function krTake() { return !!(play && !play.replay && !play.driver && current && !current.cm && current.fmt === 2 && play.M && play.M.us.length === 2 && play.M.them.length === 2); }
+  function krTake() { return !!(play && !play.replay && current && !current.cm && current.fmt === 2 && play.M && play.M.us.length === 2 && play.M.them.length === 2); }
   // a decided key rally can't be played again or simulated over before it has been seen (commitment)
   function krHeld() { return !!(play && play.krLast != null && play.ri <= play.krLast && !play.segs); }
   function krCan() { var nx = play ? play.ri + (play.segs ? 1 : 0) : 0; return krTake() && !play.done && !play.kr && nx < play.M.rallies.length && !(play.krLast != null && nx <= play.krLast); }
@@ -519,24 +519,18 @@
     K.d = null;
     if (K.drv.commit(d, ch)) krNext();
   }
-  function updateCoachedResult() {
-    current.res = play.M.res; current.sets = play.M.sets; current.line = play.M.line;
-  }
-  function startPlayback(M, driver) {
+  function startPlayback(M) {
     try { boardFaces(M); } catch (e) {}
     paused = false; if ($('pauseBtn')) { $('pauseBtn').setAttribute('aria-pressed', 'false'); $('pauseBtn').textContent = 'Pause'; }
-    coachHide(); krHide(); $('krSkip').hidden = true; musPlay('match'); $('gpPanel').hidden = true; $('gpBtn').setAttribute('aria-expanded', 'false');
+    krHide(); $('krSkip').hidden = true; musPlay('match'); $('gpPanel').hidden = true; $('gpBtn').setAttribute('aria-expanded', 'false');
     loopId++; lastTs = 0; ambStop(); ambStart(M.env && M.env.beach, M.env && M.env.str);
-    play = { M: M, driver: driver, keyMoments: !!(driver && driver.keyMoments), ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1, legend: HYPE_NEXT };
-    HYPE_NEXT = false; arena.cut = null; legendReset();
-    var mode = $('matchCoach');
-    mode.hidden = !driver;
-    mode.textContent = driver ? (driver.keyMoments ? 'Key Moments' : setup.coach === 'manual' ? 'Manual (blocks)' : 'Manual (custom)') : '';
+    play = { M: M, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1, legend: scene().hype === 'legend' };   // Legend: Visuals > Hype (Eli, Dec 7: in career too)
+    arena.cut = null; legendReset();
     $('coachStatus').textContent = '';
     $('live').open = window.innerWidth > 560;
     arena.flip = false; arena.env = M.env; BGV = { venue: (M.env && M.env.venue) || 'beach', tod: (M.env && M.env.tod) || null }; $('envTxt').textContent = envText(M.env); updTO();
     $('feed').innerHTML = ''; $('feed2').innerHTML = ''; $('feed').classList.remove('done'); xpInit();
-    var OPI = !driver && current && current.plan && current.plan.opp && OPP_ID[current.plan.opp.id];
+    var OPI = current && current.plan && current.plan.opp && OPP_ID[current.plan.opp.id];
     if (OPI) addFeed('<div class="setline idnline"' + tipA('Scouting: ' + OPI.n, OPI.d + ' Counter: ' + OPI.tip) + '>Scouting: <b>' + esc(OPI.n) + '</b> <span class="mini">(hover or tap for the counter)</span></div>');
     $('result').hidden = true; $('live').hidden = false; renderLive(M, -1); boardUpd(M, -1); setMorale([0, 0]); sayPlay(' '); sayCall('');
     var myId = loopId;
@@ -545,19 +539,16 @@
   var lastTs = 0;
   function tick(ts, id) {
     if (!play || id !== loopId) return;
-    var lead = !play.choice && play.seg && play.seg.coachLead;
-    var pace = lead === 'contact' ? 0.035 + 0.095 * (1 - clamp(play.t / play.seg.dur, 0, 1)) : 0.22;
-    var coachSpeed = lead ? Math.min(speed, pace) : speed;
-    if (play.tlr) coachSpeed = Math.min(coachSpeed, 1);   // a key rally replay plays at normal speed at most
+    var playSpeed = speed;
+    if (play.tlr) playSpeed = Math.min(playSpeed, 1);   // a key rally replay plays at normal speed at most
     var flight = play.seg || (play.segs && play.segs[play.si]);
     if (flight && flight.keyFlight && play.keyAction && play.keyAction.motion) {
       var approach = play.seg === flight ? play.t / flight.dur : 0;
-      coachSpeed = Math.min(coachSpeed, approach > 0.58 ? 0.6 : 1.2);
+      playSpeed = Math.min(playSpeed, approach > 0.58 ? 0.6 : 1.2);
     }
-    if (play.legend && !play.tlr && speed < 8 && play.segs && play.si >= play.segs.length - 2) { var rSP = play.M.rallies[play.ri]; if (rSP && rSP.sp >= 0) coachSpeed = Math.min(coachSpeed, 0.45); }   // Legend: the last touches of a set or match point in slow motion
-    coachSpeed = legendPace(coachSpeed);   // Legend: bullet time before a hero shot
-    var waitingForCall = play.coachDecision && !play.choice && !play.seg && play.si >= play.segs.length;
-    var dt = paused || waitingForCall || (arena.hitstop && ts < arena.hitstop) ? 0 : Math.min(64, lastTs ? ts - lastTs : 16) * coachSpeed; lastTs = ts;
+    if (play.legend && !play.tlr && speed < 8 && play.segs && play.si >= play.segs.length - 2) { var rSP = play.M.rallies[play.ri]; if (rSP && rSP.sp >= 0) playSpeed = Math.min(playSpeed, 0.45); }   // Legend: the last touches of a set or match point in slow motion
+    playSpeed = legendPace(playSpeed);   // Legend: bullet time before a hero shot
+    var dt = paused || (arena.hitstop && ts < arena.hitstop) ? 0 : Math.min(64, lastTs ? ts - lastTs : 16) * playSpeed; lastTs = ts;
     arena.clock = (arena.clock || 0) + dt;
     var dts = dt / 1000, n = Math.max(1, Math.ceil(dts / 0.016)), h = dts / n;
     arena.sides.forEach(function (sd) { sd.forEach(function (pl) {
@@ -630,7 +621,6 @@
     if (arena.dust) { arena.dust.t += dt / 80; if (arena.dust.t > 6) arena.dust = null; }
     if (!play.done) step(dt);
     drawScene();
-    if (play.coachDecision) coachPosition();
     if (play && !(play.done && !arena.dust)) requestAnimationFrame(function (t) { tick(t, id); }); else lastTs = 0;
   }
   function step(dt) {
@@ -642,16 +632,10 @@
       play.wait -= dt; return;
     }
     if (play.tlr) { tlrStep(dt); return; }
-    var driver = play.driver;
     if (!play.segs) {
       if (play.krReq) { play.krReq = false; if (krCan()) { krStart(); return; } krBtnUpd(); }
-      if (driver && !paused && !driver.pending() && !M.res && play.ri === M.rallies.length) driver.next();
-      var r = M.rallies[play.ri] || (driver && driver.pending() && driver.point());
-      if (!r) {
-        if (play.replay) replayDone();
-        else if (!driver || M.res) { if (driver) updateCoachedResult(); finish(); }
-        return;
-      }
+      var r = M.rallies[play.ri];
+      if (!r) { if (play.replay) replayDone(); else finish(); return; }
       if (r.set !== play.lastSet) { play.lastSet = r.set; arena.msg = 'SET ' + (r.set + 1); play.wait = 900; addFeed('<div class="setline">Set ' + (r.set + 1) + '</div>'); updTO(); return; }
       if (r.to >= 0 && !r.toShown) {
         r.toShown = true; arena.msg = 'TIMEOUT'; play.wait = 2200; addFeed('<div class="setline">Timeout: ' + esc(r.to === 0 ? $('usName').textContent : $('themName').textContent) + '</div>');
@@ -665,29 +649,14 @@
         return;
       }
       arena.msg = '';
-      play.sceneCursor = driver ? { index: 0, last: null } : null;
       if (tlrOk(r)) tlrStart(r); else setRallySegments(r);
       krBtnUpd();
     }
     if (!play.seg) {
-      if (play.si >= play.segs.length && driver && driver.pending()) {
-        if (paused || !play.choice) return;
-        coachHide();
-        driver.next(play.choice);
-        play.choice = null;
-        setRallySegments(M.rallies[play.ri] || driver.point());
-      }
-      if (play.si >= play.segs.length) {
-        if (!driver || !driver.pending()) endRally();
-        return;
-      }
+      if (play.si >= play.segs.length) { endRally(); return; }
       var s = play.segs[play.si++]; play.seg = s; play.t = 0;
       if (s.pre) s.pre();
       if (s.keyStart && !play.keyAction) showKeyAction(s.keyStart);
-      if (s.coachLead && !play.choice) {
-        coachShow(driver.pending());
-        dt = Math.min(dt, 6);
-      }
       play.from = s.from ? s.from() : null; play.to = s.to ? s.to() : null;
       if (play.from) arena.ball = { x: play.from.x, d: play.from.d, z: play.from.z };
       if (!arena.trail) arena.trail = [];
@@ -721,31 +690,8 @@
       play.seg = null;
     }
   }
-  function coachLeadRally(rally, pending) {
-    if (!pending || pending.touch !== 'dig' || pending.context.readDirection) return rally;
-    var events = rally.ev.slice(), i = events.length - 1;
-    if (i >= 0 && events[i].a === 'attack') {
-      // The set animation looks ahead to the attack for its approach and pose.
-      events[i] = Object.assign({}, events[i], { dir: null, shot: 'swing', soft: true, adj: false });
-    }
-    return Object.assign({}, rally, { ev: events });
-  }
   function setRallySegments(r) {
-    var pending = play.driver && play.driver.pending();
-    // Save the set (or the tight pass for an attack on two) for the chosen call's approach.
-    var end = pending ? Math.max(0, r.ev.length - 1) : r.ev.length;
-    play.segs = buildSegs(coachLeadRally(r, pending), play.sceneCursor, end);
-    if (pending) {
-      if (!play.segs.length) play.segs.push({ dur: 850, pre: function () {
-        var actor = coachSprite(pending.player);
-        actor.pose = 'ready';
-        if (pending.touch === 'serve') actor.tx = actor.side === 0 ? 8 : W - 8;
-        else actor.tx += actor.side === 0 ? 7 : -7;
-      } });
-      var lead = play.segs.slice(-2);
-      if (lead.length > 1) lead[0].coachLead = 'approach';
-      lead[lead.length - 1].coachLead = 'contact';
-    }
+    play.segs = buildSegs(r, null, r.ev.length);
     play.si = 0; play.seg = null;
   }
   function setMorale(tm) {
@@ -833,6 +779,8 @@
     else if (/steals the momentum back/.test(r.text || '')) { tag = SPEC.thief.n.toUpperCase() + ' · ' + SPEC.thief.ab; tech = true; }
     else if (p && press && abM(p, 'clutch') > 0) tag = 'CLUTCH';
     else if (press && last && (last.a === 'serr' || last.a === 'aerr')) { var er = last.a === 'serr' ? P(ev[0].s, ev[0].i) : null; if (!er) for (k = ev.indexOf(last) - 1; k >= 0 && !er; k--) if (ev[k].a === 'attack') er = P(ev[k].s, ev[k].i); if (er && er.p && er.p.trait === 'nervous') { tag = 'NERVES'; who = er; } }
+    var gdg = ev.filter(function (x) { return x.a === 'dig' && x.great && x.s === r.win; }).pop(), gdp = gdg && P(gdg.s, gdg.i);
+    if (!tag && gdp) { tag = (gdg.pancake ? 'PANCAKE' : 'GREAT DIG') + (gdp === who ? '' : ' · ' + pName(gdp).toUpperCase()); if (!big) big = 'DEFENSE!'; }   // Legend: the dig that kept the point alive (Eli, Dec 7)
     if (!tag && run >= 3) tag = 'ON FIRE · ' + run + ' STRAIGHT';
     if (!big && !tag) return false;
     arena.cut = { t0: performance.now(), big: big || (r.mp ? 'MATCH POINT WON' : r.sp >= 0 ? 'SET POINT WON' : 'POINT'), sub: who ? pName(who) : '', tag: tag, side: r.win, press: !!press, still: LEGEND.still, tech: tech,

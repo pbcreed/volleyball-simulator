@@ -143,11 +143,6 @@
     var nm = function (p) { return p.name || 'Bare'; };
     var SR = server._sr || server.sr || DEF_SR, OPX = plan.opp || {}, mode = sv === 0 ? plan.serve : (OPX.serve || 'normal'), stype;
     var spri = SR.pri && SR.pri.length ? SR.pri.filter(function (t) { return SR.can.indexOf(t) >= 0; }) : [];
-    if (manual && !manual.key && manual.serve && sv === 0) {
-      return touchDecision('serve', ev, server, B.ps[0], SR.can, {
-        title: 'Serve selection', details: 'Pick a serve, then choose where to aim.'
-      }, resolveServe, SERVE_AIMS);
-    }
     // placement weights: at the body, deep corner, short, the seam between the two passers, or down the sideline
     function serveZW(st) {
       var ZW = { body: 4, deep: 2, short: 1.1, seam: 1.3, line: 1 };
@@ -269,15 +264,6 @@
       // placement: at the body, deep corner, short, the seam between the two passers, or down the sideline
       var ZW = serveZW(stype), zm = abM(server, 'zone');
       var ZK = Object.keys(ZW), stm = stype === 'basic' ? 1 : abM(server, stype);
-      if (sv === 0 && manual && manual.key && mayCoach(manual, 'serve', si)) {
-        var aceChance = Math.max.apply(null, ZK.map(function (zone) {
-          var odds = serveOdds(zone);
-          return Math.min(odds.ace, 1 - odds.err);
-        }));
-        if (aceChance >= KEY_MIN.serve) return touchDecision('serve', ev, server, B.ps[0], ZK, {
-          title: 'Serve target', aimOnly: true, keyMoment: true
-        }, finishServe);
-      }
       return finishServe(krS ? krZone : chosenZone);
 
       function serveOdds(zone) {

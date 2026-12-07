@@ -66,7 +66,6 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `save-reload` | Every old save loads, reloads and survives export and import, on computer and phone, in every mode | about 25 s |
 | `stage-looks` | Lily's stage looks, contrast, Train blocks and polish, the season-end look switch | about 60 s |
 | `highlights` | Highlight recording, the "Lily only" rules, Coach's Corner, highlight saves | about 60 s |
-| `block-coaching` | Coaching in Simulator doubles, seeded parity of match results | about 75 s |
 | `block-timing` | The blocker's jump peaks as the ball arrives (replays rallies in real time) | about 110 s |
 | `key-rally-ui` | Key Rallies screen and replay in Simulator doubles, computer and phone | about 50 s |
 | `ai-iq` | Volleyball IQ: off is exact, on is repeatable, no manual bonus, no peeking at the hidden shot | about 13 s |
@@ -80,7 +79,7 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `no-duplicates` | No function is declared twice in the same scope (only the last copy would run) | under 1 s |
 | `build-current` | `game/index.html` is exactly the `src/` parts joined | under 1 s |
 
-The whole suite takes about 7 minutes. In a cloud session the pinned Playwright may not find the preinstalled browser: link it under the folder name it expects and set `PLAYWRIGHT_BROWSERS_PATH` (for example `mkdir -p /tmp/pwb/chromium-1140/chrome-linux && ln -sf /opt/pw-browsers/chromium-*/chrome-linux64/* /tmp/pwb/chromium-1140/chrome-linux/`, then `PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb npm test`). Don't commit the changes `npm install` makes to `package-lock.json`.
+The whole suite takes about 6 minutes. In a cloud session the pinned Playwright may not find the preinstalled browser: link it under the folder name it expects and set `PLAYWRIGHT_BROWSERS_PATH` (for example `mkdir -p /tmp/pwb/chromium-1140/chrome-linux && ln -sf /opt/pw-browsers/chromium-*/chrome-linux64/* /tmp/pwb/chromium-1140/chrome-linux/`, then `PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb npm test`). Don't commit the changes `npm install` makes to `package-lock.json`.
 
 | When | Run |
 |---|---|

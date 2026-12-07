@@ -2,13 +2,13 @@
   var eli = Object.assign({}, DEFAULT_ELI), eliMeta = null;
   var C = { unl: {}, roster: JSON.parse(JSON.stringify(DEFAULT_ROSTER)), matches: [], eliLook: Object.assign({}, ELI_LOOK), fans: cleanFans(null), eliSR: cleanSR(null, ELI_SR), eliATK: cleanATK(null), tour: null, tourHist: [], cm: null, scene: {} };
   C.roster.forEach(function (m) { m.sr = cleanSR(m.sr); m.atk = cleanATK(m.atk); m.g = guessG(m); });
-  var setup = { fmt: 2, ev: 'League', mates: ['eli', 'tavren'], opps: [], len: 'best3', oppSrc: 'rand', oppMates: [], usSrc: 'mine', rollA: null, coach: 'auto' };
+  var setup = { fmt: 2, ev: 'League', mates: ['eli', 'tavren'], opps: [], len: 'best3', oppSrc: 'rand', oppMates: [], usSrc: 'mine', rollA: null };
   var ref = null, pending = 0, saveT = null, writing = Promise.resolve();
   try { var ls = localStorage.getItem('eli-career'); if (ls) C = cleanC(JSON.parse(ls)); } catch (e) {}
   // when this device's copy was last saved, as loaded: saves made while the page starts up (repairs) must not make it look newer
   var bootAt = +C.savedAt > 0 ? +C.savedAt : 0, synced = false;
   // the Visuals settings (src/30 draws the screen); the match engine reads the time of day, so they live with the state
-  var SCN_OPTS = { chars: ['mannequin', 'classic'], sky: ['auto', 'day', 'sunset', 'night'], sand: ['auto', 'golden', 'white', 'pink', 'dark', 'red clay'], lines: ['auto', 'blue', 'red', 'yellow', 'white', 'black'], tape: ['white', 'black', 'red', 'blue', 'gold'], ball: ['hand-drawn', 'classic', 'yellow & blue', 'red white & blue', 'pink', 'neon', 'all white'], crowd: ['normal', 'empty', 'light', 'packed'], palms: ['on', 'off'], clouds: ['on', 'off'] };
+  var SCN_OPTS = { chars: ['mannequin', 'classic'], sky: ['auto', 'day', 'sunset', 'night'], sand: ['auto', 'golden', 'white', 'pink', 'dark', 'red clay'], lines: ['auto', 'blue', 'red', 'yellow', 'white', 'black'], tape: ['white', 'black', 'red', 'blue', 'gold'], ball: ['hand-drawn', 'classic', 'yellow & blue', 'red white & blue', 'pink', 'neon', 'all white'], crowd: ['normal', 'empty', 'light', 'packed'], palms: ['on', 'off'], clouds: ['on', 'off'], hype: ['pro', 'legend'] };
   function scene() { var s = (C && C.scene) || {}, o = {}; Object.keys(SCN_OPTS).forEach(function (k) { o[k] = SCN_OPTS[k].indexOf(s[k]) >= 0 ? s[k] : SCN_OPTS[k][0]; }); return o; }
   setTimeout(function () { try { unlSync(); } catch (e) {} }, 0);
 
@@ -142,17 +142,7 @@
       if (cb) cb();
     });
   }
-  segInit('fmtSeg', 'f', 'fmt', function () { setup.mates = setup.mates.slice(0, setup.fmt); setup.oppMates = setup.oppMates.slice(0, setup.fmt); $('coachSetup').hidden = setup.fmt !== 2; $('planLen').options[0].textContent = setup.fmt === 6 ? '2 of 3 sets (25-25-15)' : '2 of 3 sets (21-21-15)'; renderMates(); renderOpps(); });
-  segInit('planCoach', 'coaching', 'coach', function () { $('coachDelegates').hidden = setup.coach !== 'all'; });
-  function simCoachedTouches() {
-    if (setup.fmt !== 2) return null;
-    if (setup.coach === 'moments') return { key: true };
-    if (setup.coach === 'manual') return { block: true };
-    if (setup.coach !== 'all') return null;
-    var touches = {};
-    $('coachDelegates').querySelectorAll('input:not(:checked)').forEach(function (input) { touches[input.value] = true; });
-    return Object.keys(touches).length ? touches : null;
-  }
+  segInit('fmtSeg', 'f', 'fmt', function () { setup.mates = setup.mates.slice(0, setup.fmt); setup.oppMates = setup.oppMates.slice(0, setup.fmt); $('planLen').options[0].textContent = setup.fmt === 6 ? '2 of 3 sets (25-25-15)' : '2 of 3 sets (21-21-15)'; renderMates(); renderOpps(); });
   function setLen(v) { setup.len = v; $('planLen').value = v; }
   $('planLen').addEventListener('change', function () { setup.len = this.value; });
   segInit('usSrcSeg', 'u', 'usSrc', function () { renderMates(); renderRoll(); });

@@ -139,25 +139,7 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 /* Stadium: a side sheet next to the court on wide screens, a bottom sheet under it on phones */
 body.stadium-on #arena.stadium #krPanel:not([hidden]) { position: fixed; z-index: 96; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); top: var(--stDock, 45vh); bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); overflow-y: auto; overscroll-behavior: contain; margin: 0; }
 @media (min-width: 641px) { body.stadium-on #arena.stadium #krPanel:not([hidden]) { left: auto; top: calc(env(safe-area-inset-top, 0px) + 56px); bottom: auto; width: min(680px, 56vw); max-height: calc(100vh - 124px); } }
-#coachPanel { position: absolute; z-index: 90; pointer-events: none; }
-#coachTitle { position: absolute; left: 6px; top: 7px; padding: 3px 7px; max-width: calc(100% - 56px); border-radius: var(--r); color: var(--ball); background: var(--line); font-size: 12px; font-weight: 700; }
-#coachDelegates { min-width: 0; padding: 0; margin: 4px 0 0; border: 0; }
-#coachDelegates .seg { column-gap: 12px; row-gap: 2px; }
-#coachDelegates label { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; }
-#coachDelegates input { margin: 0; accent-color: var(--up); }
-#coachChoices .btn, #coachScout { position: absolute; pointer-events: auto; transform: translate(-50%, -50%); margin: 0; }
-#coachChoices .btn { z-index: 2; min-height: 34px; padding: 4px 7px; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 0 var(--line); background: var(--panel); }
-#coachChoices [data-coach="delegate"] { background: var(--sand); }
-#coachChoices .btn:hover { background: var(--sand); }
-#coachScout { z-index: 1; min-width: 44px; min-height: 42px; padding: 0; background: transparent; border: 0; color: var(--ball); }
-#coachScout span { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--line); border: 1px solid var(--sand); color: var(--sand); font-weight: 800; }
-#coachDetails { position: absolute; z-index: 3; right: 5px; top: 34px; width: min(240px, calc(100% - 10px)); padding: 7px 9px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink); box-shadow: none; font-size: 12px; }
-#coachDetails span, #coachDetails small { display: block; }
 #coachStatus { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (pointer: coarse) {
-  #coachChoices .btn { min-height: 42px; min-width: 46px; padding-inline: 5px; }
-  #coachScout { min-width: 44px; min-height: 44px; }
-}
 body.stadium-on #arena.stadium .stdock { display: flex; gap: 6px; overflow-x: auto; flex: none; scrollbar-width: none; }
 body.stadium-on #arena.stadium .stdock .btn { flex: none; padding: 6px 12px; font-size: 13px; }
 body.stadium-on #arena.stadium .stdock .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
@@ -393,13 +375,6 @@ body.bigpic #arena:not(.stadium) .board .tside { flex-direction: column; align-i
 .result { border: 2px solid var(--line); border-radius: var(--r); padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--panel2); }
 .result .big { font-family: var(--f-display); font-size: 16px; }
 .result.win .big { color: var(--good); } .result.loss .big { color: var(--leg); }
-.key-review { border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); padding: 8px 12px; }
-.key-review h3 { margin: 0; font-size: 14px; }
-.key-review ol { padding: 0; margin: 6px 0 0; list-style: none; }
-.key-review .anrow { flex-wrap: nowrap; }
-.key-review .mini { display: block; }
-.key-review .clip { flex: none; min-height: 36px; }
-@media (pointer: coarse) { .key-review .clip { min-height: 44px; } }
 [hidden] { display: none !important; }
 .ticker { display: flex; justify-content: space-between; gap: 10px; min-height: 18px; font-size: 12px; color: var(--mute); margin-top: -4px; }
 .ticker span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .25s ease; }

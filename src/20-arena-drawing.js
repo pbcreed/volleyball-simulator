@@ -641,9 +641,6 @@
     cx.globalAlpha = 1;
   }
   var FXC = { call: '--hc-gray', good: '--good', hard: '--fx-hard', roll: '--fx-roll', float: '--fx-float', cut: '--fx-cut', tip: '--fx-cut', lob: '--fx-lob' };
-  function coachReceiverOutline(side, decision, segment) {
-    return side === 1 && ((decision && decision.touch === 'serve') || (segment && segment.serveFocus));
-  }
   var KEY_HOLD = 1350;
   var KEY_LOOK = {
     point: { color: '--sand', zoom: 0.21, stop: 160, rays: 16, reach: 35 },
@@ -705,7 +702,7 @@
     play.keyAction = null;
     var until = motion ? now + KEY_LOOK[result[1]].stop : now;
     play.keyContact = { text: result[0], tone: result[1], at: now, ball: b, motion: motion, stopUntil: until };
-    $('coachStatus').textContent = (play.keyMoments ? 'Key Moment. ' : 'Manual play. ') + result[0];
+    $('coachStatus').textContent = (play.tlr ? 'Key rally. ' : '') + result[0];
     sfx('key-' + result[1]);
     if (motion) arena.hitstop = Math.max(arena.hitstop || 0, until);
   }
@@ -735,7 +732,7 @@
     [inset, W - inset - bar].forEach(function (x) {
       px(cx, x, inset, bar, 2, color); px(cx, x, H - inset - 2, bar, 2, color);
     });
-    var head = play.tlr ? 'KEY RALLY' : play.keyMoments ? 'KEY MOMENT' : 'MANUAL PLAY', label = String(key ? key.text : action.text).toUpperCase();
+    var head = 'KEY RALLY', label = String(key ? key.text : action.text).toUpperCase();
     cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
     var width = Math.max(105, Math.ceil(cx.measureText(label).width) + 16);
     var left = Math.round((W - width) / 2), y0 = 5;
@@ -801,20 +798,9 @@
       var fp = proj(arena.flip ? W - 34 : 34, 1.1, 0); cx.globalAlpha = 0.22; px(cx, Math.round(fp.x) - 5, Math.round(fp.y), 11, 1, tok('--line')); cx.globalAlpha = 1;
       if (arena.cm) drawParents(cx, Math.round(fp.x), Math.round(fp.y), !!cheer, now); else drawFan(cx, Math.round(fp.x), Math.round(fp.y), !!cheer, now);
     } });
-    var coachedTouch = play && play.coachDecision;
     arena.sides.forEach(function (sd, s) { sd.forEach(function (pl) { items.push({ d: pl.d, draw: function () {
-      var jersey = tok(s === 0 ? '--leg' : '--opp');
-      var outlined = coachReceiverOutline(s, coachedTouch, play && play.seg);
-      if (!coachedTouch) { drawPerson(pl, jersey, outlined ? tok('--sand') : null); return; }
-      cx.save();
-      if (!outlined && pl.p !== coachedTouch.player && pl.p !== coachedTouch.opponent) cx.globalAlpha = 0.32;
-      if (coachedTouch && pl.p === coachedTouch.player) {
-        var focus = proj(pl.x, pl.d, 0);
-        cx.strokeStyle = tok('--sand'); cx.lineWidth = 2;
-        cx.beginPath(); cx.ellipse(focus.x, focus.y + 1, 9, 4, 0, 0, 2 * Math.PI); cx.stroke();
-      }
-      drawPerson(pl, jersey, outlined ? tok('--sand') : null);
-      cx.restore();
+      var outlined = s === 1 && play && play.seg && play.seg.serveFocus;   // a serve she aimed: the receivers are outlined
+      drawPerson(pl, tok(s === 0 ? '--leg' : '--opp'), outlined ? tok('--sand') : null);
     } }); }); });
     if (!indoor) items.push({ d: 1.045, draw: function () { drawFlag(Math.round(nn.x), Math.round(nnt.y), nowW, EV); } });
     items.push({ d: -0.17, draw: function () { drawRef(nowW); } });
