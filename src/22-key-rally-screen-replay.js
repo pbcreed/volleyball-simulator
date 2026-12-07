@@ -573,7 +573,7 @@
     else if (sh.length) it('<defs><linearGradient id="krBlkG"><stop offset="0" stop-color="#1b2340" stop-opacity="0.75"/><stop offset="1" stop-color="#1b2340" stop-opacity="0"/></linearGradient></defs><path d="M3 3.5 L15 0.5 L15 9.5 L3 6.5 Z" fill="url(#krBlkG)"/><path d="M3 1.5 V8.5" stroke="#1b2340" stroke-width="2.4" stroke-linecap="round"/>', 'Block', (d.kind === 'defend' ? 'Where the blocker\'s hands will be for this call.' : d.kind === 'adjust' ? 'The block you see in the air.' : 'Your read of their block: the darker, the more likely.') + ' The shadow behind the hands is where a hard swing gets stopped: darkest straight behind them, fading where the hands only get a touch.');
     else if (d.kind === 'defend' && (f.role === 'block' ? K.sel.tech : f.call) === 'pull') it('<path d="M2 5 H14" stroke="#1b2340" stroke-width="1.4" stroke-dasharray="2 2"/>', 'No block', 'Pull: the blocker drops off the net, and both of you defend.');
     var cv = krCover(d), seen = {};
-    Object.keys(cv).forEach(function (t) { if (d.kind === 'defend' || !K.sel.tech || K.sel.tech === t) seen[cv[t]] = 1; });   // only the shot areas on the court
+    Object.keys(cv).forEach(function (t) { if (krConesOff(d) && cv[t] !== 'block') return; if (d.kind === 'defend' || !K.sel.tech || K.sel.tech === t) seen[cv[t]] = 1; });   // only the shot areas on the court
     var cvTip = d.kind === 'defend' ? { block: 'A hard swing there runs into the block.', cover: 'A defender gets there in time.', part: 'A defender can get there, but not easily.', open: 'Nobody gets there in time: the hitter\'s best chance.' }
       : { block: 'As you read it, their block takes this shot away.', cover: 'As you read it, a defender is there.', part: 'As you read it, a defender can get there, but not easily.', open: 'As you read it, nobody is there: your best chance.' };
     ['block', 'cover', 'part', 'open'].forEach(function (k) {
@@ -638,16 +638,19 @@
   // there, soft = how far the defender gets to a roll shot before it lands.
   function krCoverZone(d) {
     var K = play.kr, s = K.sel, f = d.info || {}, ct = krContact(d);
-    if (d.kind !== 'defend' || !s.spot || !ct || !d.player) return null;
+    var blk = f.role === 'block' && s.tech;   // Eli, Dec 7: as the blocker, picking the block is enough
+    if (d.kind !== 'defend' || !(s.spot || blk) || !ct || !d.player) return null;
     var pl = (K.src && K.src.plan) || {}, hB = d.opponent ? spBody(d.opponent, pl) : spBody(d.player, pl), net = (pl.net || NETS.f) / 100;
-    var hp = { x: ct.p.x, y: ct.p.y, z: hB.touch * 0.97 }, who = 'me', p = d.player, sp = spP(K.cs[0], s.spot.u, s.spot.v);
-    if (f.role === 'block' && s.spot.u <= 1.2) {   // she blocks at the net: her partner defends where the call puts them
+    var hp = { x: ct.p.x, y: ct.p.y, z: hB.touch * 0.97 }, who = 'me', p = d.player, sp = s.spot ? spP(K.cs[0], s.spot.u, s.spot.v) : null;
+    if (f.role === 'block' && (!s.spot || s.spot.u <= 1.2)) {   // she blocks at the net: her partner defends where the call puts them
       var cs = CALLSET[s.tech], mate = play.M.us[1 - K.ci]; if (!cs || !mate) return null;
       who = 'partner'; p = mate; sp = spDefPt(K.cs[0], hp.y, cs[0] === 'none' ? 'split' : cs[1], false);
     }
     var B = spBody(p, pl), tH = spShotT(hp, sp, 'cross', false, net, hB), tS = spShotT(hp, sp, 'roll', true, net, hB);
     return { who: who, x: sp.x, y: sp.y, hard: 0.9 + spCovered(B, tH - B.react), soft: 1.6 + spCovered(B, tS - B.react) };
   }
+  // Eli, Dec 7: once she picks her block, the court shows her block, the shots it takes away and her partner's coverage, not the other shot cones
+  function krConesOff(d) { return d.kind === 'defend' && (d.info || {}).role === 'block' && !!play.kr.sel.tech; }
   function krPaint(V, K, d) {
     var g = V.g, u = V.u, W = V.W, H = V.H, S = V.S, P = V.P, s = K.sel, now = d.now || {}, tl = now.tl, t = now.t || 0;
     var G = function (cs, u, v) { var q = spP(cs, u, v); return P(q.x, q.y); };
@@ -705,7 +708,7 @@
     // coverage (defense; Eli, Dec 7: cones, not dots): a cone from the hitter to where each of their shots lands, coloured by
     // what meets it there; the stronger, the more likely as she reads the hitter. The least likely are drawn first.
     var cov = krCover(d), ctC = krContact(d);
-    if (d.kind === 'defend' && ctC) Object.keys(cov).map(function (t) { return { t: t, pr: d.see && d.see.shots ? d.see.shots[t] || 0 : 0.15 }; }).sort(function (a, b) { return a.pr - b.pr; }).forEach(function (o) {
+    if (d.kind === 'defend' && ctC) Object.keys(cov).filter(function (t) { return !krConesOff(d) || cov[t] === 'block'; }).map(function (t) { return { t: t, pr: d.see && d.see.shots ? d.see.shots[t] || 0 : 0.15 }; }).sort(function (a, b) { return a.pr - b.pr; }).forEach(function (o) {
       var t = o.t, q = spShotPt(K.cs[0], ctC.p.y, t), nx = cov.line && cov.highline ? (t === 'line' ? -0.35 : t === 'highline' ? 0.35 : 0) : 0, C = KR_COV[cov[t]];
       var ex = q.x + spS(K.cs[0]) * nx, ey = q.y, dx = ex - ctC.p.x, dy = ey - ctC.p.y, L = Math.sqrt(dx * dx + dy * dy) || 1, hw = SWINGS.indexOf(t) >= 0 ? 0.8 : 0.6, px = -dy / L * hw, py = dx / L * hw;
       var a = P(ctC.p.x, ctC.p.y), b = P(ex + px, ey + py), c = P(ex - px, ey - py);
