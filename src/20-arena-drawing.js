@@ -621,14 +621,6 @@
       px(cx, x + dir * (1 + i), y - 9 + Math.round((4 - hgt) / 2) + wv, 1, hgt, i % 4 < 2 ? col : col2);
     }
   }
-  var REF_LOOK = { hair: 'buzz', hc: 'dark', sk: 3, head: 'cap', headc: 'navy', glasses: 'sunglasses', shorts: 'navy', feet: 'shoes', footc: 'white' };
-  function drawRef(t) {
-    if (CROWD_NOW != null && CROWD_NOW >= 0.6) return;   // small local youth events: no stand, the players keep score
-    var b = proj(NETX, -0.17, 0), X = Math.round(b.x), Y = Math.round(b.y), L = tok('--line');
-    px(cx, X - 4, Y - 14, 1, 14, L); px(cx, X + 4, Y - 14, 1, 14, L); px(cx, X - 3, Y - 7, 7, 1, L); px(cx, X - 6, Y - 15, 13, 2, L);
-    var R = arena.ref || {}, ck = arena.clock || 0, pose = R.until && ck < R.until ? R.pose : 'idle';
-    sprite(cx, X, Y - 15, REF_LOOK, '#F4F4F0', null, pose, R.f || 1, false, t);
-  }
   function drawClouds() {
     var SCN = scene(); if (SCN.clouds === 'off') return;
     var sky = SKYC[SCN.sky] || tok('--sky'), night = SCN.sky === 'night' || (SCN.sky === 'auto' && lumOf(tok('--sky')) < 0.35), t = performance.now() / 1000;
@@ -796,10 +788,10 @@
     px(cx, Math.round(nf.x) - 1, Math.round(nft.y), 2, Math.round(nf.y - nft.y), L);
     if (!indoor) drawFlag(Math.round(nf.x), Math.round(nft.y), nowW, EV);
     var items = [];
-    if (C.fans.show) items.push({ d: 1.1, draw: function () {
+    if (C.fans.show && !arena.cm) items.push({ d: 1.1, draw: function () {
       var now = performance.now(), cheer = arena.cheerAll || (arena.cheer && now - arena.cheer < 900);
       var fp = proj(arena.flip ? W - 34 : 34, 1.1, 0); cx.globalAlpha = 0.22; px(cx, Math.round(fp.x) - 5, Math.round(fp.y), 11, 1, tok('--line')); cx.globalAlpha = 1;
-      if (arena.cm) drawParents(cx, Math.round(fp.x), Math.round(fp.y), !!cheer, now); else drawFan(cx, Math.round(fp.x), Math.round(fp.y), !!cheer, now);
+      drawFan(cx, Math.round(fp.x), Math.round(fp.y), !!cheer, now);
     } });
     var coachedTouch = play && play.coachDecision;
     arena.sides.forEach(function (sd, s) { sd.forEach(function (pl) { items.push({ d: pl.d, draw: function () {
@@ -817,7 +809,6 @@
       cx.restore();
     } }); }); });
     if (!indoor) items.push({ d: 1.045, draw: function () { drawFlag(Math.round(nn.x), Math.round(nnt.y), nowW, EV); } });
-    items.push({ d: -0.17, draw: function () { drawRef(nowW); } });
     items.push({ d: 0.5, draw: function () {
       cx.globalAlpha = 0.35;
       for (var k = 0; k <= 60; k++) { var t = k / 60, xx = nft.x + (nnt.x - nft.x) * t, yy = nft.y + (nnt.y - nft.y) * t; if (k % 3 === 0) px(cx, Math.round(xx), Math.round(yy), 1, 14, L); else { px(cx, Math.round(xx), Math.round(yy) + 4, 1, 1, L); px(cx, Math.round(xx), Math.round(yy) + 9, 1, 1, L); } }

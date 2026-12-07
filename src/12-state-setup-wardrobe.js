@@ -494,12 +494,6 @@
     px(g, X, tTop, 3, 3, S); px(g, X, tTop - 1, 2, 1, tok('--hair')); px(g, X + 2, tTop + 1, 1, 1, tok('--line'));
     if (cheer) { px(g, X + 3, tTop + 2, 1, 1, S); var hy = tTop - 18, PK = tok('--pink'); px(g, X - 2, hy, 2, 1, PK); px(g, X + 1, hy, 2, 1, PK); px(g, X - 2, hy + 1, 5, 1, PK); px(g, X - 1, hy + 2, 3, 1, PK); px(g, X, hy + 3, 1, 1, PK); }
   }
-  // in Lily's career, Mom and Dad watch from the sideline
-  function drawParents(g, X, Y, cheer, t) {
-    var L = C.fans.lori, b1 = cheer && Math.floor(t / 140) % 2 ? 1 : 0, b2 = cheer && Math.floor(t / 140 + 1) % 2 ? 1 : 0;
-    sprite(g, X - 5, Y - b1, L, tok(SHIRTS[L.shirt] || '--good'), null, cheer ? 'block' : 'idle', 1, false, t);
-    sprite(g, X + 6, Y - b2, C.eliLook, tok('--leg'), null, cheer ? 'block' : 'idle', 1, false, t);
-  }
   function drawPreview(m) {
     var c = $('pv-' + m.id); if (!c) return;
     var g = c.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 16, 28);
