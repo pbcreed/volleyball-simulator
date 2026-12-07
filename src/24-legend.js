@@ -98,7 +98,7 @@
         var hw = Math.sqrt(R * R - dy * dy), x1 = Math.max(0, Math.round(F.x - hw)), x2 = Math.min(W, Math.round(F.x + hw));
         px(cx, 0, y, x1, 1, ink); px(cx, x2, y, W - x2, 1, ink);
       }
-      cx.globalAlpha = 0.8 * F.a; cx.fillStyle = tok('--ball');
+      cx.globalAlpha = 0.8 * F.a; cx.fillStyle = pal(tok('--ball'));
       for (var i = 0; i < 24; i++) {
         var an = (i + hash(i * 7 + fb) * 0.8) / 24 * Math.PI * 2, r0 = R + 3 + hash(i * 13 + fb) * 16, wd = 0.012 + hash(i + fb * 3) * 0.022;
         cx.beginPath(); cx.moveTo(F.x + Math.cos(an) * r0, F.y + Math.sin(an) * r0);
@@ -113,7 +113,7 @@
       else {
         lgDev(function (w, h) {
           if (ia < 55) { cx.globalCompositeOperation = 'difference'; cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, w, h); }
-          else { cx.globalCompositeOperation = 'saturation'; cx.fillStyle = '#808080'; cx.fillRect(0, 0, w, h); cx.globalCompositeOperation = 'multiply'; cx.fillStyle = tok(LEGEND.imp.d ? '--up' : '--fx-hard'); cx.fillRect(0, 0, w, h); }
+          else { cx.globalCompositeOperation = 'saturation'; cx.fillStyle = '#808080'; cx.fillRect(0, 0, w, h); cx.globalCompositeOperation = 'multiply'; cx.fillStyle = pal(tok(LEGEND.imp.d ? '--up' : '--fx-hard')); cx.fillRect(0, 0, w, h); }
         });
         lgBurst(F.x, F.y, 9 + ia / 8, ia < 55 ? ink : tok('--ball'), ia < 55 ? tok('--ball') : ink);
       }
@@ -128,9 +128,9 @@
         cx.setTransform(co, sn, -sn, co, (LEGEND.word.x + jx) * 2, LEGEND.word.y * 2);
         cx.globalAlpha = wa > WD - 200 ? (WD - wa) / 200 : 1;
         cx.font = '16px "Press Start 2P", monospace'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-        cx.fillStyle = tok(LEGEND.word.d ? '--up' : '--fx-hard'); cx.fillText(tx, 3, 3);
-        cx.fillStyle = ink; [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -2], [0, 2], [-2, 0], [2, 0]].forEach(function (o) { cx.fillText(tx, o[0], o[1]); });
-        cx.fillStyle = LEGEND.word.big ? tok('--sand') : tok('--ball'); cx.fillText(tx, 0, 0);
+        cx.fillStyle = pal(tok(LEGEND.word.d ? '--up' : '--fx-hard')); cx.fillText(tx, 3, 3);
+        cx.fillStyle = pal(ink); [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -2], [0, 2], [-2, 0], [2, 0]].forEach(function (o) { cx.fillText(tx, o[0], o[1]); });
+        cx.fillStyle = pal(LEGEND.word.big ? tok('--sand') : tok('--ball')); cx.fillText(tx, 0, 0);
       }
     }
     cx.restore();
@@ -140,7 +140,7 @@
     [[r + 2, rim], [r, fill]].forEach(function (q) {
       cx.beginPath();
       for (var i = 0; i <= n * 2; i++) { var an = i / (n * 2) * Math.PI * 2, rr2 = i % 2 ? q[0] * 0.45 : q[0] * (0.85 + 0.3 * hash(i)); cx[i ? 'lineTo' : 'moveTo'](x + Math.cos(an) * rr2, y + Math.sin(an) * rr2); }
-      cx.closePath(); cx.fillStyle = q[1]; cx.fill();
+      cx.closePath(); cx.fillStyle = pal(q[1]); cx.fill();
     });
     px(cx, Math.round(x) - 2, Math.round(y) - 2, 4, 4, ballPal().m);
   }
@@ -159,8 +159,8 @@
     if (fc) lgDev(function () { cx.globalAlpha = cout; cx.imageSmoothingEnabled = false; cx.drawImage(fc, T.side === 0 ? 18 : 3, 17, 27, 12, (fx0 + off) * 2, (y0 + 0.5) * 2, fw * 2, (hh - 1) * 2); });
     cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
     var tx0 = left ? (W + fw + 6) / 2 : (W - fw - 6) / 2;
-    cx.font = '16px "Press Start 2P", monospace'; cx.fillStyle = tok('--fx-hard'); cx.fillText(T.mp ? 'MATCH POINT' : 'SET POINT', tx0 + off, y0 + 18);
-    cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = tok('--sand'); cx.fillText(String(T.p.name || '').toUpperCase() + ' TO SERVE', tx0 + off, y0 + 27);
+    cx.font = '16px "Press Start 2P", monospace'; cx.fillStyle = pal(tok('--fx-hard')); cx.fillText(T.mp ? 'MATCH POINT' : 'SET POINT', tx0 + off, y0 + 18);
+    cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = pal(tok('--sand')); cx.fillText(String(T.p.name || '').toUpperCase() + ' TO SERVE', tx0 + off, y0 + 27);
     cx.globalAlpha = 1;
   }
   function legendTense(r, srv) {   // called when a set or match point's serve starts
@@ -186,8 +186,8 @@
         var b = proj(pl.x, pl.d, 0), s = LEGEND.still || a > 120 ? 1 : 1.8 - 0.8 * a / 120, y = b.y - (pl.jh || 0) - 34 - (LEGEND.still ? 0 : Math.min(4, a / 40));
         cx.save(); cx.setTransform(2 * s, 0, 0, 2 * s, b.x * 2, y * 2); cx.globalAlpha = a > 800 ? (1000 - a) / 200 : 1;
         cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-        cx.fillStyle = tok('--ink'); [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]].forEach(function (o) { cx.fillText('?!', o[0], o[1]); });
-        cx.fillStyle = tok('--fx-hard'); cx.fillText('?!', 0, 0); cx.restore();
+        cx.fillStyle = pal(tok('--ink')); [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]].forEach(function (o) { cx.fillText('?!', o[0], o[1]); });
+        cx.fillStyle = pal(tok('--fx-hard')); cx.fillText('?!', 0, 0); cx.restore();
       } });
     }); });
   }
@@ -223,9 +223,9 @@
       lgDev(function () { cx.globalAlpha = cout; cx.imageSmoothingEnabled = false; cx.drawImage(fc, 4, 0, 40, 42, (px0 + off) * 2, (cy0 - 4) * 2, pw * 2, (ch + 8) * 2); });
     }
     var tcx = W / 2 + (fc ? (left ? pw / 2 : -pw / 2) : 0) + off;
-    cx.textAlign = 'center'; cx.font = '16px "Press Start 2P", monospace'; cx.fillStyle = C.tech ? tok('--ink') : tok('--ball');
+    cx.textAlign = 'center'; cx.font = '16px "Press Start 2P", monospace'; cx.fillStyle = pal(C.tech ? tok('--ink') : tok('--ball'));
     cx.fillText(C.big, tcx, cy0 + 20);
-    cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = C.tech ? tok('--ball') : tok('--sand');
+    cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = pal(C.tech ? tok('--ball') : tok('--sand'));
     cx.fillText((C.sub ? C.sub.toUpperCase() : '') + (C.sub && C.tag ? '  ·  ' : '') + (C.tag || ''), tcx, cy0 + 30);
     // the other side's faces, one after the other: manga reaction panels
     (C.react || []).forEach(function (q, i) {
@@ -234,7 +234,7 @@
       var pin = C.still ? 1 : Math.min(1, (ca - t0) / 90), bx = left ? W - 34 - i * 30 : 6 + i * 30, by = 18 - Math.round((1 - pin) * 8);
       cx.globalAlpha = cout * pin; px(cx, bx - 1, by - 1, 28, 30, tok('--ink')); px(cx, bx, by, 26, 28, tok('--panel'));
       lgDev(function () { cx.globalAlpha = cout * pin; cx.imageSmoothingEnabled = false; cx.drawImage(f2, 6, 2, 36, 38, bx * 2, by * 2, 52, 56); });
-      cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = tok('--fx-hard'); cx.textAlign = 'center'; cx.fillText(i ? '!?' : '!!', bx + 22, by + 9);
+      cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = pal(tok('--fx-hard')); cx.textAlign = 'center'; cx.fillText(i ? '!?' : '!!', bx + 22, by + 9);
     });
     cx.globalAlpha = 1; cx.restore();
   }
