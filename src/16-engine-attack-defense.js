@@ -362,9 +362,9 @@
           var dme = manual.i, dsd = 1 - side, ac = autoCall(), isBl = dme === blI, okCalls = CALLS.filter(function (c) { return abM(dps[blI], CALLAB[c]) > 0; });
           var nowD = krNow(manual, ev, T, plan), Bme = spBody(dps[dme], plan), HBd = spBody(hitter, plan), la = nowD.tl && nowD.tl.acts[nowD.tl.acts.length - 1];
           var areaD = null, basesD = {};
-          if (la) {   // the set's shortest flight for its quality: she must be there by then
-            var tsD = la.a === 'set' ? spTh(la.z, HBd.touch * 0.97, sq === 'perfect' ? 4.8 : sq === 'good' ? 4.3 : 3.6) : spTh(la.z, HBd.touch * 0.95, 4.2);
-            areaD = spReach(nowD.tl, dsd, dme, Bme, la.t + Bme.react, la.t + tsD - (isBl ? 0.3 : 0.1), T[dsd].cs);
+          if (la) {   // a typical set flight for its quality (Eli, Dec 7: she can move further; was the shortest), to the hitter's contact
+            var tsD = la.a === 'set' ? spTh(la.z, HBd.touch * 0.97, sq === 'perfect' ? 5.3 : sq === 'good' ? 4.75 : 4.1) : spTh(la.z, HBd.touch * 0.95, 4.2);
+            areaD = spReach(nowD.tl, dsd, dme, Bme, la.t + Bme.react, la.t + tsD - (isBl ? 0.3 : 0), T[dsd].cs);
           }
           var hpD = spHitPt(Tm.cs, hitI, sq === 'option' ? 'tight' : sq); hpD.z = HBd.touch * 0.97;
           (isBl ? okCalls : [ac]).forEach(function (c) { var CSd = CALLSET[c]; basesD[c] = spLoc(T[dsd].cs, isBl ? (CSd[0] === 'none' ? spDefPt(T[dsd].cs, hpD.y, 'split', true) : spBlockPt(T[dsd].cs, hpD, CSd[0])) : spDefPt(T[dsd].cs, hpD.y, CSd[0] === 'none' ? 'split' : CSd[1], false)); });

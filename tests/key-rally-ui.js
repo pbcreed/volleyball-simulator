@@ -198,7 +198,7 @@ async function decide(page, touch, label, step) {
     if (dr.call && dr.call !== 'pull') assert(dr.shades === 1 && legend.includes(dr.away ? 'No block' : 'Block'), 'the block call\'s hands are drawn (none when she blocks from away from the net)');
     if (dr.call === 'pull') assert(dr.shades === 0 && legend.includes('No block'), 'a pull draws no block');
     if (dr.call) {
-      assert(dr.cover > 0 && ['Blocked', 'Covered', 'Partly covered', 'Open'].some((k) => legend.includes(k)), 'coverage: a dot for each of their shots, named in the key');
+      assert(dr.cover > 0 && ['Blocked', 'Covered', 'Partly covered', 'Open'].some((k) => legend.includes(k)), 'coverage: a cone for each of their shots, named in the key');
       assert(await page.evaluate(() => window.krTest.coverOk()), 'coverage uses the rally\'s block and dig tables');
     }
   }

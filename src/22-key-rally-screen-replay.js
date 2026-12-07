@@ -573,7 +573,7 @@
       : { block: 'As you read it, their block takes this shot away.', cover: 'As you read it, a defender is there.', part: 'As you read it, a defender can get there, but not easily.', open: 'As you read it, nobody is there: your best chance.' };
     ['block', 'cover', 'part', 'open'].forEach(function (k) {
       if (!seen[k]) return; var C = KR_COV[k];
-      it('<circle cx="8" cy="5" r="3.4" fill="' + C[0] + '" stroke="' + C[1] + '" stroke-width="1.3"/>', C[2], cvTip[k] + (d.kind === 'defend' ? ' One dot for each of their shots, where it lands; the bigger, the more likely, as you read the hitter.' : ' Shown as a badge on each shot area.'));
+      it(d.kind === 'defend' ? '<path d="M1 5 L15 1.5 L15 8.5 Z" fill="' + C[0] + '" stroke="' + C[1] + '" stroke-width="1.1"/>' : '<circle cx="8" cy="5" r="3.4" fill="' + C[0] + '" stroke="' + C[1] + '" stroke-width="1.3"/>', C[2], cvTip[k] + (d.kind === 'defend' ? ' One cone for each of their shots, from the hitter to where it lands; the stronger, the more likely, as you read the hitter.' : ' Shown as a badge on each shot area.'));
     });
     return o.join('');
   }
@@ -659,11 +659,17 @@
       if (mine) { if (s.spot.u > 1.2) return; bp = spP(c0, s.spot.u, s.spot.v); }   // her hands go where she stands; away from the net, no block
       g.strokeStyle = 'rgba(27,35,64,' + Math.min(1, 0.3 + 0.7 * B.a).toFixed(3) + ')'; g.lineWidth = 4 * u; g.lineCap = 'round'; line(P(bp.x, bp.y - 0.45, 2.35), P(bp.x, bp.y + 0.45, 2.35)); g.lineCap = 'butt';
     });
-    // coverage (defense): a dot where each of their shots lands, coloured by what meets it; the bigger, the more likely as she reads the hitter
+    // coverage (defense; Eli, Dec 7: cones, not dots): a cone from the hitter to where each of their shots lands, coloured by
+    // what meets it there; the stronger, the more likely as she reads the hitter. The least likely are drawn first.
     var cov = krCover(d), ctC = krContact(d);
-    if (d.kind === 'defend' && ctC) Object.keys(cov).forEach(function (t) {
-      var q = spShotPt(K.cs[0], ctC.p.y, t), nx = cov.line && cov.highline ? (t === 'line' ? -0.35 : t === 'highline' ? 0.35 : 0) : 0, C = KR_COV[cov[t]], pr = d.see && d.see.shots ? d.see.shots[t] || 0 : 0.15;
-      gdot(q.x + spS(K.cs[0]) * nx, q.y, 3.5 + 5 * Math.sqrt(pr), C[0], C[1], cov[t] === 'open' ? 2 : 1.5);
+    if (d.kind === 'defend' && ctC) Object.keys(cov).map(function (t) { return { t: t, pr: d.see && d.see.shots ? d.see.shots[t] || 0 : 0.15 }; }).sort(function (a, b) { return a.pr - b.pr; }).forEach(function (o) {
+      var t = o.t, q = spShotPt(K.cs[0], ctC.p.y, t), nx = cov.line && cov.highline ? (t === 'line' ? -0.35 : t === 'highline' ? 0.35 : 0) : 0, C = KR_COV[cov[t]];
+      var ex = q.x + spS(K.cs[0]) * nx, ey = q.y, dx = ex - ctC.p.x, dy = ey - ctC.p.y, L = Math.sqrt(dx * dx + dy * dy) || 1, hw = SWINGS.indexOf(t) >= 0 ? 0.8 : 0.6, px = -dy / L * hw, py = dx / L * hw;
+      var a = P(ctC.p.x, ctC.p.y), b = P(ex + px, ey + py), c = P(ex - px, ey - py);
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.closePath();
+      g.globalAlpha = 0.25 + 0.6 * Math.sqrt(o.pr); g.fillStyle = C[0]; g.fill(); g.globalAlpha = 1;
+      g.strokeStyle = C[1]; g.lineWidth = (cov[t] === 'open' ? 2 : 1.2) * u; g.stroke();
+      circ(ex, ey, hw, null, C[1], 1.2);
     });
     // where her shots can go (attack), or the serve targets
     if (d.aims && !Array.isArray(d.aims)) Object.keys(d.aims).forEach(function (id) {
