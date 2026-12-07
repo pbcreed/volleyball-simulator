@@ -44,12 +44,16 @@ def jump(bl):
 # idle-1's offset lowered 4 px (build-game-sheet.py). The thin-platform kneel is kept in art/archive/kneel-before-stick-pose/.
 OL = C['#']
 UPPER = lambda x, y: y <= 29            # idle-1 down to the hips
+FARARM = lambda x, y: x >= 30 and 24 <= y <= 28   # idle-1's far arm (the one on the face side)
 KNEEL = [  # (source frame, which pixels, dx, dy); later pieces draw over earlier ones
     ('kneel', lambda x, y: x >= 29 and 28 <= y <= 30, -4, 3),                     # front (far) thigh and knee, lowered 3
     ('kneel', lambda x, y: x >= 29 and 34 <= y <= 37, -4, 0),                     # front shin and foot
     ('dive-sand', lambda x, y: 7 <= x <= 14 and 30 <= y <= 33, 9, 3),            # back shin and foot, flat on the sand
     ('idle-1', lambda x, y: 30 <= y <= 32 and x <= (25 if y == 32 else 27), 0, 4),  # back thigh, hip straight down to the knee
-    ('idle-1', UPPER, 0, 4),                                                       # head, upright torso, arms, hips
+    ('idle-1', lambda x, y: UPPER(x, y) and not FARARM(x, y), 0, 4),               # head, upright torso, near arm, hips
+    ('idle-1', lambda x, y: FARARM(x, y) and y <= 25, 0, 4),                       # far upper arm stays on the shoulder
+    ('idle-1', lambda x, y: FARARM(x, y) and 26 <= y <= 27, 1, 4),                 # forearm 1 px forward
+    ('idle-1', lambda x, y: FARARM(x, y) and y == 28, 2, 4),                       # hand 2 px forward (the arm leans forward, Eli)
 ]
 KNEEL_TANK = [('idle-1', UPPER, 0, 4)]
 KNEEL_SHORTS = [('kneel', lambda x, y: x >= 29 and 28 <= y <= 30, -4, 3), ('idle-1', UPPER, 0, 4)]
