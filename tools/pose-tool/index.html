@@ -131,6 +131,8 @@ function flip(p,L){var J=solve(p),s=L.slice(3),isArm=L.indexOf('arm')===0,a=p.a;
  var F=[R[0]+dx*t,R[1]+dy*t],E2=[2*F[0]-E[0],2*F[1]-E[1]];
  var l1=isArm?rig.upperArm:rig.thigh,l2=isArm?rig.foreArm:rig.shin,r=ik(R,T,l1,l2,E2);
  if(isArm)a['arm'+s]=[wrap(r[0]-a.spine),r[1]];else a['leg'+s]=[r[0],r[1]];}
+/* swap which side leads: near and far limbs trade their swing (far forward <-> far back) */
+function swapPair(p,kind){var a=p.a,n=a[kind+'Near'],f=a[kind+'Far'];a[kind+'Near']=f;a[kind+'Far']=n;}
 /* ---------- drawing ---------- */
 function seg(c,p,q,w,col){c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();}
 function drawPose(c,pose,k,opt){ /* k = canvas px per cell px */
@@ -182,6 +184,8 @@ function sync(){var f=frames[cur];$('fName').value=f.name;$('fInfo').textContent
   s.value=f.layer[L];s.onchange=function(){snap();f.layer[L]=s.value;render();};
   var l=document.createElement('label');l.textContent=L.replace('Near',' near').replace('Far',' far')+': ';l.appendChild(s);d.appendChild(l);
   var b=document.createElement('button');b.textContent='flip bend';b.onclick=function(){snap();flip(f,L);render();};d.appendChild(b);d.appendChild(document.createElement('br'));});
+ [['arm','arms'],['leg','legs']].forEach(function(k){var b=document.createElement('button');b.textContent='swap '+k[1]+': far forward / far back';
+  b.onclick=function(){snap();swapPair(f,k[0]);render();};d.appendChild(b);d.appendChild(document.createElement('br'));});
  render();}
 function buildRig(){var d=$('rig');d.innerHTML='';Object.keys(RIGDEF).forEach(function(k){var l=document.createElement('label');l.textContent=k+' ';
   var i=document.createElement('input');i.type='number';i.step='0.5';i.value=rig[k];i.disabled=!$('unlock').checked;
