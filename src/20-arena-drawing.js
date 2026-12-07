@@ -825,11 +825,6 @@
     px(cx, Math.round(nf.x) - 1, Math.round(nft.y), 2, Math.round(nf.y - nft.y), L);
     if (!indoor) drawFlag(Math.round(nf.x), Math.round(nft.y), nowW, EV);
     var items = [];
-    if (C.fans.show && !arena.cm) items.push({ d: 1.1, draw: function () {
-      var now = performance.now(), cheer = arena.cheerAll || (arena.cheer && now - arena.cheer < 900);
-      var fp = proj(arena.flip ? W - 34 : 34, 1.1, 0); cx.globalAlpha = 0.22; px(cx, Math.round(fp.x) - 5, Math.round(fp.y), 11, 1, tok('--line')); cx.globalAlpha = 1;
-      drawFan(cx, Math.round(fp.x), Math.round(fp.y), !!cheer, now);
-    } });
     arena.sides.forEach(function (sd, s) { sd.forEach(function (pl) { items.push({ d: pl.d, draw: function () {
       var outlined = s === 1 && play && play.seg && play.seg.serveFocus;   // a serve she aimed: the receivers are outlined
       drawPerson(pl, tok(s === 0 ? '--leg' : '--opp'), outlined ? tok('--sand') : null);
