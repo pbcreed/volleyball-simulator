@@ -180,7 +180,7 @@ async function decide(page, touch, label, step) {
   }
   // the key explains what's drawn; the block's hands, the coverage dots and the hit's contact point show when a call is in play
   const legend = await page.evaluate(() => window.krTest.legend());
-  assert(legend.length > 0, 'the court has a key');
+  if (s.d.area || s.d.aims || s.d.kind === 'defend') assert(legend.length > 0, 'the court has a key for what is drawn');   // K6 (4A): a set draws nothing extra, so no key
   if (s.d.area) assert(legend.includes('You can reach') && legend.includes('Your spot'), 'the key names the reachable area and her spot');
   const dr = await page.evaluate(() => window.krTest.drawn());
   if (s.d.kind === 'defend') {
@@ -193,6 +193,15 @@ async function decide(page, touch, label, step) {
     }
   }
   if (s.d.kind === 'attack' && !dr.over) assert(dr.contact && legend.includes('Contact') && legend.includes('Shot area'), 'her contact point and shot areas are drawn when she attacks');
+  if (!w.onCourt && step === 1) {   // K6 (5A): the phone can switch to the match view and back
+    await page.locator('#krView').click();
+    const w2 = await page.evaluate(() => window.krTest.where());
+    assert(w2.over && !w2.top, 'the phone\'s Match view draws the decision on the match view');
+    await page.locator('#krView').click();
+    const w3 = await page.evaluate(() => window.krTest.where());
+    assert(!w3.over && w3.top, 'and switches back to the overhead court');
+  }
+  if (await page.locator('#krTrack .krTk.now').count() !== 1) assert.fail('the rally track lights the decision in front of her');   // K6 (4D)
   if (step % 2 === 0) {   // K5: a what-if before committing: results and a ghost, and the opponent's answer replays it
     await page.locator('#krWhatBtn').click();
     const pv = await page.locator('#krWhat .krPv').textContent();
