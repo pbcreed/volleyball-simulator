@@ -111,7 +111,7 @@
   }
 
   /* ---------- player card ---------- */
-  function px(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(x, y, w, h); }
+  function px(c, x, y, w, h, col) { c.fillStyle = pal(col); c.fillRect(x, y, w, h); }
   function drawAvatar() {
     var c = $('avatar').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 40, 48); c.setTransform(2, 0, 0, 2, 0, 0); c.imageSmoothingEnabled = false;
     sprite(c, 10, 24, C.eliLook, tok('--leg'), null, 'idle', 1, false, 0);

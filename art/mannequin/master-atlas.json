@@ -175,7 +175,8 @@
    "y": 96,
    "w": 48,
    "h": 48,
-   "from": "poses-on-4png-master.png cell 24"
+   "from": "poses-on-4png-master.png cell 24",
+   "edited": "Claude, 2026-12-07, from the atlas frame \"landing\" (art/mannequin/pose-edits.py); waiting on Eli's approval"
   },
   "poke": {
    "x": 336,
@@ -203,14 +204,16 @@
    "y": 144,
    "w": 48,
    "h": 48,
-   "from": "poses-batch4-v2.png cell 5"
+   "from": "poses-batch4-v2.png cell 5",
+   "edited": "Claude, 2026-12-07, from the atlas frame \"block\" (art/mannequin/pose-edits.py); waiting on Eli's approval"
   },
   "jump": {
    "x": 144,
    "y": 144,
    "w": 48,
    "h": 48,
-   "from": "poses-batch4-v2.png cell 6"
+   "from": "poses-batch4-v2.png cell 6",
+   "edited": "Claude, 2026-12-07, from the atlas frame \"block (edited)\" (art/mannequin/pose-edits.py); waiting on Eli's approval"
   },
   "serve": {
    "x": 192,
@@ -224,7 +227,8 @@
    "y": 144,
    "w": 48,
    "h": 48,
-   "from": "poses-batch4-v2.png cell 8"
+   "from": "poses-batch4-v2.png cell 8",
+   "edited": "Claude, 2026-12-07, from the atlas frame \"kneel\" (art/mannequin/pose-edits.py); waiting on Eli's approval"
   },
   "run-1": {
    "x": 288,

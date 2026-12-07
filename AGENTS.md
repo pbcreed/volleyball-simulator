@@ -11,6 +11,7 @@ Rules for Claude, ChatGPT/Codex and any other assistant. Read this file in full 
 | `docs/key-rallies.md` | The approved Key Rallies design and plan | Before you touch the match engine, coaching, the Simulator, playback or replays |
 | `docs/realism.md` | Real volleyball numbers with sources, and where today's engine differs | Before you change balance numbers, the match engine's rates or the spatial model's physics |
 | `docs/playing.md` | How to play the game with `npm run play` | You run or change the career playtest |
+| `docs/art-style.md` | The game art's palette, sprite sizes, outline, light, poses and juice | Before you change sprites, layers, court drawing or effects |
 | `docs/suggestions.md` | Findings and ideas waiting for Eli | You have findings or ideas to log |
 
 Don't copy information from one file into another. Link to it instead.
@@ -80,6 +81,7 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `save-migrate` | Every old save is repaired once on load (an old save gets its player world), gets the save version, and opening a screen never changes it | about 15 s |
 | `no-duplicates` | No function is declared twice in the same scope (only the last copy would run) | under 1 s |
 | `build-current` | `game/index.html` is exactly the `src/` parts joined | under 1 s |
+| `art-palette` | The art palette is one list (game and Aseprite copy), and every character color and ramp is on it | under 1 s |
 
 The whole suite takes about 6 minutes. In a cloud session the pinned Playwright may not find the preinstalled browser: link it under the folder name it expects and set `PLAYWRIGHT_BROWSERS_PATH` (for example `mkdir -p /tmp/pwb/chromium-1140/chrome-linux && ln -sf /opt/pw-browsers/chromium-*/chrome-linux64/* /tmp/pwb/chromium-1140/chrome-linux/`, then `PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb npm test`). Don't commit the changes `npm install` makes to `package-lock.json`.
 
@@ -136,6 +138,7 @@ Reuse statistical baselines that already passed (in `docs/handoff.md` and `docs/
   - "From scratch" covers drawing a fresh body, tracing another sprite, and generating a body in code, including joint-angle drawing and code-drawn figures in `game/index.html`.
 - **Pose references.** When Eli supplies a stick-figure export (PNG + JSON from `tools/pose-tool/`, format in its README), match the joint positions and limb depth when you fix or create a frame.
 - **Need a pose the atlas doesn't have?** Start from the closest atlas frame and edit it. Mark it as new in the pull request; Eli approves it before it joins the atlas.
+- **AI-drafted poses** (Eli, 2026-12-07): a body pose may be drafted with an AI pixel tool from the closest atlas frame and cleaned up by hand. Eli approves each frame, and it is marked as AI-drafted in `master-atlas.json` (see `docs/art-style.md`).
 - **Clothes, hair and gear are layers on top of atlas bodies,** in the template colors from the atlas README. They never change the body outline.
 - **Body shape changes are made once, in the atlas** (build, proportions, head). Never for one frame, feature or character.
 - **Old sprites stay for now.** The classic code-drawn sprites stay as the "classic" Characters setting (Visuals) and the fallback, and still draw the referee, fans and look previews. Don't add new ones or redraw them.

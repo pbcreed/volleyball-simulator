@@ -4,7 +4,7 @@
   // overhead court shows the rally frozen at that moment: where everyone is, where they were at her earlier decisions, the
   // ball's path so far, the area she can still reach and where her shots can go. A committed choice can't be taken back.
   // When the rally is over it plays back as usual and the match carries on. Nothing here shows what the AI would do.
-  var KRV = { s: 40, trails: true, drag: false };
+  var KRV = { s: 40, trails: false, drag: false, view: 'top' };   // trails: the More switch (K6, choice 4A); view: the phone's court (5A)
   var KR_KIND = { receive: 'Serve receive', serve: 'Serve', set: 'Set', attack: 'Attack', adjust: 'Attack: the block moves', defend: 'Defense' };
   var KR_ZONE = { body: 'Body', deep: 'Deep', short: 'Short', seam: 'Seam', line: 'Line' };
   var KR_SIDE = { line: 'line', angle: 'angle', none: 'no block', cross: 'cross', split: 'split', lineHole: 'line', crossHole: 'cross' };
@@ -436,6 +436,20 @@
     var p = krPos(d, d.now ? d.now.t : 0)[0][K.ci];
     return spLoc(K.cs[0], p);
   }
+  // K6 (choice 4C): short names on the technique bar; the full name stays in the tooltip
+  var KR_SHORT = { fake3: 'Fake › line', fake4: 'Fake › angle' };
+  // K6 (choice 4D): the rally so far as a track of touches, hers in bold, and the decision in front of her lit
+  var KR_TK = { serve: 'Serve', pass: 'Pass', shank: 'Shank', set: 'Set', attack: 'Attack', dig: 'Dig', block: 'Block', over: 'Over', joust: 'Joust' };
+  function krTrackHtml(d) {
+    var K = play.kr, M = play.M, it = [];
+    d.ev.forEach(function (e) {
+      if (!KR_TK[e.a]) return;
+      var her = e.s === 0 && e.i === K.ci, who = (e.s === 0 ? M.us : M.them)[e.i];
+      it.push('<span class="krTk ' + (e.s === 0 ? 'us' : 'them') + (her ? ' her' : '') + '"' + tipA(KR_TK[e.a], krNm(who) + (e.s === 0 ? ' (your team)' : ' (them)')) + '>' + KR_TK[e.a] + '</span>');
+    });
+    var more = it.length > 6 ? '<span class="krTk">…</span>' : '';
+    return more + it.slice(-6).join('') + '<span class="krTk now" aria-current="step">' + esc(KR_KIND[d.kind]) + '</span>';
+  }
   function krReady() { var K = play.kr, d = K.d, s = K.sel; return !!d && !(d.options.length > 1 && !s.tech) && !(d.kind === 'serve' && s.zone && s.ri == null); }
   function krSum() {
     var K = play.kr, d = K.d, s = K.sel, o = [];
@@ -451,9 +465,9 @@
     var K = play.kr, d = K.d, s = K.sel, h = '';
     $('krRead').innerHTML = krReadHtml(d);
     $('krOpts').hidden = d.options.length < 2;
-    $('krOpts').innerHTML = d.options.map(function (o) {
+    $('krOpts').innerHTML = d.options.map(function (o, j) {
       var m = clamp(o.m || 0, 0, 1), pip = m >= 0.95 ? '●●●' : m >= 0.75 ? '●●○' : '●○○';
-      return '<button type="button" class="btn ghost" data-krt="' + esc(o.id) + '" aria-pressed="' + (s.tech === o.id) + '"' + tipA(String(o.label).replace(/^\d · /, ''), (krTip(d, o.id) ? krTip(d, o.id) + '\n\n' : '') + 'Mastery ' + Math.round(m * 100) + '%') + '>' + esc(String(o.label).replace(/^\d · /, '')) + '<i aria-hidden="true">' + pip + '</i></button>';
+      return '<button type="button" class="btn ghost" data-krt="' + esc(o.id) + '" aria-pressed="' + (s.tech === o.id) + '"' + tipA(String(o.label).replace(/^\d · /, ''), (krTip(d, o.id) ? krTip(d, o.id) + '\n\n' : '') + 'Mastery ' + Math.round(m * 100) + '%') + '>' + (j < 9 ? '<b class="kn" aria-hidden="true">' + (j + 1) + '</b>' : '') + esc(KR_SHORT[o.id] || String(o.label).replace(/^\d · /, '')) + '<i aria-hidden="true">' + pip + '</i></button>';
     }).join('');
     if (d.kind === 'serve') {
       var rs = [], hasW = function (r) { return d.aims.some(function (a) { return a.ri === r && a.weak; }); };
@@ -471,6 +485,8 @@
     if (K.pv && K.pv.key !== krPvKey(K, d)) K.pv = null;   // a what-if is for the pick it was asked about
     var wh = krWhatHtml(K, d); $('krWhat').hidden = !wh; $('krWhat').innerHTML = wh;
     $('krSum').innerHTML = krSum();
+    $('krTrack').innerHTML = krTrackHtml(d);
+    var vb = $('krView'); vb.hidden = LAY() === 'desk'; vb.setAttribute('aria-pressed', String(KRV.view === 'match')); $('krTrail').setAttribute('aria-pressed', String(KRV.trails));
     $('krCommit').disabled = !krReady();
     $('krReset').disabled = !(s.spot || s.aim || s.zone || s.seam || s.hes || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));
     krDraw();
@@ -521,7 +537,7 @@
     var it = function (svg, lab, tip) { o.push('<span' + tipA(lab, tip) + '><svg viewBox="0 0 16 10" width="16" height="10" aria-hidden="true"><rect width="16" height="10" rx="2" fill="#e3c98f"/>' + svg + '</svg>' + lab + '</span>'); };
     if (tl && KRV.trails && tl.fl.some(function (fl) { return fl.t0 < t; })) it('<path d="M1 7 L12 3" stroke="#fff" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M15 2 L10 2 L13 6 Z" fill="#fff"/>', 'Ball so far', 'The ball\'s path this rally up to now: serve, pass, set. The newest flight is brightest, with an arrow where it was heading. It shows what already happened, not where the next ball will go.');
     if (tl && KRV.trails) it('<path d="M1 3 H15" stroke="#1f8fc4" stroke-width="1.6"/><path d="M1 7 H15" stroke="#e2574a" stroke-width="1.6"/>', 'Paths', 'Where each player has run so far this rally: blue for your team, red for theirs.');
-    if (K.hist.length) it('<circle cx="8" cy="5" r="3.2" fill="none" stroke="#1f8fc4" stroke-width="1.4"/>', 'Last decision', 'Where everyone stood at your previous decision.');
+    if (K.hist.length && KRV.trails) it('<circle cx="8" cy="5" r="3.2" fill="none" stroke="#1f8fc4" stroke-width="1.4"/>', 'Last decision', 'Where everyone stood at your previous decision.');
     if (d.area) {
       it('<rect x="2" y="1.5" width="12" height="7" fill="rgba(46,158,91,0.3)" stroke="#1e6e3c" stroke-dasharray="2 1"/>', 'You can reach', 'Where you can get to before the ball does. Tap or drag your marker anywhere inside it.');
       it('<circle cx="8" cy="5" r="3.5" fill="rgba(242,194,91,0.5)" stroke="#b8860b" stroke-width="1.4"/>', 'Your spot', 'Where you will stand. The dashed line runs from where you are now.');
@@ -551,7 +567,7 @@
   }
   // Where a decision is drawn (Eli, Dec 7, choice 1C): on the computer, right on the match view, in its own perspective
   // (#krOver, a canvas laid over #court); on the phone, on the overhead court (#krCourt) as before.
-  function krOnCourt() { return LAY() === 'desk'; }
+  function krOnCourt() { return LAY() === 'desk' || KRV.view === 'match'; }   // the phone can switch to the match view too (K6, choice 5A)
   function krDraw() {
     var K = play && play.kr, d = K && K.d, on = !!d && krOnCourt(), V;
     $('krPanel').classList.toggle('onCourt', on);
@@ -667,7 +683,7 @@
       });
       g.setLineDash([]);
     }
-    K.hist.slice(-1).forEach(function (h) {   // where everyone was at her previous decision
+    if (KRV.trails) K.hist.slice(-1).forEach(function (h) {   // where everyone was at her previous decision (behind More, K6 choice 4A)
       var ps = tl ? krPos(d, h.t) : h.form; if (!ps) return;
       for (var s2 = 0; s2 < 2; s2++) for (var i2 = 0; i2 < 2; i2++) gdot(ps[s2][i2].x, ps[s2][i2].y, 7, null, s2 === 0 ? 'rgba(31,143,196,0.6)' : 'rgba(226,87,74,0.6)', 2);
     });
@@ -740,6 +756,12 @@
   });
   $('krOver').addEventListener('pointermove', function (e) { if (KRV.drag && KRV.mv && play && play.kr && play.kr.d) krPoint(krOverPt(e), true); });
   ['pointerup', 'pointercancel'].forEach(function (n) { $('krOver').addEventListener(n, function () { KRV.drag = false; }); });
+  document.addEventListener('keydown', function (e) {   // K6 (choice 4C): 1 to 9 pick a technique on the key rally panel
+    var K = play && play.kr, d = K && K.d; if (!d || e.altKey || e.ctrlKey || e.metaKey || !/^[1-9]$/.test(e.key) || $('krPanel').hidden) return;
+    var tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
+    var o = d.options[+e.key - 1]; if (!o || d.options.length < 2) return;
+    e.preventDefault(); if (K.sel.tech !== o.id) { K.sel.tech = o.id; K.sel.aim = null; } krRender();
+  });
   $('krOver').addEventListener('keydown', krKeys);
   $('krCourt').addEventListener('keydown', krKeys);
   function krKeys(e) {
@@ -756,6 +778,7 @@
     var K = play && play.kr, d = K && K.d, b = e.target.closest('button'); if (!d || !b) return;
     var s = K.sel;
     if (b.id === 'krTrail') { KRV.trails = !KRV.trails; b.setAttribute('aria-pressed', String(KRV.trails)); krRender(); return; }
+    if (b.id === 'krView') { KRV.view = KRV.view === 'match' ? 'top' : 'match'; krRender(); if (KRV.view === 'match') $('court').scrollIntoView({ block: 'nearest' }); return; }
     var settled = performance.now() - (K.at || 0) > 300;   // a double click doesn't also answer the next decision
     if (b.id === 'krCommit') { if (settled) krCommit(); return; }
     if (b.id === 'krBack') { if (settled) krHandBack(); return; }
@@ -1030,7 +1053,7 @@
       if (sg.sndEnd && speed < 8) sfx(sg.sndEnd);
       if (sg.dust && arena.ball) arena.dust = { x: arena.ball.x, d: arena.ball.d, t: 0, big: !!sg.impact };
       if (sg.impact) arena.shake = performance.now();
-      if (sg.boom && arena.ball) { var nB2 = performance.now(); arena.shakeBig = nB2; arena.hitstop = nB2 + 70; (arena.rings = arena.rings || []).push({ x: arena.ball.x, d: arena.ball.d, t0: nB2, big: true }); emitSand(arena.ball.x, arena.ball.d, 46, 2.1); emitSand(arena.ball.x, arena.ball.d, 20, 0.7); pressSand(arena.ball.x, arena.ball.d, 'dive', fxR()); if (speed < 8) sfx('boom', sg.boomA || 1); }
+      if (sg.boom && arena.ball) { var nB2 = performance.now(); arena.shakeBig = nB2; arena.hitstop = nB2 + FX.stopBoom; (arena.rings = arena.rings || []).push({ x: arena.ball.x, d: arena.ball.d, t0: nB2, big: true }); emitSand(arena.ball.x, arena.ball.d, 46, 2.1); emitSand(arena.ball.x, arena.ball.d, 20, 0.7); pressSand(arena.ball.x, arena.ball.d, 'dive', fxR()); if (speed < 8) sfx('boom', sg.boomA || 1); }
       arena.bs = 'normal';
       play.seg = null;
     }
