@@ -4,7 +4,7 @@
 1. It collects real beach volleyball numbers, each with its source and how much to trust it.
 2. It lists where today's engine differs from them, with options for each gap.
 
-Eli's choices: gap 1 keep; gap 2 verify first, decide later (now verified, section 4b); gap 3 later; gap 4 keep today's numbers as a best guess; gap 5 remove wind and drizzle for now (its own pull request). Until a change is built, the Key Rallies engine (K1 onward) copies today's engine exactly.
+Eli's choices: gap 1 keep; gap 2 verified (section 4b), then option B, built in Key Rallies K4b (December 7); gap 3 later; gap 4 keep today's numbers as a best guess; gap 5 remove wind and drizzle for now (its own pull request). Until a change is built, the Key Rallies engine (K1 onward) copies today's engine exactly.
 
 Read this before you change balance numbers, the match engine's rates, or the spatial model's physics. Today's engine numbers come from `reports/match-stats/baseline.md` (300 seeded matches per cell, made by `npm run stats`).
 
@@ -53,16 +53,16 @@ Read this before you change balance numbers, the match engine's rates, or the sp
 None of these exist in today's engine. K1 needs them for flight times and for what a defender can reach.
 
 ## 4. Match rates (the yardstick)
-Engine columns: even teams at pro tour (age 24, tv 8.25) and elite pro (age 30, tv 9.5), women unless noted. From the match-stats baseline with volleyball IQ in every doubles match (Key Rallies K4c and the minimal re-tune, December 6).
+Engine columns: even teams at pro tour (age 24, tv 8.25) and elite pro (age 30, tv 9.5), women unless noted. From the match-stats baseline with volleyball IQ in every doubles match, after Key Rallies K4b and its realism re-tune (gap 2, option B; December 7).
 
 | Measure | Real (elite) | Grade | Engine 24 | Engine 30 | Verdict |
 |---|---|---|---:|---:|---|
-| Side-out (receiving team wins the point) | Women 61% of points in side-out, 39% in break point | A | 63.7% | 62.0% | ✓ |
-| Side-out, men | No verified number found | — | 62.9% | 61.6% | Unknown |
-| Receiving team scores on its first attack | Women 53%, men 56% of side-out chances | B (second-hand citation of a 965-match study) | 45.2% | 42.3% | **About 10 points low** (gap 2) |
-| Attack success, all attacks | Set winners 55.6%, losers 50.0% (elite women) | B | 45.8% | 41.8% | **About 8 points low** (gap 2) |
-| Aces | Men 4.7% (9,096 serves) and 5.1% (2003 event); about 7% in a mixed sample | A | 6.2% | 6.1% | ✓ (no women's number found) |
-| Serve errors | Men 12.1% and 7.7%; about 13% in a mixed sample. Jump serves miss 12% vs standing 4.2% (men). | A | 10.0% | 8.5% | ✓ |
+| Side-out (receiving team wins the point) | Women 61% of points in side-out, 39% in break point | A | 65.1% | 65.2% | **About 4 points high** (was 2 to 3 before K4b; see gap 2) |
+| Side-out, men | No verified number found | — | 64.9% | 64.9% | Unknown |
+| Receiving team scores on its first attack | Women 53%, men 56% of side-out chances | B (second-hand citation of a 965-match study) | 49.3% | 49.1% | **About 4 points low** (was 8 to 11 before K4b) |
+| Attack success, all attacks | Set winners 55.6%, losers 50.0% (elite women) | B | 51.3% | 50.8% | ✓ for the losers' figure; the dataset's 50–51% (section 4b) matches |
+| Aces | Men 4.7% (9,096 serves) and 5.1% (2003 event); about 7% in a mixed sample | A | 6.1% | 6.0% | ✓ (no women's number found) |
+| Serve errors | Men 12.1% and 7.7%; about 13% in a mixed sample. Jump serves miss 12% vs standing 4.2% (men). | A | 9.9% | 8.3% | ✓ |
 | Block use, women | Block on 47.7% of attacks, fake block (pull) 41.6%, no block 10.6% (Swiss elite and sub-elite players, 2015) | A | Not measured | — | A target for K1–K2's defender choices |
 | Rallies per two-set match | Men 80 ± 13 (all World Tour matches 2000–10). The same study found two-set matches 10 rallies shorter for men in 2006–10 than in 2000–05, so the recent figure is likely nearer 75. | A | 74 (men 74) | 73 | Probably ✓ (gap 1) |
 | Three-set matches between even teams | About 40% | B | 39% | 39% | ✓ (the engine's "even" teams vary a little) |
@@ -85,14 +85,14 @@ Counted from the TidyTuesday file (a script that prints totals only, no names). 
 | Measure | AVP women (men) | FIVB women (men) | Engine 24 | Engine 30 | Verdict |
 |---|---:|---:|---:|---:|---|
 | Matches with full statistics | 6,519 (6,519) | 628 (646) | 300 | 300 | |
-| Kill % of all attacks | 50.3 (53.3) | 51.2 (53.8) | 45.8 | 41.8 | **5 to 10 points low** (gap 2, confirmed) |
+| Kill % of all attacks | 50.3 (53.3) | 51.2 (53.8) | 51.3 | 50.8 | ✓ since K4b (was 45.8 and 41.8) |
 | Kill %, match winners / losers | 55.5 / 45.1 | 57.1 / 45.6 | | | The B source (55.6 / 50.0, set winners) agrees for winners |
-| Attack errors incl. blocked | 12.4 (15.5) | 10.1 (12.5) | 14.0 | 11.2 | A little high at 24 |
-| Hitting efficiency (kills − errors) / attacks | .378 (.378) | .411 (.413) | .318 | .306 | **About .1 low** (gap 2) |
-| Aces per serve | 5.9% (4.3%) | 6.9% (4.3%) | 6.2% | 6.1% | ✓ (the missing women's number) |
-| Serve errors per serve | 9.3% (9.7%) | 11.5% (11.1%) | 10.0% | 8.5% | ✓ |
-| Stuff blocks per team per set | 0.87 (1.53) | 0.96 (1.54) | 1.31 | 1.08 | **About 1.3 times too many** for women (1.6 before volleyball IQ; part of gap 2) |
-| Digs per team per set | 7.8 (5.9) | 6.1 (4.8) | 9.6 | 13.0 | **High, and rising with level** (gap 2; volleyball IQ added about 0.3 a set, taken back by the minimal re-tune of December 6) |
+| Attack errors incl. blocked | 12.4 (15.5) | 10.1 (12.5) | 13.4 | 11.0 | A little high at 24 |
+| Hitting efficiency (kills − errors) / attacks | .378 (.378) | .411 (.413) | .379 | .398 | ✓ since K4b (was .318 and .306) |
+| Aces per serve | 5.9% (4.3%) | 6.9% (4.3%) | 6.1% | 6.0% | ✓ (the missing women's number) |
+| Serve errors per serve | 9.3% (9.7%) | 11.5% (11.1%) | 9.9% | 8.3% | ✓ |
+| Stuff blocks per team per set | 0.87 (1.53) | 0.96 (1.54) | 1.07 | 0.82 | ✓ since K4b (was 1.31 and 1.08) |
+| Digs per team per set | 7.8 (5.9) | 6.1 (4.8) | 7.9 | 9.2 | ✓ at 24, still high at 30 (was 9.6 and 13.0) |
 | Attacks per point played | 1.32 (1.22) | 1.23 (1.17) | | | |
 
 All matches with a score (AVP 11,230 women and 13,768 men; FIVB 24,810 women and 25,798 men):
@@ -109,7 +109,7 @@ All matches with a score (AVP 11,230 women and 13,768 men; FIVB 24,810 women and
 | The better seed wins, seeds 13+ apart | 92.7% (89.6%) | 80.5% (76.9%) | +1 tv: about 95% | The engine's level gaps decide more than real seeds do |
 
 **What it settles:**
-- **Gap 2 is real**, now with grade A numbers: pro attacks score 50–51% for women (53–54% for men), against the engine's 41–45%. The engine makes up for it with about 1.3 times too many stuff blocks for women (1.6 before volleyball IQ) and too many digs, more so at the higher levels, so side-out and match length still come out right.
+- **Gap 2 was real** (fixed by option B in K4b, December 7; the numbers below are from before it), with grade A numbers: pro attacks score 50–51% for women (53–54% for men), against the engine's 41–45%. The engine makes up for it with about 1.3 times too many stuff blocks for women (1.6 before volleyball IQ) and too many digs, more so at the higher levels, so side-out and match length still come out right.
 - **Serving, set scores, rally counts and three-set matches already match.**
 - **Upsets (gap 1, kept):** seeds aren't the game's tv scale, so this can't be turned into a target directly. But seeds 13 or more apart still lose 7–23% of the time, while the engine's 1 tv gap (about two thirds of a rating band) wins about 95%.
 - **Men (gap 3, later):** men kill about 3 points more, ace less (4.3% against 6–7%), block about 1.6 times more and dig less. The engine plays men exactly like women.
@@ -161,7 +161,7 @@ To choose B or C, Eli would also set a target, for example "a team 1 tv better w
 | **B. Shift points to the first attack** (stronger attacks or weaker defense at the high levels, tuned so side-out stays about 61%) | Closer to real elite play; shorter rallies; defense and digging matter a bit less. | Changes the value of defensive specializations and digging bodies; career tables move. |
 | **C. Verify first, decide later** | No change built on second-hand numbers. | The gap stays until the data is checked. |
 
-**Eli's choice (December 5): C.** The check is done (section 4b): the gap is real. **The decision is now open:** A (keep) or B (shift points to the first attack, with fewer stuffs and digs, tuned so side-out stays about 61%).
+**Eli's choice (December 5): C.** The check is done (section 4b): the gap is real. **Then B (December 7, Key Rallies K4b choice 8B), built:** on the volleyball IQ engine a defender's skill above 55 adds less to her digs and strong blockers stuff less (`GAP2`, `handoff.md`). Pro women now kill 51% (24) and 51% (30), hitting efficiency .38 and .40, stuffs 1.1 and 0.8 a set, digs 7.9 and 9.2; youth levels barely move. **Left over:** side-out rose to about 65% (real 61%; it was 62 to 64), and first-attack scoring is 49% (real 53%, grade B). Lowering the first-attack bonus brought side-out down but also cut youth side-out by about 4 points, against gap 4, so it was left out. Level gaps (gap 1) are unchanged.
 
 ### Gap 3. Men play like women
 - **What the engine does:** men's rates equal women's.
@@ -211,9 +211,10 @@ Answered December 5:
 - **The match dataset:** allowed; used in section 4b.
 - **K1 defaults (section 6):** fine.
 
+Answered December 7: **gap 2: B** (Key Rallies K4b, choice 8B; built, see gap 2).
+
 Still open:
-1. **Gap 2, now that it's verified:** keep (A), or shift points to the first attack (B, fewer stuffs and digs, side-out held at about 61%)? B is a balance change, so the seeded career tables would be re-run before and after.
-2. **The sheet as the reference,** with grade C numbers treated as provisional (not answered directly; it's been used that way).
+1. **The sheet as the reference,** with grade C numbers treated as provisional (not answered directly; it's been used that way).
 
 ## Sources
 Searched December 5, 2026. Links are to the pages the searches returned.

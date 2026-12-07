@@ -108,7 +108,7 @@
       ev.push({ a: 'over', s: side, i: fromI });
       return attack(T, 1 - side, oi, 2, fmt, plan, streak, line, ev, depth + 1, true, false, manual);
     }
-    var setterI = -1, setter = null, sq = 'over', sk = 0;
+    var setterI = -1, setter = null, sq = 'over', sk = 0, optFake = false;
     if (!over) {
       if (ps.length === 2) setterI = 1 - fromI;
       else {
@@ -121,18 +121,23 @@
     var optB = side === 0 ? ({ never: -9, sometimes: 0, often: 0.3 })[plan.opt || 'sometimes'] : (({ never: -9, often: 0.3 })[(plan.opp && plan.opp.opt) || ''] || 0);
     var optionChance = tightP && optB > -1 && opM > 0 ?
       (0.45 + 0.55 * opM) * clamp(0.4 + (setter.hit - 45) / 90 + optB + (side === 0 && plan.off === 'power' ? 0.1 : side === 0 && plan.off === 'place' ? -0.05 : 0), 0.12, 0.95) : 0;
+    // K4b (Eli, Dec 7, choices 4A and 5A): off a good pass a setter who can attack on two may show the attack, then hand set.
+    // A blocker who honours it is late to the hitter. How often comes from her stats (volleyball IQ and Hit), never a free bonus.
+    var fakeOk = !over && setter && !tightP && q >= 1 && ps.length === 2 && fmt !== 6 && iqOn(plan) && opM > 0 && abM(setter, 'hand') > 0;
+    var pFake = fakeOk ? clamp(0.03 + (aiIQ(setter, plan) - 55) / 250 + (setter.hit - 50) / 400, 0, 0.1) * (0.5 + 0.5 * opM) : 0;
     // Key Rallies K2: her set. The AI's option call is drawn here with the automatic rally's dice; her technique replaces it.
     if (side === 0 && setter && !over && ps.length === 2 && krMine(manual, 0, setterI)) {
-      var krOpt = optionChance > 0 && rnd() < optionChance;
+      var krOpt = optionChance > 0 && rnd() < optionChance, krFake = fakeOk && rnd() < pFake;
       var hm0 = abM(setter, 'hand'), st0 = plan.setStyle || 'auto', wet0 = ENV.wx === 'drizzle';
       var aiHand = !hm0 ? false : st0 === 'hand' ? true : st0 === 'bump' ? false : wet0 ? (q === 2 && setter.set >= 50) : (q === 2 || (q === 1 && setter.set >= 50));
       var sOpts = [{ id: 'bump', label: 'Bump set', m: 1 }];
       if (hm0) sOpts.push({ id: 'hand', label: tightP && abM(setter, 'jset') ? 'Jump set' : 'Hand set', m: hm0 });
       if (tightP && opM) sOpts.push({ id: 'option', label: 'Attack on two', m: opM });
+      if (fakeOk) sOpts.push({ id: 'fake', label: 'Fake on two, set', m: opM });
       return krAsk(manual, 'set', ev, {
         player: setter, opponent: dps[blI], options: sOpts, now: krNow(manual, ev, T, plan),
         facts: { q: q, tight: !!tightP, hitter: fromI, wet: wet0 },
-        ai: { tech: krOpt ? 'option' : aiHand ? 'hand' : 'bump' }
+        ai: { tech: krOpt ? 'option' : aiHand ? (krFake ? 'fake' : 'hand') : 'bump' }
       }, function (ch) { return resolveSet(ch.tech, true); });
     }
     if (side === 0 && setter && mayCoach(manual, 'set', setterI)) {
@@ -168,6 +173,7 @@
       if (!over) {
         // tight to the net: the setter may attack it on two (an option) instead of setting (a key rally drew the AI's call already)
         var optGo = krSet ? setChoice === 'option' : setChoice === 'option' || (!setChoice && optionChance > 0 && rnd() < optionChance);
+        optFake = krSet ? setChoice === 'fake' : !optGo && fakeOk && rnd() < pFake;   // the same die as the key rally's (K4b)
         if (optGo) abU(setter, 'opt');
         if (!optGo && tightP && ps.length === 2 && fmt !== 6 && rnd() < 0.14) {
           var atJoust = ev.length, j = joust(T, side, setterI, fmt, plan, streak, line, ev, depth, manual);
@@ -178,6 +184,7 @@
           var style = setChoice ? (setChoice === 'bump' ? 'bump' : 'hand') : side === 0 ? (plan.setStyle || 'auto') : 'auto';
           var wetB = ENV.wx === 'drizzle', hm = abM(setter, 'hand'), hand = !hm ? false : style === 'hand' ? true : style === 'bump' ? false : wetB ? (q === 2 && setter.set >= 50) : (q === 2 || (q === 1 && setter.set >= 50));
           if (hand) abU(setter, 'hand');
+          optFake = optFake && hand;   // the fake needs her hands up
           sk = eff(setter, 'set', side, streak) - (ENV.sun && Tm.cs === 0 ? 2 : 0);
           setter.st.sa++; if (setter.isEli) line.sets++;
           // ball-handling call (doubles, lifts) on hand sets, worse off bad passes
@@ -188,7 +195,7 @@
             setter.st.bhe++; if (setter.isEli) line.bhe = (line.bhe || 0) + 1;
             return { win: 1 - side, ev: ev, text: 'Whistle: ' + oneOf(['double contact on ', 'lift called on ', 'ball-handling call on ']) + nm(setter) + (q === 0 ? ' trying to hand set a scramble.' : '.') };
           }
-          var pg = goodSetChance(sk, q, tightP, wetB, hand, hm, jsm, bsm, spk(setter, 'qb')), rq = rnd();
+          var pg = goodSetChance(sk, q, tightP, wetB, hand, hm, jsm, bsm, spk(setter, 'qb')) * (optFake ? 0.96 : 1), rq = rnd();   // selling the attack costs a little precision
           if (rq < pg * 0.6) sq = 'perfect'; else if (rq < pg) sq = 'good';
           else { var b2 = rnd(); sq = b2 < 0.36 ? 'tight' : b2 < 0.9 ? 'off' : 'overset'; }
           if (sq === 'perfect' || sq === 'good') setter.st.sg++;
@@ -216,11 +223,12 @@
       }
       // jump set: a setter who has learned it rises to save tight passes, and good setters sometimes jump a clean pass to set it higher and faster
       var jsGo = !over && sq !== 'option' && hand && fmt !== 6 && (setChoice === 'jump' ||
-        ((!setChoice || (krSet && setChoice === 'hand')) && jsm > 0 && (tightP || (q === 2 && setter.set >= 62 && rnd() < 0.18 + 0.4 * jsm))));
+        ((!setChoice || (krSet && (setChoice === 'hand' || setChoice === 'fake'))) && jsm > 0 && (tightP || (q === 2 && setter.set >= 62 && rnd() < 0.18 + 0.4 * jsm))));
       if (!over && sq !== 'option') recordSet(sq).js = jsGo || undefined;
       function recordSet(quality) {
         var e = { a: 'set', s: side, i: setterI, sq: quality, hand: hand };
         if (setChoice) { e.coached = 'set'; e.choice = setChoice; }
+        if (optFake) e.fake = true;
         ev.push(e);
         return e;
       }
@@ -228,9 +236,12 @@
       // who digs: in doubles the blocker only gets a touch now and then; bigger lineups never use the blocker
       // scramble with an off-the-net set: just send a free ball over
       if (!over && q === 0 && sq === 'off' && rnd() < 0.6 && !spk(ps[hitI], 'bruiser')) {
-        var fi = Math.floor(rnd() * dps.length);
-        ev.push({ a: 'attack', s: side, i: hitI, shot: 'free', bi: blI });
-        ev.push({ a: 'dig', s: 1 - side, i: fi, q: rnd() < 0.75 ? 2 : 1, free: true });
+        var fi = Math.floor(rnd() * dps.length), fq = rnd() < 0.75 ? 2 : 1, fseam;
+        // K4b (choice 6A): a free ball between the two is a seam ball too. Called cleanly it is an easy pass; both going
+        // for it gives a playable ball at best, and neither going leaves a scramble.
+        if (iqOn(plan) && dps.length === 2 && rnd() < 0.25) { var rF = rnd(), pF = seamP(dps, 1 - side, plan); fseam = rF < pF ? 'ok' : rF < pF + (1 - pF) / 2 ? 'both' : 'none'; if (fseam !== 'ok') fq = fseam === 'both' ? 1 : 0; }
+        ev.push({ a: 'attack', s: side, i: hitI, shot: 'free', bi: blI }); if (fseam) ev[ev.length - 1].seam = fseam;
+        ev.push({ a: 'dig', s: 1 - side, i: fi, q: fq, free: true });
         return attack(T, 1 - side, fi, ev[ev.length - 1].q, fmt, plan, streak, line, ev, depth + 1, false, false, manual);
       }
       var Q = SETQ[sq], brz = spk(hitter, 'bruiser'); if (brz && (sq === 'off' || sq === 'tight')) Q = { a: Math.max(Q.a, 1 + 2 * brz), err: Math.min(Q.err, 1.05), blk: Math.min(Q.blk, 1.2), shot: Q.shot * 0.3 };
@@ -242,7 +253,7 @@
       var swings = AK.can.filter(function (t) { return SWINGS.indexOf(t) >= 0; }), shots = AK.can.filter(function (t) { return SWINGS.indexOf(t) < 0; });
       if (PRESS.on) pShot = clamp(pShot + 0.08, 0.02, 0.95);
       var BW = { cross: 5, middle: 3, line: 2, roll: 4, poke: 3, highline: 2, cut: 1.5 };
-      var iqTilt = null;   // Key Rallies K4: set below for a hitter who reads the block
+      var hes = false, iqTilt = null;   // hes: K4b hesitation; Key Rallies K4: set below for a hitter who reads the block
       function shotWeight(t) { return BW[t] * shotMul(AK, t) * (iqTilt ? iqTilt[t] || 1 : 1); }
       var blockSkill = eff(dps[blI], 'block', 1 - side, streak), hs = eff(hitter, 'hit', side, streak);
       var pPow = Math.max(0.03, Math.pow(clamp((hitter.hit + (hitter._bm ? hitter._bm.pw : 0) - 18) / 32, 0, 1), 2));
@@ -254,7 +265,7 @@
         return -shortPen - sjPen + 0.8 * qbF + hs + Q.a + dq.k + coverage.a + (offP === 'power' && swing && !soft ? 4 : 0) + (style === 'power' && swing && !soft ? 3 : 0) + (soft ? -6 : 0) + (depth === 0 && !over ? 7 : 0) - (1 - dm) * 5 + heavy * 3 + (swing && !soft ? 1.5 * brz : 0) - (sq === 'option' ? (1 - opM) * 4 : 0);
       }
       function blockChance(dir, strength, coverage, atNet) {
-        var chance = 0.15 * Math.exp((blockSkill - strength) / 22) * Q.blk * DIRQ[dir].b * coverage.b * (1 + 0.25 * (atNet ? seal : 0));
+        var chance = 0.15 * realBlk(plan, blockSkill) * Math.exp((blockSkill - strength) / 22) * Q.blk * DIRQ[dir].b * coverage.b * (1 + 0.25 * (atNet ? seal : 0));
         return atNet && eraser && ldd[0] === dir && ldd[1] === dir ? chance * (1 + 1.6 * eraser) : chance;
       }
       function hitError(dq, swing, soft, dm) {
@@ -268,7 +279,7 @@
           var budget = 1 - hitError(DIRQ[dir], swing, soft, dm), block = blockChance(dir, a, coverage, cs[0] !== 'none');
           if (!scoring) return Math.max(0, Math.min(block, budget));
           var defender = dps[1 - blI], raw = 0.45 * defender._rd + (hard ? 0.4 * defender._dg + 0.15 * defender._ef : 0.15 * defender._dg + 0.4 * defender._ef);
-          var defense = eff(defender, '_dv', 1 - side, streak, raw) + coverage.d + (raw - 50) * 0.12;
+          var defense = eff(defender, '_dv', 1 - side, streak, raw) + coverage.d + (raw - 50) * 0.12 - realDig(plan, raw);
           return Math.max(0, Math.min(budget - block, sig((a - defense) / 10 - 0.5) * (swing ? 1 : 0.9)));
         }
         return swing ? pPow * chance(false) + (1 - pPow) * chance(true) : chance(false);
@@ -296,6 +307,9 @@
         if (iqErr[t] == null) { var sw = SWINGS.indexOf(t) >= 0, dm = abM(hitter, t) || 0.5; iqErr[t] = sw ? pPow * hitError(DIRQ[t], true, false, dm) + (1 - pPow) * hitError(DIRQ[t], true, true, dm) : hitError(DIRQ[t], false, false, dm); }
         return iqErr[t];
       }
+      // K4b (choices 4A and 5A): a hitter may hold her swing a beat to watch the defenders commit. Off a good set only;
+      // how often comes from her volleyball IQ and Hit. The defender can't read her early, but the swing loses a little.
+      var pHes = iqAI && (sq === 'perfect' || sq === 'good') ? clamp(0.03 + (aiIQ(hitter, plan) - 50) / 250 + (hitter.hit - 50) / 400, 0, 0.18) * (sq === 'perfect' ? 1 : 0.7) : 0;
       function iqVal(t, c) { return shotChance(t, c, true) - shotChance(t, c, false) - errChance(t); }
       // the hitter leans toward the shots the calls she expects leave open: her scouting of this blocker, then what he has called
       if (iqAI && iqPart(plan, 'tilt') && AK.can.length > 1) {
@@ -337,8 +351,8 @@
           var ds = 1 - side, dcs = T[ds].cs, hp = spHitPt(Tm.cs, hitI, sq === 'option' ? 'tight' : over ? 'off' : sq), hB = spBody(hitter, plan), B = spBody(dp, plan), net = (plan.net || NETS.f) / 100;
           hp.z = hB.touch * 0.97;
           var std = spDefPt(dcs, hp.y, CALLSET[call][1], false), tp = {}, Tf = {}, g0 = {}, R = function (t) { return SWINGS.indexOf(t) >= 0 ? 0.9 : 1.6; };
-          Object.keys(mix).forEach(function (t) { tp[t] = spShotPt(dcs, hp.y, t); Tf[t] = spShotT(hp, tp[t], t, false, net, hB); g0[t] = spGain(spSlack(B, std, tp[t], Tf[t], R(t)), 6, 14); });
-          var sp = iqSpot(spLoc(dcs, std), function (c) { var g = 0, pc = spP(dcs, c.u, c.v); Object.keys(mix).forEach(function (t) { if (mix[t] > 0) g += mix[t] * (spGain(spSlack(B, pc, tp[t], Tf[t], R(t)), 6, 14) - g0[t]); }); return g; });
+          Object.keys(mix).forEach(function (t) { tp[t] = spShotPt(dcs, hp.y, t); Tf[t] = spShotT(hp, tp[t], t, false, net, hB); g0[t] = spGain(spDigSlack(B, std, hp, tp[t], Tf[t], R(t), SWINGS.indexOf(t) >= 0), 6, 14); });
+          var sp = iqSpot(spLoc(dcs, std), function (c) { var g = 0, pc = spP(dcs, c.u, c.v); Object.keys(mix).forEach(function (t) { if (mix[t] > 0) g += mix[t] * (spGain(spDigSlack(B, pc, hp, tp[t], Tf[t], R(t), SWINGS.indexOf(t) >= 0), 6, 14) - g0[t]); }); return g; });
           return sp.gain > 0 ? { k: 'd' + ds + di, at: { u: sp.u, v: sp.v } } : null;
         };
       }
@@ -346,7 +360,7 @@
       if (side === 0 && dps.length === 2 && krMine(manual, 0, hitI)) {
         var kShot = rnd() < pShot ? 'shot' : 'swing';
         if (kShot === 'shot' && !shots.length) kShot = 'swing'; else if (kShot === 'swing' && !swings.length) kShot = 'shot';
-        var kPool = kShot === 'swing' ? swings : shots, kDir = kPool[pick(kPool, shotWeight)];
+        var kPool = kShot === 'swing' ? swings : shots, kDir = kPool[pick(kPool, shotWeight)], kHes = pHes > 0 && rnd() < pHes;
         var hyA = spHitPt(Tm.cs, hitI, sq === 'over' ? 'off' : sq).y, kAreas = {};
         AK.can.forEach(function (t) { kAreas[t] = krAimArea(D.cs, hyA, t); });
         var kBl = dps[blI], kMode = (plan.opp && plan.opp.calls) || 'read';
@@ -355,12 +369,12 @@
           options: AK.can.map(function (t) { return { id: t, label: ATL[t], m: abM(hitter, t) || 0.5, swing: SWINGS.indexOf(t) >= 0 }; }),
           aims: kAreas, facts: { sq: sq, over: !!over, power: Math.round(pPow * 100) / 100, hitter: hitI },
           aimOk: function (a) { return a && isFinite(+a.u) && isFinite(+a.v) ? { u: +a.u, v: +a.v } : null; },
-          ai: { tech: kDir, aim: null },
+          ai: { tech: kDir, aim: null, hes: pHes > 0 ? kHes : undefined }, hesOk: pHes > 0,
           see: function (R) {   // the block call she expects, as she reads the blocker
             var sg = krSigma(((hitter._rd || 50) + hitter.hit) / 2 + 10 * abM(hitter, 'vision'), (abM(kBl, 'fake3') || abM(kBl, 'fake4')) ? 0.3 : 0);
             return { sigma: Math.round(sg * 100) / 100, calls: krBlur(R, iqAI ? iqCallMix(kBl) : callMix(over ? 'line' : kMode, hitter, kBl, sq), sg) };
           }
-        }, function (ch) { return resolveShot(ch.tech, ch.aim ? krAimClamp(kAreas[ch.tech], ch.aim) : null); });
+        }, function (ch) { return resolveShot(ch.tech, ch.aim ? krAimClamp(kAreas[ch.tech], ch.aim) : null, pHes > 0 ? !!ch.hes : false); });
       }
       if (side === 0 && mayCoach(manual, 'attack', hitI) && (!manual.key || (AK.can.length > 1 && AK.can.some(function (dir) {
         return (shotChance(dir, 'line', true) + shotChance(dir, 'angle', true)) / 2 >= KEY_MIN.attack;
@@ -375,11 +389,12 @@
       }
       return resolveShot(null);
 
-      function resolveShot(chosenDir, krAim) {
+      function resolveShot(chosenDir, krAim, krHes) {
         var shot = chosenDir ? (SWINGS.indexOf(chosenDir) >= 0 ? 'swing' : 'shot') : rnd() < pShot ? 'shot' : 'swing';
         if (shot === 'shot' && !shots.length) shot = 'swing'; else if (shot === 'swing' && !swings.length) shot = 'shot';
         var pool = shot === 'swing' ? swings : shots;
         var dir = chosenDir || pool[pick(pool, shotWeight)];
+        hes = krHes != null ? krHes : pHes > 0 && rnd() < pHes;   // the same die as the key rally's (K4b)
         // The defense makes its call; it can get lost in transition.
         var autoCall = function () {
           if (over) return 'line';
@@ -402,14 +417,17 @@
           return krAsk(manual, 'defend', ev, {
             player: dps[dme], opponent: hitter, now: nowD, area: areaD,
             options: (isBl ? okCalls : [ac]).map(function (c) { return { id: c, label: CALLL[c], m: abM(dps[blI], CALLAB[c]) }; }),
-            facts: { role: isBl ? 'block' : 'defend', sq: sq, hitter: hitI, call: ac, bases: basesD },
+            facts: { role: isBl ? 'block' : 'defend', sq: sq, hitter: hitI, call: ac, bases: basesD }, seamOk: iqOn(plan),
             ai: { tech: ac, spot: null },
             cover: function (c, spot) {   // the coverage view: what each of the hitter's shots meets for call c with her at spot (the tables and her spot, no dice)
               var CSc = CALLSET[c], o = {}, spC = { plan: plan, at: {} }; if (spot) spC.at['d' + dsd + dme] = spot;
               var bzC = isBl && spAway(spC, dsd, dme) ? 'none' : CSc[0];   // a blocker away from the net blocks nothing
               AK.can.forEach(function (t) {
-                var sw = SWINGS.indexOf(t) >= 0, digC = bzC === 'none' ? dme : 1 - blI, A = spot ? spCoverAdj(spC, T, side, hitI, digC, blI, bzC, CSc[1], t, sw, false, sq === 'option' ? 'tight' : sq) : { d: 0, b: 1 };
-                o[t] = { b: BLK[bzC][t] * A.b, d: DIG[CSc[1]][t] + A.d * (bzC === 'none' ? 0.5 : 1), a: bzC === 'none' && sw ? 3 : 0 };   // after a pull either of them may dig
+                var sw = SWINGS.indexOf(t) >= 0, sqC = sq === 'option' ? 'tight' : sq;
+                var W = spot && iqOn(plan) ? spDigAdj(spC, T, side, hitI, blI, bzC, CSc[1], t, sw, false, sqC) : null, digC = W ? W.i : bzC === 'none' ? dme : 1 - blI;   // K4b: whoever gets there first digs
+                var A = spot ? spCoverAdj(spC, T, side, hitI, digC, blI, bzC, CSc[1], t, sw, false, sqC) : { d: 0, b: 1 };
+                if (W) A.d = W.d; else if (bzC === 'none') A.d *= 0.5;   // classic: after a pull either of them may dig
+                o[t] = { b: BLK[bzC][t] * A.b, d: DIG[CSc[1]][t] + A.d, a: bzC === 'none' && sw ? 3 : 0 };
               });
               return o;
             },
@@ -420,6 +438,7 @@
           }, function (ch) {
             var call = isBl ? ch.tech : ac;
             if (ch.spot) { ev.sp.once = ev.sp.once || {}; ev.sp.once['d' + dsd + dme] = ch.spot; }
+            if (ch.seam) ev.sp.seam = { k: dsd, i: dme, call: ch.seam };
             return resolveAttack(call, shot, dir, call !== ac ? 'block' : null);
           });
         }
@@ -449,12 +468,19 @@
         if (ev.sp && spAway(ev.sp, 1 - side, blI)) { bz = 'none'; faked = late = false; }
         // a sharp hitter may read the block and go to the open spot (a good fake makes them read it wrong)
         var vsm = abM(hitter, 'vision'), hsk = eff(hitter, 'hit', side, streak), pAdj = clamp(0.08 + ((iqAI && iqPart(plan, 'adj') ? (hsk + aiIQ(hitter, plan)) / 2 : hsk) - 50) / 70 + (sq === 'perfect' ? 0.08 : 0), 0.04, 0.45) * (0.3 + 0.7 * vsm);   // K4: a smart hitter sees the block more often
+        var awayB = !over && ev.sp && spAway(ev.sp, 1 - side, blI);
+        if (awayB && iqAI) pAdj = Math.min(0.9, pAdj * 2 + 0.25);   // K4b (choice 2A): a blocker who has left the net is easy to see: an open net
+        if (hes) pAdj = Math.min(0.9, pAdj + 0.08);   // K4b: holding the swing gives her longer to see them
+        // K4b: the setter showed the attack on two. A blocker who doesn't read the fake honours her and is late to the hitter.
+        var optLate = optFake && bz !== 'none' && !over && rnd() >= clamp(0.35 + (aiIQ(dps[blI], plan) - 50) / 150, 0.1, 0.8);
         var adjusted = false, fooled = false;
         var seeIt = !over && rnd() < pAdj, krHit = krMine(manual, side, hitI) && dps.length === 2;
         if (seeIt && (!chosenAttack || krHit)) {   // a shot the player picked is the shot that is hit, unless she sees the block and changes it (key rally)
           var seenB = faked ? (bz === 'line' ? 'angle' : 'line') : bz, seenD = faked ? (dz === 'cross' ? 'line' : 'cross') : dz;
           var bestV = -99, bestT = dir;
-          AK.can.forEach(function (t) { var c = cover(seenB, seenD, t, false), v = -(c.b - 1) * 0.6 - c.d / 8 + c.a / 8 + DIRQ[t].k / 10; if (v > bestV) { bestV = v; bestT = t; } });
+          // K4b (choice 2A): a smart hitter also sees where the defenders stand (at her approach, before the hit) and goes for the hole
+          var sqH = sq === 'option' ? 'tight' : over ? 'off' : sq, holeF = iqAI && iqPart(plan, 'adj') && ev.sp ? function (t) { return spDigAdj(ev.sp, T, side, hitI, blI, bz, dz, t, SWINGS.indexOf(t) >= 0, false, sqH).d; } : null;
+          AK.can.forEach(function (t) { var c = cover(seenB, seenD, t, false), v = -(c.b - 1) * 0.6 - (c.d + (holeF ? holeF(t) : 0)) / 8 + c.a / 8 + DIRQ[t].k / 10; if (v > bestV) { bestV = v; bestT = t; } });
           var hyJ = spHitPt(Tm.cs, hitI, sq === 'over' ? 'off' : sq).y, jAreas = {};
           if (krHit) AK.can.forEach(function (t) { jAreas[t] = krAimArea(D.cs, hyJ, t); });
           if (krHit) return krAsk(manual, 'adjust', ev, {
@@ -491,40 +517,59 @@
           });
         }
         // power has to be earned: weak arms mostly get the ball over with a soft swing. A real spike is rare until Hit is about 40, routine from about 50.
-        var soft = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && rnd() > pPow;
-        var CQ = cover(bz, dz, dir, late);
+        var soft = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && rnd() > pPow * (hes ? 0.85 : 1);
+        var CQ = cover(bz, dz, dir, late || optLate);
         // who digs depends on the call
-        var digI;
+        var digI, digWho = null;
         if (dps.length === 2) {
-          if (bz === 'none') digI = rnd() < 0.5 ? blI : 1 - blI;
-          else digI = rnd() < (dir === 'roll' || dir === 'highline' || dir === 'cut' ? 0 : 0.12) ? blI : 1 - blI;   // rolls, high lines and cuts go over or around the block: the defender plays them
+          var rD = rnd(), hardD = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && !soft;
+          // K4b (choice 3A): on the spatial model, whoever gets to the ball with more time to spare plays it. A blocker still
+          // gets a hand on 12% of the swings she blocks (a touch off the block), as before.
+          digWho = ev.sp && iqOn(plan) ? spDigAdj(ev.sp, T, side, hitI, blI, bz, dz, dir, hardD, soft, sq === 'option' ? 'tight' : over ? 'off' : sq) : null;
+          if (bz !== 'none' && hardD && rD < 0.12) digI = blI;
+          else if (digWho) digI = digWho.i;
+          else if (bz === 'none') digI = rD < 0.5 ? blI : 1 - blI;
+          else digI = rD < (dir === 'roll' || dir === 'highline' || dir === 'cut' ? 0 : 0.12) ? blI : 1 - blI;   // rolls, high lines and cuts go over or around the block: the defender plays them
         } else { var dc = dps.map(function (p2, i) { return i; }).filter(function (i) { return bz === 'none' || i !== blI; }); digI = dc[Math.floor(rnd() * dc.length)]; }
+        // K4b (choice 6A): a seam ball, when the two are about as close: her call (key rally) or the one with more time, if they
+        // communicate; otherwise both go for it (a collision) or neither does
+        var seamRes = null, seamBall = false, seamPick = digWho && ev.sp.seam && ev.sp.seam.k === 1 - side ? ev.sp.seam : null;
+        if (digWho && digWho.gap < SEAM.gap && digWho.best > SEAM.reach && digI === digWho.i) {
+          seamBall = true; var rS = rnd(), pS = seamP(dps, 1 - side, plan), want = seamPick ? (seamPick.call === 'mine' ? seamPick.i : 1 - seamPick.i) : digWho.i;
+          if (rS < pS) { if (want !== digI) { digI = want; digWho.i = want; digWho.d = spGain(digWho.s[want], 6, 14) - spGain(digWho.b0, 6, 14); } }
+          else seamRes = rS < pS + (1 - pS) / 2 ? 'both' : 'none';
+        }
         var DQ = DIRQ[dir], pw = style === 'power' && shot === 'swing' && !soft;
         var dm = abM(hitter, dir) || 0.5; abU(hitter, dir);   // a shot you just learned is shaky until it has reps
         var hardB = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && !soft, hv = hardB ? abM(hitter, 'heavy') : 0; if (hv) abU(hitter, 'heavy');
-        var a = hitStrength(DQ, CQ, shot === 'swing', soft, dm, hv);
+        var a = hitStrength(DQ, CQ, shot === 'swing', soft, dm, hv) - (hes ? 3 : 0);
         // defense: good defenders read the shot, cover holes from mix-ups, and track down slow shots
         // defense: Reading gets you to the spot, Digging controls hard balls, Effort runs down everything else
         var dP = dps[digI], Rd = dP._rd, Gd = dP._dg, Fd = dP._ef, snm = !hardB ? abM(dP, 'sniff') : 0;
         var readIt = rnd() < clamp((Rd - 45) / 70 + snm * 0.08, 0, 0.48);
         if (snm) abU(dP, 'sniff');
+        if (hes) readIt = false;   // K4b: she can't read a swing that hasn't started
         var mgc = shot === 'shot' || soft ? spk(hitter, 'magician') : 0; if (mgc && readIt && rnd() < 0.7 * Math.min(1.2, mgc)) readIt = false;
         dP._dv = hardB ? 0.45 * Rd + 0.4 * Gd + 0.15 * Fd : 0.45 * Rd + 0.15 * Gd + 0.4 * Fd;
         var dRaw = dP._dv;
-        var dig = eff(dP, '_dv', 1 - side, streak) - (sq === 'option' ? 5 : 0) - (ENV.sun && D.cs === 0 ? 2 : 0) + (CQ.d < 0 ? CQ.d * (1 - clamp((Rd - 45) / 80, 0, 0.5)) : CQ.d) + (readIt ? 5 : 0) + (!hardB ? Math.max(0, Fd - 45) * ((dir === 'roll' || dir === 'highline' || soft) ? 0.2 : 0) + Math.max(0, Rd - 45) * ((dir === 'roll' || dir === 'highline' || soft) ? 0.06 : 0) : 0) + (dRaw - 50) * 0.12 - 4 * mgc;
-        var pErr = hitError(DQ, shot === 'swing', soft, dm);
+        var dig = eff(dP, '_dv', 1 - side, streak) - (sq === 'option' ? 5 : 0) - (ENV.sun && D.cs === 0 ? 2 : 0) + (CQ.d < 0 ? CQ.d * (1 - clamp((Rd - 45) / 80, 0, 0.5)) : CQ.d) + (readIt ? 5 : 0) + (!hardB ? Math.max(0, Fd - 45) * ((dir === 'roll' || dir === 'highline' || soft) ? 0.2 : 0) + Math.max(0, Rd - 45) * ((dir === 'roll' || dir === 'highline' || soft) ? 0.06 : 0) : 0) + (dRaw - 50) * 0.12 - 4 * mgc - realDig(plan, dRaw);
+        var pErr = hitError(DQ, shot === 'swing', soft, dm) * (hes ? 1.3 : 1);
         if (seal && bz !== 'none') abU(dps[blI], 'seal');
         var pBlk = blockChance(dir, a, CQ, bz !== 'none');
         var spA = ev.sp ? spCoverAdj(ev.sp, T, side, hitI, digI, blI, bz, dz, dir, hardB, soft, sq === 'option' ? 'tight' : over ? 'off' : sq) : null;
-        if (spA && spA.d) dig += spA.d;
+        if (digWho && digI === digWho.i) dig += digWho.d;   // K4b: where everyone stands, against the AI's spots
+        if (seamRes) dig -= seamRes === 'both' ? SEAM.both : SEAM.none;
+        else if (spA && spA.d) dig += spA.d;
         if (spA && spA.b !== 1) pBlk *= spA.b;
         var blAway = spA ? spAway(ev.sp, 1 - side, blI) : false;
         hitter._ld = [dir, ldd[0]];
         var pKill = sig((a - dig) / 10 - 0.5) * (shot === 'shot' ? 0.9 : 1);
         var r = rnd(), pre = sq === 'option' ? 'Option off a tight pass: ' : sq === 'tight' ? 'Tight set, ' : sq === 'off' ? 'Set off the net, ' : '';
-        ev.push({ a: 'attack', s: side, i: hitI, shot: shot, soft: soft, dir: dir, bi: blI, over: !!over, call: call, adj: adjusted, miss: miss, faked: faked, late: late, opt: sq === 'option' });
+        ev.push({ a: 'attack', s: side, i: hitI, shot: shot, soft: soft, dir: dir, bi: blI, over: !!over, call: call, adj: adjusted, miss: miss, faked: faked, late: late, opt: sq === 'option', hes: hes || undefined, optFake: optFake || undefined, optLate: optLate || undefined });
         var attackEvent = ev[ev.length - 1];
         if (ev.sp && ev.sp.once) { attackEvent.spAt = ev.sp.once; ev.sp.once = null; }   // her spot for this attack (key rally), for the timeline
+        if (seamBall) attackEvent.seam = seamRes || 'ok';   // a seam ball: 'ok' (called cleanly), 'both' or 'none'
+        if (ev.sp && ev.sp.seam) { if (seamPick) attackEvent.seamCall = seamPick.call; ev.sp.seam = null; }
         if (krAim) attackEvent.aim = krAim;
         if (coached) {
           attackEvent.coached = coached;
@@ -629,6 +674,7 @@
             if (sq === 'perfect' && rnd() < 0.35) kt += ' Perfect set from ' + nm(setter) + '.';
             else if (sq === 'off' || sq === 'tight') kt = nm(hitter) + ' saves a ' + (sq === 'tight' ? 'tight' : 'bad') + ' set and' + kt.slice(nm(hitter).length).replace(/^ /, ' ');
             if (sq === 'option') kt = 'Option! ' + kt + ' ' + oneOf(['Caught them off guard.', 'Nobody was home.', 'Straight off the tight pass.']);
+            if (seamRes) kt = (seamRes === 'none' ? 'Seam ball: ' + nm(dps[0]) + ' and ' + nm(dps[1]) + ' both leave it. ' : 'Seam ball: ' + nm(dps[0]) + ' and ' + nm(dps[1]) + ' both go for it. ') + kt;
             return { win: side, ev: ev, text: kt };
           }
           var touch = digI === blI && bz !== 'none' && !blAway;

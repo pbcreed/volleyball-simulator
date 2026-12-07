@@ -127,14 +127,13 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     out.random = { rallies: nR, finished: finished, spotsOk: spotsOk };
     aimsNear.sort(function (a, b) { return a - b; }); out.aimMedian = aimsNear.length ? aimsNear[Math.floor(aimsNear.length / 2)] : -1; out.aimN = aimsNear.length;
 
-    // 6. her choices matter (whole matches, adult women, she is player 0). These run on the classic AI (iq: false), as
-    // they did when K2 added them: with volleyball IQ (the doubles default since K4c) defending far from the system's spot
-    // gives up no more kills (44.1% both ways), and over 64 matches the classic AI shows only +0.4 points, so this check
-    // passes on these seeds by luck. See docs/suggestions.md (Dec 6, defending out of position barely costs anything).
-    var tally = function (pickFn, seed0) {
+    // 6. her choices matter (whole matches, adult women, she is player 0). The classic AI (iq: false) checks are kept as
+    // K2 wrote them. With volleyball IQ, since K4b (Eli, Dec 7: path-based digs, who digs by geometry, hitters who see the
+    // holes), defending far from the system's spot must cost clearly more kills (before K4b it cost none).
+    var tally = function (pickFn, seed0, iqOn) {
       var o = { serves: 0, bad: 0, att: 0, kills: 0 };
       for (var i = 0; i < 16; i++) {
-        var tt = teams(500 + i, 8.25, 'f', null), drv6 = krMatch(tt.us, tt.them, 2, plan(null, 'f', { iq: false }), 'best3', seed0 + i, null, 0), M6 = play(drv6, pickFn);
+        var tt = teams(500 + i, 8.25, 'f', null), drv6 = krMatch(tt.us, tt.them, 2, plan(null, 'f', iqOn ? null : { iq: false }), 'best3', seed0 + i, null, 0), M6 = play(drv6, pickFn);
         M6.rallies.forEach(function (rl) {
           var e0 = rl.ev[0], e1 = rl.ev[1] || {};
           if (e0.s === 1 && e0.ti === 0 && e1.a !== 'serr') { o.serves++; if (e1.a === 'ace' || e1.a === 'shank' || (e1.a === 'pass' && e1.q === 0)) o.bad++; }
@@ -150,11 +149,12 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     };
     var base6 = tally(asAI, 8800), net6 = tally(atNet, 8800), far6 = tally(farOff, 8800);
     out.recv = [base6.bad / base6.serves, net6.bad / net6.serves]; out.def = [base6.kills / base6.att, far6.kills / far6.att];
+    var baseQ6 = tally(asAI, 8800, true), farQ6 = tally(farOff, 8800, true); out.defIQ = [baseQ6.kills / baseQ6.att, farQ6.kills / farQ6.att];
     // a blocker who leaves the net blocks nothing: the attack is played with no block up (her own blocking turns only)
     // On the classic AI (iq: false), the AI this check was written against: it must raise the kill rate. With volleyball IQ
     // (the default since K4c) the hitters already play around the block, so most of what she would have blocked goes to where
-    // she now stands and becomes her dig: the block must still be gone (her digs at least triple, the preview shows no block),
-    // and the kill change is reported, not required (a finding for Eli, see docs/suggestions.md).
+    // she now stands and becomes her dig: the block must still be gone (her digs rise, the preview shows no block). Since K4b
+    // the hitters also see the open net and the hole she left, so the kill rate must rise too.
     var offNet = function (move, seed0, iqOn) {
       var o = { att: 0, kills: 0, digs: 0, preview: true };
       for (var i = 0; i < 24; i++) {
@@ -170,6 +170,30 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
       }
       return o;
     };
+    // K4b (choice 7A): her seam call before the attack decides who takes a ball between them
+    var seamT = function (call) {
+      var o = { mine: 0, part: 0, asked: 0 };
+      for (var i = 0; i < 16; i++) {
+        var tt = teams(700 + i, 3.4, 'f', 14), drvS = krMatch(tt.us, tt.them, 2, plan(14, 'f'), 'best3', 9300 + i, null, 0);
+        var M7 = play(drvS, function (d) { if (d.kind === 'defend' && d.seam) { o.asked++; return { tech: d._ai.tech, spot: d._ai.spot, seam: call }; } return d._ai; });
+        M7.rallies.forEach(function (rl) { rl.ev.forEach(function (e, k) { var n = rl.ev[k + 1]; if (e.a === 'attack' && e.s === 1 && e.seamCall && e.seam === 'ok' && n && n.a === 'dig') { if (n.i === 0) o.mine++; else o.part++; } }); });
+      }
+      return o;
+    };
+    out.seam = { mine: seamT('mine'), yours: seamT('yours') };
+    // K4b (choices 4A, 5A): her hesitation and her setter's fake are played as she chose them
+    var fk = { hesAsk: 0, hesOn: 0, hesOff: 0, fakeAsk: 0, fakeOn: 0, aiHes: 0, aiFake: 0 };
+    for (var hi = 0; hi < 8; hi++) {
+      var ttH = teams(800 + hi, 8.25, 'f', null), drvH = krMatch(ttH.us, ttH.them, 2, plan(null, 'f'), 'best3', 9500 + hi, null, 0), hm = [];
+      var MH = play(drvH, function (d) {
+        if (d.kind === 'attack' && d.hes) { fk.hesAsk++; if (d._ai.hes) fk.aiHes++; var on = fk.hesAsk % 2 === 0; if (on) fk.hesOff++; hm.push([d.ev, d.ev.length, on]); return { tech: d._ai.tech, aim: d._ai.aim, hes: on }; }
+        if (d.kind === 'set' && d.options.some(function (o) { return o.id === 'fake'; })) { fk.fakeAsk++; if (d._ai.tech === 'fake') fk.aiFake++; return { tech: 'fake' }; }
+        return d._ai;
+      });
+      hm.forEach(function (m) { var e = m[0].slice(m[1]).filter(function (x) { return x.a === 'attack'; })[0]; if (e && !!e.hes === m[2]) { if (m[2]) fk.hesOn++; } else fk.bad = (fk.bad || 0) + 1; });
+      MH.rallies.forEach(function (rl) { rl.ev.forEach(function (e) { if (e.a === 'set' && e.s === 0 && e.fake && e.choice === 'fake') fk.fakeOn++; }); });
+    }
+    out.fk = fk;
     var onB = offNet(false, 9100), awayB = offNet(true, 9100), onQ = offNet(false, 9100, true), awayQ = offNet(true, 9100, true);
     out.offNet = { k: [onB.kills / onB.att, awayB.kills / awayB.att], dg: [onB.digs / onB.att, awayB.digs / awayB.att], preview: awayB.preview };
     out.offNetIQ = { k: [onQ.kills / onQ.att, awayQ.kills / awayQ.att], dg: [onQ.digs / onQ.att, awayQ.digs / awayQ.att], preview: awayQ.preview };
@@ -191,7 +215,11 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.recv[1] > r.recv[0] + 0.03, 'receiving from the net corner: aces + scramble passes against her ' + (r.recv[0] * 100).toFixed(1) + '% -> ' + (r.recv[1] * 100).toFixed(1) + '%');
   check(r.def[1] > r.def[0] + 0.01, "defending far from the system's spot: opponents' kill rate " + (r.def[0] * 100).toFixed(1) + '% -> ' + (r.def[1] * 100).toFixed(1) + '%');
   check(r.offNet.k[1] > r.offNet.k[0] + 0.02 && r.offNet.dg[1] > 3 * r.offNet.dg[0] && r.offNet.preview, 'a blocker who leaves the net blocks nothing (classic AI): on her blocking turns the kill rate goes ' + (r.offNet.k[0] * 100).toFixed(1) + '% -> ' + (r.offNet.k[1] * 100).toFixed(1) + '%, she digs ' + (r.offNet.dg[0] * 100).toFixed(1) + '% -> ' + (r.offNet.dg[1] * 100).toFixed(1) + '%, and the coverage view shows no block');
-  check(r.offNetIQ.dg[1] > 3 * r.offNetIQ.dg[0] && r.offNetIQ.preview, 'a blocker who leaves the net blocks nothing (volleyball IQ): she digs ' + (r.offNetIQ.dg[0] * 100).toFixed(1) + '% -> ' + (r.offNetIQ.dg[1] * 100).toFixed(1) + '%, the coverage view shows no block; kill rate ' + (r.offNetIQ.k[0] * 100).toFixed(1) + '% -> ' + (r.offNetIQ.k[1] * 100).toFixed(1) + '% (reported)');
+  // K4b (choice 2A): IQ hitters see the open net and the holes, so the kill rate must rise (it was only reported before)
+  check(r.offNetIQ.k[1] > r.offNetIQ.k[0] + 0.05 && r.offNetIQ.dg[1] > r.offNetIQ.dg[0] + 0.04 && r.offNetIQ.preview, 'a blocker who leaves the net blocks nothing (volleyball IQ): the kill rate goes ' + (r.offNetIQ.k[0] * 100).toFixed(1) + '% -> ' + (r.offNetIQ.k[1] * 100).toFixed(1) + '%, she digs ' + (r.offNetIQ.dg[0] * 100).toFixed(1) + '% -> ' + (r.offNetIQ.dg[1] * 100).toFixed(1) + '%, the coverage view shows no block');
+  check(r.defIQ[1] > r.defIQ[0] + 0.04, "defending far from the system's spot (volleyball IQ): opponents' kill rate " + (r.defIQ[0] * 100).toFixed(1) + '% -> ' + (r.defIQ[1] * 100).toFixed(1) + '%');
+  check(r.seam.mine.asked > 0 && r.seam.mine.mine > r.seam.mine.part && r.seam.yours.part > r.seam.yours.mine, 'her seam call: calling mine she digs ' + r.seam.mine.mine + ' and her partner ' + r.seam.mine.part + ' of the called balls; calling yours ' + r.seam.yours.mine + ' and ' + r.seam.yours.part);
+  check(r.fk.hesAsk > 10 && r.fk.hesOn > 0 && !r.fk.bad && r.fk.aiHes < r.fk.hesAsk && r.fk.fakeAsk > 5 && r.fk.fakeOn > 0 && r.fk.aiFake < r.fk.fakeAsk, 'her hesitation and her fake on two: asked ' + r.fk.hesAsk + ' times to hesitate (the AI would have ' + r.fk.aiHes + '); she hesitated ' + r.fk.hesOff + ' times, ' + r.fk.hesOn + ' attacks hesitant, ' + (r.fk.bad || 0) + ' not as she chose; offered the fake ' + r.fk.fakeAsk + ' times (the AI would have ' + r.fk.aiFake + '), ' + r.fk.fakeOn + ' fakes played');
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   if (r.bad.length) console.log('  first problems: ' + r.bad.join('\n                  '));
 

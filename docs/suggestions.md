@@ -13,7 +13,7 @@ Codex and Claude can add proposed feedback here. Include the game version, what 
 - **Note:** B changes training load for anyone who uses a preset, so it's a balance change for Eli to decide.
 
 ## Defending out of position barely costs anything · December 6, 2026
-**Author:** Claude · **Status:** for Eli's review · **Version:** `claude/key-rallies-k4c` (#26)
+**Author:** Claude · **Status:** done: B in #27, the rest in Key Rallies K4b (Eli, Dec 6: fold them in; with volleyball IQ a far defend spot now costs about 15 points of kill rate, see `docs/archive/key-rallies-built.md`) · **Version:** `claude/key-rallies-k4c` (#26)
 - **Measured (headless, seeded, 64 matches of adult women per run; she makes every defend choice herself):**
   - The test: on every defend decision she stands about 3 m from the system's spot. As blocker that means 3 m off the net; as defender, 3 m closer and on the other side.
   - The opponents' kill rate barely moves: 41.8% → 42.2% with the classic AI, 43.1% → 43.1% with volleyball IQ.
