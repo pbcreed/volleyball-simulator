@@ -7626,7 +7626,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (arena.flip) ax = AW - ax;
       return { x: (NETX - ax) / (s0 * TLR.px), y: (dd - 0.5) / (s0 * TLR.d) };
     };
-    return (KRV.mv = { top: false, c: o, g: o.getContext('2d'), u: u, W: W, H: H, P: P, inv: inv });
+    return (KRV.mv = { top: false, c: o, g: o.getContext('2d'), u: u, W: W, H: H, P: P, inv: inv, cs: cs, tf: [m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k, m[5] * k] });
   }
   function krPaint(V, K, d) {
     var g = V.g, u = V.u, W = V.W, H = V.H, S = V.S, P = V.P, s = K.sel, now = d.now || {}, tl = now.tl, t = now.t || 0;
@@ -7800,6 +7800,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     krPoint({ x: q.x + D[0], y: q.y + D[1] }, true);
   }
+  $('krPanel').addEventListener('mouseover', function (e) {   // G2c (Eli, Dec 7): point at an outcome to play it as the ghost
+    var K = play && play.kr, b = e.target.closest && e.target.closest('[data-krg]'); if (!K || !K.pv || !b || K.pv.g === +b.dataset.krg) return;
+    K.pv.g = +b.dataset.krg; K.pv.t0 = performance.now();
+    Array.prototype.forEach.call($('krWhat').querySelectorAll('[data-krg]'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+  });
   $('krPanel').addEventListener('click', function (e) {
     var K = play && play.kr, d = K && K.d, b = e.target.closest('button'); if (!d || !b) return;
     var s = K.sel;
@@ -7887,7 +7892,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var still = matchMedia('(prefers-reduced-motion: reduce)').matches, a = still ? span : ((performance.now() - P.t0) / 1000) % cyc, t = t0 + Math.min(span, a);
     var dot = function (p, r, fill, stroke, lw) { g.beginPath(); g.arc(p[0], p[1], r * u, 0, Math.PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = (lw || 2) * u; g.stroke(); } };
     g.save(); g.setLineDash([3 * u, 2 * u]);
-    for (var s2 = 0; s2 < 2; s2++) for (var i2 = 0; i2 < 2; i2++) {
+    if (!V.top && V.tf && mqOn()) krGhostFigs(V, K, tl, t);   // G1a, G4b, G5a (Eli, Dec 7): the players themselves, see-through, on the match view
+    else for (var s2 = 0; s2 < 2; s2++) for (var i2 = 0; i2 < 2; i2++) {
       var q = spPosAt(tl, s2, i2, t), her = s2 === 0 && i2 === K.ci;
       dot(V.P(q.x, q.y), her ? 11 : 9, s2 === 0 ? 'rgba(31,143,196,0.3)' : 'rgba(226,87,74,0.3)', her ? '#f2c25b' : s2 === 0 ? '#1f8fc4' : '#e2574a', 2.5);
     }
@@ -7901,6 +7907,24 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var bl = spBallAt(tl, t) || (fz ? spAt(fz, fz.T) : null);
     if (bl) { var gb = V.P(bl.x, bl.y, bl.z || 0); dot(gb, 6, 'rgba(255,250,240,0.7)', '#1b2340', 2); }
     if (a >= span && run.ball) dot(V.P(run.ball.x, run.ball.y), 9, null, run.good === true ? '#2e9e5b' : run.good === false ? '#e2574a' : '#fffaf0', 3);   // where it went, as in the feedback
+    g.restore();
+  }
+  // the ghost players: each one's own atlas sprite at about half strength, where the copy has her at time t, in the pose of
+  // what she is doing then (a contact, a jump, running or ready), facing the net. Looks only; drawn on the overlay.
+  var KR_GPOSE = { serve: 'contact', pass: 'pass', dig: 'pass', set: 'set', attack: 'contact', block: 'block', 'block jump': 'block', joust: 'block' };
+  function krGhostFigs(V, K, tl, t) {
+    var g = V.g, F = V.tf, now = performance.now(), figs = [];
+    for (var s = 0; s < 2; s++) for (var i = 0; i < 2; i++) {
+      var q = spPosAt(tl, s, i, t), q2 = spPosAt(tl, s, i, t + 0.05), sp = Math.sqrt(Math.pow(q2.x - q.x, 2) + Math.pow(q2.y - q.y, 2)) / 0.05;
+      var ac = null; tl.acts.forEach(function (a) { if (a.s === s && a.i === i && Math.abs(a.t - t) < 0.22 && (!ac || Math.abs(a.t - t) < Math.abs(ac.t - t))) ac = a; });
+      var pose = ac ? KR_GPOSE[ac.a] || 'ready' : sp > 1.5 ? 'run' : 'ready', jz = 0;
+      if (ac && (ac.a === 'attack' || ac.a === 'block' || ac.a === 'block jump') && ac.z > 2) jz = Math.max(0, 0.55 * (1 - Math.pow((t - ac.t) / 0.3, 2)));   // in the air at the net
+      var A = tlrPt({ cs: V.cs }, { x: q.x, y: q.y, z: 0 }), pr = proj(A.x, A.d, 0), pl = arena.sides[s] && arena.sides[s][i];
+      figs.push({ d: A.d, X: Math.round(pr.x), Y: Math.round(pr.y - jz * TLR.z), ci: pl ? mqSlot(pl) : s * 2 + i, f: (s === 0) !== !!arena.flip ? 1 : -1, pose: pose, her: s === 0 && i === K.ci });
+    }
+    figs.sort(function (a, b) { return a.d - b.d; });   // back to front
+    g.save(); g.setTransform(F[0], F[1], F[2], F[3], F[4], F[5]);
+    figs.forEach(function (o) { g.globalAlpha = o.her ? 0.6 : 0.45; mqDraw(g, o.X, o.Y, o.ci, o.pose, o.f, now, null, o.her); });
     g.restore();
   }
   function krCommit() {
