@@ -77,6 +77,7 @@
   // Lily enters: her entry list (her rivals enter whenever they are a team at her level)
   function cmWorldEnter(c, E) {
     var W = c.world; if (!W || !E) return;
+    if (E.fmt === 'tour') { cmTourEnter(c, E); return; }
     var y = c.year, wk = wdWk(y, E.w), key = cmEvKey(c, E), lvl = cmLvl(c), f;
     if (E.kind === 'dual') f = wdTeams(W, 'c', y, cmSchIdx(cmOppSchool(E.w)));
     else {
@@ -111,6 +112,7 @@
   // the event is over: everyone in it gets a finish (duals: only Lily and her partner have a result)
   function cmWorldFinish(c, E, fin) {
     var W = c.world; if (!W || !E.wd) return;
+    if (E.td) { cmTourFinish(c, E, fin); return; }
     var wk = wdWk(c.year, E.w), ids = !E.sub && c.partner && c.partner.wid ? [c.partner.wid] : [];
     if (E.kind === 'dual') { wdRec(W.L, wk, 'dual', fin); ids.forEach(function (id) { var p = wdById(W, id); if (p) wdRec(p, wk, 'dual', fin); }); return; }
     var field = E.wd.f.map(function (x) { return cmTeamOf(W, x); }).filter(function (t) { return t; });
@@ -122,6 +124,7 @@
     var W = c.world; if (!W || c.retired) return;
     if (c.partner && c.partner.wid && c.partner.s) { var p = wdById(W, c.partner.wid); if (p) p.o = Math.round(cmOvr(c.partner.s) * 10) / 10; }
     var busy = {}; if (c.ev && c.ev.wd) c.ev.wd.f.forEach(function (x) { busy[x[0]] = busy[x[1]] = 1; });
+    if (c.ev && c.ev.td) c.ev.td.dir.concat(c.ev.td.q).forEach(function (id) { if (id !== 'L') id.split('-').forEach(function (pid) { busy[+pid] = 1; }); });
     wdWeek(W, c.year, c.week, null, busy);
   }
 
@@ -154,3 +157,86 @@
     return '<div class="rktab"><div class="ptitle px">' + icon('trophy', 10) + ' ' + esc(c.stage === 'pro' ? 'WORLD RANKING' : c.stage === 'college' ? 'COLLEGE RANKING' : cmDiv(cmAgeAtEvent(c)) + ' RANKING') + infoChip('Ranking', how) + '</div>' + h + '</div>';
   }
   function cmAgeAtEvent(c) { return c.week >= CM_BDAY ? c.age : c.age + 1; }
+
+  /* ---- the real tour (decision C2): Lily enters Futures, Challenge and Elite16 events by her team's entry points, within
+     travel money and rest limits; the draw (src/17 wdTourWalk) decides who she plays, and every other match of the event.
+     E.td is the draw, E.tw her results so far (true = won). */
+  var CM_TOUR_PRIZE = { champ: 30000, final: 18000, third: 12000, fourth: 10000, qf: 6000, r9: 4000, r13: 3000, r17: 2500, r19: 2000, r21: 1500, r25: 1000, r33: 800 };
+  function cmTourPartner(c) { return c.world && c.partner && c.partner.wid ? wdById(c.world, c.partner.wid) : null; }
+  // her team for an entry list: entry points (the Finals go by the ranking table) and rating
+  function cmTourTeam(c, tier, wk) {
+    var W = c.world, q = cmTourPartner(c), po = c.partner && c.partner.s ? cmOvr(c.partner.s) : cmOvr(c.s);
+    var ep = WD_TOUR[tier].top === 'table' ? (q ? wdTablePts(W.L, q, wk) : wdBest(wdCarry(W.L, wk), WD_RK.table)) : wdEntry(W.L, wk) + (q ? wdEntry(q, wk) : 0);
+    return { ep: ep, o: (cmOvr(c.s) + po) / 2 };
+  }
+  // where she stands on an event's entry list today: main draw, qualifier or reserve (out); memoized per week
+  var cmTourMemo = { k: '', v: {} };
+  function cmTourSt(c, tier, w) {
+    var W = c.world, wk = wdWk(c.year, c.week), q = cmTourPartner(c);
+    var k = [c.year, c.week, W.r, W.L.res.length, q ? q.i : 0, Math.round(cmOvr(c.s))].join(':');
+    if (cmTourMemo.k !== k) cmTourMemo = { k: k, v: {} };
+    var mk = tier + w; if (cmTourMemo.v[mk]) return cmTourMemo.v[mk];
+    var en = wdTourEntry(W, tier, c.year, wdWk(c.year, w), cmTourTeam(c, tier, wk)), all = en.dir.concat(en.q), at = all.indexOf('L');
+    var os = all.filter(function (id) { return id !== 'L'; }).map(function (id) { return en.o[id]; });
+    return (cmTourMemo.v[mk] = { st: en.lily, fed: en.fed, at: at < 0 ? null : at + 1, base: os.length ? os.reduce(function (a, b) { return a + b; }, 0) / os.length : 62, n: all.length });
+  }
+  // this season's pro events for Lily's calendar
+  function cmTourEvents(c) {
+    return wdProEvents(c.year).map(function (e) {
+      var S = c.world ? cmTourSt(c, e.tier, e.w) : { st: 'main', base: 62 };
+      return { w: e.w, name: e.name, kind: 'tourney', tier: e.tier, fmt: 'tour', base: Math.round(S.base * 10) / 10, rounds: [S.st === 'qual' ? 'Qualifier 1' : 'Pool 1'], need: { tour: 1 } };
+    });
+  }
+  // the limits: a place on the entry list, travel money, two weeks of events in a row at most
+  function cmTourRest(c, w) { var d1 = c.evDone[c.year + '-' + (w - 1)], d2 = c.evDone[c.year + '-' + (w - 2)]; return !(d1 && d1 !== 'Skipped' && d2 && d2 !== 'Skipped'); }
+  function cmTourCost(E) { return WD_TOUR[E.tier].cost || 0; }
+  function cmTourQual(E) {
+    var c = CM; if (!c.world) return true;
+    var S = cmTourSt(c, E.tier, E.w), cost = cmTourCost(E);
+    return S.st !== 'out' && S.st !== 'high' && (c.money || 0) >= cost && cmTourRest(c, E.w);
+  }
+  function cmTourNeed(E) {
+    var c = CM; if (!c.world) return '';
+    var S = cmTourSt(c, E.tier, E.w), T = WD_TOUR[E.tier], cost = cmTourCost(E), cut = T.main + (T.q || 0);
+    if (S.st === 'high') return T.n + ' events are for teams ranked ' + T.band[0] + ' and below; hers is in the top ' + (T.band[0] - 1);
+    if (S.st === 'out') return T.top === 'table' ? 'top ' + T.main + ' in the world ranking only, she is #' + cmRank() : T.top ? 'top ' + T.main + ' teams by entry points only' : 'reserve list: her team is #' + S.at + ' by entry points, the cut is #' + cut;
+    if (!cmTourRest(c, E.w)) return 'she needs a rest week after two events in a row';
+    if ((c.money || 0) < cost) return 'travel costs ' + money(cost) + ', she has ' + money(c.money || 0);
+    return (S.st === 'qual' ? 'qualifier' : 'main draw') + (S.fed ? ' (her federation\'s place)' : ' (entry #' + S.at + ')') + (cost ? ' · travel ' + money(cost) : '');
+  }
+  function cmTourEnter(c, E) {
+    var W = c.world, wk = wdWk(c.year, E.w), cost = cmTourCost(E);
+    var en = wdTourEntry(W, E.tier, c.year, wk, cmTourTeam(c, E.tier, wk));
+    E.td = wdTourDraw(E.tier, en, Math.floor(wdR(W) * 4294967296)); E.tw = [];
+    var R = wdTourWalk(E.td, []); E.rounds = [R.next ? R.next.rd : 'Pool 1']; E.ri = 0;
+    E.wd = { k: cmEvKey(c, E), f: [], met: [] };
+    if (cost) { c.money -= cost; E.cost = cost; }
+  }
+  // after each of her matches: walk the draw again with her results; the next round, or her finish
+  function cmTourAdvance(E, win) {
+    E.tw = (E.tw || []).concat([!!win]);
+    var R = wdTourWalk(E.td, E.tw);
+    if (R.next) { E.rounds.push(R.next.rd); E.ri = E.rounds.length - 1; return null; }
+    return R.lily || 'r33';
+  }
+  // her next opponent is whoever the draw sends; they play at their own rating
+  function cmTourOpp(c, E) {
+    var R = wdTourWalk(E.td, E.tw || []); if (!R.next) return null;
+    var id = R.next.opp, t = cmTeamOf(c.world, id.split('-').map(Number)); if (!t) return null;
+    return { t: t, riv: cmRivalOf(c, t), tgt: E.td.o[id], own: true };
+  }
+  function cmTourFinish(c, E, fin) {
+    var W = c.world, wk = wdWk(c.year, E.w), R = wdTourWalk(E.td, E.tw || [], true), M = wdIdx(W);
+    E.td.dir.concat(E.td.q).forEach(function (id) { if (id === 'L') return; id.split('-').forEach(function (pid) { var p = M[+pid]; if (p) wdRec(p, wk, E.tier, R.fin[id] || 'r33'); }); });
+    wdRec(W.L, wk, E.tier, fin);
+    var q = !E.sub && cmTourPartner(c); if (q) wdRec(q, wk, E.tier, fin);
+    if (E.wd && E.wd.k) W.done[E.wd.k] = 1;
+  }
+  function cmTourPrize(c, E, fin) { return Math.round((CM_TOUR_PRIZE[fin] || 0) * (WD_TOUR[E.tier].prize || 0) * ((c.partner && c.partner.split) || 0.5) / 0.5); }
+  // the format line on the event card
+  function cmTourFmt(E) {
+    var T = E && WD_TOUR[E.tier]; if (!T) return '';
+    var S = CM.world ? cmTourSt(CM, E.tier, E.w) : { st: 'main' }, pools = Math.round(T.main / (T.ps || 4)), ko = T.adv === 'elite' ? 'pool winners to the quarterfinals, 2nd and 3rd to a round of 12' : 'the top two of each pool' + (T.adv > pools * 2 ? ' and the best thirds' : '') + ' to the knockout rounds';
+    return T.n + ': ' + T.main + ' teams in ' + pools + ' pools of ' + (T.ps || 4) + (T.pool === 'mod' ? ' (winners and losers play a second match)' : ' (everyone plays everyone)') + ', then ' + ko + '. Every match 2 of 3 sets.' +
+      (T.q ? ' ' + T.q + ' teams play a qualifier for ' + T.qa + ' places: one loss and you are out.' : '') + (S.st === 'qual' ? ' Lily starts in the qualifier.' : '');
+  }

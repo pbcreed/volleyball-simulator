@@ -45,12 +45,9 @@
         { w: 30, n: 'Summer Open (Queen of the Beach)', base: 56, tier: 'open', fmt: 'kotb' }
       ]
     },
-    pro: {
-      stops: { weeks: [16, 19, 22, 25, 28, 31, 34], base: 62, step: 2, lvBonus: 7, ptsFull: 420, chal: 0.45 },   // tour stops; lv = season points / ptsFull
-      olympics: { w: 31, from: 2040, every: 4, n: 'Olympic Games', base: 77, tier: 'olympics', fmt: 'pool', rounds: 5, need: { prank: 8 } },
-      events: [
-        { w: 37, n: 'Pro Tour Finals', base: 74, tier: 'finals', rounds: 4, need: { prank: 12 } }
-      ]
+    pro: {   // the real tour shape (decision C2): one tour event a week, the big events on their cycles. Formats and points: WD_TOUR
+      futures: [12, 15, 18, 21, 24, 27, 30, 33, 36], challenge: [13, 16, 19, 22, 25, 28, 31, 34], elite: [14, 17, 20, 23, 26, 29, 32, 35],
+      worlds: { w: 38, from: 2039, every: 2 }, olympics: { w: 31, from: 2040, every: 4 }, finals: { w: 40 }
     }
   };
 
@@ -72,8 +69,8 @@
   var WD_AGE = { 11: 9, 12: 14, 13: 21.5, 14: 27.5, 15: 33.5, 16: 38.5, 17: 43.5, 18: 46, 19: 49, 20: 51.5, 21: 53.5, 22: 55.5, 23: 57, 24: 58, 25: 59, 26: 59.5,
     27: 60, 28: 60, 29: 60, 30: 60, 31: 59.5, 32: 59, 33: 58, 34: 57, 35: 56, 36: 54.5, 37: 53, 38: 51.5, 39: 50, 40: 48.5 };
   // stored codes: append only, never reorder (saved results use the positions)
-  var WD_TIER = ['local', 'regional', 'nationals', 'dual', 'conference', 'ncaa', 'open', 'pro', 'finals', 'olympics'];
-  var WD_FIN = ['champ', 'final', 'semi', 'qf', 'pool', 'early', 'kob2', 'kob3', 'kob4', 'dualW', 'dualL'];
+  var WD_TIER = ['local', 'regional', 'nationals', 'dual', 'conference', 'ncaa', 'open', 'pro', 'finals', 'olympics', 'futures', 'challenge', 'elite', 'worlds'];
+  var WD_FIN = ['champ', 'final', 'semi', 'qf', 'pool', 'early', 'kob2', 'kob3', 'kob4', 'dualW', 'dualL', 'third', 'fourth', 'r9', 'r13', 'r17', 'r19', 'r21', 'r25', 'r33'];   // 20 at most (wdEnc)
 
   function wdClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function wdR1(v) { return Math.round(v * 10) / 10; }
@@ -87,8 +84,9 @@
   function wdWk(y, w) { return y * 52 + w; }
   function wdEnc(wk, tier, fin) { return wk * 1000 + Math.max(0, WD_TIER.indexOf(tier)) * 20 + Math.max(0, WD_FIN.indexOf(fin)); }
   function wdDec(x) { var wk = Math.floor(x / 1000), r = x - wk * 1000; return { wk: wk, tier: WD_TIER[Math.floor(r / 20)], fin: WD_FIN[r % 20] }; }
-  function wdPtsOf(tier, fin) { return Math.round((CM_P[fin] || 0) * (CM_TM[tier] || 1)); }
-  function wdOly(y) { var O = CM_CAL.pro.olympics; return y >= O.from && (y - O.from) % O.every === 0; }
+  function wdPtsOf(tier, fin) { var T = WD_TOUR[tier]; if (T && T.pts[fin] != null) return Math.round(T.pts[fin] / WD_PDIV); return Math.round((CM_P[fin] || 0) * (CM_TM[tier] || 1)); }
+  function wdOly(y) { return wdCycle(CM_CAL.pro.olympics, y); }
+  function wdCycle(c, y) { return y >= c.from && (y - c.from) % c.every === 0; }
 
   function wdIdx(W) { var m = {}; W.P.forEach(function (p) { m[p.i] = p; }); return m; }
   function wdLvl(p, y) { return p.st === 'y' ? 'y' + wdDiv(y - p.by) : p.st === 'c' ? 'c' : p.st === 'p' ? 'p' : ''; }
@@ -193,15 +191,7 @@
     });
     var sb = CM_SCHOOLS.reduce(function (a, s) { return a + s.base; }, 0) / CM_SCHOOLS.length;
     C.college.events.forEach(function (e) { if (e.w === w) ev.push({ key: y + '-' + w + '-c', lvl: 'c', tier: e.tier, fmt: e.fmt, base: e.base != null ? e.base : sb + e.add, name: e.n }); });
-    var S = C.pro.stops, O = C.pro.olympics, oly = wdOly(y);
-    S.weeks.forEach(function (sw, i) {
-      if (sw !== w) return;
-      if (oly && sw === O.w) { ev.push({ key: y + '-' + w + '-p', lvl: 'p', tier: O.tier, fmt: O.fmt, base: O.base, name: O.n, top: true }); return; }
-      var city = CM_CITY[(i + y) % CM_CITY.length], pf = i % 2 === 0 ? 'double' : 'pool';
-      ev.push({ key: y + '-' + w + '-p1', lvl: 'p', tier: 'pro', fmt: pf, base: S.base + (i % 3) * S.step + S.lvBonus, name: 'Pro Tour: ' + city });
-      ev.push({ key: y + '-' + w + '-p0', lvl: 'p', tier: 'pro', fmt: pf, base: S.base + (i % 3) * S.step, name: 'Pro Challenge: ' + city });
-    });
-    C.pro.events.forEach(function (e) { if (e.w === w) ev.push({ key: y + '-' + w + '-p', lvl: 'p', tier: e.tier, fmt: e.fmt, base: e.base, name: e.n, top: true, n: 8 }); });
+    wdProEvents(y).forEach(function (e) { if (e.w === w) ev.push({ key: e.key, lvl: 'p', tier: e.tier, name: e.name, tour: true }); });
     return ev;
   }
 
@@ -271,14 +261,17 @@
 
   // one event week for everyone: events Lily isn't playing (skip: their keys) and the odd mid-season pro split
   function wdWeek(W, y, w, skip, busy) {
-    var wk = wdWk(y, w), ev = wdEvents(y, w), used = {}, st = { games: 0, upsets: 0 };
+    var wk = wdWk(y, w), ev = wdEvents(y, w), used = {}, st = { games: 0, upsets: 0, gap: [[0, 0], [0, 0], [0, 0]] };   // st: the pro matches' upsets, for the realism check
+    // the seed-gap rates count the top level only (Elite16, Worlds, Olympics), like the real FIVB and AVP numbers they are checked against
+    var add = function (s2, top) { st.games += s2.games; st.upsets += s2.upsets; if (top) s2.gap.forEach(function (x, i) { st.gap[i][0] += x[0]; st.gap[i][1] += x[1]; }); };
     Object.keys(busy || {}).forEach(function (k) { used[k] = 1; });
     if (!ev.length) return st;
     ev.forEach(function (e) {
       if (W.done[e.key] || (skip && skip[e.key])) return;
+      if (e.tour) { add(wdTourRun(W, e, y, wk, used), /^(elite|worlds|olympics)$/.test(e.tier)); W.done[e.key] = 1; return; }
       var f = wdField(W, e, y, wk, e.n || WD.n, e.lvl === 'p' ? used : null);
       if (e.lvl === 'p') f.forEach(function (t) { used[t.p[0].i] = used[t.p[1].i] = 1; });
-      if (f.length >= 2) { var s = wdBracket(W, e, f, wk); st.games += s.games; st.upsets += s.upsets; }
+      if (f.length >= 2) wdBracket(W, e, f, wk);
       W.done[e.key] = 1;
     });
     if (ev.some(function (e) { return e.lvl === 'p'; })) {
@@ -344,4 +337,177 @@
     out.sort(function (a, b) { return (b.pts - a.pts) || (a.me ? -1 : b.me ? 1 : 0) || ((b.o || 0) - (a.o || 0)); });
     out.forEach(function (e, i) { e.rk = i + 1; });
     return out;
+  }
+
+  /* ---- the real tour shape (decision C2): Futures, Challenge and Elite16 with their real draws, qualifiers, entry by
+     ranking and serpentine seeding; World Championships every 2 years, the Olympics every 4, the Tour Finals for the top 10.
+     Real FIVB 2026 points per finish (Elite 600 : Challenge 400 : Futures 200), divided by 6 so an Elite16 title is worth
+     what a pro title always was (100). Every draw is pure: the non-Lily matches are decided by the formula with dice made
+     from the draw's own seed and the match (wdHash), so walking the same draw with the same results of Lily's always gives
+     the same event. A team id is 'a-b' (its players' ids); Lily's team is 'L'. */
+  var WD_PDIV = 6;   // real FIVB points / 6 = game points (an Elite16 title = 100)
+  // cost: Lily's travel money per event (her federation covers Futures travel, a game assumption); prize: share of the Elite16 purse
+  var WD_TOUR = {
+    futures: { n: 'Futures', main: 16, q: 16, qa: 4, fed: true, pool: 'mod', adv: 'elite', prize: 0.1, cost: 0, band: [25, 999], qOut: ['r21', 'r17'], out3: 'r9', outL: 'r13',
+      pts: { champ: 200, final: 180, third: 160, fourth: 140, qf: 120, r9: 90, r13: 70, r17: 50, r21: 30 } },
+    challenge: { n: 'Challenge', main: 24, q: 32, qa: 8, pool: 'mod', adv: 16, prize: 0.35, cost: 1500, band: [9, 64], qOut: ['r33', 'r25'], out3: 'r17', outL: 'r19',
+      pts: { champ: 400, final: 380, third: 360, fourth: 340, qf: 300, r9: 230, r17: 180, r19: 150, r25: 110, r33: 70 } },
+    elite: { n: 'Elite16', main: 16, q: 16, qa: 4, pool: 'rr', adv: 'elite', prize: 1, cost: 2500, band: [1, 28], qOut: ['r21', 'r17'], out3: 'r9', outL: 'r13',
+      pts: { champ: 600, final: 550, third: 500, fourth: 450, qf: 380, r9: 300, r13: 230, r17: 200, r21: 170 } },
+    // the World Championships' points are the Elite16's times 800/600 (the 1st-place ratio); the Olympics use the same (a game assumption)
+    worlds: { n: 'World Championships', main: 48, q: 0, pool: 'rr', adv: 32, prize: 1.5, cost: 2500, top: 'entry', out3: 'r25', outL: 'r33',
+      pts: { champ: 800, final: 733, third: 667, fourth: 600, qf: 507, r9: 400, r17: 307, r25: 267, r33: 227 } },
+    olympics: { n: 'Olympic Games', main: 24, q: 0, pool: 'rr', adv: 16, prize: 0, cost: 0, top: 'entry', out3: 'r17', outL: 'r19',
+      pts: { champ: 800, final: 733, third: 667, fourth: 600, qf: 507, r9: 400, r17: 307, r19: 267 } },
+    finals: { n: 'Tour Finals', main: 10, q: 0, pool: 'rr', ps: 5, adv: 4, prize: 2, cost: 0, top: 'table', out3: 'qf', outL: 'r9', pts: { champ: 0, final: 0, third: 0, fourth: 0, qf: 0, r9: 0 } }   // the Finals give no ranking points
+  };
+  var WD_CITY = ['Doha', 'Gstaad', 'Hamburg', 'Ostrava', 'Paris', 'Rio de Janeiro', 'Tepic', 'Espinho', 'Montreal', 'Itapema', 'Brasilia', 'Cape Town', 'Kusadasi', 'Agadir', 'Goa', 'Torquay'];
+  // this year's pro events, in week order: { w, tier, name, key }
+  function wdProEvents(y) {
+    var S = CM_CAL.pro, ev = [];
+    ['futures', 'challenge', 'elite'].forEach(function (t, ti) {
+      S[t].forEach(function (w, i) {
+        if (t === 'challenge' && w === S.olympics.w && wdCycle(S.olympics, y)) return;
+        var L = t === 'elite' ? WD_CITY : t === 'futures' ? CM_CITY : CM_CITY.concat(WD_CITY);
+        ev.push({ w: w, tier: t, name: WD_TOUR[t].n + ': ' + L[(i * 5 + y + ti * 3) % L.length] });
+      });
+    });
+    if (wdCycle(S.olympics, y)) ev.push({ w: S.olympics.w, tier: 'olympics', name: 'Olympic Games' });
+    if (wdCycle(S.worlds, y)) ev.push({ w: S.worlds.w, tier: 'worlds', name: 'World Championships' });
+    ev.push({ w: S.finals.w, tier: 'finals', name: 'Tour Finals' });
+    ev.forEach(function (e) { e.key = y + '-' + e.w + '-p'; });
+    return ev.sort(function (a, b) { return a.w - b.w; });
+  }
+  function wdHash(seed, tag) { var h = (seed ^ 0x811c9dc5) >>> 0; tag = String(tag); for (var i = 0; i < tag.length; i++) { h ^= tag.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } var W = { r: h | 0 }; wdR(W); return wdR(W); }
+
+  // who enters a tour event: pro teams by entry points. World teams enter the tiers that fit their place in the ranking
+  // (WD_TOUR band; about 1 in 5 skip any given week, by a fixed lot so asking twice gives the same list); the big events take the top teams. lily: { ep, o } adds her team.
+  // Returns { dir: direct entries, q: qualifier entries, lily: 'main' | 'qual' | 'out' | 'high' (ranked too high for this tier) } (ids, best first), plus o and ep maps.
+  function wdTourEntry(W, tier, y, wk, lily, skip) {
+    var T = WD_TOUR[tier], all = wdTeams(W, 'p', y).filter(function (t) { return !skip || (!skip[t.p[0].i] && !skip[t.p[1].i]); }), o = {}, ep = {};
+    all.forEach(function (t) { ep[t.id] = T.top === 'table' ? wdTablePts(t.p[0], t.p[1], wk) : wdTeamEntry(t, wk); o[t.id] = t.o; });
+    all.sort(function (a, b) { return (ep[b.id] - ep[a.id]) || (b.o - a.o); });
+    var cap = T.main + (T.q || 0), list;
+    if (T.top) list = all.map(function (t) { return t.id; });
+    else list = all.filter(function (t, i) { return i + 1 >= T.band[0] && i + 1 <= T.band[1] && wdHash(wk * 16 + WD_TIER.indexOf(tier), t.id) > 0.2; }).map(function (t) { return t.id; });
+    var st = null, fed = false;
+    if (lily) {
+      ep.L = lily.ep; o.L = lily.o; var at = 0; while (at < list.length && (ep[list[at]] > lily.ep || (ep[list[at]] === lily.ep && o[list[at]] >= lily.o))) at++;
+      list.splice(at, 0, 'L'); st = at < T.main - (T.qa || 0) || (!T.q && at < T.main) ? 'main' : at < cap ? 'qual' : 'out';
+      // the same band as the world's teams: a team ranked above it plays the higher tiers instead (game rule, like world teams)
+      var rk = 1; all.forEach(function (t) { if (ep[t.id] > lily.ep || (ep[t.id] === lily.ep && t.o >= lily.o)) rk++; });
+      if (T.band && rk < T.band[0]) { st = 'high'; list.splice(at, 1); }
+      // Futures: if she misses the cut, her federation's entry gives her the last qualifier place (like the real national quotas)
+      else if (st === 'out' && T.fed) { list.splice(at, 1); list.splice(cap - 1, 0, 'L'); st = 'qual'; fed = true; }
+    }
+    list = list.slice(0, cap);
+    var nd = T.q ? T.main - T.qa : T.main;
+    return { dir: list.slice(0, nd), q: list.slice(nd), lily: st, fed: fed, o: o, ep: ep };
+  }
+  function wdTourDraw(tier, entry, seed) { var D = { t: tier, seed: seed >>> 0, dir: entry.dir, q: entry.q, o: {} }; D.dir.concat(D.q).forEach(function (id) { D.o[id] = entry.o[id]; }); return D; }
+
+  // walk a draw: res = Lily's results so far (true = won). Returns { next: { rd, opp } } when her next match is due,
+  // { fin } when she is out (or never in), and with full = true also every team's finish (fin map) and the upset count.
+  var WD_STOP = {};
+  function wdTourWalk(D, res, full) {
+    var T = WD_TOUR[D.t], li = 0, out = { fin: {}, path: [], st: { games: 0, upsets: 0, gap: [[0, 0], [0, 0], [0, 0]] } }, seedOf = {}, lilyIn = false;
+    D.dir.concat(D.q).forEach(function (id, i) { seedOf[id] = i + 1; if (id === 'L') lilyIn = true; });
+    var play = function (a, b, rd, tag) {
+      if (a === 'L' || b === 'L') {
+        var opp = a === 'L' ? b : a;
+        if (li >= res.length) { if (!out.next) out.next = { rd: rd, opp: opp }; out.path.push(rd); if (!full) throw WD_STOP; return null; }
+        out.path.push(rd); return res[li++] ? 'L' : opp;
+      }
+      var w = wdHash(D.seed, tag + ':' + a + ':' + b) < wdWin(D.o[a], D.o[b]) ? a : b, l = w === a ? b : a;
+      out.st.games++; if (seedOf[w] > seedOf[l]) out.st.upsets++;
+      var g = Math.abs(seedOf[a] - seedOf[b]), gb = g <= 4 ? 0 : g <= 12 ? 1 : 2; out.st.gap[gb][1]++; if (seedOf[w] < seedOf[l]) out.st.gap[gb][0]++;
+      return w;
+    };
+    var lose = function (id, f) { if (id != null && !out.fin[id]) out.fin[id] = f; };
+    try {
+      // 1. the qualifier: single elimination until qa teams are left
+      var main = D.dir.slice();
+      if (D.q.length) {
+        var n = 1; while (n < D.q.length) n *= 2;
+        var slots = wdSlots(n).map(function (s) { return D.q[s - 1] || null; }), r = 0;
+        while (slots.length > T.qa) {
+          var nx = [];
+          for (var i = 0; i < slots.length; i += 2) {
+            var a = slots[i], b = slots[i + 1];
+            if (a == null || b == null) { nx.push(a != null ? a : b); continue; }
+            var w = play(a, b, 'Qualifier ' + (r + 1), 'q' + r); if (w == null) { nx.push(null); continue; }
+            lose(w === a ? b : a, T.qOut[Math.min(r, T.qOut.length - 1)]); nx.push(w);
+          }
+          slots = nx; r++;
+        }
+        main = main.concat(slots.filter(function (x) { return x != null; }));
+      }
+      // 2. pools, filled in serpentine order (1, 8, 9, 16 in pool A when there are four pools)
+      var ps = T.ps || 4, P = Math.max(1, Math.round(T.main / ps)), pools = [];
+      for (var k = 0; k < P; k++) pools.push([]);
+      main.forEach(function (id, j) { var row = Math.floor(j / P), col = j % P; pools[row % 2 ? P - 1 - col : col].push(id); });
+      var places = pools.map(function (pl, pi) { return wdPool(pl, T.pool, function (a, b, rd, tag) { return play(a, b, rd, 'p' + pi + tag); }); });
+      // 3. out of the pools: 'elite' = winners to the quarterfinals, 2nd and 3rd to a round of 12; n = the top two of each pool and the best thirds
+      var adv = [], firsts = [], seconds = [], thirds = [], rest = [];
+      places.forEach(function (pl) { firsts.push(pl[0]); seconds.push(pl[1]); thirds.push(pl[2]); rest = rest.concat(pl.slice(3)); });
+      firsts = firsts.filter(function (x) { return x != null; }); seconds = seconds.filter(function (x) { return x != null; }); thirds = thirds.filter(function (x) { return x != null; });
+      var size;
+      if (T.adv === 'elite') { adv = firsts.concat(seconds, thirds); size = 16; }
+      else {
+        thirds.sort(function (a, b) { return wdHash(D.seed, 'b3:' + a) - wdHash(D.seed, 'b3:' + b); });   // best thirds: by lot (their pool records are alike)
+        var need = Math.max(0, T.adv - firsts.length - seconds.length);
+        adv = firsts.concat(seconds, thirds.slice(0, need)); thirds.slice(need).forEach(function (id) { lose(id, T.out3); });
+        size = T.adv; thirds = [];
+      }
+      rest.forEach(function (id) { lose(id, T.outL); });
+      // 4. the knockout bracket, with a bronze medal match
+      var bs = 1; while (bs < Math.max(size, adv.length)) bs *= 2;
+      var br = wdSlots(bs).map(function (s) { return adv[s - 1] != null ? adv[s - 1] : null; }), sf = [];
+      while (br.length > 1) {
+        var label = br.length === 2 ? 'Final' : br.length === 4 ? 'Semifinal' : br.length === 8 ? 'Quarterfinal' : T.adv === 'elite' && br.length === 16 ? 'Round of 12' : 'Round of ' + br.length;
+        var nb = [];
+        for (var m = 0; m < br.length; m += 2) {
+          var x = br[m], yv = br[m + 1];
+          if (x == null || yv == null) { nb.push(x != null ? x : yv); continue; }
+          var wn = play(x, yv, label, 'k' + br.length); if (wn == null) { nb.push(null); continue; }
+          var ls = wn === x ? yv : x;
+          if (br.length === 2) { lose(ls, 'final'); out.fin[wn] = 'champ'; }
+          else if (br.length === 4) sf.push(ls);
+          else lose(ls, br.length === 8 ? 'qf' : br.length === 32 ? 'r17' : 'r9');
+          nb.push(wn);
+        }
+        br = nb;
+      }
+      if (sf.length === 2) { var bw = play(sf[0], sf[1], 'Bronze medal', 'bz'); if (bw != null) { out.fin[bw] = 'third'; lose(bw === sf[0] ? sf[1] : sf[0], 'fourth'); } }
+    } catch (e) { if (e !== WD_STOP) throw e; }
+    if (!lilyIn) out.lily = null; else out.lily = out.fin.L || null;
+    return out;
+  }
+  // one pool: 'mod' = modified pool play (1v4 and 2v3, then winners and losers play), 'rr' = everyone plays everyone.
+  // Returns the pool's teams in finishing order.
+  function wdPool(pl, kind, play) {
+    if (kind === 'mod' && pl.length === 4) {
+      var a = play(pl[0], pl[3], 'Pool 1', 'm1'), b = play(pl[1], pl[2], 'Pool 1', 'm2');
+      var la = a === pl[0] ? pl[3] : pl[0], lb = b === pl[1] ? pl[2] : pl[1];
+      var w = a != null && b != null ? play(a, b, 'Pool 2', 'mw') : null, l = la != null && lb != null && a != null && b != null ? play(la, lb, 'Pool 2', 'ml') : null;
+      return [w, w == null ? null : w === a ? b : a, l, l == null ? null : l === la ? lb : la];
+    }
+    var n = pl.length, wins = {}, beat = {}, ids = pl.slice(), rounds = n % 2 ? n : n - 1, rot = n % 2 ? ids.concat([null]) : ids.slice();
+    pl.forEach(function (id) { wins[id] = 0; });
+    for (var r = 0; r < rounds; r++) {
+      for (var i = 0; i < rot.length / 2; i++) {
+        var x = rot[i], y = rot[rot.length - 1 - i];
+        if (x == null || y == null) continue;
+        var wn = play(x, y, 'Pool ' + (r + 1), 'r' + r + i);
+        if (wn != null) { wins[wn]++; beat[wn + '>' + (wn === x ? y : x)] = 1; }
+      }
+      rot = [rot[0]].concat([rot[rot.length - 1]], rot.slice(1, rot.length - 1));
+    }
+    return pl.slice().sort(function (p, q) { return (wins[q] - wins[p]) || (beat[q + '>' + p] ? 1 : beat[p + '>' + q] ? -1 : 0) || (pl.indexOf(p) - pl.indexOf(q)); });
+  }
+  // a tour event nobody is watching: entry, draw and every match by the formula; everyone gets their finish
+  function wdTourRun(W, e, y, wk, used) {
+    var en = wdTourEntry(W, e.tier, y, wk, null, used), D = wdTourDraw(e.tier, en, Math.floor(wdR(W) * 4294967296)), R = wdTourWalk(D, [], true), M = wdIdx(W);
+    D.dir.concat(D.q).forEach(function (id) { var ps = id.split('-'); if (used) { used[ps[0]] = used[ps[1]] = 1; } ps.forEach(function (pid) { var p = M[+pid]; if (p) wdRec(p, wk, e.tier, R.fin[id] || (e.tier === 'finals' ? 'r9' : 'r33')); }); });
+    return R.st;
   }
