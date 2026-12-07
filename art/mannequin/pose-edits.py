@@ -37,16 +37,19 @@ def jump(bl):
     return bl.copy()
 
 # kneel (rebuilt Dec 7 from Eli's stick-figure pose, tools/pose-tool): an upright half-kneel, back knee on the sand under
-# the hip, front thigh level, hands down at the sides. Only atlas pixels, moved: head, torso, arms and hips from idle-1
-# (lowered 4 px, its legs left out); both legs from the old kneel (front knee lowered 3 px by dropping 3 shin rows, back leg
-# moved 1 px forward). The tank and shorts layers are moved the same way (kneel_layers below); the ponytail uses idle-1's
-# offset lowered 4 px (build-game-sheet.py). The thin-platform kneel is kept in art/archive/kneel-before-stick-pose/.
+# the hip with the shin and foot lying flat behind it, front thigh level, hands down at the sides. Only atlas pixels, moved:
+# head, torso, arms and hips from idle-1 (lowered 4 px); the back thigh is idle-1's near thigh, straight down; the back shin
+# and foot are a piece of dive-sand's leg lying on the sand; the front leg is the old kneel's (knee lowered 3 px by
+# dropping 3 shin rows). The tank and shorts layers are moved the same way (kneel_layers below); the ponytail uses
+# idle-1's offset lowered 4 px (build-game-sheet.py). The thin-platform kneel is kept in art/archive/kneel-before-stick-pose/.
+OL = C['#']
 UPPER = lambda x, y: y <= 29            # idle-1 down to the hips
 KNEEL = [  # (source frame, which pixels, dx, dy); later pieces draw over earlier ones
-    ('kneel', lambda x, y: x >= 29 and 28 <= y <= 30, -4, 3),   # front (far) thigh and knee, lowered 3
-    ('kneel', lambda x, y: x >= 29 and 34 <= y <= 37, -4, 0),   # front shin and foot
-    ('kneel', lambda x, y: x <= 26 and 31 <= y <= 37, 1, 0),    # back (near) leg: knee on the sand, foot behind
-    ('idle-1', UPPER, 0, 4),                                     # head, upright torso, arms, hips
+    ('kneel', lambda x, y: x >= 29 and 28 <= y <= 30, -4, 3),                     # front (far) thigh and knee, lowered 3
+    ('kneel', lambda x, y: x >= 29 and 34 <= y <= 37, -4, 0),                     # front shin and foot
+    ('dive-sand', lambda x, y: 7 <= x <= 14 and 30 <= y <= 33, 9, 3),            # back shin and foot, flat on the sand
+    ('idle-1', lambda x, y: 30 <= y <= 32 and x <= (25 if y == 32 else 27), 0, 4),  # back thigh, hip straight down to the knee
+    ('idle-1', UPPER, 0, 4),                                                       # head, upright torso, arms, hips
 ]
 KNEEL_TANK = [('idle-1', UPPER, 0, 4)]
 KNEEL_SHORTS = [('kneel', lambda x, y: x >= 29 and 28 <= y <= 30, -4, 3), ('idle-1', UPPER, 0, 4)]
@@ -57,7 +60,12 @@ def compose(pieces, get, mask=None):
         for y in range(48):
             for x in range(48):
                 nx, ny = x + dx, y + dy
-                if s[x, y][3] and keep(x, y) and 0 <= nx < 48 and 0 <= ny < 48 and (mask is None or mask[nx, ny][3]): o[nx, ny] = s[x, y]
+                if s[x, y][3] and keep(x, y) and 0 <= nx < 48 and 0 <= ny < 48 and (mask is None or mask[nx, ny][3]):
+                    if mask is None and n == 'idle-1' and 30 <= y <= 32 and o[nx, ny][3] and s[x, y] == OL and o[nx, ny] != OL: continue  # the thigh's outline doesn't cut the shin
+                    o[nx, ny] = s[x, y]
+    if mask is None:
+        for x in range(48):              # outline along the sand under the back shin and knee
+            if o[x, 36][3] and o[x, 36] != OL and not o[x, 37][3]: o[x, 37] = OL
     return out
 def kneel():
     return compose(KNEEL, cell)
