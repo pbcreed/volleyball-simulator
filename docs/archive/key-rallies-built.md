@@ -136,6 +136,15 @@ Finished history moved out of `docs/key-rallies.md` so each task reads less. Not
 - *Next:* Eli's choices of December 6: a "what we've seen" scouting note at the player's timeouts and side switches (its own pull request), and a minimal re-tune that corrects only what volleyball IQ moved away from real volleyball (mainly digs), holding side-out; gap 2 stays its own decision.
 
 
+**"What we've seen" as built (December 6, #54).** The player's scouting note at her own timeouts and side switches. Details: `handoff.md`, "Volleyball IQ". No result changes.
+
+**Minimal re-tune as built (December 6, option A).** Only what volleyball IQ moved away from real volleyball, holding side-out; gap 2 stays open.
+- *What IQ moved away:* digs. Measured on the even, typical-level cells (300 matches each, classic → IQ): pro women at 24 9.8 → 10.1 digs a set, at 30 12.9 → 13.3, men at 24 10.7 → 10.8, at 30 13.0 → 13.5 (real pros: 6 to 8). The other IQ changes moved toward the real game (fewer stuffs, slightly more kills) or stayed in the real range (aces, attack errors).
+- *The cause:* the defender's shading (`iqDefPrep`). With that part off (`--iq-off def`), digs fall back to about the classic level or a little below; nothing else IQ does adds digs.
+- *The fix:* a defender acts on her read half as often (`IQ.def` 0.5). She still reads and shades, just less often. Lily's own spot in a key rally is unchanged.
+- *Measured* (full grid, 108 cells, against the K4c baseline): 20 of 2,484 rates moved beyond the noise (about 7 would by chance). Pro women at 24: digs 10.1 → 9.6 a set, kill % 45.1 → 45.8, side-out 63.0 → 63.7; at 30: digs 13.3 → 13.0, kill % 41.0 → 41.8, side-out 61.6 → 62.0. Averaged over each age group, side-out moved −0.4 to +0.3 points (held, within the noise) and digs fell 0.1 to 0.4 a set at 16 and up; youth at 12 and 14 barely moved (their IQ is low).
+- *Seeded careers* (24 seeds, 12 to 30, `main` → this change): overall at 22 57.45 → 57.05 (±0.4); at 30 67.33 → 66.95 (±0.3); win % from 12 to 30 27.8 → 26.5 (±1.5); no career got stuck. No change beyond the noise.
+
 ## Questions Q1 to Q8 as put to Eli
 
 The options as they were put to Eli are kept below for the record.

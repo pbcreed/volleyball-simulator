@@ -331,7 +331,7 @@
       function iqDefPrep() {
         if (!iqAI || !iqPart(plan, 'def') || !ev.sp) return null;
         var di = 1 - blI, dp = dps[di], wD = iqW(dp, plan);
-        if (rnd() >= wD) return null;
+        if (rnd() >= wD * IQ.def) return null;   // IQ.def: how often a reader acts on it (the minimal re-tune, Dec 6: half as often, so digs stay where they were before volleyball IQ)
         var sg = krSigma(dp._rd || 50, Math.min(1.2, spk(hitter, 'magician'))), mix = iqMix(krBlur(rnd, shotMix(), sg), iqSeen(plan, 'shot', side, hitI), wD);
         return function (call) {
           var ds = 1 - side, dcs = T[ds].cs, hp = spHitPt(Tm.cs, hitI, sq === 'option' ? 'tight' : over ? 'off' : sq), hB = spBody(hitter, plan), B = spBody(dp, plan), net = (plan.net || NETS.f) / 100;

@@ -53,15 +53,15 @@ Read this before you change balance numbers, the match engine's rates, or the sp
 None of these exist in today's engine. K1 needs them for flight times and for what a defender can reach.
 
 ## 4. Match rates (the yardstick)
-Engine columns: even teams at pro tour (age 24, tv 8.25) and elite pro (age 30, tv 9.5), women unless noted. From the match-stats baseline with volleyball IQ in every doubles match (Key Rallies K4c, December 6).
+Engine columns: even teams at pro tour (age 24, tv 8.25) and elite pro (age 30, tv 9.5), women unless noted. From the match-stats baseline with volleyball IQ in every doubles match (Key Rallies K4c and the minimal re-tune, December 6).
 
 | Measure | Real (elite) | Grade | Engine 24 | Engine 30 | Verdict |
 |---|---|---|---:|---:|---|
-| Side-out (receiving team wins the point) | Women 61% of points in side-out, 39% in break point | A | 63.0% | 61.6% | ✓ |
-| Side-out, men | No verified number found | — | 62.9% | 62.0% | Unknown |
-| Receiving team scores on its first attack | Women 53%, men 56% of side-out chances | B (second-hand citation of a 965-match study) | 44.4% | 41.7% | **About 10 points low** (gap 2) |
-| Attack success, all attacks | Set winners 55.6%, losers 50.0% (elite women) | B | 45.1% | 41.0% | **About 8 points low** (gap 2) |
-| Aces | Men 4.7% (9,096 serves) and 5.1% (2003 event); about 7% in a mixed sample | A | 5.9% | 6.2% | ✓ (no women's number found) |
+| Side-out (receiving team wins the point) | Women 61% of points in side-out, 39% in break point | A | 63.7% | 62.0% | ✓ |
+| Side-out, men | No verified number found | — | 62.9% | 61.6% | Unknown |
+| Receiving team scores on its first attack | Women 53%, men 56% of side-out chances | B (second-hand citation of a 965-match study) | 45.2% | 42.3% | **About 10 points low** (gap 2) |
+| Attack success, all attacks | Set winners 55.6%, losers 50.0% (elite women) | B | 45.8% | 41.8% | **About 8 points low** (gap 2) |
+| Aces | Men 4.7% (9,096 serves) and 5.1% (2003 event); about 7% in a mixed sample | A | 6.2% | 6.1% | ✓ (no women's number found) |
 | Serve errors | Men 12.1% and 7.7%; about 13% in a mixed sample. Jump serves miss 12% vs standing 4.2% (men). | A | 10.0% | 8.5% | ✓ |
 | Block use, women | Block on 47.7% of attacks, fake block (pull) 41.6%, no block 10.6% (Swiss elite and sub-elite players, 2015) | A | Not measured | — | A target for K1–K2's defender choices |
 | Rallies per two-set match | Men 80 ± 13 (all World Tour matches 2000–10). The same study found two-set matches 10 rallies shorter for men in 2006–10 than in 2000–05, so the recent figure is likely nearer 75. | A | 74 (men 74) | 73 | Probably ✓ (gap 1) |
@@ -85,14 +85,14 @@ Counted from the TidyTuesday file (a script that prints totals only, no names). 
 | Measure | AVP women (men) | FIVB women (men) | Engine 24 | Engine 30 | Verdict |
 |---|---:|---:|---:|---:|---|
 | Matches with full statistics | 6,519 (6,519) | 628 (646) | 300 | 300 | |
-| Kill % of all attacks | 50.3 (53.3) | 51.2 (53.8) | 45.1 | 41.0 | **5 to 10 points low** (gap 2, confirmed) |
+| Kill % of all attacks | 50.3 (53.3) | 51.2 (53.8) | 45.8 | 41.8 | **5 to 10 points low** (gap 2, confirmed) |
 | Kill %, match winners / losers | 55.5 / 45.1 | 57.1 / 45.6 | | | The B source (55.6 / 50.0, set winners) agrees for winners |
-| Attack errors incl. blocked | 12.4 (15.5) | 10.1 (12.5) | 13.6 | 11.5 | A little high at 24 |
-| Hitting efficiency (kills − errors) / attacks | .378 (.378) | .411 (.413) | .315 | .295 | **About .1 low** (gap 2) |
-| Aces per serve | 5.9% (4.3%) | 6.9% (4.3%) | 5.9% | 6.2% | ✓ (the missing women's number) |
+| Attack errors incl. blocked | 12.4 (15.5) | 10.1 (12.5) | 14.0 | 11.2 | A little high at 24 |
+| Hitting efficiency (kills − errors) / attacks | .378 (.378) | .411 (.413) | .318 | .306 | **About .1 low** (gap 2) |
+| Aces per serve | 5.9% (4.3%) | 6.9% (4.3%) | 6.2% | 6.1% | ✓ (the missing women's number) |
 | Serve errors per serve | 9.3% (9.7%) | 11.5% (11.1%) | 10.0% | 8.5% | ✓ |
-| Stuff blocks per team per set | 0.87 (1.53) | 0.96 (1.54) | 1.29 | 1.13 | **About 1.3 times too many** for women (1.6 before volleyball IQ; part of gap 2) |
-| Digs per team per set | 7.8 (5.9) | 6.1 (4.8) | 10.1 | 13.3 | **High, and rising with level** (gap 2; volleyball IQ added about 0.6 a set) |
+| Stuff blocks per team per set | 0.87 (1.53) | 0.96 (1.54) | 1.31 | 1.08 | **About 1.3 times too many** for women (1.6 before volleyball IQ; part of gap 2) |
+| Digs per team per set | 7.8 (5.9) | 6.1 (4.8) | 9.6 | 13.0 | **High, and rising with level** (gap 2; volleyball IQ added about 0.3 a set, taken back by the minimal re-tune of December 6) |
 | Attacks per point played | 1.32 (1.22) | 1.23 (1.17) | | | |
 
 All matches with a score (AVP 11,230 women and 13,768 men; FIVB 24,810 women and 25,798 men):
@@ -148,8 +148,8 @@ To choose B or C, Eli would also set a target, for example "a team 1 tv better w
 
 ### Gap 2. Attacks end too few rallies at the top levels
 - **What the engine does:** at pro tour, the receiving team scores on its first attack 44% of the time (real: about 53% for women, 56% for men). All attacks succeed 45% of the time (real: 50–56%).
-- **The trend runs backwards:** the engine's kill rate falls as the level rises (45% at 24, 41% at 30, 38% for the strongest elite tier). Real elite attacks succeed more often, not less.
-- **What stays right:** side-out, because the engine adds extra digs and later attacks (10.1 digs per set at 24, 13.3 at 30).
+- **The trend runs backwards:** the engine's kill rate falls as the level rises (46% at 24, 42% at 30, 38% for the strongest elite tier). Real elite attacks succeed more often, not less.
+- **What stays right:** side-out, because the engine adds extra digs and later attacks (9.6 digs per set at 24, 13.0 at 30).
 - **Evidence:** two sources agree, but both are grade B, so the first step is to check the full papers or the match dataset.
 - **Verified (December 5, section 4b):** the dataset confirms it with grade A numbers. Pro attacks score 50–51% (women), the engine's 41–45%. It also shows the engine's other half of the story: too many stuff blocks for women (about 1.6 times before volleyball IQ, 1.3 since K4c), and too many digs.
 
