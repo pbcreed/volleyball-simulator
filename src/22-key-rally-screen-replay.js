@@ -223,9 +223,9 @@
     play.kr = null; krHide(); play.krFeed = [];   // the feed waits for the point to end, so it doesn't tell the replay's ending (review fix)
     if (t0 != null && r && r.tl && r.tl.acts && r.tl.acts.length && tlrOk(r)) {   // her last decision to the end of the point, then the replay
       var fb = krOutcome(K, K.hist[K.hist.length - 1], r.ev, r.tl, -1);
-      play.kr = K; krClip(r.tl, r, t0, r.tl.end + TLR.tail, false, function () {
-        play.wait = Math.max(play.wait, fb && fb.txt ? 2200 : 700);
-        if (fb && fb.txt) { sayPlay(fb.txt); KRV.hold = { fb: fb, cs: K.cs, until: performance.now() + 2200 }; }
+      play.kr = K; krClip(r.tl, r, t0, r.tl.end + FX.tailLast, false, function () {
+        play.wait = Math.max(play.wait, fb && fb.txt ? FX.holdLast : 500);
+        if (fb && fb.txt) { sayPlay(fb.txt); KRV.hold = { fb: fb, cs: K.cs, until: performance.now() + FX.holdLast }; }
       }); play.kr = null;
       if (fb && fb.txt) play.krFeed.push('<div class="setline">' + esc(fb.txt) + '</div>');
     }
@@ -318,15 +318,14 @@
     return q.sort(function (x, y) { return x.t - y.t; });
   }
   function tlrStart(r) {
-    var tl = r.tl, a0 = tl.acts[0].t, far = 0;
+    var tl = r.tl, a0 = tl.acts[0].t;
     KRV.hold = null; krOverOff();
-    // walk everyone from where the last rally left them to their recorded spots at a jog (about 4 m/s), then the toss
-    arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tlrPt(tl, spPosAt(tl, s, i, a0 - TLR.toss)); far = Math.max(far, Math.sqrt(Math.pow(q.x - pl.x, 2) + Math.pow((q.d - pl.d) * 138, 2))); }); });
-    var lead = clamp(far / 70, TLR.lead, 2.6), t0 = a0 - TLR.toss - lead;
+    var lead = 0.05, t0 = a0 - TLR.toss - lead;   // S4a (Eli, Dec 7): everyone starts on their spot and the replay opens on the toss
+    arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tlrPt(tl, spPosAt(tl, s, i, a0 - TLR.toss)); pl.x = pl.tx = q.x; pl.d = pl.td = q.d; pl.vx = pl.vd = 0; }); });
     fxRnd = srng(hashN('krfx:' + r.set + ':' + (r.spotScore || r.score || []).join('-')));
     play.segs = []; play.si = 0; play.seg = null; play.from = play.to = null;
     var motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    play.tlr = { r: r, tl: tl, t: t0, t0: t0, a0: a0, lead: lead, end: tl.end + TLR.tail, motion: motion, bs: 'normal', landed: false, ci: 0, cam: null,
+    play.tlr = { r: r, tl: tl, t: t0, t0: t0, a0: a0, lead: lead, end: tl.end + FX.tailReplay, motion: motion, bs: 'normal', landed: false, ci: 0, cam: null,
       from: arena.sides.map(function (sd) { return sd.map(function (pl) { return { x: pl.x, d: pl.d }; }); }), action: { text: 'Replay', motion: motion } };
     play.tlr.cues = tlrCues(r, tl); play.tlr.lg = true;   // Legend in every key rally replay, whatever the Hype setting (Eli, Dec 7)
     play.tlr.heroes = play.tlr.cues.filter(function (c) { return c.hero; }).map(function (c) { return c.hero; });
@@ -364,7 +363,9 @@
       R.landed = true;
       if (b.z < 3) { pressSand(b.x, b.d, 'ball', fxR()); emitSand(b.x, b.d, R.bs === 'hard' ? 40 : 22, R.bs === 'hard' ? 1.45 : 0.95); arena.dust = { x: b.x, d: b.d, t: 0, big: R.bs === 'hard' }; sfx('sand'); }
       if (R.r.win === 0) arena.cheer = performance.now();
+      if (R.bs === 'hard' && b.z < 3) R.bnc = kcBounce(lf);   // a hard swing's ball bounces off the sand (Eli, Dec 7)
     }
+    if (R.bnc) { var bq = kcBounceAt(R.bnc, R.t - (lf.t0 + lf.T)); if (bq) { var bp = tlrPt(tl, bq); arena.ball = { x: bp.x, d: bp.d, z: bp.z }; R.last = arena.ball; } }
     if (!play.keyAction) play.keyAction = R.action;
     if (R.t >= R.end) tlrEnd();
   }
@@ -1037,6 +1038,7 @@
         return;
       }
       arena.msg = '';
+      if (tlrOk(r) && r.kr > 0 && !kcWorth(r)) { endRally(); krBtnUpd(); return; }   // a ball that just went out isn't replayed (Eli, Dec 7): the last step showed it
       if (tlrOk(r)) { tlrStart(r); krBtnUpd(); return; }   // the replay runs from the next frame; its end calls endRally once (tlrEnd)
       setRallySegments(r);
       krBtnUpd();

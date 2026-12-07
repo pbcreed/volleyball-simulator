@@ -152,3 +152,34 @@
     px(cx, x0 + w - ww - 2, y0 + 12, ww, 13, col); cx.fillStyle = pal(ink); cx.fillText(word, x0 + w - ww + 2, y0 + 22);
     cx.globalAlpha = 1;
   }
+  /* ---------- After a key rally (Eli, 2026-12-07) ---------- */
+  // the replay is skipped when the point ended on a ball that went out, unless there was a great dig or a long rally
+  // (3 or more attacks): the last step already showed it. Read from the recording, so it is the same every time.
+  function kcWorth(r) {
+    var ev = r.ev || [], last = ev[ev.length - 1], tl = r.tl, lf = tl && tl.fl[tl.fl.length - 1];
+    if (ev.some(function (x) { return x.a === 'dig' && x.great; })) return true;
+    if (ev.filter(function (x) { return x.a === 'attack'; }).length >= 3) return true;
+    if (!last || (last.a !== 'aerr' && last.a !== 'serr')) return true;
+    if (last.ant) return false;
+    var p = lf && lf.p1; if (!p) return true;
+    var inNet = Math.abs(p.x) < 0.4 && Math.abs(p.y) <= 4.05;
+    return inNet || !(Math.abs(p.x) > 8 || Math.abs(p.y) > 4);   // into the net, or somehow in: replay as before
+  }
+  // a hard swing's ball off the sand: up and on along its line, a bounce or two, then a short roll. Metres, from the
+  // last flight's speed as it lands; kcBounceAt gives the ball's spot a time after landing (null once it has stopped).
+  function kcBounce(lf) {
+    var e = 0.03, a = spAt(lf, lf.T - e), b = spAt(lf, lf.T), vx = (b.x - a.x) / e, vy = (b.y - a.y) / e, vz = (b.z - a.z) / e;
+    return { p: { x: b.x, y: b.y }, vx: vx * FX.bounceFwd, vy: vy * FX.bounceFwd, vz: Math.min(FX.bounceMax, Math.abs(vz) * FX.bounceUp) };
+  }
+  function kcBounceAt(B, t) {
+    if (!(t > 0)) return null;
+    var g = 9.81, x = B.p.x, y = B.p.y, vx = B.vx, vy = B.vy, vz = B.vz, left = t;
+    for (var n = 0; n < FX.bounceN && vz > 0.3; n++) {
+      var T = 2 * vz / g;
+      if (left < T) return { x: x + vx * left, y: y + vy * left, z: vz * left - g * left * left / 2 };
+      x += vx * T; y += vy * T; left -= T; vz *= FX.bounceLoss; vx *= FX.bounceLoss + 0.2; vy *= FX.bounceLoss + 0.2;
+    }
+    var k = 3, r = (1 - Math.exp(-k * left)) / k;   // the roll: slows to a stop in the sand
+    return { x: x + vx * r, y: y + vy * r, z: 0 };
+  }
+
