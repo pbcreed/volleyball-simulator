@@ -78,6 +78,38 @@
     return clamp(1 - off / 0.35, 0, 1) * clamp((top - zn) / 0.3 + 0.5, 0, 1);
   }
   function spSlack(B, from, to, T, R) { return T - B.react - spMoveT(B, Math.max(0, spDist(from, to) - R)); }
+  // Key Rallies K4b (Eli, Dec 7, choice 1A): time to spare at a spot, counting being in the ball's path. A hard-driven ball
+  // is dug by being in front of it: she only has to get her body into its line before it passes her, not to where it lands.
+  // Soft shots (rolls, cuts, high lines) still count by the time to get to where they land.
+  function spDigSlack(B, pos, hp, tp, T, R, hard) {
+    var s = spSlack(B, pos, tp, T, R); if (!hard) return s;
+    var dx = tp.x - hp.x, dy = tp.y - hp.y, L2 = dx * dx + dy * dy || 1e-6, f = clamp(((pos.x - hp.x) * dx + (pos.y - hp.y) * dy) / L2, 0, 1);
+    var px = hp.x + dx * f, py = hp.y + dy * f, z = hp.z * (1 - f), lat = Math.sqrt((pos.x - px) * (pos.x - px) + (pos.y - py) * (pos.y - py));
+    if ((px < 0) !== (tp.x < 0) || z > B.reach + 0.2) return s;   // still on the hitter's side of the net, or over her reach
+    return Math.max(s, f * T - B.react - spMoveT(B, Math.max(0, lat - R)));
+  }
+  // K4b: where a defender stands for an attack: her own or her volleyball-IQ spot, else the AI's spot for the call
+  function spDefAt(sp, T, ds, i, blI, bz, dz, hp) {
+    var at = sp && (sp.once ? Object.assign({}, sp.at || {}, sp.once) : sp.at), o = at && at['d' + ds + i], dcs = T[ds].cs;
+    if (o) return spP(dcs, o.u, o.v);
+    if (i === blI) return bz === 'none' ? spDefPt(dcs, hp.y, 'split', true) : spBlockPt(dcs, hp, bz);
+    return spDefPt(dcs, hp.y, dz, false);
+  }
+  // K4b (choice 3A): who plays the ball is whoever can get to it with more time to spare (a blocker who jumped lands first).
+  // gap: how close the call is (seconds); a close one is a seam ball between the two.
+  var SP_LAND = 0.45;
+  function spDigWho(sp, T, side, hitI, blI, bz, dz, dir, hard, soft, sq) {
+    var ds = 1 - side, dcs = T[ds].cs, pl = sp.plan || {}, hp = spHitPt(T[side].cs, hitI, sq || 'perfect'), hB = spBody(T[side].ps[hitI], pl); hp.z = hB.touch * 0.97;
+    var tp = spShotPt(dcs, hp.y, dir), Tf = spShotT(hp, tp, dir, soft, (pl.net || NETS.f) / 100, hB), R = hard ? 0.9 : 1.6;
+    var s = [0, 1].map(function (i) { var v = spDigSlack(spBody(T[ds].ps[i], pl), spDefAt(sp, T, ds, i, blI, bz, dz, hp), hp, tp, Tf, R, hard); return i === blI && bz !== 'none' ? v - SP_LAND : v; });
+    return { i: s[0] >= s[1] ? 0 : 1, gap: Math.abs(s[0] - s[1]), best: Math.max(s[0], s[1]) };
+  }
+  // ... and what that is worth in dig points against the AI's spots for the call (anchored, as K1: with everyone on her
+  // usual spot it is 0). It counts whoever plays the ball, so leaving a ball to a partner who can't get there costs too.
+  function spDigAdj(sp, T, side, hitI, blI, bz, dz, dir, hard, soft, sq) {
+    var w = spDigWho(sp, T, side, hitI, blI, bz, dz, dir, hard, soft, sq), w0 = spDigWho({ plan: sp.plan, at: {} }, T, side, hitI, blI, bz, dz, dir, hard, soft, sq);
+    w.d = spGain(w.best, 6, 14) - spGain(w0.best, 6, 14); return w;
+  }
   function spGain(s, up, dn) { return s >= 0 ? up * (1 - Math.exp(-s / 0.25)) : -dn * (1 - Math.exp(s / 0.3)); }
   // serve zones (receiving team frame) for receiver i
   function spZonePt(cs, zone, i, wside) {
@@ -106,7 +138,7 @@
     var dAt = at['d' + ds + digI];
     if (dAt) {
       var B = spBody(T[ds].ps[digI], sp.plan || {}), R = hard ? 0.9 : 1.6, std = spDefPt(dcs, hp.y, digI === blI && bz === 'none' ? 'split' : dz, digI === blI);
-      out.d = spGain(spSlack(B, spP(dcs, dAt.u, dAt.v), tp, Tf, R), 6, 14) - spGain(spSlack(B, std, tp, Tf, R), 6, 14);
+      out.d = spGain(spDigSlack(B, spP(dcs, dAt.u, dAt.v), hp, tp, Tf, R, hard), 6, 14) - spGain(spDigSlack(B, std, hp, tp, Tf, R, hard), 6, 14);
     }
     var bAt = at['d' + ds + blI];
     if (bAt && bz !== 'none') {

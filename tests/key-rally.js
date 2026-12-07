@@ -127,14 +127,13 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     out.random = { rallies: nR, finished: finished, spotsOk: spotsOk };
     aimsNear.sort(function (a, b) { return a - b; }); out.aimMedian = aimsNear.length ? aimsNear[Math.floor(aimsNear.length / 2)] : -1; out.aimN = aimsNear.length;
 
-    // 6. her choices matter (whole matches, adult women, she is player 0). These run on the classic AI (iq: false), as
-    // they did when K2 added them: with volleyball IQ (the doubles default since K4c) defending far from the system's spot
-    // gives up no more kills (44.1% both ways), and over 64 matches the classic AI shows only +0.4 points, so this check
-    // passes on these seeds by luck. See docs/suggestions.md (Dec 6, defending out of position barely costs anything).
-    var tally = function (pickFn, seed0) {
+    // 6. her choices matter (whole matches, adult women, she is player 0). The classic AI (iq: false) checks are kept as
+    // K2 wrote them. With volleyball IQ, since K4b (Eli, Dec 7: path-based digs, who digs by geometry, hitters who see the
+    // holes), defending far from the system's spot must cost clearly more kills (before K4b it cost none).
+    var tally = function (pickFn, seed0, iqOn) {
       var o = { serves: 0, bad: 0, att: 0, kills: 0 };
       for (var i = 0; i < 16; i++) {
-        var tt = teams(500 + i, 8.25, 'f', null), drv6 = krMatch(tt.us, tt.them, 2, plan(null, 'f', { iq: false }), 'best3', seed0 + i, null, 0), M6 = play(drv6, pickFn);
+        var tt = teams(500 + i, 8.25, 'f', null), drv6 = krMatch(tt.us, tt.them, 2, plan(null, 'f', iqOn ? null : { iq: false }), 'best3', seed0 + i, null, 0), M6 = play(drv6, pickFn);
         M6.rallies.forEach(function (rl) {
           var e0 = rl.ev[0], e1 = rl.ev[1] || {};
           if (e0.s === 1 && e0.ti === 0 && e1.a !== 'serr') { o.serves++; if (e1.a === 'ace' || e1.a === 'shank' || (e1.a === 'pass' && e1.q === 0)) o.bad++; }
@@ -150,6 +149,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     };
     var base6 = tally(asAI, 8800), net6 = tally(atNet, 8800), far6 = tally(farOff, 8800);
     out.recv = [base6.bad / base6.serves, net6.bad / net6.serves]; out.def = [base6.kills / base6.att, far6.kills / far6.att];
+    var baseQ6 = tally(asAI, 8800, true), farQ6 = tally(farOff, 8800, true); out.defIQ = [baseQ6.kills / baseQ6.att, farQ6.kills / farQ6.att];
     // a blocker who leaves the net blocks nothing: the attack is played with no block up (her own blocking turns only)
     // On the classic AI (iq: false), the AI this check was written against: it must raise the kill rate. With volleyball IQ
     // (the default since K4c) the hitters already play around the block, so most of what she would have blocked goes to where
@@ -191,7 +191,9 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.recv[1] > r.recv[0] + 0.03, 'receiving from the net corner: aces + scramble passes against her ' + (r.recv[0] * 100).toFixed(1) + '% -> ' + (r.recv[1] * 100).toFixed(1) + '%');
   check(r.def[1] > r.def[0] + 0.01, "defending far from the system's spot: opponents' kill rate " + (r.def[0] * 100).toFixed(1) + '% -> ' + (r.def[1] * 100).toFixed(1) + '%');
   check(r.offNet.k[1] > r.offNet.k[0] + 0.02 && r.offNet.dg[1] > 3 * r.offNet.dg[0] && r.offNet.preview, 'a blocker who leaves the net blocks nothing (classic AI): on her blocking turns the kill rate goes ' + (r.offNet.k[0] * 100).toFixed(1) + '% -> ' + (r.offNet.k[1] * 100).toFixed(1) + '%, she digs ' + (r.offNet.dg[0] * 100).toFixed(1) + '% -> ' + (r.offNet.dg[1] * 100).toFixed(1) + '%, and the coverage view shows no block');
-  check(r.offNetIQ.dg[1] > 3 * r.offNetIQ.dg[0] && r.offNetIQ.preview, 'a blocker who leaves the net blocks nothing (volleyball IQ): she digs ' + (r.offNetIQ.dg[0] * 100).toFixed(1) + '% -> ' + (r.offNetIQ.dg[1] * 100).toFixed(1) + '%, the coverage view shows no block; kill rate ' + (r.offNetIQ.k[0] * 100).toFixed(1) + '% -> ' + (r.offNetIQ.k[1] * 100).toFixed(1) + '% (reported)');
+  // K4b (choice 2A): IQ hitters see the open net and the holes, so the kill rate must rise (it was only reported before)
+  check(r.offNetIQ.k[1] > r.offNetIQ.k[0] + 0.05 && r.offNetIQ.dg[1] > 2 * r.offNetIQ.dg[0] && r.offNetIQ.preview, 'a blocker who leaves the net blocks nothing (volleyball IQ): the kill rate goes ' + (r.offNetIQ.k[0] * 100).toFixed(1) + '% -> ' + (r.offNetIQ.k[1] * 100).toFixed(1) + '%, she digs ' + (r.offNetIQ.dg[0] * 100).toFixed(1) + '% -> ' + (r.offNetIQ.dg[1] * 100).toFixed(1) + '%, the coverage view shows no block');
+  check(r.defIQ[1] > r.defIQ[0] + 0.04, "defending far from the system's spot (volleyball IQ): opponents' kill rate " + (r.defIQ[0] * 100).toFixed(1) + '% -> ' + (r.defIQ[1] * 100).toFixed(1) + '%');
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   if (r.bad.length) console.log('  first problems: ' + r.bad.join('\n                  '));
 

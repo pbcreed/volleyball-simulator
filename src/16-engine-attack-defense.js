@@ -337,8 +337,8 @@
           var ds = 1 - side, dcs = T[ds].cs, hp = spHitPt(Tm.cs, hitI, sq === 'option' ? 'tight' : over ? 'off' : sq), hB = spBody(hitter, plan), B = spBody(dp, plan), net = (plan.net || NETS.f) / 100;
           hp.z = hB.touch * 0.97;
           var std = spDefPt(dcs, hp.y, CALLSET[call][1], false), tp = {}, Tf = {}, g0 = {}, R = function (t) { return SWINGS.indexOf(t) >= 0 ? 0.9 : 1.6; };
-          Object.keys(mix).forEach(function (t) { tp[t] = spShotPt(dcs, hp.y, t); Tf[t] = spShotT(hp, tp[t], t, false, net, hB); g0[t] = spGain(spSlack(B, std, tp[t], Tf[t], R(t)), 6, 14); });
-          var sp = iqSpot(spLoc(dcs, std), function (c) { var g = 0, pc = spP(dcs, c.u, c.v); Object.keys(mix).forEach(function (t) { if (mix[t] > 0) g += mix[t] * (spGain(spSlack(B, pc, tp[t], Tf[t], R(t)), 6, 14) - g0[t]); }); return g; });
+          Object.keys(mix).forEach(function (t) { tp[t] = spShotPt(dcs, hp.y, t); Tf[t] = spShotT(hp, tp[t], t, false, net, hB); g0[t] = spGain(spDigSlack(B, std, hp, tp[t], Tf[t], R(t), SWINGS.indexOf(t) >= 0), 6, 14); });
+          var sp = iqSpot(spLoc(dcs, std), function (c) { var g = 0, pc = spP(dcs, c.u, c.v); Object.keys(mix).forEach(function (t) { if (mix[t] > 0) g += mix[t] * (spGain(spDigSlack(B, pc, hp, tp[t], Tf[t], R(t), SWINGS.indexOf(t) >= 0), 6, 14) - g0[t]); }); return g; });
           return sp.gain > 0 ? { k: 'd' + ds + di, at: { u: sp.u, v: sp.v } } : null;
         };
       }
@@ -408,8 +408,11 @@
               var CSc = CALLSET[c], o = {}, spC = { plan: plan, at: {} }; if (spot) spC.at['d' + dsd + dme] = spot;
               var bzC = isBl && spAway(spC, dsd, dme) ? 'none' : CSc[0];   // a blocker away from the net blocks nothing
               AK.can.forEach(function (t) {
-                var sw = SWINGS.indexOf(t) >= 0, digC = bzC === 'none' ? dme : 1 - blI, A = spot ? spCoverAdj(spC, T, side, hitI, digC, blI, bzC, CSc[1], t, sw, false, sq === 'option' ? 'tight' : sq) : { d: 0, b: 1 };
-                o[t] = { b: BLK[bzC][t] * A.b, d: DIG[CSc[1]][t] + A.d * (bzC === 'none' ? 0.5 : 1), a: bzC === 'none' && sw ? 3 : 0 };   // after a pull either of them may dig
+                var sw = SWINGS.indexOf(t) >= 0, sqC = sq === 'option' ? 'tight' : sq;
+                var W = spot && iqOn(plan) ? spDigAdj(spC, T, side, hitI, blI, bzC, CSc[1], t, sw, false, sqC) : null, digC = W ? W.i : bzC === 'none' ? dme : 1 - blI;   // K4b: whoever gets there first digs
+                var A = spot ? spCoverAdj(spC, T, side, hitI, digC, blI, bzC, CSc[1], t, sw, false, sqC) : { d: 0, b: 1 };
+                if (W) A.d = W.d; else if (bzC === 'none') A.d *= 0.5;   // classic: after a pull either of them may dig
+                o[t] = { b: BLK[bzC][t] * A.b, d: DIG[CSc[1]][t] + A.d, a: bzC === 'none' && sw ? 3 : 0 };
               });
               return o;
             },
@@ -449,12 +452,16 @@
         if (ev.sp && spAway(ev.sp, 1 - side, blI)) { bz = 'none'; faked = late = false; }
         // a sharp hitter may read the block and go to the open spot (a good fake makes them read it wrong)
         var vsm = abM(hitter, 'vision'), hsk = eff(hitter, 'hit', side, streak), pAdj = clamp(0.08 + ((iqAI && iqPart(plan, 'adj') ? (hsk + aiIQ(hitter, plan)) / 2 : hsk) - 50) / 70 + (sq === 'perfect' ? 0.08 : 0), 0.04, 0.45) * (0.3 + 0.7 * vsm);   // K4: a smart hitter sees the block more often
+        var awayB = !over && ev.sp && spAway(ev.sp, 1 - side, blI);
+        if (awayB && iqAI) pAdj = Math.min(0.9, pAdj * 2 + 0.25);   // K4b (choice 2A): a blocker who has left the net is easy to see: an open net
         var adjusted = false, fooled = false;
         var seeIt = !over && rnd() < pAdj, krHit = krMine(manual, side, hitI) && dps.length === 2;
         if (seeIt && (!chosenAttack || krHit)) {   // a shot the player picked is the shot that is hit, unless she sees the block and changes it (key rally)
           var seenB = faked ? (bz === 'line' ? 'angle' : 'line') : bz, seenD = faked ? (dz === 'cross' ? 'line' : 'cross') : dz;
           var bestV = -99, bestT = dir;
-          AK.can.forEach(function (t) { var c = cover(seenB, seenD, t, false), v = -(c.b - 1) * 0.6 - c.d / 8 + c.a / 8 + DIRQ[t].k / 10; if (v > bestV) { bestV = v; bestT = t; } });
+          // K4b (choice 2A): a smart hitter also sees where the defenders stand (at her approach, before the hit) and goes for the hole
+          var sqH = sq === 'option' ? 'tight' : over ? 'off' : sq, holeF = iqAI && iqPart(plan, 'adj') && ev.sp ? function (t) { return spDigAdj(ev.sp, T, side, hitI, blI, bz, dz, t, SWINGS.indexOf(t) >= 0, false, sqH).d; } : null;
+          AK.can.forEach(function (t) { var c = cover(seenB, seenD, t, false), v = -(c.b - 1) * 0.6 - (c.d + (holeF ? holeF(t) : 0)) / 8 + c.a / 8 + DIRQ[t].k / 10; if (v > bestV) { bestV = v; bestT = t; } });
           var hyJ = spHitPt(Tm.cs, hitI, sq === 'over' ? 'off' : sq).y, jAreas = {};
           if (krHit) AK.can.forEach(function (t) { jAreas[t] = krAimArea(D.cs, hyJ, t); });
           if (krHit) return krAsk(manual, 'adjust', ev, {
@@ -494,10 +501,16 @@
         var soft = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && rnd() > pPow;
         var CQ = cover(bz, dz, dir, late);
         // who digs depends on the call
-        var digI;
+        var digI, digWho = null;
         if (dps.length === 2) {
-          if (bz === 'none') digI = rnd() < 0.5 ? blI : 1 - blI;
-          else digI = rnd() < (dir === 'roll' || dir === 'highline' || dir === 'cut' ? 0 : 0.12) ? blI : 1 - blI;   // rolls, high lines and cuts go over or around the block: the defender plays them
+          var rD = rnd(), hardD = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && !soft;
+          // K4b (choice 3A): on the spatial model, whoever gets to the ball with more time to spare plays it. A blocker still
+          // gets a hand on 12% of the swings she blocks (a touch off the block), as before.
+          digWho = ev.sp && iqOn(plan) ? spDigAdj(ev.sp, T, side, hitI, blI, bz, dz, dir, hardD, soft, sq === 'option' ? 'tight' : over ? 'off' : sq) : null;
+          if (bz !== 'none' && hardD && rD < 0.12) digI = blI;
+          else if (digWho) digI = digWho.i;
+          else if (bz === 'none') digI = rD < 0.5 ? blI : 1 - blI;
+          else digI = rD < (dir === 'roll' || dir === 'highline' || dir === 'cut' ? 0 : 0.12) ? blI : 1 - blI;   // rolls, high lines and cuts go over or around the block: the defender plays them
         } else { var dc = dps.map(function (p2, i) { return i; }).filter(function (i) { return bz === 'none' || i !== blI; }); digI = dc[Math.floor(rnd() * dc.length)]; }
         var DQ = DIRQ[dir], pw = style === 'power' && shot === 'swing' && !soft;
         var dm = abM(hitter, dir) || 0.5; abU(hitter, dir);   // a shot you just learned is shaky until it has reps
@@ -516,7 +529,8 @@
         if (seal && bz !== 'none') abU(dps[blI], 'seal');
         var pBlk = blockChance(dir, a, CQ, bz !== 'none');
         var spA = ev.sp ? spCoverAdj(ev.sp, T, side, hitI, digI, blI, bz, dz, dir, hardB, soft, sq === 'option' ? 'tight' : over ? 'off' : sq) : null;
-        if (spA && spA.d) dig += spA.d;
+        if (digWho && digI === digWho.i) dig += digWho.d;   // K4b: where everyone stands, against the AI's spots
+        else if (spA && spA.d) dig += spA.d;
         if (spA && spA.b !== 1) pBlk *= spA.b;
         var blAway = spA ? spAway(ev.sp, 1 - side, blI) : false;
         hitter._ld = [dir, ldd[0]];
