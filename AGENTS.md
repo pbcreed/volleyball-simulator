@@ -69,6 +69,7 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `stage-looks` | Lily's stage looks, contrast, Train blocks and polish, the season-end look switch | about 60 s |
 | `highlights` | Highlight recording, the "Lily only" rules, Coach's Corner, highlight saves | about 60 s |
 | `block-timing` | The blocker's jump peaks as the ball arrives (replays rallies in real time) | about 110 s |
+| `key-rally-predict` | Key rally "what if" predictions: a copy stands where she stands, never touches the real match, repeats exactly, doesn't peek, opponent answers are played | about 60 s |
 | `key-rally-ui` | Key Rallies screen and replay in Simulator doubles, computer and phone | about 50 s |
 | `ai-iq` | Volleyball IQ: off is exact, on is repeatable, no manual bonus, no peeking at the hidden shot | about 13 s |
 | `key-rally` | Key rally decisions: copying the AI gives the AI's match, commitment, perception | about 2 s |

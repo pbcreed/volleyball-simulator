@@ -142,10 +142,18 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 .krOpts .btn { padding: 4px 8px; font-size: 12px; min-height: 34px; }
 .krOpts .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 .krOpts .btn i { font-style: normal; opacity: .7; margin-left: 4px; letter-spacing: -1px; }
+.krWhat { display: flex; flex-direction: column; gap: 4px; }
+.krAns, .krPv { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.krAns .btn, .krPv .btn { padding: 3px 7px; font-size: 12px; min-height: 30px; }
+.krAns .btn[aria-pressed="true"], .krPv .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
+.krPv > .mini { flex-basis: 100%; }
+.krPg { text-align: left; border-left-width: 4px; }
+.krPg.up { border-left-color: #2e9e5b; }
+.krPg.dn { border-left-color: #e2574a; }
 .krAct { display: flex; gap: 6px; position: sticky; bottom: 0; z-index: 1; padding: 4px 0 2px; background: var(--panel); }
 .krAct .btn { flex: 1 1 auto; min-height: 36px; }
 #krBtn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
-@media (pointer: coarse) { .krOpts .btn, .krAct .btn { min-height: 42px; } }
+@media (pointer: coarse) { .krOpts .btn, .krAct .btn, .krAns .btn, .krPv .btn { min-height: 42px; } }
 /* Stadium: a side sheet next to the court on wide screens, a bottom sheet under it on phones */
 body.stadium-on #arena.stadium #krPanel:not([hidden]) { position: fixed; z-index: 96; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); top: var(--stDock, 45vh); bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); overflow-y: auto; overscroll-behavior: contain; margin: 0; }
 @media (min-width: 641px) { body.stadium-on #arena.stadium #krPanel:not([hidden]) { left: auto; top: calc(env(safe-area-inset-top, 0px) + 56px); bottom: auto; width: min(680px, 56vw); max-height: calc(100vh - 124px); } }
@@ -1790,8 +1798,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
           <div class="krRead" id="krRead"></div>
           <div class="krOpts" id="krOpts" role="group" aria-label="Technique"></div>
           <div class="krOpts" id="krAims" role="group" aria-label="Serve target" hidden></div>
+          <div class="krWhat" id="krWhat" hidden></div>
           <div class="mini" id="krSum" aria-live="polite"></div>
-          <div class="krAct"><button type="button" class="btn" id="krCommit">Commit</button><button type="button" class="btn ghost" id="krReset">Reset</button><button type="button" class="btn ghost" id="krBack" data-tiph="Hand back" data-tip="She plays the rest of this rally on her own.">Hand back</button></div>
+          <div class="krAct"><button type="button" class="btn" id="krCommit">Commit</button><button type="button" class="btn ghost" id="krReset">Reset</button><button type="button" class="btn ghost" id="krWhatBtn" data-tiph="What if" data-tip="Try this pick before you commit: the rally plays out 24 times from here, from your read of them, and the most common way shows as a ghost on the court. The real rally doesn't change.">What if</button><button type="button" class="btn ghost" id="krBack" data-tiph="Hand back" data-tip="She plays the rest of this rally on her own.">Hand back</button></div>
         </div>
       </div>
     </section>
@@ -3992,7 +4001,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       ok.spot = d.area && ch.spot ? krClamp(d.area, ch.spot) : ai.spot || null;
       if (info.seamOk) ok.seam = ch.seam === 'mine' || ch.seam === 'yours' ? ch.seam : null;   // K4b (choice 7A): who takes a seam ball, called before the attack
       if (info.hesOk) ok.hes = typeof ch.hes === 'boolean' ? ch.hes : !!ai.hes;   // K4b (choices 4A, 5A): hold the swing a beat
-      m.log.push({ kind: kind, n: d.n, choice: ok, same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai.hes : undefined }) });
+      m.log.push({ kind: kind, n: d.n, choice: ok, raw: JSON.parse(JSON.stringify(ch)), same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai.hes : undefined }) });
       return done(ok);
     };
     return { decision: d };
@@ -4034,7 +4043,59 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     driver.next = function (choice) { return ctx.run(function () { return next(choice); }); };
     driver.decision = function () { var p = driver.pending(); return p && p.kr ? p : null; };
     driver.commit = function (d, choice) { if (!d || driver.pending() !== d) return false; driver.next(choice); return true; };
+    driver.dice = function (R) { ctx.random = R; };   // Key Rallies K5: a prediction's copy switches to dice of its own at the decision
     return driver;
+  }
+
+  // Key Rallies K5 (Eli, Dec 7, choices 2B, 2C and 3B): "what if". A prediction plays copies of the rally: the match's dice
+  // up to the decision she is looking at (her committed choices replayed, so the copy stands exactly where she stands),
+  // then dice of its own, seeded only from what she can see (the decision, her read, her what-if), never from the match.
+  // What she can't see and the engine already drew (the hitter's shot at a defend decision, a fake at an adjust) is drawn
+  // again from her read, and the opponents' next choice (their block call, their serve) comes from her read too, unless the
+  // what-if sets it (opt.force, choice 2C). Copies stop when the point ends or her next decision comes up.
+  // The real match, its dice and its player objects are never touched: the copies use their own players.
+  // src: the key rally as it started ({ us, them, fmt, plan, len, seed, from, k, ci }, players as krSnap took them).
+  // log: her committed choices so far (driver.kr.log). Returns { runs: [{ end: 'won'|'lost'|'on', ev, r, d }], ok }.
+  function krSnap(ps) { return JSON.parse(JSON.stringify(ps, function (k, v) { return k === '_lock' ? undefined : v; })); }
+  function krPredPick(m, key, ok) {
+    var P = m && m.pred; if (!P || P.used[key]) return null;
+    P.used[key] = 1;
+    var f = P.force && P.force[key];
+    if (f != null && (!ok || ok.indexOf(f) >= 0)) return f;
+    var mix = P.see && P.see[key]; if (!mix) return null;
+    var ks = Object.keys(mix).filter(function (k) { return mix[k] > 0 && (!ok || ok.indexOf(k) >= 0); });
+    return ks.length ? ks[pick(ks, function (k) { return mix[k]; })] : null;
+  }
+  function krPredict(src, log, d, choice, opt) {
+    opt = opt || {};
+    var N = opt.n || 24, at = d.n, runs = [], ok = true, prior = log.slice(0, at - 1).map(function (x) { return x.raw || x.choice; });   // as she gave them, so the replay checks them the same way
+    var see = d.kind === 'adjust' ? { fake: { seen: 1 } } : d.see || {};
+    var key = JSON.stringify({ k: src.k, kind: d.kind, n: at, prior: prior, see: d.see || null, c: choice || {}, f: opt.force || null });
+    for (var i = 0; i < N; i++) {
+      var from = src.from ? { r: src.from.r, rallies: src.from.rallies.slice(), forceTO: src.from.forceTO } : null;
+      var drv = krMatch(krSnap(src.us), krSnap(src.them), src.fmt, JSON.parse(JSON.stringify(src.plan)), src.len, src.seed, from, src.ci, function (n) { return n === src.k; });
+      var k0 = src.k, ev0 = 0, run = null, guard = 0, q;
+      drv.next();
+      while (!run && guard++ < 400) {
+        if (drv.M.rallies.length > k0) { var r = drv.M.rallies[k0]; run = { end: r.win === 0 ? 'won' : 'lost', ev: r.ev.slice(ev0), r: r }; break; }
+        if (drv.M.res) break;
+        q = drv.decision();
+        if (!q) { drv.next(); continue; }
+        if (q.n < at) { drv.commit(q, prior[q.n - 1]); continue; }
+        if (q.n === at) {
+          if (q.kind !== d.kind) { ok = false; break; }   // the copy must stand where she stands
+          ev0 = q.ev.length;
+          if (!opt.exact) { drv.kr.pred = { see: see, force: opt.force || null, used: {} }; drv.dice(srng(hashN('krpred:' + key + ':' + i))); }
+          drv.commit(q, choice || {});
+          continue;
+        }
+        if (q.kind === 'adjust' && d.kind === 'attack' && !opt.exact) { drv.commit(q, { tech: (choice || {}).tech, aim: (choice || {}).aim }); continue; }   // her shot stays as she planned it
+        run = { end: 'on', ev: q.ev.slice(ev0), d: q };
+      }
+      if (!run) { ok = false; break; }
+      runs.push(run);
+    }
+    return { runs: runs, ok: ok };
   }
 
   function rally(T, sv, rotIdx, fmt, plan, streak, line, manual) {
@@ -4096,7 +4157,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
 
     function resolveServe(chosenServe, chosenZone) {
       iqRecvShade();
+      var pT = chosenServe ? null : krPredPick(manual, 'types', SR.can);   // K5: in a prediction, the serve as she reads it
       if (chosenServe) stype = chosenServe;
+      else if (pT) stype = pT;
       else if (spri.length) stype = rnd() < 0.9 || SR.can.length === 1 ? priPick(spri) : SR.can[Math.floor(rnd() * SR.can.length)];
       else if (mode === 'tough') stype = SR.can[SR.can.length - 1];
       else if (mode === 'safe') stype = SR.can[0];
@@ -4564,6 +4627,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         // The defense makes its call; it can get lost in transition.
         var autoCall = function () {
           if (over) return 'line';
+          var pC = krPredPick(manual, 'calls');   // K5: in a prediction of her attack, their call as she reads it
+          if (pC) return pC;
           var md = blMode;
           if (iqAI && iqPart(plan, 'call')) { if (Array.isArray(md)) md = priPick(md); if ((!md || md === 'read') && rnd() < iqW(dps[blI], plan)) return iqCall(dps[blI]); }   // Key Rallies K4: a call on the read
           return chooseCall(md, hitter, dps[blI], sq);
@@ -4602,6 +4667,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
               return { sigma: Math.round(sg * 100) / 100, shots: krBlur(R, mx, sg) };
             }
           }, function (ch) {
+            var pS = krPredPick(manual, 'shots', AK.can);   // K5: in a prediction, the shot she can't see yet is drawn from her read
+            if (pS) { dir = pS; shot = SWINGS.indexOf(dir) >= 0 ? 'swing' : 'shot'; if (pHes > 0) hes = rnd() < pHes; }
             var call = isBl ? ch.tech : ac;
             if (ch.spot) { ev.sp.once = ev.sp.once || {}; ev.sp.once['d' + dsd + dme] = ch.spot; }
             if (ch.seam) ev.sp.seam = { k: dsd, i: dme, call: ch.seam };
@@ -4647,6 +4714,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
             facts: { block: seenB, def: seenD, dir: dir, hitter: hitI, sq: sq === 'over' ? 'off' : sq }, ai: { tech: bestT, aim: krAim || null },
             aimOk: function (a) { return a && isFinite(+a.u) && isFinite(+a.v) ? { u: +a.u, v: +a.v } : null; }
           }, function (ch) {
+            var pF = krPredPick(manual, 'fake');   // K5: in a prediction, the block is as she sees it, unless the what-if says it's a fake
+            if (pF && (seenB === 'line' || seenB === 'angle')) { faked = pF === 'fake'; bz = faked ? (seenB === 'line' ? 'angle' : 'line') : seenB; dz = faked ? (seenD === 'cross' ? 'line' : 'cross') : seenD; }
             var hyA2 = spHitPt(Tm.cs, hitI, sq === 'over' ? 'off' : sq).y, d0 = dir, newAim = ch.aim && (!krAim || ch.aim.u !== krAim.u || ch.aim.v !== krAim.v);
             if (ch.tech !== dir) { dir = ch.tech; shot = SWINGS.indexOf(dir) >= 0 ? 'swing' : 'shot'; adjusted = true; fooled = faked; if (vsm) abU(hitter, 'vision'); }
             if (dir !== d0) krAim = newAim ? krAimClamp(krAimArea(D.cs, hyA2, dir), ch.aim) : null;   // a new shot drops the old aim
@@ -6931,8 +7000,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var M = play.M, k = play.ri, ci = Math.max(0, M.us.findIndex(function (p) { return p.isEli; })), st = k ? M.rallies[k - 1].state : null, c0 = st && st.flip ? 1 : 0;
     // a timeout already called before this rally (ours always comes first) is kept
     var from = k ? { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k), forceTO: !!(M.rallies[k] && M.rallies[k].to === 0) } : null;
-    var drv = krMatch(M.us, M.them, current.fmt, current.plan, current.len, k ? resimSeed(M, k, 'kr') : M.seed, from, ci, function (n) { return n === k; });
-    play.kr = { k: k, drv: drv, ci: ci, cs: [c0, 1 - c0], hist: [], n: 0, d: null };
+    var seed = k ? resimSeed(M, k, 'kr') : M.seed;
+    // K5: the rally as it starts, for "what if" copies (krPredict), taken before the real rally moves any player
+    var src = { us: krSnap(M.us), them: krSnap(M.them), fmt: current.fmt, plan: JSON.parse(JSON.stringify(current.plan)), len: current.len, seed: seed, from: from && { r: from.r, rallies: from.rallies.slice(), forceTO: from.forceTO }, k: k, ci: ci };
+    var drv = krMatch(M.us, M.them, current.fmt, current.plan, current.len, seed, from, ci, function (n) { return n === k; });
+    play.kr = { k: k, drv: drv, src: src, ci: ci, cs: [c0, 1 - c0], hist: [], n: 0, d: null, pv: null, ans: null };
     play.krCi = ci;
     drv.next();
     krBtnUpd(); updTO();
@@ -7288,7 +7360,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function krShow(d) {
     var K = play.kr, pt = K.drv.point(), sc = pt.spotScore || [0, 0], we = d.ev.length ? d.ev[0].s === 0 : d.kind === 'serve';
-    K.d = d; K.n++; K.at = performance.now();
+    K.d = d; K.n++; K.at = performance.now(); K.pv = null; K.ans = null;
     K.sel = { tech: d.options.length === 1 ? d.options[0].id : null, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null, hes: false };
     if (d.kind === 'adjust') { K.sel.tech = d.info.dir; if (K.lastTech === d.info.dir && K.lastAim) K.sel.aim = K.lastAim; }
     $('krTitle').textContent = KR_KIND[d.kind] + ' · ' + ((d.player && d.player.name) || 'Bare').split(' ')[0];
@@ -7360,6 +7432,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     if (d.hes) h += '<button type="button" class="btn ghost" data-krh="1" aria-pressed="' + !!s.hes + '"' + tipA('Hesitate', 'Hold your swing a beat to watch the defenders commit. They can\'t read you early and you see the court longer, but the swing is a little weaker and a little riskier.') + '>Hesitate</button>';   // K4b (choices 4A, 5A)
     $('krAims').hidden = !h; $('krAims').innerHTML = h;
+    if (K.pv && K.pv.key !== krPvKey(K, d)) K.pv = null;   // a what-if is for the pick it was asked about
+    var wh = krWhatHtml(K, d); $('krWhat').hidden = !wh; $('krWhat').innerHTML = wh;
     $('krSum').innerHTML = krSum();
     $('krCommit').disabled = !krReady();
     $('krReset').disabled = !(s.spot || s.aim || s.zone || s.seam || s.hes || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));
@@ -7575,6 +7649,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var mm = spP(c0, sp.u, sp.v); gdot(mm.x, mm.y, 9, 'rgba(242,194,91,0.4)', '#b8860b', 2.5); g.strokeStyle = '#b8860b'; g.lineWidth = 1.5 * u; line([mp[0] - 5 * u, mp[1]], [mp[0] + 5 * u, mp[1]]); line([mp[0], mp[1] - 5 * u], [mp[0], mp[1] + 5 * u]);
     }
     if (s.aim && d.aims && !Array.isArray(d.aims)) { var ap = G(c1, s.aim.u, s.aim.v), e6 = 6 * u; g.strokeStyle = '#1b2340'; g.lineWidth = 2.5 * u; line([ap[0] - e6, ap[1] - e6], [ap[0] + e6, ap[1] + e6]); line([ap[0] - e6, ap[1] + e6], [ap[0] + e6, ap[1] - e6]); }
+    if (K.pv) krGhostPaint(V, K, d);   // K5: the what-if's ghost
     if (!V.top) { var hq = ps0[0][K.ci]; circ(hq.x, hq.y, 0.5, null, '#f2c25b', 2.5); return; }   // the sprites are the players; her ring at her feet
     // players now, and the ball
     g.font = 'bold ' + Math.round(11 * u) + 'px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -7655,17 +7730,96 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (b.dataset.krw) { s.weak = !s.weak; krRender(); }
     if (b.dataset.krs) { s.seam = s.seam === b.dataset.krs ? null : b.dataset.krs; krRender(); }
     if (b.dataset.krh) { s.hes = !s.hes; krRender(); }
+    if (b.id === 'krWhatBtn') { krWhat(); return; }
+    if (b.dataset.kra != null) { K.ans = b.dataset.kra || null; if (K.pv) krWhat(); else krRender(); return; }
+    if (b.dataset.krg != null && K.pv) { K.pv.g = +b.dataset.krg; K.pv.t0 = performance.now(); krRender(); }
   });
   addEventListener('resize', function () { if (play && play.kr && play.kr.d) krDraw(); });
-  function krCommit() {
-    var K = play && play.kr, d = K && K.d; if (!d || !krReady()) return;
-    var s = K.sel, ch = {};
+  // her choice as the decision takes it, from what is selected on the screen
+  function krChoice(d, s) {
+    var ch = {};
     if (s.tech) ch.tech = s.tech;
     if (d.kind === 'serve') { if (s.zone && s.ri != null) ch.aim = s.ri + ':' + s.zone + (s.weak ? ':w' : ''); }
-    else if (s.aim) ch.aim = s.aim;
-    if (s.spot) ch.spot = s.spot;
+    else if (s.aim) ch.aim = { u: s.aim.u, v: s.aim.v };
+    if (s.spot) ch.spot = { u: s.spot.u, v: s.spot.v };
     if (s.seam) ch.seam = s.seam;
     if (d.hes) ch.hes = !!s.hes;
+    return ch;
+  }
+  /* ---------- Key Rallies K5 (Eli, Dec 7, choices 2B, 2C and 3B): "what if" ---------- */
+  // Before she commits she can try her pick, and say what she thinks they will do (their shot, their block, a fake, their
+  // serve). The engine plays 24 copies of the rally from here (krPredict), from her read, and the screen shows how they went
+  // (facts only, rule 15) and a ghost of the most common one on the court. Nothing in the real rally changes.
+  var KR_PN = 24;
+  function krAnsOf(d) {
+    var s = d.see || {}, srt = function (o) { return Object.keys(o || {}).filter(function (k) { return o[k] > 0; }).sort(function (a, b) { return o[b] - o[a]; }); };
+    var nm = function (L) { return function (k) { return { id: k, label: String(L[k] || k).replace(/^\d · /, '') }; }; };
+    if (d.kind === 'defend' && s.shots) return { key: 'shots', lab: 'Their shot', opts: srt(s.shots).map(function (k) { return { id: k, label: KR_DIR[k] || k }; }) };
+    if (d.kind === 'attack' && s.calls) return { key: 'calls', lab: 'Their block', opts: srt(s.calls).map(nm(CALLL)) };
+    if (d.kind === 'receive' && s.types) return { key: 'types', lab: 'Their serve', opts: srt(s.types).map(nm(SVL)) };
+    if (d.kind === 'adjust') return { key: 'fake', lab: 'Their block', opts: [{ id: 'seen', label: 'as you see it' }, { id: 'fake', label: 'a fake' }] };
+    return null;
+  }
+  function krPvKey(K, d) { return JSON.stringify([K.n, krChoice(d, K.sel), K.ans]); }
+  function krWhat() {
+    var K = play && play.kr, d = K && K.d; if (!d || !K.src) return;
+    var A = krAnsOf(d), f = null; if (A && K.ans) { f = {}; f[A.key] = K.ans; }
+    var pick = krPickPt(d, K.sel), res = krPredict(K.src, K.drv.kr.log, d, krChoice(d, K.sel), { n: KR_PN, force: f });
+    var G = {}, order = [], won = 0, lost = 0;
+    res.runs.forEach(function (run, j) {
+      var all = run.r ? run.r.ev : run.d.ev, tl = run.r ? run.r.tl : run.d.now && run.d.now.tl;
+      var o = krOutcome(K, { kind: d.kind, ev: d.ev.length, t: d.now ? d.now.t || 0 : 0, pt: pick }, all, tl, 0) || { txt: '' };
+      var txt = (o.txt || '').replace(/ [\d.]+ m from your [a-z]+\./g, '.').replace(/ It (came|went|landed)\./g, '').trim() || 'The rally went on.';   // distances differ in every copy
+      txt += run.end === 'won' ? ' Point won.' : run.end === 'lost' ? ' Point lost.' : '';
+      if (run.end === 'won') won++; else if (run.end === 'lost') lost++;
+      if (!G[txt]) { G[txt] = { txt: txt, n: 0, runs: [], good: o.good }; order.push(txt); }
+      G[txt].n++; G[txt].runs.push({ tl: tl, ball: o.ball, good: run.end === 'won' ? true : run.end === 'lost' ? false : o.good });
+    });
+    var groups = order.map(function (t) { return G[t]; }).sort(function (a, b) { return b.n - a.n; });
+    K.pv = { key: krPvKey(K, d), ok: res.ok, n: res.runs.length, won: won, lost: lost, groups: groups, g: 0, pick: pick, t0: performance.now() };
+    krRender();
+  }
+  function krWhatHtml(K, d) {
+    var A = krAnsOf(d), h = '';
+    if (A) h += '<div class="krAns" role="group" aria-label="' + esc(A.lab) + '"><span class="mini"' + tipA('What if they...', 'Say what you think they will do, and the what-if plays it that way. Your read: what she reads of them decides it.') + '>' + esc(A.lab) + ':</span>' +
+      '<button type="button" class="btn ghost" data-kra="" aria-pressed="' + !K.ans + '">your read</button>' +
+      A.opts.map(function (o) { return '<button type="button" class="btn ghost" data-kra="' + esc(o.id) + '" aria-pressed="' + (K.ans === o.id) + '">' + esc(o.label) + '</button>'; }).join('') + '</div>';
+    var P = K.pv;
+    if (P) {
+      var on = P.n - P.won - P.lost, pc = function (x) { return Math.round(x / Math.max(1, P.n) * 100) + '%'; };
+      h += '<div class="krPv" aria-live="polite"><div class="mini"' + tipA('What if', P.n + ' tries of this pick from here, played from her read of them, not from what they really have planned. Nothing here changes the real rally.') + '><b>What if</b> · won ' + pc(P.won) + ' · lost ' + pc(P.lost) + (on ? ' · goes on ' + pc(on) : '') + '</div>' +
+        P.groups.slice(0, 4).map(function (gr, j) { return '<button type="button" class="btn ghost krPg ' + (gr.good === true ? 'up' : gr.good === false ? 'dn' : '') + '" data-krg="' + j + '" aria-pressed="' + (P.g === j) + '"' + tipA('Ghost', 'Show this one as a ghost on the court.') + '>' + esc(gr.txt) + ' <b class="num">' + gr.n + '</b></button>'; }).join('') +
+        (P.groups.length > 4 ? '<span class="mini">+' + (P.groups.length - 4) + ' more</span>' : '') + '</div>';
+    }
+    return h;
+  }
+  // the ghost: the copy's players (rings) and ball, looping from her decision to the end of that copy
+  function krGhostPaint(V, K, d) {
+    var P = K.pv, gr = P && P.groups[P.g], run = gr && gr.runs[0], tl = run && run.tl; if (!tl || !tl.acts.length) return;
+    var g = V.g, u = V.u, t0 = d.now && d.now.tl ? d.now.t || 0 : 0, la = tl.acts[tl.acts.length - 1], fz = tl.fl[tl.fl.length - 1];
+    var t1 = Math.max(la.t, fz ? fz.t0 + fz.T : 0) + 0.2, span = Math.max(0.5, t1 - t0), cyc = span + 0.9;
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches, a = still ? span : ((performance.now() - P.t0) / 1000) % cyc, t = t0 + Math.min(span, a);
+    var dot = function (p, r, fill, stroke, lw) { g.beginPath(); g.arc(p[0], p[1], r * u, 0, Math.PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = (lw || 2) * u; g.stroke(); } };
+    g.save(); g.setLineDash([3 * u, 2 * u]);
+    for (var s2 = 0; s2 < 2; s2++) for (var i2 = 0; i2 < 2; i2++) {
+      var q = spPosAt(tl, s2, i2, t), her = s2 === 0 && i2 === K.ci;
+      dot(V.P(q.x, q.y), her ? 11 : 9, s2 === 0 ? 'rgba(31,143,196,0.3)' : 'rgba(226,87,74,0.3)', her ? '#f2c25b' : s2 === 0 ? '#1f8fc4' : '#e2574a', 2.5);
+    }
+    g.setLineDash([2 * u, 3 * u]); g.lineWidth = 1.5 * u; g.strokeStyle = 'rgba(255,255,255,0.8)';
+    tl.fl.forEach(function (f) {   // the ball's flights so far in the ghost
+      if (f.t0 + f.T < t0 || f.t0 > t) return; var a0 = Math.max(0, t0 - f.t0), Tt = Math.min(f.T, t - f.t0); g.beginPath();
+      for (var j = 0; j <= 12; j++) { var b = spAt(f, a0 + (Tt - a0) * j / 12), pb = V.P(b.x, b.y, b.z); if (j) g.lineTo(pb[0], pb[1]); else g.moveTo(pb[0], pb[1]); }
+      g.stroke();
+    });
+    g.setLineDash([]);
+    var bl = spBallAt(tl, t) || (fz ? spAt(fz, fz.T) : null);
+    if (bl) { var gb = V.P(bl.x, bl.y, bl.z || 0); dot(gb, 6, 'rgba(255,250,240,0.7)', '#1b2340', 2); }
+    if (a >= span && run.ball) dot(V.P(run.ball.x, run.ball.y), 9, null, run.good === true ? '#2e9e5b' : run.good === false ? '#e2574a' : '#fffaf0', 3);   // where it went, as in the feedback
+    g.restore();
+  }
+  function krCommit() {
+    var K = play && play.kr, d = K && K.d; if (!d || !krReady()) return;
+    var s = K.sel, ch = krChoice(d, s);
     if (d.kind === 'attack' || d.kind === 'adjust') { K.lastTech = ch.tech; K.lastAim = ch.aim || null; }
     K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s) });
     KRV.fb = null;
@@ -7774,7 +7928,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (arena.dust) { arena.dust.t += dt / 80; if (arena.dust.t > 6) arena.dust = null; }
     if (!play.done) step(dt);
     drawScene();
-    if (play && play.kr && play.kr.d && KRV.mv) krDraw();   // the overlay follows the match view's camera every frame
+    if (play && play.kr && play.kr.d && (KRV.mv || play.kr.pv)) krDraw();   // the overlay follows the match view's camera every frame
     else if (KRV.hold) krHoldDraw();
     if (play && !(play.done && !arena.dust)) requestAnimationFrame(function (t) { tick(t, id); }); else lastTs = 0;
   }
