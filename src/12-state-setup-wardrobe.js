@@ -364,7 +364,7 @@
     var a = autoAb(m);
     return Object.keys(ABC).map(function (cat) {
       var ks = ABK.filter(function (k) { return ABIL[k].c === cat && !ABIL[k].base; });
-      return '<div class="mini"><b>' + ABC[cat] + ':</b> ' + ks.map(function (k) { var A = ABIL[k]; return a[k] ? esc(A.n) : '<s title="Needs ' + (DSL[A.sk] || SKL[A.sk]) + ' ' + A.lv + '">' + esc(A.n) + ' (' + (DSL[A.sk] || SKL[A.sk]) + ' ' + A.lv + ')</s>'; }).join(', ') + '</div>';
+      return '<div class="mini"><b>' + ABC[cat] + ':</b> ' + ks.map(function (k) { var A = ABIL[k]; return a[k] ? esc(A.n) : '<s' + tipA('Locked', 'Needs ' + (DSL[A.sk] || SKL[A.sk]) + ' ' + A.lv) + '>' + esc(A.n) + ' (' + (DSL[A.sk] || SKL[A.sk]) + ' ' + A.lv + ')</s>'; }).join(', ') + '</div>';
     }).join('') + '<div class="mini">Shots and serves picked above only get used if the skill is high enough.</div>';
   }
   function renderEliLook() {

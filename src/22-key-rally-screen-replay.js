@@ -391,7 +391,7 @@
   }
   function krPct(o, L, cv) {
     return Object.keys(o || {}).filter(function (k) { return o[k] >= 0.05; }).sort(function (a, b) { return o[b] - o[a]; })
-      .map(function (k) { var C = cv && cv[k] && KR_COV[cv[k]]; return (C ? '<i class="krcv" style="background:' + C[0] + ';border-color:' + C[1] + '" title="' + C[2] + '"></i>' : '') + esc(String(L[k] || k).replace(/^\d · /, '')) + ' ' + Math.round(o[k] * 100) + '%'; }).join(' · ');
+      .map(function (k) { var C = cv && cv[k] && KR_COV[cv[k]]; return (C ? '<i class="krcv" style="background:' + C[0] + ';border-color:' + C[1] + '"' + tipA('Coverage', C[2]) + '></i>' : '') + esc(String(L[k] || k).replace(/^\d · /, '')) + ' ' + Math.round(o[k] * 100) + '%'; }).join(' · ');
   }
   function krChip(h, th, t) { return '<span class="kc"' + (th ? tipA(th, t) : '') + '>' + h + '</span>'; }
   function krNm(p) { var n = (p && p.name) || 'Bare'; return esc(/^Opp\b/.test(n) ? n : n.split(' ')[0]); }
@@ -960,7 +960,7 @@
     var lad = $('pointStrip');
     if (lad) {
       var h = '', ls = -1;
-      for (var i = 0; i <= idx; i++) { var q = M.rallies[i]; if (q.set !== ls) { if (ls >= 0) h += '<span class="gap"></span>'; ls = q.set; } h += '<i class="lw' + q.win + '" title="Set ' + (q.set + 1) + ', ' + q.score[0] + '-' + q.score[1] + '"></i>'; }
+      for (var i = 0; i <= idx; i++) { var q = M.rallies[i]; if (q.set !== ls) { if (ls >= 0) h += '<span class="gap"></span>'; ls = q.set; } h += '<i class="lw' + q.win + '"' + tipA('Rally', 'Set ' + (q.set + 1) + ', ' + q.score[0] + '-' + q.score[1]) + '></i>'; }
       lad.innerHTML = h; lad.hidden = idx < 0;
     }
     if (r) [['usFaces', 0], ['themFaces', 1]].forEach(function (q) {
