@@ -7558,7 +7558,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (tl && KRV.trails && tl.fl.some(function (fl) { return fl.t0 < t; })) it('<path d="M1 7 L12 3" stroke="#fff" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M15 2 L10 2 L13 6 Z" fill="#fff"/>', 'Ball so far', 'The ball\'s path this rally up to now: serve, pass, set. The newest flight is brightest, with an arrow where it was heading. It shows what already happened, not where the next ball will go.');
     if (tl && KRV.trails) it('<path d="M1 3 H15" stroke="#1f8fc4" stroke-width="1.6"/><path d="M1 7 H15" stroke="#e2574a" stroke-width="1.6"/>', 'Paths', 'Where each player has run so far this rally: blue for your team, red for theirs.');
     if (K.hist.length && KRV.trails) it('<circle cx="8" cy="5" r="3.2" fill="none" stroke="#1f8fc4" stroke-width="1.4"/>', 'Last decision', 'Where everyone stood at your previous decision.');
-    if (d.area) {
+    if (d.area && krCoverZone(d)) {
+      var czP = krCoverZone(d).who === 'partner';
+      it('<circle cx="8" cy="5" r="4.4" fill="rgba(46,158,91,0.18)" stroke="#1e6e3c" stroke-dasharray="2 1"/><circle cx="8" cy="5" r="2.2" fill="rgba(46,158,91,0.45)" stroke="#1e6e3c"/>', czP ? 'Partner covers' : 'You cover', (czP ? 'What your partner covers behind your block, from where this call puts them. Dark: how far they get into the path of a hard swing in time. Light: how far they get to a roll shot before it lands.' : 'What you cover from your spot. Dark: how far you get into the path of a hard swing in time. Light: how far you get to a roll shot before it lands.') + ' Reset shows everywhere you can reach again.');
+      it('<circle cx="8" cy="5" r="3.5" fill="rgba(242,194,91,0.5)" stroke="#b8860b" stroke-width="1.4"/>', 'Your spot', 'Where you will stand. The dashed line runs from where you are now.');
+    } else if (d.area) {
       it('<rect x="2" y="1.5" width="12" height="7" fill="rgba(46,158,91,0.3)" stroke="#1e6e3c" stroke-dasharray="2 1"/>', 'You can reach', 'Where you can get to before the ball does. Tap or drag your marker anywhere inside it.');
       it('<circle cx="8" cy="5" r="3.5" fill="rgba(242,194,91,0.5)" stroke="#b8860b" stroke-width="1.4"/>', 'Your spot', 'Where you will stand. The dashed line runs from where you are now.');
     }
@@ -7628,6 +7632,23 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     };
     return (KRV.mv = { top: false, c: o, g: o.getContext('2d'), u: u, W: W, H: H, P: P, inv: inv, cs: cs, tf: [m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k, m[5] * k] });
   }
+  // The defender's coverage once she picks a defense spot (Eli, Dec 7: show the area the defender covers, not every spot she
+  // could take). Hers when she defends (or blocks from away from the net); her partner's, at the spot the call puts the
+  // partner, when she blocks at the net. Metres around the spot, from the rally's own numbers (spBody, spShotT, spCovered and
+  // the dig reach in spDigSlack): hard = how far to the side the defender gets into a hard swing's path before it gets
+  // there, soft = how far the defender gets to a roll shot before it lands.
+  function krCoverZone(d) {
+    var K = play.kr, s = K.sel, f = d.info || {}, ct = krContact(d);
+    if (d.kind !== 'defend' || !s.spot || !ct || !d.player) return null;
+    var pl = (K.src && K.src.plan) || {}, hB = d.opponent ? spBody(d.opponent, pl) : spBody(d.player, pl), net = (pl.net || NETS.f) / 100;
+    var hp = { x: ct.p.x, y: ct.p.y, z: hB.touch * 0.97 }, who = 'me', p = d.player, sp = spP(K.cs[0], s.spot.u, s.spot.v);
+    if (f.role === 'block' && s.spot.u <= 1.2) {   // she blocks at the net: her partner defends where the call puts them
+      var cs = CALLSET[s.tech], mate = play.M.us[1 - K.ci]; if (!cs || !mate) return null;
+      who = 'partner'; p = mate; sp = spDefPt(K.cs[0], hp.y, cs[0] === 'none' ? 'split' : cs[1], false);
+    }
+    var B = spBody(p, pl), tH = spShotT(hp, sp, 'cross', false, net, hB), tS = spShotT(hp, sp, 'roll', true, net, hB);
+    return { who: who, x: sp.x, y: sp.y, hard: 0.9 + spCovered(B, tH - B.react), soft: 1.6 + spCovered(B, tS - B.react) };
+  }
   function krPaint(V, K, d) {
     var g = V.g, u = V.u, W = V.W, H = V.H, S = V.S, P = V.P, s = K.sel, now = d.now || {}, tl = now.tl, t = now.t || 0;
     var G = function (cs, u, v) { var q = spP(cs, u, v); return P(q.x, q.y); };
@@ -7648,8 +7669,14 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       g.strokeStyle = '#1b2340'; g.lineWidth = 3 * u; line(P(0, 4.5), P(0, -4.5));
     } else g.clearRect(0, 0, W, H);
     // the area she can reach (receive: anywhere on her court; defend: what her legs allow before the hit)
-    var A = d.area, c0 = K.cs[0], c1 = K.cs[1];
-    if (A) {
+    var A = d.area, c0 = K.cs[0], c1 = K.cs[1], CZ = krCoverZone(d);
+    if (CZ) {   // her coverage from her spot, on her court: a roll shot (light) and a hard swing (darker)
+      var cn = [P(0, -4), P(spS(c0) * 8, -4), P(spS(c0) * 8, 4), P(0, 4)];
+      g.save(); g.beginPath(); cn.forEach(function (q, k) { if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.clip();
+      g.setLineDash([5 * u, 3 * u]); circ(CZ.x, CZ.y, CZ.soft, 'rgba(46,158,91,0.18)', 'rgba(30,110,60,0.8)', 1.5); g.setLineDash([]);
+      circ(CZ.x, CZ.y, CZ.hard, 'rgba(46,158,91,0.38)', 'rgba(30,110,60,0.95)', 2);
+      g.restore();
+    } else if (A) {
       g.beginPath();
       if (A.kind === 'reach') for (var k = 0; k < 32; k++) { var an = k / 32 * Math.PI * 2, q = G(c0, clamp(A.u + A.r[k] * Math.cos(an), 0.3, 9.5), clamp(A.v + A.r[k] * Math.sin(an), -4.6, 4.6)); if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }
       else [[A.u0, A.v0], [A.u1, A.v0], [A.u1, A.v1], [A.u0, A.v1]].forEach(function (uv, k2) { var q2 = G(c0, uv[0], uv[1]); if (k2) g.lineTo(q2[0], q2[1]); else g.moveTo(q2[0], q2[1]); });

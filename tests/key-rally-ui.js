@@ -98,6 +98,7 @@ const instrumented = instrument(html, `
     },
     stale: function () { return play.M.rallies.filter(function (r) { return r.kr != null; }).length; },
     // what the court's key lists, and whether the block and the contact point are drawn
+    coverZone: function () { return krCoverZone(play.kr.d); },
     legend: function () { return Array.prototype.map.call(document.querySelectorAll('#krKey span'), function (e) { return e.textContent; }); },
     drawn: function () { var d = play.kr.d, f = d.info || {}, sp = play.kr.sel.spot, c = d.kind === 'defend' ? (f.role === 'block' ? play.kr.sel.tech : f.call) : null; return { shades: krShades(d).length, contact: !!krContact(d), call: c, over: !!f.over, away: f.role === 'block' && !!sp && sp.u > 1.2, cover: Object.keys(krCover(d)).length }; },
     // the coverage view uses the rally's own tables: with her at the AI's spot, each shot meets exactly BLK and DIG for the call
@@ -123,7 +124,7 @@ async function open(browser, options) {
 const shots = process.env.KR_SHOTS;
 const state = (page) => page.evaluate(() => window.krTest.state());
 const seen = new Set();
-let clips = 0, lines = 0, whats = 0, answers = 0, k7tags = 0, k7turns = 0;   // key rally steps, their result lines and what-ifs, per layout
+let clips = 0, lines = 0, covers = 0, whats = 0, answers = 0, k7tags = 0, k7turns = 0;   // key rally steps, their result lines and what-ifs, per layout
 // waits for the match to reach a state
 async function until(page, fn, arg, timeout) {
   const t0 = Date.now();
@@ -191,7 +192,12 @@ async function decide(page, touch, label, step) {
   // the key explains what's drawn; the block's hands, the coverage dots and the hit's contact point show when a call is in play
   const legend = await page.evaluate(() => window.krTest.legend());
   if (s.d.area || s.d.aims || s.d.kind === 'defend') assert(legend.length > 0, 'the court has a key for what is drawn');   // K6 (4A): a set draws nothing extra, so no key
-  if (s.d.area) assert(legend.includes('You can reach') && legend.includes('Your spot'), 'the key names the reachable area and her spot');
+  if (s.d.area) {   // Eli, Dec 7: once she picks a defense spot, what she covers from it replaces where she can reach
+    const cz = await page.evaluate(() => { const z = window.krTest.coverZone(); return z && { who: z.who, hard: z.hard, soft: z.soft }; });
+    if (cz) assert(legend.includes(cz.who === 'partner' ? 'Partner covers' : 'You cover') && !legend.includes('You can reach') && legend.includes('Your spot') && cz.hard >= 0.9 && cz.soft > cz.hard && cz.soft < 7, `the key names her coverage and spot (hard ${cz.hard.toFixed(2)} m, roll ${cz.soft.toFixed(2)} m)`);
+    else assert(legend.includes('You can reach') && legend.includes('Your spot'), 'the key names the reachable area and her spot');
+    if (cz) covers++;
+  }
   const dr = await page.evaluate(() => window.krTest.drawn());
   if (s.d.kind === 'defend') {
     assert(dr.contact && legend.includes('Contact'), 'their hitter\'s contact point is drawn when she defends');
@@ -259,7 +265,7 @@ async function slice(browser, options, label) {
     await btn.click(); assert((await state(page)).req, 'Take rally queues the next rally');
     await btn.click(); assert(!(await state(page)).req, 'a second press cancels it');
     await page.locator('#pauseBtn').click();
-    clips = 0; lines = 0; whats = 0; answers = 0; k7tags = 0; k7turns = 0;
+    clips = 0; lines = 0; covers = 0; whats = 0; answers = 0; k7tags = 0; k7turns = 0;
     let rallies = 0, decisions = 0, handBack = false, instant = false, replays = 0, watched = false, skipped = 0;
     const want = ['receive', 'serve', 'set', 'attack', 'defend'], mine = new Set();
     for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k)) || !handBack); round++) {
@@ -331,6 +337,7 @@ async function slice(browser, options, label) {
     assert(watched && skipped > 0, `a replay was watched and others skipped (${replays} replays)`);
     assert(decisions >= 3, `she made decisions on the court (${decisions})`);
     assert(clips > 0, `the match view played up to the next decision after a Commit (${clips} times)`);
+    assert(covers > 0, 'a picked defense spot shows what she covers from it');
     assert(whats > 0, `what-ifs ran (${whats}, ${answers} with an opponent answer)`);
     assert(lines > 0, `a result line said what her last pick led to (${lines} times)`);
     assert.deepEqual(want.filter((k) => !mine.has(k)), [], `every common decision kind came up on the ${label} layout`);
