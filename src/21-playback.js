@@ -1,5 +1,5 @@
   /* ---------- playback ---------- */
-  var play = null, speed = 1, showTags = true, paused = false, HYPE_NEXT = false;
+  var play = null, speed = 1, showTags = true, paused = false;
   try { showTags = localStorage.getItem('eli-career-tags') !== '0'; } catch (e) {}
   $('tagBtn').setAttribute('aria-pressed', String(showTags)); $('ticker').hidden = !showTags;
   var CALLN = { line: 1, angle: 2, fake3: 3, fake4: 4, pull: 5 }, CALLS2 = { line: 'block line', angle: 'block angle', fake3: 'fake cross, block line', fake4: 'fake line, block cross', pull: 'pull' };
@@ -377,6 +377,7 @@
           var near = pool.reduce(function (b, pl) { var v = Math.pow((pl.x - sp.x) / 138, 2) + Math.pow(pl.d - sp.d, 2); return !b || v < b.v ? { pl: pl, v: v } : b; }, null);
           if (!near) return; var pl = near.pl;
           pl.tx = pl.x + (sp.x - pl.x) * 0.55; pl.td = pl.d + (sp.d - pl.d) * 0.55; pl.pose = near.v < 0.12 ? 'dive' : 'run';
+          if (play && play.legend && (D === 'roll' || D === 'highline' || D === 'cut')) legendHuh(pl);   // Legend: fooled by the shot (Eli, Dec 7)
         };
         if (free) {
           var fp0 = P(res.s, res.i); tgt = function () { return hand(fp0); };
@@ -508,6 +509,7 @@
         else if (e.a === 'net') made[0].snd = 'net';
         else if (e.a === 'whistle') made[0].snd = 'whistle';
       }
+      if (e.a === 'dig' && e.great && segs[s0]) segs[s0].lg = { k: e.pancake ? 'pancake' : 'dig', big: true };   // Legend: a great dig is a hero shot too (Eli, Dec 7)
     });
     // The preceding pass still gets its jump-set cue when the set is waiting on a call.
     addJumpSet(ev[end]);

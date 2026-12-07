@@ -744,7 +744,6 @@
     $('themName').textContent = current.opp || ('Opponents (' + oppTV.toFixed(1) + ')');
     $('score').textContent = '0 - 0'; $('setsTxt').textContent = 'Set 1';
     sceneInit(us, them, fmt);
-    HYPE_NEXT = $('planHype').value === 'legend';   // the Legend test (Hype, Eli Dec 6): looks only, the same match
     startPlayback(M);
     (matchMedia('(max-height: 500px) and (orientation: landscape)').matches ? document.querySelector('#arena .board') : $('arena')).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }

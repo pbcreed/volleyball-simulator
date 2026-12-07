@@ -524,8 +524,8 @@
     paused = false; if ($('pauseBtn')) { $('pauseBtn').setAttribute('aria-pressed', 'false'); $('pauseBtn').textContent = 'Pause'; }
     krHide(); $('krSkip').hidden = true; musPlay('match'); $('gpPanel').hidden = true; $('gpBtn').setAttribute('aria-expanded', 'false');
     loopId++; lastTs = 0; ambStop(); ambStart(M.env && M.env.beach, M.env && M.env.str);
-    play = { M: M, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1, legend: HYPE_NEXT };
-    HYPE_NEXT = false; arena.cut = null; legendReset();
+    play = { M: M, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1, legend: scene().hype === 'legend' };   // Legend: Visuals > Hype (Eli, Dec 7: in career too)
+    arena.cut = null; legendReset();
     $('coachStatus').textContent = '';
     $('live').open = window.innerWidth > 560;
     arena.flip = false; arena.env = M.env; BGV = { venue: (M.env && M.env.venue) || 'beach', tod: (M.env && M.env.tod) || null }; $('envTxt').textContent = envText(M.env); updTO();
@@ -779,6 +779,8 @@
     else if (/steals the momentum back/.test(r.text || '')) { tag = SPEC.thief.n.toUpperCase() + ' · ' + SPEC.thief.ab; tech = true; }
     else if (p && press && abM(p, 'clutch') > 0) tag = 'CLUTCH';
     else if (press && last && (last.a === 'serr' || last.a === 'aerr')) { var er = last.a === 'serr' ? P(ev[0].s, ev[0].i) : null; if (!er) for (k = ev.indexOf(last) - 1; k >= 0 && !er; k--) if (ev[k].a === 'attack') er = P(ev[k].s, ev[k].i); if (er && er.p && er.p.trait === 'nervous') { tag = 'NERVES'; who = er; } }
+    var gdg = ev.filter(function (x) { return x.a === 'dig' && x.great && x.s === r.win; }).pop(), gdp = gdg && P(gdg.s, gdg.i);
+    if (!tag && gdp) { tag = (gdg.pancake ? 'PANCAKE' : 'GREAT DIG') + (gdp === who ? '' : ' · ' + pName(gdp).toUpperCase()); if (!big) big = 'DEFENSE!'; }   // Legend: the dig that kept the point alive (Eli, Dec 7)
     if (!tag && run >= 3) tag = 'ON FIRE · ' + run + ' STRAIGHT';
     if (!big && !tag) return false;
     arena.cut = { t0: performance.now(), big: big || (r.mp ? 'MATCH POINT WON' : r.sp >= 0 ? 'SET POINT WON' : 'POINT'), sub: who ? pName(who) : '', tag: tag, side: r.win, press: !!press, still: LEGEND.still, tech: tech,

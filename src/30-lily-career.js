@@ -32,7 +32,7 @@
 
   /* ---------- scene / visuals settings ---------- */
   // SCN_OPTS and scene() are in src/12: the match engine reads the time-of-day setting
-  var SCN_L = { chars: 'Characters', sky: 'Time of day', sand: 'Sand', lines: 'Court lines', tape: 'Net tape', ball: 'Ball', crowd: 'Crowd', palms: 'Palm trees', clouds: 'Clouds' };
+  var SCN_L = { chars: 'Characters', sky: 'Time of day', sand: 'Sand', lines: 'Court lines', tape: 'Net tape', ball: 'Ball', crowd: 'Crowd', palms: 'Palm trees', clouds: 'Clouds', hype: 'Hype' };
   var SKYC = { day: '#CFE3EE', sunset: '#E9A27A', night: '#1D2A5A' }, SANDC = { golden: '#E7C27D', white: '#F1E6CC', pink: '#EBC3B0', dark: '#B58F5A', 'red clay': '#C98B5E' };
   var LINEC = { blue: '#1F8FC4', red: '#D8463B', yellow: '#F2D24B', white: '#F7F3E8', black: '#1E1B22' }, TAPEC = { black: '#1E1B22', red: '#D8463B', blue: '#1F5FC4', gold: '#E2A93B' };
   var CROWD = { empty: 1.01, light: 0.65, normal: 0.35, packed: 0.04 }, CROWD_NOW = null;
@@ -47,7 +47,7 @@
   function drawVisPrev() { if ($('visPanel').hidden || !arena) return; drawScene(); var g = $('visPrev').getContext('2d'); g.clearRect(0, 0, 640, 320); g.drawImage(cv, 0, 0); }
   function renderVis() {
     var s = scene();
-    $('visGrid').innerHTML = Object.keys(SCN_OPTS).map(function (k) { return '<label class="field"><span class="label">' + SCN_L[k] + '</span><select data-scn="' + k + '">' + SCN_OPTS[k].map(function (o) { return '<option value="' + o + '"' + (o === s[k] ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></label>'; }).join('');
+    $('visGrid').innerHTML = Object.keys(SCN_OPTS).map(function (k) { return '<label class="field"><span class="label"' + (k === 'hype' ? tipA('Hype', 'Pro: matches look as they always have. Legend: sports-anime looks for the big plays (slow motion, impact frames, cut-ins, set point drama). Looks only: the same match, the same result.') : '') + '>' + SCN_L[k] + '</span><select data-scn="' + k + '">' + SCN_OPTS[k].map(function (o) { return '<option value="' + o + '"' + (o === s[k] ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></label>'; }).join('');
     drawVisPrev();
   }
   $('visGrid').addEventListener('change', function (e) { var k = e.target.dataset.scn; if (!k) return; C.scene = C.scene || {}; C.scene[k] = e.target.value; applyScene(); save(); drawVisPrev(); });
