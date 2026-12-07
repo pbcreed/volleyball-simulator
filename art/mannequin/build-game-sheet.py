@@ -128,13 +128,12 @@ SWING_HAIR_TILT = {
 HAIR_FACE_CLEAR = {'jump-rise', 'block', 'approach-penultimate', 'dive-flight', 'dive-sand'}   # approach-step-a: Eli preferred it as it was
 # Eli (Dec 7): on these the ponytail sat low and forward of the head; it moves up (x, y) in whole pixels; Eli later kept it 2 px up but not back.
 HAIR_NUDGE = {'approach-penultimate': (0, -2), 'dive-flight': (0, -2)}
-HAIR_FACE_TOP = {'block': 0.2}   # the head is tipped back to look up, so the face starts higher on it than on idle-1 (0.6)
-def hair_face_clear(f, before_hair, b, o, top=0.6):
+def hair_face_clear(f, before_hair, b, o):
   bo = occ(b); head = {(x + o[0], y + o[1]) for (x, y) in IDLEHEAD} & bo
   if not head: return
   x0 = min(x for x, _ in head); x1 = max(x for x, _ in head); y0 = min(y for _, y in head); y1 = max(y for _, y in head)
   for (x, y) in bo:
-    face = (x, y) in head and x >= x0 + (x1 - x0) * 0.5 and y >= y0 + (y1 - y0) * top   # below the bangs: they cover the top of the face, as on idle-1
+    face = (x, y) in head and x >= x0 + (x1 - x0) * 0.5 and y >= y0 + (y1 - y0) * 0.6   # below the bangs: they cover the top of the face, as on idle-1
     if face or (x, y) not in head:
       p = before_hair.getpixel((x, y))
       if p[3]: f.putpixel((x, y), p)
@@ -162,7 +161,7 @@ def dressed(n):
   if n in SET_ARM_OVER_HAIR:
     swing_arm_over_hair(f, before_hair, hair, ho, n, SET_ARM_OVER_HAIR)
   if n in HAIR_FACE_CLEAR:
-    hair_face_clear(f, before_hair, b, o, HAIR_FACE_TOP.get(n, 0.6))
+    hair_face_clear(f, before_hair, b, o)
   return f
 out = Image.new('RGBA', (384, 384))
 for n in names: f = J['frames'][n]; out.alpha_composite(dressed(n), (f['x'], f['y']))
