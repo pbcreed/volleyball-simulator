@@ -109,15 +109,22 @@ def kneel_layers(body):
         fn = 'layers/%s/master-r%d.png' % (path, r); s = Image.open(fn).convert('RGBA')
         s.paste(Image.new('RGBA', (48, 48)), at); s.paste(lay, at); s.save(fn)
 
-# landing: the head sat on the shoulders with no neck. Head and shoulders move up 1 px; the gap becomes neck.
-def landing():
-    l = cell('landing'); out = l.copy(); p = out.load(); q = l.load()
-    for y in range(11, 23):
-        for x in range(18, 36): p[x, y - 1] = q[x, y]
-    for x in range(18, 36):
-        if q[x, 22][3] and q[x, 23][3]: p[x, 22] = q[x, 22]
-    return out
+# landing (rebuilt Dec 7 from Eli's stick-figure pose, tools/pose-tool): a low two-foot landing, leaning forward, both arms
+# hanging down to the knees. It is the whole hands-on-knees frame moved 4 px forward, which puts the head, lean and hands on
+# his pose (his knees bend a little more). Tank and shorts move the same way; the ponytail uses hands-on-knees' placement
+# moved 4 px (build-game-sheet.py). The arms-out landing it replaces is kept in art/archive/landing-before-stick-pose/.
+LAND_DX = 4
+def shifted(im, dx):
+    out = Image.new('RGBA', (48, 48)); out.alpha_composite(im, (dx, 0)); return out
+def landing(): return shifted(cell('hands-on-knees'), LAND_DX)
+def landing_layers():
+    f = J['landing']; g = J['hands-on-knees']
+    for path in ('top/tank', 'shorts/short'):
+        s = Image.open('layers/%s/master-r%d.png' % (path, g['y'] // 48 + 1)).convert('RGBA'); k = g['x'] // 48
+        lay = shifted(s.crop(((k % 4) * 48, (k // 4) * 48, (k % 4) * 48 + 48, (k // 4) * 48 + 48)), LAND_DX)
+        fn = 'layers/%s/master-r%d.png' % (path, f['y'] // 48 + 1); s = Image.open(fn).convert('RGBA'); i = f['x'] // 48; at = ((i % 4) * 48, (i // 4) * 48)
+        s.paste(Image.new('RGBA', (48, 48)), at); s.paste(lay, at); s.save(fn)
 
-bl = block(); kn = kneel(); put('block', bl); put('jump', jump()); put('kneel', kn); put('landing', landing()); kneel_layers(kn); block_layers(bl)
+bl = block(); kn = kneel(); put('block', bl); put('jump', jump()); put('kneel', kn); put('landing', landing()); kneel_layers(kn); block_layers(bl); landing_layers()
 A.save('master-atlas.png', optimize=True)
-print('Edited block, jump, kneel and landing in art/mannequin/master-atlas.png (and the block, jump and kneel tank and shorts layers)')
+print('Edited block, jump, kneel and landing in art/mannequin/master-atlas.png (and the block, jump, kneel and landing tank and shorts layers)')
