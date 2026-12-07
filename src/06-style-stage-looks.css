@@ -311,6 +311,9 @@ body.bigpic #arena > .mpt { grid-area: mpt; }
 #arena .lmore > summary { cursor: pointer; font-size: 12px; font-weight: 600; padding: 4px 0; color: var(--mute); }
 #arena .lmore[open] > summary { color: var(--ink); } #arena .lmore .line { margin-top: 6px; }
 #arena .rstory { font-size: 13px; color: var(--ink); }
+/* the Continue (or Save / Play again) row stays pinned to the bottom of the screen while the long results scroll */
+#arena #result > .row:last-child { position: sticky; bottom: 0; z-index: 4; margin: 0 -12px -12px; padding: 10px 12px; background: var(--panel2); border-top: 2px solid var(--line); }
+body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; padding: 0; border: 0; background: none; }
 #arena .result .anbar .btn { background: transparent; color: var(--ink); border: 2px solid var(--line); box-shadow: none; width: auto; font-size: 13px; min-height: 36px; }
 #arena .ftab { white-space: nowrap; }
 #arena #feed3 > * { flex: none; }
