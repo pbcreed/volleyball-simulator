@@ -521,7 +521,7 @@
   function faceCanvas(p, J, f) {
     var c = document.createElement('canvas'); c.width = 48; c.height = 48; c.className = 'face'; if (p.name) { c.setAttribute('data-tip', p.name); }
     var g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.setTransform(3, 0, 0, 3, 0, 0);
-    g.fillStyle = mixC(J, tok('--line'), 0.55); g.fillRect(0, 0, 16, 16);
+    g.fillStyle = pal(mixC(J, tok('--line'), 0.55)); g.fillRect(0, 0, 16, 16);
     player(mqSlotOfP(p), g, 8, 25, p.look || BASE_LOOK, J, null, 'idle', f, false, 0); return c;
   }
   function boardFaces(M) {
