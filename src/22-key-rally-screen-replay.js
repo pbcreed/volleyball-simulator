@@ -504,6 +504,7 @@
     var wh = krWhatHtml(K, d); $('krWhat').hidden = !wh; $('krWhat').innerHTML = wh;
     $('krSum').innerHTML = krSum();
     $('krTrack').innerHTML = krTrackHtml(d);
+    $('krPanel').classList.toggle('lite', !KRV.trails);   // B1 (Eli, Dec 7): your choices first; her read, the odds and the mastery pips behind More
     var vb = $('krView'); vb.hidden = LAY() === 'desk'; vb.setAttribute('aria-pressed', String(KRV.view === 'match')); $('krTrail').setAttribute('aria-pressed', String(KRV.trails));
     $('krCommit').disabled = !krReady() || performance.now() - (K.at || 0) <= KR_SETTLE;
     $('krReset').disabled = !(s.spot || s.aim || s.zone || s.seam || s.hes || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));

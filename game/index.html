@@ -121,6 +121,7 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 #krOver { position: absolute; z-index: 4; touch-action: none; cursor: crosshair; }
 #krOver[hidden] { display: none; }
 #krPanel.onCourt #krCourt { display: none; }
+#krPanel.lite .krRead, #krPanel.lite .krOpts .btn i { display: none; }
 #krPanel.busy .krBody, #krPanel.busy .krAct { opacity: .5; pointer-events: none; }
 #krPanel { margin: 6px 0; padding: 8px; border: 2px solid var(--line); border-radius: var(--r); background: var(--panel); box-shadow: 0 3px 0 var(--line); }
 .krHead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
@@ -1804,7 +1805,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     <canvas id="court" width="640" height="320" role="img" aria-label="Pixel volleyball court showing the rally"></canvas>
     <canvas id="krOver" tabindex="0" role="img" aria-label="Key rally: tap or drag on the court to move your spot or aim" hidden></canvas>
     <section id="krPanel" aria-labelledby="krTitle" hidden>
-      <div class="krHead"><b id="krTitle"></b><span class="mini num" id="krCtx"></span><button type="button" class="btn ghost" id="krView" aria-pressed="false" data-tiph="Match view" data-tip="Choose on the match view instead of the overhead court. Press again to go back." hidden>Match view</button><button type="button" class="btn ghost" id="krTrail" aria-pressed="false" data-tiph="More" data-tip="Also show everyone's path and the ball's flights so far, and where everyone stood at your previous decision.">More</button></div>
+      <div class="krHead"><b id="krTitle"></b><span class="mini num" id="krCtx"></span><button type="button" class="btn ghost" id="krView" aria-pressed="false" data-tiph="Match view" data-tip="Choose on the match view instead of the overhead court. Press again to go back." hidden>Match view</button><button type="button" class="btn ghost" id="krTrail" aria-pressed="false" data-tiph="More" data-tip="Also show her read of them, the odds and how well she knows each technique, everyone's path and the ball's flights so far, and where everyone stood at your previous decision.">More</button></div>
       <div class="krTrack" id="krTrack" aria-label="The rally so far"></div>
       <div class="krLast" id="krLast" aria-live="polite" hidden></div>
       <div class="krBody">
@@ -7504,6 +7505,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var wh = krWhatHtml(K, d); $('krWhat').hidden = !wh; $('krWhat').innerHTML = wh;
     $('krSum').innerHTML = krSum();
     $('krTrack').innerHTML = krTrackHtml(d);
+    $('krPanel').classList.toggle('lite', !KRV.trails);   // B1 (Eli, Dec 7): your choices first; her read, the odds and the mastery pips behind More
     var vb = $('krView'); vb.hidden = LAY() === 'desk'; vb.setAttribute('aria-pressed', String(KRV.view === 'match')); $('krTrail').setAttribute('aria-pressed', String(KRV.trails));
     $('krCommit').disabled = !krReady() || performance.now() - (K.at || 0) <= KR_SETTLE;
     $('krReset').disabled = !(s.spot || s.aim || s.zone || s.seam || s.hes || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));
