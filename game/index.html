@@ -159,7 +159,8 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 .krPg { text-align: left; border-left-width: 4px; }
 .krPg.up { border-left-color: #2e9e5b; }
 .krPg.dn { border-left-color: #e2574a; }
-.krAct { display: flex; gap: 6px; position: sticky; bottom: 0; z-index: 1; padding: 4px 0 2px; background: var(--panel); }
+.krAct { display: flex; gap: 6px; position: sticky; bottom: 0; z-index: 5; margin-top: 6px; padding: 4px 0 2px; background: var(--panel); }   /* the whole panel's bar, so Commit stays on screen (review fix, Dec 7) */
+.krWhat, .krPv { scroll-margin-bottom: 68px; }
 .krAct .btn { flex: 1 1 auto; min-height: 36px; }
 #krBtn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 @media (pointer: coarse) { .krOpts .btn, .krAct .btn, .krAns .btn, .krPv .btn { min-height: 42px; } }
@@ -1810,9 +1811,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
           <div class="krOpts" id="krAims" role="group" aria-label="Serve target" hidden></div>
           <div class="krWhat" id="krWhat" hidden></div>
           <div class="mini" id="krSum" aria-live="polite"></div>
-          <div class="krAct"><button type="button" class="btn" id="krCommit">Commit</button><button type="button" class="btn ghost" id="krReset">Reset</button><button type="button" class="btn ghost" id="krWhatBtn" data-tiph="What if" data-tip="Try this pick before you commit: the rally plays out 24 times from here, from your read of them, and the most common way shows as a ghost on the court. The real rally doesn't change.">What if</button><button type="button" class="btn ghost" id="krBack" data-tiph="Hand back" data-tip="She plays the rest of this rally on her own.">Hand back</button></div>
         </div>
       </div>
+      <div class="krAct"><button type="button" class="btn" id="krCommit">Commit</button><button type="button" class="btn ghost" id="krReset">Reset</button><button type="button" class="btn ghost" id="krWhatBtn" data-tiph="What if" data-tip="Try this pick before you commit: the rally plays out 24 times from here, from your read of them, and the most common way shows as a ghost on the court. The real rally doesn't change.">What if</button><button type="button" class="btn ghost" id="krBack" data-tiph="Hand back" data-tip="She plays the rest of this rally on her own.">Hand back</button></div>
     </section>
     <div id="coachStatus" role="status"></div>
     <div class="ticker" id="ticker"><span id="tkPlay">&nbsp;</span><span id="tkCall"></span></div>
@@ -7000,6 +7001,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     shot: { cross: 'A hard swing across the court, to the far corner.', roll: 'A soft topspin shot over the block, deep into the court.' },
     serve: { basic: 'A plain serve: safe, rarely an ace.' }
   };
+  var KR_SETTLE = 300;   // ms after a decision shows before Commit and Hand back take a press
   function krTip(d, id) {
     var T = KR_TIPS, a = ABIL[id] && ABIL[id].d;
     if (d.kind === 'defend') return T.defend[id] || '';
@@ -7204,16 +7206,16 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
     current.res = M.res; current.sets = M.sets; current.line = M.line;
     var t0 = krLastT(K), r = M.rallies[K.k];
-    play.kr = null; krHide();
+    play.kr = null; krHide(); play.krFeed = [];   // the feed waits for the point to end, so it doesn't tell the replay's ending (review fix)
     if (t0 != null && r && r.tl && r.tl.acts && r.tl.acts.length && tlrOk(r)) {   // her last decision to the end of the point, then the replay
       var fb = krOutcome(K, K.hist[K.hist.length - 1], r.ev, r.tl, -1);
       play.kr = K; krClip(r.tl, r, t0, r.tl.end + TLR.tail, false, function () {
         play.wait = Math.max(play.wait, fb && fb.txt ? 2200 : 700);
         if (fb && fb.txt) { sayPlay(fb.txt); KRV.hold = { fb: fb, cs: K.cs, until: performance.now() + 2200 }; }
       }); play.kr = null;
-      if (fb && fb.txt) addFeed('<div class="setline">' + esc(fb.txt) + '</div>');
+      if (fb && fb.txt) play.krFeed.push('<div class="setline">' + esc(fb.txt) + '</div>');
     }
-    addFeed('<div class="setline">Key rally' + (K.n ? ': ' + K.n + (K.n > 1 ? ' decisions' : ' decision') : ': nothing came to ' + esc((M.us[K.ci].name || 'Bare').split(' ')[0])) + '</div>');
+    play.krFeed.push('<div class="setline">Key rally' + (K.n ? ': ' + K.n + (K.n > 1 ? ' decisions' : ' decision') : ': nothing came to ' + esc((M.us[K.ci].name || 'Bare').split(' ')[0])) + '</div>');
     krBtnUpd(); updTO();
   }
   function krHandBack() {
@@ -7399,10 +7401,16 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     $('krCtx').textContent = 'Set ' + (pt.set + 1) + ' · ' + sc[0] + '-' + sc[1] + ' · ' + (we ? 'we serve' : 'they serve') + (pt.mp ? ' · match point' : pt.sp >= 0 ? ' · set point' : '');
     var wasHidden = $('krPanel').hidden; $('krPanel').hidden = false;
     if (ST.on && ST.dr) stDrawer(ST.dr); else if (ST.on && wasHidden) stFit();
-    if (!ST.on && wasHidden) $('krPanel').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    krRender();
+    if (!ST.on && wasHidden) (LAY() === 'desk' ? $('krPanel') : $('court')).scrollIntoView({ block: LAY() === 'desk' ? 'nearest' : 'start', behavior: krScrollB() });   // phone: the match view first, the panel under it (review fix)
+    krRender(); krSettle(K);
     var f = $('krPanel').querySelector('[data-krt]') || $('krCommit');
     if ($('menu').hidden) f.focus({ preventScroll: true });
+  }
+  function krScrollB() { return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; }
+  // a press in the first moment of a decision is a double click's second half: Commit shows it is off until then (review fix)
+  function krSettle(K) {
+    var n = K.n; $('krCommit').disabled = true; $('krBack').disabled = true;
+    setTimeout(function () { if (play && play.kr === K && K.n === n && K.d) { $('krCommit').disabled = !krReady(); $('krBack').disabled = false; } }, KR_SETTLE);
   }
   function krPct(o, L, cv) {
     return Object.keys(o || {}).filter(function (k) { return o[k] >= 0.05; }).sort(function (a, b) { return o[b] - o[a]; })
@@ -7450,8 +7458,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var K = play.kr, d = K.d, s = K.sel, o = [];
     if (s.tech && d.options.length > 1) o.push(esc(String(krLab(d, s.tech)).replace(/^\d · /, '')));
     if (d.kind === 'serve') o.push(s.zone ? (s.ri != null ? krNm(play.M.them[s.ri]) : 'who?') + ' · ' + KR_ZONE[s.zone] + (s.weak ? ', weak side' : '') : 'her own aim');
-    else if (d.aims && s.tech) o.push(s.aim ? 'aimed' : 'usual spot');
-    if (d.area) { var b = krBase(d); o.push(s.spot ? 'move ' + Math.sqrt(Math.pow(s.spot.u - b.u, 2) + Math.pow(s.spot.v - b.v, 2)).toFixed(1) + ' m' : 'stay'); }
+    else if (d.aims && s.tech) o.push(s.aim ? 'aim: yours' : 'aim: her usual');
+    if (d.area) { var b = krBase(d); o.push(s.spot ? 'spot: move ' + Math.sqrt(Math.pow(s.spot.u - b.u, 2) + Math.pow(s.spot.v - b.v, 2)).toFixed(1) + ' m' : 'spot: stay'); }
     if (s.seam) o.push('seam ' + s.seam);
     if (s.hes) o.push('hesitate');
     return o.join(' · ');
@@ -7482,7 +7490,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     $('krSum').innerHTML = krSum();
     $('krTrack').innerHTML = krTrackHtml(d);
     var vb = $('krView'); vb.hidden = LAY() === 'desk'; vb.setAttribute('aria-pressed', String(KRV.view === 'match')); $('krTrail').setAttribute('aria-pressed', String(KRV.trails));
-    $('krCommit').disabled = !krReady();
+    $('krCommit').disabled = !krReady() || performance.now() - (K.at || 0) <= KR_SETTLE;
     $('krReset').disabled = !(s.spot || s.aim || s.zone || s.seam || s.hes || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));
     krDraw();
     $('krKey').innerHTML = krKeyHtml(d);
@@ -7774,7 +7782,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var s = K.sel;
     if (b.id === 'krTrail') { KRV.trails = !KRV.trails; b.setAttribute('aria-pressed', String(KRV.trails)); krRender(); return; }
     if (b.id === 'krView') { KRV.view = KRV.view === 'match' ? 'top' : 'match'; krRender(); if (KRV.view === 'match') $('court').scrollIntoView({ block: 'nearest' }); return; }
-    var settled = performance.now() - (K.at || 0) > 300;   // a double click doesn't also answer the next decision
+    var settled = performance.now() - (K.at || 0) > KR_SETTLE;   // a double click doesn't also answer the next decision
     if (b.id === 'krCommit') { if (settled) krCommit(); return; }
     if (b.id === 'krBack') { if (settled) krHandBack(); return; }
     if (b.id === 'krReset') { var t0 = d.options.length === 1 || d.kind === 'adjust' ? s.tech : null; K.sel = { tech: t0, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null, hes: false }; krRender(); return; }
@@ -7832,16 +7840,17 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var groups = order.map(function (t) { return G[t]; }).sort(function (a, b) { return b.n - a.n; });
     K.pv = { key: krPvKey(K, d), ok: res.ok, n: res.runs.length, won: won, lost: lost, groups: groups, g: 0, pick: pick, t0: performance.now() };
     krRender();
+    var pv = $('krWhat').querySelector('.krPv'); if (pv) pv.scrollIntoView({ block: 'nearest', behavior: krScrollB() });   // above the Commit bar (review fix)
   }
   function krWhatHtml(K, d) {
     var A = krAnsOf(d), h = '';
-    if (A) h += '<div class="krAns" role="group" aria-label="' + esc(A.lab) + '"><span class="mini"' + tipA('What if they...', 'Say what you think they will do, and the what-if plays it that way. Your read: what she reads of them decides it.') + '>' + esc(A.lab) + ':</span>' +
+    if (A) h += '<div class="krAns" role="group" aria-label="' + esc(A.lab) + '"><span class="mini"' + tipA('What if they...', 'Say what you think they will do, and the what-if plays it that way. Your read: what she reads of them decides it.') + '>What if · ' + esc(A.lab.toLowerCase()) + ':</span>' +
       '<button type="button" class="btn ghost" data-kra="" aria-pressed="' + !K.ans + '">your read</button>' +
       A.opts.map(function (o) { return '<button type="button" class="btn ghost" data-kra="' + esc(o.id) + '" aria-pressed="' + (K.ans === o.id) + '">' + esc(o.label) + '</button>'; }).join('') + '</div>';
     var P = K.pv;
     if (P) {
       var on = P.n - P.won - P.lost, pc = function (x) { return Math.round(x / Math.max(1, P.n) * 100) + '%'; };
-      h += '<div class="krPv" aria-live="polite"><div class="mini"' + tipA('What if', P.n + ' tries of this pick from here, played from her read of them, not from what they really have planned. Nothing here changes the real rally.') + '><b>What if</b> · won ' + pc(P.won) + ' · lost ' + pc(P.lost) + (on ? ' · goes on ' + pc(on) : '') + '</div>' +
+      h += '<div class="krPv" aria-live="polite"><div class="mini"' + tipA('What if', P.n + ' tries of this pick from here, played from her read of them, not from what they really have planned. Nothing here changes the real rally.') + '><b>What if</b> · ' + (on >= P.n * 0.8 ? 'goes on ' + pc(on) + ' · won ' + pc(P.won) + ' · lost ' + pc(P.lost) : 'won ' + pc(P.won) + ' · lost ' + pc(P.lost) + (on ? ' · goes on ' + pc(on) : '')) + '</div>' +
         P.groups.slice(0, 4).map(function (gr, j) { return '<button type="button" class="btn ghost krPg ' + (gr.good === true ? 'up' : gr.good === false ? 'dn' : '') + '" data-krg="' + j + '" aria-pressed="' + (P.g === j) + '"' + tipA('Ghost', 'Show this one as a ghost on the court.') + '>' + esc(gr.txt) + ' <b class="num">' + gr.n + '</b></button>'; }).join('') +
         (P.groups.length > 4 ? '<span class="mini">+' + (P.groups.length - 4) + ' more</span>' : '') + '</div>';
     }
@@ -7878,6 +7887,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s), lbl: kcPickLbl(d, ch) });
     KRV.fb = null;
     K.d = null; krOverOff();
+    if (!ST.on && LAY() !== 'desk') { var cr = $('court').getBoundingClientRect(); if (cr.top < 0 || cr.bottom > innerHeight) $('court').scrollIntoView({ block: 'start', behavior: krScrollB() }); }   // phone: watch the step it leads to (review fix)
     if (K.drv.commit(d, ch)) krNext();
   }
   function startPlayback(M) {
@@ -8154,7 +8164,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return true;
   }
   function endRally() {
-    var M = play.M, r = M.rallies[play.ri], run = 0;
+    var M = play.M, r = M.rallies[play.ri], run = 0, cutOn = false;   // cutOn: Legend's card is up, so it's the only banner (review fix)
+    if (play.krFeed) { play.krFeed.forEach(addFeed); play.krFeed = null; }
     for (var rj = play.ri; rj >= 0 && M.rallies[rj].win === r.win && M.rallies[rj].set === r.set; rj--) run++;   // current scoring run
     if (play.replay) run = 0;
     var lgR = play.legend || (r.kr != null && !play.replay);   // a key rally ends with Legend's card too (Eli, Dec 7)
@@ -8182,7 +8193,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (nearS) { sfx('ooh', 0.8); arena.crowdOoh = performance.now(); }
       arena.crowdPt = { t: performance.now(), side: r.win, big: !!bigS || run >= 4 };
       var runA = run >= 3 ? 1 + Math.min(0.8, (run - 2) * 0.2) : 1;   // the crowd gets louder with every point of a run
-      if (lgR && legendCut(r, run)) { play.wait = Math.max(play.wait, 1500); sfx('cheer', 0.5 * (SND.crowd || 1)); if (arena.cut.tag) setTimeout(function () { sfx('clap', 0.9 * (SND.crowd || 1)); }, 300); }   // Legend: the crowd gets louder too
+      if (lgR && legendCut(r, run)) { cutOn = true; play.wait = Math.max(play.wait, 1500); sfx('cheer', 0.5 * (SND.crowd || 1)); if (arena.cut.tag) setTimeout(function () { sfx('clap', 0.9 * (SND.crowd || 1)); }, 300); }   // Legend: the crowd gets louder too
       sfx('cheer', (r.win === 0 ? 0.8 : 0.45) * (bigS ? 1.6 : 1) * runA * (SND.crowd || 1)); if (bigS || run >= 4) sfx('clap', 0.8 * runA * (SND.crowd || 1)); if (run >= 5) setTimeout(function () { sfx('chant', 0.9 * (SND.crowd || 1)); }, 700);
     }
     if (arena.fmt !== 6 && !r.sw) {
@@ -8194,7 +8205,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         a5.tx = mx5; a5.td = clamp(md5 - 0.06, 0.1, 0.9); b5.tx = mx5; b5.td = clamp(md5 + 0.06, 0.1, 0.9);
         var rit = bigP ? 'block' : 'five', fr5 = ck2 + 380;
         a5.ritual = { pose: rit, from: fr5, until: fr5 + 520, jump: bigP ? 6 : 0 }; b5.ritual = { pose: rit, from: fr5, until: fr5 + 520, jump: bigP ? 6 : 0 };
-        if (bigP) say(fxR() < 0.5 ? a5 : b5, fxOne(['Yes!', "Let's go!", 'Come on!']));
+        if (bigP && !cutOn) say(fxR() < 0.5 ? a5 : b5, fxOne(['Yes!', "Let's go!", 'Come on!']));
         // a stuff gets its moment: the blocker stays at the net flexing, the partner runs up for the leaping high five
         var stE = r.ev.filter(function (x) { return x.a === 'block' && !x.cover; })[0], stAtk = stE ? r.ev[r.ev.indexOf(stE) - 1] : null;
         var stBl = stE && arena.sides[stE.s] && arena.sides[stE.s][stE.i], stPw = stBl ? clamp((((stBl.p && stBl.p.block) || 40) - 22) / 50, 0, 1) * (stAtk && stAtk.soft ? 0.55 : 1) : 0;
@@ -8209,7 +8220,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (nAtk >= 4) wS.forEach(function (pl) { if (pl.ritual) pl.ritual.until += 0; });
       // the partner's personality shows up between points
       var pt = arena.sides[0].filter(function (pl) { return !pl.p.isEli && pl.p.trait; })[0];
-      if (pt && fxR() < 0.3) { var TR = pt.p.trait, lost = r.win !== 0, Lx = null;
+      if (pt && !cutOn && fxR() < 0.3) { var TR = pt.p.trait, lost = r.win !== 0, Lx = null;
         if (TR === 'fiery') Lx = lost ? (run >= 2 ? ['LET\'S GO! Wake up!', 'Come ON!', 'Our ball. Next one!'] : null) : ['YES!', 'That\'s us!'];
         else if (TR === 'steady') Lx = lost ? ['Next ball.', 'All good. Reset.', 'Breathe.'] : ['Nice.', 'Good, keep it simple.'];
         else if (TR === 'nervous') Lx = lost ? ['Sorry...', 'My bad.', 'Ugh.'] : (r.sp >= 0 ? ['Okay okay okay...'] : null);
@@ -8221,8 +8232,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         var h1 = lS[0], h2 = lS[1], hx5 = (h1.x + h2.x) / 2, hd5 = (h1.d + h2.d) / 2;
         h1.tx = hx5 - (h1.side === 0 ? -3 : 3); h1.td = clamp(hd5 - 0.05, 0.1, 0.9); h2.tx = hx5 - (h2.side === 0 ? -3 : 3); h2.td = clamp(hd5 + 0.05, 0.1, 0.9);
         h1.ritual = { pose: 'five', from: ck2 + 550, until: ck2 + 950 }; h2.ritual = { pose: 'five', from: ck2 + 550, until: ck2 + 950 };
-        say(h1, fxOne(['Shake it off.', 'Next one.', 'Reset. We got this.', 'One at a time.', 'Breathe.']));
-        if (!(r.sp >= 0)) arena.msg = run + '-0 RUN';
+        if (!cutOn) say(h1, fxOne(['Shake it off.', 'Next one.', 'Reset. We got this.', 'One at a time.', 'Breathe.']));
+        if (!(r.sp >= 0) && !cutOn) arena.msg = run + '-0 RUN';
         play.wait = Math.max(play.wait, 1300);
       }
     }

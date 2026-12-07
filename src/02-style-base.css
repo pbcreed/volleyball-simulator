@@ -154,7 +154,8 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 .krPg { text-align: left; border-left-width: 4px; }
 .krPg.up { border-left-color: #2e9e5b; }
 .krPg.dn { border-left-color: #e2574a; }
-.krAct { display: flex; gap: 6px; position: sticky; bottom: 0; z-index: 1; padding: 4px 0 2px; background: var(--panel); }
+.krAct { display: flex; gap: 6px; position: sticky; bottom: 0; z-index: 5; margin-top: 6px; padding: 4px 0 2px; background: var(--panel); }   /* the whole panel's bar, so Commit stays on screen (review fix, Dec 7) */
+.krWhat, .krPv { scroll-margin-bottom: 68px; }
 .krAct .btn { flex: 1 1 auto; min-height: 36px; }
 #krBtn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 @media (pointer: coarse) { .krOpts .btn, .krAct .btn, .krAns .btn, .krPv .btn { min-height: 42px; } }
