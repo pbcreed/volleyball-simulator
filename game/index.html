@@ -7567,7 +7567,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (krContact(d)) it('<path d="M2 8 L9 4" stroke="#1b2340" stroke-width="1" stroke-dasharray="1.5 1.5"/><circle cx="11" cy="4" r="3" fill="none" stroke="#1b2340" stroke-width="1.4"/><circle cx="11" cy="4" r="0.9" fill="#1b2340"/>', 'Contact', d.kind === 'defend' ? 'Where their hitter will hit the ball from (she gets there while the set is up). The block is drawn from this point.' : 'Where you will hit the ball from (you get there while the set is up). The shot areas and the block are drawn from this point.');
     var sh = krShades(d), away = d.kind === 'defend' && f.role === 'block' && K.sel.spot && K.sel.spot.u > 1.2;
     if (away && sh.length) it('<path d="M2 5 H14" stroke="#1b2340" stroke-width="1.4" stroke-dasharray="2 2"/>', 'No block', 'Your spot is away from the net: you can\'t block from there, so you defend.');
-    else if (sh.length) it('<path d="M8 1 V9" stroke="#1b2340" stroke-width="2.4" stroke-linecap="round"/>', 'Block', d.kind === 'defend' ? 'Where the blocker\'s hands will be for this call.' : d.kind === 'adjust' ? 'The block you see in the air.' : 'Your read of their block: the darker, the more likely.');
+    else if (sh.length) it('<defs><linearGradient id="krBlkG"><stop offset="0" stop-color="#1b2340" stop-opacity="0.75"/><stop offset="1" stop-color="#1b2340" stop-opacity="0"/></linearGradient></defs><path d="M3 3.5 L15 0.5 L15 9.5 L3 6.5 Z" fill="url(#krBlkG)"/><path d="M3 1.5 V8.5" stroke="#1b2340" stroke-width="2.4" stroke-linecap="round"/>', 'Block', (d.kind === 'defend' ? 'Where the blocker\'s hands will be for this call.' : d.kind === 'adjust' ? 'The block you see in the air.' : 'Your read of their block: the darker, the more likely.') + ' The shadow behind the hands is where a hard swing gets stopped: darkest straight behind them, fading where the hands only get a touch.');
     else if (d.kind === 'defend' && (f.role === 'block' ? K.sel.tech : f.call) === 'pull') it('<path d="M2 5 H14" stroke="#1b2340" stroke-width="1.4" stroke-dasharray="2 2"/>', 'No block', 'Pull: the blocker drops off the net, and both of you defend.');
     var cv = krCover(d), seen = {};
     Object.keys(cv).forEach(function (t) { if (d.kind === 'defend' || !K.sel.tech || K.sel.tech === t) seen[cv[t]] = 1; });   // only the shot areas on the court
@@ -7655,10 +7655,25 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       else [[A.u0, A.v0], [A.u1, A.v0], [A.u1, A.v1], [A.u0, A.v1]].forEach(function (uv, k2) { var q2 = G(c0, uv[0], uv[1]); if (k2) g.lineTo(q2[0], q2[1]); else g.moveTo(q2[0], q2[1]); });
       g.closePath(); g.fillStyle = 'rgba(46,158,91,0.2)'; g.fill(); g.setLineDash([5 * u, 3 * u]); g.strokeStyle = 'rgba(30,110,60,0.9)'; g.lineWidth = 1.5 * u; g.stroke(); g.setLineDash([]);
     }
-    // the block: the hands at the net (a read: the darker, the more likely)
+    // the block: the hands at the net and the shadow they cast on the sand behind them (Eli, Dec 7: bigger, darkest where
+    // the block is surest, fading as it widens). The shadow is the hitter's lines through the hands, as in spShadow: a solid
+    // core where the hands are squarely in the way (0.45 m each side), an edge out to 0.8 m where they only get a touch,
+    // a little narrower when her hands are off the net. A read: the darker, the more likely.
     krShades(d).forEach(function (B) {
       var bp = spBlockPt(B.dcs, B.hp, B.z), mine = d.kind === 'defend' && (d.info || {}).role === 'block' && s.spot;
       if (mine) { if (s.spot.u > 1.2) return; bp = spP(c0, s.spot.u, s.spot.v); }   // her hands go where she stands; away from the net, no block
+      var hp = B.hp, sd = spS(B.dcs), pen = Math.max(0, Math.abs(bp.x) - 0.6), x0 = sd * 0.15, x1 = sd * 8;
+      var yAt = function (yn, x) { return hp.y + (yn - hp.y) * (x - hp.x) / ((0 - hp.x) || 1e-6); };   // the line from the hitter through yn at the net
+      var hc = P(x0, bp.y), hf = P(x1, clamp(yAt(bp.y, x1), -4, 4)), hr = Math.sqrt((hf[0] - hc[0]) * (hf[0] - hc[0]) + (hf[1] - hc[1]) * (hf[1] - hc[1])) || 1;   // fades out from the hands
+      [[0.8 - pen, 0.3], [0.45 - pen, 0.6]].forEach(function (w) {
+        if (w[0] <= 0) return;
+        var q = [], n = 12, k2;   // each edge in steps, kept on the court (from a hitter close to the net the lines fan out wide)
+        for (k2 = 0; k2 <= n; k2++) { var xa = x0 + (x1 - x0) * k2 / n; q.push(P(xa, clamp(yAt(bp.y - w[0], xa), -4, 4))); }
+        for (k2 = n; k2 >= 0; k2--) { var xb = x0 + (x1 - x0) * k2 / n; q.push(P(xb, clamp(yAt(bp.y + w[0], xb), -4, 4))); }
+        var gr = g.createRadialGradient(hc[0], hc[1], 0, hc[0], hc[1], hr), al = w[1] * (0.35 + 0.65 * B.a);
+        gr.addColorStop(0, 'rgba(27,35,64,' + al.toFixed(3) + ')'); gr.addColorStop(0.4, 'rgba(27,35,64,' + (al * 0.45).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(27,35,64,0)');
+        g.beginPath(); q.forEach(function (p2, k2) { if (k2) g.lineTo(p2[0], p2[1]); else g.moveTo(p2[0], p2[1]); }); g.closePath(); g.fillStyle = gr; g.fill();
+      });
       g.strokeStyle = 'rgba(27,35,64,' + Math.min(1, 0.3 + 0.7 * B.a).toFixed(3) + ')'; g.lineWidth = 4 * u; g.lineCap = 'round'; line(P(bp.x, bp.y - 0.45, 2.35), P(bp.x, bp.y + 0.45, 2.35)); g.lineCap = 'butt';
     });
     // coverage (defense; Eli, Dec 7: cones, not dots): a cone from the hitter to where each of their shots lands, coloured by
