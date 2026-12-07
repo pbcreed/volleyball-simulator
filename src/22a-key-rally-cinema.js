@@ -40,7 +40,7 @@
     var r = R.r, tl = R.tl, me = play.krCi || 0, EV = tlrEvs(r, tl), win = r.win, slow = [], tags = [];
     var hero = function (t) { return (R.heroes || []).some(function (h) { return Math.abs(h.t - t) < 1e-6; }); };
     // 4B: a short slow-down at each of her own contacts
-    tl.acts.forEach(function (a) { if (a.s === 0 && a.i === me && a.a !== 'block jump') slow.push({ t0: a.t - 0.2, t1: a.t + 0.1, k: FX.slowHer }); });
+    // no slow motion on her touches or the turning point any more (Eli, Dec 7: shorter key rallies); hero shots and the line call keep theirs
     // 4C: the turning point, the touch that decided the rally (not hers, not a hero shot): an error, a touch the losing
     // side got poorly, else the winners' last dig that kept the rally alive
     var best = null;
@@ -55,7 +55,6 @@
     });
     if (best) {
       var ta = best.a, tp = arena.sides[ta.s] && arena.sides[ta.s][ta.i];
-      slow.push({ t0: ta.t - 0.3, t1: ta.t + 0.15, k: FX.slowTurn });
       if (tp) tags.push({ pl: tp, txt: 'Turning point', t0: ta.t - 0.3, t1: ta.t + 1.1, res: Infinity, good: null, turn: true });
     }
     R.turn = best ? best.a : null;

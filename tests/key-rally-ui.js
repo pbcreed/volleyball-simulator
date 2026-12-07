@@ -50,7 +50,7 @@ const instrumented = instrument(html, `
     // K7: what the replay plans from the recording: slow motion on each of her touches, a tag for each of her picks
     k7: function () {
       var R = play.tlr, me = play.krCi || 0, her = R.tl.acts.filter(function (a) { return a.s === 0 && a.i === me && a.a !== 'block jump'; });
-      var slowHer = her.filter(function (a) { return R.slow.some(function (w) { return w.k === FX.slowHer && a.t > w.t0 && a.t < w.t1; }); }).length;
+      var slowHer = her.filter(function (a) { return R.slow.some(function (w) { return a.t > w.t0 && a.t < w.t1 && w.k !== FX.slowCall; }); }).length;
       var gaps = [kcGap({ x: 8.04, y: 1 }), kcGap({ x: -3, y: -4.1 }), kcGap({ x: 7.97, y: 0 })];
       return { her: her.length, slowHer: slowHer, tags: R.tags.filter(function (g) { return !g.turn; }).length, picks: play.krLast === play.ri && play.krHist ? play.krHist.length : 0,
         labels: R.tags.every(function (g) { return typeof g.txt === 'string' && g.txt.length > 0 && g.t1 > g.t0; }), turns: R.tags.filter(function (g) { return g.turn; }).length,
@@ -309,7 +309,7 @@ async function slice(browser, options, label) {
         assert(await page.locator('#krSkip').isVisible(), 'Skip replay shows during the replay');
         assert.equal((await page.evaluate(() => window.krTest.replay())).ri, k, 'the replay is of the key rally itself: its point is scored once, when the replay ends');
         const k7 = await page.evaluate(() => window.krTest.k7());
-        assert(k7.slowHer === k7.her, `K7: each of her touches slows down (${k7.slowHer} of ${k7.her})`);
+        assert(k7.slowHer === 0, `her touches play at full speed (Eli, Dec 7): ${k7.slowHer} of ${k7.her} slowed`);
         assert(k7.tags === k7.picks && k7.labels && k7.turns <= 1, `K7: a tag for each of her picks (${k7.tags} tags, ${k7.picks} picks, ${k7.turns} turning point)`);
         assert(k7.gapOk, 'K7: the line call measures the gap to the nearest line');
         k7tags += k7.tags; k7turns += k7.turns;

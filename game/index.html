@@ -5935,7 +5935,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     net: 520, netPx: 2, netReach: 0.22,    // net ripple: how long, how far the mesh moves, how far along the net it spreads
     // the key rally replay (K7, Eli 2026-12-07; times in seconds of replay time)
     camZoom: 0.30, camLead: 0.4, camEase: 220,      // action camera: how far in, how far it leans toward the next touch, how slowly it follows (ms)
-    slowHer: 0.5, slowTurn: 0.4, slowCall: 0.12,     // replay speed on her touches, on the turning point, and as a close ball lands
+    slowCall: 0.12,                                  // replay speed as a close ball lands (her touches and the turning point play at full speed since Dec 7)
     speedRun: 170,                                   // a player running faster than this (world px/s) trails speed lines
     // after a key rally (Eli, 2026-12-07: less dead time, and a hard swing's ball bounces)
     tailLast: 0.5, tailReplay: 0.8, holdLast: 1200,  // seconds the last step and the replay run on after the ball lands; ms the result line holds
@@ -8321,7 +8321,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var r = R.r, tl = R.tl, me = play.krCi || 0, EV = tlrEvs(r, tl), win = r.win, slow = [], tags = [];
     var hero = function (t) { return (R.heroes || []).some(function (h) { return Math.abs(h.t - t) < 1e-6; }); };
     // 4B: a short slow-down at each of her own contacts
-    tl.acts.forEach(function (a) { if (a.s === 0 && a.i === me && a.a !== 'block jump') slow.push({ t0: a.t - 0.2, t1: a.t + 0.1, k: FX.slowHer }); });
+    // no slow motion on her touches or the turning point any more (Eli, Dec 7: shorter key rallies); hero shots and the line call keep theirs
     // 4C: the turning point, the touch that decided the rally (not hers, not a hero shot): an error, a touch the losing
     // side got poorly, else the winners' last dig that kept the rally alive
     var best = null;
@@ -8336,7 +8336,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     });
     if (best) {
       var ta = best.a, tp = arena.sides[ta.s] && arena.sides[ta.s][ta.i];
-      slow.push({ t0: ta.t - 0.3, t1: ta.t + 0.15, k: FX.slowTurn });
       if (tp) tags.push({ pl: tp, txt: 'Turning point', t0: ta.t - 0.3, t1: ta.t + 1.1, res: Infinity, good: null, turn: true });
     }
     R.turn = best ? best.a : null;
