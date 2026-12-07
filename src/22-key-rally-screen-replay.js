@@ -247,15 +247,31 @@
   function tlrCues(r, tl) {
     var q = [], used = {}, A = arena.sides, me = play.krCi || 0;
     var evOf = function (a) { var k = 0, n = used[a] || 0; for (var j = 0; j < r.ev.length; j++) if (r.ev[j].a === a && k++ === n) { used[a] = n + 1; return r.ev[j]; } return null; };
+    // Legend in the replay (Eli, Dec 7): the hit that ends the point and great digs are hero shots
+    var lgOf = function (a, e) {
+      if (!e) return null; var j = r.ev.indexOf(e), nx = r.ev[j + 1];
+      if (a.a === 'serve' && nx && nx.a === 'ace' && !nx.let) return { k: 'ace', big: true, tier: 2 };
+      if (a.a === 'attack' && nx && nx.a === 'kill' && !nx.tool && !nx.tch) return { k: 'kill', big: true, tier: 2, fooled: /^(roll|cut|highline)$/.test(e.dir || '') ? nx : null };
+      if (a.a === 'block' && !e.cover && j === r.ev.length - 1) return { k: 'stuff', big: true, tier: 2 };
+      if ((a.a === 'dig' || a.a === 'pass') && e.great) return { k: e.pancake ? 'pancake' : 'dig', big: true, tier: 2 };
+      return null;
+    };
     var cue = function (t, fn) { q.push({ t: t, fn: fn }); };
     tl.acts.forEach(function (a) {
       var pl = A[a.s] && A[a.s][a.i]; if (!pl) return;
-      var e = a.a === 'block jump' ? null : evOf(a.a), mine = a.s === 0 && a.i === me;
+      var e = a.a === 'block jump' ? null : evOf(a.a), mine = a.s === 0 && a.i === me, lg = lgOf(a, e);
+      if (lg) { var LT = { t: a.t, lg: lg }; q.push({ t: a.t, hero: LT, fn: function () {} }); }
+      if (lg && lg.fooled) {   // the defender the shot beat: a red ?! as it lands
+        var lf = null; tl.fl.forEach(function (f) { if (!lf && f.t0 >= a.t - 1e-6) lf = f; });
+        var dv = A[1 - a.s] && A[1 - a.s][lg.fooled.ti != null ? lg.fooled.ti : 0];
+        if (lf && dv) cue(lf.t0 + lf.T * 0.8, function () { legendHuh(dv); });
+      }
       var touch = function (snd, amt, bs) { return function () {
         if (snd) sfx(snd, amt);
         if (a.a !== 'block jump') sayPlay(pName(pl) + ' · ' + (TLR_SAY[a.a] || a.a));
         play.tlr.bs = bs || 'normal'; arena.trail = [];
-        if (mine && a.a !== 'block jump') showKeyContact([(TLR_SAY[a.a] || a.a).replace(/^./, function (c) { return c.toUpperCase(); }), 'live']);
+        if (lg && !play.tlr.step) { legendHit({ lg: lg }); return; }   // the replay's hero shot (Legend)
+        if (mine && a.a !== 'block jump' && !play.tlr.step) showKeyContact([(TLR_SAY[a.a] || a.a).replace(/^./, function (c) { return c.toUpperCase(); }), 'live']);   // steps play straight through (Eli, Dec 7)
       }; };
       if (a.a === 'serve') {
         var ty = (e && e.type) || 'float', sj = { float: 4, jumpfloat: 10, topspin: 14 }[ty] || 0, dr = { topspin: 420, jumpfloat: 300, float: 250 }[ty];
@@ -299,7 +315,8 @@
     var motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     play.tlr = { r: r, tl: tl, t: t0, t0: t0, a0: a0, lead: lead, end: tl.end + TLR.tail, motion: motion, bs: 'normal', landed: false, ci: 0, cam: null,
       from: arena.sides.map(function (sd) { return sd.map(function (pl) { return { x: pl.x, d: pl.d }; }); }), action: { text: 'Replay', motion: motion } };
-    play.tlr.cues = tlrCues(r, tl);
+    play.tlr.cues = tlrCues(r, tl); play.tlr.lg = true;   // Legend in every key rally replay, whatever the Hype setting (Eli, Dec 7)
+    play.tlr.heroes = play.tlr.cues.filter(function (c) { return c.hero; }).map(function (c) { return c.hero; });
     arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.apr = null; pl.ritual = null; pl.jump = 0; pl.pose = 'ready'; }); });
     arena.trail = []; arena.path = []; arena.msg = '';
     play.keyAction = play.tlr.action;
@@ -781,7 +798,7 @@
   function tick(ts, id) {
     if (!play || id !== loopId) return;
     var playSpeed = speed;
-    if (play.tlr) playSpeed = Math.min(playSpeed, 1);   // a key rally replay plays at normal speed at most
+    if (play.tlr && !play.tlr.step) playSpeed = Math.min(playSpeed, 1);   // a key rally replay plays at normal speed at most; its steps at the match's speed (Eli, Dec 7)
     var flight = play.seg || (play.segs && play.segs[play.si]);
     if (flight && flight.keyFlight && play.keyAction && play.keyAction.motion) {
       var approach = play.seg === flight ? play.t / flight.dur : 0;
@@ -1035,7 +1052,8 @@
     var M = play.M, r = M.rallies[play.ri], run = 0;
     for (var rj = play.ri; rj >= 0 && M.rallies[rj].win === r.win && M.rallies[rj].set === r.set; rj--) run++;   // current scoring run
     if (play.replay) run = 0;
-    if (play.legend) legendEnd(r, run);
+    var lgR = play.legend || (r.kr != null && !play.replay);   // a key rally ends with Legend's card too (Eli, Dec 7)
+    if (lgR) legendEnd(r, run);
     if (r.mor) {
       setMorale(r.mor.tm);
       arena.sides.forEach(function (sd, si) { sd.forEach(function (pl, i) { pl.mor = r.mor.ps[si][i]; }); });
@@ -1059,7 +1077,7 @@
       if (nearS) { sfx('ooh', 0.8); arena.crowdOoh = performance.now(); }
       arena.crowdPt = { t: performance.now(), side: r.win, big: !!bigS || run >= 4 };
       var runA = run >= 3 ? 1 + Math.min(0.8, (run - 2) * 0.2) : 1;   // the crowd gets louder with every point of a run
-      if (play.legend && legendCut(r, run)) { play.wait = Math.max(play.wait, 1500); sfx('cheer', 0.5 * (SND.crowd || 1)); if (arena.cut.tag) setTimeout(function () { sfx('clap', 0.9 * (SND.crowd || 1)); }, 300); }   // Legend: the crowd gets louder too
+      if (lgR && legendCut(r, run)) { play.wait = Math.max(play.wait, 1500); sfx('cheer', 0.5 * (SND.crowd || 1)); if (arena.cut.tag) setTimeout(function () { sfx('clap', 0.9 * (SND.crowd || 1)); }, 300); }   // Legend: the crowd gets louder too
       sfx('cheer', (r.win === 0 ? 0.8 : 0.45) * (bigS ? 1.6 : 1) * runA * (SND.crowd || 1)); if (bigS || run >= 4) sfx('clap', 0.8 * runA * (SND.crowd || 1)); if (run >= 5) setTimeout(function () { sfx('chant', 0.9 * (SND.crowd || 1)); }, 700);
     }
     if (arena.fmt !== 6 && !r.sw) {
