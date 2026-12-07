@@ -122,8 +122,8 @@ SWING_HAIR_TILT = {
 # and the arms in front of the body. Here the hair keeps the back half and top of the head and anything outside the body;
 # the face (front half of the head, below the bangs at 60% of the head) and every body pixel outside the head show the dressed body instead.
 HAIR_FACE_CLEAR = {'jump-rise', 'approach-penultimate', 'dive-flight', 'dive-sand'}   # approach-step-a: Eli preferred it as it was
-# Eli (Dec 7): on these the ponytail sat low and forward of the head; it moves up and back (x, y) in whole pixels.
-HAIR_NUDGE = {'approach-penultimate': (-2, -2), 'dive-flight': (-2, -2)}
+# Eli (Dec 7): on these the ponytail sat low and forward of the head; it moves up (x, y) in whole pixels; Eli later kept it 2 px up but not back.
+HAIR_NUDGE = {'approach-penultimate': (0, -2), 'dive-flight': (0, -2)}
 def hair_face_clear(f, before_hair, b, o):
   bo = occ(b); head = {(x + o[0], y + o[1]) for (x, y) in IDLEHEAD} & bo
   if not head: return

@@ -27,7 +27,7 @@ One sheet, recolored only. Same body, same ponytail, same poses. Each character 
 Matches with Bare in them, and Bare's own screens, stay classic (Eli, 2026-12-04).
 
 ## Known art issues (not fixed: placeholder, no pixel edits)
-- Fixed Dec 7 (art pass): the ponytail no longer hides the face on jump-rise, approach-penultimate, dive-flight and dive-sand; the ponytail sits 2 px up and back on approach-penultimate and dive-flight; the bangs still cover the top of the face (`HAIR_FACE_CLEAR` in the builder; Eli kept approach-step-a as it was).
+- Fixed Dec 7 (art pass): the ponytail no longer hides the face on jump-rise, approach-penultimate, dive-flight and dive-sand; the ponytail sits 2 px higher on approach-penultimate and dive-flight; the bangs still cover the top of the face (`HAIR_FACE_CLEAR` in the builder; Eli kept approach-step-a as it was).
 - Dive frames (dive-flight, dive-sand) reach the right edge of their cell, so the hand or foot can clip.
 - Airborne frames (jump-rise, arm-cock, wind-up, swing frames, block, jump) sit left of the cell center, so players shift slightly when they leave the ground.
 - From the Lily audit: approach-penultimate, run-6, follow-through-3 and block still have small shorts or tank fit issues.
