@@ -712,6 +712,9 @@ body.bigpic .nb { flex-direction: row; gap: 10px; font-size: 13px; min-height: 4
 .scrIn > * { animation: scrUp .42s cubic-bezier(.2, .9, .3, 1.12) backwards; }
 .scrIn > *:nth-child(2) { animation-delay: .05s; } .scrIn > *:nth-child(3) { animation-delay: .1s; } .scrIn > *:nth-child(4) { animation-delay: .15s; } .scrIn > *:nth-child(n+5) { animation-delay: .2s; }
 @keyframes scrUp { from { opacity: 0; transform: translateY(16px); } }
+/* a sub-tab or tab inside a panel: the same slide, shorter, so every switch in a career feels the same */
+.paneIn { animation: scrUp .32s cubic-bezier(.2, .9, .3, 1.12) backwards; }
+@media (prefers-reduced-motion: reduce) { .paneIn { animation: none; } }
 .nb { transition: color .15s, background .2s; }
 .nb.pop { animation: nbPop .38s cubic-bezier(.2, .9, .3, 1.6); }
 .nb.pop .pi { animation: nbHop .45s ease-out; }
@@ -12404,7 +12407,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (a === 'cancel') HLUI.ask = null;
     else if (a === 'drop') { var s = +b.dataset.s; if (HLUI.arm !== s) { HLUI.arm = s; renderCM(); hlFocus('[data-hl="drop"][data-s="' + s + '"]'); return; } HLUI.arm = -1; hlCornerDrop(s); }
     if (a !== 'drop') HLUI.arm = -1;
-    renderCM(); hlFocus(a === 'tab' ? '[data-hl="tab"][data-v="' + b.dataset.v + '"]' : a === 'more' ? '[data-hl="more"][data-k="' + b.dataset.k + '"]' : a === 'save' && HLUI.ask ? '[data-hl="replace"]' : '#ccPanel');
+    renderCM(); if (a === 'tab') paneIn(document.querySelector('#hlPanel .hlIn')); hlFocus(a === 'tab' ? '[data-hl="tab"][data-v="' + b.dataset.v + '"]' : a === 'more' ? '[data-hl="more"][data-k="' + b.dataset.k + '"]' : a === 'save' && HLUI.ask ? '[data-hl="replace"]' : '#ccPanel');
   }
   function hlFocus(sel) { var el = document.querySelector('#cmScreen ' + sel) || (sel.charAt(0) === '#' && $(sel.slice(1))); if (el) { if (!el.hasAttribute('tabindex') && !/BUTTON|A|INPUT/.test(el.tagName)) el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } }
   document.addEventListener('click', hlClick);
@@ -12944,7 +12947,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (CM.retired) { $('cmNav').innerHTML = ''; $('cmInbox').innerHTML = ''; $('cmScreen').innerHTML = cmRetiredHtml(); sprFlush(); heroLoop(); return; }
     if (cmTab === 'inbox' && !ph) cmTab = 'home';
     var T = { home: cmHomeHtml, train: cmTrainScreen, cal: cmCalScreen, team: cmTeamScreen, career: cmCareerScreen, inbox: cmInboxScreen }[cmTab] || cmHomeHtml;
-    $('cmScreen').innerHTML = T(); $('cmNav').innerHTML = cmNavHtml(); scrAnim('cm', cmTab);
+    $('cmScreen').innerHTML = T(); $('cmNav').innerHTML = cmNavHtml(); scrAnim('cm', cmTab, cmTab === 'train' ? cmSubV : '');
     if (cmWeekHeld(CM)) $('cmScreen').querySelectorAll('[data-act="week"],[data-act="toevent"],[data-act="practice"]').forEach(function (b2) { b2.disabled = true; });
     $('cmInbox').innerHTML = ph ? '' : inboxHtml(CM, bubble, 'cm'); if (!ph) inboxSeen(CM);
     tickDraw('cm');
@@ -13151,9 +13154,16 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function mmResume() { var L = MM_LIVE; MM_LIVE = null; if (!L) { mmClose(); return; } BGV = L.bgv; mmClose(); if (play && !play.done) setPause(L.wasPaused); }
   function wipeGo(t) { var w = $('wipe'); w.querySelector('b').textContent = t; w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); clearTimeout(w._t); w._t = setTimeout(function () { w.classList.remove('go'); }, 700); }
   var SCR_LAST = SCR_LAST || {};
-  function scrAnim(k, tab) {
+  function paneIn(el) { if (!el) return; el.classList.remove('paneIn'); void el.offsetWidth; el.classList.add('paneIn'); clearTimeout(el._pt); el._pt = setTimeout(function () { el.classList.remove('paneIn'); }, 700); }
+  function scrAnim(k, tab, sub) {
     if (!SCR_LAST) SCR_LAST = {};   // may run during startup, before this part of the script has set it up
-    if (SCR_LAST[k] === tab) return; var first = !(k in SCR_LAST); SCR_LAST[k] = tab; if (first) return;
+    var key = tab + (sub ? ':' + sub : '');
+    if (SCR_LAST[k] === key) return; var first = !(k in SCR_LAST), was = SCR_LAST[k] || ''; SCR_LAST[k] = key; if (first) return;
+    if (sub && was.split(':')[0] === tab) {   // same tab, new sub-tab: the header stays put and the body below it slides in
+      var hd = $(k + 'Screen').querySelector('.scrhd'), nx = hd && hd.nextElementSibling;
+      while (nx) { paneIn(nx); nx = nx.nextElementSibling; }
+      return;
+    }
     var el = $(k + 'Screen'); el.classList.remove('scrIn'); void el.offsetWidth; el.classList.add('scrIn'); clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('scrIn'); }, 800);
     var nb = document.querySelector('#' + k + 'Nav .nb.on'); if (nb) nb.classList.add('pop');
   }

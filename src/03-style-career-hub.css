@@ -143,6 +143,9 @@ body.bigpic .nb { flex-direction: row; gap: 10px; font-size: 13px; min-height: 4
 .scrIn > * { animation: scrUp .42s cubic-bezier(.2, .9, .3, 1.12) backwards; }
 .scrIn > *:nth-child(2) { animation-delay: .05s; } .scrIn > *:nth-child(3) { animation-delay: .1s; } .scrIn > *:nth-child(4) { animation-delay: .15s; } .scrIn > *:nth-child(n+5) { animation-delay: .2s; }
 @keyframes scrUp { from { opacity: 0; transform: translateY(16px); } }
+/* a sub-tab or tab inside a panel: the same slide, shorter, so every switch in a career feels the same */
+.paneIn { animation: scrUp .32s cubic-bezier(.2, .9, .3, 1.12) backwards; }
+@media (prefers-reduced-motion: reduce) { .paneIn { animation: none; } }
 .nb { transition: color .15s, background .2s; }
 .nb.pop { animation: nbPop .38s cubic-bezier(.2, .9, .3, 1.6); }
 .nb.pop .pi { animation: nbHop .45s ease-out; }
