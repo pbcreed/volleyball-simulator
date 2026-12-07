@@ -527,7 +527,8 @@
     paused = false; if ($('pauseBtn')) { $('pauseBtn').setAttribute('aria-pressed', 'false'); $('pauseBtn').textContent = 'Pause'; }
     coachHide(); krHide(); $('krSkip').hidden = true; musPlay('match'); $('gpPanel').hidden = true; $('gpBtn').setAttribute('aria-expanded', 'false');
     loopId++; lastTs = 0; ambStop(); ambStart(M.env && M.env.beach, M.env && M.env.str);
-    play = { M: M, driver: driver, keyMoments: !!(driver && driver.keyMoments), ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1 };
+    play = { M: M, driver: driver, keyMoments: !!(driver && driver.keyMoments), ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1, legend: HYPE_NEXT };
+    HYPE_NEXT = false; arena.cut = null; legendReset();
     var mode = $('matchCoach');
     mode.hidden = !driver;
     mode.textContent = driver ? (driver.keyMoments ? 'Key Moments' : setup.coach === 'manual' ? 'Manual (blocks)' : 'Manual (custom)') : '';
@@ -553,6 +554,8 @@
       var approach = play.seg === flight ? play.t / flight.dur : 0;
       coachSpeed = Math.min(coachSpeed, approach > 0.58 ? 0.6 : 1.2);
     }
+    if (play.legend && !play.tlr && speed < 8 && play.segs && play.si >= play.segs.length - 2) { var rSP = play.M.rallies[play.ri]; if (rSP && rSP.sp >= 0) coachSpeed = Math.min(coachSpeed, 0.45); }   // Legend: the last touches of a set or match point in slow motion
+    coachSpeed = legendPace(coachSpeed);   // Legend: bullet time before a hero shot
     var waitingForCall = play.coachDecision && !play.choice && !play.seg && play.si >= play.segs.length;
     var dt = paused || waitingForCall || (arena.hitstop && ts < arena.hitstop) ? 0 : Math.min(64, lastTs ? ts - lastTs : 16) * coachSpeed; lastTs = ts;
     arena.clock = (arena.clock || 0) + dt;
@@ -689,6 +692,7 @@
       if (play.from) arena.ball = { x: play.from.x, d: play.from.d, z: play.from.z };
       if (!arena.trail) arena.trail = [];
       arena.bs = s.bs || 'normal'; if (arena.bs !== 'hard') arena.trail = []; play.lastDot = -999;
+      if (s.lg && play.legend) legendHit(s);
       if (s.say) sayPlay(s.say);
       if (s.snd && speed < 8) { sfx(s.snd, s.sndA); if (s.snd === 'spike' || s.snd === 'shot') { play.nAtk = (play.nAtk || 0) + 1; if (play.nAtk >= 3) sfx('build', Math.min(1.6, 0.6 + 0.25 * (play.nAtk - 3)) * (SND.crowd || 1)); } }
     }
@@ -811,10 +815,36 @@
       out.map(function (x) { return '<span class="mini">' + x + '</span>'; }).join('') + '</div>';
   }
   function seenShow(M, upto) { var h = seenNote(M, upto); if (h) addFeed(h); return !!h; }
+  // Legend (the Hype test, Eli Dec 6: choices A and B): a cut-in for the play that ended the point, read from the rally's
+  // events. Looks only: nothing here draws match dice or changes a result.
+  function legendCut(r, run) {
+    var ev = r.ev, last = null, k, P = function (s, i) { return arena.sides[s] && arena.sides[s][i]; };
+    for (k = ev.length - 1; k >= 0 && !last; k--) if (ev[k].a === 'ace' || ev[k].a === 'kill' || (ev[k].a === 'block' && !ev[k].cover) || ev[k].a === 'serr' || ev[k].a === 'aerr') last = ev[k];
+    var big = '', who = null, tag = '', atk = null, tech = false;
+    if (last && last.a === 'ace') { big = 'ACE!'; who = P(ev[0].s, ev[0].i); }
+    else if (last && last.a === 'kill') { for (k = ev.indexOf(last) - 1; k >= 0 && !atk; k--) if (ev[k].a === 'attack') atk = ev[k]; if (atk && atk.shot !== 'free') { who = P(atk.s, atk.i); big = atk.shot === 'swing' && !atk.soft ? 'KILL!' : 'PUT AWAY'; } }
+    else if (last && last.a === 'block') { who = P(last.s, last.i); big = 'STUFF!'; }
+    var nA = ev.filter(function (x) { return x.a === 'attack'; }).length;
+    if (!big && nA >= 4) big = 'WHAT A RALLY';
+    var p = who && who.p, press = r.sp >= 0 || r.mp;
+    if (p && last.a === 'block' && spk(p, 'eraser')) { tag = SPEC.eraser.n.toUpperCase() + ' · ' + SPEC.eraser.ab; tech = true; }
+    else if (p && atk && (atk.shot === 'shot' || atk.soft) && spk(p, 'magician')) { tag = SPEC.magician.n.toUpperCase() + ' · ' + SPEC.magician.ab; tech = true; }
+    else if (/Lost Cause/.test(r.text || '')) { tag = SPEC.hound.n.toUpperCase() + ' · ' + SPEC.hound.ab; tech = true; }
+    else if (/steals the momentum back/.test(r.text || '')) { tag = SPEC.thief.n.toUpperCase() + ' · ' + SPEC.thief.ab; tech = true; }
+    else if (p && press && abM(p, 'clutch') > 0) tag = 'CLUTCH';
+    else if (press && last && (last.a === 'serr' || last.a === 'aerr')) { var er = last.a === 'serr' ? P(ev[0].s, ev[0].i) : null; if (!er) for (k = ev.indexOf(last) - 1; k >= 0 && !er; k--) if (ev[k].a === 'attack') er = P(ev[k].s, ev[k].i); if (er && er.p && er.p.trait === 'nervous') { tag = 'NERVES'; who = er; } }
+    if (!tag && run >= 3) tag = 'ON FIRE · ' + run + ' STRAIGHT';
+    if (!big && !tag) return false;
+    arena.cut = { t0: performance.now(), big: big || (r.mp ? 'MATCH POINT WON' : r.sp >= 0 ? 'SET POINT WON' : 'POINT'), sub: who ? pName(who) : '', tag: tag, side: r.win, press: !!press, still: LEGEND.still, tech: tech,
+      p: who && who.p, pside: who ? who.side : r.win,
+      react: (press || performance.now() - LEGEND.heroT < 4000) ? (arena.sides[1 - r.win] || []).slice(0, 2).map(function (pl) { return { p: pl.p, side: pl.side }; }) : [] };
+    return true;
+  }
   function endRally() {
     var M = play.M, r = M.rallies[play.ri], run = 0;
     for (var rj = play.ri; rj >= 0 && M.rallies[rj].win === r.win && M.rallies[rj].set === r.set; rj--) run++;   // current scoring run
     if (play.replay) run = 0;
+    if (play.legend) legendEnd(r, run);
     if (r.mor) {
       setMorale(r.mor.tm);
       arena.sides.forEach(function (sd, si) { sd.forEach(function (pl, i) { pl.mor = r.mor.ps[si][i]; }); });
@@ -838,6 +868,7 @@
       if (nearS) { sfx('ooh', 0.8); arena.crowdOoh = performance.now(); }
       arena.crowdPt = { t: performance.now(), side: r.win, big: !!bigS || run >= 4 };
       var runA = run >= 3 ? 1 + Math.min(0.8, (run - 2) * 0.2) : 1;   // the crowd gets louder with every point of a run
+      if (play.legend && legendCut(r, run)) { play.wait = Math.max(play.wait, 1500); sfx('cheer', 0.5 * (SND.crowd || 1)); if (arena.cut.tag) setTimeout(function () { sfx('clap', 0.9 * (SND.crowd || 1)); }, 300); }   // Legend: the crowd gets louder too
       sfx('cheer', (r.win === 0 ? 0.8 : 0.45) * (bigS ? 1.6 : 1) * runA * (SND.crowd || 1)); if (bigS || run >= 4) sfx('clap', 0.8 * runA * (SND.crowd || 1)); if (run >= 5) setTimeout(function () { sfx('chant', 0.9 * (SND.crowd || 1)); }, 700);
     }
     if (arena.fmt !== 6 && !r.sw) {
