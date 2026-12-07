@@ -145,6 +145,16 @@ Finished history moved out of `docs/key-rallies.md` so each task reads less. Not
 - *Measured* (full grid, 108 cells, against the K4c baseline): 20 of 2,484 rates moved beyond the noise (about 7 would by chance). Pro women at 24: digs 10.1 → 9.6 a set, kill % 45.1 → 45.8, side-out 63.0 → 63.7; at 30: digs 13.3 → 13.0, kill % 41.0 → 41.8, side-out 61.6 → 62.0. Averaged over each age group, side-out moved −0.4 to +0.3 points (held, within the noise) and digs fell 0.1 to 0.4 a set at 16 and up; youth at 12 and 14 barely moved (their IQ is low).
 - *Seeded careers* (24 seeds, 12 to 30, `main` → this change): overall at 22 57.45 → 57.05 (±0.4); at 30 67.33 → 66.95 (±0.3); win % from 12 to 30 27.8 → 26.5 (±1.5); no career got stuck. No change beyond the noise.
 
+**K4b as built (December 7).** Smarter defense and deception, Eli's choices 1A to 7A, 8B and 9B (one pull request). Systems: `handoff.md`, "Volleyball IQ". All of it is volleyball IQ only; classic plays exactly as before, and a key-rally player who copies the AI still gets the AI's match.
+- *Her spot now matters* (adult women, 16 matches, `tests/key-rally.js`): defending far from the system's spot raises the opponents' kill rate 44.9% → 60.1% with volleyball IQ (it was about +1 point before). A blocker who leaves the net: kills 41.2% → 68.4% on her blocking turns (hitters see the open net).
+- *Seam balls:* a missed call (both or neither) happens on about 0.5% of attacks in youth and 0.04% at the pro levels. Her call works: calling "mine" she took 15 of 15 called balls, "yours" her partner took 18 of 18.
+- *Hesitation:* pro women hesitate on about 11% of attacks, with the same kill rate as other attacks off good sets (47.1% against 47.4%): a trade, not a free bonus. Youth almost never hesitate (lower IQ).
+- *The setter's fake:* about 9% of pro sets; the blocker is caught late on about half; kills off a fake 45.9% (the set is a little worse).
+- *Realism re-tune (8B), full grid against the minimal re-tune's baseline:* pro women at 24: kill 45.8% → 51.3%, efficiency .318 → .379, stuffs 1.30 → 1.07 a set, digs 9.6 → 7.9, first-attack side-out 45.2% → 49.3%, side-out 63.7% → 65.1%; at 30: kill 41.8% → 50.8%, efficiency .306 → .398, stuffs 1.08 → 0.82, digs 13.0 → 9.2, side-out 62.0% → 65.2%. Youth (12 to 16) within about a point. Level gaps unchanged (24, one level apart: wins 97 → 95% and 4 → 4%). Rallies a set unchanged (36).
+- *Tried and left out:* a smaller first-attack bonus (7 → 4) brought pro side-out to about 63.5% but cut youth side-out by about 4 points (12U 55.0 → 51.4), against gap 4.
+- *Seeded careers:* 16 seeds, 12 to 30, `main` → K4b: overall at 22 57.61 → 57.61 (±0.4); at 30 67.42 → 67.64 (±0.3); win % from 12 to 30 29.4 → 31.4 (±1.7); no career got stuck. No change beyond the noise.
+- *Speed:* the harness grid 574 s → 578 s; no change.
+
 ## Questions Q1 to Q8 as put to Eli
 
 The options as they were put to Eli are kept below for the record.

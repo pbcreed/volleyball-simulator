@@ -21,11 +21,11 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 - Hype (2026-12-06): bigger looks for the plays that happen, and showing the drama the numbers already have (momentum, pressure, nerves); nothing changes results. Tried first as a Simulator test setting; one game or two modes is decided after playing it. If there are two modes, they're called **Pro** and **Legend**. Options: `docs/suggestions.md`, "Hype moments".
 - Volleyball IQ (Key Rallies K4, 2026-12-06): IQ comes from Mental, Reading and age; real volleyball is the reference for what it does to the match numbers (let them move, then re-tune toward `docs/realism.md`); the team-level "They adjust" is removed; smarts are worth a small edge, as built. Details: `docs/key-rallies.md`, "K4 plan".
 - Player world and calendar (audit R11 and R12, 2026-12-06): a named field of players who age, improve and retire, with other teams' results from a quick formula and Lily's matches on the engine (W2); the world is made of individual players who pair up, and team points are the two players' points added together (U2); the calendar is a data table with the real tour shape: Futures, Challenge and Elite16 tiers, qualifiers, entry by ranking, World Championships, Olympics and The Finals, and the player chooses which events to enter (C2); the real rolling 365-day ranking (K2). Options doc: https://claude.ai/artifact/HUUN32Kk3QTCywC3xvi2sx. Build order not yet decided.
+- Key Rallies K4b (2026-12-07): smarter defense and deception in every doubles match. Who digs comes from where everyone stands; hard balls are dug from their path; hitters see the defense, the hole and an open net; hitters can hesitate and setters can fake on two, from their stats; seam calls on serves, digs and free balls, with Lily calling "mine" or "yours" in key rallies; real volleyball is the target, with realism gap 2 decided as option B. One pull request.
 
 ## Open questions (Eli hasn't decided)
 - Key Rallies K3R playtest: does the planning → replay loop work (the replay right after your decisions, its lead-in, speed and camera, Skip replay)? Then K4.
 - Who does what between assistants, beyond what's decided (Claude: the career screens and Key Rallies; ChatGPT: the art layers). Option A (areas) is drafted in `docs/roadmap.md`.
-- Realism gap 2 (attacks end too few rallies at the top levels), now verified with the match dataset (`docs/realism.md` section 4b): keep (A), or shift points to the first attack with fewer stuffs and digs, side-out held at about 61% (B)?
 - Desktop wrapper: Electron (bigger download, the usual route to Steam) or Tauri (small download, uses each system's own browser engine). Test builds of both exist for comparison.
 - Public name for the game.
 - Where to publish (itch.io, Steam, both) and whether it's free or paid.
@@ -36,6 +36,8 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-07: Key Rallies K4b choices: 1A path-based digs, 2A hitters read the defense plus the open net, 3A geometry decides who digs, 4A hitter hesitation and the setter's fake on two, 5A anyone can fake (from stats), 6A seam calls everywhere (serves, digs, free balls), 7A Lily calls "mine/yours" in key rallies, 8B real volleyball as the target with realism gap 2 decided (option B: more first-attack kills, fewer stuffs and digs), 9B one pull request. Eli.
+- 2026-12-06: The three remaining causes of a far defend spot mattering little (the anchored model, the capped gain, hitters not aiming at the hole) are folded into K4b, not the minimal re-tune. Eli.
 - 2026-12-06: One shape set for the whole UI (the Boardwalk ledger shapes: square 2px corners, 2px ink borders, one hard shadow): the Classic/Clean Style switch is removed, and the youth, college and pro looks keep only their colors and header bands (no look fonts or shapes). Eli.
 - 2026-12-06: The light/dark theme switch is removed; the game is always light. Eli.
 - 2026-12-06: Merge the whole UI lab ("Boardwalk ledger" look, attribute table, calendar, match screen with its 12 ideas) into the game. Eli.
