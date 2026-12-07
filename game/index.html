@@ -4863,7 +4863,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   };
 
   // ---- world settings (game assumptions where no real data was found; see docs/realism.md)
-  var WD = {
+  var WD_SET = {
     cohort: 28,          // new 11-year-olds each year
     college: 15,         // of each year's 18-year-olds, how many play college (the rest stop playing seriously)
     pro: 10,             // of each year's college seniors, how many turn pro
@@ -4920,7 +4920,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function wdSeason(W, y) {
     if (W.y >= y) return;
     W.y = y;
-    for (var i = 0; i < WD.cohort; i++) wdAdd(W, y - 11);
+    for (var i = 0; i < WD_SET.cohort; i++) wdAdd(W, y - 11);
     W.P.forEach(function (p) {
       if (p.st === 'x' || p.m === 'L') return;
       var age = y - p.by, dev = p.o - p.pt * wdAgeF(age - 1);   // form above or below their curve fades, plus a new year's luck
@@ -4934,13 +4934,13 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (k.charAt(0) === 'y') {
         var col = 0;
         L.forEach(function (p) {
-          if (p.o >= WD.proDirect) p.st = 'p';
-          else if (col < WD.college) { p.st = 'c'; p.sc = Math.min(CM_SCHOOLS.length - 1, Math.floor(col * CM_SCHOOLS.length / WD.college)); col++; }
+          if (p.o >= WD_SET.proDirect) p.st = 'p';
+          else if (col < WD_SET.college) { p.st = 'c'; p.sc = Math.min(CM_SCHOOLS.length - 1, Math.floor(col * CM_SCHOOLS.length / WD_SET.college)); col++; }
           else p.st = 'x';
         });
-      } else L.forEach(function (p, j) { p.st = j < WD.pro ? 'p' : 'x'; if (p.st === 'p') delete p.sc; });
+      } else L.forEach(function (p, j) { p.st = j < WD_SET.pro ? 'p' : 'x'; if (p.st === 'p') delete p.sc; });
     });
-    W.P.forEach(function (p) { var age = y - p.by; if (p.st === 'p' && p.m !== 'L' && (age >= p.rt || (age >= 26 && p.o < WD.proMin))) p.st = 'x'; });
+    W.P.forEach(function (p) { var age = y - p.by; if (p.st === 'p' && p.m !== 'L' && (age >= p.rt || (age >= 26 && p.o < WD_SET.proMin))) p.st = 'x'; });
     var M = wdIdx(W);
     W.P.forEach(function (p) { if (p.st === 'x' && typeof p.m === 'number' && p.m && M[p.m]) { M[p.m].m = 0; p.m = 0; } });
     W.P = W.P.filter(function (p) { return p.st !== 'x' || p.k; });
@@ -4953,7 +4953,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
 
   // pairing: pairs that stay together keep going, everyone else pairs with the closest player at their level
   function wdPair(W, y, mid, only) {
-    var M = wdIdx(W), stay = WD.stay;
+    var M = wdIdx(W), stay = WD_SET.stay;
     W.P.forEach(function (p) {
       if (typeof p.m !== 'number' || !p.m) return;
       var q = M[p.m], lv = wdLvl(p, y);
@@ -5010,7 +5010,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function wdField(W, ev, y, wk, n, skip, width) {
     var T = wdTeams(W, ev.lvl, y, ev.sc).filter(function (t) { return !skip || (!skip[t.p[0].i] && !skip[t.p[1].i]); }), out = [];
     if (ev.top) return T.sort(function (a, b) { return (wdTeamEntry(b, wk) - wdTeamEntry(a, wk)) || (b.o - a.o); }).slice(0, n);
-    var wt = T.map(function (t) { var d = (t.o - ev.base) / (width || WD.field); return Math.exp(-d * d) + 1e-6; });
+    var wt = T.map(function (t) { var d = (t.o - ev.base) / (width || WD_SET.field); return Math.exp(-d * d) + 1e-6; });
     while (out.length < n && T.length) {
       var sum = wt.reduce(function (a, b) { return a + b; }, 0), r = wdR(W) * sum, j = 0;
       while (j < wt.length - 1 && (r -= wt[j]) > 0) j++;
@@ -5080,14 +5080,14 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     ev.forEach(function (e) {
       if (W.done[e.key] || (skip && skip[e.key])) return;
       if (e.tour) { add(wdTourRun(W, e, y, wk, used), /^(elite|worlds|olympics)$/.test(e.tier)); W.done[e.key] = 1; return; }
-      var f = wdField(W, e, y, wk, e.n || WD.n, e.lvl === 'p' ? used : null);
+      var f = wdField(W, e, y, wk, e.n || WD_SET.n, e.lvl === 'p' ? used : null);
       if (e.lvl === 'p') f.forEach(function (t) { used[t.p[0].i] = used[t.p[1].i] = 1; });
       if (f.length >= 2) wdBracket(W, e, f, wk);
       W.done[e.key] = 1;
     });
     if (ev.some(function (e) { return e.lvl === 'p'; })) {
       var M = wdIdx(W), any = false;
-      W.P.forEach(function (p) { if (p.st === 'p' && typeof p.m === 'number' && p.m && p.i < p.m && !(p.rv && M[p.m].rv) && wdR(W) < WD.split) { M[p.m].m = 0; p.m = 0; any = true; } });
+      W.P.forEach(function (p) { if (p.st === 'p' && typeof p.m === 'number' && p.m && p.i < p.m && !(p.rv && M[p.m].rv) && wdR(W) < WD_SET.split) { M[p.m].m = 0; p.m = 0; any = true; } });
       if (any) wdPair(W, y, true, 'p');
     }
     return st;
@@ -9857,8 +9857,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var y = c.year, wk = wdWk(y, E.w), key = cmEvKey(c, E), lvl = cmLvl(c), f;
     if (E.kind === 'dual') f = wdTeams(W, 'c', y, cmSchIdx(cmOppSchool(E.w)));
     else {
-      var ev = { lvl: lvl, base: E.base + 1.5, top: E.tier === 'olympics' || E.tier === 'finals', sc: null }, n = (E.tier === 'finals' ? 8 : WD.n) - 1;
-      f = wdField(W, ev, y, wk, n, null, WD.lily);
+      var ev = { lvl: lvl, base: E.base + 1.5, top: E.tier === 'olympics' || E.tier === 'finals', sc: null }, n = (E.tier === 'finals' ? 8 : WD_SET.n) - 1;
+      f = wdField(W, ev, y, wk, n, null, WD_SET.lily);
       (c.rivals || []).forEach(function (r) {
         if (r.stage !== c.stage) return;
         var t = cmTeamOf(W, [r.pa, r.pb]);
