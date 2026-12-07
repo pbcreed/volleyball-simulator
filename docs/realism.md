@@ -118,16 +118,18 @@ All matches with a score (AVP 11,230 women and 13,768 men; FIVB 24,810 women and
 ## 4c. The player world: other teams' results (December 6)
 Everyone else's matches are decided by a formula (`wdWin` in `src/17-world.js`), not the engine. Checked by `tests/world.js` on three 20-season worlds.
 - **It agrees with the engine:** the chance of beating a team 1 or 2 levels (8 or 16 OVR) away matches the engine's own results in `reports/match-stats/baseline.json` within 3 points in 23 of 24 women's cells (the outlier is the engine's own 12U quirk, where 2 levels down wins less than 1 level down).
-- **Its upsets match the real tour:** with entry lists drawn around each event's level (`WD.field` = 12 OVR) and seeds from points, the better seed wins, by seed gap:
+- **Its upsets match the real tour:** on the real tour shape (Futures, Challenge, Elite16, Worlds, Olympics, Finals; entry and seeds by entry points, decision C2) the better seed wins, by seed gap. The real numbers come from the top level, so the check uses Elite16, Worlds and Olympics matches:
 
-| Seeds apart | World | Real FIVB women | Real AVP women |
+| Seeds apart | World (top level) | Real FIVB women | Real AVP women |
 |---|---:|---:|---:|
-| 1 to 4 | 57.9% | 57.5% | 65.0% |
-| 5 to 12 | 68.3% | 69.3% | 79.6% |
-| 13 or more | 81.4% | 80.5% | 92.7% |
-| Overall, the better seed loses | 33.6% | 26.5 to 34% (10,095 AVP and FIVB matches, 2002–2019; 34% for women) | |
+| 1 to 4 | 60.3% | 57.5% | 65.0% |
+| 5 to 12 | 70.5% | 69.3% | 79.6% |
+| 13 or more | 83.6% | 80.5% | 92.7% |
+| Overall (all pro tiers), the better seed loses | 34.8% | 26.5 to 34% (10,095 AVP and FIVB matches, 2002–2019; 34% for women) | |
 
-- **Game assumptions (no real data found, grade C):** 28 new players a year, 15 of them play college, 10 of those turn pro (about 125 pros, average age 27); retirement around 33 (28 to 40); a pro pair stays together into the next season 62% of the time (45% after an Olympic year), and 1.2% of pro pairs split at any event week, so about half of pro pairs are together a year later. Youth and college upsets have no reference.
+  By tier the better seed wins (gaps 1–4 / 5–12 / 13+): Elite16 59.7 / 71.6 / 80.9%, Challenge 56.2 / 67.1 / 74.4%, Futures 53.1 / 58.2 / 65.3%. Futures fields are close in strength (rating spread 2.8 OVR against 4.3 in Elite16), so seeds decide less there; no real numbers for the lower tiers were found. Seeding by true rating instead of points would give 60 / 73 / 86%: the ranking's noise is what brings the top level down to the real rates.
+- **Points** ([FIVB 2026 Beach Pro Tour regulations](https://images.volleyballworld.com/image/upload/fl_attachment/fivb-prd/rfjn6irn4hhqqvn1ila5.pdf), [format summary](https://en.volleyballworld.com/news/bpt-format), grade A): 1st place Elite16 600, Challenge 400, Futures 200, World Championships 800, Finals 0; the full tables by finish are in `WD_TOUR`, divided by 6 in the game. The Olympics use the World Championships table (a game assumption).
+- **Game assumptions (no real data found, grade C):** 28 new players a year, 15 of them play college, 10 of those turn pro (about 125 pros, average age 27); retirement around 33 (28 to 40); a pro pair stays together into the next season 62% of the time (45% after an Olympic year), and 1.2% of pro pairs split at any event week, so about half of pro pairs are together a year later. Youth and college upsets have no reference. Tour: which tiers world teams enter (Elite16 ranks 1–28, Challenge 9–64, Futures 25 and below, skipping 1 week in 5), Futures travel paid by the federation, a federation place in the Futures qualifier when Lily misses the cut, travel costs and prize shares.
 
 ## 5. Gap report: what differs, and the options
 Each option says what it would change. Any change to match rates also moves career balance, so the seeded career comparisons in `docs/handoff.md` would be re-run before and after.

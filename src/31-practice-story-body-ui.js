@@ -220,7 +220,7 @@
       { k: 'skill', sk: weak, n: Math.min(99, c.s[weak] + step), t: 'Get ' + SKL[weak] + ' (her weakest for her role) to ' + Math.min(99, c.s[weak] + step) }
     ];
     if (c.stage === 'youth' && c.age >= 13) { var JN = CM_CAL.youth.events.filter(function (e) { return e.tier === 'nationals'; })[0], jn = c.world ? JN.need.rank : 60; pool.push({ k: 'rank', n: jn, t: 'Qualify for Junior Nationals (top ' + jn + ')' }); }
-    if (c.stage === 'pro') pool.push({ k: 'rank', n: 12, t: 'Qualify for the Tour Finals (top 12)' });
+    if (c.stage === 'pro') pool.push({ k: 'rank', n: 10, t: 'Qualify for the Tour Finals (top 10)' });
     var pick = [{ k: 'wins', n: winsN, t: 'Win ' + winsN + ' matches' }];
     while (pick.length < 3) { var g = oneOf(pool); pool.splice(pool.indexOf(g), 1); if (g.k === 'rank' && pick.some(function (x) { return x.k === 'rank'; })) continue; pick.push(g); }
     pick.forEach(function (g) { g.base = g.k === 'wins' ? c.rec.w : g.k === 'final' ? (c.finals || 0) : g.k === 'title' ? c.titles.length : 0; g.rew = c.stage === 'pro' && rnd() < 0.4 ? 'money' : 'xp'; });

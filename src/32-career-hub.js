@@ -4,7 +4,7 @@
     if (!E.done) { out.push('<span class="tstep now">' + esc(evRd(E)) + '</span>'); for (var i = E.ri + 1; i < E.rounds.length; i++) out.push('<span class="tstep">' + E.rounds[i] + '</span>'); }
     return '<div class="tsteps">' + out.join('') + '</div>';
   }
-  function cmFinTxt(E) { return function (fin) { return (fin === 'dualW' ? 'Won the dual' : fin === 'dualL' ? 'Lost the dual' : FINL[fin]) + ' · +' + Math.round((CM_P[fin] || 0) * (CM_TM[E.tier] || 1)) + ' pts'; }; }
+  function cmFinTxt(E) { return function (fin) { return (fin === 'dualW' ? 'Won the dual' : fin === 'dualL' ? 'Lost the dual' : FINL[fin]) + ' · +' + wdPtsOf(E.tier, fin) + ' pts'; }; }
   var CM_PSOPT = {
     style: ['Attacking style', [['power', 'Power: swings hard most of the time'], ['balanced', 'Balanced: a mix of swings and shots'], ['placement', 'Placement: shots and placed balls']]],
     smode: ['Serve risk', [['weak', 'Normal'], ['tough', 'Go tough (more aces, more misses)'], ['safe', 'Just get it in']]],
@@ -74,8 +74,8 @@
   function money(n) { return n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? '$' + Math.round(n / 1e3) + 'K' : '$' + n; }
   function segBar(v, n, col) { var on = Math.round(clamp(v, 0, 100) / 100 * n), h = ''; for (var i = 0; i < n; i++) h += '<i' + (i < on ? ' style="background:' + col + '"' : '') + '></i>'; return '<span class="seg8">' + h + '</span>'; }
   function stageBanner() { var c = CM; return c.stage === 'pro' ? 'PRO TOUR' : c.stage === 'college' ? c.school.n.toUpperCase() : cmDiv(c.age) + ' CLUB'; }
-  var CM_TIERC = { local: '--sand', regional: '--up', nationals: '--leg', dual: '--good', conference: '--up', ncaa: '--leg', open: '--sand', pro: '--sand', finals: '--leg', olympics: '--opp' };
-  var CM_TIERL = { local: 'Local', regional: 'Regional', nationals: 'National', dual: 'Dual', conference: 'Conference', ncaa: 'NCAA', open: 'Open', pro: 'Tour stop', finals: 'Tour Finals', olympics: 'Olympics' };
+  var CM_TIERC = { local: '--sand', regional: '--up', nationals: '--leg', dual: '--good', conference: '--up', ncaa: '--leg', open: '--sand', pro: '--sand', finals: '--leg', olympics: '--opp', futures: '--sand', challenge: '--up', elite: '--leg', worlds: '--opp' };
+  var CM_TIERL = { local: 'Local', regional: 'Regional', nationals: 'National', dual: 'Dual', conference: 'Conference', ncaa: 'NCAA', open: 'Open', pro: 'Tour stop', finals: 'Tour Finals', olympics: 'Olympics', futures: 'Futures', challenge: 'Challenge', elite: 'Elite16', worlds: 'Worlds' };
   // who a news item is "from", so the feed reads like messages
   function cmWho(t) {
     var c = CM, pn = c && c.partner ? c.partner.name.split(' ')[0] : 'Partner';
@@ -164,7 +164,7 @@
     if (N && N.q && !c.inj) {
       var rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
       return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('flag', 12) + ' EVENT THIS WEEK</span><span class="tchip" style="background:var(' + (CM_TIERC[N.tier] || '--sand') + ')">' + (CM_TIERL[N.tier] || '') + '</span></div><div class="mdname px">' + esc(N.name.toUpperCase()) + '</div>' +
-        '<div class="mini">' + (N.kind === 'dual' ? 'One match, 2 of 3 sets.' : EV_FMT[N.fmt || 'pool'].d(N.rounds.length)) + '</div>' + cmVersus(N) +
+        '<div class="mini">' + (N.kind === 'dual' ? 'One match, 2 of 3 sets.' : EV_FMT[N.fmt || 'pool'].d(N.rounds.length, N)) + '</div>' + cmVersus(N) +
         (rv.length ? '<div class="rivwatch">' + icon('swords', 12) + ' Rivals in the field: ' + rv.map(function (r) { return esc(r.a + ' / ' + r.b); }).join(', ') + '</div>' : '') +
         '<div class="row2"><button type="button" class="btn big gobtn" data-act="enter">Enter</button><button type="button" class="btn big ghost" data-act="skip">Skip, train</button></div></section>';
     }
@@ -242,7 +242,7 @@
       for (var w = 1; w <= 52; w++) if (cmMon(w) === CM_MON[m]) {
         var e = byW[w], done = c.evDone[c.year + '-' + w], cls = 'cday';
         if (w === CM_BDAY) cls += ' bday';
-        if (e) cls += ['nationals', 'ncaa', 'finals', 'olympics'].indexOf(e.tier) >= 0 ? ' big' : ' ev';
+        if (e) cls += ['nationals', 'ncaa', 'finals', 'olympics', 'worlds'].indexOf(e.tier) >= 0 ? ' big' : ' ev';
         if (done === 'Champion' || done === 'Won the dual') cls += ' win';
         if (w < c.week) cls += ' past'; if (w === c.week) cls += ' now'; if (w === sel) cls += ' sel';
         cells += '<button type="button" class="' + cls + '" data-act="calsel" data-w="' + w + '" aria-label="Week ' + w + (e ? ', ' + esc(e.name) : '') + '">' + (done === 'Champion' ? icon('trophy', 12) : e ? icon(e.kind === 'dual' ? 'swords' : 'ball', 12) : w === CM_BDAY ? icon('heart', 12) : '<span>' + w + '</span>') + '</button>';
@@ -377,12 +377,12 @@
     else if (a === 'dtap') return;
     else if (a === 'dskip') { cmDrill = null; cancelAnimationFrame(drillRAF); cmWeek(true); }
     else if (a === 'toevent') cmUntil();
-    else if (a === 'enter') { var N = cmEventNow(); if (N) { c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; cmWorldEnter(c, c.ev); cmNews('Entered ' + N.name + '.');
+    else if (a === 'enter') { var N = cmEventNow(); if (N) { c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; cmWorldEnter(c, c.ev); cmNews('Entered ' + N.name + (c.ev.cost ? ' (travel ' + money(c.ev.cost) + ')' : '') + '.');
       if (c.partner && c.partner.rel && rnd() < c.partner.rel) { c.ev.sub = cmGenPartner(cmOvr(c.partner.s) - 8); cmNews(c.partner.name.split(' ')[0] + ' can\'t make it this week, so ' + c.ev.sub.name + ' subs in.', true); } } }
     else if (a === 'skip') c.evDone[c.year + '-' + c.week] = 'Skipped';
     else if (a === 'watch') { cmPlay(true); return; }
     else if (a === 'sim') { cmPlay(false); return; }
-    else if (a === 'simall') { var g = 0; while (c.ev && !c.ev.done && g++ < 8) cmPlay(false); return; }
+    else if (a === 'simall') { var g = 0; while (c.ev && !c.ev.done && g++ < 12) cmPlay(false); return; }
     else if (a === 'cont') cmContinue();
     else if (a === 'sub') { cmSubV = b.dataset.v; try { localStorage.setItem('eli-cm-sub', cmSubV); } catch (x) {} }
     else if (a === 'next') cmWeek(false);
