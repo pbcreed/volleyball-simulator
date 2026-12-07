@@ -120,14 +120,16 @@ SWING_HAIR_TILT = {
 }
 # Hair refit (art pass, Eli 2026-12-07, docs/art-style.md): on these frames the ponytail layer, placed by offset, covered the face
 # and the arms in front of the body. Here the hair keeps the back half and top of the head and anything outside the body;
-# the face (front half of the head, below the fringe line at 40% of the head) and every body pixel outside the head show the dressed body instead.
-HAIR_FACE_CLEAR = {'jump-rise', 'approach-penultimate', 'dive-flight', 'dive-sand', 'approach-step-a'}
+# the face (front half of the head, below the bangs at 60% of the head) and every body pixel outside the head show the dressed body instead.
+HAIR_FACE_CLEAR = {'jump-rise', 'approach-penultimate', 'dive-flight', 'dive-sand'}   # approach-step-a: Eli preferred it as it was
+# Eli (Dec 7): on these the ponytail sat low and forward of the head; it moves up and back (x, y) in whole pixels.
+HAIR_NUDGE = {'approach-penultimate': (-2, -2), 'dive-flight': (-2, -2)}
 def hair_face_clear(f, before_hair, b, o):
   bo = occ(b); head = {(x + o[0], y + o[1]) for (x, y) in IDLEHEAD} & bo
   if not head: return
   x0 = min(x for x, _ in head); x1 = max(x for x, _ in head); y0 = min(y for _, y in head); y1 = max(y for _, y in head)
   for (x, y) in bo:
-    face = (x, y) in head and x >= x0 + (x1 - x0) * 0.5 and y >= y0 + (y1 - y0) * 0.4   # below the fringe, as on idle-1
+    face = (x, y) in head and x >= x0 + (x1 - x0) * 0.5 and y >= y0 + (y1 - y0) * 0.6   # below the bangs: they cover the top of the face, as on idle-1
     if face or (x, y) not in head:
       p = before_hair.getpixel((x, y))
       if p[3]: f.putpixel((x, y), p)
@@ -143,16 +145,17 @@ def dressed(n):
   if n in SWING_HAIR_TILT:
     hair = hair.rotate(SWING_HAIR_TILT[n], resample=Image.Resampling.NEAREST, center=(26, 13))
   before_hair = f.copy() if n in SWING_ARM_OVER_HAIR or n in SET_ARM_OVER_HAIR or n in HAIR_FACE_CLEAR else None
-  paste(f, hair, o)
-  f = near_over_hair(f, b, ci, o, hair)
+  ho = (o[0] + HAIR_NUDGE.get(n, (0, 0))[0], o[1] + HAIR_NUDGE.get(n, (0, 0))[1])
+  paste(f, hair, ho)
+  f = near_over_hair(f, b, ci, ho, hair)
   if n in SWING_ARM_OVER_HAIR:
-    swing_arm_over_hair(f, before_hair, hair, o, n)
+    swing_arm_over_hair(f, before_hair, hair, ho, n)
     if n == 'serve':
       for y, (left, right) in SERVE_FACE.items():
         for x in range(left, right + 1):
           f.putpixel((x, y), before_hair.getpixel((x, y)))
   if n in SET_ARM_OVER_HAIR:
-    swing_arm_over_hair(f, before_hair, hair, o, n, SET_ARM_OVER_HAIR)
+    swing_arm_over_hair(f, before_hair, hair, ho, n, SET_ARM_OVER_HAIR)
   if n in HAIR_FACE_CLEAR:
     hair_face_clear(f, before_hair, b, o)
   return f
