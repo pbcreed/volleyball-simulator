@@ -1,8 +1,8 @@
   /* ---- Save and resume a watched career match (Key Rallies K8, first step; Eli's picks 6A and 7B, Dec 8) ----
      A watched match of Lily's is kept on this device, apart from the career save, under 'eli-career-match':
        - its recipe: both teams and the plan as they were before the first serve, and the match's dice seed;
-       - the list of everything the player did that changed it (timeouts, fired abilities, game plan changes),
-         each with the rally it came after and the plan at that moment;
+       - the list of everything the player did that changed it (timeouts and fired abilities; the game plan was removed
+         on Dec 8), each with the rally it came after and the plan at that moment;
        - a checkpoint after every rally: the score and the players' state (match stats, morale, ability uses).
      On reload the recipe and the list replay the match up to the checkpoint and playback goes on from there, so
      it's the same match as never closing. If the replay doesn't reach the same checkpoint (the game changed in
@@ -27,7 +27,7 @@
     if (!R) { if (txt != null) mresClear(); return null; }
     var o = R.o, ok = R.v === MRES_V && typeof R.at === 'string' && typeof R.seed === 'number' && o && Array.isArray(o.us) && Array.isArray(o.them) && o.plan && typeof o.base === 'number';
     if (!ok) { mresClear(); return null; }
-    R.acts = Array.isArray(R.acts) ? R.acts.filter(function (a) { return a && a.k > 0 && (a.t === 'timeout' || a.t === 'fire' || a.t === 'plan') && a.plan; }) : [];
+    R.acts = Array.isArray(R.acts) ? R.acts.filter(function (a) { return a && a.k > 0 && (a.t === 'timeout' || a.t === 'fire') && a.plan; }) : [];
     R.k = R.k > 0 ? Math.floor(R.k) : 0; if (!R.cp) R.k = 0;
     R.req = R.req || {}; o.len = o.len || 'best3';
     return R;
@@ -46,15 +46,15 @@
   function mresCheckpoint() {
     if (!mresLive()) return;
     var k = play.ri; MRES.k = k; MRES.cp = mresCp(k ? MRES_M.rallies[k - 1] : null);
-    MRES.req = { to: !!play.toReq, fire: !!play.fireReq, plan: !!play.planReq }; MRES.plan = mresClone(current.plan);
+    MRES.req = { to: !!play.toReq, fire: !!play.fireReq }; MRES.plan = mresClone(current.plan);
     mresWrite();
   }
-  // Re-simulates the rest of a match after rally k (a timeout, a fired ability or a new game plan), on dice derived from the
-  // match's seed, the rally and what changed. The one place this is done: live (below) and when a saved match is replayed.
+  // Re-simulates the rest of a match after rally k (a timeout or a fired ability), on dice derived from the match's seed,
+  // the rally and what changed. The one place this is done: live (below) and when a saved match is replayed.
   function matchResim(M, k, why, plan, fmt, len) {
     var from = { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k) };
     if (why === 'fire') from.fire = true; else if (why === 'timeout') from.forceTO = true;
-    var M2 = seededSim(M.us, M.them, fmt, plan, len, resimSeed(M, k, why === 'plan' ? 'plan:' + JSON.stringify(plan) : why), from);
+    var M2 = seededSim(M.us, M.them, fmt, plan, len, resimSeed(M, k, why), from);
     M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
   }
   function liveResim(k, why) {
@@ -94,7 +94,7 @@
     if (!M) { mresAuto(R, L); return; }
     MRES = R; launchMatch(Object.assign({}, L, { M: M, us: M.us, them: M.them, plan: mresClone(plan) })); MRES_M = M;
     mresSkipTo(R.k);
-    if (play && !play.done) { play.toReq = !!R.req.to; play.fireReq = !!R.req.fire; play.planReq = !!R.req.plan; updTO(); }
+    if (play && !play.done) { play.toReq = !!R.req.to; play.fireReq = !!R.req.fire; updTO(); }
     mresCheckpoint();
   }
   // Playback catches up to rally k without showing the rallies: their logs, scores and side switches, as Skip does.

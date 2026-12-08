@@ -61,10 +61,6 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest('.ftab'); if (!t) return;
     var k = t.dataset.ft;
-    if (k === 'plan') {   // shortcut: opens (or closes) the existing Game plan panel, which stays where Key Rallies expects it
-      var gb = $('gpBtn'); if (gb && !gb.hidden) { gb.click(); t.setAttribute('aria-pressed', String(!$('gpPanel').hidden)); if (!$('gpPanel').hidden) $('gpPanel').scrollIntoView({ block: 'nearest' }); }
-      return;
-    }
     document.querySelectorAll('.ftab').forEach(function (b) { b.setAttribute('aria-selected', String(b === t)); });
     $('feed').hidden = k !== 'feed'; $('feed2').hidden = k !== 'feed2'; $('feed3').hidden = k !== 'feed3'; $('fkey').hidden = k !== 'feed2';
     $('logs').dataset.ft = k; var f = $(k); f.scrollTop = f.scrollHeight;
@@ -265,45 +261,7 @@
     R.set(L); R.after();
   });
   var PRI_NOTE = 'Priorities run top to bottom: the first gets about half the time, the second about a quarter, and so on. Use the arrows to reorder.';
-  function simPri() { if (!C.simPri) C.simPri = { tgs: ['pass', 'mental'], calls: ['read'] }; return C.simPri; }
-  function simPriRender() {
-    var P = simPri();
-    priReg('sim-tgs', function () { return simPri().tgs; }, function (L) { simPri().tgs = L; save(); }, simPriRender);
-    priReg('sim-calls', function () { return simPri().calls; }, function (L) { simPri().calls = L; save(); }, simPriRender);
-    $('planTgsBox').innerHTML = priHtml('sim-tgs', 'Serve targets', TG_ITEMS, P.tgs, { share: tgShare(P.tgs.length), foot: 'The other ' + Math.round((1 - tgShare(P.tgs.length)) * 100) + '%: anywhere.' });
-    $('planCallsBox').innerHTML = priHtml('sim-calls', 'Block calls', CALL_ITEMS, P.calls, { foot: 'Each call is used about 85% of the time it comes up; the blocker reads the hitter the rest. Calls 3 to 5 need the blocker to have learned them.' });
-  }
-  // change tactics mid-match: everything from the next point on is replayed with the new plan
-  var GP_KEYS = [['serve', 'smode'], ['off', 'off'], ['setStyle', 'set'], ['opt', 'opt'], ['to', 'to']];
-  function gpNorm(pl) { if (pl.blocker === 'eli') pl.blocker = 'p0'; else if (pl.blocker === 'partner') pl.blocker = play && play.M ? 'p' + Math.max(0, play.M.us.findIndex(function (p) { return !p.isEli; })) : 'p1'; return pl; }
-  function gpRender() {
-    if (!current || !current.plan || !play) return;
-    var pl = gpNorm(current.plan), us = play.M.us;
-    var sel = function (key, opts) { return '<label class="lk"><span>' + opts[0] + '</span><select data-gp="' + key + '">' + opts[1].map(function (o) { return '<option value="' + o[0] + '"' + (pl[key] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>'; };
-    var tg = planTgs(pl).slice(), cl = planCalls(pl).slice();
-    priReg('gp-tgs', function () { return planTgs(current.plan).slice(); }, function (L) { current.plan.tgs = L; }, gpApplied);
-    priReg('gp-calls', function () { return planCalls(current.plan).slice(); }, function (L) { current.plan.calls = L; }, gpApplied);
-    $('gpPanel').innerHTML = '<div class="mini">Changes kick in from the next point.' + (play.gpMsg ? ' <b>' + esc(play.gpMsg) + '</b>' : '') + '</div><div class="srgrid">' +
-      GP_KEYS.map(function (k) { return sel(k[0], CM_PSOPT[k[1]]); }).join('') +
-      sel('blocker', ['Who takes the net', [['best', 'Better blocker takes the net']].concat(us.map(function (p, i) { return ['p' + i, (p.name || 'Bare') + ' takes the net']; }))]) +
-      priHtml('gp-tgs', 'Serve targets', TG_ITEMS, tg, { share: tgShare(tg.length) }) + priHtml('gp-calls', 'Block calls', CALL_ITEMS, cl) + '</div>';
-  }
-  function liveReplan() {
-    var k = play.ri; if (!k) return false;
-    liveResim(k, 'plan');
-    if (current.onPlan) current.onPlan(current.plan);
-    return true;
-  }
-  function gpApplied() {
-    if (!play || play.done) { gpRender(); return; }
-    play.planReq = true;
-    if (!play.segs && play.ri && !play.kr && !krHeld()) { play.planReq = false; liveReplan(); }
-    play.gpMsg = 'New plan in.'; gpRender(); addFeed('<div class="setline">Game plan changed</div>');
-  }
-  $('gpPanel').addEventListener('change', function (e) {
-    var k = e.target.dataset.gp; if (!k || !play || play.done) return;
-    current.plan[k] = e.target.value; gpApplied();
-  });
+  var GP_KEYS = [['serve', 'smode'], ['off', 'off'], ['setStyle', 'set'], ['opt', 'opt'], ['to', 'to']];   // Bare's frozen plan screen still uses these
   function liveTimeout() {
     var k = play.ri; if (!k || toLeft() < 1) return;
     liveResim(k, 'timeout');
@@ -731,13 +689,13 @@
     }
     var oppTV = Math.round(them.reduce(function (s2, p2) { return s2 + p2.tv; }, 0) / fmt * 10) / 10;
     var simIdn = fmt === 2 && !fromRoster ? pickIdn(oppTV, true) : null; if (simIdn) applyIdn(them, simIdn, false);
-    var plan = { opp: idnPlan(simIdn, them), venue: $('planVenue').value, serve: $('planServe').value, tgs: simPri().tgs.slice(), calls: simPri().calls.slice(), off: $('planOff').value, blocker: $('planBlock').value, setStyle: $('planSet').value, opt: $('planOpt').value, to: $('planTO').value };
+    var plan = autoPlan({ opp: idnPlan(simIdn, them), venue: $('planVenue').value, blocker: $('planBlock').value }, us, them);
     if (fmt === 2 && $('planIQ').value === 'classic') plan.iq = false;   // the old AI, for comparison (volleyball IQ is the default in doubles: see matchDriver)
     var len = setup.len || 'best3';
     var M = seededSim(us, them, fmt, plan, len);
     var teamTV = tvOf(us.reduce(function (s, p) { return s + ovrOf(p); }, 0) / us.length);
     current = { date: today(), fmt: fmt, ev: setup.ev, oppTV: oppTV, opp: fromRoster ? them.map(function (p) { return p.name; }).join(' + ') : String($('oppName').value || names.join(' & ') || '').slice(0, 40), mates: mates.map(function (m) { return m.name; }), team: us.map(function (p) { return p.name; }), eli: us.some(function (p) { return p.isEli; }), usLabel: us.map(function (p) { return p.name; }).join(' + '),
-      res: M.res, sets: M.sets, line: M.line, teamTV: Math.round(teamTV * 10) / 10, plan: plan, onPlan: function (pl) { $('planServe').value = pl.serve; simPri().tgs = planTgs(pl).slice(); simPri().calls = planCalls(pl).slice(); simPriRender(); $('planOff').value = pl.off; $('planSet').value = pl.setStyle; $('planOpt').value = pl.opt; $('planTO').value = pl.to; if ($('planBlock').querySelector('option[value="' + pl.blocker + '"]')) $('planBlock').value = pl.blocker; }, len: setup.len || 'best3', stage: tourSt ? tourSt.k : null };
+      res: M.res, sets: M.sets, line: M.line, teamTV: Math.round(teamTV * 10) / 10, plan: plan, len: setup.len || 'best3', stage: tourSt ? tourSt.k : null };
     if (tourSt && !current.opp) current.opp = tourSt.l + ' opponent';
     if (tourSt) renderTour();
     $('arena').hidden = false;
@@ -757,7 +715,6 @@
     if (e.target.id === 'krBtn') { if (play && play.krReq && !play.kr) play.krReq = false; else if (krCan()) play.krReq = true; krBtnUpd(); return; }
     if (e.target.id === 'toBtn') { if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'musBtn2') { musToggle(); return; }
-    if (e.target.id === 'gpBtn') { var gp = $('gpPanel'), open = gp.hidden; gp.hidden = !open; e.target.setAttribute('aria-expanded', String(open)); if (open) gpRender(); return; }
     if (e.target.id === 'sndBtn') { SND.on = !SND.on; e.target.setAttribute('aria-pressed', String(SND.on)); try { localStorage.setItem('eli-sound', SND.on ? '1' : '0'); } catch (x) {} if (!SND.on) ambStop(); else if (play && !play.done) ambStart(arena.env && arena.env.beach, arena.env && arena.env.str); return; }
     if (e.target.id === 'tagBtn') { showTags = !showTags; e.target.setAttribute('aria-pressed', String(showTags)); try { localStorage.setItem('eli-career-tags', showTags ? '1' : '0'); } catch (x) {} $('ticker').hidden = !showTags; return; }
     var b = e.target.closest('[data-s]'); if (!b) return;
@@ -772,7 +729,6 @@
   // Stadium is the only match view (Eli, Dec 8): the old 'eli-stadium' setting is no longer read
   function stDrawer(k) {
     var A = $('arena'); ST.dr = ST.dr === k ? null : k;
-    if (k === 'plan' || (ST.dr !== 'plan' && !$('gpPanel').hidden)) { var gp = $('gpPanel'), open = ST.dr === 'plan'; gp.hidden = !open; $('gpBtn').setAttribute('aria-expanded', String(open)); if (open) gpRender(); }
     var fx = A.querySelector('.fxk'); if (fx) fx.open = ST.dr === 'trail';
     if (ST.dr === 'log' || ST.dr === 'xp') { var lg = $('logs'); lg.scrollTop = 0; }
     if (ST.dr === 'stats') $('live').open = true;

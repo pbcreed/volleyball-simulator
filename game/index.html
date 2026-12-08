@@ -1836,24 +1836,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       <div class="hint" id="mateHint"></div>
     </div>
     <div class="setup">
-      <div class="field"><label class="label" for="planServe">Serving</label>
-        <select id="planServe"><option value="weak">Normal</option><option value="tough">Go tough (more aces, more misses)</option><option value="safe">Just get it in</option></select></div>
-      <div class="field"><label class="label" for="planOff">Offense</label>
-        <select id="planOff"><option value="balanced">Balanced</option><option value="power">Swing hard</option><option value="place">Place shots</option></select></div>
       <div class="field"><label class="label" for="planBlock">Who blocks</label>
-        <select id="planBlock"><option value="best">Best blocker on the team</option><option value="p0">First player picked takes the net</option><option value="p1">Second player picked takes the net</option></select></div>
-      <div class="field"><label class="label" for="planSet">Setting</label>
-        <select id="planSet"><option value="auto">Hand set good passes, bump the rest</option><option value="hand">Hand set everything</option><option value="bump">Bump set everything</option></select></div>
-      <div class="field"><label class="label" for="planOpt">Attack on two (options)</label>
-        <select id="planOpt"><option value="sometimes">When the pass is tight</option><option value="often">Look for it often</option><option value="never">Never</option></select></div>
+        <select id="planBlock"><option value="best">Best blocker on the team</option><option value="p0">First player picked takes the net</option><option value="p1">Second player picked takes the net</option><option value="none">No one blocks (both defend)</option></select></div>
       <div class="field"><label class="label" for="planVenue">Venue</label>
         <select id="planVenue"><option value="auto">Surprise me (mostly beach)</option><option value="beach">Beach</option><option value="gym">Indoor sand gym</option></select></div>
-      <div class="field"><label class="label" for="planTO">Timeouts</label>
-        <select id="planTO"><option value="auto">Stop a 3-point run</option><option value="early">Stop a 2-point run</option><option value="late">Save it for a 4-point run</option><option value="never">Only when I call it</option></select></div>
       <div class="field"><label class="label" for="planIQ" data-tiph="Decisions (doubles)" data-tip="Volleyball IQ: each player reads the other side through her Mental and Reading, remembers what the other side has done this match, and acts on it. Blockers take away the shot they expect, hitters go where the block isn't, servers find the weaker passer, defenders and receivers shade toward what's coming. Both teams, yours included, and every doubles match in the careers. Classic: the old AI, where every player follows her habits, kept here to compare.">Decisions</label>
         <select id="planIQ"><option value="iq">Volleyball IQ</option><option value="classic">Classic (old)</option></select></div>
-      <div class="field wide" id="planTgsBox"></div>
-      <div class="field wide" id="planCallsBox"></div>
     </div>
     <div class="tour" id="tourBox" hidden></div>
     <div class="row"><button type="button" class="btn big" id="play">Play match</button><span class="mini" id="teamTV"></span></div>
@@ -1878,10 +1866,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         <button type="button" class="btn ghost" id="tagBtn" aria-pressed="true" title="Show the play-by-play line under the court">Callouts</button>
         <button type="button" class="btn ghost" id="sndBtn" aria-pressed="true" title="Ball sounds, whistle, crowd and surf">Sound</button>
         <button type="button" class="btn ghost" id="musBtn2" aria-pressed="true" title="Music">Music</button>
-        <button type="button" class="btn ghost" id="gpBtn" aria-expanded="false" title="Change tactics during the match">Game plan</button>
       </div>
     </div>
-    <div class="gpp" id="gpPanel" hidden></div>
     <div class="board" aria-live="polite">
       <div class="tside"><div class="faces" id="usFaces"></div><div class="tcol"><div class="tn" id="usName">Bare + team</div><div class="tmeta" id="usMeta"></div></div></div>
       <div><div class="sc num" id="score">0 - 0</div><div class="sets num" id="setsTxt">Set 1</div></div>
@@ -1913,7 +1899,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     <div class="ticker" id="ticker"><span id="tkPlay">&nbsp;</span><span id="tkCall"></span></div>
     <div class="logs" id="logs">
       <div class="xpbar" id="xpBar" hidden aria-label="Skill XP this match"></div>
-      <div class="ftabs" role="tablist" aria-label="Match logs"><button type="button" role="tab" class="ftab" data-ft="feed" aria-selected="true">Highlights</button><button type="button" role="tab" class="ftab" data-ft="feed2" aria-selected="false">Play-by-play</button><button type="button" role="tab" class="ftab" data-ft="feed3" aria-selected="false">Stats</button><button type="button" class="ftab" data-ft="plan" aria-pressed="false" title="Open the Game plan: change tactics from the next point">Plan</button><i class="ftInk" aria-hidden="true"></i></div>
+      <div class="ftabs" role="tablist" aria-label="Match logs"><button type="button" role="tab" class="ftab" data-ft="feed" aria-selected="true">Highlights</button><button type="button" role="tab" class="ftab" data-ft="feed2" aria-selected="false">Play-by-play</button><button type="button" role="tab" class="ftab" data-ft="feed3" aria-selected="false">Stats</button><i class="ftInk" aria-hidden="true"></i></div>
       <div class="feed" id="feed" role="tabpanel" aria-label="Highlights: points, XP and level-ups"></div>
       <div class="feed pbp" id="feed2" role="tabpanel" aria-label="Play-by-play: every touch, graded" hidden></div>
       <div class="feed pbp" id="feed3" role="tabpanel" aria-label="Full live stats and box score" hidden></div>
@@ -1929,7 +1915,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       <button type="button" class="btn ghost" data-dr="log" aria-pressed="false">Log</button>
       <button type="button" class="btn ghost" data-dr="xp" aria-pressed="false">XP</button>
       <button type="button" class="btn ghost" data-dr="stats" aria-pressed="false">Live stats</button>
-      <button type="button" class="btn ghost" data-dr="plan" aria-pressed="false">Game plan</button>
     </div>
   </section>
   </div>
@@ -3482,6 +3467,21 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function priShare(n, i) { var tot = 0; for (var j = 0; j < n; j++) tot += PRW[j] || 0.02; return (PRW[i] || 0.02) / tot; }
   function tgShare(n) { return Math.min(0.85, 0.6 + 0.1 * n); }
   function planTgs(pl) { if (pl && Array.isArray(pl.tgs) && pl.tgs.length) return pl.tgs; var a = [(pl && pl.tg1) || (pl && pl.serve === 'spread' ? 'spread' : 'pass')]; if (pl && pl.tg2 && pl.tg2 !== 'none' && pl.tg2 !== a[0]) a.push(pl.tg2); return a; }
+  // The tactics the game picks for the player's team (there is no game plan to set), from the two teams' skills:
+  // serve where the other side is weakest, swing or place against their block, serve tougher with a strong serve.
+  // Only who blocks is the player's choice (plan.blocker), added by the caller. `us` and `them` are the two rosters.
+  function autoPlan(extra, us, them) {
+    var p = { serve: 'weak', tgs: ['pass', 'mental'], calls: ['read'], off: 'balanced', setStyle: 'auto', opt: 'sometimes', to: 'auto' };
+    if (us && them && us.length && them.length) {
+      var rng = function (arr, k) { var v = arr.map(function (q) { return q[k] || 0; }); return [Math.max.apply(null, v), Math.min.apply(null, v)]; };
+      var pg = rng(them, 'pass'), mg = rng(them, 'mental'), gp = pg[0] - pg[1], gm = mg[0] - mg[1];
+      p.tgs = gp < 4 && gm < 4 ? ['spread'] : gm > gp + 4 ? ['mental', 'pass'] : ['pass', 'mental'];
+      var sv = us.reduce(function (t, q) { return Math.max(t, q.serve || 0); }, 0), hit = rng(us, 'hit')[0], blk = rng(them, 'block')[0];
+      p.serve = sv >= 75 ? 'tough' : sv < 35 ? 'safe' : 'weak';
+      p.off = hit >= blk + 15 ? 'power' : blk >= hit + 15 ? 'place' : 'balanced';
+    }
+    if (extra) Object.keys(extra).forEach(function (k) { p[k] = extra[k]; }); return p;
+  }
   function planCalls(pl) { return pl && Array.isArray(pl.calls) && pl.calls.length ? pl.calls : [(pl && pl.def) || 'read']; }
   var SHOT_RM = [3.2, 2.2, 1.7, 1.35, 1.15, 1.05, 1];
   function shotMul(AK, t) { if (AK.pri && AK.pri.length) { var i = AK.pri.indexOf(t); return i < 0 ? 0.5 : SHOT_RM[i] || 1; } return t === AK.fav ? 3 : 1; }
@@ -4496,6 +4496,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (side === 1 && /^p\d$/.test(plan.blocker || '')) { var bpi = +plan.blocker.charAt(1); if (bpi < dps.length) blI = bpi; }
     else if (side === 1 && plan.blocker === 'partner') { var pi = dps.findIndex(function (p) { return !p.isEli; }); if (pi >= 0) blI = pi; }
     else if (side === 0 && plan.opp && plan.opp.blk != null && plan.opp.blk < dps.length) blI = plan.opp.blk;   // their identity decides who blocks
+    var noBlock = side === 1 && plan.blocker === 'none';
     var bestHit = function (arr) { return arr.reduce(function (b, p, i, a2) { return p.hit > a2[b].hit ? i : b; }, 0); };
     // shanked dig or pass that drifts straight over the net
     var hndO = ps.filter(function (q2, i2) { return i2 !== fromI && spk(q2, 'hound'); })[0];
@@ -4747,6 +4748,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         // The defense makes its call; it can get lost in transition.
         var autoCall = function () {
           if (over) return 'line';
+          if (noBlock) return 'pull';   // "No one blocks": her team never goes up, both defend
           var pC = krPredPick(manual, 'calls');   // K5: in a prediction of her attack, their call as she reads it
           if (pC) return pC;
           var md = blMode;
@@ -4805,7 +4807,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         var pMiss = CALLMISS[call] * (depth > 0 ? 1.8 : 1) * clamp(1.4 - defMental / 100, 0.6, 1.3) * (side === 1 && plan.chem ? 1 - plan.chem / 160 : 1);
         var cam = abM(dps[blI], CALLAB[call]) || 0.5, ldr = Math.max.apply(null, dps.map(function (p2) { return abM(p2, 'leader'); }));
         pMiss *= (1 + (1 - cam) * 0.8) * (1 - 0.25 * ldr); if (!over) abU(dps[blI], CALLAB[call]);
-        var miss = !over && rnd() < pMiss, CS = CALLSET[call], bz = CS[0], dz = CS[1];
+        var miss = !over && !noBlock && rnd() < pMiss, CS = CALLSET[call], bz = CS[0], dz = CS[1];
         if (miss) { if (call === 'pull') { bz = 'line'; dz = 'lineHole'; } else dz = bz === 'line' ? 'lineHole' : 'crossHole'; }   // both end up covering the same side
         // fakes: did the blocker sell it and still get there in time?
         var isFake = call === 'fake3' || call === 'fake4', faked = isFake && rnd() < clamp(0.45 + (eff(dps[blI], 'block', 1 - side, streak) - 50) / 60, 0.2, 0.8) * (0.55 + 0.45 * cam), late = isFake && !faked && rnd() < 0.5;
@@ -8285,7 +8287,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function startPlayback(M) {
     try { boardFaces(M); } catch (e) {}
     paused = false; if ($('pauseBtn')) { $('pauseBtn').setAttribute('aria-pressed', 'false'); $('pauseBtn').textContent = 'Pause'; }
-    krHide(); $('krSkip').hidden = true; musPlay('match'); $('gpPanel').hidden = true; $('gpBtn').setAttribute('aria-expanded', 'false');
+    krHide(); $('krSkip').hidden = true; musPlay('match');
     loopId++; lastTs = 0; ambStop(); ambStart(M.env && M.env.beach, M.env && M.env.str);
     play = { M: M, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1, legend: scene().hype === 'legend' };   // Legend: Visuals > Hype (Eli, Dec 7: in career too)
     arena.cut = null; legendReset();
@@ -8636,7 +8638,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       }
     }
     if (r.sw) { arena.msg = r.tto ? 'TECHNICAL TIMEOUT' : 'SWITCH SIDES'; play.swAt = (arena.clock || 0) + (r.tto ? 1300 : 850); play.wait = r.tto ? 2900 : 2100; arena.sides.forEach(function (sd, si) { sd.forEach(function (pl, j) { pl.tx = NETX + (si === 0 ? -1 : 1) * (7 + j * 8); pl.td = 1.1 + j * 0.05; pl.ritual = null; pl.pose = 'idle'; }); }); addFeed('<div class="setline">' + (r.tto ? 'Technical timeout at 21 points, then switch sides' : 'Switch sides') + '</div>'); if (!play.replay && seenShow(M, play.ri + 1)) play.wait += 1500; }
-    if (play.planReq && play.ri) { play.planReq = false; liveReplan(); }
     if (play.toReq) { play.toReq = false; liveTimeout(); }
     if (play.fireReq) { play.fireReq = false; liveFire(); }
     updTO();
@@ -8913,10 +8914,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('.ftab'); if (!t) return;
     var k = t.dataset.ft;
-    if (k === 'plan') {   // shortcut: opens (or closes) the existing Game plan panel, which stays where Key Rallies expects it
-      var gb = $('gpBtn'); if (gb && !gb.hidden) { gb.click(); t.setAttribute('aria-pressed', String(!$('gpPanel').hidden)); if (!$('gpPanel').hidden) $('gpPanel').scrollIntoView({ block: 'nearest' }); }
-      return;
-    }
     document.querySelectorAll('.ftab').forEach(function (b) { b.setAttribute('aria-selected', String(b === t)); });
     $('feed').hidden = k !== 'feed'; $('feed2').hidden = k !== 'feed2'; $('feed3').hidden = k !== 'feed3'; $('fkey').hidden = k !== 'feed2';
     $('logs').dataset.ft = k; var f = $(k); f.scrollTop = f.scrollHeight;
@@ -9117,45 +9114,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     R.set(L); R.after();
   });
   var PRI_NOTE = 'Priorities run top to bottom: the first gets about half the time, the second about a quarter, and so on. Use the arrows to reorder.';
-  function simPri() { if (!C.simPri) C.simPri = { tgs: ['pass', 'mental'], calls: ['read'] }; return C.simPri; }
-  function simPriRender() {
-    var P = simPri();
-    priReg('sim-tgs', function () { return simPri().tgs; }, function (L) { simPri().tgs = L; save(); }, simPriRender);
-    priReg('sim-calls', function () { return simPri().calls; }, function (L) { simPri().calls = L; save(); }, simPriRender);
-    $('planTgsBox').innerHTML = priHtml('sim-tgs', 'Serve targets', TG_ITEMS, P.tgs, { share: tgShare(P.tgs.length), foot: 'The other ' + Math.round((1 - tgShare(P.tgs.length)) * 100) + '%: anywhere.' });
-    $('planCallsBox').innerHTML = priHtml('sim-calls', 'Block calls', CALL_ITEMS, P.calls, { foot: 'Each call is used about 85% of the time it comes up; the blocker reads the hitter the rest. Calls 3 to 5 need the blocker to have learned them.' });
-  }
-  // change tactics mid-match: everything from the next point on is replayed with the new plan
-  var GP_KEYS = [['serve', 'smode'], ['off', 'off'], ['setStyle', 'set'], ['opt', 'opt'], ['to', 'to']];
-  function gpNorm(pl) { if (pl.blocker === 'eli') pl.blocker = 'p0'; else if (pl.blocker === 'partner') pl.blocker = play && play.M ? 'p' + Math.max(0, play.M.us.findIndex(function (p) { return !p.isEli; })) : 'p1'; return pl; }
-  function gpRender() {
-    if (!current || !current.plan || !play) return;
-    var pl = gpNorm(current.plan), us = play.M.us;
-    var sel = function (key, opts) { return '<label class="lk"><span>' + opts[0] + '</span><select data-gp="' + key + '">' + opts[1].map(function (o) { return '<option value="' + o[0] + '"' + (pl[key] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>'; };
-    var tg = planTgs(pl).slice(), cl = planCalls(pl).slice();
-    priReg('gp-tgs', function () { return planTgs(current.plan).slice(); }, function (L) { current.plan.tgs = L; }, gpApplied);
-    priReg('gp-calls', function () { return planCalls(current.plan).slice(); }, function (L) { current.plan.calls = L; }, gpApplied);
-    $('gpPanel').innerHTML = '<div class="mini">Changes kick in from the next point.' + (play.gpMsg ? ' <b>' + esc(play.gpMsg) + '</b>' : '') + '</div><div class="srgrid">' +
-      GP_KEYS.map(function (k) { return sel(k[0], CM_PSOPT[k[1]]); }).join('') +
-      sel('blocker', ['Who takes the net', [['best', 'Better blocker takes the net']].concat(us.map(function (p, i) { return ['p' + i, (p.name || 'Bare') + ' takes the net']; }))]) +
-      priHtml('gp-tgs', 'Serve targets', TG_ITEMS, tg, { share: tgShare(tg.length) }) + priHtml('gp-calls', 'Block calls', CALL_ITEMS, cl) + '</div>';
-  }
-  function liveReplan() {
-    var k = play.ri; if (!k) return false;
-    liveResim(k, 'plan');
-    if (current.onPlan) current.onPlan(current.plan);
-    return true;
-  }
-  function gpApplied() {
-    if (!play || play.done) { gpRender(); return; }
-    play.planReq = true;
-    if (!play.segs && play.ri && !play.kr && !krHeld()) { play.planReq = false; liveReplan(); }
-    play.gpMsg = 'New plan in.'; gpRender(); addFeed('<div class="setline">Game plan changed</div>');
-  }
-  $('gpPanel').addEventListener('change', function (e) {
-    var k = e.target.dataset.gp; if (!k || !play || play.done) return;
-    current.plan[k] = e.target.value; gpApplied();
-  });
+  var GP_KEYS = [['serve', 'smode'], ['off', 'off'], ['setStyle', 'set'], ['opt', 'opt'], ['to', 'to']];   // Bare's frozen plan screen still uses these
   function liveTimeout() {
     var k = play.ri; if (!k || toLeft() < 1) return;
     liveResim(k, 'timeout');
@@ -9583,13 +9542,13 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     var oppTV = Math.round(them.reduce(function (s2, p2) { return s2 + p2.tv; }, 0) / fmt * 10) / 10;
     var simIdn = fmt === 2 && !fromRoster ? pickIdn(oppTV, true) : null; if (simIdn) applyIdn(them, simIdn, false);
-    var plan = { opp: idnPlan(simIdn, them), venue: $('planVenue').value, serve: $('planServe').value, tgs: simPri().tgs.slice(), calls: simPri().calls.slice(), off: $('planOff').value, blocker: $('planBlock').value, setStyle: $('planSet').value, opt: $('planOpt').value, to: $('planTO').value };
+    var plan = autoPlan({ opp: idnPlan(simIdn, them), venue: $('planVenue').value, blocker: $('planBlock').value }, us, them);
     if (fmt === 2 && $('planIQ').value === 'classic') plan.iq = false;   // the old AI, for comparison (volleyball IQ is the default in doubles: see matchDriver)
     var len = setup.len || 'best3';
     var M = seededSim(us, them, fmt, plan, len);
     var teamTV = tvOf(us.reduce(function (s, p) { return s + ovrOf(p); }, 0) / us.length);
     current = { date: today(), fmt: fmt, ev: setup.ev, oppTV: oppTV, opp: fromRoster ? them.map(function (p) { return p.name; }).join(' + ') : String($('oppName').value || names.join(' & ') || '').slice(0, 40), mates: mates.map(function (m) { return m.name; }), team: us.map(function (p) { return p.name; }), eli: us.some(function (p) { return p.isEli; }), usLabel: us.map(function (p) { return p.name; }).join(' + '),
-      res: M.res, sets: M.sets, line: M.line, teamTV: Math.round(teamTV * 10) / 10, plan: plan, onPlan: function (pl) { $('planServe').value = pl.serve; simPri().tgs = planTgs(pl).slice(); simPri().calls = planCalls(pl).slice(); simPriRender(); $('planOff').value = pl.off; $('planSet').value = pl.setStyle; $('planOpt').value = pl.opt; $('planTO').value = pl.to; if ($('planBlock').querySelector('option[value="' + pl.blocker + '"]')) $('planBlock').value = pl.blocker; }, len: setup.len || 'best3', stage: tourSt ? tourSt.k : null };
+      res: M.res, sets: M.sets, line: M.line, teamTV: Math.round(teamTV * 10) / 10, plan: plan, len: setup.len || 'best3', stage: tourSt ? tourSt.k : null };
     if (tourSt && !current.opp) current.opp = tourSt.l + ' opponent';
     if (tourSt) renderTour();
     $('arena').hidden = false;
@@ -9609,7 +9568,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (e.target.id === 'krBtn') { if (play && play.krReq && !play.kr) play.krReq = false; else if (krCan()) play.krReq = true; krBtnUpd(); return; }
     if (e.target.id === 'toBtn') { if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'musBtn2') { musToggle(); return; }
-    if (e.target.id === 'gpBtn') { var gp = $('gpPanel'), open = gp.hidden; gp.hidden = !open; e.target.setAttribute('aria-expanded', String(open)); if (open) gpRender(); return; }
     if (e.target.id === 'sndBtn') { SND.on = !SND.on; e.target.setAttribute('aria-pressed', String(SND.on)); try { localStorage.setItem('eli-sound', SND.on ? '1' : '0'); } catch (x) {} if (!SND.on) ambStop(); else if (play && !play.done) ambStart(arena.env && arena.env.beach, arena.env && arena.env.str); return; }
     if (e.target.id === 'tagBtn') { showTags = !showTags; e.target.setAttribute('aria-pressed', String(showTags)); try { localStorage.setItem('eli-career-tags', showTags ? '1' : '0'); } catch (x) {} $('ticker').hidden = !showTags; return; }
     var b = e.target.closest('[data-s]'); if (!b) return;
@@ -9624,7 +9582,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // Stadium is the only match view (Eli, Dec 8): the old 'eli-stadium' setting is no longer read
   function stDrawer(k) {
     var A = $('arena'); ST.dr = ST.dr === k ? null : k;
-    if (k === 'plan' || (ST.dr !== 'plan' && !$('gpPanel').hidden)) { var gp = $('gpPanel'), open = ST.dr === 'plan'; gp.hidden = !open; $('gpBtn').setAttribute('aria-expanded', String(open)); if (open) gpRender(); }
     var fx = A.querySelector('.fxk'); if (fx) fx.open = ST.dr === 'trail';
     if (ST.dr === 'log' || ST.dr === 'xp') { var lg = $('logs'); lg.scrollTop = 0; }
     if (ST.dr === 'stats') $('live').open = true;
@@ -10430,7 +10387,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmAsPlayer(src, me) {
     var p = { name: me ? 'Lily' : src.name.split(' ')[0], isEli: !!me, look: src.look, g: 'f', bd: me ? CM.bd : src.bd, spec: me ? CM.spec : src.spec, _spm: me ? (CM.specMode || 'auto') : 'auto', trait: me ? null : src.trait || (src.s && src.name ? cmTraitOf(src) : null) }, f = me ? (CM.spec && CM.spec.lungs ? 1 : clamp(0.86 + CM.energy / 700, 0.86, 1)) : 1;   // tired legs play worse (Iron Lungs: not on tournament day)
     SK.forEach(function (k) { p[k] = clamp(Math.round(src.s[k] * f), 1, 99); });
-    var ps = me ? cmPS(CM) : null;
+    var ps = me ? cmPSDefault() : null;   // no playstyle to set: the game picks her shots and serves from what she knows
     if (me) { abCareerFix(CM, 'Lily'); p.ab = CM.ab; p.abRef = CM.ab; p.ds = CM.ds; p.abNote = cmAbNote; }
     var fm = cmFormNow(); if (fm) p.mor0 = (CM_FORM[fm] || 0) * (me ? 1 : 0.6);
     p.sr = cmServes(src.s.serve, ps, me ? CM.ab : null); p.atk = cmShots(src.s.hit, me ? ps.style : src.arch === 'blocker' ? 'power' : src.arch === 'setter' ? 'placement' : 'balanced', ps, me ? CM.ab : null);
@@ -10568,7 +10525,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var fb = (E.sub ? 0 : ({ great: 4, poor: -4 })[cmFit(c.arch, pp.arch)] || 0) + Math.floor(chem / 25);   // fit and chemistry: communication and morale
     if (fb) us.forEach(function (p) { p.mental = clamp(p.mental + fb, 1, 99); p.set = clamp(p.set + Math.round(fb * 0.75), 1, 99); p.pass = clamp(p.pass + Math.round(fb * 0.5), 1, 99); });
     var len = evLen(E), stk = evStakes(E); rd = evRd(E);
-    var ps = cmPS(c), plan = { net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: !watch, big: stk.big, opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, serve: ps.smode, tgs: ps.tgs.slice(), calls: ps.calls.slice(), off: ps.off, setStyle: ps.set, opt: ps.opt, to: ps.to || 'auto', blocker: ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' };
+    var ps = cmPS(c), plan = autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: !watch, big: stk.big, opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, blocker: ps.blk === 'none' ? 'none' : ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' }, us, them);
     if (watch) {
       cmBusy = true; renderCM();
       launchMatch(cmWatchOpts({ base: base, riv: riv ? riv.id : null, tid: O.tid || null, mult: cmMatchMul(base), crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, len: len, plan: plan, usLabel: 'Lily + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name }));
@@ -10579,7 +10536,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmWatchOpts(L) {
     var riv = L.riv != null ? (C.cm.rivals || []).filter(function (r2) { return r2.id === L.riv; })[0] || null : null;
     return Object.assign({}, L, { mres: true, hl: { base: L.base }, xp: { kind: 'cm', mult: L.mult, who: 'Lily' }, fmt: 2,
-      onPlan: function (pl) { var P2 = cmPS(C.cm); P2.smode = pl.serve; P2.tgs = planTgs(pl).slice(); P2.calls = planCalls(pl).slice(); P2.off = pl.off; P2.set = pl.setStyle; P2.opt = pl.opt; P2.to = pl.to; P2.blk = pl.blocker === 'p0' ? 'clover' : pl.blocker === 'p1' ? 'partner' : 'auto'; save(); },
       onDone: function (M) { mresClear(); cmBusy = false; var pre = cmSnap(); cmAfterMatch(M, L.base, riv); cmPost(pre); } });
   }
   // XP from what she actually did in the match
@@ -10983,8 +10939,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   /* ---- Save and resume a watched career match (Key Rallies K8, first step; Eli's picks 6A and 7B, Dec 8) ----
      A watched match of Lily's is kept on this device, apart from the career save, under 'eli-career-match':
        - its recipe: both teams and the plan as they were before the first serve, and the match's dice seed;
-       - the list of everything the player did that changed it (timeouts, fired abilities, game plan changes),
-         each with the rally it came after and the plan at that moment;
+       - the list of everything the player did that changed it (timeouts and fired abilities; the game plan was removed
+         on Dec 8), each with the rally it came after and the plan at that moment;
        - a checkpoint after every rally: the score and the players' state (match stats, morale, ability uses).
      On reload the recipe and the list replay the match up to the checkpoint and playback goes on from there, so
      it's the same match as never closing. If the replay doesn't reach the same checkpoint (the game changed in
@@ -11009,7 +10965,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!R) { if (txt != null) mresClear(); return null; }
     var o = R.o, ok = R.v === MRES_V && typeof R.at === 'string' && typeof R.seed === 'number' && o && Array.isArray(o.us) && Array.isArray(o.them) && o.plan && typeof o.base === 'number';
     if (!ok) { mresClear(); return null; }
-    R.acts = Array.isArray(R.acts) ? R.acts.filter(function (a) { return a && a.k > 0 && (a.t === 'timeout' || a.t === 'fire' || a.t === 'plan') && a.plan; }) : [];
+    R.acts = Array.isArray(R.acts) ? R.acts.filter(function (a) { return a && a.k > 0 && (a.t === 'timeout' || a.t === 'fire') && a.plan; }) : [];
     R.k = R.k > 0 ? Math.floor(R.k) : 0; if (!R.cp) R.k = 0;
     R.req = R.req || {}; o.len = o.len || 'best3';
     return R;
@@ -11028,15 +10984,15 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function mresCheckpoint() {
     if (!mresLive()) return;
     var k = play.ri; MRES.k = k; MRES.cp = mresCp(k ? MRES_M.rallies[k - 1] : null);
-    MRES.req = { to: !!play.toReq, fire: !!play.fireReq, plan: !!play.planReq }; MRES.plan = mresClone(current.plan);
+    MRES.req = { to: !!play.toReq, fire: !!play.fireReq }; MRES.plan = mresClone(current.plan);
     mresWrite();
   }
-  // Re-simulates the rest of a match after rally k (a timeout, a fired ability or a new game plan), on dice derived from the
-  // match's seed, the rally and what changed. The one place this is done: live (below) and when a saved match is replayed.
+  // Re-simulates the rest of a match after rally k (a timeout or a fired ability), on dice derived from the match's seed,
+  // the rally and what changed. The one place this is done: live (below) and when a saved match is replayed.
   function matchResim(M, k, why, plan, fmt, len) {
     var from = { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k) };
     if (why === 'fire') from.fire = true; else if (why === 'timeout') from.forceTO = true;
-    var M2 = seededSim(M.us, M.them, fmt, plan, len, resimSeed(M, k, why === 'plan' ? 'plan:' + JSON.stringify(plan) : why), from);
+    var M2 = seededSim(M.us, M.them, fmt, plan, len, resimSeed(M, k, why), from);
     M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
   }
   function liveResim(k, why) {
@@ -11076,7 +11032,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!M) { mresAuto(R, L); return; }
     MRES = R; launchMatch(Object.assign({}, L, { M: M, us: M.us, them: M.them, plan: mresClone(plan) })); MRES_M = M;
     mresSkipTo(R.k);
-    if (play && !play.done) { play.toReq = !!R.req.to; play.fireReq = !!R.req.fire; play.planReq = !!R.req.plan; updTO(); }
+    if (play && !play.done) { play.toReq = !!R.req.to; play.fireReq = !!R.req.fire; updTO(); }
     mresCheckpoint();
   }
   // Playback catches up to rally k without showing the rallies: their logs, scores and side switches, as Skip does.
@@ -11125,7 +11081,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var lvl = (cmOvr(c.s) + (pp ? cmOvr(pp.s) : cmOvr(c.s))) / 2, S = CM_SESS[c.plan.focus] || CM_SESS.balanced;
     var them = makeOpp(clamp(lvl * TVK, 0.5, 13), 2, oneOf(CM_LAST) + ' / ' + oneOf(CM_LAST), { g: 'f', age: c.stage === 'youth' ? c.age : null });
     var ps = cmPS(c);
-    return { us: us, them: them, S: S, plan: { net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: true, chem: pp ? Math.round(pp.chem || 0) : 0, serve: ps.smode, tgs: ps.tgs.slice(), calls: ps.calls.slice(), off: ps.off, setStyle: ps.set, opt: ps.opt, to: 'never', blocker: us[0].block >= us[1].block ? 'eli' : 'partner', drill: S[2] } };
+    return { us: us, them: them, S: S, plan: autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: true, chem: pp ? Math.round(pp.chem || 0) : 0, to: 'never', blocker: us[0].block >= us[1].block ? 'eli' : 'partner', drill: S[2] }, us, them) };
   }
   // the grade is the share of practice rallies Lily's side wins, compared with what that drill normally gives against an even practice pair
   // what the last training week actually gave: XP per skill, level-ups, the practice multiplier, ability progress, energy
@@ -11641,23 +11597,16 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     tg2: ['Serve target: 2nd priority (about 25%)', [['none', 'None (1st priority gets 70%)']].concat([['pass', 'Weakest passer'], ['mental', 'Shakiest head (lowest Mental)'], ['rattled', 'Whoever is rattled right now'], ['weakhit', 'Make their weakest hitter attack'], ['spread', 'Spread it around']])],
     off: ['Team offense', [['balanced', 'Balanced'], ['power', 'Swing hard'], ['place', 'Place shots']]],
     def: ['Block calls', [['read', 'Read the hitter (mostly 1 and 2)'], ['line', 'Mostly 1: block line'], ['angle', 'Mostly 2: block angle'], ['fake3', 'Mostly 3: fake cross, block line'], ['fake4', 'Mostly 4: fake line, block cross'], ['pull', 'Mostly 5: pull']]],
-    blk: ['Who takes the net', [['auto', 'By role: a defender stays back, otherwise the better blocker blocks'], ['clover', 'Lily blocks'], ['partner', 'Partner blocks, Lily defends']]],
+    blk: ['Who takes the net', [['auto', 'By role: a defender stays back, otherwise the better blocker blocks'], ['clover', 'Lily blocks'], ['partner', 'Partner blocks, Lily defends'], ['none', 'No one blocks: both defend']]],
     set: ['Setting', [['auto', 'Hand set good passes, bump the rest'], ['hand', 'Hand set everything'], ['bump', 'Bump set everything']]],
     opt: ['Attack on two', [['sometimes', 'When the pass is tight'], ['often', 'Look for it often'], ['never', 'Never']]],
     to: ['Timeouts', [['auto', 'Stop a 3-point run'], ['early', 'Stop a 2-point run'], ['late', 'Save it for a 4-point run'], ['never', 'Only when I call it']]]
   };
   function cmPlayHtml() {
-    var c = CM, ps = cmPS(c), sel = function (k) { var D = CM_PSOPT[k]; return '<label class="lk"><span>' + D[0] + '</span><select data-cm="ps-' + k + '">' + D[1].map(function (o) { return '<option value="' + o[0] + '"' + (ps[k] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>'; };
+    var c = CM, ps = cmPS(c), D = CM_PSOPT.blk;
     abCareerFix(c, 'Lily');
-    var L = function (key) { return function () { return cmPS(CM)[key]; }; }, S = function (key) { return function (v) { cmPS(CM)[key] = v; save(); }; };
-    priReg('cm-shots', L('shotPri'), S('shotPri'), renderCM); priReg('cm-svs', L('svPri'), S('svPri'), renderCM);
-    priReg('cm-tgs', L('tgs'), S('tgs'), renderCM); priReg('cm-calls', L('calls'), S('calls'), renderCM);
-    var shotIt = ATT.map(function (t) { return [t, ATL[t], !abHas(c, t)]; }), svIt = [['best', 'Her best serve (updates as she learns)']].concat(SVT.map(function (t) { return [t, SVL[t], t !== 'basic' && !abHas(c, t)]; }));
-    var unl = ATT.filter(function (t) { return abHas(c, t); }), off = unl.filter(function (t) { return ps.shotPri.indexOf(t) < 0; });
-    return '<section class="panel"><details class="fold"' + (cmFold.play ? ' open' : '') + ' data-fold="play"><summary><span class="ptitle px">' + icon('gear', 12) + ' PLAYSTYLE AND GAME PLAN</span></summary><div class="mini">How Lily plays every match. ' + PRI_NOTE + ' Shots and serves unlock when she learns them (Train, Abilities).</div>' +
-      '<span class="label">Attacking</span><div class="srgrid">' + sel('style') + priHtml('cm-shots', 'Shot priorities', shotIt, ps.shotPri, { tags: true, foot: 'Style decides swing or shot first; then she leans on this list.' + (off.length ? ' Not on the list (rarely used): ' + off.map(function (t) { return ATL[t]; }).join(', ') + '.' : '') }) + '</div>' +
-      '<span class="label">Serving</span><div class="srgrid">' + sel('smode') + priHtml('cm-svs', 'Serve priorities', svIt, ps.svPri, { share: 0.9, foot: 'The other 10%: any serve she has.' }) + priHtml('cm-tgs', 'Serve targets', TG_ITEMS, ps.tgs, { share: tgShare(ps.tgs.length), foot: 'The other ' + Math.round((1 - tgShare(ps.tgs.length)) * 100) + '%: anywhere.' }) + '</div>' +
-      '<span class="label">Team plan with her partner</span><div class="srgrid">' + sel('off') + sel('blk') + sel('set') + sel('opt') + sel('to') + priHtml('cm-calls', 'Block calls', CALL_ITEMS, ps.calls, { foot: 'Each call is used about 85% of the time it comes up. Calls 3 to 5 need the blocker to have learned them, or they fall back to reading the hitter.' }) + '</div></details></section>';
+    return '<section class="panel"><details class="fold"' + (cmFold.play ? ' open' : '') + ' data-fold="play"><summary><span class="ptitle px">' + icon('gear', 12) + ' ROLES</span></summary><div class="mini">The game picks her shots, serves and calls from what she knows. You choose who blocks.</div>' +
+      '<div class="srgrid"><label class="lk"><span>' + D[0] + '</span><select data-cm="ps-blk">' + D[1].map(function (o) { return '<option value="' + o[0] + '"' + (ps.blk === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div></details></section>';
   }
   /* ---- career UI: a game-style hub (HUD, one screen at a time, bottom nav, toasts, story splashes) ---- */
   var cmTab = 'home', cmCalSel = 0, cmSplashQ = [], heroRAF = 0, SPRQ = [];
@@ -11827,7 +11776,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       cmHub === 'rivals' ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + (rv.length ? rv.map(function (r) { var I = r.idn && OPP_ID[r.idn]; return '<div class="rvrow"><b>' + esc(r.a + ' / ' + r.b) + '</b><span>Head-to-head <b>' + r.w + '-' + r.l + '</b>' + (I ? ' · ' + esc(I.n) : '') + '</span>' + (r.last ? '<span class="mini">Last: ' + (r.last.res === 'W' ? 'won ' : 'lost ') + esc(r.last.sets) + ' at ' + esc(r.last.ev) + '</span>' : '<span class="mini">Not met yet</span>') + '</div>'; }).join('') : '<div class="mini">Rivals show up as Lily climbs.</div>') + '</section>' :
       cmHub === 'season' ? '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' THIS SEASON</div><div class="plan"><div><span class="mini">Record</span><b>' + c.season.w + '-' + c.season.l + '</b></div><div><span class="mini">Ranking</span><b>' + esc(cmRankLbl()) + '</b></div><div><span class="mini">Titles</span><b>' + (c.season.titles || 0) + '</b></div><div><span class="mini">Best finish</span><b>' + esc(c.season.best || '-') + '</b></div></div>' + cmRankHtml(c) + '<button type="button" class="btn ghost wide" data-act="tab" data-v="cal">Full calendar</button></section>' : '';
     return '<div class="hub">' + hubStage('hero', 'Lily and her partner passing on the beach', stageBanner() + ' · ' + cmMon(c.week) + ' ' + c.year, hd[0], hd[1], c.retired ? '' : 'clover') + '<div class="hubact">' + cmWeekPanel() + '</div></div>' +
-      hubTiles(T, cmHub, 'act') + hubSheet(dr, 'act', cmHub, ({ scout: 'Scouting report', plan: 'Game plan', goals: 'Season goals', rivals: 'Rivals', season: 'This season', msgs: 'Messages' })[cmHub] || '');
+      hubTiles(T, cmHub, 'act') + hubSheet(dr, 'act', cmHub, ({ scout: 'Scouting report', plan: 'Roles', goals: 'Season goals', rivals: 'Rivals', season: 'This season', msgs: 'Messages' })[cmHub] || '');
   }
 
   /* ---- train ---- */
@@ -12841,7 +12790,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     $('usName').textContent = 'Lily + ' + src.mate; $('themName').textContent = src.opp;
     try { boardFaces({ us: us, them: them }); } catch (e) {}
     current = { date: today(), fmt: us.length, ev: src.evn, opp: src.opp, usLabel: 'Lily + ' + src.mate, cm: false, plan: {}, auto: false, hlView: true };
-    loopId++; lastTs = 0; paused = false; $('gpPanel').hidden = true;
+    loopId++; lastTs = 0; paused = false;
     ambStop(); ambStart(src.env.beach, src.env.str);
     var M = { rallies: rallies, us: us, them: them, env: src.env, sets: src.sets.length ? src.sets : [rallies[rallies.length - 1].score], res: src.res, line: {} };
     var first = rallies[0], pre = rl[0].p;
@@ -12851,7 +12800,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var done = src.sets.filter(function (s, i) { return i < first.set; }).map(function (s) { return s[0] + '-' + s[1]; });
     $('setsTxt').textContent = 'Set ' + (first.set + 1) + (one && done.length ? ' · ' + done.join(', ') : '');
     $('feed').innerHTML = ''; $('feed2').innerHTML = ''; $('xpBar').hidden = true; $('result').hidden = true; $('live').hidden = true; $('coachStatus').textContent = '';
-    ['gpBtn', 'toBtn', 'fireBtn'].forEach(function (id) { var b = $(id); if (b) { b.dataset.hlHid = b.hidden ? '1' : ''; b.hidden = true; } });
+    ['toBtn', 'fireBtn'].forEach(function (id) { var b = $(id); if (b) { b.dataset.hlHid = b.hidden ? '1' : ''; b.hidden = true; } });
     addFeed('<div class="setline">' + esc(one ? (opts.title || 'Highlight') + ': ' + (opts.why || '') : 'Coach\'s Corner: ' + hlEvTxt(src) + ' vs ' + src.opp) + '</div>');
     hlBar(); A.hidden = false;
     setSpeed(one ? 0.5 : 1); $('pauseBtn').textContent = 'Pause'; $('pauseBtn').setAttribute('aria-pressed', 'false');
@@ -12885,7 +12834,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!HLR) return; var back = HLR.back; HLR = null;
     loopId++; ambStop(); play = null; current = null; arena.ball = null;
     ['hlTop', 'hlBot'].forEach(function (id) { var el = $(id); if (el) el.remove(); });
-    ['gpBtn', 'toBtn', 'fireBtn'].forEach(function (id) { var b = $(id); if (b) { b.hidden = b.dataset.hlHid === '1'; delete b.dataset.hlHid; } });
+    ['toBtn', 'fireBtn'].forEach(function (id) { var b = $(id); if (b) { b.hidden = b.dataset.hlHid === '1'; delete b.dataset.hlHid; } });
     if (keep) return;
     $('arena').hidden = true; cmBusy = false; renderCM();
     var f = back && $(back); if (!f) return;
@@ -13131,7 +13080,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
 
   // each panel renders on its own: one bad saved value can't stop the rest of the game (menu, buttons) from starting
-  function renderAll() { [bareShow, applyScene, simPriRender, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
+  function renderAll() { [bareShow, applyScene, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
   renderAll();
   // theme: the game is always light (the light and dark switch was removed on Eli's request, Dec 6 2026)
   document.documentElement.setAttribute('data-theme', 'light');

@@ -1,7 +1,7 @@
 // Save and resume a watched career match (Key Rallies K8, first step; Eli's picks 6A and 7B, Dec 8 2026).
 //  1. Closing a watched match of Lily's mid-way and opening her career again gives the same match as never closing:
 //     the same rallies from where it was left, the same result, and the same career afterwards. This covers the
-//     player's own changes to the match (a timeout, a fired ability and a game plan change while the game plan exists),
+//     player's own changes to the match (a timeout and a fired ability),
 //     the main menu at start-up (nothing resumes behind it), both layouts, and a pro career from an old save.
 //  2. Closing after the last rally shows the result again, and Continue counts the match once.
 //  3. If the replay doesn't reach the saved checkpoint (the game changed since), the score is kept and Lily finishes
@@ -37,19 +37,18 @@ const TO_MATCH = `(function () {
     b.click(); if (b.dataset.act === 'watch') return 'watching'; }
   return 'no match';
 })()`;
-// The player's changes, at fixed rallies: a new game plan after rally 6 (while the game plan exists), a timeout after 11 (or the next rally
-// she has one) and a
-// fired ability after 14. A game plan change also saves the career, so the later two check that what the match learns and
-// announces after that save is neither lost nor counted twice.
+// The player's changes: the career is saved after rally 6 (as the game does at times), then a timeout at the first rally
+// from 7 on where she has one, and a fired ability three rallies later, so the check covers what the match learns and
+// announces after a career save: neither lost nor counted twice.
 // Playback is paused and jumps between rallies the way a resume does, so the test doesn't wait for rallies to play.
 const ACT = `(function () {
   setPause(true);
-  mresSkipTo(6); mresCheckpoint();
-  if (typeof gpApplied === 'function') { current.plan.serve = 'tough'; current.plan.to = 'never'; gpApplied(); }
-  current.plan.to = 'never';   // no automatic timeouts, so hers is still there to call
-  mresSkipTo(11); mresCheckpoint(); for (var k = 12; !toLeft() && k < 14; k++) { mresSkipTo(k); mresCheckpoint(); } $('toBtn').click();
-  mresSkipTo(14); mresCheckpoint(); liveFire();
-  mresSkipTo(16); mresCheckpoint();
+  mresSkipTo(6); mresCheckpoint(); save();
+  var k = 7; mresSkipTo(k); mresCheckpoint();
+  while (!toLeft() && k < 30) { mresSkipTo(++k); mresCheckpoint(); }
+  $('toBtn').click();
+  mresSkipTo(k + 3); mresCheckpoint(); liveFire();
+  mresSkipTo(k + 5); mresCheckpoint();
   return { k: play.ri, acts: MRES.acts.map(function (a) { return a.t + '@' + a.k; }).join(' ') };
 })()`;
 const STRIP = `function (M) { return JSON.stringify({ r: M.rallies.map(function (r) { return [r.set, r.score, r.win, r.text, r.box, r.mor]; }), s: M.sets, res: M.res }); }`;
@@ -93,12 +92,12 @@ async function sameMatch(browser, lay, file) {
   check(await A.ev(TO_MATCH) === 'watching', L + 'a career reaches its next watched match');
   check(await A.ev(`(function () { var R = JSON.parse(localStorage.getItem('eli-career-match')); return R.v === 1 && R.seed === play.M.seed && R.o.us.length === 2; })()`), L + 'the match is saved apart from the career save, with a version and its seed');
   const actA = await A.ev(ACT);
-  check(/timeout@1[1-3] fire@14/.test(actA.acts), L + 'the timeout and the fired ability are on the list (' + actA.acts + ')');
+  check(/^timeout@\d+ fire@\d+$/.test(actA.acts), L + 'the timeout and the fired ability are on the list (' + actA.acts + ')');
   const matchA = await A.ev(MATCH);
   await finishMatch(A); const careerA = await A.ev(CAREER);
   check(await A.ev(`localStorage.getItem('eli-career-match') === null`), L + 'Continue clears the match save');
 
-  // closed at rally 16 and opened again
+  // closed a few rallies after the fired ability, and opened again
   const B = await open(browser, lay);
   if (file) await fromSave(B, file);
   await B.ev(TO_MATCH); await B.ev(ACT);
@@ -197,7 +196,7 @@ async function oldSaves(browser) {
   await P.ctx.close();
 }
 
-// node tests/match-resume.js --write-fixture: (re)makes the v1 test save, a career left at rally 16 of its first match
+// node tests/match-resume.js --write-fixture: (re)makes the v1 test save, a career left a few rallies into its first match
 async function writeFixture(browser) {
   const P = await open(browser, LAYOUTS[0]);
   await P.ev(TO_MATCH); await P.ev(ACT);
