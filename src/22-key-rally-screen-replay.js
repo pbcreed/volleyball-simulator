@@ -197,7 +197,7 @@
     // a walk to the start or to a formation is paced by the longest walk (TLR.walk units a second on average, Dec 8: the
     // formation walk used to take 0.3 s whatever the distance); between steps, where everyone stood eases into the
     // recording fast enough that nobody runs more than about 3 m/s faster than the recording has them
-    var lead = walk ? clamp(far / TLR.walk, form ? 0.6 : TLR.lead, 2.2) : clamp(1.5 * far / TLR.px / 3, 0.3, 1.2);
+    var lead = walk ? clamp(far / TLR.walk, form ? 0.6 : TLR.lead, TLR.walkMax) : clamp(1.5 * far / TLR.px / 3, 0.3, 1.2);
     if (t0 == null) st -= lead;
     if (form) t1 = st + lead + 0.2;
     play.segs = []; play.si = 0; play.seg = null; play.from = play.to = null;
@@ -257,7 +257,7 @@
   // bursts and hit-stops on her own touches. It reads only the recording (plus the rally's own effect dice, like every
   // rally), so it can't change a result. Skip jumps to the end of the rally.
   // Metres to the arena: court lines x 22..298 (16 m), d 0.06..0.94 (8 m); a 24-unit player is about 1.85 m tall.
-  var TLR = { px: 276 / 16, d: 0.88 / 8, z: 13, lead: 0.8, toss: 0.6, tail: 1.1, zoom: 0.16, cam: 160, walk: 55, gap: 0.7 };
+  var TLR = { px: 276 / 16, d: 0.88 / 8, z: 13, lead: 0.8, toss: 0.6, tail: 1.1, zoom: 0.16, cam: 160, walk: 55, walkMax: 2.2, gap: 0.7 };   // a faster walk-on makes the eased walk peak over 8.5 m/s (tests/key-rally-motion.js), so steps speed up by their playback pace instead (KR_PACE)
   var TLR_SND = { serve: 'serve', pass: 'bump', dig: 'dig', block: 'block' }, TLR_SAY = { serve: 'serve', pass: 'pass', set: 'set', attack: 'attack', dig: 'dig', block: 'block touch', joust: 'joust at the net' };
   function tlrOk(r) { return !!(r && r.kr && r.tl && r.tl.v === 1 && r.tl.acts && r.tl.acts.length && play && !play.replay && arena && arena.fmt === 2 && arena.sides[0].length === 2 && arena.sides[1].length === 2); }
   function tlrPt(tl, p) { var s0 = spS(tl.cs[0]); return { x: NETX - s0 * p.x * TLR.px, d: 0.5 + s0 * p.y * TLR.d, z: Math.max(0, (p.z || 0) * TLR.z) }; }

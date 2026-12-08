@@ -7311,7 +7311,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     // a walk to the start or to a formation is paced by the longest walk (TLR.walk units a second on average, Dec 8: the
     // formation walk used to take 0.3 s whatever the distance); between steps, where everyone stood eases into the
     // recording fast enough that nobody runs more than about 3 m/s faster than the recording has them
-    var lead = walk ? clamp(far / TLR.walk, form ? 0.6 : TLR.lead, 2.2) : clamp(1.5 * far / TLR.px / 3, 0.3, 1.2);
+    var lead = walk ? clamp(far / TLR.walk, form ? 0.6 : TLR.lead, TLR.walkMax) : clamp(1.5 * far / TLR.px / 3, 0.3, 1.2);
     if (t0 == null) st -= lead;
     if (form) t1 = st + lead + 0.2;
     play.segs = []; play.si = 0; play.seg = null; play.from = play.to = null;
@@ -7371,7 +7371,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // bursts and hit-stops on her own touches. It reads only the recording (plus the rally's own effect dice, like every
   // rally), so it can't change a result. Skip jumps to the end of the rally.
   // Metres to the arena: court lines x 22..298 (16 m), d 0.06..0.94 (8 m); a 24-unit player is about 1.85 m tall.
-  var TLR = { px: 276 / 16, d: 0.88 / 8, z: 13, lead: 0.8, toss: 0.6, tail: 1.1, zoom: 0.16, cam: 160, walk: 55, gap: 0.7 };
+  var TLR = { px: 276 / 16, d: 0.88 / 8, z: 13, lead: 0.8, toss: 0.6, tail: 1.1, zoom: 0.16, cam: 160, walk: 55, walkMax: 2.2, gap: 0.7 };   // a faster walk-on makes the eased walk peak over 8.5 m/s (tests/key-rally-motion.js), so steps speed up by their playback pace instead (KR_PACE)
   var TLR_SND = { serve: 'serve', pass: 'bump', dig: 'dig', block: 'block' }, TLR_SAY = { serve: 'serve', pass: 'pass', set: 'set', attack: 'attack', dig: 'dig', block: 'block touch', joust: 'joust at the net' };
   function tlrOk(r) { return !!(r && r.kr && r.tl && r.tl.v === 1 && r.tl.acts && r.tl.acts.length && play && !play.replay && arena && arena.fmt === 2 && arena.sides[0].length === 2 && arena.sides[1].length === 2); }
   function tlrPt(tl, p) { var s0 = spS(tl.cs[0]); return { x: NETX - s0 * p.x * TLR.px, d: 0.5 + s0 * p.y * TLR.d, z: Math.max(0, (p.z || 0) * TLR.z) }; }
@@ -8299,21 +8299,25 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var myId = loopId;
     requestAnimationFrame(function (ts) { tick(ts, myId); });
   }
+  // Key Rallies pace (Eli, Dec 8): steps between decisions and the replay run faster than real time; the replay slows and
+  // freezes only on its big moments (a hero shot's bullet time and impact, a roof block or a big kill's boom, a close line call)
+  var KR_PACE = { step: 1.75, replay: 1.25 };
+  function krBigNow(ts) { return (LEGEND.heroT && ts - LEGEND.heroT < 600) || (arena.shakeBig && ts - arena.shakeBig < 400); }
   var lastTs = 0;
   function tick(ts, id) {
     if (!play || id !== loopId) return;
     var playSpeed = speed;
-    if (play.tlr && !play.tlr.step) playSpeed = Math.min(playSpeed, 1);   // a key rally replay plays at normal speed at most; its steps at the match's speed (Eli, Dec 7)
+    if (play.tlr && !play.tlr.step) playSpeed = KR_PACE.replay;   // a key rally replay: one brisk pace whatever the match speed, slowed only for its big moments (Eli, Dec 8)
     var flight = play.seg || (play.segs && play.segs[play.si]);
     if (flight && flight.keyFlight && play.keyAction && play.keyAction.motion) {
       var approach = play.seg === flight ? play.t / flight.dur : 0;
-      playSpeed = Math.max(playSpeed, 1.25);   // key rally live play: no slow motion (Eli, Dec 8); cinema is for the replay
+      playSpeed = Math.max(playSpeed, KR_PACE.step);   // key rally live play: no slow motion (Eli, Dec 8); cinema is for the replay
     }
-    if (play.tlr && play.tlr.step) playSpeed = Math.max(playSpeed, 1.25);   // a step runs at full speed or a bit faster
+    if (play.tlr && play.tlr.step) playSpeed = Math.max(playSpeed, KR_PACE.step);   // a step runs faster than real time (Eli, Dec 8: still too slow at 1.25x)
     if (play.legend && !play.tlr && speed < 8 && play.segs && play.si >= play.segs.length - 2) { var rSP = play.M.rallies[play.ri]; if (rSP && rSP.sp >= 0) playSpeed = Math.min(playSpeed, 0.45); }   // Legend: the last touches of a set or match point in slow motion
     playSpeed = kcPace(playSpeed);   // K7: slow motion on her touches, the turning point and a close line call
     playSpeed = legendPace(playSpeed);   // Legend: bullet time before a hero shot
-    var noStop = (play.tlr && play.tlr.step) || (flight && flight.keyFlight);   // no freeze-frames while a key rally plays live
+    var noStop = (play.tlr && play.tlr.step) || (flight && flight.keyFlight) || (play.tlr && !krBigNow(ts));   // no freeze-frames while a key rally plays live, and in its replay only on a big moment (Eli, Dec 8)
     var dt = paused || (!noStop && arena.hitstop && ts < arena.hitstop) ? 0 : Math.min(64, lastTs ? ts - lastTs : 16) * playSpeed; lastTs = ts;
     var held = !!(play.kr && play.kr.d && !play.tlr);   // a key rally decision is up: the players' clock stops, so the moment holds (Dec 8)
     arena.clock = (arena.clock || 0) + (held ? 0 : dt);
