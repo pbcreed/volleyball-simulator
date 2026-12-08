@@ -513,4 +513,5 @@
     c.pending = { type: 'partner', opts: cmPartnerChoice() };
     cmRivals(); cmNewGoals(); migrate();
     save(); renderCM();
+    try { guideMaybe(); } catch (x) {}   // first-five-minutes guide, once per device
   }
