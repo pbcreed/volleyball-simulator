@@ -403,7 +403,11 @@
         if (nx.a === 'whistle' || nx.a === 'net') { stop(tHit + 0.6); break; }
         if (nx.a === 'kill') {
           var kd = nx.ti != null ? nx.ti : dI, base = e.aim ? spP(dcs, e.aim.u, e.aim.v) : spShotPt(dcs, hP.y, dir), lp2;
-          if (nx.tool) { lp2 = spP(dcs, rr(-1, 4), (hP.y >= 0 ? 1 : -1) * rr(4.6, 6.5)); land(lp2, spTv(hP, lp2, 16), 'tool', k + 1, false); }
+          if (nx.tool) {   // off the blocker's hands at the net, then out wide (it used to fly straight out from the hitter's hand)
+            var tb = { x: spS(dcs) * 0.05, y: pos[ds][bi].y + rr(-0.3, 0.3), z: Math.min(Bd[ds][bi].touch - 0.05, Math.max(net + 0.1, hP.z - 0.2)) };
+            fly(tb, 0.07, 'tool', k + 1, false); cur = { p: tb, t: tHit + 0.07, s: ds, i: bi };
+            lp2 = spP(dcs, rr(-1, 4), (hP.y >= 0 ? 1 : -1) * rr(4.6, 6.5)); land(lp2, spTv(tb, lp2, 12), 'tool', k + 1, false).rb = 1;
+          }
           else {
             var pick0 = landFor(dcs, base, ds, kd, T0fn, nx.tch ? 'touch' : 'kill', hard ? 0.9 : 1.5), c0 = pick0.c;
             if (nx.close) { var Lc = spLoc(dcs, c0); if (Math.abs(Lc.v) > 2.5) Lc.v = (Lc.v > 0 ? 1 : -1) * 3.97; else Lc.u = 7.97; c0 = spP(dcs, Lc.u, Lc.v); }
