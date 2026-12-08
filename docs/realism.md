@@ -57,11 +57,11 @@ Engine columns: even teams at pro tour (age 24, tv 8.25) and elite pro (age 30, 
 
 | Measure | Real (elite) | Grade | Engine 24 | Engine 30 | Verdict |
 |---|---|---|---:|---:|---|
-| Side-out (receiving team wins the point) | Women 61% of points in side-out, 39% in break point | A | 65.1% | 65.2% | **About 4 points high** (was 2 to 3 before K4b; see gap 2) |
-| Side-out, men | No verified number found | — | 64.9% | 64.9% | Unknown |
-| Receiving team scores on its first attack | Women 53%, men 56% of side-out chances | B (second-hand citation of a 965-match study) | 49.3% | 49.1% | **About 4 points low** (was 8 to 11 before K4b) |
+| Side-out (receiving team wins the point) | Women 61% of points in side-out, 39% in break point | A | 64.8% | 65.1% | **About 4 points high** (was 2 to 3 before K4b; see gap 2; the Dec 8 serve receive change moved it 0.1 to 0.3 down) |
+| Side-out, men | No verified number found | — | 64.4% | 65.4% | Unknown |
+| Receiving team scores on its first attack | Women 53%, men 56% of side-out chances | B (second-hand citation of a 965-match study) | 48.7% | 49.3% | **About 4 points low** (was 8 to 11 before K4b) |
 | Attack success, all attacks | Set winners 55.6%, losers 50.0% (elite women) | B | 51.3% | 50.8% | ✓ for the losers' figure; the dataset's 50–51% (section 4b) matches |
-| Aces | Men 4.7% (9,096 serves) and 5.1% (2003 event); about 7% in a mixed sample | A | 6.1% | 6.0% | ✓ (no women's number found) |
+| Aces | Men 4.7% (9,096 serves) and 5.1% (2003 event); about 7% in a mixed sample | A | 6.5% | 6.1% | ✓ (no women's number found) |
 | Serve errors | Men 12.1% and 7.7%; about 13% in a mixed sample. Jump serves miss 12% vs standing 4.2% (men). | A | 9.9% | 8.3% | ✓ |
 | Block use, women | Block on 47.7% of attacks, fake block (pull) 41.6%, no block 10.6% (Swiss elite and sub-elite players, 2015) | A | Not measured | — | A target for K1–K2's defender choices |
 | Rallies per two-set match | Men 80 ± 13 (all World Tour matches 2000–10). The same study found two-set matches 10 rallies shorter for men in 2006–10 than in 2000–05, so the recent figure is likely nearer 75. | A | 74 (men 74) | 73 | Probably ✓ (gap 1) |

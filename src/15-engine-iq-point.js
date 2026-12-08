@@ -228,6 +228,13 @@
       var zm0 = abM(server, 'zone'); ZW.seam *= 0.35 + 0.65 * zm0; ZW.line *= 0.25 + 0.75 * zm0; ZW.deep *= 0.6 + 0.4 * zm0;   // without zone serving, placement is mostly luck
       return ZW;
     }
+    // where the server aims at receiver ri: her usual placement, leaning toward the sand the receiver leaves open (Eli, Dec 8, choice 2C)
+    function aimZW(st, ri, wside) {
+      var ZW = serveZW(st); if (!ev.sp || !ev.sp.at || !ev.sp.at['r' + (1 - sv) + ri]) return ZW;
+      var zk = Object.keys(ZW), gw = spGapW(ev.sp, T, 1 - sv, ri, zk, st, wside, abM(server, 'zone'));
+      zk.forEach(function (z) { ZW[z] *= gw[z]; });
+      return ZW;
+    }
     // the server's serve types, as a mix (her tendencies: what the receivers read)
     function serveTypes() {
       var ty = {}, n = SR.can.length;
@@ -241,15 +248,15 @@
     // her usual spot. A spot the career character chose (key rally) or a test set stays.
     function iqRecvShade() {
       if (!iqPart(plan, 'recv') || !ev.sp || B.ps.length !== 2) return;
-      var cs = B.cs, rs = 1 - sv, T0s = { sky: 3.2, topspin: 0.95, basic: 1.6 };
+      var cs = B.cs, rs = 1 - sv;
       B.ps.forEach(function (rp2, i) {
         var wR = iqW(rp2, plan); if (rnd() >= wR) return;
         var sg = krSigma(rp2._rd || 50, 0), tb = krBlur(rnd, serveTypes(), sg), top = Object.keys(tb).reduce(function (a, b) { return tb[b] > tb[a] ? b : a; });
         var zr = iqMix(krBlur(rnd, krNorm(serveZW(top)), sg), iqSeen(plan, 'zone', sv, si), wR), key = 'r' + rs + i;
         if (ev.sp.at && ev.sp.at[key]) return;
-        var Bd = spBody(rp2, plan), T0 = T0s[top] || 1.3, base = spRecvPt(cs, i), zp = {}, g0 = {};
-        Object.keys(zr).forEach(function (z) { zp[z] = spZonePt(cs, z, i, null); g0[z] = spGain(spSlack(Bd, base, zp[z], T0, 0.9), 4, 12); });
-        var sp = iqSpot(spLoc(cs, base), function (c) { var g = 0, pc = spP(cs, c.u, c.v); Object.keys(zr).forEach(function (z) { if (zr[z] > 0) g += zr[z] * (spGain(spSlack(Bd, pc, zp[z], T0, 0.9), 4, 12) - g0[z]); }); return g; });
+        var Bd = spBody(rp2, plan), base = spRecvPt(cs, i), zp = {}, g0 = {};
+        Object.keys(zr).forEach(function (z) { zp[z] = spZonePt(cs, z, i, null); g0[z] = spRecvGain(Bd, base, zp[z], top); });
+        var sp = iqSpot(spLoc(cs, base), function (c) { var g = 0, pc = spP(cs, c.u, c.v); Object.keys(zr).forEach(function (z) { if (zr[z] > 0) g += zr[z] * (spRecvGain(Bd, pc, zp[z], top) - g0[z]); }); return g; });
         if (sp.gain > 0) { ev.sp.at = Object.assign({}, ev.sp.at || {}); ev.sp.at[key] = { u: sp.u, v: sp.v }; }
       });
     }
@@ -299,7 +306,7 @@
       // Key Rallies K2: her serve. The AI's side and placement are drawn here with the same dice the automatic serve uses; hers replace them.
       var krS = krMine(manual, sv, si) && B.ps.length === 2, krZone = null, krWeak = false;
       if (krS) {
-        var aiWeak = RR.side !== 'none' && rnd() < (smart ? 0.55 : 0.33), aiZW = serveZW(stype), aiZK = Object.keys(aiZW), aiZone = aiZK[pick(aiZK, function (k) { return aiZW[k]; })];
+        var aiWeak = RR.side !== 'none' && rnd() < (smart ? 0.55 : 0.33), aiZW = aimZW(stype, ri, aiWeak ? (RR.side === 'right' ? 1 : -1) * ((1 - sv) === 0 ? 1 : -1) : 0), aiZK = Object.keys(aiZW), aiZone = aiZK[pick(aiZK, function (k) { return aiZW[k]; })];
         var faceS = (1 - sv) === 0 ? 1 : -1, sAims = [], aimId = function (r2, z, wk) { return r2 + ':' + z + (wk ? ':w' : ''); };
         B.ps.forEach(function (p, r2) {
           var sd = rsr(p).side;
@@ -339,7 +346,7 @@
       server.st.sva++;
       var snp = spk(server, 'sniper'); if (snp) { if (server._lock && server._lock.r === rcv) server._lock.n++; else server._lock = { r: rcv, n: 1 }; psv -= Math.min(4, server._lock.n - 1) * 3 * snp; }   // Target Lock
       // placement: at the body, deep corner, short, the seam between the two passers, or down the sideline
-      var ZW = serveZW(stype), zm = abM(server, 'zone');
+      var ZW = aimZW(stype, ri, wside), zm = abM(server, 'zone');
       var ZK = Object.keys(ZW), stm = stype === 'basic' ? 1 : abM(server, stype);
       return finishServe(krS ? krZone : chosenZone);
 
