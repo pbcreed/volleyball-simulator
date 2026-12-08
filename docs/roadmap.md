@@ -1,12 +1,12 @@
 # Roadmap
 
-## While you were away (nightly run, December 7, 2026)
-- **Merged since the last run (December 6-7):** split source into parts (#39, audit R7); docs diet (#43); one test hook (#44); training presets fit the hours budget (#45); Bare's Rec Career hidden and frozen (#46); one source for body-training maths (#47); engine test without a browser (#48); player world and calendar decision log (#49); Boardwalk ledger UI lab (#30); world and tour pieces 1-4: calendar as data (#50), player world (#53), world ranking (#55), real pro tour (#57); UI skins cleanup steps 1-2 (#51, #52); Key Rallies scouting note (#54), minimal re-tune (#56), K4b smarter defense (#58); Legend all out in the Simulator (#59) and in the career (#63); calmer tooltips (#60); Key Moments and both Manual modes retired (#61); parents and referee removed from match scenes (#62); match results with Continue pinned (#65).
-- **Merged by this run:** nothing. #64 (shared-name clash fix) left open: it renames the world's settings but `src/30b-lily-world.js` still reads the old name, which would break Lily's pro event fields. Sent back to its thread.
-- **Waiting on Eli:** #66 Key Rallies step by step (a playtest).
-- **Live page:** `main` at `ec79cc9` (published Dec 7, 17:40 UTC, on Eli's request).
+## While you were away (nightly run, December 8, 2026)
+- **Merged since the last run (December 7-8):** shared-name clash check and the wardrobe/world fix (#64); Key Rallies step by step (#66), K5 "what if" predictions (#73), K6 cleaner decisions and phone match view (#75), K7 cinematic replay (#77), Legend in the replay (#71), small fixes from the step-back review (#80), round 2 polish (#83) and pixel-style court markings (#84); save fixture with a player world (#68); game tests and balance check side by side (#69); one calm tooltip in matches (#70); player world doc (#72); art pass with the Endesga 32 palette and style guide (#74); pose tool and the kneel (#76), block and landing (#86) rebuilt from Eli's stick figures; pro look the week Lily turns pro (#81); no fans in Simulator matches (#82); smooth slide on every career menu switch (#85); roadmap updates (#67, #78, #79).
+- **Merged by this run:** nothing. All three open pull requests wait on Eli.
+- **Waiting on Eli:** #87 match screen, Stadium only, clean screen (a playtest); #88 playtest prep (a decision on the first-five-minutes options, plus optional names and a feedback page); #89 Key Rallies play smoothly (a playtest).
+- **Live page:** `main` at `3a1e693` (published Dec 8, 08:35 UTC, nightly run).
 
-**Updated:** December 7, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
+**Updated:** December 8, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** the nightly run, or a Claude session in the Project when Eli asks. Pull requests don't edit statuses (`AGENTS.md`, rule 5). The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
 
 Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not started**, **Proposed** (needs Eli's go-ahead before anyone builds it).
@@ -24,7 +24,9 @@ Two facts shape every option:
 
 | PR | What it is | Before merging |
 |---|---|---|
-| #66 | Key Rallies step by step: play up to each decision, pick on the match view, result after each step | A playtest on computer and phone |
+| #87 | Match screen: Stadium only, clean screen with menu-style controls | A playtest on computer and phone |
+| #88 | Playtest prep: invented brand names, version and feedback, tester view | A decision: first-five-minutes option (A to E) |
+| #89 | Key rallies play smoothly: walks, steps, held decisions, camera, teammates | A playtest on computer and phone |
 
 **Closed by Eli (December 4):** #10 (ChatGPT's theme proposals; Claude's stage looks replace them) and #14 (ChatGPT's character studies).
 
@@ -128,10 +130,10 @@ Eli approved the design on December 5 (worked out with ChatGPT). It is an option
 | K2 | Decision points, perception, commitment, techniques and aiming, hidden; a "human" making the AI's choices gets the AI's results | **Done** (#17) |
 | K3 | First playable slice in Simulator doubles (plain overhead court), for Eli's playtest | **Done** (#18, #27) |
 | K3R | Basic recorded replay of the resolved rally, so the whole planning → replay loop can be playtested before K4 | **Done** (#21) |
-| K4 | Partner and opponent intelligence: IQ, tendencies, adaptation, deception, communication | **In progress** (Claude). K4a IQ setting (#24) and K4c IQ in every doubles match (#26), scouting note (#54), minimal re-tune (#56) and K4b (#58): **Done**. Step-by-step picks: **Open PR** (#66). |
-| K5 | Predictions from Lily's perceived information only: they never touch the real dice, and repeating them reveals nothing beyond her attributes | Planned (Claude) |
-| K6 | Full tactical interface on computer and phone | Planned (Claude) |
-| K7 | Full cinematic replay, building on K3R | Planned (Claude) |
+| K4 | Partner and opponent intelligence: IQ, tendencies, adaptation, deception, communication | **In progress** (Claude). K4a IQ setting (#24) and K4c IQ in every doubles match (#26), scouting note (#54), minimal re-tune (#56) and K4b (#58), step-by-step picks (#66): **Done**. Smooth motion: **Open PR** (#89). |
+| K5 | Predictions from Lily's perceived information only: they never touch the real dice, and repeating them reveals nothing beyond her attributes | **Done** (#73) |
+| K6 | Full tactical interface on computer and phone | **Done** (#75; polish #80, #83, #84) |
+| K7 | Full cinematic replay, building on K3R | **Done** (#77, Legend in the replay #71) |
 | K8 | Career integration (watched matches step by step, offers, XP and stats); Key Moments retired | **In progress** (Claude). Key Moments and both Manual modes retired (#61): **Done**. |
 | K9 | Realism and balance: automatic play against tactical play, career tables before and after | Planned (Claude) |
 

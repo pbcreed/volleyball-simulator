@@ -291,7 +291,11 @@
     ['gpBtn', 'toBtn', 'fireBtn'].forEach(function (id) { var b = $(id); if (b) { b.hidden = b.dataset.hlHid === '1'; delete b.dataset.hlHid; } });
     if (keep) return;
     $('arena').hidden = true; cmBusy = false; renderCM();
-    var f = back && $(back); if (f) { f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'nearest' }); }
+    var f = back && $(back); if (!f) return;
+    var go = function () { f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'nearest' }); };
+    // Stadium's full screen makes the rest of the page unfocusable until it ends
+    var pr = null; try { if (document.fullscreenElement && document.exitFullscreen) pr = document.exitFullscreen(); } catch (e) {}
+    if (pr && pr.then) pr.then(go, go); else go();
   }
 
   /* ---- Career > Highlights and Coach's Corner ---- */
