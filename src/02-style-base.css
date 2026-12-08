@@ -147,18 +147,21 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 .krOpts .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 .krOpts .btn i { font-style: normal; opacity: .7; margin-left: 4px; letter-spacing: -1px; }
 .krWhat { display: flex; flex-direction: column; gap: 4px; }
-.krAns, .krPv { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.krAns .btn, .krPv .btn { padding: 3px 7px; font-size: 12px; min-height: 30px; }
-.krAns .btn[aria-pressed="true"], .krPv .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
-.krPv > .mini { flex-basis: 100%; }
-.krPg { text-align: left; border-left-width: 4px; }
-.krPg.up { border-left-color: #2e9e5b; }
-.krPg.dn { border-left-color: #e2574a; }
+.krPv { display: grid; gap: 2px; max-width: 520px; }
+/* What if (Eli, Dec 8, 1B): her read as ranges, as wide as her read is foggy; the tick is her read's middle */
+.krRgT { margin-top: 2px; }
+.krRg { display: grid; grid-template-columns: minmax(0, 13em) minmax(0, 1fr) 5.5em; gap: 8px; align-items: center; font-size: 12px; }
+.krRgL { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.krRgB { position: relative; height: 10px; background: rgba(27, 35, 64, .12); }
+.krRgB i { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(31, 143, 196, .25), rgba(31, 143, 196, .8), rgba(31, 143, 196, .25)); }
+.krRgB b { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--ink, #1b2340); }
+.krRg .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 640px) { .krRg { grid-template-columns: minmax(0, 9em) minmax(0, 1fr) 4.8em; } }
 .krAct { display: flex; gap: 6px; position: sticky; bottom: 0; z-index: 5; margin-top: 6px; padding: 4px 0 2px; background: var(--panel); }   /* the whole panel's bar, so Commit stays on screen (review fix, Dec 7) */
 .krWhat, .krPv { scroll-margin-bottom: 68px; }
 .krAct .btn { flex: 1 1 auto; min-height: 36px; }
 #krBtn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
-@media (pointer: coarse) { .krOpts .btn, .krAct .btn, .krAns .btn, .krPv .btn { min-height: 42px; } }
+@media (pointer: coarse) { .krOpts .btn, .krAct .btn { min-height: 42px; } }
 /* Stadium (Eli, Dec 8, choice 1B): the key rally is a dark command bar along the bottom of a full-size court on wide screens
    (the court sits a little higher, its top sky trimmed: stFit), a dark sheet under the court on phones; Stadium's own words */
 body.stadium-on #arena.stadium #krPanel:not([hidden]) { position: fixed; z-index: 96; left: 0; right: 0; top: var(--stDock, 45vh); bottom: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0;
@@ -177,10 +180,10 @@ body.stadium-on #arena.stadium #krPanel:not([hidden]) { position: fixed; z-index
 }
 body.stadium-on #arena.stadium #krPanel .krHead b { font: italic 800 20px var(--f-body); text-transform: uppercase; letter-spacing: -.01em; color: #fff; }
 body.stadium-on #arena.stadium #krPanel #krCtx { color: var(--sand); font: italic 800 14px var(--f-body); text-transform: uppercase; }
-body.stadium-on #arena.stadium #krPanel :is(.krHead, .krOpts, .krAns, .krPv, .krAct) .btn { background: none; border: 0; box-shadow: none; border-radius: 0; min-height: 0; padding: 3px 7px;
+body.stadium-on #arena.stadium #krPanel :is(.krHead, .krOpts, .krAct) .btn { background: none; border: 0; box-shadow: none; border-radius: 0; min-height: 0; padding: 3px 7px;
   color: #9fd8ff; font: italic 700 15px var(--f-body); text-transform: uppercase; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); transition: transform .12s steps(3), color .12s; }
 body.stadium-on #arena.stadium #krPanel #krOpts .btn { font-size: 20px; }
-body.stadium-on #arena.stadium #krPanel :is(.krHead, .krOpts, .krAns, .krPv) .btn[aria-pressed="true"] { color: var(--sand); background: none; }
+body.stadium-on #arena.stadium #krPanel :is(.krHead, .krOpts) .btn[aria-pressed="true"] { color: var(--sand); background: none; }
 body.stadium-on #arena.stadium #krPanel .krOpts .btn[aria-pressed="true"]::before { content: "\25B6\00A0"; font-style: normal; font-size: .6em; vertical-align: .15em; }
 body.stadium-on #arena.stadium #krPanel .btn:not(:disabled):is(:hover, :focus-visible) { color: var(--sand); outline: none; }
 body.stadium-on #arena.stadium #krPanel .krOpts .btn .kn { color: #fff; opacity: .45; }
@@ -190,9 +193,10 @@ body.stadium-on #arena.stadium #krPanel .krAct .btn { white-space: nowrap; }
 @media (max-width: 640px) { body.stadium-on #arena.stadium #krPanel .krAct { flex-wrap: wrap; align-items: baseline; gap: 0 2px; } body.stadium-on #arena.stadium #krPanel .krAct #krCommit { font-size: 26px; } }
 body.stadium-on #arena.stadium #krPanel .krAct .btn:disabled { opacity: .35; }
 body.stadium-on #arena.stadium #krPanel .krAct { background: none; }
-body.stadium-on #arena.stadium #krPanel .krPv .btn.krPg { border: 0; border-left: 3px solid rgba(255, 255, 255, .3); text-align: left; text-transform: none; font-size: 12px; color: #e6eef5; }
-body.stadium-on #arena.stadium #krPanel .krPv .btn.krPg.up { border-left-color: #4cc27a; } body.stadium-on #arena.stadium #krPanel .krPv .btn.krPg.dn { border-left-color: #ff6b5b; }
-body.stadium-on #arena.stadium #krPanel .krPv .btn.krPg[aria-pressed="true"] { color: var(--sand); }
+body.stadium-on #arena.stadium #krPanel .krRg { color: #e6eef5; }
+body.stadium-on #arena.stadium #krPanel .krRgB { background: rgba(255, 255, 255, .1); }
+body.stadium-on #arena.stadium #krPanel .krRgB i { background: linear-gradient(90deg, rgba(159, 216, 255, .2), rgba(159, 216, 255, .75), rgba(159, 216, 255, .2)); }
+body.stadium-on #arena.stadium #krPanel .krRgB b { background: #fff; }
 body.stadium-on #arena.stadium #krPanel .krTk { background: rgba(255, 255, 255, .08); color: #cfe3f2; font: italic 700 10px var(--f-body); text-transform: uppercase; letter-spacing: .04em; }
 body.stadium-on #arena.stadium #krPanel .krTk.now { background: var(--sand); color: #10202e; }
 body.stadium-on #arena.stadium #krPanel .krLast { background: none; color: #fff; font: italic 700 13px var(--f-body); }

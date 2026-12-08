@@ -180,12 +180,34 @@
           continue;
         }
         if (q.kind === 'adjust' && d.kind === 'attack' && !opt.exact) { drv.commit(q, { tech: (choice || {}).tech, aim: (choice || {}).aim }); continue; }   // her shot stays as she planned it
+        if (opt.full) { drv.commit(q, {}); continue; }   // to the end of the point: her later decisions as she would play them herself
         run = { end: 'on', ev: q.ev.slice(ev0), d: q };
       }
       if (!run) { ok = false; break; }
       runs.push(run);
     }
     return { runs: runs, ok: ok };
+  }
+  // Key Rallies (Eli, Dec 8, choice 3A): the single most likely way her pick plays out, as she pictures it. Their answer is
+  // the one her read rates likeliest (their shot when she defends, their block call when she attacks, their serve when she
+  // receives); the copies play to the end of the point, and the most common run of touches is the one returned.
+  // Her read only: nothing the real rally has drawn is used. Returns { run, top: { key, id } | null, n, ok }.
+  function krTopRead(d) {
+    var s = d.see || {}, key = d.kind === 'defend' ? 'shots' : d.kind === 'attack' ? 'calls' : d.kind === 'receive' ? 'types' : null, mix = key && s[key];
+    if (!mix) return null;
+    var best = null; Object.keys(mix).forEach(function (k) { if (mix[k] > 0 && (best == null || mix[k] > mix[best])) best = k; });
+    return best == null ? null : { key: key, id: best };
+  }
+  function krLikely(src, log, d, choice, opt) {
+    opt = opt || {};
+    var top = krTopRead(d), f = null; if (top) { f = {}; f[top.key] = top.id; }
+    var res = krPredict(src, log, d, choice, { n: opt.n || 24, force: f, full: true }), G = {}, best = null;
+    res.runs.forEach(function (run) {
+      var sig = run.end + '|' + run.ev.map(function (e) { return e.a + e.s + (e.i != null ? e.i : ''); }).join(',');
+      G[sig] = G[sig] || { n: 0, run: run }; G[sig].n++;
+      if (!best || G[sig].n > best.n) best = G[sig];
+    });
+    return { run: best ? best.run : null, top: top, n: res.runs.length, ok: res.ok && !!best };
   }
 
   function rally(T, sv, rotIdx, fmt, plan, streak, line, manual) {
