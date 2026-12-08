@@ -3425,9 +3425,21 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function priShare(n, i) { var tot = 0; for (var j = 0; j < n; j++) tot += PRW[j] || 0.02; return (PRW[i] || 0.02) / tot; }
   function tgShare(n) { return Math.min(0.85, 0.6 + 0.1 * n); }
   function planTgs(pl) { if (pl && Array.isArray(pl.tgs) && pl.tgs.length) return pl.tgs; var a = [(pl && pl.tg1) || (pl && pl.serve === 'spread' ? 'spread' : 'pass')]; if (pl && pl.tg2 && pl.tg2 !== 'none' && pl.tg2 !== a[0]) a.push(pl.tg2); return a; }
-  // The tactics the game picks for the player's team (no game plan to set): the same values a new career always started with.
-  // Only who blocks is the player's choice (plan.blocker), added by the caller.
-  function autoPlan(extra) { var p = { serve: 'weak', tgs: ['pass', 'mental'], calls: ['read'], off: 'balanced', setStyle: 'auto', opt: 'sometimes', to: 'auto' }; if (extra) Object.keys(extra).forEach(function (k) { p[k] = extra[k]; }); return p; }
+  // The tactics the game picks for the player's team (there is no game plan to set), from the two teams' skills:
+  // serve where the other side is weakest, swing or place against their block, serve tougher with a strong serve.
+  // Only who blocks is the player's choice (plan.blocker), added by the caller. `us` and `them` are the two rosters.
+  function autoPlan(extra, us, them) {
+    var p = { serve: 'weak', tgs: ['pass', 'mental'], calls: ['read'], off: 'balanced', setStyle: 'auto', opt: 'sometimes', to: 'auto' };
+    if (us && them && us.length && them.length) {
+      var rng = function (arr, k) { var v = arr.map(function (q) { return q[k] || 0; }); return [Math.max.apply(null, v), Math.min.apply(null, v)]; };
+      var pg = rng(them, 'pass'), mg = rng(them, 'mental'), gp = pg[0] - pg[1], gm = mg[0] - mg[1];
+      p.tgs = gp < 4 && gm < 4 ? ['spread'] : gm > gp + 4 ? ['mental', 'pass'] : ['pass', 'mental'];
+      var sv = us.reduce(function (t, q) { return Math.max(t, q.serve || 0); }, 0), hit = rng(us, 'hit')[0], blk = rng(them, 'block')[0];
+      p.serve = sv >= 75 ? 'tough' : sv < 35 ? 'safe' : 'weak';
+      p.off = hit >= blk + 15 ? 'power' : blk >= hit + 15 ? 'place' : 'balanced';
+    }
+    if (extra) Object.keys(extra).forEach(function (k) { p[k] = extra[k]; }); return p;
+  }
   function planCalls(pl) { return pl && Array.isArray(pl.calls) && pl.calls.length ? pl.calls : [(pl && pl.def) || 'read']; }
   var SHOT_RM = [3.2, 2.2, 1.7, 1.35, 1.15, 1.05, 1];
   function shotMul(AK, t) { if (AK.pri && AK.pri.length) { var i = AK.pri.indexOf(t); return i < 0 ? 0.5 : SHOT_RM[i] || 1; } return t === AK.fav ? 3 : 1; }
@@ -9424,7 +9436,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     var oppTV = Math.round(them.reduce(function (s2, p2) { return s2 + p2.tv; }, 0) / fmt * 10) / 10;
     var simIdn = fmt === 2 && !fromRoster ? pickIdn(oppTV, true) : null; if (simIdn) applyIdn(them, simIdn, false);
-    var plan = autoPlan({ opp: idnPlan(simIdn, them), venue: $('planVenue').value, blocker: $('planBlock').value });
+    var plan = autoPlan({ opp: idnPlan(simIdn, them), venue: $('planVenue').value, blocker: $('planBlock').value }, us, them);
     if (fmt === 2 && $('planIQ').value === 'classic') plan.iq = false;   // the old AI, for comparison (volleyball IQ is the default in doubles: see matchDriver)
     var len = setup.len || 'best3';
     var M = seededSim(us, them, fmt, plan, len);
@@ -10401,7 +10413,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var fb = (E.sub ? 0 : ({ great: 4, poor: -4 })[cmFit(c.arch, pp.arch)] || 0) + Math.floor(chem / 25);   // fit and chemistry: communication and morale
     if (fb) us.forEach(function (p) { p.mental = clamp(p.mental + fb, 1, 99); p.set = clamp(p.set + Math.round(fb * 0.75), 1, 99); p.pass = clamp(p.pass + Math.round(fb * 0.5), 1, 99); });
     var len = evLen(E), stk = evStakes(E); rd = evRd(E);
-    var ps = cmPS(c), plan = { net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: !watch, big: stk.big, opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, serve: 'weak', tgs: ['pass', 'mental'], calls: ['read'], off: 'balanced', setStyle: 'auto', opt: 'sometimes', to: 'auto', blocker: ps.blk === 'none' ? 'none' : ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' };
+    var ps = cmPS(c), plan = autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: !watch, big: stk.big, opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, blocker: ps.blk === 'none' ? 'none' : ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' }, us, them);
     if (watch) {
       cmBusy = true; renderCM();
       launchMatch({ hl: { base: base }, xp: { kind: 'cm', mult: cmMatchMul(base), who: 'Lily' }, crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, fmt: 2, len: len, plan: plan, usLabel: 'Lily + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name, onPlan: function (pl) { var P2 = cmPS(C.cm); P2.smode = pl.serve; P2.tgs = planTgs(pl).slice(); P2.calls = planCalls(pl).slice(); P2.off = pl.off; P2.set = pl.setStyle; P2.opt = pl.opt; P2.to = pl.to; P2.blk = pl.blocker === 'p0' ? 'clover' : pl.blocker === 'p1' ? 'partner' : 'auto'; save(); }, onDone: function (M) { cmBusy = false; var pre = cmSnap(); cmAfterMatch(M, base, riv); cmPost(pre); } });
@@ -10819,7 +10831,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var lvl = (cmOvr(c.s) + (pp ? cmOvr(pp.s) : cmOvr(c.s))) / 2, S = CM_SESS[c.plan.focus] || CM_SESS.balanced;
     var them = makeOpp(clamp(lvl * TVK, 0.5, 13), 2, oneOf(CM_LAST) + ' / ' + oneOf(CM_LAST), { g: 'f', age: c.stage === 'youth' ? c.age : null });
     var ps = cmPS(c);
-    return { us: us, them: them, S: S, plan: autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: true, chem: pp ? Math.round(pp.chem || 0) : 0, to: 'never', blocker: us[0].block >= us[1].block ? 'eli' : 'partner', drill: S[2] }) };
+    return { us: us, them: them, S: S, plan: autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: true, chem: pp ? Math.round(pp.chem || 0) : 0, to: 'never', blocker: us[0].block >= us[1].block ? 'eli' : 'partner', drill: S[2] }, us, them) };
   }
   // the grade is the share of practice rallies Lily's side wins, compared with what that drill normally gives against an even practice pair
   // what the last training week actually gave: XP per skill, level-ups, the practice multiplier, ability progress, energy

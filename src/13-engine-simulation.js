@@ -293,9 +293,21 @@
   function priShare(n, i) { var tot = 0; for (var j = 0; j < n; j++) tot += PRW[j] || 0.02; return (PRW[i] || 0.02) / tot; }
   function tgShare(n) { return Math.min(0.85, 0.6 + 0.1 * n); }
   function planTgs(pl) { if (pl && Array.isArray(pl.tgs) && pl.tgs.length) return pl.tgs; var a = [(pl && pl.tg1) || (pl && pl.serve === 'spread' ? 'spread' : 'pass')]; if (pl && pl.tg2 && pl.tg2 !== 'none' && pl.tg2 !== a[0]) a.push(pl.tg2); return a; }
-  // The tactics the game picks for the player's team (no game plan to set): the same values a new career always started with.
-  // Only who blocks is the player's choice (plan.blocker), added by the caller.
-  function autoPlan(extra) { var p = { serve: 'weak', tgs: ['pass', 'mental'], calls: ['read'], off: 'balanced', setStyle: 'auto', opt: 'sometimes', to: 'auto' }; if (extra) Object.keys(extra).forEach(function (k) { p[k] = extra[k]; }); return p; }
+  // The tactics the game picks for the player's team (there is no game plan to set), from the two teams' skills:
+  // serve where the other side is weakest, swing or place against their block, serve tougher with a strong serve.
+  // Only who blocks is the player's choice (plan.blocker), added by the caller. `us` and `them` are the two rosters.
+  function autoPlan(extra, us, them) {
+    var p = { serve: 'weak', tgs: ['pass', 'mental'], calls: ['read'], off: 'balanced', setStyle: 'auto', opt: 'sometimes', to: 'auto' };
+    if (us && them && us.length && them.length) {
+      var rng = function (arr, k) { var v = arr.map(function (q) { return q[k] || 0; }); return [Math.max.apply(null, v), Math.min.apply(null, v)]; };
+      var pg = rng(them, 'pass'), mg = rng(them, 'mental'), gp = pg[0] - pg[1], gm = mg[0] - mg[1];
+      p.tgs = gp < 4 && gm < 4 ? ['spread'] : gm > gp + 4 ? ['mental', 'pass'] : ['pass', 'mental'];
+      var sv = us.reduce(function (t, q) { return Math.max(t, q.serve || 0); }, 0), hit = rng(us, 'hit')[0], blk = rng(them, 'block')[0];
+      p.serve = sv >= 75 ? 'tough' : sv < 35 ? 'safe' : 'weak';
+      p.off = hit >= blk + 15 ? 'power' : blk >= hit + 15 ? 'place' : 'balanced';
+    }
+    if (extra) Object.keys(extra).forEach(function (k) { p[k] = extra[k]; }); return p;
+  }
   function planCalls(pl) { return pl && Array.isArray(pl.calls) && pl.calls.length ? pl.calls : [(pl && pl.def) || 'read']; }
   var SHOT_RM = [3.2, 2.2, 1.7, 1.35, 1.15, 1.05, 1];
   function shotMul(AK, t) { if (AK.pri && AK.pri.length) { var i = AK.pri.indexOf(t); return i < 0 ? 0.5 : SHOT_RM[i] || 1; } return t === AK.fav ? 3 : 1; }

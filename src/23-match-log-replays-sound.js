@@ -687,7 +687,7 @@
     }
     var oppTV = Math.round(them.reduce(function (s2, p2) { return s2 + p2.tv; }, 0) / fmt * 10) / 10;
     var simIdn = fmt === 2 && !fromRoster ? pickIdn(oppTV, true) : null; if (simIdn) applyIdn(them, simIdn, false);
-    var plan = autoPlan({ opp: idnPlan(simIdn, them), venue: $('planVenue').value, blocker: $('planBlock').value });
+    var plan = autoPlan({ opp: idnPlan(simIdn, them), venue: $('planVenue').value, blocker: $('planBlock').value }, us, them);
     if (fmt === 2 && $('planIQ').value === 'classic') plan.iq = false;   // the old AI, for comparison (volleyball IQ is the default in doubles: see matchDriver)
     var len = setup.len || 'best3';
     var M = seededSim(us, them, fmt, plan, len);
