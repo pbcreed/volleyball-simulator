@@ -109,14 +109,13 @@ body.stadium-on #arena.stadium > .row { flex-direction: row; flex-wrap: nowrap; 
 body.stadium-on #arena.stadium > .row h2 { display: none; }
 body.stadium-on #arena.stadium #spdSeg { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; width: 100%; scrollbar-width: none; }
 body.stadium-on #arena.stadium #spdSeg .btn { flex: none; padding: 4px 9px; font-size: 12px; min-height: 34px; box-shadow: 0 2px 0 var(--line); }
-body.stadium-on #arena.stadium #envTxt, body.stadium-on #arena.stadium > .fxk:not([open]) { display: none; }
+body.stadium-on #arena.stadium > .fxk:not([open]) { display: none; }
 body.stadium-on #arena.stadium > .board, body.stadium-on #arena.stadium > .momo { margin: 0; }
 body.stadium-on #arena.stadium.stside #court { align-self: flex-start; margin: 0; }
 body.stadium-on #arena.stadium.stside > .board, body.stadium-on #arena.stadium.stside > .momo, body.stadium-on #arena.stadium.stside > #ticker { margin-right: calc(min(420px, 46vw) + 14px); }
 body.stadium-on #arena.stadium.stside.stplan > .board, body.stadium-on #arena.stadium.stside.stplan > .momo, body.stadium-on #arena.stadium.stside.stplan > #ticker { margin-right: calc(min(680px, 56vw) + 14px); }
 body.stadium-on #arena.stadium #court { align-self: center; max-width: 100%; margin: 0 auto; border-radius: var(--r); border: 2px solid var(--line); flex: none; }
 body.stadium-on #arena.stadium #ticker { margin: 0; }
-#arena:not(.stadium) { position: relative; }
 .krLast { margin: 4px 0 6px; padding: 4px 8px; border-left: 3px solid var(--sand, #c4a466); background: var(--panel2); font-weight: 700; font-size: 13px; }
 #krOver { position: absolute; z-index: 4; touch-action: none; cursor: crosshair; }
 #krOver[hidden] { display: none; }
@@ -172,7 +171,6 @@ body.stadium-on #arena.stadium #krPanel:not([hidden]) { position: fixed; z-index
 body.stadium-on #arena.stadium .stdock { display: flex; gap: 6px; overflow-x: auto; flex: none; scrollbar-width: none; }
 body.stadium-on #arena.stadium .stdock .btn { flex: none; padding: 6px 12px; font-size: 13px; }
 body.stadium-on #arena.stadium .stdock .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
-body.stadium-on #arena.stadium .stdock [data-dr="exit"] { margin-left: auto; }
 /* panels: a side sheet on wide screens, a bottom sheet on phones */
 body.stadium-on #arena.stadium #logs, body.stadium-on #arena.stadium #live, body.stadium-on #arena.stadium > .fxk, body.stadium-on #arena.stadium #gpPanel { display: none; }
 body.stadium-on #arena.stadium[data-dr="log"] #logs, body.stadium-on #arena.stadium[data-dr="xp"] #logs, body.stadium-on #arena.stadium[data-dr="stats"] #live, body.stadium-on #arena.stadium[data-dr="trail"] > .fxk, body.stadium-on #arena.stadium[data-dr="plan"] #gpPanel:not([hidden]) {
@@ -193,6 +191,80 @@ body.stadium-on #arena.stadium #result:not([hidden]) { position: fixed; z-index:
   body.stadium-on #arena.stadium #gpPanel .srgrid { grid-template-columns: minmax(0, 1fr); }
   body.stadium-on #arena.stadium[data-dr="log"] #logs, body.stadium-on #arena.stadium[data-dr="xp"] #logs, body.stadium-on #arena.stadium[data-dr="stats"] #live, body.stadium-on #arena.stadium[data-dr="trail"] > .fxk, body.stadium-on #arena.stadium[data-dr="plan"] #gpPanel:not([hidden]) {
     left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); width: auto; top: auto; max-height: var(--stFree, 58vh); height: var(--stFree, auto); }
+}
+/* stadium clean screen (Eli, Dec 8, option C): while the match plays you see the court and a small score.
+   Moving the mouse, a key, or a tap brings the controls up for 3 s; pause, panels, Key Rallies and results keep them up.
+   The controls are the main menu's italic words over a dark shade (see .mmList). */
+body.stadium-on #arena.stadium:not([hidden]) { --stPad: max(14px, env(safe-area-inset-left, 0px)); background: #0d1b2a; }
+body.stadium-on #arena.stadium #court { border: 0; border-radius: 0; }
+@media (min-width: 641px) { body.stadium-on #arena.stadium:not(.stside) #court { margin: auto; } body.stadium-on #arena.stadium.stside #court { margin: auto 0; } }
+body.stadium-on #arena.stadium #spdSeg .brk { display: none; }
+body.stadium-on #arena.stadium::after { content: ''; position: fixed; inset: 0; z-index: 92; pointer-events: none; opacity: 0; transition: opacity .25s;
+  background: linear-gradient(0deg, rgba(8, 16, 28, .88) 0%, rgba(8, 16, 28, .5) 26%, rgba(8, 16, 28, 0) 50%), linear-gradient(180deg, rgba(8, 16, 28, .65) 0%, rgba(8, 16, 28, 0) 24%); }
+body.stadium-on #arena.stadium.stui::after { opacity: 1; }
+/* everything that floats over the scene */
+body.stadium-on #arena.stadium > .row, body.stadium-on #arena.stadium > .board, body.stadium-on #arena.stadium > .momo, body.stadium-on #arena.stadium .stdock { position: fixed; z-index: 93; margin: 0; transition: opacity .25s; }
+body.stadium-on #arena.stadium > .row, body.stadium-on #arena.stadium .stdock { z-index: 97; }
+body.stadium-on #arena.stadium:not(.stui) > .row, body.stadium-on #arena.stadium:not(.stui) > .board, body.stadium-on #arena.stadium:not(.stui) > .momo, body.stadium-on #arena.stadium:not(.stui) .stdock { opacity: 0; }
+body.stadium-on #arena.stadium:not(.stui) > .board, body.stadium-on #arena.stadium:not(.stui) > .momo { pointer-events: none; }
+/* faded controls drop under the panels, so a Key Rally, result or log panel is never covered by invisible buttons */
+body.stadium-on #arena.stadium:not(.stui) > .row, body.stadium-on #arena.stadium:not(.stui) > .board, body.stadium-on #arena.stadium:not(.stui) > .momo, body.stadium-on #arena.stadium:not(.stui) .stdock { z-index: 1; }
+body.stadium-on #arena.stadium .sbug { position: fixed; z-index: 91; left: calc(var(--cvL, 0px) + 10px); top: calc(var(--cvT, 0px) + 10px); padding: 5px 10px; font-size: 13px; transition: opacity .25s; }
+body.stadium-on #arena.stadium .sbug .num { font-size: 14px; }
+body.stadium-on #arena.stadium.stui .sbug { opacity: 0; }
+body.stadium-on #arena.stadium #ticker { position: fixed; z-index: 91; left: calc(var(--cvL, 0px) + 10px); bottom: calc(var(--cvBot, 0px) + 10px); max-width: calc(var(--cvW, 100vw) - 20px);
+  background: rgba(13, 27, 42, .78); color: #fff; border: 0; border-left: 4px solid var(--line); font-size: 13px; pointer-events: none; transition: opacity .25s; }
+body.stadium-on #arena.stadium.stui #ticker { opacity: 0; }
+/* the score board and morale, top left */
+body.stadium-on #arena.stadium > .board { top: calc(env(safe-area-inset-top, 0px) + 10px); left: var(--stPad); width: min(560px, 50vw); }
+body.stadium-on #arena.stadium.stplan > .board, body.stadium-on #arena.stadium.stplan > .momo { width: min(560px, 38vw); }
+body.stadium-on #arena.stadium > .momo { top: calc(env(safe-area-inset-top, 0px) + 14px + var(--stBoardH, 64px)); left: var(--stPad); width: min(560px, 50vw); color: #fff; }
+body.stadium-on #arena.stadium > .momo .label, body.stadium-on #arena.stadium > .momo .mm em { color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
+/* weather and the point strip, under the morale bars (phones: over the dimmed court) */
+body.stadium-on #arena.stadium #envTxt, body.stadium-on #arena.stadium #pointStrip:not([hidden]) { position: fixed; z-index: 93; left: var(--stPad); width: min(560px, 50vw); margin: 0; transition: opacity .25s; pointer-events: none; }
+body.stadium-on #arena.stadium #envTxt { top: var(--stInfoTop, 110px); color: #fff; font-size: 12px; font-weight: 600; text-shadow: 0 2px 0 rgba(0, 0, 0, .55); }
+body.stadium-on #arena.stadium #pointStrip:not([hidden]) { top: calc(var(--stInfoTop, 110px) + var(--stEnvH, 20px)); }
+body.stadium-on #arena.stadium:not(.stui) #envTxt, body.stadium-on #arena.stadium:not(.stui) #pointStrip { opacity: 0; }
+body.stadium-on #arena.stadium.stplan #envTxt, body.stadium-on #arena.stadium.stplan #pointStrip { width: min(560px, 38vw); }
+/* panels, top right */
+body.stadium-on #arena.stadium .stdock { top: calc(env(safe-area-inset-top, 0px) + 12px); right: var(--stPad); gap: 2px; pointer-events: none; }
+/* commands, bottom: big words on the left, small blue words on the right */
+body.stadium-on #arena.stadium > .row { left: var(--stPad); right: var(--stPad); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px + var(--stBotBar, 0px)); pointer-events: none; }
+body.stadium-on #arena.stadium #spdSeg { display: grid; grid-template-columns: max-content minmax(0, 1fr) repeat(8, max-content); align-items: end; gap: 0; overflow: visible; }
+body.stadium-on #arena.stadium #spdSeg .btn, body.stadium-on #arena.stadium .stdock .btn { pointer-events: auto; background: none; border: 0; box-shadow: none; border-radius: 0; min-height: 0; padding: 4px 8px;
+  color: #9fd8ff; font: italic 700 15px var(--f-body); text-transform: uppercase; text-shadow: 0 3px 0 rgba(0, 0, 0, .5); white-space: nowrap; transition: transform .12s steps(3), color .12s; }
+body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #fireBtn, #toBtn, #gpBtn) { grid-column: 1; justify-self: start; color: #fff; font-size: clamp(24px, 3vw, 44px); line-height: 1.1; letter-spacing: -.02em; padding: 0 8px; }
+body.stadium-on #arena.stadium #spdSeg #pauseBtn { grid-row: 1; } body.stadium-on #arena.stadium #spdSeg :is(#krBtn, #krSkip) { grid-row: 2; }
+body.stadium-on #arena.stadium #spdSeg #fireBtn { grid-row: 3; } body.stadium-on #arena.stadium #spdSeg #toBtn { grid-row: 4; } body.stadium-on #arena.stadium #spdSeg #gpBtn { grid-row: 5; }
+body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2) { grid-row: 5; }
+body.stadium-on #arena.stadium #spdSeg [data-s="0.5"] { grid-column: 3; } body.stadium-on #arena.stadium #spdSeg [data-s="1"] { grid-column: 4; } body.stadium-on #arena.stadium #spdSeg [data-s="3"] { grid-column: 5; }
+body.stadium-on #arena.stadium #spdSeg [data-s="8"] { grid-column: 6; } body.stadium-on #arena.stadium #spdSeg #skip { grid-column: 7; } body.stadium-on #arena.stadium #spdSeg #tagBtn { grid-column: 8; }
+body.stadium-on #arena.stadium #spdSeg #sndBtn { grid-column: 9; } body.stadium-on #arena.stadium #spdSeg #musBtn2 { grid-column: 10; }
+body.stadium-on #arena.stadium #spdSeg #skip { margin-right: 14px; }
+body.stadium-on #arena.stadium #spdSeg [data-s][aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg #krBtn[aria-pressed="true"], body.stadium-on #arena.stadium .stdock .btn[aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg #pauseBtn[aria-pressed="true"] { color: var(--sand); background: none; }
+body.stadium-on #arena.stadium #spdSeg :is(#tagBtn, #sndBtn, #musBtn2)[aria-pressed="false"] { opacity: .5; text-decoration: line-through; }
+body.stadium-on #arena.stadium #spdSeg .btn:disabled, body.stadium-on #arena.stadium .stdock .btn:disabled { opacity: .35; }
+body.stadium-on #arena.stadium #spdSeg .btn:not(:disabled):is(:hover, :focus-visible), body.stadium-on #arena.stadium .stdock .btn:not(:disabled):is(:hover, :focus-visible) { color: var(--sand); outline: none; }
+body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #fireBtn, #toBtn, #gpBtn):not(:disabled):is(:hover, :focus-visible) { transform: translateX(12px); }
+.sthint { display: none; }
+body.stadium-on #arena.stadium .sthint { display: block; position: fixed; z-index: 91; right: var(--stPad); bottom: calc(var(--cvBot, 0px) + 10px); padding: 6px 10px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: #fff; background: rgba(13, 27, 42, .7); border: 2px solid rgba(255, 255, 255, .25); pointer-events: none; transition: opacity .4s; }
+body.stadium-on #arena.stadium .sthint[hidden], body.stadium-on #arena.stadium.stui .sthint { opacity: 0; }
+@media (max-width: 640px) {
+  /* phones: the court on top, the log under it, and the commands come up as a dark sheet at the bottom */
+  body.stadium-on #arena.stadium > .board, body.stadium-on #arena.stadium > .momo { left: 0; right: 0; width: auto; top: auto; z-index: 97; border-radius: 0; }
+  body.stadium-on #arena.stadium #envTxt, body.stadium-on #arena.stadium #pointStrip:not([hidden]) { right: var(--stPad); width: auto; }
+  body.stadium-on #arena.stadium > .momo { bottom: calc(100vh - var(--stRowTop, 60vh)); padding: 6px 12px 0; background: rgba(8, 16, 28, .95); }
+  body.stadium-on #arena.stadium > .board { bottom: calc(100vh - var(--stRowTop, 60vh) + var(--stMomoH, 34px)); }
+  body.stadium-on #arena.stadium > .row { left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 40px + var(--stBotBar, 0px)); padding: 10px 12px 4px; background: rgba(8, 16, 28, .95); }
+  body.stadium-on #arena.stadium #spdSeg { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; }
+  body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #fireBtn, #toBtn, #gpBtn) { flex: 0 0 100%; text-align: left; font-size: 30px; }
+  body.stadium-on #arena.stadium #spdSeg #pauseBtn { order: 1; } body.stadium-on #arena.stadium #spdSeg :is(#krBtn, #krSkip) { order: 2; } body.stadium-on #arena.stadium #spdSeg #fireBtn { order: 3; }
+  body.stadium-on #arena.stadium #spdSeg #toBtn { order: 4; } body.stadium-on #arena.stadium #spdSeg #gpBtn { order: 5; }
+  body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2) { order: 6; padding: 8px 7px; margin: 0; }
+  body.stadium-on #arena.stadium .stdock { top: auto; left: 0; right: 0; bottom: var(--stBotBar, 0px); padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 6px); background: rgba(8, 16, 28, .95); pointer-events: none; }
+  body.stadium-on #arena.stadium .stdock .btn { padding: 8px 8px; }
+  body.stadium-on #arena.stadium #result:not([hidden]), body.stadium-on #arena.stadium[data-dr="log"] #logs, body.stadium-on #arena.stadium[data-dr="xp"] #logs, body.stadium-on #arena.stadium[data-dr="stats"] #live, body.stadium-on #arena.stadium[data-dr="trail"] > .fxk, body.stadium-on #arena.stadium[data-dr="plan"] #gpPanel:not([hidden]) { bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
 }
 
 /* wardrobe */
@@ -313,7 +385,6 @@ body.wd-on { overflow: hidden; }
 .board .tn { font-weight: 700; font-size: 13px; min-width: 0; overflow-wrap: break-word; line-height: 1.25; }
 .board .tn.r { text-align: right; }
 .tside { display: flex; align-items: center; gap: 8px; min-width: 0; } .tside.r { justify-content: flex-end; }
-body.bigpic #arena:not(.stadium) .board .tside { flex-direction: column; align-items: flex-start; gap: 4px; } body.bigpic #arena:not(.stadium) .board .tside.r { flex-direction: column-reverse; align-items: flex-end; }
 .faces { display: flex; flex: none; } .faces .face { width: 30px; height: 30px; image-rendering: pixelated; border: 2px solid var(--sand); border-radius: var(--r); background: var(--line); }
 .faces .face + .face { margin-left: -6px; } .fmore { align-self: center; font-size: 11px; font-weight: 700; margin-left: 3px; }
 @media (max-width: 560px) { .faces .face { width: 24px; height: 24px; } .tside { gap: 5px; } }
@@ -656,28 +727,6 @@ body.bigpic #arena:not(.stadium) .board .tside { flex-direction: column; align-i
 .mmBye { text-align: center; align-items: center; }
 .mmBye .mmLogo { color: var(--ink); text-shadow: 0 4px 0 var(--sand); }
 body.bigpic .wrap { max-width: 1280px; }
-/* big picture match: court on the left, scoreboard / controls / play-by-play beside it, all on one screen */
-body.bigpic #arena:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 16px; row-gap: 8px;
-  grid-template-rows: auto auto auto auto auto auto minmax(0, 1fr) auto auto auto;
-  grid-template-areas: "court head" "court gp" "court board" "court env" "court momo" "court mpt" "court feed" "tick feed" "live feed" "res res"; align-items: start; }
-body.bigpic #arena > #live { align-self: start; }
-body.bigpic #arena > #logs { min-height: 260px; }
-body.bigpic #arena > .row { grid-area: head; margin: 0; flex-direction: column; align-items: stretch; gap: 6px; }
-body.bigpic #arena > .row h2 { margin: 0; }
-body.bigpic #spdSeg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-body.bigpic #spdSeg .btn { min-width: 0; padding: 5px 4px; font-size: 12px; }
-body.bigpic #pauseBtn { grid-column: span 2; }
-body.bigpic #pauseBtn[aria-pressed="true"] { background: var(--sand); color: var(--ink); }
-body.bigpic #gpPanel { grid-area: gp; margin: 0; max-height: 40vh; overflow-y: auto; }
-body.bigpic #arena > .board { grid-area: board; margin: 0; }
-body.bigpic #envTxt { grid-area: env; margin: 0; }
-body.bigpic #arena > .momo { grid-area: momo; margin: 0; }
-body.bigpic #court { grid-area: court; width: 100%; max-width: calc((100vh - 150px) * 2); justify-self: center; align-self: start; }
-body.bigpic #ticker { grid-area: tick; margin: 0; }
-body.bigpic #arena > .fxk { grid-area: fxk; margin: 0; }
-body.bigpic #logs { grid-area: feed; align-self: stretch; min-height: 200px; margin: 0; display: flex; flex-direction: column; gap: 6px; }
-body.bigpic #feed, body.bigpic #feed2 { flex: 1; max-height: none; contain: size; overflow-y: auto; min-height: 160px; margin: 0; }
-body.bigpic #live { grid-area: live; } body.bigpic #result { grid-area: res; }
 body.bigpic #cmScreen, body.bigpic #ecScreen { display: block; columns: 2; column-gap: 18px; }
 body.bigpic #cmScreen > *, body.bigpic #ecScreen > * { break-inside: avoid; margin-bottom: 18px; }
 body.bigpic #cmScreen > .alertp, body.bigpic #cmScreen > .draftp, body.bigpic #cmScreen > .matchday, body.bigpic #ecScreen > .alertp, body.bigpic #ecScreen > .matchday, body.bigpic #cmScreen > .choicep, body.bigpic #ecScreen > .choicep { column-span: all; }
@@ -1619,21 +1668,9 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 #cmRoot .abcat > summary::-webkit-details-marker { display: none; }
 #cmRoot .abcat > summary > span:first-child::before { content: '\25B8'; display: inline-block; width: 16px; color: var(--mute); transition: transform .1s; }
 #cmRoot .abcat[open] > summary > span:first-child::before { transform: rotate(90deg); color: var(--ink); }
-/* UI lab: match controls in three rows (speed, actions, switches) and a squarer scoreboard. Stadium keeps its own bar. */
+/* UI lab: a squarer scoreboard (the match controls live in the Stadium styles, src/02). */
 .brk { display: none; }
-:root[data-lay] body:not(.stadium-on) #arena #spdSeg { display: flex; flex-wrap: wrap; gap: 6px 4px; justify-content: flex-start; }
-:root[data-lay] body:not(.stadium-on) #arena #spdSeg .brk { display: block; flex: 0 0 100%; height: 0; }
-:root[data-lay] body:not(.stadium-on) #arena #spdSeg .btn { border-radius: var(--r); min-height: 32px; padding: 4px 6px; font-size: 12.5px; flex: 1 1 auto; box-shadow: none; border-width: 2px; }
-:root[data-lay] body:not(.stadium-on) #arena #spdSeg #pauseBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg [data-s], :root[data-lay] body:not(.stadium-on) #arena #spdSeg #skip { order: 1; }
-:root[data-lay] body:not(.stadium-on) #arena #spdSeg > .brk:nth-of-type(1) { order: 2; }
-:root[data-lay] body:not(.stadium-on) #arena #spdSeg #toBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #krBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #krSkip, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #fireBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #gpBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #stBtn { order: 3; }
-:root[data-lay] body:not(.stadium-on) #arena #spdSeg > .brk:nth-of-type(2) { order: 4; }
-:root[data-lay] body:not(.stadium-on) #arena #spdSeg #tagBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #sndBtn, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #musBtn2 { order: 5; flex: 0 1 auto; background: transparent; border-color: color-mix(in srgb, var(--line) 35%, transparent); color: var(--mute); }
-:root[data-lay] body:not(.stadium-on) #arena #spdSeg #tagBtn::before, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #sndBtn::before, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #musBtn2::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border: 2px solid currentColor; border-radius: 0; }
-:root[data-lay] body:not(.stadium-on) #arena #spdSeg #tagBtn[aria-pressed="true"], :root[data-lay] body:not(.stadium-on) #arena #spdSeg #sndBtn[aria-pressed="true"], :root[data-lay] body:not(.stadium-on) #arena #spdSeg #musBtn2[aria-pressed="true"] { background: transparent; color: var(--ink); border-color: var(--line); }
-:root[data-lay] body:not(.stadium-on) #arena #spdSeg #tagBtn[aria-pressed="true"]::before, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #sndBtn[aria-pressed="true"]::before, :root[data-lay] body:not(.stadium-on) #arena #spdSeg #musBtn2[aria-pressed="true"]::before { background: var(--good); border-color: var(--good); }
 #arena .board { border-radius: var(--r); } #arena .board .sc { font-variant-numeric: tabular-nums; }
-:root[data-lay="phone"] body:not(.stadium-on) #arena #spdSeg .btn { min-height: 36px; font-size: 12px; padding: 4px 4px; }
 /* UI lab: match screen. Scoreboard extras, point ladder, score bug, lower-third caption, slim stats, plain-font log. Nothing here changes a result. */
 #arena .tcol { display: flex; flex-direction: column; gap: 2px; min-width: 0; } #arena .tcol.r { align-items: flex-end; }
 #arena .tmeta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .9; } #arena .tmeta.r { justify-content: flex-end; }
@@ -1645,7 +1682,6 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 .sbugW { height: 0; position: relative; z-index: 3; pointer-events: none; }
 .sbug { position: absolute; top: 8px; left: 8px; display: flex; align-items: center; gap: 6px; padding: 3px 8px; background: color-mix(in srgb, var(--line) 88%, transparent); color: var(--ball); border-radius: var(--r); font-size: 11px; font-weight: 700; letter-spacing: .04em; }
 .sbug .num { font-family: var(--f-display); font-size: 12px; } .sbug i { font-style: normal; color: var(--sand); }
-body.stadium-on .sbugW { display: none; }
 body.bigpic .sbugW { grid-area: court; width: 100%; max-width: calc((100vh - 150px) * 2); justify-self: center; align-self: start; }
 body.bigpic #arena > .mpt { grid-area: mpt; }
 #arena .ticker { background: var(--panel2); color: var(--ink); border: 2px solid var(--line); border-left: 6px solid var(--line); border-radius: var(--r); padding: 3px 8px; margin-top: 0; font-weight: 600; }
@@ -1792,7 +1828,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         <button type="button" class="btn ghost" id="sndBtn" aria-pressed="true" title="Ball sounds, whistle, crowd and surf">Sound</button>
         <button type="button" class="btn ghost" id="musBtn2" aria-pressed="true" title="Music">Music</button>
         <button type="button" class="btn ghost" id="gpBtn" aria-expanded="false" title="Change tactics during the match">Game plan</button>
-        <button type="button" class="btn ghost" id="stBtn" aria-pressed="false" data-tiph="Stadium view" data-tip="The match fills the screen. Log, XP, live stats and the game plan open as panels from the bar at the bottom. Esc or Exit goes back.">Stadium</button>
       </div>
     </div>
     <div class="gpp" id="gpPanel" hidden></div>
@@ -9391,8 +9426,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
 
   /* ---------- stadium view: the match takes the whole screen, everything else opens as a panel ---------- */
   var ST = { on: false, dr: null };
-  function stPref() { try { return localStorage.getItem('eli-stadium') === '1'; } catch (e) { return false; } }
-  function stSetPref(v) { try { localStorage.setItem('eli-stadium', v ? '1' : '0'); } catch (e) {} }
+  // Stadium is the only match view (Eli, Dec 8): the old 'eli-stadium' setting is no longer read
   function stDrawer(k) {
     var A = $('arena'); ST.dr = ST.dr === k ? null : k;
     if (k === 'plan' || (ST.dr !== 'plan' && !$('gpPanel').hidden)) { var gp = $('gpPanel'), open = ST.dr === 'plan'; gp.hidden = !open; $('gpBtn').setAttribute('aria-expanded', String(open)); if (open) gpRender(); }
@@ -9401,7 +9435,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (ST.dr === 'stats') $('live').open = true;
     if (ST.dr) A.setAttribute('data-dr', ST.dr); else A.removeAttribute('data-dr');
     $('stDock').querySelectorAll('[data-dr]').forEach(function (b) { if (b.dataset.dr !== 'exit') b.setAttribute('aria-pressed', String(ST.dr === b.dataset.dr)); });
-    stFit();
+    stUi(true); stFit();
   }
   function stFit() {
     var A = $('arena'), cv = $('court');
@@ -9414,35 +9448,81 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if ((ST.dr || resOn || krOn) && wide) availW -= side + 14;   // the side panel sits next to the court, not on top of it
     A.classList.toggle('stside', !!(ST.dr || resOn || krOn) && wide); A.classList.toggle('stplan', ST.dr === 'plan' || (krOn && wide));
     var w = Math.max(200, Math.min(availW, availH * 2)); cv.style.width = Math.floor(w) + 'px'; cv.style.height = Math.floor(w / 2) + 'px';
+    // where the court sits: the score bug, the play-by-play line and the hint float over its corners
+    var cr = cv.getBoundingClientRect(), bd = A.querySelector('.board');
+    A.style.setProperty('--cvL', Math.round(cr.left) + 'px'); A.style.setProperty('--cvT', Math.round(cr.top) + 'px');
+    A.style.setProperty('--cvW', Math.round(cr.width) + 'px'); A.style.setProperty('--cvBot', Math.max(0, Math.round(innerHeight - cr.bottom)) + 'px');
+    if (bd) A.style.setProperty('--stBoardH', Math.round(bd.getBoundingClientRect().height) + 'px');
+    var mo = A.querySelector('.momo'), ev = $('envTxt'), it = innerWidth > 640 && mo ? mo.getBoundingClientRect().bottom + 4 : 10;
+    A.style.setProperty('--stInfoTop', Math.round(it) + 'px'); if (ev) A.style.setProperty('--stEnvH', Math.round(ev.getBoundingClientRect().height + 4) + 'px');
+    var hb = $('hlBot'); A.style.setProperty('--stBotBar', (hb ? Math.round(hb.getBoundingClientRect().height) + 8 : 0) + 'px');   // a highlight replay's own bottom bar stays clear
     // phones held upright: the space under the court is where the bottom panel goes
-    var dk = $('stDock').getBoundingClientRect(), free = Math.floor(dk.top - cv.getBoundingClientRect().bottom - 16);
-    A.style.setProperty('--stFree', Math.max(free, Math.round(innerHeight * 0.4)) + 'px');
-    A.style.setProperty('--stDock', Math.round(Math.min(dk.bottom + 8, innerHeight * 0.6)) + 'px');
+    A.style.setProperty('--stFree', Math.max(120, Math.floor(innerHeight - cr.bottom - 24)) + 'px');
+    A.style.setProperty('--stDock', Math.round(Math.min(cr.bottom + 8, innerHeight * 0.6)) + 'px');
   }
-  function stSet(on) {
-    ST.on = !!on; var A = $('arena');
-    A.classList.toggle('stadium', ST.on); document.body.classList.toggle('stadium-on', ST.on && !A.hidden);
-    $('stBtn').setAttribute('aria-pressed', String(ST.on)); $('stBtn').textContent = ST.on ? 'Exit stadium' : 'Stadium';
-    if (play && play.done) $('live').hidden = !ST.on;
-    if (!ST.on) { if (ST.dr) stDrawer(ST.dr); A.removeAttribute('data-dr'); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} }
-    else { try { if (!document.fullscreenElement && A.requestFullscreen && !matchMedia('(pointer: coarse)').matches) { var pr = A.requestFullscreen(); if (pr && pr.catch) pr.catch(function () {}); } } catch (e) {} }
+  /* clean screen: the controls come up on a mouse move, a key or a tap, and fade 3 s later unless something needs them */
+  var STUI = { t: 0, hover: false, eat: false, last: 0, hint: 0 };
+  function stKeep() { var wide = innerWidth > 640; return paused || (wide && (!!ST.dr || !$('krPanel').hidden || !$('result').hidden)) || !play || play.done; }
+  function stUi(on) {
+    var A = $('arena'); clearTimeout(STUI.t);
+    if (innerWidth <= 640 && (!$('krPanel').hidden || !$('result').hidden)) on = false;   // phones: a Key Rally or the result needs the space under the court
+    if (!ST.on || !on) { A.classList.toggle('stui', false); return; }
+    A.classList.add('stui'); STUI.t = setTimeout(stUiIdle, 3000); stSheet();
+  }
+  function stSheet() {   // phones: the score and morale sit on top of the commands sheet, not over the small court
+    var A = $('arena'), rw = A.querySelector('.row'), mo = A.querySelector('.momo'); if (!rw || !mo || innerWidth > 640) return;
+    A.style.setProperty('--stRowTop', Math.round(rw.getBoundingClientRect().top) + 'px'); A.style.setProperty('--stMomoH', Math.round(mo.getBoundingClientRect().height) + 'px');
+  }
+  function stUiIdle() {
+    if (!ST.on) return;
+    if (stKeep() || STUI.hover) { STUI.t = setTimeout(stUiIdle, 1200); return; }
+    $('arena').classList.remove('stui');
+    if (STUI.hint) { STUI.hint = 0; var h = $('stHint'); if (h) { h.hidden = false; setTimeout(function () { h.hidden = true; }, 4500); } }
+  }
+  function stHintPrep() {
+    var n = 0; try { n = +localStorage.getItem('eli-st-hint') || 0; } catch (e) {}
+    if (n >= 3) return; try { localStorage.setItem('eli-st-hint', String(n + 1)); } catch (e) {}
+    var h = $('stHint'); if (!h) { h = document.createElement('div'); h.id = 'stHint'; h.className = 'sthint'; h.setAttribute('aria-hidden', 'true'); $('arena').appendChild(h); }
+    h.textContent = matchMedia('(pointer: coarse)').matches ? 'Tap the court for controls' : 'Move the mouse or press Space for controls'; h.hidden = true; STUI.hint = 1;
+  }
+  function stSet() {
+    ST.on = true; var A = $('arena');
+    A.classList.add('stadium'); document.body.classList.toggle('stadium-on', !A.hidden);
+    if (play && play.done) $('live').hidden = false;
+    try { if (!document.fullscreenElement && A.requestFullscreen && !matchMedia('(pointer: coarse)').matches) { var pr = A.requestFullscreen(); if (pr && pr.catch) pr.catch(function () {}); } } catch (e) {}
     var xb = $('stDock').querySelector('[data-dr="xp"]'); if (xb) xb.disabled = $('xpBar').hidden;
-    if (ST.on && !ST.dr && innerHeight > innerWidth * 1.3) stDrawer('log');   // upright phone: open the log in the empty space under the court
+    if (!ST.dr && innerHeight > innerWidth * 1.3) stDrawer('log');   // upright phone: open the log in the empty space under the court
+    stHintPrep(); stUi(true);
     requestAnimationFrame(stFit);
   }
-  $('stBtn').addEventListener('click', function () { var v = !ST.on; stSetPref(v); stSet(v); });
-  $('stDock').addEventListener('click', function (e) { var b = e.target.closest('[data-dr]'); if (!b) return; if (b.dataset.dr === 'exit') { stSetPref(false); stSet(false); return; } stDrawer(b.dataset.dr); });
-  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || !ST.on) return; if (ST.dr) stDrawer(ST.dr); else { stSetPref(false); stSet(false); } });
+  (function () {
+    var A = $('arena'), ctl = '#spdSeg .btn, #stDock .btn';
+    A.addEventListener('mousemove', function () { if (!ST.on) return; var n = Date.now(); if (n - STUI.last < 150) return; STUI.last = n; stUi(true); });
+    A.addEventListener('pointerover', function (e) { STUI.hover = !!(e.target.closest && e.target.closest(ctl + ', .board, .momo')); });
+    A.addEventListener('focusin', function () { if (ST.on) stUi(true); });
+    // a finger can't hover: the first tap on a faded control only brings the controls up, and a tap on the court shows or hides them
+    A.addEventListener('pointerdown', function (e) {
+      if (!ST.on || e.pointerType === 'mouse') return;
+      var up = A.classList.contains('stui');
+      if (!up && e.target.closest(ctl)) { STUI.eat = true; stUi(true); return; }
+      if (e.target === $('court')) { if (up && !stKeep()) stUi(false); else stUi(true); }
+    }, true);
+    A.addEventListener('click', function (e) { if (!STUI.eat) return; STUI.eat = false; e.preventDefault(); e.stopPropagation(); }, true);
+    document.addEventListener('keydown', function (e) { if (ST.on && !A.hidden && e.key !== 'Escape') stUi(true); });
+    new MutationObserver(function () { if (ST.on) stUi(true); }).observe($('krPanel'), { attributes: true, attributeFilter: ['hidden'] });
+  })();
+  $('stDock').addEventListener('click', function (e) { var b = e.target.closest('[data-dr]'); if (b) stDrawer(b.dataset.dr); });
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && ST.on && !$('arena').hidden) requestAnimationFrame(stFit); });
   window.addEventListener('resize', function () { if (ST.on) stFit(); });
-  // follow the arena: a match that opens uses the remembered view; a closed match gives the page back
-  new MutationObserver(function () { var A = $('arena'); if (A.hidden) { document.body.classList.remove('stadium-on'); if (ST.dr) stDrawer(ST.dr); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} } else stSet(stPref()); }).observe($('arena'), { attributes: true, attributeFilter: ['hidden'] });
+  // follow the arena: a match that opens fills the screen; a closed match gives the page back
+  new MutationObserver(function () { var A = $('arena'); if (A.hidden) { document.body.classList.remove('stadium-on'); if (ST.dr) stDrawer(ST.dr); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} } else stSet(); }).observe($('arena'), { attributes: true, attributeFilter: ['hidden'] });
   new MutationObserver(function () { var xb = $('stDock').querySelector('[data-dr="xp"]'); if (xb) xb.disabled = $('xpBar').hidden; if (ST.on) requestAnimationFrame(stFit); }).observe($('xpBar'), { attributes: true, attributeFilter: ['hidden'] });
-  new MutationObserver(function () { if (ST.on) requestAnimationFrame(stFit); }).observe($('result'), { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(function () { if (ST.on) { stUi(true); requestAnimationFrame(stFit); } }).observe($('result'), { attributes: true, attributeFilter: ['hidden'] });
   document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; var sh = document.querySelector('.sheet:not([hidden]) .sheeth .btn'); if (sh && sh.offsetParent) sh.click(); });
   function setPause(on) {
     paused = !!on && !!play && !play.done; var b = $('pauseBtn');
     b.setAttribute('aria-pressed', String(paused)); b.textContent = paused ? 'Resume' : 'Pause';
+    if (ST.on) stUi(true);
     if (MUS.gain && SND.ctx && MUS.cur && TRACKS[MUS.cur]) { try { MUS.gain.gain.setTargetAtTime(TRACKS[MUS.cur].vol * (paused ? 0.3 : 1), SND.ctx.currentTime, 0.15); } catch (x) {} }
   }
   document.addEventListener('keydown', function (e) {
@@ -12456,7 +12536,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     ['gpBtn', 'toBtn', 'fireBtn'].forEach(function (id) { var b = $(id); if (b) { b.hidden = b.dataset.hlHid === '1'; delete b.dataset.hlHid; } });
     if (keep) return;
     $('arena').hidden = true; cmBusy = false; renderCM();
-    var f = back && $(back); if (f) { f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'nearest' }); }
+    var f = back && $(back); if (!f) return;
+    var go = function () { f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'nearest' }); };
+    // Stadium's full screen makes the rest of the page unfocusable until it ends
+    var pr = null; try { if (document.fullscreenElement && document.exitFullscreen) pr = document.exitFullscreen(); } catch (e) {}
+    if (pr && pr.then) pr.then(go, go); else go();
   }
 
   /* ---- Career > Highlights and Coach's Corner ---- */
@@ -13348,7 +13432,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (WD.tgt) { closeWardrobe(); return done(); }
     var hs = Array.prototype.filter.call(document.querySelectorAll('.sheet .sheeth .btn:not(.unitb)'), function (b) { return vis(b) && !b.closest('#askSheet'); })[0];
     if (hs) { hs.click(); return done(); }
-    if (ST.on) { if (ST.dr) stDrawer(ST.dr); else { stSetPref(false); stSet(false); } return done(); }
+    if (ST.on && ST.dr && !$('arena').hidden) { stDrawer(ST.dr); return done(); }
   }, true);
   $('menuBtn').addEventListener('click', mmOpen);
   function applyBig() { document.body.classList.toggle('bigpic', bigOn()); }

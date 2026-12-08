@@ -104,14 +104,13 @@ body.stadium-on #arena.stadium > .row { flex-direction: row; flex-wrap: nowrap; 
 body.stadium-on #arena.stadium > .row h2 { display: none; }
 body.stadium-on #arena.stadium #spdSeg { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; width: 100%; scrollbar-width: none; }
 body.stadium-on #arena.stadium #spdSeg .btn { flex: none; padding: 4px 9px; font-size: 12px; min-height: 34px; box-shadow: 0 2px 0 var(--line); }
-body.stadium-on #arena.stadium #envTxt, body.stadium-on #arena.stadium > .fxk:not([open]) { display: none; }
+body.stadium-on #arena.stadium > .fxk:not([open]) { display: none; }
 body.stadium-on #arena.stadium > .board, body.stadium-on #arena.stadium > .momo { margin: 0; }
 body.stadium-on #arena.stadium.stside #court { align-self: flex-start; margin: 0; }
 body.stadium-on #arena.stadium.stside > .board, body.stadium-on #arena.stadium.stside > .momo, body.stadium-on #arena.stadium.stside > #ticker { margin-right: calc(min(420px, 46vw) + 14px); }
 body.stadium-on #arena.stadium.stside.stplan > .board, body.stadium-on #arena.stadium.stside.stplan > .momo, body.stadium-on #arena.stadium.stside.stplan > #ticker { margin-right: calc(min(680px, 56vw) + 14px); }
 body.stadium-on #arena.stadium #court { align-self: center; max-width: 100%; margin: 0 auto; border-radius: var(--r); border: 2px solid var(--line); flex: none; }
 body.stadium-on #arena.stadium #ticker { margin: 0; }
-#arena:not(.stadium) { position: relative; }
 .krLast { margin: 4px 0 6px; padding: 4px 8px; border-left: 3px solid var(--sand, #c4a466); background: var(--panel2); font-weight: 700; font-size: 13px; }
 #krOver { position: absolute; z-index: 4; touch-action: none; cursor: crosshair; }
 #krOver[hidden] { display: none; }
@@ -167,7 +166,6 @@ body.stadium-on #arena.stadium #krPanel:not([hidden]) { position: fixed; z-index
 body.stadium-on #arena.stadium .stdock { display: flex; gap: 6px; overflow-x: auto; flex: none; scrollbar-width: none; }
 body.stadium-on #arena.stadium .stdock .btn { flex: none; padding: 6px 12px; font-size: 13px; }
 body.stadium-on #arena.stadium .stdock .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
-body.stadium-on #arena.stadium .stdock [data-dr="exit"] { margin-left: auto; }
 /* panels: a side sheet on wide screens, a bottom sheet on phones */
 body.stadium-on #arena.stadium #logs, body.stadium-on #arena.stadium #live, body.stadium-on #arena.stadium > .fxk, body.stadium-on #arena.stadium #gpPanel { display: none; }
 body.stadium-on #arena.stadium[data-dr="log"] #logs, body.stadium-on #arena.stadium[data-dr="xp"] #logs, body.stadium-on #arena.stadium[data-dr="stats"] #live, body.stadium-on #arena.stadium[data-dr="trail"] > .fxk, body.stadium-on #arena.stadium[data-dr="plan"] #gpPanel:not([hidden]) {
@@ -188,6 +186,80 @@ body.stadium-on #arena.stadium #result:not([hidden]) { position: fixed; z-index:
   body.stadium-on #arena.stadium #gpPanel .srgrid { grid-template-columns: minmax(0, 1fr); }
   body.stadium-on #arena.stadium[data-dr="log"] #logs, body.stadium-on #arena.stadium[data-dr="xp"] #logs, body.stadium-on #arena.stadium[data-dr="stats"] #live, body.stadium-on #arena.stadium[data-dr="trail"] > .fxk, body.stadium-on #arena.stadium[data-dr="plan"] #gpPanel:not([hidden]) {
     left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); width: auto; top: auto; max-height: var(--stFree, 58vh); height: var(--stFree, auto); }
+}
+/* stadium clean screen (Eli, Dec 8, option C): while the match plays you see the court and a small score.
+   Moving the mouse, a key, or a tap brings the controls up for 3 s; pause, panels, Key Rallies and results keep them up.
+   The controls are the main menu's italic words over a dark shade (see .mmList). */
+body.stadium-on #arena.stadium:not([hidden]) { --stPad: max(14px, env(safe-area-inset-left, 0px)); background: #0d1b2a; }
+body.stadium-on #arena.stadium #court { border: 0; border-radius: 0; }
+@media (min-width: 641px) { body.stadium-on #arena.stadium:not(.stside) #court { margin: auto; } body.stadium-on #arena.stadium.stside #court { margin: auto 0; } }
+body.stadium-on #arena.stadium #spdSeg .brk { display: none; }
+body.stadium-on #arena.stadium::after { content: ''; position: fixed; inset: 0; z-index: 92; pointer-events: none; opacity: 0; transition: opacity .25s;
+  background: linear-gradient(0deg, rgba(8, 16, 28, .88) 0%, rgba(8, 16, 28, .5) 26%, rgba(8, 16, 28, 0) 50%), linear-gradient(180deg, rgba(8, 16, 28, .65) 0%, rgba(8, 16, 28, 0) 24%); }
+body.stadium-on #arena.stadium.stui::after { opacity: 1; }
+/* everything that floats over the scene */
+body.stadium-on #arena.stadium > .row, body.stadium-on #arena.stadium > .board, body.stadium-on #arena.stadium > .momo, body.stadium-on #arena.stadium .stdock { position: fixed; z-index: 93; margin: 0; transition: opacity .25s; }
+body.stadium-on #arena.stadium > .row, body.stadium-on #arena.stadium .stdock { z-index: 97; }
+body.stadium-on #arena.stadium:not(.stui) > .row, body.stadium-on #arena.stadium:not(.stui) > .board, body.stadium-on #arena.stadium:not(.stui) > .momo, body.stadium-on #arena.stadium:not(.stui) .stdock { opacity: 0; }
+body.stadium-on #arena.stadium:not(.stui) > .board, body.stadium-on #arena.stadium:not(.stui) > .momo { pointer-events: none; }
+/* faded controls drop under the panels, so a Key Rally, result or log panel is never covered by invisible buttons */
+body.stadium-on #arena.stadium:not(.stui) > .row, body.stadium-on #arena.stadium:not(.stui) > .board, body.stadium-on #arena.stadium:not(.stui) > .momo, body.stadium-on #arena.stadium:not(.stui) .stdock { z-index: 1; }
+body.stadium-on #arena.stadium .sbug { position: fixed; z-index: 91; left: calc(var(--cvL, 0px) + 10px); top: calc(var(--cvT, 0px) + 10px); padding: 5px 10px; font-size: 13px; transition: opacity .25s; }
+body.stadium-on #arena.stadium .sbug .num { font-size: 14px; }
+body.stadium-on #arena.stadium.stui .sbug { opacity: 0; }
+body.stadium-on #arena.stadium #ticker { position: fixed; z-index: 91; left: calc(var(--cvL, 0px) + 10px); bottom: calc(var(--cvBot, 0px) + 10px); max-width: calc(var(--cvW, 100vw) - 20px);
+  background: rgba(13, 27, 42, .78); color: #fff; border: 0; border-left: 4px solid var(--line); font-size: 13px; pointer-events: none; transition: opacity .25s; }
+body.stadium-on #arena.stadium.stui #ticker { opacity: 0; }
+/* the score board and morale, top left */
+body.stadium-on #arena.stadium > .board { top: calc(env(safe-area-inset-top, 0px) + 10px); left: var(--stPad); width: min(560px, 50vw); }
+body.stadium-on #arena.stadium.stplan > .board, body.stadium-on #arena.stadium.stplan > .momo { width: min(560px, 38vw); }
+body.stadium-on #arena.stadium > .momo { top: calc(env(safe-area-inset-top, 0px) + 14px + var(--stBoardH, 64px)); left: var(--stPad); width: min(560px, 50vw); color: #fff; }
+body.stadium-on #arena.stadium > .momo .label, body.stadium-on #arena.stadium > .momo .mm em { color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
+/* weather and the point strip, under the morale bars (phones: over the dimmed court) */
+body.stadium-on #arena.stadium #envTxt, body.stadium-on #arena.stadium #pointStrip:not([hidden]) { position: fixed; z-index: 93; left: var(--stPad); width: min(560px, 50vw); margin: 0; transition: opacity .25s; pointer-events: none; }
+body.stadium-on #arena.stadium #envTxt { top: var(--stInfoTop, 110px); color: #fff; font-size: 12px; font-weight: 600; text-shadow: 0 2px 0 rgba(0, 0, 0, .55); }
+body.stadium-on #arena.stadium #pointStrip:not([hidden]) { top: calc(var(--stInfoTop, 110px) + var(--stEnvH, 20px)); }
+body.stadium-on #arena.stadium:not(.stui) #envTxt, body.stadium-on #arena.stadium:not(.stui) #pointStrip { opacity: 0; }
+body.stadium-on #arena.stadium.stplan #envTxt, body.stadium-on #arena.stadium.stplan #pointStrip { width: min(560px, 38vw); }
+/* panels, top right */
+body.stadium-on #arena.stadium .stdock { top: calc(env(safe-area-inset-top, 0px) + 12px); right: var(--stPad); gap: 2px; pointer-events: none; }
+/* commands, bottom: big words on the left, small blue words on the right */
+body.stadium-on #arena.stadium > .row { left: var(--stPad); right: var(--stPad); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px + var(--stBotBar, 0px)); pointer-events: none; }
+body.stadium-on #arena.stadium #spdSeg { display: grid; grid-template-columns: max-content minmax(0, 1fr) repeat(8, max-content); align-items: end; gap: 0; overflow: visible; }
+body.stadium-on #arena.stadium #spdSeg .btn, body.stadium-on #arena.stadium .stdock .btn { pointer-events: auto; background: none; border: 0; box-shadow: none; border-radius: 0; min-height: 0; padding: 4px 8px;
+  color: #9fd8ff; font: italic 700 15px var(--f-body); text-transform: uppercase; text-shadow: 0 3px 0 rgba(0, 0, 0, .5); white-space: nowrap; transition: transform .12s steps(3), color .12s; }
+body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #fireBtn, #toBtn, #gpBtn) { grid-column: 1; justify-self: start; color: #fff; font-size: clamp(24px, 3vw, 44px); line-height: 1.1; letter-spacing: -.02em; padding: 0 8px; }
+body.stadium-on #arena.stadium #spdSeg #pauseBtn { grid-row: 1; } body.stadium-on #arena.stadium #spdSeg :is(#krBtn, #krSkip) { grid-row: 2; }
+body.stadium-on #arena.stadium #spdSeg #fireBtn { grid-row: 3; } body.stadium-on #arena.stadium #spdSeg #toBtn { grid-row: 4; } body.stadium-on #arena.stadium #spdSeg #gpBtn { grid-row: 5; }
+body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2) { grid-row: 5; }
+body.stadium-on #arena.stadium #spdSeg [data-s="0.5"] { grid-column: 3; } body.stadium-on #arena.stadium #spdSeg [data-s="1"] { grid-column: 4; } body.stadium-on #arena.stadium #spdSeg [data-s="3"] { grid-column: 5; }
+body.stadium-on #arena.stadium #spdSeg [data-s="8"] { grid-column: 6; } body.stadium-on #arena.stadium #spdSeg #skip { grid-column: 7; } body.stadium-on #arena.stadium #spdSeg #tagBtn { grid-column: 8; }
+body.stadium-on #arena.stadium #spdSeg #sndBtn { grid-column: 9; } body.stadium-on #arena.stadium #spdSeg #musBtn2 { grid-column: 10; }
+body.stadium-on #arena.stadium #spdSeg #skip { margin-right: 14px; }
+body.stadium-on #arena.stadium #spdSeg [data-s][aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg #krBtn[aria-pressed="true"], body.stadium-on #arena.stadium .stdock .btn[aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg #pauseBtn[aria-pressed="true"] { color: var(--sand); background: none; }
+body.stadium-on #arena.stadium #spdSeg :is(#tagBtn, #sndBtn, #musBtn2)[aria-pressed="false"] { opacity: .5; text-decoration: line-through; }
+body.stadium-on #arena.stadium #spdSeg .btn:disabled, body.stadium-on #arena.stadium .stdock .btn:disabled { opacity: .35; }
+body.stadium-on #arena.stadium #spdSeg .btn:not(:disabled):is(:hover, :focus-visible), body.stadium-on #arena.stadium .stdock .btn:not(:disabled):is(:hover, :focus-visible) { color: var(--sand); outline: none; }
+body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #fireBtn, #toBtn, #gpBtn):not(:disabled):is(:hover, :focus-visible) { transform: translateX(12px); }
+.sthint { display: none; }
+body.stadium-on #arena.stadium .sthint { display: block; position: fixed; z-index: 91; right: var(--stPad); bottom: calc(var(--cvBot, 0px) + 10px); padding: 6px 10px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: #fff; background: rgba(13, 27, 42, .7); border: 2px solid rgba(255, 255, 255, .25); pointer-events: none; transition: opacity .4s; }
+body.stadium-on #arena.stadium .sthint[hidden], body.stadium-on #arena.stadium.stui .sthint { opacity: 0; }
+@media (max-width: 640px) {
+  /* phones: the court on top, the log under it, and the commands come up as a dark sheet at the bottom */
+  body.stadium-on #arena.stadium > .board, body.stadium-on #arena.stadium > .momo { left: 0; right: 0; width: auto; top: auto; z-index: 97; border-radius: 0; }
+  body.stadium-on #arena.stadium #envTxt, body.stadium-on #arena.stadium #pointStrip:not([hidden]) { right: var(--stPad); width: auto; }
+  body.stadium-on #arena.stadium > .momo { bottom: calc(100vh - var(--stRowTop, 60vh)); padding: 6px 12px 0; background: rgba(8, 16, 28, .95); }
+  body.stadium-on #arena.stadium > .board { bottom: calc(100vh - var(--stRowTop, 60vh) + var(--stMomoH, 34px)); }
+  body.stadium-on #arena.stadium > .row { left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 40px + var(--stBotBar, 0px)); padding: 10px 12px 4px; background: rgba(8, 16, 28, .95); }
+  body.stadium-on #arena.stadium #spdSeg { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; }
+  body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #fireBtn, #toBtn, #gpBtn) { flex: 0 0 100%; text-align: left; font-size: 30px; }
+  body.stadium-on #arena.stadium #spdSeg #pauseBtn { order: 1; } body.stadium-on #arena.stadium #spdSeg :is(#krBtn, #krSkip) { order: 2; } body.stadium-on #arena.stadium #spdSeg #fireBtn { order: 3; }
+  body.stadium-on #arena.stadium #spdSeg #toBtn { order: 4; } body.stadium-on #arena.stadium #spdSeg #gpBtn { order: 5; }
+  body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2) { order: 6; padding: 8px 7px; margin: 0; }
+  body.stadium-on #arena.stadium .stdock { top: auto; left: 0; right: 0; bottom: var(--stBotBar, 0px); padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 6px); background: rgba(8, 16, 28, .95); pointer-events: none; }
+  body.stadium-on #arena.stadium .stdock .btn { padding: 8px 8px; }
+  body.stadium-on #arena.stadium #result:not([hidden]), body.stadium-on #arena.stadium[data-dr="log"] #logs, body.stadium-on #arena.stadium[data-dr="xp"] #logs, body.stadium-on #arena.stadium[data-dr="stats"] #live, body.stadium-on #arena.stadium[data-dr="trail"] > .fxk, body.stadium-on #arena.stadium[data-dr="plan"] #gpPanel:not([hidden]) { bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
 }
 
 /* wardrobe */
@@ -308,7 +380,6 @@ body.wd-on { overflow: hidden; }
 .board .tn { font-weight: 700; font-size: 13px; min-width: 0; overflow-wrap: break-word; line-height: 1.25; }
 .board .tn.r { text-align: right; }
 .tside { display: flex; align-items: center; gap: 8px; min-width: 0; } .tside.r { justify-content: flex-end; }
-body.bigpic #arena:not(.stadium) .board .tside { flex-direction: column; align-items: flex-start; gap: 4px; } body.bigpic #arena:not(.stadium) .board .tside.r { flex-direction: column-reverse; align-items: flex-end; }
 .faces { display: flex; flex: none; } .faces .face { width: 30px; height: 30px; image-rendering: pixelated; border: 2px solid var(--sand); border-radius: var(--r); background: var(--line); }
 .faces .face + .face { margin-left: -6px; } .fmore { align-self: center; font-size: 11px; font-weight: 700; margin-left: 3px; }
 @media (max-width: 560px) { .faces .face { width: 24px; height: 24px; } .tside { gap: 5px; } }

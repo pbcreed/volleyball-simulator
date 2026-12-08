@@ -290,7 +290,7 @@
     if (WD.tgt) { closeWardrobe(); return done(); }
     var hs = Array.prototype.filter.call(document.querySelectorAll('.sheet .sheeth .btn:not(.unitb)'), function (b) { return vis(b) && !b.closest('#askSheet'); })[0];
     if (hs) { hs.click(); return done(); }
-    if (ST.on) { if (ST.dr) stDrawer(ST.dr); else { stSetPref(false); stSet(false); } return done(); }
+    if (ST.on && ST.dr && !$('arena').hidden) { stDrawer(ST.dr); return done(); }
   }, true);
   $('menuBtn').addEventListener('click', mmOpen);
   function applyBig() { document.body.classList.toggle('bigpic', bigOn()); }
