@@ -47,7 +47,7 @@
       </div>
       <div class="field"><label class="label" for="planLen">Match length</label>
         <select id="planLen"><option value="best3">2 of 3 sets (21-21-15)</option><option value="one21">1 set to 21</option><option value="one28">1 set to 28</option><option value="one15">1 set to 15</option></select></div>
-      <div class="field"><label class="label" for="oppTV">Opponent TruVolley (default)</label>
+      <div class="field"><label class="label" for="oppTV">Opponent CourtRating (default)</label>
         <input type="number" id="oppTV" min="0" max="14" step="0.1" value="5.6" inputmode="decimal"></div>
       <div class="field"><label class="label" for="oppName">Opponent team name (optional)</label>
         <input type="text" id="oppName" placeholder="e.g. Tyler & Justin"></div>
@@ -59,13 +59,13 @@
     <div class="field" id="oppRandBox">
       <div class="rollBar">
         <button type="button" class="btn big" id="rollBtn">&#127922; Roll random opponents</button>
-        <label class="lk rollLv"><span>Level</span><select id="rollLv"><option value="near">About my team's level</option><option value="easier">Easier than my team</option><option value="tougher">Tougher than my team</option><option value="any">Anyone (any level)</option><option value="default">Around the default TruVolley</option></select></label>
+        <label class="lk rollLv"><span>Level</span><select id="rollLv"><option value="near">About my team's level</option><option value="easier">Easier than my team</option><option value="tougher">Tougher than my team</option><option value="any">Anyone (any level)</option><option value="default">Around the default CourtRating</option></select></label>
         <label class="rollEach"><input type="checkbox" id="rollEach"> New opponents every match</label>
       </div>
       <div class="rollCards" id="rollCards" aria-live="polite"></div>
       <div id="oppManual"><span class="label">Each opponent (optional)</span>
         <div class="opps" id="opps"></div>
-        <div class="mini">Leave a TruVolley blank to use the default above, or roll random opponents.</div></div>
+        <div class="mini">Leave a CourtRating blank to use the default above, or roll random opponents.</div></div>
     </div>
     <div class="field"><span class="label" id="mateLbl">Teammates</span>
       <div class="seg" id="usSrcSeg" role="group" aria-label="Team A"><button type="button" class="btn ghost" data-u="mine" aria-pressed="true">My players</button><button type="button" class="btn ghost" data-u="rand" aria-pressed="false">Random players</button></div>
@@ -73,7 +73,7 @@
       <div id="usRandBox" hidden>
         <div class="rollBar">
           <button type="button" class="btn big" id="rollBtnA">&#127922; Roll a random team</button>
-          <label class="lk rollLv"><span>Level</span><select id="rollLvA"><option value="default">Around the default TruVolley</option><option value="any">Anyone (any level)</option><option value="beg">Beginners (about 2 to 4)</option><option value="rec">Rec (about 4 to 6)</option><option value="comp">Competitive (about 6 to 8)</option><option value="pro">Pro (about 8 to 10.5)</option></select></label>
+          <label class="lk rollLv"><span>Level</span><select id="rollLvA"><option value="default">Around the default CourtRating</option><option value="any">Anyone (any level)</option><option value="beg">Beginners (about 2 to 4)</option><option value="rec">Rec (about 4 to 6)</option><option value="comp">Competitive (about 6 to 8)</option><option value="pro">Pro (about 8 to 10.5)</option></select></label>
           <label class="rollEach"><input type="checkbox" id="rollEachA"> New team every match</label>
         </div>
         <div class="rollCards" id="rollCardsA" aria-live="polite"></div>
@@ -201,9 +201,9 @@
 <section class="card sim" aria-labelledby="rh">
     <div class="row between"><h2 id="rh">Players</h2><button type="button" class="btn ghost" id="addMate">Add player</button></div>
     <div class="mini">Rate your teammates the way you see them, 1 to 99. The starting numbers are placeholders. Saved automatically.</div>
-    <div class="box" id="rosterTV" aria-label="Estimated TruVolley by player"></div>
+    <div class="box" id="rosterTV" aria-label="Estimated CourtRating by player"></div>
     <details class="guide" id="guide">
-      <summary>How ratings work and how they map to TruVolley</summary>
+      <summary>How ratings work and how they map to CourtRating</summary>
       <div class="gbody">
         <dl>
           <dt>Serve</dt><dd>Ace chance and fewer missed serves.</dd>
@@ -215,7 +215,7 @@
           <dt>Defense</dt><dd>Digging attacks and keeping rallies alive. Higher Defense reads shots more often, covers more court when a call gets mixed up, picks up rolls and high line shots, digs cleaner and makes more diving saves. Great digs fire up the whole team.</dd>
           <dt>Mental</dt><dd>Holding up during runs. When the other team scores 3 in a row, anyone under 60 loses a bit of every skill until the run ends.</dd>
         </dl>
-        <div><b>OVR</b> is the average of the seven skills. <b>Estimated TruVolley = OVR × 0.125</b>, so 40 ≈ 5.0, 48 ≈ 6.0, 56 ≈ 7.0, 68 ≈ 8.5, 80 ≈ 10. Your team's level is everyone's OVR averaged. When you enter an opponent's TruVolley, their players get skills around TruVolley ÷ 0.125, with some variety.</div>
+        <div><b>OVR</b> is the average of the seven skills. <b>Estimated CourtRating = OVR × 0.125</b>, so 40 ≈ 5.0, 48 ≈ 6.0, 56 ≈ 7.0, 68 ≈ 8.5, 80 ≈ 10. Your team's level is everyone's OVR averaged. When you enter an opponent's CourtRating, their players get skills around CourtRating ÷ 0.125, with some variety.</div>
         <table>
           <thead><tr><th>Rating</th><th>Roughly</th></tr></thead>
           <tbody>
@@ -228,7 +228,7 @@
           </tbody>
         </table>
         <div><b>Beach rules in the game.</b> On sand (Doubles and Coed 4's), an open-hand tip is a fault. Pokes with knuckles or rigid fingertips (a cobra) are legal, but shaky hitters sometimes get called. Touching the net is a fault, for blockers and hitters. Sand has no center line, so going under the net is fine unless you get in someone's way. Indoor 6's allows tips and calls the center line.</div>
-        <div>Rate each skill on its own: a 66 hitter can be a 46 setter. Your own stats come from your postgame reports (a 1 becomes 10, a 3 becomes 42, a 5 becomes 74, recent games count more). This is the game's estimate. Real TruVolley comes from match results.</div>
+        <div class="pers">Rate each skill on its own: a 66 hitter can be a 46 setter. Your own stats come from your postgame reports (a 1 becomes 10, a 3 becomes 42, a 5 becomes 74, recent games count more). This is the game's estimate. Real CourtRating comes from match results.</div>
       </div>
     </details>
     <details class="cust" id="fansCust"><summary>Sideline: Prez and Lily</summary>

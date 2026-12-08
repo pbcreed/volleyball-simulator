@@ -44,6 +44,7 @@
 .mmL { position: relative; display: flex; flex-direction: column; padding: 4vh 0 0 5vw; z-index: 1; }
 .mmLogo { font-size: clamp(26px, 3vw, 44px); line-height: 1.1; color: #fff; text-shadow: 0 4px 0 var(--leg); letter-spacing: 0.04em; }
 .mmLogo span { display: block; color: var(--sand); text-shadow: 0 4px 0 #7a4a12; }
+body.tester #tabEC, body.tester .mmList [data-mm="ec"], body.tester #mmChip, body.tester .pers, body.tester #syncNote { display: none !important; }
 .mmVer { font-size: 13px; opacity: 0.7; margin: 10px 0 0 4px; letter-spacing: 0.08em; text-transform: uppercase; }
 .mmList { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 12vh; }
 .mmList button { background: none; border: 0; color: #fff; cursor: pointer; font-family: var(--f-body); font-style: italic; font-weight: 700; text-transform: uppercase; padding: 0 8px; text-align: left; transition: transform 0.12s steps(3), color 0.12s; text-shadow: 0 4px 0 rgba(0, 0, 0, 0.45); }

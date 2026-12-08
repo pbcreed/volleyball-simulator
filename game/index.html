@@ -613,6 +613,7 @@ body.bigpic #arena:not(.stadium) .board .tside { flex-direction: column; align-i
 .mmL { position: relative; display: flex; flex-direction: column; padding: 4vh 0 0 5vw; z-index: 1; }
 .mmLogo { font-size: clamp(26px, 3vw, 44px); line-height: 1.1; color: #fff; text-shadow: 0 4px 0 var(--leg); letter-spacing: 0.04em; }
 .mmLogo span { display: block; color: var(--sand); text-shadow: 0 4px 0 #7a4a12; }
+body.tester #tabEC, body.tester .mmList [data-mm="ec"], body.tester #mmChip, body.tester .pers, body.tester #syncNote { display: none !important; }
 .mmVer { font-size: 13px; opacity: 0.7; margin: 10px 0 0 4px; letter-spacing: 0.08em; text-transform: uppercase; }
 .mmList { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 12vh; }
 .mmList button { background: none; border: 0; color: #fff; cursor: pointer; font-family: var(--f-body); font-style: italic; font-weight: 700; text-transform: uppercase; padding: 0 8px; text-align: left; transition: transform 0.12s steps(3), color 0.12s; text-shadow: 0 4px 0 rgba(0, 0, 0, 0.45); }
@@ -1715,7 +1716,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       </div>
       <div class="field"><label class="label" for="planLen">Match length</label>
         <select id="planLen"><option value="best3">2 of 3 sets (21-21-15)</option><option value="one21">1 set to 21</option><option value="one28">1 set to 28</option><option value="one15">1 set to 15</option></select></div>
-      <div class="field"><label class="label" for="oppTV">Opponent TruVolley (default)</label>
+      <div class="field"><label class="label" for="oppTV">Opponent CourtRating (default)</label>
         <input type="number" id="oppTV" min="0" max="14" step="0.1" value="5.6" inputmode="decimal"></div>
       <div class="field"><label class="label" for="oppName">Opponent team name (optional)</label>
         <input type="text" id="oppName" placeholder="e.g. Tyler & Justin"></div>
@@ -1727,13 +1728,13 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     <div class="field" id="oppRandBox">
       <div class="rollBar">
         <button type="button" class="btn big" id="rollBtn">&#127922; Roll random opponents</button>
-        <label class="lk rollLv"><span>Level</span><select id="rollLv"><option value="near">About my team's level</option><option value="easier">Easier than my team</option><option value="tougher">Tougher than my team</option><option value="any">Anyone (any level)</option><option value="default">Around the default TruVolley</option></select></label>
+        <label class="lk rollLv"><span>Level</span><select id="rollLv"><option value="near">About my team's level</option><option value="easier">Easier than my team</option><option value="tougher">Tougher than my team</option><option value="any">Anyone (any level)</option><option value="default">Around the default CourtRating</option></select></label>
         <label class="rollEach"><input type="checkbox" id="rollEach"> New opponents every match</label>
       </div>
       <div class="rollCards" id="rollCards" aria-live="polite"></div>
       <div id="oppManual"><span class="label">Each opponent (optional)</span>
         <div class="opps" id="opps"></div>
-        <div class="mini">Leave a TruVolley blank to use the default above, or roll random opponents.</div></div>
+        <div class="mini">Leave a CourtRating blank to use the default above, or roll random opponents.</div></div>
     </div>
     <div class="field"><span class="label" id="mateLbl">Teammates</span>
       <div class="seg" id="usSrcSeg" role="group" aria-label="Team A"><button type="button" class="btn ghost" data-u="mine" aria-pressed="true">My players</button><button type="button" class="btn ghost" data-u="rand" aria-pressed="false">Random players</button></div>
@@ -1741,7 +1742,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       <div id="usRandBox" hidden>
         <div class="rollBar">
           <button type="button" class="btn big" id="rollBtnA">&#127922; Roll a random team</button>
-          <label class="lk rollLv"><span>Level</span><select id="rollLvA"><option value="default">Around the default TruVolley</option><option value="any">Anyone (any level)</option><option value="beg">Beginners (about 2 to 4)</option><option value="rec">Rec (about 4 to 6)</option><option value="comp">Competitive (about 6 to 8)</option><option value="pro">Pro (about 8 to 10.5)</option></select></label>
+          <label class="lk rollLv"><span>Level</span><select id="rollLvA"><option value="default">Around the default CourtRating</option><option value="any">Anyone (any level)</option><option value="beg">Beginners (about 2 to 4)</option><option value="rec">Rec (about 4 to 6)</option><option value="comp">Competitive (about 6 to 8)</option><option value="pro">Pro (about 8 to 10.5)</option></select></label>
           <label class="rollEach"><input type="checkbox" id="rollEachA"> New team every match</label>
         </div>
         <div class="rollCards" id="rollCardsA" aria-live="polite"></div>
@@ -1869,9 +1870,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
 <section class="card sim" aria-labelledby="rh">
     <div class="row between"><h2 id="rh">Players</h2><button type="button" class="btn ghost" id="addMate">Add player</button></div>
     <div class="mini">Rate your teammates the way you see them, 1 to 99. The starting numbers are placeholders. Saved automatically.</div>
-    <div class="box" id="rosterTV" aria-label="Estimated TruVolley by player"></div>
+    <div class="box" id="rosterTV" aria-label="Estimated CourtRating by player"></div>
     <details class="guide" id="guide">
-      <summary>How ratings work and how they map to TruVolley</summary>
+      <summary>How ratings work and how they map to CourtRating</summary>
       <div class="gbody">
         <dl>
           <dt>Serve</dt><dd>Ace chance and fewer missed serves.</dd>
@@ -1883,7 +1884,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
           <dt>Defense</dt><dd>Digging attacks and keeping rallies alive. Higher Defense reads shots more often, covers more court when a call gets mixed up, picks up rolls and high line shots, digs cleaner and makes more diving saves. Great digs fire up the whole team.</dd>
           <dt>Mental</dt><dd>Holding up during runs. When the other team scores 3 in a row, anyone under 60 loses a bit of every skill until the run ends.</dd>
         </dl>
-        <div><b>OVR</b> is the average of the seven skills. <b>Estimated TruVolley = OVR × 0.125</b>, so 40 ≈ 5.0, 48 ≈ 6.0, 56 ≈ 7.0, 68 ≈ 8.5, 80 ≈ 10. Your team's level is everyone's OVR averaged. When you enter an opponent's TruVolley, their players get skills around TruVolley ÷ 0.125, with some variety.</div>
+        <div><b>OVR</b> is the average of the seven skills. <b>Estimated CourtRating = OVR × 0.125</b>, so 40 ≈ 5.0, 48 ≈ 6.0, 56 ≈ 7.0, 68 ≈ 8.5, 80 ≈ 10. Your team's level is everyone's OVR averaged. When you enter an opponent's CourtRating, their players get skills around CourtRating ÷ 0.125, with some variety.</div>
         <table>
           <thead><tr><th>Rating</th><th>Roughly</th></tr></thead>
           <tbody>
@@ -1896,7 +1897,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
           </tbody>
         </table>
         <div><b>Beach rules in the game.</b> On sand (Doubles and Coed 4's), an open-hand tip is a fault. Pokes with knuckles or rigid fingertips (a cobra) are legal, but shaky hitters sometimes get called. Touching the net is a fault, for blockers and hitters. Sand has no center line, so going under the net is fine unless you get in someone's way. Indoor 6's allows tips and calls the center line.</div>
-        <div>Rate each skill on its own: a 66 hitter can be a 46 setter. Your own stats come from your postgame reports (a 1 becomes 10, a 3 becomes 42, a 5 becomes 74, recent games count more). This is the game's estimate. Real TruVolley comes from match results.</div>
+        <div class="pers">Rate each skill on its own: a 66 hitter can be a 46 setter. Your own stats come from your postgame reports (a 1 becomes 10, a 3 becomes 42, a 5 becomes 74, recent games count more). This is the game's estimate. Real CourtRating comes from match results.</div>
       </div>
     </details>
     <details class="cust" id="fansCust"><summary>Sideline: Prez and Lily</summary>
@@ -1931,6 +1932,13 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var SK = ['serve', 'pass', 'set', 'hit', 'block', 'def', 'mental'];
   var SKL = { serve: 'Serve', pass: 'Pass', set: 'Set', hit: 'Hit', block: 'Block', def: 'Defense', mental: 'Mental' };
   var DEFAULT_ELI = { serve: 50, pass: 32, set: 51, hit: 30, block: 40, def: 52, mental: 34 };
+  /* ---- playtest build (Dec 8, 2026): version, tester view, feedback. One place for all three. ---- */
+  var GAME_BUILD = 'Playtest 0.1 \u00b7 Dec 8 2026';   // shown on the main menu and in Options; bump it for each build you send out
+  var FEEDBACK_URL = '';   // a page testers can open to leave feedback (an itch.io page, a form). Empty: testers copy a report instead.
+  var TESTER_BUILD = false;   // `npm run build:tester` makes a copy of the game with this true: personal features gone, no switch
+  var TESTER_KEY = 'volley-tester';   // this device only (never in a save): '1' = tester view on
+  function testerOn() { if (TESTER_BUILD) return true; try { return localStorage.getItem(TESTER_KEY) === '1'; } catch (e) { return false; } }
+  var ERR_LOG = [];   // the last few page errors, copied into the feedback report
   var SVT = ['basic', 'sky', 'float', 'jumpfloat', 'topspin'];
   var SVL = { basic: 'Basic', sky: 'Skyball', float: 'Float', jumpfloat: 'Jump float', topspin: 'Jump topspin' };
   /* ---------- abilities: skill level says when you CAN learn it; learning it and match reps make it reliable ---------- */
@@ -2509,8 +2517,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   /* ---------- cosmetic unlocks: earned in Lily's Career and Bare's Rec Career (never the Simulator) ---------- */
   var UNL = {
     cm_firstwin: "Win a match in Lily's Career", cm_firsttitle: "Win an event in Lily's Career", cm_jrnats: 'Win Junior Nationals with Lily', cm_elite: 'Sign Lily with an Elite program',
-    cm_ncaa: 'Win the NCAA Pairs Championship with Lily', cm_pro: 'Take Lily to the pro tour', cm_protitle: 'Win a Pro Tour stop with Lily', cm_finals: 'Win the Pro Tour Finals with Lily',
-    cm_olympian: 'Play in the Olympic Games with Lily', cm_gold: 'Win Olympic gold with Lily', cm_no1: 'Get Lily to #1 in the world', cm_w100: 'Win 100 matches in Lily\'s Career',
+    cm_ncaa: 'Win the Collegiate Pairs Championship with Lily', cm_pro: 'Take Lily to the pro tour', cm_protitle: 'Win a Pro Tour stop with Lily', cm_finals: 'Win the Pro Tour Finals with Lily',
+    cm_olympian: 'Play in the Summit Games with Lily', cm_gold: 'Win Summit gold with Lily', cm_no1: 'Get Lily to #1 in the world', cm_w100: 'Win 100 matches in Lily\'s Career',
     cm_sk80: 'Get any of Lily\'s skills to 80', cm_million: 'Earn $1,000,000 in Lily\'s Career',
     ec_firstwin: "Win a match in Bare's Rec Career", ec_title: 'Win a Rec tournament with Bare', ec_promo: 'Move Bare up a Rec level', ec_4s: 'Win the Boombox Coed 4s',
     ec_kob: 'Win a King of the Beach event with Bare', ec_comeback: 'Win a double-elimination event through the contenders bracket', ec_league: 'Finish a Rec league season with a winning record', ec_balance: 'End a Rec year with Family and Work both at 60+', ec_state: 'Win the Rec State Championship', ec_w50: 'Win 50 Rec matches', ec_open: 'Reach the Open level with Bare'
@@ -2584,10 +2592,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     try { renderEliBody(); } catch (e) {}
     var o = ovrOf(eli), tv = tvOf(o);
     $('ovr').textContent = Math.round(o);
-    $('estTV').textContent = 'Est. TruVolley ' + tv.toFixed(1);
+    $('estTV').textContent = 'Est. CourtRating ' + tv.toFixed(1);
     $('rankChip').textContent = 'Level: ' + rankFor(tv);
     var em = C.matches.filter(function (m) { return m.eli !== false; }), w = em.filter(function (m) { return m.res === 'W'; }).length;
     $('recChip').textContent = 'Record ' + w + '-' + (em.length - w);
+    $('syncNote').hidden = testerOn();
     $('syncNote').textContent = eliMeta
       ? 'Your stats come from ' + eliMeta.games + ' postgame reports (synced ' + eliMeta.syncedAt + '). After new reports, ask Claude to "sync my career stats."'
       : 'Your stats are from your postgame reports as of Nov 30. After new reports, ask Claude to "sync my career stats."';
@@ -2624,7 +2633,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }).join('');
     box.innerHTML = '<div class="row between"><span class="label">Tournament run</span><button type="button" class="btn ghost" id="tourReset" style="padding:2px 8px;font-size:12px">' + (T.done ? 'New tournament' : 'Restart') + '</button></div>' +
       '<div class="tsteps">' + steps + '</div>' +
-      '<div class="mini">' + (T.done ? 'Finished: <b>' + esc(T.finish) + '</b>. Play to start a new tournament.' : 'Next: ' + st.l + ' · ' + LENS[st.len].l + ' · opponents about ' + tourTV(st).toFixed(1) + ' TruVolley. Pool record ' + T.poolW + '-' + T.poolL + '. Win at least one pool match to make the bracket.') + '</div>';
+      '<div class="mini">' + (T.done ? 'Finished: <b>' + esc(T.finish) + '</b>. Play to start a new tournament.' : 'Next: ' + st.l + ' · ' + LENS[st.len].l + ' · opponents about ' + tourTV(st).toFixed(1) + ' CourtRating. Pool record ' + T.poolW + '-' + T.poolL + '. Win at least one pool match to make the bracket.') + '</div>';
     if (!T.done) { $('planLen').value = st.len; setup.len = st.len; } else { $('planLen').value = 'one21'; setup.len = 'one21'; }
     $('play').textContent = T.done ? 'Start new tournament' : 'Play ' + st.l.toLowerCase();
   }
@@ -2670,7 +2679,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     $('play').disabled = have !== need || (ro && oh !== need);
     var team = ra ? setup.rollA : setup.mates.map(simPlayer);
     renderRosterTV(have === need ? team : null);
-    $('teamTV').textContent = have === need ? 'Team A: about ' + tvOf(team.reduce(function (s, p) { return s + ovrOf(p); }, 0) / team.length).toFixed(1) + ' TruVolley' + (ro && oh === need ? ' · Team B: about ' + tvOf(setup.oppMates.map(simPlayer).reduce(function (s, p) { return s + ovrOf(p); }, 0) / need).toFixed(1) : '') : '';
+    $('teamTV').textContent = have === need ? 'Team A: about ' + tvOf(team.reduce(function (s, p) { return s + ovrOf(p); }, 0) / team.length).toFixed(1) + ' CourtRating' + (ro && oh === need ? ' · Team B: about ' + tvOf(setup.oppMates.map(simPlayer).reduce(function (s, p) { return s + ovrOf(p); }, 0) / need).toFixed(1) : '') : '';
   }
   /* ---- random opponents: real names, looks, a level you pick, and a preview of who you're facing ---- */
   var SIM_FIRST = ['Tyler', 'Justin', 'Marco', 'Andre', 'Kai', 'Diego', 'Luca', 'Jalen', 'Noah', 'Mateo', 'Owen', 'Theo', 'Malik', 'Rafa', 'Sam', 'Jordan', 'Alex', 'Casey', 'Devin', 'Miles', 'Maya', 'Kenzie', 'Brooke', 'Sienna', 'Jada', 'Riley', 'Nia', 'Tessa', 'Quinn', 'Paige', 'Sofia', 'Dani'];
@@ -2710,7 +2719,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function rollCardHtml(op, kit) {
     var best = SK.slice().sort(function (a, b) { return op[b] - op[a]; }).slice(0, 2).map(function (k) { return SKL[k] + ' ' + op[k]; }).join(' · ');
-    return '<div class="rcard">' + sprC(op.look, kit || tok('--opp'), 'ready', 'rcSpr', kit ? 1 : -1) + '<div class="rcInfo"><b>' + esc(op.name) + '</b><span class="rcTV">TruVolley ' + op.tv.toFixed(1) + '</span>' +
+    return '<div class="rcard">' + sprC(op.look, kit || tok('--opp'), 'ready', 'rcSpr', kit ? 1 : -1) + '<div class="rcInfo"><b>' + esc(op.name) + '</b><span class="rcTV">CourtRating ' + op.tv.toFixed(1) + '</span>' +
       '<span>' + STYLES[op.atk.style] + ' hitter · loves the ' + ATL[op.atk.fav].toLowerCase() + '</span><span>Serves ' + SVL[op.sr.pref].toLowerCase() + '</span><span class="rcBest">Best: ' + best + '</span></div></div>';
   }
   function renderRoll() {
@@ -2731,7 +2740,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     while (setup.opps.length < n) setup.opps.push({ name: '', tv: '' });
     $('opps').innerHTML = setup.opps.slice(0, n).map(function (o, i) {
       return '<div class="orow"><input type="text" id="on-' + i + '" data-i="' + i + '" data-f="name" placeholder="Opp ' + (i + 1) + '" value="' + esc(o.name) + '" aria-label="Opponent ' + (i + 1) + ' name">' +
-        '<input type="number" id="ot-' + i + '" data-i="' + i + '" data-f="tv" min="0" max="14" step="0.1" inputmode="decimal" placeholder="' + esc(def) + '" value="' + esc(o.tv) + '" aria-label="Opponent ' + (i + 1) + ' TruVolley"></div>';
+        '<input type="number" id="ot-' + i + '" data-i="' + i + '" data-f="tv" min="0" max="14" step="0.1" inputmode="decimal" placeholder="' + esc(def) + '" value="' + esc(o.tv) + '" aria-label="Opponent ' + (i + 1) + ' CourtRating"></div>';
     }).join('');
   }
   $('opps').addEventListener('input', function (e) {
@@ -2806,7 +2815,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var row = function (name, o, tv, cls, sr, at) { return '<tr class="' + (cls || '') + '"><td>' + esc(name) + '</td><td>' + Math.round(o) + '</td><td>' + tv.toFixed(1) + '</td><td>' + rankFor(tv) + '</td><td>' + (sr ? SVL[sr.pref] : '') + '</td><td>' + (at ? STYLES[at.style] + ' · ' + ATL[at.fav] : '') + '</td></tr>'; };
     var body = all.map(function (r) { var me = r.p === eli; return row(me ? 'Bare' : r.p.name, r.o, r.tv, me ? 'me' : '', me ? C.eliSR : r.p.sr, me ? C.eliATK : r.p.atk); }).join('');
     if (team) { var to = team.reduce(function (s, p) { return s + ovrOf(p); }, 0) / team.length; body += row('Picked team', to, tvOf(to), 'tot', null); }
-    $('rosterTV').innerHTML = '<table><thead><tr><th>Player</th><th>OVR</th><th>Est. TruVolley</th><th>Level</th><th>Go-to serve</th><th>Attack</th></tr></thead><tbody>' + body + '</tbody></table>';
+    $('rosterTV').innerHTML = '<table><thead><tr><th>Player</th><th>OVR</th><th>Est. CourtRating</th><th>Level</th><th>Go-to serve</th><th>Attack</th></tr></thead><tbody>' + body + '</tbody></table>';
   }
   var mateChip = function (m) { var o = ovrOf(m); return Math.round(o) + ' · TV ' + tvOf(o).toFixed(1); };
   function renderRoster() {
@@ -4985,7 +4994,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       duals: { from: 8, to: 16, spread: 9, off: -3 },   // weekly duals vs other schools: school base + (w*7 + year) % spread + off
       events: [
         { w: 18, n: 'Conference Championship', add: 3, tier: 'conference', fmt: 'double' },
-        { w: 20, n: 'NCAA Pairs Championship', base: 61, tier: 'ncaa', fmt: 'pool', rounds: 5, need: { wins: 5 } },
+        { w: 20, n: 'Collegiate Pairs Championship', base: 61, tier: 'ncaa', fmt: 'pool', rounds: 5, need: { wins: 5 } },
         { w: 26, n: 'Amateur Open', base: 54, tier: 'open', fmt: 'cap' },
         { w: 30, n: 'Summer Open (Queen of the Beach)', base: 56, tier: 'open', fmt: 'kotb' }
       ]
@@ -5255,7 +5264,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
 
   /* ---- rankings (decision K2, FIVB style). A result counts for 365 days.
-     Pro and college, like the FIVB: a player's entry points are their best 3 of their last 4 results; a team's entry points
+     Pro and college, like the World Federation: a player's entry points are their best 3 of their last 4 results; a team's entry points
      are its two players' entry points added (entry lists and seeds use these); the ranking table is each team's best 8
      results together. Youth, like USA Volleyball's junior rankings: each player on her own, best 4 results, in her age group.
      Old saves place Lily at her old rank with carried points (W.L.cy: [{ wk, p }]) that count as results until they expire. */
@@ -5302,7 +5311,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     // the World Championships' points are the Elite16's times 800/600 (the 1st-place ratio); the Olympics use the same (a game assumption)
     worlds: { n: 'World Championships', main: 48, q: 0, pool: 'rr', adv: 32, prize: 1.5, cost: 2500, top: 'entry', out3: 'r25', outL: 'r33',
       pts: { champ: 800, final: 733, third: 667, fourth: 600, qf: 507, r9: 400, r17: 307, r25: 267, r33: 227 } },
-    olympics: { n: 'Olympic Games', main: 24, q: 0, pool: 'rr', adv: 16, prize: 0, cost: 0, top: 'entry', out3: 'r17', outL: 'r19',
+    olympics: { n: 'Summit Games', main: 24, q: 0, pool: 'rr', adv: 16, prize: 0, cost: 0, top: 'entry', out3: 'r17', outL: 'r19',
       pts: { champ: 800, final: 733, third: 667, fourth: 600, qf: 507, r9: 400, r17: 307, r19: 267 } },
     finals: { n: 'Tour Finals', main: 10, q: 0, pool: 'rr', ps: 5, adv: 4, prize: 2, cost: 0, top: 'table', out3: 'qf', outL: 'r9', pts: { champ: 0, final: 0, third: 0, fourth: 0, qf: 0, r9: 0 } }   // the Finals give no ranking points
   };
@@ -5317,7 +5326,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         ev.push({ w: w, tier: t, name: WD_TOUR[t].n + ': ' + L[(i * 5 + y + ti * 3) % L.length] });
       });
     });
-    if (wdCycle(S.olympics, y)) ev.push({ w: S.olympics.w, tier: 'olympics', name: 'Olympic Games' });
+    if (wdCycle(S.olympics, y)) ev.push({ w: S.olympics.w, tier: 'olympics', name: 'Summit Games' });
     if (wdCycle(S.worlds, y)) ev.push({ w: S.worlds.w, tier: 'worlds', name: 'World Championships' });
     ev.push({ w: S.finals.w, tier: 'finals', name: 'Tour Finals' });
     ev.forEach(function (e) { e.key = y + '-' + e.w + '-p'; });
@@ -10340,12 +10349,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     ['firsttitle', 'First title', 'Win any event', function (c) { return c.titles.length >= 1; }],
     ['jrnats', 'Junior National Champion', 'Win Junior Nationals', function (c) { return c.titles.some(function (t) { return /Junior Nationals/.test(t.n); }); }],
     ['elite', 'Elite recruit', 'Sign with an Elite program', function (c) { return !!(c.school && c.school.tier === 'Elite') || !!(c.committed && c.committed.tier === 'Elite'); }],
-    ['ncaa', 'NCAA champion', 'Win the NCAA Pairs Championship', function (c) { return c.titles.some(function (t) { return /NCAA/.test(t.n); }); }],
+    ['ncaa', 'Collegiate champion', 'Win the Collegiate Pairs Championship', function (c) { return c.titles.some(function (t) { return /Collegiate/.test(t.n); }); }],
     ['pro', 'Turned pro', 'Reach the pro tour', function (c) { return c.stage === 'pro'; }],
     ['protitle', 'Pro champion', 'Win a pro tour event', function (c) { return c.titles.some(function (t) { return /^(Pro Tour|Futures|Challenge|Elite16):/.test(t.n); }); }],
     ['finals', 'Tour Finals champion', 'Win the Pro Tour Finals', function (c) { return c.titles.some(function (t) { return /Tour Finals/.test(t.n); }); }],
-    ['olympian', 'Olympian', 'Play in the Olympic Games', function (c) { return !!c.ach.olympian; }],
-    ['gold', 'Olympic gold', 'Win the Olympic Games', function (c) { return !!c.ach.gold; }],
+    ['olympian', 'Summiteer', 'Play in the Summit Games', function (c) { return !!c.ach.olympian; }],
+    ['gold', 'Summit gold', 'Win the Summit Games', function (c) { return !!c.ach.gold; }],
     ['no1', 'World #1', 'Reach #1 in the world', function (c) { return c.stage === 'pro' && cmRank() === 1; }],
     ['w100', '100 wins', 'Win 100 career matches', function (c) { return c.rec.w >= 100; }],
     ['sk80', 'Elite skill', 'Get any skill to 80', function (c) { return SK.some(function (k) { return c.s[k] >= 80; }); }],
@@ -10603,7 +10612,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!c.world || c.retired) return '';
     var m = cmMe(c), T = m.T, show = T.filter(function (e) { return e.rk <= 5 || Math.abs(e.rk - m.rk) <= 1; }), last = 0, h = '';
     show.forEach(function (e) { if (e.rk > last + 1) h += '<div class="rkrow gap">…</div>'; last = e.rk; h += '<div class="rkrow' + (e.me ? ' me' : '') + '"><span>' + e.rk + '</span><b>' + esc(e.n) + '</b><span>' + e.pts + '</span></div>'; });
-    var how = c.stage === 'youth' ? 'Youth, like USA Volleyball: each player on her own, her best 4 results in the last 365 days, in her age group.' : 'Like the FIVB: a result counts for 365 days. The table is each team\'s best 8 results together, so a new partnership starts from what the two have won together. Entry lists and seeds use each player\'s best 3 of their last 4 results, added for the pair.';
+    var how = c.stage === 'youth' ? 'Youth, like USA Volleyball: each player on her own, her best 4 results in the last 365 days, in her age group.' : 'Like the World Federation: a result counts for 365 days. The table is each team\'s best 8 results together, so a new partnership starts from what the two have won together. Entry lists and seeds use each player\'s best 3 of their last 4 results, added for the pair.';
     return '<div class="rktab"><div class="ptitle px">' + icon('trophy', 10) + ' ' + esc(c.stage === 'pro' ? 'WORLD RANKING' : c.stage === 'college' ? 'COLLEGE RANKING' : cmDiv(cmAgeAtEvent(c)) + ' RANKING') + infoChip('Ranking', how) + '</div>' + h + '</div>';
   }
   function cmAgeAtEvent(c) { return c.week >= CM_BDAY ? c.age : c.age + 1; }
@@ -10983,7 +10992,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   /* ---- weekly hours ---- */
   function cmAsp(c) { var A = CM_ARCH[c.arch]; return c.arch === 'allround' ? { asp: SK.slice(), aspF: 1.03 } : { asp: A ? A.plus : [], aspF: 1.1 }; }
   function trBudgetCM(c) { return c.stage === 'pro' ? 25 : c.stage === 'college' ? 20 : c.age >= 14 ? 12 : 8; }
-  function trStageTxt(c) { return c.stage === 'pro' ? 'Pro: about 25 hours a week' : c.stage === 'college' ? 'College: 20 hours a week (the NCAA in-season limit)' : c.age >= 14 ? 'High school club: about 12 hours a week' : 'Youth club: about 8 hours a week'; }
+  function trStageTxt(c) { return c.stage === 'pro' ? 'Pro: about 25 hours a week' : c.stage === 'college' ? 'College: 20 hours a week (the college in-season limit)' : c.age >= 14 ? 'High school club: about 12 hours a week' : 'Youth club: about 8 hours a week'; }
   var EC_HRS = { beach: 9, bal: 6, fam: 2.5, work: 2, rest: 0 };
   function ecBudget(c) { return Math.round((EC_HRS[c.plan] != null ? EC_HRS[c.plan] : 6) * (EC_SUMMER(c.week) ? 1.25 : 1) * 2) / 2; }
   function ecRealOn(c) { return c.realOn !== false && !!realWeek(c.year, c.week); }
@@ -11166,8 +11175,19 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   /* ---- save repairs (audit R4): everything an older save needs is fixed here, once, right after a save is loaded,
      synced or imported (and after a new career starts). Screens never repair the save. ---- */
   var SAVE_V = 2;   // C.sv: 1 (or missing) = saved before Dec 6, 2026, when these repairs ran while drawing the career screens
+  /* ---- names of real organizations were replaced by invented ones (Dec 8, 2026; the full list is in docs/brand-names.md).
+     Older saves still hold the old words in event names, titles and news lines, so migrate() rewrites them once. ---- */
+  var BRAND_OLD = [['Olympic Games', 'Summit Games'], ['Olympic gold', 'Summit gold'], ['Olympian', 'Summiteer'], ['Olympics', 'Summit Games'], ['Olympic', 'Summit'],
+    ['NCAA Pairs Championship', 'Collegiate Pairs Championship'], ['NCAA champion', 'Collegiate champion'], ['NCAA', 'Collegiate'], ['TruVolley', 'CourtRating']];
+  function brandFix(v) {
+    var i, k, s, o;
+    if (typeof v === 'string') { s = v; for (i = 0; i < BRAND_OLD.length; i++) if (s.indexOf(BRAND_OLD[i][0]) >= 0) s = s.split(BRAND_OLD[i][0]).join(BRAND_OLD[i][1]); return s; }
+    if (v && typeof v === 'object') { o = Array.isArray(v) ? v.map(function (x, j) { return j; }) : Object.keys(v); for (k = 0; k < o.length; k++) { var x = v[o[k]], y = brandFix(x); if (y !== x) v[o[k]] = y; } }
+    return v;
+  }
   function migrate() {
     var c = C.cm, e = C.ec;
+    if (c) brandFix(c);
     if (c) {
       CM = c;
       if (!c.retired) cmBodyFix(c);
@@ -11272,7 +11292,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function segBar(v, n, col) { var on = Math.round(clamp(v, 0, 100) / 100 * n), h = ''; for (var i = 0; i < n; i++) h += '<i' + (i < on ? ' style="background:' + col + '"' : '') + '></i>'; return '<span class="seg8">' + h + '</span>'; }
   function stageBanner() { var c = CM; return c.stage === 'pro' ? 'PRO TOUR' : c.stage === 'college' ? c.school.n.toUpperCase() : cmDiv(c.age) + ' CLUB'; }
   var CM_TIERC = { local: '--sand', regional: '--up', nationals: '--leg', dual: '--good', conference: '--up', ncaa: '--leg', open: '--sand', pro: '--sand', finals: '--leg', olympics: '--opp', futures: '--sand', challenge: '--up', elite: '--leg', worlds: '--opp' };
-  var CM_TIERL = { local: 'Local', regional: 'Regional', nationals: 'National', dual: 'Dual', conference: 'Conference', ncaa: 'NCAA', open: 'Open', pro: 'Tour stop', finals: 'Tour Finals', olympics: 'Olympics', futures: 'Futures', challenge: 'Challenge', elite: 'Elite16', worlds: 'Worlds' };
+  var CM_TIERL = { local: 'Local', regional: 'Regional', nationals: 'National', dual: 'Dual', conference: 'Conference', ncaa: 'Collegiate', open: 'Open', pro: 'Tour stop', finals: 'Tour Finals', olympics: 'Summit Games', futures: 'Futures', challenge: 'Challenge', elite: 'Elite16', worlds: 'Worlds' };
   // who a news item is "from", so the feed reads like messages
   function cmWho(t) {
     var c = CM, pn = c && c.partner ? c.partner.name.split(' ')[0] : 'Partner';
@@ -11343,7 +11363,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }).join('') + '</div></section>';
     if (P && P.type === 'recruit') return '<section class="panel"><div class="ptitle px">OFFER LETTERS</div><div class="mini">Better programs train her faster and bring stronger partners, but the schedule is tougher. Her pick starts next January.</div><div class="draft">' + P.opts.map(function (o, i) {
       var ini = o.n.split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2);
-      return '<div class="dcard letter"><div class="crest px" style="background:' + (o.pro ? 'var(--sand)' : o.tier === 'Elite' ? 'var(--leg)' : o.tier === 'Strong' ? 'var(--up)' : 'var(--good)') + '">' + (o.pro ? icon('star', 22) : esc(ini)) + '</div><div class="dname">' + esc(o.n) + '</div><span class="rchip px">' + (o.pro ? 'GO PRO' : esc(o.tier.toUpperCase())) + '</span><div class="mini">' + (o.pro ? 'Skip college and go straight to the pro tour.' : 'Training x' + o.tb.toFixed(2) + ' · schedule around ' + (o.base * TVK).toFixed(1) + ' TruVolley') + '</div><button type="button" class="btn big gobtn" data-act="recruit" data-i="' + i + '">' + (o.pro ? 'Turn pro' : 'Commit') + '</button></div>';
+      return '<div class="dcard letter"><div class="crest px" style="background:' + (o.pro ? 'var(--sand)' : o.tier === 'Elite' ? 'var(--leg)' : o.tier === 'Strong' ? 'var(--up)' : 'var(--good)') + '">' + (o.pro ? icon('star', 22) : esc(ini)) + '</div><div class="dname">' + esc(o.n) + '</div><span class="rchip px">' + (o.pro ? 'GO PRO' : esc(o.tier.toUpperCase())) + '</span><div class="mini">' + (o.pro ? 'Skip college and go straight to the pro tour.' : 'Training x' + o.tb.toFixed(2) + ' · schedule around ' + (o.base * TVK).toFixed(1) + ' CourtRating') + '</div><button type="button" class="btn big gobtn" data-act="recruit" data-i="' + i + '">' + (o.pro ? 'Turn pro' : 'Commit') + '</button></div>';
     }).join('') + '</div></section>';
     if (P && P.type === 'retire') return '<section class="panel"><div class="ptitle px">END OF THE ROAD</div><div>Lily is 40. Her body says it\'s time.</div><button type="button" class="btn big gobtn" data-act="retire">Retire</button></section>';
     if (E && !E.done) {
@@ -11472,12 +11492,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var c = CM, o = cmOvr(c.s), capAvg = SK.reduce(function (a, k) { return a + c.cap[k]; }, 0) / SK.length, pot = capAvg >= 86 ? 'A+' : capAvg >= 82 ? 'A' : capAvg >= 78 ? 'B' : 'C';
     var tier = function (v) { return v >= 80 ? 't4' : v >= 60 ? 't3' : v >= 40 ? 't2' : 't1'; };
     var bars = '<div class="attr ah"><span>Skill</span><b>Now</b><span>Progress to ceiling</span><b>Cap</b><span>Next</span></div>' + SK.map(function (k) { var pr = Math.min(100, Math.round(c.xp[k] / cmNeed(c.s[k]) * 100)); return '<div class="attr"><span class="an">' + SKL[k] + '</span><b class="av ' + tier(c.s[k]) + '">' + c.s[k] + '</b><span class="cbar"><i style="width:' + c.s[k] + '%"></i><s style="left:' + c.cap[k] + '%"></s></span><b class="ac">' + c.cap[k] + '</b><span class="ax"><i style="width:' + pr + '%"></i></span></div>'; }).join('');
-    var shelf = c.titles.length ? '<div class="shelf">' + c.titles.slice().reverse().map(function (t) { var oly = /Olympic/.test(t.n), fin = /Finals|NCAA|Nationals/.test(t.n); return '<div class="tro' + (oly ? ' oly' : fin ? ' maj' : '') + '">' + icon(oly ? 'medal' : fin ? 'trophy2' : 'trophy', 26) + '<span>' + t.y + '</span><small>' + esc(t.n.replace(/^(12U|14U|16U|18U) /, '').replace('Pro Tour: ', '')) + '</small></div>'; }).join('') + '</div>' : '<div class="mini">No titles yet. The shelf is waiting.</div>';
+    var shelf = c.titles.length ? '<div class="shelf">' + c.titles.slice().reverse().map(function (t) { var oly = /Summit/.test(t.n), fin = /Finals|Collegiate|Nationals/.test(t.n); return '<div class="tro' + (oly ? ' oly' : fin ? ' maj' : '') + '">' + icon(oly ? 'medal' : fin ? 'trophy2' : 'trophy', 26) + '<span>' + t.y + '</span><small>' + esc(t.n.replace(/^(12U|14U|16U|18U) /, '').replace('Pro Tour: ', '')) + '</small></div>'; }).join('') + '</div>' : '<div class="mini">No titles yet. The shelf is waiting.</div>';
     var achv = '<div class="achs">' + CM_ACH.map(function (a) { var on = c.ach['a_' + a[0]], rw = Object.keys(LOCKS).filter(function (q) { return LOCKS[q] === 'cm_' + a[0]; }).map(function (q) { var kv = q.split(':'); return lookName(kv[0], kv[1]); });
       return '<div class="ach' + (on ? ' on' : '') + '"' + tipA(a[1], a[2] + (rw.length ? '\n\nUnlocks in the wardrobe: ' + rw.join(', ') + '.' : '')) + '>' + icon(on ? 'star' : 'plus', 14) + '<b>' + esc(a[1]) + '</b><small>' + (on ? on : esc(a[2])) + '</small>' + (rw.length ? '<small class="achrw">' + icon(on ? 'gear' : 'lock', 9) + ' ' + esc(rw.join(', ')) + '</small>' : '') + '</div>'; }).join('') + '</div>';
     var rows = c.seasons.concat(c.retired ? [] : [{ y: c.year, age: c.age, st: cmStageLbl(), w: c.season.w, l: c.season.l, t: c.season.titles, best: c.season.best || '-', rank: cmRank(), cur: true }]);
     var tbl = '<div class="box"><table><thead><tr><th>Year</th><th>Age</th><th>Level</th><th>W-L</th><th>Titles</th><th>Best</th><th>Rank</th></tr></thead><tbody>' + rows.slice().reverse().map(function (r) { return '<tr' + (r.cur ? ' class="me"' : '') + '><td>' + r.y + '</td><td>' + r.age + '</td><td>' + esc(r.st) + '</td><td>' + r.w + '-' + r.l + '</td><td>' + r.t + '</td><td>' + esc(r.best) + '</td><td>#' + r.rank + '</td></tr>'; }).join('') + '</tbody></table></div>';
-    return '<section class="panel profile"><div class="ptitle px">' + icon('star', 12) + ' PLAYER CARD</div><div class="pcard">' + sprC(c.look, tok('--leg'), 'idle', 'big', 1, 0) + '<div class="pinfo"><div class="dname">Lily</div><span class="rchip px">' + esc(cmIdTxt(c).toUpperCase()) + '</span><div class="mini">Potential ' + pot + ' · est. TruVolley ' + tvOf(o).toFixed(1) + '</div><div class="ovrbig px">' + Math.round(o) + '<small>OVR</small></div></div></div><div class="sgrid attrs">' + bars + '</div>' + (c.stage === 'youth' && !c.retired ? '<label class="lk"><span>Aspiration (dream role)' + infoChip('Aspiration', '+10% XP in its skills (All-around: +3% in everything). No stat jump and no higher ceiling. It can change any time before college.') + '</span><select data-cm="asp">' + Object.keys(CM_ARCH).map(function (k) { return '<option value="' + k + '"' + (c.arch === k ? ' selected' : '') + '>' + CM_ARCH[k].l + '</option>'; }).join('') + '</select></label>' : '') + '</section>' +
+    return '<section class="panel profile"><div class="ptitle px">' + icon('star', 12) + ' PLAYER CARD</div><div class="pcard">' + sprC(c.look, tok('--leg'), 'idle', 'big', 1, 0) + '<div class="pinfo"><div class="dname">Lily</div><span class="rchip px">' + esc(cmIdTxt(c).toUpperCase()) + '</span><div class="mini">Potential ' + pot + ' · est. CourtRating ' + tvOf(o).toFixed(1) + '</div><div class="ovrbig px">' + Math.round(o) + '<small>OVR</small></div></div></div><div class="sgrid attrs">' + bars + '</div>' + (c.stage === 'youth' && !c.retired ? '<label class="lk"><span>Aspiration (dream role)' + infoChip('Aspiration', '+10% XP in its skills (All-around: +3% in everything). No stat jump and no higher ceiling. It can change any time before college.') + '</span><select data-cm="asp">' + Object.keys(CM_ARCH).map(function (k) { return '<option value="' + k + '"' + (c.arch === k ? ' selected' : '') + '>' + CM_ARCH[k].l + '</option>'; }).join('') + '</select></label>' : '') + '</section>' +
       (c.bd ? '<section class="panel"><div class="ptitle px">' + icon('star', 12) + ' BODY</div>' + cmBodyHtml(c) + '</section>' : '') + (c.retired ? '' : specPanelHtml(c)) +
       '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' TROPHY SHELF</div>' + shelf + '<div class="tstats"><div><b class="px">' + c.rec.w + '</b><span>wins</span></div><div><b class="px">' + c.titles.length + '</b><span>titles</span></div><div><b class="px">' + money(c.money) + '</b><span>prize money</span></div></div></section>' + hlCareerHtml() +
       '<section class="panel"><details class="fold"' + (cmFold.ach ? ' open' : '') + ' data-fold="ach"><summary><span class="ptitle px">' + icon('medal', 12) + ' ACHIEVEMENTS ' + Object.keys(c.ach).filter(function (k) { return k.indexOf('a_') === 0; }).length + '/' + CM_ACH.length + '</span></summary>' + achv + '</details></section>' +
@@ -11519,7 +11539,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var splashed = false;
     fresh.reverse().forEach(function (n) {
       if (!n.big) return;
-      if (!splashed && /birthday|: Champion|turns pro|joins the pro|commits|graduates|Freshman|Olympic|Lily retires/.test(n.t)) { cmSplashQ.push(n); splashed = true; }
+      if (!splashed && /birthday|: Champion|turns pro|joins the pro|commits|graduates|Freshman|Summit|Lily retires/.test(n.t)) { cmSplashQ.push(n); splashed = true; }
       else cmToast('<span class="px tl">' + esc(cmWho(n.t)[0].toUpperCase()) + '</span><span>' + esc(n.t) + '</span>', /Goal complete|Achievement/.test(n.t) ? 'gold' : '');
     });
     cmSplashNext();
@@ -11527,8 +11547,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmSplashNext() {
     var ov = $('cmOverlay'); if (!ov.hidden || !cmSplashQ.length) return;
     sfx('fanfare');
-    var n = cmSplashQ.shift(), t = n.t, big = /birthday/.test(t) ? 'HAPPY BIRTHDAY!' : /: Champion/.test(t) ? 'CHAMPIONS!' : /Olympic/.test(t) ? 'OLYMPIC GAMES' : /retires/.test(t) ? 'THANK YOU, LILY' : /commits|Freshman/.test(t) ? 'COLLEGE BOUND' : 'TURNING PRO';
-    var ic = /birthday/.test(t) ? 'heart' : /Champion|Olympic/.test(t) ? 'trophy' : 'star', conf = '';
+    var n = cmSplashQ.shift(), t = n.t, big = /birthday/.test(t) ? 'HAPPY BIRTHDAY!' : /: Champion/.test(t) ? 'CHAMPIONS!' : /Summit/.test(t) ? 'SUMMIT GAMES' : /retires/.test(t) ? 'THANK YOU, LILY' : /commits|Freshman/.test(t) ? 'COLLEGE BOUND' : 'TURNING PRO';
+    var ic = /birthday/.test(t) ? 'heart' : /Champion|Summit/.test(t) ? 'trophy' : 'star', conf = '';
     for (var i = 0; i < 24; i++) conf += '<i style="left:' + Math.round(fxR() * 100) + '%;animation-delay:' + (fxR() * 0.8).toFixed(2) + 's;background:' + ['var(--sand)', 'var(--leg)', 'var(--up)', 'var(--good)', 'var(--pink)'][i % 5] + '"></i>';
     ov.innerHTML = '<div class="splash" data-act="splashok"><div class="conf">' + conf + '</div><div class="spi">' + icon(ic, 56) + '</div><div class="px spbig">' + big + '</div><div class="sptxt">' + esc(t) + '</div><button type="button" class="btn big gobtn" data-act="splashok">Continue</button></div>';
     ov.hidden = false;
@@ -11762,7 +11782,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function idleDuoCard(p, i) {
     var tv = idleTV(p);
-    return '<div class="iduo">' + sprC(p.look, tok('--leg'), i ? 'ready' : 'idle', 'iSpr', 1) + '<div class="iduoB"><div class="iduoH"><b>' + esc(p.name) + '</b><span class="iTV">TruVolley ' + tv.toFixed(1) + '</span></div>' +
+    return '<div class="iduo">' + sprC(p.look, tok('--leg'), i ? 'ready' : 'idle', 'iSpr', 1) + '<div class="iduoB"><div class="iduoH"><b>' + esc(p.name) + '</b><span class="iTV">CourtRating ' + tv.toFixed(1) + '</span></div>' +
       '<div class="mini">' + STYLES[p.atk.style] + ' · loves the ' + ATL[p.atk.fav].toLowerCase() + ' · serves ' + SVL[p.sr.pref].toLowerCase() + '</div><div class="iskills">' + idleSkillRows(p) + '</div></div></div>';
   }
   function renderIdleTop() {
@@ -11840,7 +11860,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     energy: { l: 'Energy', d: 'How fresh she is, 0 to 100. Training costs energy, [[recovery]] gives some back. Low energy means less XP (x0.45 when drained, up to x1.1 fresh), worse play in matches, and three times the [[injury]] risk under 25.' },
     injury: { l: 'injury risk', d: 'The chance of getting hurt this week. Jumping work (plyos, blocking, hitting, sand) loads the knees; hitting and serving load the shoulder. It climbs steeply past the [[budget|hours budget]], when [[energy]] is under 25 and during growth spurts. [[recovery|Recovery]] lowers it.' },
     recovery: { l: 'Recovery', d: 'Sleep, mobility and easy days. Each hour (up to 3) cuts injury risk by 10% and gives back about 2.5 [[energy]]. In your Quest Log, sleep and mobility sessions count here.' },
-    budget: { l: 'hours budget', d: 'How many hours a week she realistically has: about 8 in youth club, 12 in high school club, 20 in college (the NCAA in-season limit), 25 as a pro. For Bare it depends on the week plan, plus 25% in summer. Going over is allowed but drains [[energy]] and raises [[injury]] risk steeply.' },
+    budget: { l: 'hours budget', d: 'How many hours a week she realistically has: about 8 in youth club, 12 in high school club, 20 in college (the college in-season limit), 25 as a pro. For Bare it depends on the week plan, plus 25% in summer. Going over is allowed but drains [[energy]] and raises [[injury]] risk steeply.' },
     load: { l: 'training load', d: 'Weighted hours: plyos count 1.6, blocking and hitting 0.9, serving 0.6, strength 0.5, sand speed and conditioning 0.4, defense 0.3, passing and setting 0.15. Compared with half the [[budget|hours budget]].' },
     xp: { l: 'XP', d: 'Skill experience. A skill point costs 24 + 2.6 x its level. The first hours in a skill each week count most, and a week only absorbs so much in total. XP is then scaled by [[energy]], age, distance from the [[ceiling]] and the [[practice|practice grade]].' },
     ceiling: { l: 'ceiling', d: 'The highest a skill can realistically go (the red tick). Growth slows as a skill gets close to it. A [[spec|specialization]] raises the ceiling of its skills by 4 per tier.' },
@@ -11848,9 +11868,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     spec: { l: 'specialization', d: 'An identity picked at 16, in college and as a pro. Each tier gives +20%/+28%/+36% XP in its skills, +4 [[ceiling]] per tier and a unique [[ability]] that gets stronger (x1, x1.5, x1.9).' },
     ability: { l: 'ability', d: 'A learned move: a serve, a shot, a block call or a special trick. New ones are shaky at first and get reliable with match reps.' },
     ovr: { l: 'OVR', d: 'Overall rating: the average of the seven skills (serve, pass, set, hit, block, defense, mental).' },
-    tv: { l: 'TruVolley', d: 'A real-world style level rating (about 0 to 13). Rec B players sit around 3 to 4, Open players 6 to 7, top pros 10+.' },
+    tv: { l: 'CourtRating', d: 'A real-world style level rating (about 0 to 13). Rec B players sit around 3 to 4, Open players 6 to 7, top pros 10+.' },
     chem: { l: 'chemistry', d: 'How well the pair works together, 0 to 100. It builds every week and every match together. Higher chemistry means fewer block-call mix-ups and better morale.' },
-    rank: { l: 'ranking points', d: 'Points from event finishes, scaled by how big the event is. A result counts for 365 days. Pro and college rank teams like the FIVB: a team\'s best 8 results together; entry lists and seeds add each player\'s best 3 of their last 4. Youth ranks each player on her own: her best 4 results in her age group.' },
+    rank: { l: 'ranking points', d: 'Points from event finishes, scaled by how big the event is. A result counts for 365 days. Pro and college rank teams like the World Federation: a team\'s best 8 results together; entry lists and seeds add each player\'s best 3 of their last 4. Youth ranks each player on her own: her best 4 results in her age group.' },
     reach: { l: 'reach', d: 'Standing reach: about 1.33 x height. Add the vertical to get the touch, and compare it with the net to see how far above it she can hit and block.' },
     vert: { l: 'vertical', d: 'Jump height on a hard court. Sand takes about 15% off. Plyos and strength raise it toward a personal limit; heavy leg work right before an event lowers it that week.' },
     cond: { l: 'conditioning', d: 'Engine. Higher conditioning makes training hours cheaper in [[energy]] and slows fatigue late in long rallies and third sets.' },
@@ -12685,7 +12705,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       }).join('');
     };
     var pre = [['bal', 'Balanced', 'Skills first, steady body work.'], ['skill', 'Skill focus', 'Most hours on ' + SKL[weak] + ', the weakest skill that matters for the role.'], ['athl', 'Athletic', 'Strength, jump and sand speed get the big share.'], ['taper', 'Taper', 'Light week, legs fresh for an event: no lifting or plyos.'], ['rest', 'Rest', 'Recovery only.']];
-    if (he && REAL && realAvgHours()) pre.push(['real', 'My real week', 'The average of your last four logged weeks from the Quest Log.']);
+    if (he && REAL && !testerOn() && realAvgHours()) pre.push(['real', 'My real week', 'The average of your last four logged weeks from the Quest Log.']);
     var realC = ro ? '<div class="realc"><b>Real week</b> · uses what you logged: ' + (Math.round(trLoad(t) * 2) / 2) + ' h (' + Object.keys(T.real.n).filter(function (k) { return REAL_MAP[k]; }).map(function (k) { return T.real.n[k] + ' ' + ({ full: 'full-body', court: 'court', mob: 'stretch', vert: 'vertical', rope: 'rope', sleep: 'sleep' })[k]; }).join(', ') + ')' + infoChip('Real week', 'From your Quest Log, synced on request. See [[realweek|real week]]. How logs turn into hours:\n' + Object.keys(REAL_ML).map(function (k) { return '· ' + REAL_ML[k]; }).join('\n')) + '<button type="button" class="btn ghost" ' + at + '="realoff">Use the sliders instead</button></div>' : (he && C.ec.realOn === false && realWeek(o.year, o.week) ? '<div class="realc">Real data exists for this week. <button type="button" class="btn ghost" ' + at + '="realon">Use my real week</button></div>' : '');
     var table = ph ? '<div class="trlist"><div class="trlh"><span>Skills</span><span>Hours · this week</span></div>' + rows(TRS) + '<div class="trlh"><span>Body</span><span></span></div>' + rows(TRB) + '</div>'
       : '<div class="trtw"><table class="trt' + (w === 'cm' ? ' hbt' : '') + '"><thead><tr><th scope="col">Skills</th><th scope="col">' + (w === 'cm' ? 'Half-hours' : 'Hours') + '</th><th scope="col"></th><th scope="col">This week</th><th scope="col">Rating · ceiling</th><th scope="col">To next point</th></tr></thead><tbody>' + rows(TRS) + '</tbody><thead><tr><th scope="col">Body</th><th></th><th></th><th scope="col">This week</th><th scope="col">Now</th><th></th></tr></thead><tbody>' + rows(TRB) + '</tbody></table></div>';
@@ -12702,7 +12722,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var tab = 'sim'; try { tab = localStorage.getItem('eli-career-tab') || 'sim'; } catch (e) {}
   // Bare's Rec Career is hidden and frozen (Eli, Dec 6) until it's rebuilt on Lily's finished systems:
   // it shows only for a save that already has a Bare career, which keeps playing as before. Don't build on ec* code.
-  function bareOn() { return !!C.ec; }
+  function bareOn() { return !!C.ec && !testerOn(); }   // tester view hides it even for a save that has one
   function bareShow() {
     var on = bareOn(), b = document.querySelector('.mmList [data-mm="ec"]');
     if (b) b.hidden = !on; $('tabEC').hidden = !on; $('mmChip').hidden = !on;
@@ -13013,7 +13033,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function ecStart() {
     var b = C.eliBody || eliBodyDefault();
     return '<section class="panel plaque"><div class="ptitle px">' + icon('star', 12) + " BARE'S CAREER</div>" + sprC(C.eliLook, tok('--up'), 'idle', 'big') +
-      '<div>Start with a player rating (OVR  ' + Math.round(ovrOf(eli)) + ', about ' + tvOf(ovrOf(eli)).toFixed(1) + ' TruVolley) and adjustable body measurements, then climb the rec ladder: B, BB, A, AA, Open. Each week, split time between the beach, family and work. Weeks you log in the Quest Log play out as they happened once Claude syncs them.</div>' +
+      '<div>Start with a player rating (OVR  ' + Math.round(ovrOf(eli)) + ', about ' + tvOf(ovrOf(eli)).toFixed(1) + ' CourtRating) and adjustable body measurements, then climb the rec ladder: B, BB, A, AA, Open. Each week, split time between the beach, family and work. Weeks you log in the Quest Log play out as they happened once Claude syncs them.</div>' +
       bodyHtml(b, { net: NETS.m, ref: { tv: tvOf(ovrOf(eli)) } }) + '<div class="row"><button type="button" class="btn ghost" id="eliBodyEdit">Edit measurements</button>' + unitsBtn() + '</div>' +
       '<label class="lk"><span>Bare\'s age</span><input type="number" id="ecAge" min="18" max="60" value="30" inputmode="numeric"></label>' +
       '<button type="button" class="btn big gobtn wide" data-ec="new">Start career</button></section>';
@@ -13205,12 +13225,38 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       '<div class="orow2"><span>Look' + infoChip('Look', 'Lily\'s career only. Follow Lily\'s stage: a beach club in youth, varsity in her school\'s colors in college, a TV broadcast as a pro. The look changes at the end of a season. Or pick one look to keep.') + '</span><button type="button" class="btn ghost" data-mmo="look">' + esc(lookPrefTxt()) + '</button></div>' +
       '<div class="orow2"><span>Court, scene and player looks</span><button type="button" class="btn ghost" data-mmo="vis">Visuals</button></div>' +
       '<div class="orow2"><span>Save file' + infoChip('Save file', 'Export writes every career, the Simulator roster, match history, unlocks, Lily\'s highlights and Coach\'s Corner to a .json file you keep. Import loads a save file and replaces what is on this device. Use it to back up, or to move careers between the web game and the downloadable game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn ghost" data-mmo="export">Export</button><button type="button" class="btn ghost" data-mmo="import">Import</button></span></div>' +
+      '<div class="orow2"><span>Feedback' + infoChip('Feedback', 'Copies a short report (the build, your screen size and any page errors, never your save) to paste into a message to the person who sent you this game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap">' + (FEEDBACK_URL ? '<a class="btn" href="' + esc(FEEDBACK_URL) + '" target="_blank" rel="noopener">Send feedback</a>' : '') + '<button type="button" class="btn ghost" data-mmo="fb">Copy report</button></span></div>' +
+      (IO.fb ? '<textarea readonly rows="6" style="width:100%" aria-label="Feedback report">' + esc(IO.fb) + '</textarea>' : '') +
+      (TESTER_BUILD ? '' : tg('tester', testerOn(), 'Tester view' + infoChip('Tester view', 'Hides Bare\'s rec career and the Quest Log and postgame notes, so the game shows what a tester sees. Your saves are not changed. Turn it off to bring everything back.'))) +
+      '<div class="mini">' + esc(GAME_BUILD) + '</div>' +
       (IO.pend ? '<div class="orow2"><span>' + esc(IO.pendTxt) + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn" data-mmo="impgo">Replace</button><button type="button" class="btn ghost" data-mmo="impno">Cancel</button></span></div>' : '') +
       (IO.msg ? '<div class="mini" id="ioMsg" aria-live="polite">' + esc(IO.msg) + (IO.copy ? ' <button type="button" class="btn ghost" data-mmo="copy">Copy save instead</button>' : '') + '</div>' : '') +
       '<button type="button" class="btn big" data-mmo="close">Back</button>';
   }
+  /* ---------- tester view and feedback (Dec 8, 2026) ----------
+     Tester view hides what belongs to Eli's own life: Bare's rec career, the Quest Log / postgame notes and the "My real week" plan.
+     It only hides screens. Saves are never touched, and turning it off brings everything back. ---- */
+window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message || e).slice(0, 160)); if (ERR_LOG.length > 5) ERR_LOG.shift(); });
+  function testerApply() {
+    var on = testerOn();
+    document.body.classList.toggle('tester', on);
+    bareShow();
+    if (on && tab === 'ec') setTab('cm');
+    var v = document.querySelector('.mmVer'); if (v) v.textContent = 'pixel beach volleyball \u00b7 ' + GAME_BUILD;
+    if (on && mmCur === 'ec') mmCur = 'cm';
+  }
+  function feedbackText() {
+    var c = C.cm, s = ['Volley Career feedback report', 'Build: ' + GAME_BUILD, 'Layout: ' + (bigOn() ? 'computer' : 'phone') + ', screen ' + innerWidth + 'x' + innerHeight,
+      'Browser: ' + String(navigator.userAgent).slice(0, 140), c ? 'Lily: age ' + c.age + ', ' + (c.stage || '') + ', year ' + c.year + ' week ' + c.week : 'Lily: no career yet',
+      'Page errors: ' + (ERR_LOG.length ? ERR_LOG.join(' | ') : 'none'), '', 'What happened (please add):'];
+    return s.join('\n');
+  }
+  function feedbackCopy() {
+    var t = feedbackText(), done = function (ok) { IO.msg = ok ? 'Report copied. Paste it into your message, then add what happened.' : 'Could not copy. Select the text in the box below and copy it.'; IO.fb = ok ? '' : t; ioRedraw(); };
+    try { navigator.clipboard.writeText(t).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
+  }
   /* ---------- save file export / import ---------- */
-  var IO = { msg: '', pend: null, pendTxt: '', copy: false };
+  var IO = { msg: '', pend: null, pendTxt: '', copy: false, fb: '' };
   var SAVE_APP = 'eli-volley-career', SAVE_FMT = 1, GAME_VER = 107;
   function ioPack() { return JSON.stringify({ app: SAVE_APP, format: SAVE_FMT, game: GAME_VER, exported: new Date().toISOString(), career: C, highlights: HL }, null, 1); }
   function ioRedraw() { if ($('mmOpt') && !$('mmOpt').hidden) $('mmOpt').innerHTML = mmOptHtml(); }
@@ -13301,7 +13347,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       else if (k === 'sound') $('sndBtn').click();
       else if (k === 'look') { cmLookPref = LOOK_PREF[(LOOK_PREF.indexOf(cmLookPref) + 1) % LOOK_PREF.length]; try { localStorage.setItem('eli-look', cmLookPref); } catch (x) {} if (C.cm) renderCM(); }
       else if (k === 'vis') { mmClose(); if ($('visPanel').hidden) $('visBtn').click(); return; }
-      else if (k === 'close') { $('mmOpt').hidden = true; IO.msg = ''; IO.pend = null; return; }
+      else if (k === 'close') { $('mmOpt').hidden = true; IO.msg = ''; IO.fb = ''; IO.pend = null; return; }
+      else if (k === 'fb') { feedbackCopy(); return; }
+      else if (k === 'tester') { try { localStorage.setItem(TESTER_KEY, testerOn() ? '0' : '1'); } catch (x) {} testerApply(); mmShowcase(mmCur); }
       else if (k === 'export') { ioExport(); return; }
       else if (k === 'copy') { ioCopy(); return; }
       else if (k === 'import') { IO.msg = ''; ioImport(); return; }
@@ -13354,6 +13402,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function applyBig() { document.body.classList.toggle('bigpic', bigOn()); }
   if (BIG.addEventListener) BIG.addEventListener('change', applyBig);
   applyBig();
+  testerApply();
   mmOpen();   // every device starts at the main menu; it's the only way to switch modes
   try { migrateAndSave(); } catch (e) {}   // older saves are repaired once, here (Lily's body numbers too: the sheet that confirms them waits for her career)
   setStatus('Saved on this device only');
@@ -13376,14 +13425,14 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
           try { askMaybe(); } catch (x) {}
         }, function () { ref = null; ASK_DB = false; setStatus('Saved on this device only'); });
         db.doc('reallife/latest').onSnapshot(function (snap) {
-          if (!snap.exists) return;
+          if (!snap.exists || testerOn()) return;
           REAL = realBuild(snap.data());
           if (REAL && REAL.wt && C.eliBody) C.eliBody.wt = REAL.wt;
           if (C.ec) ecBodyFix(C.ec);   // weigh-ins reach Bare's career body too
           try { renderEliBody(); } catch (x) {} if (tab === 'ec') renderEC();
         }, function () {});
         db.doc('stats/eli').onSnapshot(function (snap) {
-          if (!snap.exists) return;
+          if (!snap.exists || testerOn()) return;
           var d = snap.data();
           SK.forEach(function (k) { if (isFinite(+d[k])) eli[k] = clamp(Math.round(+d[k]), 1, 99); });
           eliMeta = { games: d.games || 0, syncedAt: d.syncedAt || '' };

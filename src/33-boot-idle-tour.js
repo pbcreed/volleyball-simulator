@@ -147,7 +147,7 @@
   }
   function idleDuoCard(p, i) {
     var tv = idleTV(p);
-    return '<div class="iduo">' + sprC(p.look, tok('--leg'), i ? 'ready' : 'idle', 'iSpr', 1) + '<div class="iduoB"><div class="iduoH"><b>' + esc(p.name) + '</b><span class="iTV">TruVolley ' + tv.toFixed(1) + '</span></div>' +
+    return '<div class="iduo">' + sprC(p.look, tok('--leg'), i ? 'ready' : 'idle', 'iSpr', 1) + '<div class="iduoB"><div class="iduoH"><b>' + esc(p.name) + '</b><span class="iTV">CourtRating ' + tv.toFixed(1) + '</span></div>' +
       '<div class="mini">' + STYLES[p.atk.style] + ' · loves the ' + ATL[p.atk.fav].toLowerCase() + ' · serves ' + SVL[p.sr.pref].toLowerCase() + '</div><div class="iskills">' + idleSkillRows(p) + '</div></div></div>';
   }
   function renderIdleTop() {
