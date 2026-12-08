@@ -193,8 +193,8 @@ async function decide(page, touch, label, step) {
   const legend = await page.evaluate(() => window.krTest.legend());
   if (s.d.area || s.d.aims || s.d.kind === 'defend') assert(legend.length > 0, 'the court has a key for what is drawn');   // K6 (4A): a set draws nothing extra, so no key
   if (s.d.area) {   // Eli, Dec 7: once she picks a defense spot, what she covers from it replaces where she can reach
-    const cz = await page.evaluate(() => { const z = window.krTest.coverZone(); return z && { who: z.who, hard: z.hard, soft: z.soft }; });
-    if (cz) assert(legend.includes(cz.who === 'partner' ? 'Partner covers' : 'You cover') && !legend.includes('You can reach') && legend.includes('Your spot') && cz.hard >= 0.9 && cz.soft > cz.hard && cz.soft < 7, `the key names her coverage and spot (hard ${cz.hard.toFixed(2)} m, roll ${cz.soft.toFixed(2)} m)`);
+    const cz = await page.evaluate(() => { const z = window.krTest.coverZone(); if (!z) return null; const q = z.ds[1].q, sg = Math.sign(q.x); return { n: z.ds.length, near: z.slack(q.x, q.y), far: Math.min(z.slack(sg * 7.9, 3.9), z.slack(sg * 7.9, -3.9), z.slack(sg * 0.3, 3.9), z.slack(sg * 0.3, -3.9)) }; });
+    if (cz) assert(legend.includes('Coverage') && !legend.includes('You can reach') && legend.includes('Your spot') && cz.n === 2 && cz.near > cz.far, `the key names the coverage and her spot, and the sand is better covered at her partner's spot than in a corner (${cz.near.toFixed(2)} s vs ${cz.far.toFixed(2)} s)`);
     else assert(legend.includes('You can reach') && legend.includes('Your spot'), 'the key names the reachable area and her spot');
     if (cz) covers++;
   }

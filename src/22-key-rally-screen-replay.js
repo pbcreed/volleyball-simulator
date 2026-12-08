@@ -531,6 +531,18 @@
   // is there (cover), nobody is (open), or in between (part). From the same tables the rally uses: BLK, DIG and, in defense, her spot.
   // Defense: their shots against your call and spot. Her attack: her read of their call. Adjust: the block and defense she sees.
   var KR_COV = { block: ['#1b2340', '#fffaf0', 'Blocked'], cover: ['#2e9e5b', '#fffaf0', 'Covered'], part: ['#efe3c4', '#8a7650', 'Partly covered'], open: ['rgba(226,87,74,0.2)', '#c0392b', 'Open'] };
+  var KR_ARC = { block: '#1b2340', cover: '#2e9e5b', part: '#a8894f', open: '#e2574a' };   // the arcs' colours (KR_COV's light fills don't read as a line)
+  // a ball mark in the sand where a shot lands (Eli, Dec 8, pick 5): a dent, its lit rim and a puff of sand; a: how strong
+  function krBallMark(g, P, u, x, y, a) {
+    var c = P(x, y), e = P(x + 0.32, y), f = P(x, y + 0.32), rx = Math.max(3 * u, Math.abs(e[0] - c[0]) + Math.abs(e[1] - c[1])), ry = Math.max(2 * u, Math.abs(f[1] - c[1]) + Math.abs(f[0] - c[0]) * 0.3);
+    ry = Math.min(ry, rx);
+    g.save(); g.globalAlpha = Math.min(1, 0.35 + 0.65 * a);
+    g.fillStyle = 'rgba(255,244,214,0.9)'; g.beginPath(); g.ellipse(c[0], c[1] + ry * 0.25, rx * 1.25, ry * 1.25, 0, 0, Math.PI * 2); g.fill();   // the kicked-up rim
+    g.fillStyle = 'rgba(120,88,44,0.85)'; g.beginPath(); g.ellipse(c[0], c[1], rx, ry, 0, 0, Math.PI * 2); g.fill();   // the dent
+    g.fillStyle = 'rgba(70,50,24,0.9)'; g.beginPath(); g.ellipse(c[0], c[1] - ry * 0.25, rx * 0.6, ry * 0.5, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,244,214,0.85)'; [[-1.7, -0.9], [1.8, -0.6], [-1.1, -1.6], [1.2, -1.5]].forEach(function (o) { g.fillRect(c[0] + o[0] * rx - u, c[1] + o[1] * ry - u, 2 * u, 2 * u); });   // the puff
+    g.restore();
+  }
   function krCovK(v) { return v.b >= 2 ? 'block' : v.d - v.a >= 3 ? 'cover' : v.d - v.a <= -3 ? 'open' : 'part'; }
   function krCover(d) {
     var K = play.kr, f = d.info || {}, s = K.sel, ct = krContact(d), val = {}, o = {};
@@ -557,13 +569,13 @@
     if (tl && KRV.trails && tl.fl.some(function (fl) { return fl.t0 < t; })) it('<path d="M1 7 L12 3" stroke="#fff" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M15 2 L10 2 L13 6 Z" fill="#fff"/>', 'Ball so far', 'The ball\'s path this rally up to now: serve, pass, set. The newest flight is brightest, with an arrow where it was heading. It shows what already happened, not where the next ball will go.');
     if (tl && KRV.trails) it('<path d="M1 3 H15" stroke="#1f8fc4" stroke-width="1.6"/><path d="M1 7 H15" stroke="#e2574a" stroke-width="1.6"/>', 'Paths', 'Where each player has run so far this rally: blue for your team, red for theirs.');
     if (K.hist.length && KRV.trails) it('<circle cx="8" cy="5" r="3.2" fill="none" stroke="#1f8fc4" stroke-width="1.4"/>', 'Last decision', 'Where everyone stood at your previous decision.');
+    var ghostTip = 'A see-through copy of you stands where you will be. The dashed line runs from where you are now.';
     if (d.area && krCoverZone(d)) {
-      var czP = krCoverZone(d).who === 'partner';
-      it('<circle cx="8" cy="5" r="4.4" fill="rgba(46,158,91,0.18)" stroke="#1e6e3c" stroke-dasharray="2 1"/><circle cx="8" cy="5" r="2.2" fill="rgba(46,158,91,0.45)" stroke="#1e6e3c"/>', czP ? 'Partner covers' : 'You cover', (czP ? 'What your partner covers behind your block, from where this call puts them. Dark: how far they get into the path of a hard swing in time. Light: how far they get to a roll shot before it lands.' : 'What you cover from your spot. Dark: how far you get into the path of a hard swing in time. Light: how far you get to a roll shot before it lands.') + ' Reset shows everywhere you can reach again.');
-      it('<circle cx="8" cy="5" r="3.5" fill="rgba(242,194,91,0.5)" stroke="#b8860b" stroke-width="1.4"/>', 'Your spot', 'Where you will stand. The dashed line runs from where you are now.');
+      it('<rect width="5" height="10" fill="rgba(46,158,91,0.5)"/><rect x="5.5" width="5" height="10" fill="rgba(226,96,60,0.12)"/><rect x="11" width="5" height="10" fill="rgba(226,96,60,0.4)"/>', 'Coverage', 'The sand shows who gets to a placed shot there in time, the quicker of you and your partner: green with time to spare, clear when it is close, red where nobody gets there. Reset shows everywhere you can reach again.');
+      it('<circle cx="8" cy="5" r="3.5" fill="rgba(31,143,196,0.5)" stroke="#f2c25b" stroke-width="1.4" stroke-dasharray="1.5 1"/>', 'Your spot', ghostTip);
     } else if (d.area) {
       it('<rect x="2" y="1.5" width="12" height="7" fill="rgba(46,158,91,0.3)" stroke="#1e6e3c" stroke-dasharray="2 1"/>', 'You can reach', 'Where you can get to before the ball does. Tap or drag your marker anywhere inside it.');
-      it('<circle cx="8" cy="5" r="3.5" fill="rgba(242,194,91,0.5)" stroke="#b8860b" stroke-width="1.4"/>', 'Your spot', 'Where you will stand. The dashed line runs from where you are now.');
+      it('<circle cx="8" cy="5" r="3.5" fill="rgba(31,143,196,0.5)" stroke="#f2c25b" stroke-width="1.4" stroke-dasharray="1.5 1"/>', 'Your spot', ghostTip);
     }
     if (d.aims && !Array.isArray(d.aims)) it('<circle cx="8" cy="5" r="3.8" fill="rgba(226,87,74,0.22)" stroke="#a83a22" stroke-width="1.4"/>', 'Shot area', 'Where each shot can land. Tap inside one to aim; tapping a circle also picks that shot.');
     if (d.kind === 'serve') it('<circle cx="5" cy="5" r="2.2" fill="#fffaf0" stroke="#a83a22"/><circle cx="11" cy="5" r="2.2" fill="#e2574a" stroke="#a83a22"/>', 'Serve targets', 'Tap a dot to choose who you serve and where. The red one is your choice.');
@@ -578,7 +590,7 @@
       : { block: 'As you read it, their block takes this shot away.', cover: 'As you read it, a defender is there.', part: 'As you read it, a defender can get there, but not easily.', open: 'As you read it, nobody is there: your best chance.' };
     ['block', 'cover', 'part', 'open'].forEach(function (k) {
       if (!seen[k]) return; var C = KR_COV[k];
-      it(d.kind === 'defend' ? '<path d="M1 5 L15 1.5 L15 8.5 Z" fill="' + C[0] + '" stroke="' + C[1] + '" stroke-width="1.1"/>' : '<circle cx="8" cy="5" r="3.4" fill="' + C[0] + '" stroke="' + C[1] + '" stroke-width="1.3"/>', C[2], cvTip[k] + (d.kind === 'defend' ? ' One cone for each of their shots, from the hitter to where it lands; the stronger, the more likely, as you read the hitter.' : ' Shown as a badge on each shot area.'));
+      it(d.kind === 'defend' ? '<path d="M1 3 Q7 0 13 7" fill="none" stroke="' + KR_ARC[k] + '" stroke-width="1.8"/><ellipse cx="13.5" cy="7.6" rx="1.8" ry="1.1" fill="#78582c"/>' : '<circle cx="8" cy="5" r="3.4" fill="' + C[0] + '" stroke="' + C[1] + '" stroke-width="1.3"/>', C[2], cvTip[k] + (d.kind === 'defend' ? ' One ball path for each of their shots, from the hitter to the mark where it lands; the thicker, the more likely, as you read the hitter.' : ' Shown as a badge on each shot area.'));
     });
     return o.join('');
   }
@@ -631,23 +643,28 @@
     };
     return (KRV.mv = { top: false, c: o, g: o.getContext('2d'), u: u, W: W, H: H, P: P, inv: inv, cs: cs, tf: [m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k, m[5] * k] });
   }
-  // The defender's coverage once she picks a defense spot (Eli, Dec 7: show the area the defender covers, not every spot she
-  // could take). Hers when she defends (or blocks from away from the net); her partner's, at the spot the call puts the
-  // partner, when she blocks at the net. Metres around the spot, from the rally's own numbers (spBody, spShotT, spCovered and
-  // the dig reach in spDigSlack): hard = how far to the side the defender gets into a hard swing's path before it gets
-  // there, soft = how far the defender gets to a roll shot before it lands.
+  // Defense coverage as tinted sand (Eli, Dec 8, pick 4): once she picks her spot (or, as the blocker, her block), each patch
+  // of her court is tinted by how much time the quicker of the two defenders has to spare on a shot landing there: green
+  // with time to spare, clear when it is close, warm red when nobody gets there. The shot is a roll shot over the block (spShotT's
+  // arc), the reach 1.6 m and a blocker who jumped lands first (SP_LAND), as spDigWho counts it. Drawing only.
   function krCoverZone(d) {
-    var K = play.kr, s = K.sel, f = d.info || {}, ct = krContact(d);
+    var K = play.kr, s = K.sel, f = d.info || {}, ct = krContact(d), cs0 = K.cs[0];
     var blk = f.role === 'block' && s.tech;   // Eli, Dec 7: as the blocker, picking the block is enough
     if (d.kind !== 'defend' || !(s.spot || blk) || !ct || !d.player) return null;
     var pl = (K.src && K.src.plan) || {}, hB = d.opponent ? spBody(d.opponent, pl) : spBody(d.player, pl), net = (pl.net || NETS.f) / 100;
-    var hp = { x: ct.p.x, y: ct.p.y, z: hB.touch * 0.97 }, who = 'me', p = d.player, sp = s.spot ? spP(K.cs[0], s.spot.u, s.spot.v) : null;
-    if (f.role === 'block' && (!s.spot || s.spot.u <= 1.2)) {   // she blocks at the net: her partner defends where the call puts them
-      var cs = CALLSET[s.tech], mate = play.M.us[1 - K.ci]; if (!cs || !mate) return null;
-      who = 'partner'; p = mate; sp = spDefPt(K.cs[0], hp.y, cs[0] === 'none' ? 'split' : cs[1], false);
-    }
-    var B = spBody(p, pl), tH = spShotT(hp, sp, 'cross', false, net, hB), tS = spShotT(hp, sp, 'roll', true, net, hB);
-    return { who: who, x: sp.x, y: sp.y, hard: 0.9 + spCovered(B, tH - B.react), soft: 1.6 + spCovered(B, tS - B.react) };
+    var hp = { x: ct.p.x, y: ct.p.y, z: hB.touch * 0.97 }, mate = play.M.us[1 - K.ci], call = f.role === 'block' ? s.tech : f.call, cs = CALLSET[call];
+    if (!cs || !mate) return null;
+    var base = krBase(d), mine = s.spot || base, atNet = f.role === 'block' && mine.u <= 1.2 && cs[0] !== 'none';
+    var ds = [{ p: d.player, q: spP(cs0, mine.u, mine.v), land: atNet ? SP_LAND : 0 }];   // her
+    if (f.role === 'block') ds.push({ p: mate, q: spDefPt(cs0, hp.y, cs[0] === 'none' ? 'split' : cs[1], false), land: 0 });   // her partner defends where the call puts them
+    else ds.push({ p: mate, q: cs[0] === 'none' ? spDefPt(cs0, hp.y, 'split', true) : spBlockPt(cs0, hp, cs[0]), land: cs[0] === 'none' ? 0 : SP_LAND });   // her partner blocks
+    ds.forEach(function (o) { o.B = spBody(o.p, pl); });
+    return { who: f.role === 'block' && atNet ? 'partner' : 'both', ds: ds, cs: cs0,
+      slack: function (x, y) {
+        var tp = { x: x, y: y, z: 0 }, T = spShotT(hp, tp, 'roll', false, net, hB), best = -9;
+        ds.forEach(function (o) { best = Math.max(best, spSlack(o.B, o.q, tp, T, 1.6) - o.land); });
+        return best;
+      } };
   }
   // Eli, Dec 7: once she picks her block, the court shows her block, the shots it takes away and her partner's coverage, not the other shot cones
   function krConesOff(d) { return d.kind === 'defend' && (d.info || {}).role === 'block' && !!play.kr.sel.tech; }
@@ -670,16 +687,22 @@
       g.strokeStyle = '#fffaf0'; g.lineWidth = 2 * u; g.strokeRect(a0[0], a0[1], 16 * S, 8 * S);
       g.strokeStyle = '#1b2340'; g.lineWidth = 3 * u; line(P(0, 4.5), P(0, -4.5));
     } else g.clearRect(0, 0, W, H);
+    // pixel style (Eli, Dec 8, pick 7): the markings on the sand are drawn on a small canvas, one pixel per game pixel, their
+    // fades dithered, then scaled up sharp; the players, ghosts and labels drawn after stay as they are
+    var Vg = g, pxs = Math.max(2, Math.round(V.top ? 2 * u : 1.5 * V.tf[0])), ow = Math.ceil(W / pxs), oh = Math.ceil(H / pxs), pc = KRV.pxc || (KRV.pxc = document.createElement('canvas'));
+    if (pc.width !== ow || pc.height !== oh) { pc.width = ow; pc.height = oh; }
+    g = pc.getContext('2d', { willReadFrequently: true }); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, ow, oh); g.setTransform(1 / pxs, 0, 0, 1 / pxs, 0, 0); g.setLineDash([]); g.globalAlpha = 1;
     // the area she can reach (receive: anywhere on her court; defend: what her legs allow before the hit)
     var A = d.area, c0 = K.cs[0], c1 = K.cs[1], CZ = krCoverZone(d);
-    if (CZ) {   // her coverage from her spot, on her court: a roll shot (light) and a hard swing (darker)
-      var cn = [P(0, -4), P(spS(c0) * 8, -4), P(spS(c0) * 8, 4), P(0, 4)];
-      g.save(); g.beginPath(); cn.forEach(function (q, k) { if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.clip();
-      var zc = P(CZ.x, CZ.y), zr = function (r) { var e1 = P(CZ.x + r, CZ.y), e2 = P(CZ.x, CZ.y + r); return Math.max(Math.abs(e1[0] - zc[0]) + Math.abs(e1[1] - zc[1]), Math.abs(e2[0] - zc[0]) + Math.abs(e2[1] - zc[1])) || 1; };
-      var glow = function (r, a0, a1) { var gz = g.createRadialGradient(zc[0], zc[1], 0, zc[0], zc[1], zr(r)); gz.addColorStop(0, 'rgba(46,158,91,' + a0 + ')'); gz.addColorStop(1, 'rgba(46,158,91,' + a1 + ')'); return gz; };
-      g.setLineDash([4 * u, 4 * u]); circ(CZ.x, CZ.y, CZ.soft, glow(CZ.soft, 0.3, 0.06), 'rgba(30,110,60,0.55)', 1.2); g.setLineDash([]);   // a glow that fades out to its rim
-      circ(CZ.x, CZ.y, CZ.hard, glow(CZ.hard, 0.55, 0.25), 'rgba(30,110,60,0.8)', 1.5);
-      g.restore();
+    if (CZ) {   // the sand tinted by coverage, in 0.5 m patches (the pixel pass makes them chunky)
+      var sg0 = spS(c0), st = 0.5;
+      for (var cx = 0; cx < 8; cx += st) for (var cy = -4; cy < 4; cy += st) {
+        var sl = CZ.slack(sg0 * (cx + st / 2), cy + st / 2), tz = sl > 0 ? Math.min(1, sl / 0.4) : Math.max(-1, (sl + 0.15) / 0.5);
+        if (tz > -0.05 && tz < 0.08) continue;   // a close call: the sand as it is
+        var q0 = P(sg0 * cx, cy), q1 = P(sg0 * (cx + st), cy), q2 = P(sg0 * (cx + st), cy + st), q3 = P(sg0 * cx, cy + st);
+        g.beginPath(); g.moveTo(q0[0], q0[1]); g.lineTo(q1[0], q1[1]); g.lineTo(q2[0], q2[1]); g.lineTo(q3[0], q3[1]); g.closePath();
+        g.fillStyle = tz > 0 ? 'rgba(46,158,91,' + (0.1 + 0.32 * tz).toFixed(3) + ')' : 'rgba(226,96,60,' + (0.06 - 0.2 * tz).toFixed(3) + ')'; g.fill();
+      }
     } else if (A) {
       g.beginPath();
       if (A.kind === 'reach') for (var k = 0; k < 32; k++) { var an = k / 32 * Math.PI * 2, q = G(c0, clamp(A.u + A.r[k] * Math.cos(an), 0.3, 9.5), clamp(A.v + A.r[k] * Math.sin(an), -4.6, 4.6)); if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }
@@ -716,18 +739,20 @@
       g.strokeStyle = 'rgba(255,250,240,' + (0.35 + 0.4 * B.a).toFixed(3) + ')'; g.lineWidth = 7 * u; line(h0, h1);   // a light rim, so the hands read on any sprite
       g.strokeStyle = 'rgba(27,35,64,' + Math.min(1, 0.3 + 0.7 * B.a).toFixed(3) + ')'; g.lineWidth = 4 * u; line(h0, h1); g.lineCap = 'butt';
     });
-    // coverage (defense; Eli, Dec 7: cones, not dots): a cone from the hitter to where each of their shots lands, coloured by
-    // what meets it there; the stronger, the more likely as she reads the hitter. The least likely are drawn first.
+    // their shots (defense; Eli, Dec 8, picks 5 and 6: cones are for the block, the ball gets arcs): a ball path from the
+    // contact to where each shot lands, coloured by what meets it there, thicker the likelier as she reads the hitter, and a
+    // ball mark in the sand where it lands. The least likely are drawn first.
     var cov = krCover(d), ctC = krContact(d);
     if (d.kind === 'defend' && ctC) Object.keys(cov).filter(function (t) { return !krConesOff(d) || cov[t] === 'block'; }).map(function (t) { return { t: t, pr: d.see && d.see.shots ? d.see.shots[t] || 0 : 0.15 }; }).sort(function (a, b) { return a.pr - b.pr; }).forEach(function (o) {
       var t = o.t, q = spShotPt(K.cs[0], ctC.p.y, t), nx = cov.line && cov.highline ? (t === 'line' ? -0.35 : t === 'highline' ? 0.35 : 0) : 0, C = KR_COV[cov[t]];
       var ex = q.x + spS(K.cs[0]) * nx, ey = q.y, dx = ex - ctC.p.x, dy = ey - ctC.p.y, L = Math.sqrt(dx * dx + dy * dy) || 1, hw = SWINGS.indexOf(t) >= 0 ? 0.8 : 0.6, px = -dy / L * hw, py = dx / L * hw;
-      var a = P(ctC.p.x, ctC.p.y), b = P(ex + px, ey + py), c = P(ex - px, ey - py);
-      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.closePath();
-      var soft = krConesOff(d);   // with her block picked, the blocked shots sit inside its shadow: quieter, no hard rim
-      g.globalAlpha = soft ? 0.2 + 0.35 * Math.sqrt(o.pr) : 0.25 + 0.6 * Math.sqrt(o.pr); g.fillStyle = C[0]; g.fill(); g.globalAlpha = 1;
-      g.strokeStyle = soft ? 'rgba(255,250,240,0.45)' : C[1]; g.lineWidth = (cov[t] === 'open' ? 2 : soft ? 1 : 1.2) * u; g.stroke();
-      circ(ex, ey, hw, soft ? 'rgba(27,35,64,0.18)' : null, soft ? 'rgba(255,250,240,0.55)' : C[1], soft ? 1 : 1.2);
+      var z0 = ctC.p.z || 2.9, bump = SWINGS.indexOf(t) >= 0 ? 0.25 : t === 'roll' || t === 'highline' ? 2.2 : 1.1, arc = [];   // hard swings fly flat, placed shots loop over the block
+      for (var j = 0; j <= 16; j++) { var fj = j / 16; arc.push(P(ctC.p.x + dx * fj, ctC.p.y + dy * fj, z0 * (1 - fj) + bump * 4 * fj * (1 - fj))); }
+      var path = function () { g.beginPath(); arc.forEach(function (pa, k3) { if (k3) g.lineTo(pa[0], pa[1]); else g.moveTo(pa[0], pa[1]); }); g.stroke(); };
+      var al = 0.55 + 0.45 * Math.sqrt(o.pr), lw = Math.max(2 * pxs, (2 + 4 * Math.sqrt(o.pr)) * u * pxs / 2);   // at least two game pixels wide g.lineCap = 'round';
+      g.strokeStyle = 'rgba(255,250,240,' + (0.6 * al).toFixed(3) + ')'; g.lineWidth = lw + 2 * pxs; path();   // a light edge so it reads on sand and shadow
+      g.globalAlpha = al; g.strokeStyle = KR_ARC[cov[t]]; g.lineWidth = lw; path(); g.globalAlpha = 1; g.lineCap = 'butt';
+      krBallMark(g, P, pxs, ex, ey, al);
     });
     // where her shots can go (attack), or the serve targets
     if (d.aims && !Array.isArray(d.aims)) Object.keys(d.aims).forEach(function (id) {
@@ -777,12 +802,11 @@
       g.strokeStyle = 'rgba(27,35,64,0.8)'; g.lineWidth = 1.2 * u; g.setLineDash([2 * u, 2 * u]); line(hp0, cp0); g.setLineDash([]);
       dot(cp0, 6, null, '#1b2340', 2); dot(cp0, 1.6, '#1b2340');
     }
-    if (A) {
-      var sp = s.spot || krBase(d), mp = G(c0, sp.u, sp.v), me = P(ps0[0][K.ci].x, ps0[0][K.ci].y);
-      g.strokeStyle = '#1b2340'; g.lineWidth = 1.5 * u; g.setLineDash([3 * u, 3 * u]); line(me, mp); g.setLineDash([]);
-      var mm = spP(c0, sp.u, sp.v); gdot(mm.x, mm.y, 9, 'rgba(242,194,91,0.4)', '#b8860b', 2.5); g.strokeStyle = '#b8860b'; g.lineWidth = 1.5 * u; line([mp[0] - 5 * u, mp[1]], [mp[0] + 5 * u, mp[1]]); line([mp[0], mp[1] - 5 * u], [mp[0], mp[1] + 5 * u]);
-    }
+    var sp = A ? s.spot || krBase(d) : null, mm = sp ? spP(c0, sp.u, sp.v) : null;
+    if (A) { var mp = G(c0, sp.u, sp.v), me = P(ps0[0][K.ci].x, ps0[0][K.ci].y); g.strokeStyle = 'rgba(27,35,64,0.8)'; g.lineWidth = 1.5 * u; g.setLineDash([3 * u, 3 * u]); line(me, mp); g.setLineDash([]); }   // from where she is to her spot
     if (s.aim && d.aims && !Array.isArray(d.aims)) { var ap = G(c1, s.aim.u, s.aim.v), e6 = 6 * u; g.strokeStyle = '#1b2340'; g.lineWidth = 2.5 * u; line([ap[0] - e6, ap[1] - e6], [ap[0] + e6, ap[1] + e6]); line([ap[0] - e6, ap[1] + e6], [ap[0] + e6, ap[1] - e6]); }
+    krPixelOut(g, ow, oh); g = Vg; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, ow * pxs, oh * pxs); g.restore();
+    if (mm) krGhostMe(V, K, mm);   // Eli, Dec 8, pick 2: a ghost of her where she will stand
     if (K.pv) krGhostPaint(V, K, d);   // K5: the what-if's ghost
     if (!V.top) { var hq = ps0[0][K.ci]; circ(hq.x, hq.y, 0.5, null, '#f2c25b', 2.5); return; }   // the sprites are the players; her ring at her feet
     // players now, and the ball
@@ -941,6 +965,28 @@
     return h;
   }
   // the ghost: the copy's players (rings) and ball, looping from her decision to the end of that copy
+  // her ghost at the spot she picked: her own sprite, see-through, on the match view; a see-through dot on the overhead court
+  function krGhostMe(V, K, q) {
+    var g = V.g, u = V.u, pl = arena && arena.sides[0] && arena.sides[0][K.ci];
+    if (!V.top && V.tf && mqOn()) {
+      var A = tlrPt({ cs: V.cs }, { x: q.x, y: q.y, z: 0 }), pr = proj(A.x, A.d, 0), F = V.tf;
+      g.save(); g.setTransform(F[0], F[1], F[2], F[3], F[4], F[5]); g.globalAlpha = 0.5;
+      mqDraw(g, Math.round(pr.x), Math.round(pr.y), pl ? mqSlot(pl) : K.ci, 'ready', arena.flip ? -1 : 1, performance.now(), null, true);
+      g.restore(); return;
+    }
+    var c = V.P(q.x, q.y), nm = (play.M.us[K.ci] && play.M.us[K.ci].name) || 'Bare';
+    g.save(); g.globalAlpha = 0.55; g.beginPath(); g.arc(c[0], c[1], 11 * u, 0, Math.PI * 2); g.fillStyle = '#1f8fc4'; g.fill();
+    g.setLineDash([3 * u, 2 * u]); g.strokeStyle = '#f2c25b'; g.lineWidth = 2.5 * u; g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#fff'; g.font = 'bold ' + Math.round(11 * u) + 'px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nm.charAt(0).toUpperCase(), c[0], c[1] + 1);
+    g.restore();
+  }
+  // the pixel pass's dither: each see-through pixel's strength rounded to quarters along a 4x4 ordered (Bayer) pattern
+  var KR_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  function krPixelOut(c, w, h) {
+    var im = c.getImageData(0, 0, w, h), a = im.data;
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { var i = (y * w + x) * 4 + 3, v = a[i]; if (v && v < 255) a[i] = Math.min(255, Math.round(Math.floor(v / 255 * 4 + KR_BAYER[(y & 3) * 4 + (x & 3)] / 16) / 4 * 255)); }
+    c.putImageData(im, 0, 0);
+  }
   function krGhostPaint(V, K, d) {
     var P = K.pv, gr = P && P.groups[P.g], run = gr && gr.runs[0], tl = run && run.tl; if (!tl || !tl.acts.length) return;
     var g = V.g, u = V.u, t0 = d.now && d.now.tl ? d.now.t || 0 : 0, la = tl.acts[tl.acts.length - 1], fz = tl.fl[tl.fl.length - 1];
