@@ -165,8 +165,16 @@
     m.forEach(function (o) { g.fillStyle = fb.good ? '#4fc276' : '#e2574a'; g.fillRect(x0 + o[0] * 1.5 * px, y0 + o[1] * 1.5 * px, 1.5 * px, 1.5 * px); });
   }
   // the pixel pass for anything drawn outside krPaint's own pass: fn(g) draws in full-size coordinates on a small canvas,
-  // which is dithered and scaled up sharp onto V's canvas
+  // whose fades snap to solid steps (krPixelOut), scaled up sharp onto V's canvas
   function krPxs(V) { return Math.max(2, Math.round(V.top ? 2 * V.u : 1.5 * V.tf[0])); }
+  // the players stand on the markings (Eli, Dec 8, coach's view 5B): each court sprite, where the match view last drew it
+  // (MQ_LAST), is cut out of the overlay, so what is drawn before this sits on the sand under them
+  function krUnderPlayers(V) {
+    var cv1 = $('court'), k = cv1 && cv1.width ? V.W / cv1.width : 0, now = performance.now(), g = V.g; if (!k || !mqOn()) return;
+    g.save(); g.globalCompositeOperation = 'destination-out';
+    Object.keys(MQ_LAST).forEach(function (ci) { var o = MQ_LAST[ci], m = o.m; if (now - o.at > 500) return; g.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k, m[5] * k); mqDraw(g, o.X, o.Y, o.ci, o.pose, o.f, o.t, null, false); });
+    g.restore();
+  }
   function krPixelLayer(V, fn) {
     var px = krPxs(V), ow = Math.ceil(V.W / px), oh = Math.ceil(V.H / px), pc = KRV.pxc2 || (KRV.pxc2 = document.createElement('canvas'));
     if (pc.width !== ow || pc.height !== oh) { pc.width = ow; pc.height = oh; }
@@ -669,14 +677,14 @@
     if (K.hist.length && KRV.trails) it('<circle cx="8" cy="5" r="3.2" fill="none" stroke="#1f8fc4" stroke-width="1.4"/>', 'Last decision', 'Where everyone stood at your previous decision.');
     var ghostTip = 'A see-through copy of you stands where you will be. The dashed line runs from where you are now.';
     if (d.area && krCoverZone(d)) {
-      it('<rect width="5" height="10" fill="rgba(46,158,91,0.5)"/><rect x="5.5" width="5" height="10" fill="rgba(226,96,60,0.12)"/><rect x="11" width="5" height="10" fill="rgba(226,96,60,0.4)"/>', 'Coverage', 'The sand shows who gets to a placed shot there in time, the quicker of you and your partner: green with time to spare, clear when it is close, red where nobody gets there. Reset shows everywhere you can reach again.');
+      it('<rect width="5" height="10" fill="rgba(254,231,97,0.6)"/><rect x="5.5" width="5" height="10" fill="rgba(247,118,34,0.15)"/><rect x="11" width="5" height="10" fill="rgba(247,118,34,0.5)"/>', 'Coverage', 'The sand shows who gets to a placed shot there in time, the quicker of you and your partner: yellow with time to spare, clear when it is close, orange where nobody gets there. Reset shows everywhere you can reach again.');
       it('<circle cx="8" cy="5" r="3.5" fill="rgba(31,143,196,0.5)" stroke="#f2c25b" stroke-width="1.4" stroke-dasharray="1.5 1"/>', 'Your spot', ghostTip);
     } else if (d.area) {
       it('<rect x="2" y="1.5" width="12" height="7" fill="rgba(46,158,91,0.3)" stroke="#1e6e3c" stroke-dasharray="2 1"/>', 'You can reach', 'Where you can get to before the ball does. Tap or drag your marker anywhere inside it.');
       it('<circle cx="8" cy="5" r="3.5" fill="rgba(31,143,196,0.5)" stroke="#f2c25b" stroke-width="1.4" stroke-dasharray="1.5 1"/>', 'Your spot', ghostTip);
     }
-    if (d.aims && !Array.isArray(d.aims)) it('<circle cx="8" cy="5" r="3.8" fill="rgba(226,87,74,0.22)" stroke="#a83a22" stroke-width="1.4"/>', 'Shot area', 'Where each shot can land. Tap inside one to aim; tapping a circle also picks that shot.');
-    if (d.kind === 'serve') it('<circle cx="5" cy="5" r="2.2" fill="#fffaf0" stroke="#a83a22"/><circle cx="11" cy="5" r="2.2" fill="#e2574a" stroke="#a83a22"/>', 'Serve targets', 'Tap a dot to choose who you serve and where. The red one is your choice.');
+    if (d.aims && !Array.isArray(d.aims)) it('<circle cx="8" cy="5" r="3.8" fill="rgba(226,87,74,0.3)" stroke="#fffaf0" stroke-width="1.4"/>', 'Shot area', 'Where each shot can land. Tap inside one to aim; tapping a circle also picks that shot.');
+    if (d.kind === 'serve') it('<ellipse cx="4.5" cy="5" rx="3.6" ry="2.6" fill="#78582c" stroke="#fffaf0" stroke-width="1.2"/><ellipse cx="11.5" cy="5" rx="3.6" ry="2.6" fill="#78582c" stroke="#e2574a" stroke-width="1.6"/>', 'Serve targets', 'Tap a mark to choose who you serve and where. The red ring is your choice; dotted rings are the other receiver\'s.');
     if (krContact(d)) it('<path d="M2 8 L9 4" stroke="#1b2340" stroke-width="1" stroke-dasharray="1.5 1.5"/><circle cx="11" cy="4" r="3" fill="none" stroke="#1b2340" stroke-width="1.4"/><circle cx="11" cy="4" r="0.9" fill="#1b2340"/>', 'Contact', d.kind === 'defend' ? 'Where their hitter will hit the ball from (she gets there while the set is up). The block is drawn from this point.' : 'Where you will hit the ball from (you get there while the set is up). The shot areas and the block are drawn from this point.');
     var sh = krShades(d), away = d.kind === 'defend' && f.role === 'block' && K.sel.spot && K.sel.spot.u > 1.2;
     if (away && sh.length) it('<path d="M2 5 H14" stroke="#1b2340" stroke-width="1.4" stroke-dasharray="2 2"/>', 'No block', 'Your spot is away from the net: you can\'t block from there, so you defend.');
@@ -742,8 +750,8 @@
     return (KRV.mv = { top: false, c: o, g: o.getContext('2d'), u: u, W: W, H: H, P: P, inv: inv, cs: cs, tf: [m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k, m[5] * k] });
   }
   // Defense coverage as tinted sand (Eli, Dec 8, pick 4): once she picks her spot (or, as the blocker, her block), each patch
-  // of her court is tinted by how much time the quicker of the two defenders has to spare on a shot landing there: green
-  // with time to spare, clear when it is close, warm red when nobody gets there. The shot is a roll shot over the block (spShotT's
+  // of her court is tinted by how much time the quicker of the two defenders has to spare on a shot landing there: yellow
+  // with time to spare, clear when it is close, orange when nobody gets there (Eli, Dec 8: yellow to orange, was green to red). The shot is a roll shot over the block (spShotT's
   // arc), the reach 1.6 m and a blocker who jumped lands first (SP_LAND), as spDigWho counts it. Drawing only.
   function krCoverZone(d) {
     var K = play.kr, s = K.sel, f = d.info || {}, ct = krContact(d), cs0 = K.cs[0];
@@ -780,7 +788,7 @@
     var gdot = function (x, y, r, fill, stroke, lw) { if (V.top) dot(P(x, y), r, fill, stroke, lw); else circ(x, y, r / 20, fill, stroke, lw); };   // a marker on the sand (r in overhead pixels, about 20 a metre)
     g.setTransform(1, 0, 0, 1, 0, 0); g.setLineDash([]); g.globalAlpha = 1; g.clearRect(0, 0, W, H);
     // pixel style (Eli, Dec 8, pick 7 and the follow-up 1-5): the court and its markings are drawn on a small canvas, one
-    // pixel per game pixel, their fades dithered, then scaled up sharp; ghosts and labels drawn after stay as they are
+    // pixel per game pixel, their fades in solid steps, then scaled up sharp; ghosts and labels drawn after stay as they are
     var Vg = g, pxs = krPxs(V), ow = Math.ceil(W / pxs), oh = Math.ceil(H / pxs), pc = KRV.pxc || (KRV.pxc = document.createElement('canvas'));
     if (pc.width !== ow || pc.height !== oh) { pc.width = ow; pc.height = oh; }
     g = pc.getContext('2d', { willReadFrequently: true }); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, ow, oh); g.setTransform(1 / pxs, 0, 0, 1 / pxs, 0, 0); g.setLineDash([]); g.globalAlpha = 1;
@@ -805,7 +813,7 @@
         if (tz > -0.05 && tz < 0.08) continue;   // a close call: the sand as it is
         var q0 = P(sg0 * cx, cy), q1 = P(sg0 * (cx + st), cy), q2 = P(sg0 * (cx + st), cy + st), q3 = P(sg0 * cx, cy + st);
         g.beginPath(); g.moveTo(q0[0], q0[1]); g.lineTo(q1[0], q1[1]); g.lineTo(q2[0], q2[1]); g.lineTo(q3[0], q3[1]); g.closePath();
-        g.fillStyle = tz > 0 ? 'rgba(46,158,91,' + ((0.1 + 0.32 * tz) * fa).toFixed(3) + ')' : 'rgba(226,96,60,' + ((0.06 - 0.2 * tz) * fa).toFixed(3) + ')'; g.fill();
+        g.fillStyle = tz > 0 ? 'rgba(254,231,97,' + ((0.12 + 0.36 * tz) * fa).toFixed(3) + ')' : 'rgba(247,118,34,' + ((0.08 - 0.3 * tz) * fa).toFixed(3) + ')'; g.fill();   // Eli, Dec 8: yellow to orange (palette #fee761, #f77622)
       }
     } else if (A) {
       g.beginPath();
@@ -828,18 +836,20 @@
       var dx0 = 0 - hp.x, dy0 = bp.y - hp.y, L0 = Math.sqrt(dx0 * dx0 + dy0 * dy0) || 1, De = Math.max(L0, 4), ax = -dx0 / L0 * De, ay = bp.y - dy0 / L0 * De;
       var yAt = function (yn, x) { return ay + (yn - ay) * (x - ax) / ((0 - ax) || 1e-6); };   // the lane's edge through yn at the net
       var hc = P(x0, bp.y), hf = P(x1, clamp(yAt(bp.y, x1), -4, 4)), hr = Math.sqrt((hf[0] - hc[0]) * (hf[0] - hc[0]) + (hf[1] - hc[1]) * (hf[1] - hc[1])) || 1;   // fades out from the hands
-      // one shape, one fade (Eli, Dec 7: "one solid gradient"), feathered: ten lanes stacked, narrowest on top, so it
-      // darkens toward the middle and the edges melt into the sand
-      var fog = B.fog || 0;   // a read: wider feathering and fainter, the foggier her read
-      [0.3, 0.38, 0.46, 0.54, 0.62, 0.7, 0.78, 0.86, 0.94, 1].map(function (f2) { return [(0.8 - pen) * f2 * (1 + 0.9 * fog), 0.12 * (1 - 0.6 * fog)]; }).forEach(function (w) {
-        if (w[0] <= 0) return;
+      // a hatched lane, as coaches draw it (Eli, Dec 8, coach's view 2B): diagonal stripes, darkest at the hands and fading
+      // along the lane (Dec 7: one gradient), with a one-pixel edge. A read: wider and fainter the foggier her read
+      var fog = B.fog || 0, wd = (0.8 - pen) * (1 + 0.9 * fog), fA = (0.35 + 0.65 * B.a) * (1 - 0.6 * fog);
+      if (wd > 0) {
         var q = [], n = 12, k2;   // each edge in steps, kept on the court (from a hitter close to the net the lines fan out wide)
-        for (k2 = 0; k2 <= n; k2++) { var xa = x0 + (x1 - x0) * k2 / n; q.push(P(xa, clamp(yAt(bp.y - w[0], xa), -4, 4))); }
-        for (k2 = n; k2 >= 0; k2--) { var xb = x0 + (x1 - x0) * k2 / n; q.push(P(xb, clamp(yAt(bp.y + w[0], xb), -4, 4))); }
-        var gr = g.createRadialGradient(hc[0], hc[1], 0, hc[0], hc[1], hr), al = w[1] * (0.35 + 0.65 * B.a);
-        gr.addColorStop(0, 'rgba(27,35,64,' + al.toFixed(3) + ')'); gr.addColorStop(0.4, 'rgba(27,35,64,' + (al * 0.45).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(27,35,64,0)');
-        g.beginPath(); q.forEach(function (p2, k2) { if (k2) g.lineTo(p2[0], p2[1]); else g.moveTo(p2[0], p2[1]); }); g.closePath(); g.fillStyle = gr; g.fill();
-      });
+        for (k2 = 0; k2 <= n; k2++) { var xa = x0 + (x1 - x0) * k2 / n; q.push(P(xa, clamp(yAt(bp.y - wd, xa), -4, 4))); }
+        for (k2 = n; k2 >= 0; k2--) { var xb = x0 + (x1 - x0) * k2 / n; q.push(P(xb, clamp(yAt(bp.y + wd, xb), -4, 4))); }
+        var lane = function () { g.beginPath(); q.forEach(function (p2, k3) { if (k3) g.lineTo(p2[0], p2[1]); else g.moveTo(p2[0], p2[1]); }); g.closePath(); };
+        var gr = g.createRadialGradient(hc[0], hc[1], 0, hc[0], hc[1], hr);
+        gr.addColorStop(0, 'rgba(27,35,64,' + (0.75 * fA).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(27,35,64,' + (0.2 * fA).toFixed(3) + ')');
+        g.save(); lane(); g.clip(); g.strokeStyle = gr; g.lineWidth = pxs;
+        for (var hx = -H; hx < W; hx += 4 * pxs) { g.beginPath(); g.moveTo(hx, 0); g.lineTo(hx + H, H); g.stroke(); }
+        g.restore(); lane(); g.strokeStyle = 'rgba(27,35,64,' + (0.7 * fA).toFixed(3) + ')'; g.lineWidth = pxs; g.stroke();
+      }
       var h0 = P(bp.x, bp.y - 0.45, 2.35), h1 = P(bp.x, bp.y + 0.45, 2.35); g.lineCap = 'round';
       g.strokeStyle = 'rgba(255,250,240,' + ((0.35 + 0.4 * B.a) * (1 - 0.6 * fog)).toFixed(3) + ')'; g.lineWidth = 7 * u; line(h0, h1);   // a light rim, so the hands read on any sprite
       g.strokeStyle = 'rgba(27,35,64,' + (Math.min(1, 0.3 + 0.7 * B.a) * (1 - 0.6 * fog)).toFixed(3) + ')'; g.lineWidth = 4 * u; line(h0, h1); g.lineCap = 'butt';
@@ -864,17 +874,18 @@
     if (d.aims && !Array.isArray(d.aims)) Object.keys(d.aims).forEach(function (id) {
       var Ar = d.aims[id], cm = spP(c1, Ar.u, Ar.v), on = s.tech === id;
       if (s.tech && !on) return;
-      var c3 = P(cm.x, cm.y), e3 = P(cm.x + Ar.r, cm.y), f3 = P(cm.x, cm.y + Ar.r), r3 = Math.max(Math.abs(e3[0] - c3[0]) + Math.abs(e3[1] - c3[1]), Math.abs(f3[0] - c3[0]) + Math.abs(f3[1] - c3[1])) || 1;
-      var gt = g.createRadialGradient(c3[0], c3[1], 0, c3[0], c3[1], r3); gt.addColorStop(0, on ? 'rgba(226,87,74,0.5)' : 'rgba(226,87,74,0.3)'); gt.addColorStop(1, on ? 'rgba(226,87,74,0.12)' : 'rgba(226,87,74,0.04)');   // tinted sand, warm in the middle
-      g.setLineDash([pxs, pxs]); circ(cm.x, cm.y, Ar.r, gt, on ? 'rgba(168,58,34,0.95)' : 'rgba(168,58,34,0.6)', Math.max(pxs, on ? 2 * u : 1.5 * u) / u); g.setLineDash([]);   // a dotted rim: where she can tap
+            circ(cm.x, cm.y, Ar.r, on ? 'rgba(226,87,74,0.3)' : 'rgba(226,87,74,0.16)', 'rgba(255,250,240,0.9)', Math.max(pxs, 3 * u) / u);   // Eli, Dec 8 (6B): a flat tint with a light rim, where she can tap
       var Cv = cov[id] && KR_COV[cov[id]], rr = Ar.r * 0.7071;   // her coverage read, as a badge on the circle's rim
       if (Cv) { g.globalAlpha = 0.4 + 0.6 * cl; dot(P(cm.x + rr, cm.y + rr), 4.5, cov[id] === 'open' ? '#fbe3dc' : Cv[0], Cv[1], 1.5); g.globalAlpha = 1; }   // a read: fainter the foggier
     });
     if (d.kind === 'serve') d.aims.forEach(function (a) {
       if (a.weak && a.zone !== 'line') return;
       var on = s.zone === a.zone && s.ri === a.ri && (a.zone !== 'line' || !!a.weak === !!s.weak), mine = s.ri == null || s.ri === a.ri;
-      var am = spP(c1, a.u, a.v); krBallMark(g, P, pxs, am.x, am.y, on ? 1 : mine ? 0.45 : 0.15);   // a ball mark, hers darkest (Eli, Dec 8)
-      if (on) { var ac = P(am.x, am.y); g.fillStyle = '#e2574a'; [[-3, -3], [3, -3], [-3, 3], [3, 3]].forEach(function (o) { g.fillRect(ac[0] + o[0] * pxs - pxs / 2, ac[1] + o[1] * pxs * 0.7 - pxs / 2, pxs, pxs); }); }   // and four red corner pixels round her pick
+      // Eli, Dec 8 (6B): crisp targets: her receiver's as full ball marks with a light ring, her pick with a red ring, the
+      // other receiver's as dotted rings
+      var am = spP(c1, a.u, a.v), ac = P(am.x, am.y); if (mine || on) krBallMark(g, P, pxs, am.x, am.y, 1);
+      g.lineWidth = on ? 2 * pxs : pxs; g.strokeStyle = on ? '#e2574a' : mine ? 'rgba(255,250,240,0.95)' : 'rgba(255,250,240,0.7)'; if (!mine && !on) g.setLineDash([pxs, pxs]);
+      g.beginPath(); g.ellipse(ac[0], ac[1], 6 * pxs, 4 * pxs, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
     });
     // trails: everyone's path and the ball's flights so far; earlier decisions as faded rings
     if (tl && KRV.trails) {   // pixel dotted (Eli, Dec 8): footprint-like dots for the players, a dotted streak for the ball
@@ -916,6 +927,7 @@
     if (s.aim && d.aims && !Array.isArray(d.aims)) { var am3 = spP(c1, s.aim.u, s.aim.v); krBallMark(g, P, pxs, am3.x, am3.y, 1); }   // where she aims: a ball mark
     var seamTag = d.seam && s.seam ? krSeamLane(g, P, d, K, mm, ps0, ct, c0) : null;   // Eli, Dec 8 (4A): who takes the seam
     krPixelOut(g, ow, oh); g = Vg; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, ow * pxs, oh * pxs); g.restore();
+    if (!V.top) krUnderPlayers(V);   // Eli, Dec 8 (5B): the markings are painted on the sand, the players stand on top
     if (seamTag) krSeamTag(V, seamTag);
     if (mm) krGhostMe(V, K, mm);   // Eli, Dec 8, pick 2: a ghost of her where she will stand
     if (K.pv) krGhostPaint(V, K, d);   // K5: the what-if's ghost
@@ -1102,7 +1114,7 @@
   // the ghost: the copy's players (rings) and ball, looping from her decision to the end of the point, as clear as her read
   // her ghost at the spot she picked: her own sprite, see-through, on the match view; a see-through dot on the overhead court
   // the seam call (Eli, Dec 8, 4A): the lane between the two defenders, from in front of them back to the baseline, tinted in the
-  // taker's colour (gold her, blue her partner) with a dotted centre line; drawn on the pixel layer, so its fill is dithered.
+  // taker's colour (gold her, blue her partner) with a dotted centre line; drawn on the pixel layer, so its fill is a solid step.
   // Returns where its tag goes. Looks only: the call itself is what the rally uses
   function krSeamLane(g, P, d, K, mm, ps0, ct, c0) {
     var mate = ps0[0][1 - K.ci], me = mm || ps0[0][K.ci], CZ = krCoverZone(d); if (CZ && CZ.ds[1]) mate = CZ.ds[1].q;
@@ -1138,11 +1150,12 @@
     g.fillStyle = '#fff'; g.font = 'bold ' + Math.round(11 * u) + 'px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nm.charAt(0).toUpperCase(), c[0], c[1] + 1);
     g.restore();
   }
-  // the pixel pass's dither: each see-through pixel's strength rounded to quarters along a 4x4 ordered (Bayer) pattern
-  var KR_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  // the pixel pass's fades (Eli, Dec 8, coach's view 1B: solid steps, no checker dither): each see-through pixel snaps to
+  // one of a few flat strengths, so a fade is a few flat bands with hard pixel edges; the faintest go clear
+  var KR_STEPS = [0.25, 0.45, 0.7, 1];
   function krPixelOut(c, w, h) {
     var im = c.getImageData(0, 0, w, h), a = im.data;
-    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { var i = (y * w + x) * 4 + 3, v = a[i]; if (v && v < 255) a[i] = Math.min(255, Math.round(Math.floor(v / 255 * 4 + KR_BAYER[(y & 3) * 4 + (x & 3)] / 16) / 4 * 255)); }
+    for (var i = 3; i < a.length; i += 4) { var v = a[i] / 255; if (v && v < 1) a[i] = v < 0.08 ? 0 : Math.round(KR_STEPS[v < 0.34 ? 0 : v < 0.57 ? 1 : v < 0.85 ? 2 : 3] * 255); }
     c.putImageData(im, 0, 0);
   }
   function krGhostPaint(V, K, d) {

@@ -327,11 +327,14 @@
     return (MQS.sheets[key] = c);
   }
   // draws character ci's frame for this pose with its feet at world (X, Y); false when the setting is classic or the sheet isn't ready
+  // where each court slot's sprite was last drawn on the match view, so the Key Rallies overlay can keep players on top (krUnderPlayers)
+  var MQ_LAST = {};
   function mqDraw(g, X, Y, ci, pose, f, t, outline, isEli) {
     if (ci == null || !mqOn()) return false;
     var sh = mqSheet(ci), so = outline ? mqSheet(ci, outline) : null; if (!sh) return false;
     var P = MQP[pose] || MQP.idle, cells = P[1].split(' '), k = P[0] ? Math.floor(Math.max(0, t || 0) / P[0]) % cells.length : 0, cr = cells[k].split(','), sx = +cr[0] * 48, sy = +cr[1] * 48;
     var m = g.getTransform(), q = Math.abs(m.a) * MQ_H / 32, ox = m.a * X + m.e, oy = m.d * Y + m.f;
+    if (g === cx) MQ_LAST[ci] = { X: X, Y: Y, ci: ci, pose: pose, f: f, t: t, m: [m.a, m.b, m.c, m.d, m.e, m.f], at: performance.now() };
     g.save(); g.imageSmoothingEnabled = false;
     g.setTransform(q * (f > 0 ? 1 : -1), 0, 0, q * (m.d < 0 ? -1 : 1), ox, oy);
     if (so) [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (o) { g.drawImage(so, sx, sy, 48, 48, -25 + o[0], -38 + o[1], 48, 48); });   // coached-player highlight, one sheet pixel wide
