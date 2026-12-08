@@ -14,7 +14,12 @@
     LEGEND.last = LEGEND.heroT = -1e9; LEGEND.bt = LEGEND.z = LEGEND.imp = LEGEND.word = LEGEND.tense = LEGEND.fire = null; LEGEND.faces = [];
     LEGEND.still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
-  function lgOn() { return !!(play && play.legend && !play.tlr && !play.done && speed < 8); }
+  // Key rally replays (Eli, Dec 7: "the legends mode should coincide with the key rallies during the replay") always get
+  // Legend, whatever the Hype setting: the point's last hit and great digs are hero shots. Its steps don't (no slow motion).
+  function lgOn() { if (!play || play.done) return false; if (play.tlr) return !play.tlr.step && !!play.tlr.lg; return !!(play.legend && speed < 8); }
+  function lgShow() { return !!(play && (play.tlr ? !play.tlr.step && play.tlr.lg : play.legend)); }
+  // the replay's next hero shot, and how close it is (seconds of replay time)
+  function lgNextHero() { var R = play && play.tlr; if (!R || !R.heroes) return null; for (var i = 0; i < R.heroes.length; i++) if (R.heroes[i].t > R.t) return R.heroes[i]; return null; }
   function lgFace(p, side) {   // the scoreboard portrait, drawn once per player and kept
     for (var i = 0; i < LEGEND.faces.length; i++) if (LEGEND.faces[i].p === p) return LEGEND.faces[i].c;
     var c = null; try { c = faceCanvas(p, tok(side === 0 ? '--leg' : '--opp'), side === 0 ? 1 : -1); } catch (e) {}
@@ -32,6 +37,11 @@
   }
   // Bullet time: the second half of the touch before a hero shot runs at a fifth of the speed, and the crowd goes quiet.
   function legendPace(cs) {
+    if (lgOn() && play.tlr) {   // the replay: bullet time over the last 0.45 s before a hero shot
+      var h = lgNextHero(), dtc = h ? h.t - play.tlr.t : 9; if (dtc > 0.45) return cs;
+      if (LEGEND.bt !== h) { LEGEND.bt = h; crowdHush(1.6); sfx('swell', 1); }
+      return Math.min(cs, 0.2 + 0.8 * clamp((dtc - 0.3) / 0.15, 0, 1));
+    }
     if (!lgOn() || !play.seg || !play.segs) return cs;
     var nx = play.segs[play.si], k = play.t / play.seg.dur;
     if (lgTier(nx) !== 2 || k < 0.5) return cs;
@@ -41,6 +51,7 @@
   // Contact. Called when a flagged segment starts, with the ball at the contact point.
   function legendHit(sg) {
     if (!lgOn() || !arena.ball) return;
+    if (sg.lg.tier === 2 && play.tlr) { LEGEND.last = arena.clock || 0; LEGEND.heroT = performance.now(); }
     var t = lgTier(sg), now = performance.now(), b = arena.ball, p = proj(b.x, b.d, b.z), K = sg.lg.k;
     var D = K === 'dig' || K === 'pancake';   // defense: blue instead of red
     var words = K === 'stuff' ? ['BLAM!', 'THWACK!', 'DENIED!'] : K === 'ace' ? ['ZOOM!', 'WHOOSH!', 'FWOOM!'] : K === 'pancake' ? ['PANCAKE!'] : D ? ['DUG IT!', 'NOT TODAY!', 'SAVED!', 'UP!'] : ['BAM!', 'WHAM!', 'SMASH!', 'KA-BOOM!'];
@@ -58,18 +69,19 @@
     if (!lgOn() || LEGEND.still) return null;
     var now = performance.now();
     if (LEGEND.z) { var a = now - LEGEND.z.t0; if (a < 520) return { z: 0.42 * (a < 140 ? 1 : Math.pow(1 - (a - 140) / 380, 2)), f: LEGEND.z.f, a: a < 140 ? 1 : Math.max(0, 1 - (a - 140) / 380) }; LEGEND.z = null; }
+    if (LEGEND.bt && play.tlr && LEGEND.bt === lgNextHero() && arena.ball) { var kt = clamp(1 - (LEGEND.bt.t - play.tlr.t) / 0.45, 0, 1); return { z: 0.36 * (1 - Math.pow(1 - kt, 2)), f: arena.ball, a: clamp(kt / 0.7, 0, 1) }; }
     if (LEGEND.bt && play.seg === LEGEND.bt && arena.ball) { var k = clamp((play.t / play.seg.dur - 0.5) / 0.5, 0, 1); return { z: 0.36 * (1 - Math.pow(1 - k, 2)), f: arena.ball, a: clamp(k / 0.7, 0, 1) }; }
     return null;
   }
   function lgFocus() {   // where the hero shot sits on screen (the zoom keeps it in place), and how strong the fade is
     var Z = legendZoom(); if (!Z) return null;
-    var p = proj(Z.f.x, Z.f.d, Z.f.z), zx = clamp(p.x, 24, W - 24), zy = clamp(p.y, 16, H - 16), zm = 1 + Z.z;
+    var p = proj(Z.f.x, Z.f.d, Z.f.z), zx = clamp(p.x, 24, W - 24), zy = clamp(p.y, 16, H - 16), zm = 1 + Z.z + (arena.camZ || 0);   // K7: on top of the replay's action camera
     return { x: zx + zm * (p.x - zx), y: zy + zm * (p.y - zy), r: 30 * zm, a: Z.a };
   }
   function lgDev(fn) { cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); fn(cx.canvas.width, cx.canvas.height); cx.restore(); }
   // Drawn by drawScene: 'court' after the court and players, 'top' last of all.
   function legendDraw(phase) {
-    if (!play || !play.legend) return;
+    if (!lgShow()) return;   // a Legend match, or a key rally replay
     var now = performance.now(), ink = tok('--ink');
     cx.save(); cx.setTransform(2, 0, 0, 2, 0, 0);
     if (phase === 'top') { lgBars(now, ink); cx.restore(); return; }
@@ -86,7 +98,7 @@
         var hw = Math.sqrt(R * R - dy * dy), x1 = Math.max(0, Math.round(F.x - hw)), x2 = Math.min(W, Math.round(F.x + hw));
         px(cx, 0, y, x1, 1, ink); px(cx, x2, y, W - x2, 1, ink);
       }
-      cx.globalAlpha = 0.8 * F.a; cx.fillStyle = tok('--ball');
+      cx.globalAlpha = 0.8 * F.a; cx.fillStyle = pal(tok('--ball'));
       for (var i = 0; i < 24; i++) {
         var an = (i + hash(i * 7 + fb) * 0.8) / 24 * Math.PI * 2, r0 = R + 3 + hash(i * 13 + fb) * 16, wd = 0.012 + hash(i + fb * 3) * 0.022;
         cx.beginPath(); cx.moveTo(F.x + Math.cos(an) * r0, F.y + Math.sin(an) * r0);
@@ -101,7 +113,7 @@
       else {
         lgDev(function (w, h) {
           if (ia < 55) { cx.globalCompositeOperation = 'difference'; cx.fillStyle = '#FFFFFF'; cx.fillRect(0, 0, w, h); }
-          else { cx.globalCompositeOperation = 'saturation'; cx.fillStyle = '#808080'; cx.fillRect(0, 0, w, h); cx.globalCompositeOperation = 'multiply'; cx.fillStyle = tok(LEGEND.imp.d ? '--up' : '--fx-hard'); cx.fillRect(0, 0, w, h); }
+          else { cx.globalCompositeOperation = 'saturation'; cx.fillStyle = '#808080'; cx.fillRect(0, 0, w, h); cx.globalCompositeOperation = 'multiply'; cx.fillStyle = pal(tok(LEGEND.imp.d ? '--up' : '--fx-hard')); cx.fillRect(0, 0, w, h); }
         });
         lgBurst(F.x, F.y, 9 + ia / 8, ia < 55 ? ink : tok('--ball'), ia < 55 ? tok('--ball') : ink);
       }
@@ -116,9 +128,9 @@
         cx.setTransform(co, sn, -sn, co, (LEGEND.word.x + jx) * 2, LEGEND.word.y * 2);
         cx.globalAlpha = wa > WD - 200 ? (WD - wa) / 200 : 1;
         cx.font = '16px "Press Start 2P", monospace'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-        cx.fillStyle = tok(LEGEND.word.d ? '--up' : '--fx-hard'); cx.fillText(tx, 3, 3);
-        cx.fillStyle = ink; [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -2], [0, 2], [-2, 0], [2, 0]].forEach(function (o) { cx.fillText(tx, o[0], o[1]); });
-        cx.fillStyle = LEGEND.word.big ? tok('--sand') : tok('--ball'); cx.fillText(tx, 0, 0);
+        cx.fillStyle = pal(tok(LEGEND.word.d ? '--up' : '--fx-hard')); cx.fillText(tx, 3, 3);
+        cx.fillStyle = pal(ink); [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -2], [0, 2], [-2, 0], [2, 0]].forEach(function (o) { cx.fillText(tx, o[0], o[1]); });
+        cx.fillStyle = pal(LEGEND.word.big ? tok('--sand') : tok('--ball')); cx.fillText(tx, 0, 0);
       }
     }
     cx.restore();
@@ -128,7 +140,7 @@
     [[r + 2, rim], [r, fill]].forEach(function (q) {
       cx.beginPath();
       for (var i = 0; i <= n * 2; i++) { var an = i / (n * 2) * Math.PI * 2, rr2 = i % 2 ? q[0] * 0.45 : q[0] * (0.85 + 0.3 * hash(i)); cx[i ? 'lineTo' : 'moveTo'](x + Math.cos(an) * rr2, y + Math.sin(an) * rr2); }
-      cx.closePath(); cx.fillStyle = q[1]; cx.fill();
+      cx.closePath(); cx.fillStyle = pal(q[1]); cx.fill();
     });
     px(cx, Math.round(x) - 2, Math.round(y) - 2, 4, 4, ballPal().m);
   }
@@ -147,8 +159,8 @@
     if (fc) lgDev(function () { cx.globalAlpha = cout; cx.imageSmoothingEnabled = false; cx.drawImage(fc, T.side === 0 ? 18 : 3, 17, 27, 12, (fx0 + off) * 2, (y0 + 0.5) * 2, fw * 2, (hh - 1) * 2); });
     cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
     var tx0 = left ? (W + fw + 6) / 2 : (W - fw - 6) / 2;
-    cx.font = '16px "Press Start 2P", monospace'; cx.fillStyle = tok('--fx-hard'); cx.fillText(T.mp ? 'MATCH POINT' : 'SET POINT', tx0 + off, y0 + 18);
-    cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = tok('--sand'); cx.fillText(String(T.p.name || '').toUpperCase() + ' TO SERVE', tx0 + off, y0 + 27);
+    cx.font = '16px "Press Start 2P", monospace'; cx.fillStyle = pal(tok('--fx-hard')); cx.fillText(T.mp ? 'MATCH POINT' : 'SET POINT', tx0 + off, y0 + 18);
+    cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = pal(tok('--sand')); cx.fillText(String(T.p.name || '').toUpperCase() + ' TO SERVE', tx0 + off, y0 + 27);
     cx.globalAlpha = 1;
   }
   function legendTense(r, srv) {   // called when a set or match point's serve starts
@@ -174,8 +186,8 @@
         var b = proj(pl.x, pl.d, 0), s = LEGEND.still || a > 120 ? 1 : 1.8 - 0.8 * a / 120, y = b.y - (pl.jh || 0) - 34 - (LEGEND.still ? 0 : Math.min(4, a / 40));
         cx.save(); cx.setTransform(2 * s, 0, 0, 2 * s, b.x * 2, y * 2); cx.globalAlpha = a > 800 ? (1000 - a) / 200 : 1;
         cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-        cx.fillStyle = tok('--ink'); [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]].forEach(function (o) { cx.fillText('?!', o[0], o[1]); });
-        cx.fillStyle = tok('--fx-hard'); cx.fillText('?!', 0, 0); cx.restore();
+        cx.fillStyle = pal(tok('--ink')); [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]].forEach(function (o) { cx.fillText('?!', o[0], o[1]); });
+        cx.fillStyle = pal(tok('--fx-hard')); cx.fillText('?!', 0, 0); cx.restore();
       } });
     }); });
   }
@@ -211,9 +223,9 @@
       lgDev(function () { cx.globalAlpha = cout; cx.imageSmoothingEnabled = false; cx.drawImage(fc, 4, 0, 40, 42, (px0 + off) * 2, (cy0 - 4) * 2, pw * 2, (ch + 8) * 2); });
     }
     var tcx = W / 2 + (fc ? (left ? pw / 2 : -pw / 2) : 0) + off;
-    cx.textAlign = 'center'; cx.font = '16px "Press Start 2P", monospace'; cx.fillStyle = C.tech ? tok('--ink') : tok('--ball');
+    cx.textAlign = 'center'; cx.font = '16px "Press Start 2P", monospace'; cx.fillStyle = pal(C.tech ? tok('--ink') : tok('--ball'));
     cx.fillText(C.big, tcx, cy0 + 20);
-    cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = C.tech ? tok('--ball') : tok('--sand');
+    cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = pal(C.tech ? tok('--ball') : tok('--sand'));
     cx.fillText((C.sub ? C.sub.toUpperCase() : '') + (C.sub && C.tag ? '  ·  ' : '') + (C.tag || ''), tcx, cy0 + 30);
     // the other side's faces, one after the other: manga reaction panels
     (C.react || []).forEach(function (q, i) {
@@ -222,7 +234,7 @@
       var pin = C.still ? 1 : Math.min(1, (ca - t0) / 90), bx = left ? W - 34 - i * 30 : 6 + i * 30, by = 18 - Math.round((1 - pin) * 8);
       cx.globalAlpha = cout * pin; px(cx, bx - 1, by - 1, 28, 30, tok('--ink')); px(cx, bx, by, 26, 28, tok('--panel'));
       lgDev(function () { cx.globalAlpha = cout * pin; cx.imageSmoothingEnabled = false; cx.drawImage(f2, 6, 2, 36, 38, bx * 2, by * 2, 52, 56); });
-      cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = tok('--fx-hard'); cx.textAlign = 'center'; cx.fillText(i ? '!?' : '!!', bx + 22, by + 9);
+      cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = pal(tok('--fx-hard')); cx.textAlign = 'center'; cx.fillText(i ? '!?' : '!!', bx + 22, by + 9);
     });
     cx.globalAlpha = 1; cx.restore();
   }

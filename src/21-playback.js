@@ -34,12 +34,13 @@
       if (pl.stepT > (diving ? 30 : 95)) {
         pl.stepT = 0;
         pressSand(pl.x + rr(-1, 1), pl.d + rr(-0.006, 0.006), diving ? 'skid' : 'step', rnd());
-        var fast = spd > 120;
-        emitSand(pl.x, pl.d, diving ? 7 : fast ? 6 : 3, diving ? 1 : fast ? 0.8 : 0.6, -Math.sign(pl.vx || 0) * 0.6);   // every step kicks sand back
+        var fast = spd > 120, sprint = spd > FX.sprint;
+        emitSand(pl.x, pl.d, diving ? 7 : sprint ? FX.sandSprint : fast ? FX.sandStepFast : FX.sandStep, diving ? 1 : sprint ? 0.95 : fast ? 0.8 : 0.6, -Math.sign(pl.vx || 0) * (sprint ? 0.9 : 0.6));   // every step kicks sand back; a sprint throws a puff behind (J4)
       }
     }
-    if (pl.wasAir && !pl.air) { emitSand(pl.x, pl.d, 16, 0.95); pressSand(pl.x, pl.d, 'land', rnd()); }
-    if (pl.air && !pl.wasAir) { emitSand(pl.x, pl.d, 11, 0.8); pressSand(pl.x, pl.d, 'step', rnd()); }
+    if (pl.air) pl.peakJ = Math.max(pl.peakJ || 0, pl.jh || 0);
+    if (pl.wasAir && !pl.air) { var bigJ = (pl.peakJ || 0) > FX.bigJump; emitSand(pl.x, pl.d, bigJ ? FX.sandLandBig : FX.sandLand, bigJ ? 1.15 : 0.95); pressSand(pl.x, pl.d, 'land', rnd()); pl.peakJ = 0; }   // landing dust, bigger after a big jump (J3)
+    if (pl.air && !pl.wasAir) { emitSand(pl.x, pl.d, FX.sandTakeoff, 0.8); pressSand(pl.x, pl.d, 'step', rnd()); }
     if (pl.diveOn) pl.dove = true;
     if (pl.diveOn && de3 < 90 && !pl.divePush) { pl.divePush = true; emitSand(pl.x, pl.d, 12, 0.9, -Math.sign(pl.vx || 0)); }
     if (pl.diveOn && de3 >= 430 && !pl.diveLanded) { pl.diveLanded = true; emitSand(pl.x, pl.d, 34, 1.5, Math.sign(pl.vx || 0)); emitSand(pl.x, pl.d, 14, 0.5); pressSand(pl.x, pl.d, 'dive', (pl.side === 0 ? 0.7 : 0.2) + rnd() * 0.2); if (speed < 8) sfx('dive'); }
@@ -57,7 +58,7 @@
   // what the contact looks like: big arms get a flash, a freeze and a crack; pokes are a knuckle tick
   function contactFx(ap, e, big, pf) {
     var b = arena.ball; if (!b) return; var nw = performance.now();
-    if (big) { arena.hitstop = nw + 55 + Math.round(30 * pf); arena.pops.push({ x: b.x, d: b.d, z: b.z, t0: nw, big: true }); arena.shake = nw; sparks(b, 10, ['--ball', '--fx-hard'], 1.1); }
+    if (big) { arena.hitstop = nw + FX.stopHit + Math.round(FX.stopHitPow * pf); arena.pops.push({ x: b.x, d: b.d, z: b.z, t0: nw, big: true }); arena.shake = nw; sparks(b, 10, ['--ball', '--fx-hard'], 1.1); }
     else if (e.shot === 'swing' && !e.soft && pf > 0.35) { arena.pops.push({ x: b.x, d: b.d, z: b.z, t0: nw, big: false }); }
     else if (e.dir === 'poke') sparks(b, 3, ['--ball'], 0.4);
   }
@@ -117,7 +118,7 @@
       var big = res.q === 2 || spec, bz2 = Math.max(4, b.z);
       arena.pops.push({ x: b.x, d: b.d, z: bz2, t0: now, big: big });
       arena.impact = { x: b.x, d: b.d, z: bz2, t0: now, big: big };
-      arena.hitstop = now + (big ? 110 : 70);
+      arena.hitstop = now + (big ? FX.stopBlockBig : FX.stopBlock);
       arena.shake = now; emitSand(pl.x, pl.d, 8, 1.1);
       sparks({ x: b.x, d: b.d, z: bz2 }, big ? 18 : 10, ['--ball', '--sand', '--fx-hard'], big ? 1.3 : 1);
     }
@@ -240,7 +241,7 @@
         segs.push({ dur: tossD, pre: function () { if (SA.j) sp.tx = sbx + sdir * (SA.j >= 10 ? 7 : 3); if (r.sp >= 0) arena.msg = ''; }, from: function () { return hand(sp); }, to: function () { return { x: (SA.j ? sbx + sdir * (SA.j >= 10 ? 7 : 3) : sbx) + sdir * 4, d: sd0, z: 11 + SA.j + 6 }; }, h: SA.j ? 30 : 18,
           cues: (SA.j ? [{ at: -lead(SA.j), fn: function () { sp.jump = SA.j; sp.pose = 'serve'; } }] : []).concat(SDRAW[e.type] ? [{ at: -SDRAW[e.type], fn: function () { sp.drawT = arena.clock; sp.big = e.type === 'topspin'; } }] : []) });
         var SB = ({ basic: ['lob', 'BASIC'], sky: ['lob', 'SKYBALL'], float: ['float', 'FLOAT'], jumpfloat: ['float', 'JUMP FLOAT'], topspin: ['hard', 'TOPSPIN'] })[e.type] || ['float', 'SERVE'];
-        segs.push({ bs: SB[0], lg: nx && nx.a === 'ace' && !nx.let ? { k: 'ace', big: e.type === 'topspin' || e.type === 'jumpfloat' } : null, say: pName(sp) + ' · ' + SVL[e.type].toLowerCase() + ' serve' + (sp.p.abRef && sp.p._ab && e.type !== 'basic' && sp.p._ab[e.type] < 0.75 ? ' (still learning it)' : ''), dur: SA.d, cues: nx && nx.a === 'pass' ? [{ at: -260, fn: function () { rp.bumpPrepT = arena.clock; } }] : null, pre: function () { sp.pose = 'serve'; sp.swingT = arena.clock; sp.swK = e.type === 'topspin' ? 'hard' : e.type === 'float' || e.type === 'jumpfloat' ? 'poke' : 'none'; if (e.type === 'topspin' && arena.ball) { var nw0 = performance.now(); arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw0, big: powOf(sp) > 0.6 }); arena.hitstop = nw0 + 45; } rp.tx = lx; rp.td = ld; rp.pose = 'ready'; if (nx && nx.a === 'serr' && nx.out !== 'net') { rp.tx = rp.x + (lx - rp.x) * 0.5; rp.td = rp.d + (ld - rp.d) * 0.5; } if (e.zone === 'seam' && rOther) { rOther.tx = rOther.x + (lx - rOther.x) * 0.6; rOther.td = rOther.d + (ld - rOther.d) * 0.6; if (nx && nx.a === 'pass') say(rp, 'Mine!'); } if (e.zone === 'short' && nx && nx.a === 'pass') rp.sprint = arena.clock + SA.d; if (sides[e.s].length === 2) { var pt = sides[e.s][1 - e.i]; pt.tx = NETX + sg(e.s) * 9; pt.td = 0.5; } },
+        segs.push({ bs: SB[0], lg: nx && nx.a === 'ace' && !nx.let ? { k: 'ace', big: e.type === 'topspin' || e.type === 'jumpfloat' } : null, say: pName(sp) + ' · ' + SVL[e.type].toLowerCase() + ' serve' + (sp.p.abRef && sp.p._ab && e.type !== 'basic' && sp.p._ab[e.type] < 0.75 ? ' (still learning it)' : ''), dur: SA.d, cues: nx && nx.a === 'pass' ? [{ at: -260, fn: function () { rp.bumpPrepT = arena.clock; } }] : null, pre: function () { sp.pose = 'serve'; sp.swingT = arena.clock; sp.swK = e.type === 'topspin' ? 'hard' : e.type === 'float' || e.type === 'jumpfloat' ? 'poke' : 'none'; if (e.type === 'topspin' && arena.ball) { var nw0 = performance.now(); arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw0, big: powOf(sp) > 0.6 }); arena.hitstop = nw0 + FX.stopServe; } rp.tx = lx; rp.td = ld; rp.pose = 'ready'; if (nx && nx.a === 'serr' && nx.out !== 'net') { rp.tx = rp.x + (lx - rp.x) * 0.5; rp.td = rp.d + (ld - rp.d) * 0.5; } if (e.zone === 'seam' && rOther) { rOther.tx = rOther.x + (lx - rOther.x) * 0.6; rOther.td = rOther.d + (ld - rOther.d) * 0.6; if (nx && nx.a === 'pass') say(rp, 'Mine!'); } if (e.zone === 'short' && nx && nx.a === 'pass') rp.sprint = arena.clock + SA.d; if (sides[e.s].length === 2) { var pt = sides[e.s][1 - e.i]; pt.tx = NETX + sg(e.s) * 9; pt.td = 0.5; } },
           from: bnow,
           to: function () { return nx && nx.a === 'ace' && nx.let ? { x: NETX, d: (sp.d + ld) / 2, z: NETH + 1 } : nx && nx.a === 'serr' && nx.out !== 'net' ? { x: lx, d: ld, z: 0 } : nx && nx.a === 'serr' ? { x: NETX + (e.s === 0 ? -3 : 3), d: (sp.d + ld) / 2, z: NETH - 8 } : { x: lx + (rp.side === 0 ? 4 : -4), d: ld, z: nx && nx.a === 'ace' ? 0 : 11 }; },
           h: SA.h, post: function () { sp.pose = 'idle'; sp.tx = sp.hx; sp.td = sp.hd; } });
@@ -353,7 +354,7 @@
         last = jdn || jP;
       } else if (e.a === 'net') {
         var nfp = P(e.s, e.i);
-        segs.push({ dur: 1000, pre: function () { arena.msg = e.under ? (arena.fmt === 6 ? 'CENTER LINE' : 'INTERFERENCE') : 'NET'; nfp.qAt = performance.now(); }, post: function () { arena.msg = ''; }, hold: true });
+        segs.push({ dur: 1000, pre: function () { arena.msg = e.under ? (arena.fmt === 6 ? 'CENTER LINE' : 'INTERFERENCE') : 'NET'; nfp.qAt = performance.now(); if (!e.under) arena.netHit = { t0: performance.now(), d: clamp(nfp.d, 0, 1) }; }, post: function () { arena.msg = ''; }, hold: true });
       } else if (e.a === 'whistle') {
         segs.push({ dur: 900, pre: function () { arena.msg = e.call === 'tip' ? 'OPEN HAND' : 'WHISTLE'; }, post: function () { arena.msg = ''; }, hold: true });
       } else if (e.a === 'attack') {
@@ -468,8 +469,8 @@
           var stP = P(1 - e.s, res.i), stS = null, bpw = clamp((((stP.p && stP.p.block) || 40) - 22) / 50, 0, 1) * (e.soft ? 0.55 : 1) * (0.7 + 0.3 * powOf(ap)), stT = bpw >= 0.62 ? 3 : bpw >= 0.35 ? 2 : 1;
           segs.push({ dur: stT === 3 ? 190 : stT === 2 ? 260 : 380, h: stT === 3 ? 0 : stT === 2 ? 3 : 9, bs: stT === 3 ? 'hard' : 'normal', from: bnow, to: function () { return stS; }, boom: stT === 3, boomA: 1.25, lg: stT >= 2 ? { k: 'stuff', big: stT === 3 } : null, impact: stT >= 2, dust: true,
             pre: function () { var nw = performance.now(); stS = { x: NETX - dir * rr(stT === 1 ? 4 : 8, stT === 1 ? 14 : 22), d: clamp(arena.ball.d + rr(-0.12, 0.12), 0.06, 0.94), z: 0 };
-              if (stT === 3) { arena.hitstop = nw + 150; arena.shakeBig = nw; arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: true }); arena.impact = { x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: true }; sparks(arena.ball, 22, ['--ball', '--sand', '--fx-hard'], 1.4); }
-              else if (stT === 2) { arena.hitstop = nw + 60; arena.shake = nw; arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: false }); sparks(arena.ball, 9, ['--ball', '--sand'], 1); }
+              if (stT === 3) { arena.hitstop = nw + FX.stopKill; arena.shakeBig = nw; arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: true }); arena.impact = { x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: true }; sparks(arena.ball, 22, ['--ball', '--sand', '--fx-hard'], 1.4); }
+              else if (stT === 2) { arena.hitstop = nw + FX.stopKillMid; arena.shake = nw; arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: false }); sparks(arena.ball, 9, ['--ball', '--sand'], 1); }
               else sparks(arena.ball, 3, ['--ball'], 0.5);
               if (speed < 8) sfx(stT === 3 ? 'stuff' : 'block', stT === 3 ? 1.2 : stT === 2 ? 1 : 0.7);
               if (stT >= 2) { stP.ritual = { pose: 'flex', from: arena.clock + 260, until: arena.clock + (stT === 3 ? 1500 : 900) }; say(stP, stT === 3 ? fxOne(['ROOF!', 'Not today!', 'Denied!', 'Get that outta here!', 'Nope!']) : fxOne(['Got it!', 'Yes!', 'Block!'])); }
@@ -519,9 +520,9 @@
   var loopId = 0;
   // scoreboard portraits: head and shoulders, cropped from each player's sprite
   function faceCanvas(p, J, f) {
-    var c = document.createElement('canvas'); c.width = 48; c.height = 48; c.className = 'face'; c.title = p.name || '';
+    var c = document.createElement('canvas'); c.width = 48; c.height = 48; c.className = 'face'; if (p.name) { c.setAttribute('data-tip', p.name); }
     var g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.setTransform(3, 0, 0, 3, 0, 0);
-    g.fillStyle = mixC(J, tok('--line'), 0.55); g.fillRect(0, 0, 16, 16);
+    g.fillStyle = pal(mixC(J, tok('--line'), 0.55)); g.fillRect(0, 0, 16, 16);
     player(mqSlotOfP(p), g, 8, 25, p.look || BASE_LOOK, J, null, 'idle', f, false, 0); return c;
   }
   function boardFaces(M) {

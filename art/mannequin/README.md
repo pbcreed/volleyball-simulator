@@ -10,7 +10,8 @@ Assistants still never draw bodies (AGENTS.md, Rules for the art).
 | `layers/top/tank/master-r1..8.png` | ChatGPT's tank, one file per atlas row (latest from `chatgpt/lily-layers`, commit `976676a`). |
 | `layers/shorts/short/master-r1..8.png` | ChatGPT's shorts, same layout and source. |
 | `eli/` | **Human-made.** Eli's own setting frames, drawn in Aseprite (2026-12-04): `Set.aseprite` (frame 0 set, frame 1 set-finish) and the PNG exports `set-eli.png`, `set-finish-eli.png`. They are the atlas cells `set` (x=240) and `set-finish` (x=288). The frames they replaced are in `art/archive/atlas-set-frames-before-eli/`. |
-| `build-game-sheet.py` | Stacks the layers on the body and embeds the result in `game/index.html`. Run it from the repo root after any layer changes: `python3 art/mannequin/build-game-sheet.py` (needs Pillow). |
+| `pose-edits.py` | **Art pass edits (Dec 7, 2026), waiting on Eli's approval.** Rebuilds `master-atlas.png` from the pre-pass atlas in `art/archive/atlas-before-art-pass/`: `block` is rebuilt from Eli's stick-figure pose (leaning in, both arms forward and up: `jump-rise`'s upper body on `idle-1`'s legs; the upright one is in `art/archive/block-before-stick-pose/`) and also moves its tank and shorts layers, `jump` is the upright two-handed reach (it was the only front-facing frame), `kneel` is rebuilt from Eli's stick-figure pose (upright half-kneel; old one in `art/archive/kneel-before-stick-pose/`) and also moves its tank and shorts layers, `landing` reuses the `approach-plant` crouch (the arms-out one is in `art/archive/landing-before-stick-pose/`), and `approach-plant`'s tank and shorts are refit onto the body (they sat on the near arm and knee). Run it, then `build-game-sheet.py`, then `npm run build`. To undo, copy the archived atlas back. |
+| `build-game-sheet.py` | Stacks the layers on the body and embeds the result in `src/20-arena-drawing.js`. Run it from the repo root after any layer changes: `python3 art/mannequin/build-game-sheet.py` (needs Pillow), then `npm run build`. |
 | `game-sheet.png` | What it built: Lily in her template colors. Every color is a key the game swaps per character. |
 
 ## How the four characters are made
@@ -26,6 +27,7 @@ One sheet, recolored only. Same body, same ponytail, same poses. Each character 
 Matches with Bare in them, and Bare's own screens, stay classic (Eli, 2026-12-04).
 
 ## Known art issues (not fixed: placeholder, no pixel edits)
+- Fixed Dec 7 (art pass): the ponytail no longer hides the face on jump-rise, approach-penultimate, dive-flight and dive-sand; the ponytail sits 2 px higher on approach-penultimate and dive-flight; the bangs still cover the top of the face (`HAIR_FACE_CLEAR` in the builder; Eli kept approach-step-a as it was).
 - Dive frames (dive-flight, dive-sand) reach the right edge of their cell, so the hand or foot can clip.
 - Airborne frames (jump-rise, arm-cock, wind-up, swing frames, block, jump) sit left of the cell center, so players shift slightly when they leave the ground.
 - From the Lily audit: approach-penultimate, run-6, follow-through-3 and block still have small shorts or tank fit issues.

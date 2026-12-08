@@ -1,5 +1,5 @@
 # Builds the game's mannequin sheet: Lily's approved gray body with ChatGPT's ponytail, tank and shorts layers stacked on top,
-# every frame in the master-atlas layout, and embeds it in game/index.html.
+# every frame in the master-atlas layout, and embeds it in src/20-arena-drawing.js (then `npm run build`).
 #   python3 art/mannequin/build-game-sheet.py      (from the repo root; needs Pillow)
 #
 # The approved source layers stay unchanged. The builder positions and orients the hair and maps each layer’s palette
@@ -47,6 +47,10 @@ def rows(path, L):
     fs, fd = J['frames'][src], J['frames'][dst]; piece = a.crop((fs['x'], fs['y'], fs['x'] + 48, fs['y'] + 48))
     a.paste(Image.new('RGBA', (48, 48)), (fd['x'], fd['y'])); a.paste(piece, (fd['x'], fd['y']))
   return keyed(a, L)
+HAIR['kneel'] = [HAIR['idle-1'][0], [HAIR['idle-1'][1][0], HAIR['idle-1'][1][1] + 4]]   # kneel: upper body is idle-1 lowered 4 px (pose-edits.py)
+HAIR['jump'] = HAIR['block']   # jump is the upright block body from before the stick-pose rebuild, with its ponytail placement (pose-edits.py)
+HAIR['block'] = [HAIR['jump-rise'][0], [HAIR['jump-rise'][1][0] + 5, HAIR['jump-rise'][1][1]]]   # block: upper body is jump-rise moved 5 px forward (pose-edits.py)
+HAIR['landing'] = HAIR['approach-plant']   # landing reuses the approach-plant crouch (pose-edits.py)
 T = rows('layers/top/tank', 'top'); S = rows('layers/shorts/short', 'shorts'); HK = keyed(HP, 'hair')
 def cell(im, n): f = J['frames'][n]; return im.crop((f['x'], f['y'], f['x'] + 48, f['y'] + 48))
 def occ(im): return {(x, y) for y in range(48) for x in range(48) if im.getpixel((x, y))[3] > 128}
@@ -101,6 +105,7 @@ SWING_ARM_OVER_HAIR = {
 # The head profile, including its outline, sits in front of the far arm.
 # Keep the brow-to-chin edge continuous where it crosses the upper arm.
 SERVE_FACE = {10: (27, 28), 11: (26, 28), 12: (25, 29), 13: (25, 29), 14: (25, 30), 15: (25, 30), 16: (25, 29), 17: (25, 28), 18: (23, 27), 19: (21, 26)}
+SWING_ARM_OVER_HAIR['block'] = {y: (a + 5, b + 5) for y, (a, b) in SWING_ARM_OVER_HAIR['jump-rise'].items()}   # jump-rise's arms, 5 px forward
 def swing_arm_over_hair(f, before_hair, hair, offset, n, spans=SWING_ARM_OVER_HAIR):
   dx, dy = offset
   for y, (left, right) in spans[n].items():
@@ -115,8 +120,23 @@ def swing_arm_over_hair(f, before_hair, hair, offset, n, spans=SWING_ARM_OVER_HA
 # Rotate around the head, using whole-pixel sampling to keep the palette.
 SWING_HAIR_TILT = {
   'jump-rise': 22, 'arm-cock': 25, 'wind-up': 27, 'swing-whip': 8,
-  'swing-contact': 34, 'serve': 28,
+  'swing-contact': 34, 'serve': 28, 'block': 22,   # block carries jump-rise's head
 }
+# Hair refit (art pass, Eli 2026-12-07, docs/art-style.md): on these frames the ponytail layer, placed by offset, covered the face
+# and the arms in front of the body. Here the hair keeps the back half and top of the head and anything outside the body;
+# the face (front half of the head, below the bangs at 60% of the head) and every body pixel outside the head show the dressed body instead.
+HAIR_FACE_CLEAR = {'jump-rise', 'block', 'approach-penultimate', 'dive-flight', 'dive-sand'}   # approach-step-a: Eli preferred it as it was
+# Eli (Dec 7): on these the ponytail sat low and forward of the head; it moves up (x, y) in whole pixels; Eli later kept it 2 px up but not back.
+HAIR_NUDGE = {'approach-penultimate': (0, -2), 'dive-flight': (0, -2)}
+def hair_face_clear(f, before_hair, b, o):
+  bo = occ(b); head = {(x + o[0], y + o[1]) for (x, y) in IDLEHEAD} & bo
+  if not head: return
+  x0 = min(x for x, _ in head); x1 = max(x for x, _ in head); y0 = min(y for _, y in head); y1 = max(y for _, y in head)
+  for (x, y) in bo:
+    face = (x, y) in head and x >= x0 + (x1 - x0) * 0.5 and y >= y0 + (y1 - y0) * 0.6   # below the bangs: they cover the top of the face, as on idle-1
+    if face or (x, y) not in head:
+      p = before_hair.getpixel((x, y))
+      if p[3]: f.putpixel((x, y), p)
 def dressed(n):
   b = cell(M, n); f = b.copy(); px = f.load()
   for y in range(48):
@@ -128,25 +148,28 @@ def dressed(n):
   hair = HK.crop((ci * 48, 0, ci * 48 + 48, 48))
   if n in SWING_HAIR_TILT:
     hair = hair.rotate(SWING_HAIR_TILT[n], resample=Image.Resampling.NEAREST, center=(26, 13))
-  before_hair = f.copy() if n in SWING_ARM_OVER_HAIR or n in SET_ARM_OVER_HAIR else None
-  paste(f, hair, o)
-  f = near_over_hair(f, b, ci, o, hair)
+  before_hair = f.copy() if n in SWING_ARM_OVER_HAIR or n in SET_ARM_OVER_HAIR or n in HAIR_FACE_CLEAR else None
+  ho = (o[0] + HAIR_NUDGE.get(n, (0, 0))[0], o[1] + HAIR_NUDGE.get(n, (0, 0))[1])
+  paste(f, hair, ho)
+  f = near_over_hair(f, b, ci, ho, hair)
   if n in SWING_ARM_OVER_HAIR:
-    swing_arm_over_hair(f, before_hair, hair, o, n)
+    swing_arm_over_hair(f, before_hair, hair, ho, n)
     if n == 'serve':
       for y, (left, right) in SERVE_FACE.items():
         for x in range(left, right + 1):
           f.putpixel((x, y), before_hair.getpixel((x, y)))
   if n in SET_ARM_OVER_HAIR:
-    swing_arm_over_hair(f, before_hair, hair, o, n, SET_ARM_OVER_HAIR)
+    swing_arm_over_hair(f, before_hair, hair, ho, n, SET_ARM_OVER_HAIR)
+  if n in HAIR_FACE_CLEAR:
+    hair_face_clear(f, before_hair, b, o)
   return f
 out = Image.new('RGBA', (384, 384))
 for n in names: f = J['frames'][n]; out.alpha_composite(dressed(n), (f['x'], f['y']))
 out.save('game-sheet.png', optimize=True)
 buf = io.BytesIO(); out.save(buf, 'PNG', optimize=True); b64 = base64.b64encode(buf.getvalue()).decode()
-G = os.path.join(HERE, '..', '..', 'game', 'index.html'); src = open(G, encoding='utf8').read()
+G = os.path.join(HERE, '..', '..', 'src', '20-arena-drawing.js'); src = open(G, encoding='utf8').read()   # then run: npm run build
 pat = re.compile(r"(src: 'data:image/png;base64,)[A-Za-z0-9+/=]*(' \}; /\* mannequin sheet)")
-assert len(pat.findall(src)) == 1, 'marker not found in game/index.html'
+assert len(pat.findall(src)) == 1, 'marker not found in src/20-arena-drawing.js'
 open(G, 'w', encoding='utf8').write(pat.sub(lambda m: m.group(1) + b64 + m.group(2), src))
-print('Saved art/mannequin/game-sheet.png (%d live frames, %d bytes) and embedded it in game/index.html' % (len(names), len(buf.getvalue())))
+print('Saved art/mannequin/game-sheet.png (%d live frames, %d bytes) and embedded it in src/20-arena-drawing.js; now run npm run build' % (len(names), len(buf.getvalue())))
 

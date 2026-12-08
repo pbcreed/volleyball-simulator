@@ -40,6 +40,10 @@
 
   /* ---- tooltip stack (computer) and bottom-sheet stack (phone / touch) ---- */
   TIPS.stack = []; TIPS.sheet = []; TIPS.touch = false;
+  // like Crusader Kings III (Eli, Dec 7): a tip waits before it opens, closes as soon as the pointer leaves what it explains,
+  // and only after resting on that a while longer does it lock (the bar along its bottom fills): a locked tip stays open
+  // while the pointer is on it, so its underlined words can open their own tips. An unlocked tip never catches the pointer.
+  var TIP_WAIT = 650, TIP_NEXT = 350, TIP_LOCK = 1100;
   function tipSheetMode() { return LAY() === 'phone' || TIPS.touch; }
   function tipLevel(i) { while (TIPS.stack.length <= i) { var e = document.createElement('div'); e.className = 'tipbox'; e.setAttribute('role', 'tooltip'); e.hidden = true; e.dataset.lv = TIPS.stack.length; TIPS.stack.push(e); } var host = document.fullscreenElement || document.body; if (TIPS.stack[i].parentNode !== host) host.appendChild(TIPS.stack[i]); return TIPS.stack[i]; }
   function tipBox() { return tipLevel(0); }
@@ -54,18 +58,19 @@
     var h = t.getAttribute('data-tiph');
     if (tipSheetMode()) { sheetOpen(h, s, true); return; }
     tipCloseFrom(1); var e = tipLevel(0);
-    e.innerHTML = (h ? '<b>' + esc(h) + '</b>' : '') + glRich(s); e.hidden = false; TIPS.tgt = t;
+    e.innerHTML = (h ? '<b>' + esc(h) + '</b>' : '') + glRich(s); e.classList.remove('lock'); e.hidden = false; TIPS.tgt = t;
     tipPlace(e, t.getBoundingClientRect(), false);
+    clearTimeout(TIPS.lockT); TIPS.lockT = setTimeout(function () { if (TIPS.tgt === t && !e.hidden && t.matches(':hover')) e.classList.add('lock'); }, TIP_LOCK);
   }
   function tipOpenGl(g) {
     var G = GLOSS[g.dataset.g], box = g.closest('.tipbox'); if (!G || !box) return;
     var lv = +box.dataset.lv + 1; tipCloseFrom(lv + 1); var e = tipLevel(lv);
-    e.innerHTML = '<b>' + esc(G.l.charAt(0).toUpperCase() + G.l.slice(1)) + '</b>' + glRich(G.d); e.hidden = false;
+    e.innerHTML = '<b>' + esc(G.l.charAt(0).toUpperCase() + G.l.slice(1)) + '</b>' + glRich(G.d); e.classList.add('lock'); e.hidden = false;   // opened from a locked tip, so it is locked too
     tipPlace(e, box.getBoundingClientRect(), true);
   }
   function tipCloseFrom(i) { for (var k = i; k < TIPS.stack.length; k++) TIPS.stack[k].hidden = true; }
   function tipHovered() { return TIPS.stack.some(function (e) { return !e.hidden && e.matches(':hover'); }) || (TIPS.tgt && TIPS.tgt.isConnected && TIPS.tgt.matches(':hover')); }
-  function tipHide() { clearTimeout(TIPS.timer); clearTimeout(TIPS.hideT); TIPS.hideT = setTimeout(function () { if (tipHovered()) return; tipCloseFrom(0); TIPS.tgt = null; TIPS.lastHide = Date.now(); }, 260); }
+  function tipHide() { clearTimeout(TIPS.timer); clearTimeout(TIPS.hideT); var lk = TIPS.stack[0] && TIPS.stack[0].classList.contains('lock'); TIPS.hideT = setTimeout(function () { if (tipHovered()) return; clearTimeout(TIPS.lockT); tipCloseFrom(0); TIPS.tgt = null; TIPS.lastHide = Date.now(); }, lk ? 260 : 40); }   // unlocked: gone almost at once
   function tipCloseAll() { clearTimeout(TIPS.timer); tipCloseFrom(0); TIPS.tgt = null; sheetClose(); }
   document.addEventListener('mouseover', function (e) {
     var g = e.target.closest && e.target.closest('.tipbox .gl'); clearTimeout(TIPS.glT);
@@ -299,9 +304,9 @@
      Only the skin changes (CSS in the "stage looks" block); every screen keeps the same layout and controls. */
   var LOOK_N = { youth: 'Beach club', college: 'Varsity', pro: 'Broadcast' }, LOOK_PREF = ['auto', 'youth', 'college', 'pro'];
   var cmLookPref = 'auto'; try { var lkp = localStorage.getItem('eli-look'); if (LOOK_N[lkp]) cmLookPref = lkp; } catch (e) {}
-  // The stage whose look this season wears (CM.lk). It changes only at season end, so the year she graduates stays varsity.
-  // Saves from before v108 have no CM.lk: a pro with a school and no finished pro season is still in her graduation year.
-  function cmLookGuess(c) { if (!c || c.stage === 'youth') return 'youth'; if (c.stage === 'college') return 'college'; return c.school && !(c.seasons || []).some(function (s) { return s && s.st === 'Pro tour'; }) ? 'college' : 'pro'; }
+  // The stage whose look Lily wears now (CM.lk). It changes at season end, except that turning pro at graduation switches it at once (Eli, Dec 7).
+  // Saves from before v108 have no CM.lk, and saves from before Dec 7 can be a pro still in varsity colors: both get the look of her stage.
+  function cmLookGuess(c) { return c && (c.stage === 'college' || c.stage === 'pro') ? c.stage : 'youth'; }
   function cmLookStage(c) { return c && LOOK_N[c.lk] ? c.lk : cmLookGuess(c); }
   function cmLook(c) { return LOOK_N[cmLookPref] ? cmLookPref : cmLookStage(c); }
   function lookPrefTxt() { return LOOK_N[cmLookPref] || 'Follow Lily\'s stage'; }

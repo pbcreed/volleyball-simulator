@@ -7,9 +7,11 @@ Rules for Claude, ChatGPT/Codex and any other assistant. Read this file in full 
 | `docs/decisions.md` | Approved decisions: settled, open, and the decision log | Before you propose or brainstorm anything |
 | `docs/roadmap.md` | Priorities and status | You're choosing what to do next, or your pull request changes an item's status |
 | `docs/handoff.md` | How the game's systems work: data model, balance tables, tuning knobs | Before you change game logic, in the sections your change touches |
+| `docs/world.md` | The player world, world ranking, real pro tour and Lily's calendar | Before you change `src/17-world.js`, `src/30b-lily-world.js`, rankings, events or the tour |
 | `docs/key-rallies.md` | The approved Key Rallies design and plan | Before you touch the match engine, coaching, the Simulator, playback or replays |
 | `docs/realism.md` | Real volleyball numbers with sources, and where today's engine differs | Before you change balance numbers, the match engine's rates or the spatial model's physics |
 | `docs/playing.md` | How to play the game with `npm run play` | You run or change the career playtest |
+| `docs/art-style.md` | The game art's palette, sprite sizes, outline, light, poses and juice | Before you change sprites, layers, court drawing or effects |
 | `docs/suggestions.md` | Findings and ideas waiting for Eli | You have findings or ideas to log |
 
 Don't copy information from one file into another. Link to it instead.
@@ -31,7 +33,7 @@ This repo was recreated on December 5, 2026, and its pull request numbers restar
 | `tests/play-career.js` | Plays Lily's whole career through the real screens (`npm run play`, see `docs/playing.md`). |
 | `reports/nightly/` (branch `claude/nightly-playtest` only) | Nightly playtest reports, one file per night. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop test builds. Both load `game/index.html` unchanged. |
-| `.github/workflows/` | `check.yml`: `npm test` and the match-stats balance check (every count must equal the baseline) on pull requests, merges to `main` and by hand; a change to `.md` files only passes without the game tests. `desktop.yml`: Windows and Mac builds, by hand only. `docs-upkeep.yml`: merges docs-only pull requests and fixes `.md`-only conflicts. |
+| `.github/workflows/` | `check.yml`: `npm test` and the match-stats balance check (every count must equal the baseline), run side by side, then one `saves` result that needs both, on pull requests, merges to `main` and by hand; a change to `.md` files only passes without the game tests. `desktop.yml`: Windows and Mac builds, by hand only. `docs-upkeep.yml`: merges docs-only pull requests and fixes `.md`-only conflicts. |
 | `tools/docs-upkeep/` | The conflict fixer. Try it with `DRY_RUN=1 bash tools/docs-upkeep/fix-doc-conflicts.sh <branch>`. |
 | `tools/build.js`, `tools/split.js` | `npm run build` joins `src/` into `game/index.html`. `npm run split` copies a direct edit of `game/index.html` back into `src/`. |
 | `tools/code-map.js` | `npm run map -- <word>` lists sections and functions with their `src/` part and line number. Use it to find code instead of reading whole parts. |
@@ -67,6 +69,7 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `stage-looks` | Lily's stage looks, contrast, Train blocks and polish, the season-end look switch | about 60 s |
 | `highlights` | Highlight recording, the "Lily only" rules, Coach's Corner, highlight saves | about 60 s |
 | `block-timing` | The blocker's jump peaks as the ball arrives (replays rallies in real time) | about 110 s |
+| `key-rally-predict` | Key rally "what if" predictions: a copy stands where she stands, never touches the real match, repeats exactly, doesn't peek, opponent answers are played | about 60 s |
 | `key-rally-ui` | Key Rallies screen and replay in Simulator doubles, computer and phone | about 50 s |
 | `ai-iq` | Volleyball IQ: off is exact, on is repeatable, no manual bonus, no peeking at the hidden shot | about 13 s |
 | `key-rally` | Key rally decisions: copying the AI gives the AI's match, commitment, perception | about 2 s |
@@ -78,6 +81,7 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `save-migrate` | Every old save is repaired once on load (an old save gets its player world), gets the save version, and opening a screen never changes it | about 15 s |
 | `no-duplicates` | No function is declared twice in the same scope (only the last copy would run) | under 1 s |
 | `build-current` | `game/index.html` is exactly the `src/` parts joined | under 1 s |
+| `art-palette` | The art palette is one list (game and Aseprite copy), and every character color and ramp is on it | under 1 s |
 
 The whole suite takes about 6 minutes. In a cloud session the pinned Playwright may not find the preinstalled browser: link it under the folder name it expects and set `PLAYWRIGHT_BROWSERS_PATH` (for example `mkdir -p /tmp/pwb/chromium-1140/chrome-linux && ln -sf /opt/pw-browsers/chromium-*/chrome-linux64/* /tmp/pwb/chromium-1140/chrome-linux/`, then `PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb npm test`). Don't commit the changes `npm install` makes to `package-lock.json`.
 
@@ -132,7 +136,9 @@ Reuse statistical baselines that already passed (in `docs/handoff.md` and `docs/
 - **Never draw a body from scratch.**
   - Every character body, in every pose, comes from the **universal atlas**: `art/mannequin/master-atlas.png` (with `master-atlas.json`). Its first frame (`idle-1`) is the master body.
   - "From scratch" covers drawing a fresh body, tracing another sprite, and generating a body in code, including joint-angle drawing and code-drawn figures in `game/index.html`.
+- **Pose references.** When Eli supplies a stick-figure export (PNG + JSON from `tools/pose-tool/`, format in its README), match the joint positions and limb depth when you fix or create a frame.
 - **Need a pose the atlas doesn't have?** Start from the closest atlas frame and edit it. Mark it as new in the pull request; Eli approves it before it joins the atlas.
+- **AI-drafted poses** (Eli, 2026-12-07): a body pose may be drafted with an AI pixel tool from the closest atlas frame and cleaned up by hand. Eli approves each frame, and it is marked as AI-drafted in `master-atlas.json` (see `docs/art-style.md`).
 - **Clothes, hair and gear are layers on top of atlas bodies,** in the template colors from the atlas README. They never change the body outline.
 - **Body shape changes are made once, in the atlas** (build, proportions, head). Never for one frame, feature or character.
 - **Old sprites stay for now.** The classic code-drawn sprites stay as the "classic" Characters setting (Visuals) and the fallback, and still draw the referee, fans and look previews. Don't add new ones or redraw them.

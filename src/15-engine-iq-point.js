@@ -91,7 +91,7 @@
       ok.spot = d.area && ch.spot ? krClamp(d.area, ch.spot) : ai.spot || null;
       if (info.seamOk) ok.seam = ch.seam === 'mine' || ch.seam === 'yours' ? ch.seam : null;   // K4b (choice 7A): who takes a seam ball, called before the attack
       if (info.hesOk) ok.hes = typeof ch.hes === 'boolean' ? ch.hes : !!ai.hes;   // K4b (choices 4A, 5A): hold the swing a beat
-      m.log.push({ kind: kind, n: d.n, choice: ok, same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai.hes : undefined }) });
+      m.log.push({ kind: kind, n: d.n, choice: ok, raw: JSON.parse(JSON.stringify(ch)), same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai.hes : undefined }) });
       return done(ok);
     };
     return { decision: d };
@@ -133,7 +133,59 @@
     driver.next = function (choice) { return ctx.run(function () { return next(choice); }); };
     driver.decision = function () { var p = driver.pending(); return p && p.kr ? p : null; };
     driver.commit = function (d, choice) { if (!d || driver.pending() !== d) return false; driver.next(choice); return true; };
+    driver.dice = function (R) { ctx.random = R; };   // Key Rallies K5: a prediction's copy switches to dice of its own at the decision
     return driver;
+  }
+
+  // Key Rallies K5 (Eli, Dec 7, choices 2B, 2C and 3B): "what if". A prediction plays copies of the rally: the match's dice
+  // up to the decision she is looking at (her committed choices replayed, so the copy stands exactly where she stands),
+  // then dice of its own, seeded only from what she can see (the decision, her read, her what-if), never from the match.
+  // What she can't see and the engine already drew (the hitter's shot at a defend decision, a fake at an adjust) is drawn
+  // again from her read, and the opponents' next choice (their block call, their serve) comes from her read too, unless the
+  // what-if sets it (opt.force, choice 2C). Copies stop when the point ends or her next decision comes up.
+  // The real match, its dice and its player objects are never touched: the copies use their own players.
+  // src: the key rally as it started ({ us, them, fmt, plan, len, seed, from, k, ci }, players as krSnap took them).
+  // log: her committed choices so far (driver.kr.log). Returns { runs: [{ end: 'won'|'lost'|'on', ev, r, d }], ok }.
+  function krSnap(ps) { return JSON.parse(JSON.stringify(ps, function (k, v) { return k === '_lock' ? undefined : v; })); }
+  function krPredPick(m, key, ok) {
+    var P = m && m.pred; if (!P || P.used[key]) return null;
+    P.used[key] = 1;
+    var f = P.force && P.force[key];
+    if (f != null && (!ok || ok.indexOf(f) >= 0)) return f;
+    var mix = P.see && P.see[key]; if (!mix) return null;
+    var ks = Object.keys(mix).filter(function (k) { return mix[k] > 0 && (!ok || ok.indexOf(k) >= 0); });
+    return ks.length ? ks[pick(ks, function (k) { return mix[k]; })] : null;
+  }
+  function krPredict(src, log, d, choice, opt) {
+    opt = opt || {};
+    var N = opt.n || 24, at = d.n, runs = [], ok = true, prior = log.slice(0, at - 1).map(function (x) { return x.raw || x.choice; });   // as she gave them, so the replay checks them the same way
+    var see = d.kind === 'adjust' ? { fake: { seen: 1 } } : d.see || {};
+    var key = JSON.stringify({ k: src.k, kind: d.kind, n: at, prior: prior, see: d.see || null, c: choice || {}, f: opt.force || null });
+    for (var i = 0; i < N; i++) {
+      var from = src.from ? { r: src.from.r, rallies: src.from.rallies.slice(), forceTO: src.from.forceTO } : null;
+      var drv = krMatch(krSnap(src.us), krSnap(src.them), src.fmt, JSON.parse(JSON.stringify(src.plan)), src.len, src.seed, from, src.ci, function (n) { return n === src.k; });
+      var k0 = src.k, ev0 = 0, run = null, guard = 0, q;
+      drv.next();
+      while (!run && guard++ < 400) {
+        if (drv.M.rallies.length > k0) { var r = drv.M.rallies[k0]; run = { end: r.win === 0 ? 'won' : 'lost', ev: r.ev.slice(ev0), r: r }; break; }
+        if (drv.M.res) break;
+        q = drv.decision();
+        if (!q) { drv.next(); continue; }
+        if (q.n < at) { drv.commit(q, prior[q.n - 1]); continue; }
+        if (q.n === at) {
+          if (q.kind !== d.kind) { ok = false; break; }   // the copy must stand where she stands
+          ev0 = q.ev.length;
+          if (!opt.exact) { drv.kr.pred = { see: see, force: opt.force || null, used: {} }; drv.dice(srng(hashN('krpred:' + key + ':' + i))); }
+          drv.commit(q, choice || {});
+          continue;
+        }
+        if (q.kind === 'adjust' && d.kind === 'attack' && !opt.exact) { drv.commit(q, { tech: (choice || {}).tech, aim: (choice || {}).aim }); continue; }   // her shot stays as she planned it
+        run = { end: 'on', ev: q.ev.slice(ev0), d: q };
+      }
+      if (!run) { ok = false; break; }
+      runs.push(run);
+    }
+    return { runs: runs, ok: ok };
   }
 
   function rally(T, sv, rotIdx, fmt, plan, streak, line, manual) {
@@ -195,7 +247,9 @@
 
     function resolveServe(chosenServe, chosenZone) {
       iqRecvShade();
+      var pT = chosenServe ? null : krPredPick(manual, 'types', SR.can);   // K5: in a prediction, the serve as she reads it
       if (chosenServe) stype = chosenServe;
+      else if (pT) stype = pT;
       else if (spri.length) stype = rnd() < 0.9 || SR.can.length === 1 ? priPick(spri) : SR.can[Math.floor(rnd() * SR.can.length)];
       else if (mode === 'tough') stype = SR.can[SR.can.length - 1];
       else if (mode === 'safe') stype = SR.can[0];

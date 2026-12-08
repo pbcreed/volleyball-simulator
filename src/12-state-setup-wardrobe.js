@@ -111,7 +111,7 @@
   }
 
   /* ---------- player card ---------- */
-  function px(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(x, y, w, h); }
+  function px(c, x, y, w, h, col) { c.fillStyle = pal(col); c.fillRect(x, y, w, h); }
   function drawAvatar() {
     var c = $('avatar').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 40, 48); c.setTransform(2, 0, 0, 2, 0, 0); c.imageSmoothingEnabled = false;
     sprite(c, 10, 24, C.eliLook, tok('--leg'), null, 'idle', 1, false, 0);
@@ -364,7 +364,7 @@
     var a = autoAb(m);
     return Object.keys(ABC).map(function (cat) {
       var ks = ABK.filter(function (k) { return ABIL[k].c === cat && !ABIL[k].base; });
-      return '<div class="mini"><b>' + ABC[cat] + ':</b> ' + ks.map(function (k) { var A = ABIL[k]; return a[k] ? esc(A.n) : '<s title="Needs ' + (DSL[A.sk] || SKL[A.sk]) + ' ' + A.lv + '">' + esc(A.n) + ' (' + (DSL[A.sk] || SKL[A.sk]) + ' ' + A.lv + ')</s>'; }).join(', ') + '</div>';
+      return '<div class="mini"><b>' + ABC[cat] + ':</b> ' + ks.map(function (k) { var A = ABIL[k]; return a[k] ? esc(A.n) : '<s' + tipA('Locked', 'Needs ' + (DSL[A.sk] || SKL[A.sk]) + ' ' + A.lv) + '>' + esc(A.n) + ' (' + (DSL[A.sk] || SKL[A.sk]) + ' ' + A.lv + ')</s>'; }).join(', ') + '</div>';
     }).join('') + '<div class="mini">Shots and serves picked above only get used if the skill is high enough.</div>';
   }
   function renderEliLook() {

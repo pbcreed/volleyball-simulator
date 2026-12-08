@@ -138,18 +138,22 @@
     <div class="mpt" id="pointStrip" aria-label="Every point so far, by who won it" hidden></div>
     <div class="sbugW" aria-hidden="true"><div class="sbug" id="sbug"></div></div>
     <canvas id="court" width="640" height="320" role="img" aria-label="Pixel volleyball court showing the rally"></canvas>
+    <canvas id="krOver" tabindex="0" role="img" aria-label="Key rally: tap or drag on the court to move your spot or aim" hidden></canvas>
     <section id="krPanel" aria-labelledby="krTitle" hidden>
-      <div class="krHead"><b id="krTitle"></b><span class="mini num" id="krCtx"></span><button type="button" class="btn ghost" id="krTrail" aria-pressed="true" title="Everyone's path and the ball's flights so far">Trails</button></div>
+      <div class="krHead"><b id="krTitle"></b><span class="mini num" id="krCtx"></span><button type="button" class="btn ghost" id="krView" aria-pressed="false" data-tiph="Match view" data-tip="Choose on the match view instead of the overhead court. Press again to go back." hidden>Match view</button><button type="button" class="btn ghost" id="krTrail" aria-pressed="false" data-tiph="More" data-tip="Also show her read of them, the odds and how well she knows each technique, everyone's path and the ball's flights so far, and where everyone stood at your previous decision.">More</button></div>
+      <div class="krTrack" id="krTrack" aria-label="The rally so far"></div>
+      <div class="krLast" id="krLast" aria-live="polite" hidden></div>
       <div class="krBody">
         <div class="krCv"><canvas id="krCourt" width="760" height="400" tabindex="0" role="img" aria-label="Overhead court: tap or drag to move your spot or aim"></canvas><div class="krKey" id="krKey"></div></div>
         <div class="krSide">
           <div class="krRead" id="krRead"></div>
           <div class="krOpts" id="krOpts" role="group" aria-label="Technique"></div>
           <div class="krOpts" id="krAims" role="group" aria-label="Serve target" hidden></div>
+          <div class="krWhat" id="krWhat" hidden></div>
           <div class="mini" id="krSum" aria-live="polite"></div>
-          <div class="krAct"><button type="button" class="btn" id="krCommit">Commit</button><button type="button" class="btn ghost" id="krReset">Reset</button><button type="button" class="btn ghost" id="krBack" data-tiph="Hand back" data-tip="She plays the rest of this rally on her own.">Hand back</button></div>
         </div>
       </div>
+      <div class="krAct"><button type="button" class="btn" id="krCommit">Commit</button><button type="button" class="btn ghost" id="krReset">Reset</button><button type="button" class="btn ghost" id="krWhatBtn" data-tiph="What if" data-tip="Try this pick before you commit: the rally plays out 24 times from here, from your read of them, and the most common way shows as a ghost on the court. The real rally doesn't change.">What if</button><button type="button" class="btn ghost" id="krBack" data-tiph="Hand back" data-tip="She plays the rest of this rally on her own.">Hand back</button></div>
     </section>
     <div id="coachStatus" role="status"></div>
     <div class="ticker" id="ticker"><span id="tkPlay">&nbsp;</span><span id="tkCall"></span></div>

@@ -2,8 +2,9 @@
 //  1. Contrast: opens Train > Hours in each look, on a computer and a phone, and measures every piece of visible
 //     text in the career chrome against the background it actually sits on. Normal text needs 4.5:1, large text 3:1.
 //     The varsity look is checked once per school, because its colors come from the school.
-//  2. Season end: a save in the year Lily graduates (from before looks existed) must keep the varsity look until
-//     the season ends, then switch to the broadcast look, and remember which look each finished season used.
+//  2. Turning pro: a save in the year Lily graduates (from before looks existed, already a pro) must show the broadcast
+//     look as soon as it loads (Eli, Dec 7: the look switches when she turns pro), keep it through season end, and
+//     record the look each finished season ended in.
 //  3. Half-hour blocks: + and -, a tap on a block, and the arrow keys change the hours by half an hour.
 //  4. Train polish: hours read as pairs, quiet empty cells, the caption names a drill done on the sand, body losses
 //     are amber with a cause, the health cell has a value, and Lily's inbox shows five plus "See all".
@@ -98,35 +99,57 @@ async function contrast(browser) {
   return worst;
 }
 
+// answer whatever comes up first (season recap, a splash, a story choice, or the specialization pick: decide later), then Continue
+async function nextWeek(page) {
+  for (let k = 0; k < 12; k++) {
+    const hit = await page.evaluate(() => {
+      const vis = (b) => b && b.offsetParent !== null && !b.disabled;
+      const b = ['[data-act="recapok"]', '[data-act="splashok"]', '[data-act="speclater"]', '#cmStory .stOpts button', '#cmStory button'].map((q) => Array.prototype.filter.call(document.querySelectorAll(q), vis)[0]).filter(Boolean)[0];
+      const st = document.querySelector('#cmStory .story'); if (!b && st) { st.click(); return 'story'; }
+      if (b) { b.click(); return 'btn'; } return '';
+    });
+    if (!hit) break; await page.waitForTimeout(350);
+  }
+  await page.evaluate(() => { const b = document.querySelector('#cmHud .contb'); if (b) b.click(); }); await page.waitForTimeout(300);
+}
+
+// a senior in varsity colors switches to the broadcast look the week she graduates and turns pro
+async function turnPro(browser) {
+  const S = JSON.parse(fs.readFileSync(path.join(FIX, 'v107-lily-career.json'), 'utf8'));
+  S.cm.collegeYr = 3; S.cm.week = 20; S.cm.lk = 'college'; S.cm.pending = null; S.cm.ev = null;
+  const { ctx, page, errs } = await open(browser, { phone: false, look: 'auto', save: JSON.stringify(S) });
+  const look = () => page.evaluate(() => document.getElementById('cmRoot').getAttribute('data-look'));
+  const cm = () => page.evaluate(() => JSON.parse(localStorage.getItem('eli-career')).cm);
+  if (await look() !== 'college') fail('senior year: shows ' + await look() + ', expected varsity');
+  let c = await cm();
+  for (let i = 0; i < 8 && c.stage !== 'pro'; i++) { await nextWeek(page); c = await cm(); }
+  console.log('turned pro: year ' + c.year + ', week ' + c.week + ', stage ' + c.stage + ', look ' + await look() + ', saved lk ' + c.lk);
+  if (c.stage !== 'pro') fail('turn pro: never graduated (week ' + c.week + ')');
+  if (await look() !== 'pro' || c.lk !== 'pro') fail('turn pro: look ' + await look() + ', saved lk ' + c.lk + ', expected broadcast at once');
+  if (errs.length) fail('turn pro: page errors: ' + errs.slice(0, 3).join(' | '));
+  await ctx.close();
+}
+
 async function seasonEnd(browser) {
   const save = fs.readFileSync(path.join(FIX, 'v107-lily-graduation-year.json'), 'utf8');
   const { ctx, page, errs } = await open(browser, { phone: false, look: 'auto', save });
   const look = () => page.evaluate(() => document.getElementById('cmRoot').getAttribute('data-look'));
   const cm = () => page.evaluate(() => JSON.parse(localStorage.getItem('eli-career')).cm);
-  if (await look() !== 'college') fail('graduation year: shows ' + await look() + ', expected the varsity look until season end');
+  if (await look() !== 'pro') fail('graduation year: shows ' + await look() + ', expected the broadcast look once she is a pro');
   console.log('graduation year, week 46: ' + await look());
   let c = await cm();
+  if (c.lk !== 'pro') fail('graduation year: the repaired save keeps look ' + c.lk);
   for (let i = 0; i < 30 && c.year === 2047; i++) {
-    // answer whatever comes up first (season recap, a splash, a story choice, or the specialization pick: decide later)
-    for (let k = 0; k < 12; k++) {
-      const hit = await page.evaluate(() => {
-        const vis = (b) => b && b.offsetParent !== null && !b.disabled;
-        const b = ['[data-act="recapok"]', '[data-act="splashok"]', '[data-act="speclater"]', '#cmStory .stOpts button', '#cmStory button'].map((q) => Array.prototype.filter.call(document.querySelectorAll(q), vis)[0]).filter(Boolean)[0];
-        const st = document.querySelector('#cmStory .story'); if (!b && st) { st.click(); return 'story'; }
-        if (b) { b.click(); return 'btn'; } return '';
-      });
-      if (!hit) break; await page.waitForTimeout(350);
-    }
-    await page.evaluate(() => { const b = document.querySelector('#cmHud .contb'); if (b) b.click(); }); await page.waitForTimeout(300);
+    await nextWeek(page);
     c = await cm();
-    if (c.year === 2047 && await look() !== 'college') fail('graduation year, week ' + c.week + ': look switched before season end');
+    if (c.year === 2047 && await look() !== 'pro') fail('graduation year, week ' + c.week + ': look went back to ' + await look());
   }
   const prev = (c.seasons || []).filter((s) => s.y === 2047)[0];
   console.log('after season end: year ' + c.year + ', look ' + await look() + ', saved lk ' + c.lk + ', 2047 season lk ' + (prev && prev.lk));
   if (c.year !== 2048) fail('season end: never reached 2048 (year ' + c.year + ')');
   if (await look() !== 'pro') fail('season end: shows ' + await look() + ', expected broadcast');
   if (c.lk !== 'pro') fail('season end: saved look is ' + c.lk);
-  if (!prev || prev.lk !== 'college') fail('season end: the 2047 season does not remember its varsity look');
+  if (!prev || prev.lk !== 'pro') fail('season end: the 2047 season does not record the look it ended in');
   if (errs.length) fail('season end: page errors: ' + errs.slice(0, 3).join(' | '));
   await ctx.close();
 }
@@ -202,6 +225,7 @@ async function polish(browser) {
 (async () => {
   const browser = await chromium.launch();
   const worst = await contrast(browser);
+  await turnPro(browser);
   await seasonEnd(browser);
   await blocks(browser);
   await polish(browser);

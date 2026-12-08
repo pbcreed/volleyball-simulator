@@ -365,7 +365,7 @@
     else if (a === 'cancel') HLUI.ask = null;
     else if (a === 'drop') { var s = +b.dataset.s; if (HLUI.arm !== s) { HLUI.arm = s; renderCM(); hlFocus('[data-hl="drop"][data-s="' + s + '"]'); return; } HLUI.arm = -1; hlCornerDrop(s); }
     if (a !== 'drop') HLUI.arm = -1;
-    renderCM(); hlFocus(a === 'tab' ? '[data-hl="tab"][data-v="' + b.dataset.v + '"]' : a === 'more' ? '[data-hl="more"][data-k="' + b.dataset.k + '"]' : a === 'save' && HLUI.ask ? '[data-hl="replace"]' : '#ccPanel');
+    renderCM(); if (a === 'tab') paneIn(document.querySelector('#hlPanel .hlIn')); hlFocus(a === 'tab' ? '[data-hl="tab"][data-v="' + b.dataset.v + '"]' : a === 'more' ? '[data-hl="more"][data-k="' + b.dataset.k + '"]' : a === 'save' && HLUI.ask ? '[data-hl="replace"]' : '#ccPanel');
   }
   function hlFocus(sel) { var el = document.querySelector('#cmScreen ' + sel) || (sel.charAt(0) === '#' && $(sel.slice(1))); if (el) { if (!el.hasAttribute('tabindex') && !/BUTTON|A|INPUT/.test(el.tagName)) el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } }
   document.addEventListener('click', hlClick);

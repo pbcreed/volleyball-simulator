@@ -112,11 +112,19 @@ body.stadium-on #arena.stadium.stside.stplan > .board, body.stadium-on #arena.st
 body.stadium-on #arena.stadium #court { align-self: center; max-width: 100%; margin: 0 auto; border-radius: var(--r); border: 2px solid var(--line); flex: none; }
 body.stadium-on #arena.stadium #ticker { margin: 0; }
 #arena:not(.stadium) { position: relative; }
+.krLast { margin: 4px 0 6px; padding: 4px 8px; border-left: 3px solid var(--sand, #c4a466); background: var(--panel2); font-weight: 700; font-size: 13px; }
+#krOver { position: absolute; z-index: 4; touch-action: none; cursor: crosshair; }
+#krOver[hidden] { display: none; }
+#krPanel.onCourt #krCourt { display: none; }
+#krPanel.lite .krRead, #krPanel.lite .krOpts .btn i { display: none; }
+#krPanel.busy .krBody, #krPanel.busy .krAct { opacity: .5; pointer-events: none; }
 #krPanel { margin: 6px 0; padding: 8px; border: 2px solid var(--line); border-radius: var(--r); background: var(--panel); box-shadow: 0 3px 0 var(--line); }
 .krHead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
 .krHead b { font-size: 14px; }
-.krHead #krTrail { margin-left: auto; padding: 2px 8px; font-size: 12px; min-height: 30px; }
-.krHead #krTrail[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
+.krHead #krView { margin-left: auto; }
+.krHead #krView[hidden] + #krTrail { margin-left: auto; }
+.krHead .btn { padding: 2px 8px; font-size: 12px; min-height: 30px; }
+.krHead .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 .krBody { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .krCv { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .krKey { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; line-height: 16px; }
@@ -128,14 +136,30 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 .krRead { display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; }
 .krRead .kc { padding: 2px 6px; border-radius: var(--r); background: var(--panel2); }
 .krRead .krcv { display: inline-block; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid; margin: 0 3px 0 1px; vertical-align: -1px; }
-.krOpts { display: flex; flex-wrap: wrap; gap: 4px; }
-.krOpts .btn { padding: 4px 8px; font-size: 12px; min-height: 34px; }
+.krOpts { display: flex; flex-wrap: wrap; gap: 3px; }
+.krOpts .btn { padding: 2px 7px; font-size: 12px; min-height: 30px; }
+.krOpts .btn .kn { font-size: 10px; opacity: .65; margin-right: 4px; }
+.krTrack { display: flex; flex-wrap: wrap; gap: 2px; margin: 2px 0 4px; font-size: 11px; }
+.krTk { padding: 1px 6px; border-radius: var(--r, 2px); background: var(--panel2); border-left: 3px solid transparent; }
+.krTk.us { border-left-color: #1f8fc4; }
+.krTk.them { border-left-color: #e2574a; }
+.krTk.her { font-weight: 800; }
+.krTk.now { background: var(--sand); color: var(--on-accent); font-weight: 800; }
 .krOpts .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 .krOpts .btn i { font-style: normal; opacity: .7; margin-left: 4px; letter-spacing: -1px; }
-.krAct { display: flex; gap: 6px; position: sticky; bottom: 0; z-index: 1; padding: 4px 0 2px; background: var(--panel); }
+.krWhat { display: flex; flex-direction: column; gap: 4px; }
+.krAns, .krPv { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.krAns .btn, .krPv .btn { padding: 3px 7px; font-size: 12px; min-height: 30px; }
+.krAns .btn[aria-pressed="true"], .krPv .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
+.krPv > .mini { flex-basis: 100%; }
+.krPg { text-align: left; border-left-width: 4px; }
+.krPg.up { border-left-color: #2e9e5b; }
+.krPg.dn { border-left-color: #e2574a; }
+.krAct { display: flex; gap: 6px; position: sticky; bottom: 0; z-index: 5; margin-top: 6px; padding: 4px 0 2px; background: var(--panel); }   /* the whole panel's bar, so Commit stays on screen (review fix, Dec 7) */
+.krWhat, .krPv { scroll-margin-bottom: 68px; }
 .krAct .btn { flex: 1 1 auto; min-height: 36px; }
 #krBtn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
-@media (pointer: coarse) { .krOpts .btn, .krAct .btn { min-height: 42px; } }
+@media (pointer: coarse) { .krOpts .btn, .krAct .btn, .krAns .btn, .krPv .btn { min-height: 42px; } }
 /* Stadium: a side sheet next to the court on wide screens, a bottom sheet under it on phones */
 body.stadium-on #arena.stadium #krPanel:not([hidden]) { position: fixed; z-index: 96; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); top: var(--stDock, 45vh); bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); overflow-y: auto; overscroll-behavior: contain; margin: 0; }
 @media (min-width: 641px) { body.stadium-on #arena.stadium #krPanel:not([hidden]) { left: auto; top: calc(env(safe-area-inset-top, 0px) + 56px); bottom: auto; width: min(680px, 56vw); max-height: calc(100vh - 124px); } }
