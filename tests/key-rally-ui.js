@@ -165,6 +165,16 @@ async function decide(page, touch, label, step) {
     await page.locator('#krCourt').scrollIntoViewIfNeeded();
   }
   seen.add(s.d.kind);
+  if (s.d.kind === 'attack' && Array.isArray(s.d.aims)) {   // Eli, Dec 8: the bar covered shot areas when hitting on a shorter screen
+    const hid = await page.evaluate(() => {
+      var K = window.krTest.live().kr, d = K.d, out = [];
+      Object.keys(d.aims).forEach(function (id) { var A = d.aims[id]; [[0, 0], [A.r, 0], [-A.r, 0], [0, A.r], [0, -A.r]].forEach(function (o) {
+        var p = window.krTest.toScreen(1, A.u + o[0], A.v + o[1]), el = document.elementFromPoint(p.x, p.y);
+        if (!el || ['krOver', 'court', 'krCourt'].indexOf(el.id) < 0) out.push(id + ' under ' + (el ? el.id || el.className : 'the screen edge')); }); });
+      return out;
+    });
+    assert.deepEqual(hid, [], 'every shot area is on screen, clear of the bar and the score');
+  }
   assert(await page.locator('#krPanel').isVisible(), 'the key rally panel is visible');
   assert(await page.evaluate(() => window.krTest.noLeak()), 'the panel shows no recommendation');
   assert(!(await page.evaluate(() => window.krTest.readPct())), 'More shows no read shares or passing numbers: those are What if\'s (Eli, Dec 8 playtest)');
@@ -454,7 +464,7 @@ async function hiddenElsewhere(browser) {
   if (shots) fs.mkdirSync(shots, { recursive: true });
   const browser = await chromium.launch();
   try {
-    await slice(browser, { viewport: { width: 1280, height: 800 } }, 'computer');
+    await slice(browser, { viewport: { width: 1280, height: 620 } }, 'computer');   // a short laptop window: the browser's own bars take the rest
     await slice(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, 'phone');
     await replayRepeat(browser);
     await hiddenElsewhere(browser);
