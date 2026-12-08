@@ -244,7 +244,7 @@
     $('usName').textContent = 'Lily + ' + src.mate; $('themName').textContent = src.opp;
     try { boardFaces({ us: us, them: them }); } catch (e) {}
     current = { date: today(), fmt: us.length, ev: src.evn, opp: src.opp, usLabel: 'Lily + ' + src.mate, cm: false, plan: {}, auto: false, hlView: true };
-    loopId++; lastTs = 0; paused = false; $('gpPanel').hidden = true;
+    loopId++; lastTs = 0; paused = false;
     ambStop(); ambStart(src.env.beach, src.env.str);
     var M = { rallies: rallies, us: us, them: them, env: src.env, sets: src.sets.length ? src.sets : [rallies[rallies.length - 1].score], res: src.res, line: {} };
     var first = rallies[0], pre = rl[0].p;
@@ -254,7 +254,7 @@
     var done = src.sets.filter(function (s, i) { return i < first.set; }).map(function (s) { return s[0] + '-' + s[1]; });
     $('setsTxt').textContent = 'Set ' + (first.set + 1) + (one && done.length ? ' · ' + done.join(', ') : '');
     $('feed').innerHTML = ''; $('feed2').innerHTML = ''; $('xpBar').hidden = true; $('result').hidden = true; $('live').hidden = true; $('coachStatus').textContent = '';
-    ['gpBtn', 'toBtn', 'fireBtn'].forEach(function (id) { var b = $(id); if (b) { b.dataset.hlHid = b.hidden ? '1' : ''; b.hidden = true; } });
+    ['toBtn', 'fireBtn'].forEach(function (id) { var b = $(id); if (b) { b.dataset.hlHid = b.hidden ? '1' : ''; b.hidden = true; } });
     addFeed('<div class="setline">' + esc(one ? (opts.title || 'Highlight') + ': ' + (opts.why || '') : 'Coach\'s Corner: ' + hlEvTxt(src) + ' vs ' + src.opp) + '</div>');
     hlBar(); A.hidden = false;
     setSpeed(one ? 0.5 : 1); $('pauseBtn').textContent = 'Pause'; $('pauseBtn').setAttribute('aria-pressed', 'false');
@@ -288,7 +288,7 @@
     if (!HLR) return; var back = HLR.back; HLR = null;
     loopId++; ambStop(); play = null; current = null; arena.ball = null;
     ['hlTop', 'hlBot'].forEach(function (id) { var el = $(id); if (el) el.remove(); });
-    ['gpBtn', 'toBtn', 'fireBtn'].forEach(function (id) { var b = $(id); if (b) { b.hidden = b.dataset.hlHid === '1'; delete b.dataset.hlHid; } });
+    ['toBtn', 'fireBtn'].forEach(function (id) { var b = $(id); if (b) { b.hidden = b.dataset.hlHid === '1'; delete b.dataset.hlHid; } });
     if (keep) return;
     $('arena').hidden = true; cmBusy = false; renderCM();
     var f = back && $(back); if (!f) return;

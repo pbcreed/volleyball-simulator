@@ -12,23 +12,16 @@
     tg2: ['Serve target: 2nd priority (about 25%)', [['none', 'None (1st priority gets 70%)']].concat([['pass', 'Weakest passer'], ['mental', 'Shakiest head (lowest Mental)'], ['rattled', 'Whoever is rattled right now'], ['weakhit', 'Make their weakest hitter attack'], ['spread', 'Spread it around']])],
     off: ['Team offense', [['balanced', 'Balanced'], ['power', 'Swing hard'], ['place', 'Place shots']]],
     def: ['Block calls', [['read', 'Read the hitter (mostly 1 and 2)'], ['line', 'Mostly 1: block line'], ['angle', 'Mostly 2: block angle'], ['fake3', 'Mostly 3: fake cross, block line'], ['fake4', 'Mostly 4: fake line, block cross'], ['pull', 'Mostly 5: pull']]],
-    blk: ['Who takes the net', [['auto', 'By role: a defender stays back, otherwise the better blocker blocks'], ['clover', 'Lily blocks'], ['partner', 'Partner blocks, Lily defends']]],
+    blk: ['Who takes the net', [['auto', 'By role: a defender stays back, otherwise the better blocker blocks'], ['clover', 'Lily blocks'], ['partner', 'Partner blocks, Lily defends'], ['none', 'No one blocks: both defend']]],
     set: ['Setting', [['auto', 'Hand set good passes, bump the rest'], ['hand', 'Hand set everything'], ['bump', 'Bump set everything']]],
     opt: ['Attack on two', [['sometimes', 'When the pass is tight'], ['often', 'Look for it often'], ['never', 'Never']]],
     to: ['Timeouts', [['auto', 'Stop a 3-point run'], ['early', 'Stop a 2-point run'], ['late', 'Save it for a 4-point run'], ['never', 'Only when I call it']]]
   };
   function cmPlayHtml() {
-    var c = CM, ps = cmPS(c), sel = function (k) { var D = CM_PSOPT[k]; return '<label class="lk"><span>' + D[0] + '</span><select data-cm="ps-' + k + '">' + D[1].map(function (o) { return '<option value="' + o[0] + '"' + (ps[k] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>'; };
+    var c = CM, ps = cmPS(c), D = CM_PSOPT.blk;
     abCareerFix(c, 'Lily');
-    var L = function (key) { return function () { return cmPS(CM)[key]; }; }, S = function (key) { return function (v) { cmPS(CM)[key] = v; save(); }; };
-    priReg('cm-shots', L('shotPri'), S('shotPri'), renderCM); priReg('cm-svs', L('svPri'), S('svPri'), renderCM);
-    priReg('cm-tgs', L('tgs'), S('tgs'), renderCM); priReg('cm-calls', L('calls'), S('calls'), renderCM);
-    var shotIt = ATT.map(function (t) { return [t, ATL[t], !abHas(c, t)]; }), svIt = [['best', 'Her best serve (updates as she learns)']].concat(SVT.map(function (t) { return [t, SVL[t], t !== 'basic' && !abHas(c, t)]; }));
-    var unl = ATT.filter(function (t) { return abHas(c, t); }), off = unl.filter(function (t) { return ps.shotPri.indexOf(t) < 0; });
-    return '<section class="panel"><details class="fold"' + (cmFold.play ? ' open' : '') + ' data-fold="play"><summary><span class="ptitle px">' + icon('gear', 12) + ' PLAYSTYLE AND GAME PLAN</span></summary><div class="mini">How Lily plays every match. ' + PRI_NOTE + ' Shots and serves unlock when she learns them (Train, Abilities).</div>' +
-      '<span class="label">Attacking</span><div class="srgrid">' + sel('style') + priHtml('cm-shots', 'Shot priorities', shotIt, ps.shotPri, { tags: true, foot: 'Style decides swing or shot first; then she leans on this list.' + (off.length ? ' Not on the list (rarely used): ' + off.map(function (t) { return ATL[t]; }).join(', ') + '.' : '') }) + '</div>' +
-      '<span class="label">Serving</span><div class="srgrid">' + sel('smode') + priHtml('cm-svs', 'Serve priorities', svIt, ps.svPri, { share: 0.9, foot: 'The other 10%: any serve she has.' }) + priHtml('cm-tgs', 'Serve targets', TG_ITEMS, ps.tgs, { share: tgShare(ps.tgs.length), foot: 'The other ' + Math.round((1 - tgShare(ps.tgs.length)) * 100) + '%: anywhere.' }) + '</div>' +
-      '<span class="label">Team plan with her partner</span><div class="srgrid">' + sel('off') + sel('blk') + sel('set') + sel('opt') + sel('to') + priHtml('cm-calls', 'Block calls', CALL_ITEMS, ps.calls, { foot: 'Each call is used about 85% of the time it comes up. Calls 3 to 5 need the blocker to have learned them, or they fall back to reading the hitter.' }) + '</div></details></section>';
+    return '<section class="panel"><details class="fold"' + (cmFold.play ? ' open' : '') + ' data-fold="play"><summary><span class="ptitle px">' + icon('gear', 12) + ' ROLES</span></summary><div class="mini">The game picks her shots, serves and calls from what she knows. You choose who blocks.</div>' +
+      '<div class="srgrid"><label class="lk"><span>' + D[0] + '</span><select data-cm="ps-blk">' + D[1].map(function (o) { return '<option value="' + o[0] + '"' + (ps.blk === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div></details></section>';
   }
   /* ---- career UI: a game-style hub (HUD, one screen at a time, bottom nav, toasts, story splashes) ---- */
   var cmTab = 'home', cmCalSel = 0, cmSplashQ = [], heroRAF = 0, SPRQ = [];
@@ -198,7 +191,7 @@
       cmHub === 'rivals' ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + (rv.length ? rv.map(function (r) { var I = r.idn && OPP_ID[r.idn]; return '<div class="rvrow"><b>' + esc(r.a + ' / ' + r.b) + '</b><span>Head-to-head <b>' + r.w + '-' + r.l + '</b>' + (I ? ' · ' + esc(I.n) : '') + '</span>' + (r.last ? '<span class="mini">Last: ' + (r.last.res === 'W' ? 'won ' : 'lost ') + esc(r.last.sets) + ' at ' + esc(r.last.ev) + '</span>' : '<span class="mini">Not met yet</span>') + '</div>'; }).join('') : '<div class="mini">Rivals show up as Lily climbs.</div>') + '</section>' :
       cmHub === 'season' ? '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' THIS SEASON</div><div class="plan"><div><span class="mini">Record</span><b>' + c.season.w + '-' + c.season.l + '</b></div><div><span class="mini">Ranking</span><b>' + esc(cmRankLbl()) + '</b></div><div><span class="mini">Titles</span><b>' + (c.season.titles || 0) + '</b></div><div><span class="mini">Best finish</span><b>' + esc(c.season.best || '-') + '</b></div></div>' + cmRankHtml(c) + '<button type="button" class="btn ghost wide" data-act="tab" data-v="cal">Full calendar</button></section>' : '';
     return '<div class="hub">' + hubStage('hero', 'Lily and her partner passing on the beach', stageBanner() + ' · ' + cmMon(c.week) + ' ' + c.year, hd[0], hd[1], c.retired ? '' : 'clover') + '<div class="hubact">' + cmWeekPanel() + '</div></div>' +
-      hubTiles(T, cmHub, 'act') + hubSheet(dr, 'act', cmHub, ({ scout: 'Scouting report', plan: 'Game plan', goals: 'Season goals', rivals: 'Rivals', season: 'This season', msgs: 'Messages' })[cmHub] || '');
+      hubTiles(T, cmHub, 'act') + hubSheet(dr, 'act', cmHub, ({ scout: 'Scouting report', plan: 'Roles', goals: 'Season goals', rivals: 'Rivals', season: 'This season', msgs: 'Messages' })[cmHub] || '');
   }
 
   /* ---- train ---- */

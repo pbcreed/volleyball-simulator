@@ -37,6 +37,7 @@ When Eli decides something, add a line to the **Decision log** in the same pull 
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-08: The game plan is removed (option 1C, Simulator 2B): the game picks serve, attack, set, block calls and timeouts itself, in Lily's career and the Simulator, and the in-match Game plan panel is gone. The player keeps one choice, who blocks (Lily, partner or no one; the Simulator also has a better-blocker option). Court side (left or right) is a separate follow-up. Bare's frozen plan screen is untouched. Eli.
 - 2026-12-08: Testers get a short guided intro (five skippable steps) when a new Lily career starts, shown once per device. Eli chose it over a menu card, a scripted first week, or a mix. Eli.
 - 2026-12-08: Stadium is the only match view: the classic view and its Stadium/Exit button are removed; the weather line and point strip come up with the controls. Eli.
 - 2026-12-08: Match screen: Stadium is the default view and becomes a clean screen (option C of https://claude.ai/artifact/BJdUmx5D75GwiQRGe5Hysq): only the court and a small score while it plays; the controls are main-menu-style words that come up on a mouse move, a key or a tap and fade after 3 seconds. Eli.

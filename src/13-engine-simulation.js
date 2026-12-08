@@ -293,6 +293,9 @@
   function priShare(n, i) { var tot = 0; for (var j = 0; j < n; j++) tot += PRW[j] || 0.02; return (PRW[i] || 0.02) / tot; }
   function tgShare(n) { return Math.min(0.85, 0.6 + 0.1 * n); }
   function planTgs(pl) { if (pl && Array.isArray(pl.tgs) && pl.tgs.length) return pl.tgs; var a = [(pl && pl.tg1) || (pl && pl.serve === 'spread' ? 'spread' : 'pass')]; if (pl && pl.tg2 && pl.tg2 !== 'none' && pl.tg2 !== a[0]) a.push(pl.tg2); return a; }
+  // The tactics the game picks for the player's team (no game plan to set): the same values a new career always started with.
+  // Only who blocks is the player's choice (plan.blocker), added by the caller.
+  function autoPlan(extra) { var p = { serve: 'weak', tgs: ['pass', 'mental'], calls: ['read'], off: 'balanced', setStyle: 'auto', opt: 'sometimes', to: 'auto' }; if (extra) Object.keys(extra).forEach(function (k) { p[k] = extra[k]; }); return p; }
   function planCalls(pl) { return pl && Array.isArray(pl.calls) && pl.calls.length ? pl.calls : [(pl && pl.def) || 'read']; }
   var SHOT_RM = [3.2, 2.2, 1.7, 1.35, 1.15, 1.05, 1];
   function shotMul(AK, t) { if (AK.pri && AK.pri.length) { var i = AK.pri.indexOf(t); return i < 0 ? 0.5 : SHOT_RM[i] || 1; } return t === AK.fav ? 3 : 1; }
