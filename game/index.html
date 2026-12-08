@@ -3883,7 +3883,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         if (nx.a === 'whistle' || nx.a === 'net') { stop(tHit + 0.6); break; }
         if (nx.a === 'kill') {
           var kd = nx.ti != null ? nx.ti : dI, base = e.aim ? spP(dcs, e.aim.u, e.aim.v) : spShotPt(dcs, hP.y, dir), lp2;
-          if (nx.tool) { lp2 = spP(dcs, rr(-1, 4), (hP.y >= 0 ? 1 : -1) * rr(4.6, 6.5)); land(lp2, spTv(hP, lp2, 16), 'tool', k + 1, false); }
+          if (nx.tool) {   // off the blocker's hands at the net, then out wide (it used to fly straight out from the hitter's hand)
+            var tb = { x: spS(dcs) * 0.05, y: pos[ds][bi].y + rr(-0.3, 0.3), z: Math.min(Bd[ds][bi].touch - 0.05, Math.max(net + 0.1, hP.z - 0.2)) };
+            fly(tb, 0.07, 'tool', k + 1, false); cur = { p: tb, t: tHit + 0.07, s: ds, i: bi };
+            lp2 = spP(dcs, rr(-1, 4), (hP.y >= 0 ? 1 : -1) * rr(4.6, 6.5)); land(lp2, spTv(tb, lp2, 12), 'tool', k + 1, false).rb = 1;
+          }
           else {
             var pick0 = landFor(dcs, base, ds, kd, T0fn, nx.tch ? 'touch' : 'kill', hard ? 0.9 : 1.5), c0 = pick0.c;
             if (nx.close) { var Lc = spLoc(dcs, c0); if (Math.abs(Lc.v) > 2.5) Lc.v = (Lc.v > 0 ? 1 : -1) * 3.97; else Lc.u = 7.97; c0 = spP(dcs, Lc.u, Lc.v); }
@@ -6071,7 +6075,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     speedRun: 170,                                   // a player running faster than this (world px/s) trails speed lines
     // after a key rally (Eli, 2026-12-07: less dead time, and a hard swing's ball bounces)
     tailLast: 0.5, tailReplay: 0.8, holdLast: 1200,  // seconds the last step and the replay run on after the ball lands; ms the result line holds
-    bounceUp: 0.42, bounceFwd: 0.55, bounceLoss: 0.4, bounceMax: 4.2, bounceN: 2   // a hard swing's bounce: share of the landing speed kept up and forward, kept per bounce, top speed up (m/s), bounces
+    bounceUp: 0.35, bounceFwd: 0.16, bounceLoss: 0.4, bounceMax: 2.6, bounceN: 2   // a hard swing's bounce: share of the landing speed kept up and forward, kept per bounce, top speed up (m/s), bounces. Sand soaks up a spike: about 1.7 m of hop and roll (Dec 8: 0.55 forward carried the ball ~7 m, out of the court, after a kill that landed in)
   };
   function fxMotion() { return !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
   // A shadow on the sand under something z world px up: smaller and fainter the higher it is, so the ball's height reads (J1).
@@ -7249,6 +7253,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         else if (o.a === 'block') { w.push(nm(o.s, o.i) + ' blocked it.'); good = true; }
         else if (o.a === 'dig' && me(o)) { w.push('You dug it, ' + KR_Q[o.q] + '.' + (dist('your spot') ? ' It came' + dist('your spot') : '')); good = true; }
         else if (o.a === 'dig') { w.push(nm(o.s, o.i) + ' dug it.' + (dist('your spot') ? ' It came' + dist('your spot') : '')); good = true; }
+        else if (o.a === 'kill' && o.tool) { w.push('It came off the block and out.'); good = false; }   // a tool: the ball mark is out of the court, and that is right
+        else if (o.a === 'kill' && o.shankLost) { w.push('Dug, but shanked out of reach.'); good = false; }
         else if (o.a === 'kill') { w.push('It went down' + (dist('your spot') || '.')); good = false; }
         else if (o.a === 'aerr') { w.push('It went out.'); good = true; }
         else { w.push('Fault at the net.'); good = o.s === 1; }
@@ -7271,6 +7277,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         ball = flightOf(0, ['attack']);
         o = find(function (x) { return x.a === 'block' || x.a === 'dig' || x.a === 'kill' || x.a === 'aerr' || x.a === 'net' || x.a === 'whistle'; });
         if (!o) w.push(sw + '.');
+        else if (o.a === 'kill' && o.tool) { w.push(sw + ': off the block and out. Kill!'); good = true; }
+        else if (o.a === 'kill' && o.shankLost) { w.push(sw + ': they shanked the dig. Kill!'); good = true; }
         else if (o.a === 'kill') { w.push(sw + ': kill!' + (dist('your aim') ? ' It landed' + dist('your aim') : '')); good = true; }
         else if (o.a === 'block' && !o.cover) { w.push(sw + ': blocked by ' + nm(o.s, o.i) + '.'); good = false; }
         else if (o.a === 'block') { w.push(sw + ': touched by the block.'); good = null; }
@@ -7284,7 +7292,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       o = find(function (x) { return x.a === 'attack' && x.s === 0 && !me(x); });
       if (o) {
         var r2 = find(function (x) { return x.a === 'kill' || (x.a === 'block' && !x.cover) || x.a === 'dig' && x.s === 1 || x.a === 'aerr'; });
-        w.push(nm(0, o.i) + "'s " + krShotW(o) + (r2 ? ': ' + (r2.a === 'kill' ? 'kill!' : r2.a === 'block' ? 'blocked.' : r2.a === 'aerr' ? 'out.' : 'dug.') : '.'));
+        w.push(nm(0, o.i) + "'s " + krShotW(o) + (r2 ? ': ' + (r2.a === 'kill' ? (r2.tool ? 'off the block and out, kill!' : 'kill!') : r2.a === 'block' ? 'blocked.' : r2.a === 'aerr' ? 'out.' : 'dug.') : '.'));
         good = r2 ? r2.a === 'kill' : null;
       }
     }
@@ -7522,6 +7530,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         cue(a.t, touch('block'));
         cue(a.t + 0.6, function () { pl.pose = 'ready'; });
       } else cue(a.t, touch(TLR_SND[a.a] || 'bump'));
+    });
+    tl.fl.forEach(function (f, j) {   // a tool: the ball meets the blocker's hands (no event of its own), then flies out
+      if (f.k !== 'tool' || !tl.fl[j + 1] || tl.fl[j + 1].k !== 'tool') return;
+      var bj = tl.acts.filter(function (a) { return a.a === 'block jump' && a.t <= f.t0 + f.T + 1e-6; }).pop(), bp = bj && A[bj.s] && A[bj.s][bj.i];
+      cue(f.t0 + f.T, function () { sfx('block', 0.7); if (bp) sayPlay(pName(bp) + ' · off the hands'); play.tlr.bs = 'normal'; arena.trail = []; });
     });
     return q.sort(function (x, y) { return x.t - y.t; });
   }
@@ -8061,7 +8074,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var seamTag = d.seam && s.seam ? krSeamLane(g, P, d, K, mm, ps0, ct, c0) : null;   // Eli, Dec 8 (4A): who takes the seam
     krPixelOut(g, ow, oh); g = Vg; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, ow * pxs, oh * pxs); g.restore();
     if (seamTag) krSeamTag(V, seamTag);
-    if (mm) krGhostMe(V, K, mm);   // Eli, Dec 8, pick 2: a ghost of her where she will stand
+    if (mm && !(K.pv && K.pv.tl)) krGhostMe(V, K, mm, ps0[0][K.ci], d);   // Eli, Dec 8, pick 2: a ghost of her where she will stand (the What if's ghost has her in it)
     if (K.pv) krGhostPaint(V, K, d);   // K5: the what-if's ghost
     if (!V.top) { var hq = ps0[0][K.ci]; circ(hq.x, hq.y, 0.5, null, '#f2c25b', 2.5); return; }   // the sprites are the players; her ring at her feet
     // players now, and the ball (Eli, Dec 8): the dots and the ball in pixels, their letters sharp on top
@@ -8268,15 +8281,27 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     x = clamp(x, 2, V.W - w - 2); y = clamp(y, 2, V.H - h - 2);
     g.fillStyle = 'rgba(16,32,46,0.9)'; g.fillRect(x, y, w, h); g.fillStyle = tg.ink; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(tg.txt, x + w / 2, y + h / 2 + 1); g.restore();
   }
-  function krGhostMe(V, K, q) {
-    var g = V.g, u = V.u, pl = arena && arena.sides[0] && arena.sides[0][K.ci];
+  // Dec 8 (Eli: "the ghost of your player should still move"): she runs there as she really would, from where she stands now:
+  // her reaction, then her own speed and acceleration (spBody, the same numbers the rally moves her with), in the run pose;
+  // she holds the spot a moment, and the run starts over. A new spot starts a new run. Still with reduced motion
+  var KR_GHOLD = 1.2;
+  function krGhostAt(K, d, q, from) {
+    var dx = q.x - from.x, dy = q.y - from.y, L = Math.sqrt(dx * dx + dy * dy), key = q.x.toFixed(2) + ',' + q.y.toFixed(2);
+    if (L < 1e-3) return { x: q.x, y: q.y, run: false };
+    if (!K.gm || K.gm.key !== key || K.gm.n !== K.n) K.gm = { key: key, n: K.n, t0: performance.now() };
+    var B = spBody(d.player || play.M.us[K.ci] || {}, current && current.plan), cyc = B.react + spMoveT(B, L) + KR_GHOLD;
+    var a = matchMedia('(prefers-reduced-motion: reduce)').matches ? cyc : ((performance.now() - K.gm.t0) / 1000) % cyc, m = Math.min(L, spCovered(B, a - B.react));
+    return { x: from.x + dx * m / L, y: from.y + dy * m / L, run: a > B.react && m < L - 1e-3 };
+  }
+  function krGhostMe(V, K, q, from, d) {
+    var g = V.g, u = V.u, pl = arena && arena.sides[0] && arena.sides[0][K.ci], at = from && d ? krGhostAt(K, d, q, from) : { x: q.x, y: q.y, run: false };
     if (!V.top && V.tf && mqOn()) {
-      var A = tlrPt({ cs: V.cs }, { x: q.x, y: q.y, z: 0 }), pr = proj(A.x, A.d, 0), F = V.tf;
+      var A = tlrPt({ cs: V.cs }, { x: at.x, y: at.y, z: 0 }), pr = proj(A.x, A.d, 0), F = V.tf;
       g.save(); g.setTransform(F[0], F[1], F[2], F[3], F[4], F[5]); g.globalAlpha = 0.5;
-      mqDraw(g, Math.round(pr.x), Math.round(pr.y), pl ? mqSlot(pl) : K.ci, 'ready', arena.flip ? -1 : 1, performance.now(), null, true);
+      mqDraw(g, Math.round(pr.x), Math.round(pr.y), pl ? mqSlot(pl) : K.ci, at.run ? 'run' : 'ready', arena.flip ? -1 : 1, performance.now(), null, true);
       g.restore(); return;
     }
-    var c = V.P(q.x, q.y), nm = (play.M.us[K.ci] && play.M.us[K.ci].name) || 'Bare';
+    var c = V.P(at.x, at.y), nm = (play.M.us[K.ci] && play.M.us[K.ci].name) || 'Bare';
     g.save(); g.globalAlpha = 0.55; g.beginPath(); g.arc(c[0], c[1], 11 * u, 0, Math.PI * 2); g.fillStyle = '#1f8fc4'; g.fill();
     g.setLineDash([3 * u, 2 * u]); g.strokeStyle = '#f2c25b'; g.lineWidth = 2.5 * u; g.stroke(); g.setLineDash([]);
     g.fillStyle = '#fff'; g.font = 'bold ' + Math.round(11 * u) + 'px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nm.charAt(0).toUpperCase(), c[0], c[1] + 1);
@@ -8452,7 +8477,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (arena.dust) { arena.dust.t += dt / 80; if (arena.dust.t > 6) arena.dust = null; }
     if (!play.done) step(dt);
     drawScene();
-    if (play && play.kr && play.kr.d && (KRV.mv || play.kr.pv)) krDraw();   // the overlay follows the match view's camera every frame
+    if (play && play.kr && play.kr.d && (KRV.mv || play.kr.pv || (play.kr.gm && play.kr.gm.n === play.kr.n))) krDraw();   // the overlay follows the match view's camera every frame (and her ghost runs to her spot)
     else if (KRV.hold) krHoldDraw();
     if (play && !(play.done && !arena.dust)) requestAnimationFrame(function (t) { tick(t, id); }); else lastTs = 0;
   }
