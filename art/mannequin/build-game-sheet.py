@@ -137,6 +137,21 @@ def hair_face_clear(f, before_hair, b, o):
     if face or (x, y) not in head:
       p = before_hair.getpixel((x, y))
       if p[3]: f.putpixel((x, y), p)
+# Eli's set and set-finish (2026-12-04): the tank was fitted to the frames they replaced, so it covered only the back half of the
+# chest and drew its front edge across bare skin. Refit on the body: each tank row runs on to the body's own front outline.
+# New pixels take the tank's mid red (its dark red on the body's darkest shade); the source layer is unchanged.
+TANK_REFIT = {'set', 'set-finish'}
+TANK_MID, TANK_DARK = hx('#d8463b'), hx('#8e3039')
+def tank_refit(f, b, t):
+  for y in range(48):
+    xs = [x for x in range(48) if t.getpixel((x, y))[3] and t.getpixel((x, y))[:3] != OLC]
+    if not xs: continue
+    x = min(xs)
+    while x < 48 and b.getpixel((x, y))[3] and b.getpixel((x, y))[:3] != OLC:
+      tp = t.getpixel((x, y))
+      if not tp[3] or tp[:3] == OLC:
+        f.putpixel((x, y), (TANK_DARK if b.getpixel((x, y))[:3] == hx('#535363') else TANK_MID) + (255,))
+      x += 1
 def dressed(n):
   b = cell(M, n); f = b.copy(); px = f.load()
   for y in range(48):
@@ -144,6 +159,7 @@ def dressed(n):
       p = px[x, y]
       if p[3] > 128 and p[:3] in SK: px[x, y] = SK[p[:3]] + (255,)
   f.alpha_composite(cell(S, n)); f.alpha_composite(cell(T, n))
+  if n in TANK_REFIT: tank_refit(f, b, cell(T, n))
   ci, o = HAIR[n]
   hair = HK.crop((ci * 48, 0, ci * 48 + 48, 48))
   if n in SWING_HAIR_TILT:

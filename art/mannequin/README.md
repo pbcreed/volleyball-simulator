@@ -31,6 +31,6 @@ Matches with Bare in them, and Bare's own screens, stay classic (Eli, 2026-12-04
 - Dive frames (dive-flight, dive-sand) reach the right edge of their cell, so the hand or foot can clip.
 - Airborne frames (jump-rise, arm-cock, wind-up, swing frames, block, jump) sit left of the cell center, so players shift slightly when they leave the ground.
 - From the Lily audit: approach-penultimate, run-6, follow-through-3 and block still have small shorts or tank fit issues.
-- Eli's set and set-finish (human-made): the tank was fitted to the old frames, so some chest skin shows beside it on both, and on set-finish a hair pixel or two shows in the gap between the raised arms. The build draws the forearms in front of the hair (`SET_ARM_OVER_HAIR`). Layer refits are ChatGPT's.
+- Eli's set and set-finish (human-made): on set-finish a hair pixel or two shows in the gap between the raised arms. The build draws the forearms in front of the hair (`SET_ARM_OVER_HAIR`). The tank, fitted to the old frames, left chest skin showing; since Dec 8 the build stretches it to the body's front outline on both (`TANK_REFIT`).
 - The scrunchie and the tank's middle red were the same color in the templates; the build nudges the scrunchie key by 1 to tell them apart.
 - No frames for brushing sand or holding a sign (retired). The game borrows hands-on-knees and hands-on-hips for those moments.
