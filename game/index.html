@@ -7837,7 +7837,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (K.hist.length && KRV.trails) it('<circle cx="8" cy="5" r="3.2" fill="none" stroke="#1f8fc4" stroke-width="1.4"/>', 'Last decision', 'Where everyone stood at your previous decision.');
     var ghostTip = 'A see-through copy of you stands where you will be. The dashed line runs from where you are now.';
     if (d.area && krCoverZone(d)) {
-      it('<rect width="5" height="10" fill="rgba(254,231,97,0.6)"/><rect x="5.5" width="5" height="10" fill="rgba(247,118,34,0.15)"/><rect x="11" width="5" height="10" fill="rgba(247,118,34,0.5)"/>', 'Coverage', 'The sand shows who gets to a placed shot there in time, the quicker of you and your partner: yellow with time to spare, clear when it is close, orange where nobody gets there. Reset shows everywhere you can reach again.');
+      it('<rect width="4" height="10" fill="rgba(99,199,77,0.6)"/><rect x="4" width="4" height="10" fill="rgba(254,231,97,0.6)"/><rect x="8" width="4" height="10" fill="rgba(247,118,34,0.6)"/><rect x="12" width="4" height="10" fill="rgba(228,59,68,0.6)"/>', 'Coverage', 'The sand shows who gets to a placed shot there in time, the quicker of you and your partner: green with plenty of time to spare, yellow with a little, clear when it is close, orange where nobody quite gets there, red where nobody is close. Reset shows everywhere you can reach again.');
       it('<circle cx="8" cy="5" r="3.5" fill="rgba(31,143,196,0.5)" stroke="#f2c25b" stroke-width="1.4" stroke-dasharray="1.5 1"/>', 'Your spot', ghostTip);
     } else if (d.area) {
       it('<rect x="2" y="1.5" width="12" height="7" fill="rgba(46,158,91,0.3)" stroke="#1e6e3c" stroke-dasharray="2 1"/>', 'You can reach', 'Where you can get to before the ball does. Tap or drag your marker anywhere inside it.');
@@ -7910,9 +7910,17 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return (KRV.mv = { top: false, c: o, g: o.getContext('2d'), u: u, W: W, H: H, P: P, inv: inv, cs: cs, tf: [m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k, m[5] * k] });
   }
   // Defense coverage as tinted sand (Eli, Dec 8, pick 4): once she picks her spot (or, as the blocker, her block), each patch
-  // of her court is tinted by how much time the quicker of the two defenders has to spare on a shot landing there: yellow
-  // with time to spare, clear when it is close, orange when nobody gets there (Eli, Dec 8: yellow to orange, was green to red). The shot is a roll shot over the block (spShotT's
+  // of her court is tinted by how much time the quicker of the two defenders has to spare on a shot landing there: green
+  // to yellow with time to spare, clear when it is close, orange to red when nobody gets there (krCovCol). The shot is a roll shot over the block (spShotT's
   // arc), the reach 1.6 m and a blocker who jumped lands first (SP_LAND), as spDigWho counts it. Drawing only.
+  // the coverage tint's colour (Eli, Dec 8): green with plenty of time to spare, yellow with a little, orange when nobody
+  // quite gets there, red when nobody is close (palette #63c74d, #fee761, #f77622, #e43b44); tz from -1 to 1, fa: her read
+  var KR_COVC = [[228, 59, 68], [247, 118, 34], [254, 231, 97], [99, 199, 77]];
+  function krCovCol(tz, fa) {
+    var t = clamp(tz > 0 ? tz / 0.6 : -tz / 0.6, 0, 1), A = tz > 0 ? KR_COVC[2] : KR_COVC[1], B = tz > 0 ? KR_COVC[3] : KR_COVC[0];
+    var c = [0, 1, 2].map(function (j) { return Math.round(A[j] + (B[j] - A[j]) * t); });
+    return 'rgba(' + c.join(',') + ',' + ((tz > 0 ? 0.16 + 0.3 * tz : 0.14 - 0.3 * tz) * fa).toFixed(3) + ')';
+  }
   function krCoverZone(d) {
     var K = play.kr, s = K.sel, f = d.info || {}, ct = krContact(d), cs0 = K.cs[0];
     var blk = f.role === 'block' && s.tech;   // Eli, Dec 7: as the blocker, picking the block is enough
@@ -7971,9 +7979,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         sl /= sn || 1;
         var tz = sl > 0 ? Math.min(1, sl / 0.4) : Math.max(-1, (sl + 0.15) / 0.5);
         if (tz > -0.05 && tz < 0.08) continue;   // a close call: the sand as it is
-        var q0 = P(sg0 * cx, cy), q1 = P(sg0 * (cx + st), cy), q2 = P(sg0 * (cx + st), cy + st), q3 = P(sg0 * cx, cy + st);
+        var sn = function (p) { return [Math.round(p[0] / pxs) * pxs, Math.round(p[1] / pxs) * pxs]; };   // corners on whole pixels, so neighbouring patches meet without a faint seam
+        var q0 = sn(P(sg0 * cx, cy)), q1 = sn(P(sg0 * (cx + st), cy)), q2 = sn(P(sg0 * (cx + st), cy + st)), q3 = sn(P(sg0 * cx, cy + st));
         g.beginPath(); g.moveTo(q0[0], q0[1]); g.lineTo(q1[0], q1[1]); g.lineTo(q2[0], q2[1]); g.lineTo(q3[0], q3[1]); g.closePath();
-        g.fillStyle = tz > 0 ? 'rgba(254,231,97,' + ((0.12 + 0.36 * tz) * fa).toFixed(3) + ')' : 'rgba(247,118,34,' + ((0.08 - 0.3 * tz) * fa).toFixed(3) + ')'; g.fill();   // Eli, Dec 8: yellow to orange (palette #fee761, #f77622)
+        g.fillStyle = krCovCol(tz, fa); g.fill();
       }
     } else if (A) {
       g.beginPath();
