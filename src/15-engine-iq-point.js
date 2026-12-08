@@ -137,12 +137,13 @@
     return driver;
   }
 
-  // Key Rallies K5 (Eli, Dec 7, choices 2B, 2C and 3B): "what if". A prediction plays copies of the rally: the match's dice
+  // Key Rallies K5 (Eli, Dec 7; rebuilt Dec 8): "what if". A prediction plays copies of the rally: the match's dice
   // up to the decision she is looking at (her committed choices replayed, so the copy stands exactly where she stands),
   // then dice of its own, seeded only from what she can see (the decision, her read, her what-if), never from the match.
   // What she can't see and the engine already drew (the hitter's shot at a defend decision, a fake at an adjust) is drawn
   // again from her read, and the opponents' next choice (their block call, their serve) comes from her read too, unless the
-  // what-if sets it (opt.force, choice 2C). Copies stop when the point ends or her next decision comes up.
+  // what-if sets it (opt.force: the ghost sets her read's likeliest answer, krLikely). Copies stop when the point ends or
+  // her next decision comes up (opt.full: they play to the end of the point, her later decisions as she'd play them herself).
   // The real match, its dice and its player objects are never touched: the copies use their own players.
   // src: the key rally as it started ({ us, them, fmt, plan, len, seed, from, k, ci }, players as krSnap took them).
   // log: her committed choices so far (driver.kr.log). Returns { runs: [{ end: 'won'|'lost'|'on', ev, r, d }], ok }.

@@ -151,7 +151,7 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 /* What if (Eli, Dec 8, 1B): her read as ranges, as wide as her read is foggy; the tick is her read's middle */
 .krRgT { margin-top: 2px; }
 .krRg { display: grid; grid-template-columns: minmax(0, 13em) minmax(0, 1fr) 5.5em; gap: 8px; align-items: center; font-size: 12px; }
-.krRgL { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.krRgL { line-height: 1.2; }
 .krRgB { position: relative; height: 10px; background: rgba(27, 35, 64, .12); }
 .krRgB i { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(31, 143, 196, .25), rgba(31, 143, 196, .8), rgba(31, 143, 196, .25)); }
 .krRgB b { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--ink, #1b2340); }
