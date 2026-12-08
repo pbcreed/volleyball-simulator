@@ -112,6 +112,24 @@
       q.life -= dts; return q.life > 0;
     });
   }
+  // the stuff scales with who's playing (block skill, a soft swing, the hitter's power): 3 a roof, 2 a solid block, 1 off the hands.
+  // Normal playback and the key rally replay both use these, so a block looks the same in both (Eli, Dec 8, 3A)
+  function stuffTier(stP, ae, ap) { var bpw = clamp((((stP.p && stP.p.block) || 40) - 22) / 50, 0, 1) * (ae && ae.soft ? 0.55 : 1) * (0.7 + 0.3 * powOf(ap)); return bpw >= 0.62 ? 3 : bpw >= 0.35 ? 2 : 1; }
+  function stuffFx(stT) {
+    var b = arena.ball, nw = performance.now(); if (!b) return;
+    if (stT === 3) { arena.hitstop = nw + FX.stopKill; arena.shakeBig = nw; arena.pops.push({ x: b.x, d: b.d, z: b.z, t0: nw, big: true }); arena.impact = { x: b.x, d: b.d, z: b.z, t0: nw, big: true }; sparks(b, 22, ['--ball', '--sand', '--fx-hard'], 1.4); }
+    else if (stT === 2) { arena.hitstop = nw + FX.stopKillMid; arena.shake = nw; arena.pops.push({ x: b.x, d: b.d, z: b.z, t0: nw, big: false }); sparks(b, 9, ['--ball', '--sand'], 1); }
+    else sparks(b, 3, ['--ball'], 0.5);
+  }
+  // a ball coming down on the sand at the end of a flight: dust, a mark, and for a hard-driven kill the shake (impact) or the
+  // big one (boom). sg carries the flight's flags (dust, small, bs, impact, boom, boomA), from a playback segment or the replay
+  function landFx(sg) {
+    var b = arena.ball;
+    if (sg.dust && b && b.z < 2) { pressSand(b.x, b.d, 'ball', fxR()); emitSand(b.x, b.d, sg.small ? 12 : sg.bs === 'hard' ? 40 : 22, sg.small ? 0.7 : sg.bs === 'hard' ? 1.45 : 0.95); if (speed < 8) sfx('sand', sg.small ? 0.6 : 1); }
+    if (sg.dust && b) arena.dust = { x: b.x, d: b.d, t: 0, big: !!sg.impact };
+    if (sg.impact) arena.shake = performance.now();
+    if (sg.boom && b) { var nB2 = performance.now(); arena.shakeBig = nB2; arena.hitstop = nB2 + FX.stopBoom; (arena.rings = arena.rings || []).push({ x: b.x, d: b.d, t0: nB2, big: true }); emitSand(b.x, b.d, 46, 2.1); emitSand(b.x, b.d, 20, 0.7); pressSand(b.x, b.d, 'dive', fxR()); if (speed < 8) sfx('boom', sg.boomA || 1); }
+  }
   function digFx(pl, res) {
     var b = arena.ball ? { x: arena.ball.x, d: arena.ball.d, z: arena.ball.z } : { x: pl.x, d: pl.d, z: 8 }, spec = pl.p.def >= 55, now = performance.now();
     if (res.hard) {
@@ -466,12 +484,10 @@
         }
         if (res.a === 'kill' && res.tch) segs.push({ dur: 420, h: 14, from: bnow, to: function () { return { x: arena.ball.x + dir * rr(6, 22), d: clamp(arena.ball.d + rr(-0.18, 0.18), -0.1, 1.1), z: 0 }; }, dust: true, pre: function () { sparks(arena.ball, 8, ['--ball', '--sand'], 0.8); if (speed < 8) sfx('dig', 0.7); } });   // fingertips: it squirts off and dies
         if (res.a === 'block' && !res.cover) {   // the stuff scales with who's playing: a kid's block is the ball bouncing off hands; a pro roof gets the full treatment
-          var stP = P(1 - e.s, res.i), stS = null, bpw = clamp((((stP.p && stP.p.block) || 40) - 22) / 50, 0, 1) * (e.soft ? 0.55 : 1) * (0.7 + 0.3 * powOf(ap)), stT = bpw >= 0.62 ? 3 : bpw >= 0.35 ? 2 : 1;
+          var stP = P(1 - e.s, res.i), stS = null, stT = stuffTier(stP, e, ap);
           segs.push({ dur: stT === 3 ? 190 : stT === 2 ? 260 : 380, h: stT === 3 ? 0 : stT === 2 ? 3 : 9, bs: stT === 3 ? 'hard' : 'normal', from: bnow, to: function () { return stS; }, boom: stT === 3, boomA: 1.25, lg: stT >= 2 ? { k: 'stuff', big: stT === 3 } : null, impact: stT >= 2, dust: true,
             pre: function () { var nw = performance.now(); stS = { x: NETX - dir * rr(stT === 1 ? 4 : 8, stT === 1 ? 14 : 22), d: clamp(arena.ball.d + rr(-0.12, 0.12), 0.06, 0.94), z: 0 };
-              if (stT === 3) { arena.hitstop = nw + FX.stopKill; arena.shakeBig = nw; arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: true }); arena.impact = { x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: true }; sparks(arena.ball, 22, ['--ball', '--sand', '--fx-hard'], 1.4); }
-              else if (stT === 2) { arena.hitstop = nw + FX.stopKillMid; arena.shake = nw; arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: false }); sparks(arena.ball, 9, ['--ball', '--sand'], 1); }
-              else sparks(arena.ball, 3, ['--ball'], 0.5);
+              stuffFx(stT);
               if (speed < 8) sfx(stT === 3 ? 'stuff' : 'block', stT === 3 ? 1.2 : stT === 2 ? 1 : 0.7);
               if (stT >= 2) { stP.ritual = { pose: 'flex', from: arena.clock + 260, until: arena.clock + (stT === 3 ? 1500 : 900) }; say(stP, stT === 3 ? fxOne(['ROOF!', 'Not today!', 'Denied!', 'Get that outta here!', 'Nope!']) : fxOne(['Got it!', 'Yes!', 'Block!'])); }
               else if (fxR() < 0.4) say(stP, fxOne(['Got it!', 'Yes!']));

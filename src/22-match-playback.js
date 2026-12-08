@@ -169,11 +169,8 @@
     if (k >= 1) {
       if (sg.post) sg.post();
       if (sg.keyResult) showKeyContact(sg.keyResult);
-      if (sg.dust && arena.ball && arena.ball.z < 2) { pressSand(arena.ball.x, arena.ball.d, 'ball', fxR()); emitSand(arena.ball.x, arena.ball.d, sg.small ? 12 : sg.bs === 'hard' ? 40 : 22, sg.small ? 0.7 : sg.bs === 'hard' ? 1.45 : 0.95); if (speed < 8) sfx('sand', sg.small ? 0.6 : 1); }
+      landFx(sg);   // dust, impact and boom (src/21), shared with the key rally replay
       if (sg.sndEnd && speed < 8) sfx(sg.sndEnd);
-      if (sg.dust && arena.ball) arena.dust = { x: arena.ball.x, d: arena.ball.d, t: 0, big: !!sg.impact };
-      if (sg.impact) arena.shake = performance.now();
-      if (sg.boom && arena.ball) { var nB2 = performance.now(); arena.shakeBig = nB2; arena.hitstop = nB2 + FX.stopBoom; (arena.rings = arena.rings || []).push({ x: arena.ball.x, d: arena.ball.d, t0: nB2, big: true }); emitSand(arena.ball.x, arena.ball.d, 46, 2.1); emitSand(arena.ball.x, arena.ball.d, 20, 0.7); pressSand(arena.ball.x, arena.ball.d, 'dive', fxR()); if (speed < 8) sfx('boom', sg.boomA || 1); }
       arena.bs = 'normal';
       play.seg = null;
     }

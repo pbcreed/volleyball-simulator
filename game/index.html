@@ -6661,6 +6661,24 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       q.life -= dts; return q.life > 0;
     });
   }
+  // the stuff scales with who's playing (block skill, a soft swing, the hitter's power): 3 a roof, 2 a solid block, 1 off the hands.
+  // Normal playback and the key rally replay both use these, so a block looks the same in both (Eli, Dec 8, 3A)
+  function stuffTier(stP, ae, ap) { var bpw = clamp((((stP.p && stP.p.block) || 40) - 22) / 50, 0, 1) * (ae && ae.soft ? 0.55 : 1) * (0.7 + 0.3 * powOf(ap)); return bpw >= 0.62 ? 3 : bpw >= 0.35 ? 2 : 1; }
+  function stuffFx(stT) {
+    var b = arena.ball, nw = performance.now(); if (!b) return;
+    if (stT === 3) { arena.hitstop = nw + FX.stopKill; arena.shakeBig = nw; arena.pops.push({ x: b.x, d: b.d, z: b.z, t0: nw, big: true }); arena.impact = { x: b.x, d: b.d, z: b.z, t0: nw, big: true }; sparks(b, 22, ['--ball', '--sand', '--fx-hard'], 1.4); }
+    else if (stT === 2) { arena.hitstop = nw + FX.stopKillMid; arena.shake = nw; arena.pops.push({ x: b.x, d: b.d, z: b.z, t0: nw, big: false }); sparks(b, 9, ['--ball', '--sand'], 1); }
+    else sparks(b, 3, ['--ball'], 0.5);
+  }
+  // a ball coming down on the sand at the end of a flight: dust, a mark, and for a hard-driven kill the shake (impact) or the
+  // big one (boom). sg carries the flight's flags (dust, small, bs, impact, boom, boomA), from a playback segment or the replay
+  function landFx(sg) {
+    var b = arena.ball;
+    if (sg.dust && b && b.z < 2) { pressSand(b.x, b.d, 'ball', fxR()); emitSand(b.x, b.d, sg.small ? 12 : sg.bs === 'hard' ? 40 : 22, sg.small ? 0.7 : sg.bs === 'hard' ? 1.45 : 0.95); if (speed < 8) sfx('sand', sg.small ? 0.6 : 1); }
+    if (sg.dust && b) arena.dust = { x: b.x, d: b.d, t: 0, big: !!sg.impact };
+    if (sg.impact) arena.shake = performance.now();
+    if (sg.boom && b) { var nB2 = performance.now(); arena.shakeBig = nB2; arena.hitstop = nB2 + FX.stopBoom; (arena.rings = arena.rings || []).push({ x: b.x, d: b.d, t0: nB2, big: true }); emitSand(b.x, b.d, 46, 2.1); emitSand(b.x, b.d, 20, 0.7); pressSand(b.x, b.d, 'dive', fxR()); if (speed < 8) sfx('boom', sg.boomA || 1); }
+  }
   function digFx(pl, res) {
     var b = arena.ball ? { x: arena.ball.x, d: arena.ball.d, z: arena.ball.z } : { x: pl.x, d: pl.d, z: 8 }, spec = pl.p.def >= 55, now = performance.now();
     if (res.hard) {
@@ -7015,12 +7033,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         }
         if (res.a === 'kill' && res.tch) segs.push({ dur: 420, h: 14, from: bnow, to: function () { return { x: arena.ball.x + dir * rr(6, 22), d: clamp(arena.ball.d + rr(-0.18, 0.18), -0.1, 1.1), z: 0 }; }, dust: true, pre: function () { sparks(arena.ball, 8, ['--ball', '--sand'], 0.8); if (speed < 8) sfx('dig', 0.7); } });   // fingertips: it squirts off and dies
         if (res.a === 'block' && !res.cover) {   // the stuff scales with who's playing: a kid's block is the ball bouncing off hands; a pro roof gets the full treatment
-          var stP = P(1 - e.s, res.i), stS = null, bpw = clamp((((stP.p && stP.p.block) || 40) - 22) / 50, 0, 1) * (e.soft ? 0.55 : 1) * (0.7 + 0.3 * powOf(ap)), stT = bpw >= 0.62 ? 3 : bpw >= 0.35 ? 2 : 1;
+          var stP = P(1 - e.s, res.i), stS = null, stT = stuffTier(stP, e, ap);
           segs.push({ dur: stT === 3 ? 190 : stT === 2 ? 260 : 380, h: stT === 3 ? 0 : stT === 2 ? 3 : 9, bs: stT === 3 ? 'hard' : 'normal', from: bnow, to: function () { return stS; }, boom: stT === 3, boomA: 1.25, lg: stT >= 2 ? { k: 'stuff', big: stT === 3 } : null, impact: stT >= 2, dust: true,
             pre: function () { var nw = performance.now(); stS = { x: NETX - dir * rr(stT === 1 ? 4 : 8, stT === 1 ? 14 : 22), d: clamp(arena.ball.d + rr(-0.12, 0.12), 0.06, 0.94), z: 0 };
-              if (stT === 3) { arena.hitstop = nw + FX.stopKill; arena.shakeBig = nw; arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: true }); arena.impact = { x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: true }; sparks(arena.ball, 22, ['--ball', '--sand', '--fx-hard'], 1.4); }
-              else if (stT === 2) { arena.hitstop = nw + FX.stopKillMid; arena.shake = nw; arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: false }); sparks(arena.ball, 9, ['--ball', '--sand'], 1); }
-              else sparks(arena.ball, 3, ['--ball'], 0.5);
+              stuffFx(stT);
               if (speed < 8) sfx(stT === 3 ? 'stuff' : 'block', stT === 3 ? 1.2 : stT === 2 ? 1 : 0.7);
               if (stT >= 2) { stP.ritual = { pose: 'flex', from: arena.clock + 260, until: arena.clock + (stT === 3 ? 1500 : 900) }; say(stP, stT === 3 ? fxOne(['ROOF!', 'Not today!', 'Denied!', 'Get that outta here!', 'Nope!']) : fxOne(['Got it!', 'Yes!', 'Block!'])); }
               else if (fxR() < 0.4) say(stP, fxOne(['Got it!', 'Yes!']));
@@ -7405,20 +7421,24 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // the cues that animate the recording: run-ups, jumps and contacts, each at its recorded time (seconds)
   function tlrCues(r, tl) {
     var q = [], A = arena.sides, me = play.krCi || 0, EV = tlrEvs(r, tl);
-    // Legend in the replay (Eli, Dec 7): the hit that ends the point and great digs are hero shots
+    // Legend in the replay (Eli, Dec 7): the hit that ends the point and great digs are hero shots. Dec 8 (3B): by the same
+    // rules as normal play, only a hard-driven kill, a big serve's ace, a roof block or a hard-driven dig gets the full moment
+    // (tier 2: bullet time, punch-in); a roll, cut, poke or soft kill, a float ace, a lighter block or a soft great dig only its word
+    var atkOf = function (j) { for (var m = j - 1; m >= 0; m--) if (r.ev[m].a === 'attack') return r.ev[m]; return null; };
+    var stuffOf = function (a, j) { var ae = atkOf(j), bp = A[a.s] && A[a.s][a.i], ap = ae && A[ae.s] && A[ae.s][ae.i]; return bp && ap ? stuffTier(bp, ae, ap) : 1; };
     var lgOf = function (a, e) {
       if (!e) return null; var j = r.ev.indexOf(e), nx = r.ev[j + 1];
-      if (a.a === 'serve' && nx && nx.a === 'ace' && !nx.let) return { k: 'ace', big: true, tier: 2 };
-      if (a.a === 'attack' && nx && nx.a === 'kill' && !nx.tool && !nx.tch) return { k: 'kill', big: true, tier: 2, fooled: /^(roll|cut|highline)$/.test(e.dir || '') ? nx : null };
-      if (a.a === 'block' && !e.cover && j === r.ev.length - 1) return { k: 'stuff', big: true, tier: 2 };
-      if ((a.a === 'dig' || a.a === 'pass') && e.great) return { k: e.pancake ? 'pancake' : 'dig', big: true, tier: 2 };
+      if (a.a === 'serve' && nx && nx.a === 'ace' && !nx.let) { var bgS = e.type === 'topspin' || e.type === 'jumpfloat'; return { k: 'ace', big: bgS, tier: bgS ? 2 : 1 }; }
+      if (a.a === 'attack' && nx && nx.a === 'kill' && !nx.tool && !nx.tch) { var hd = swKind(e) === 'hard'; return { k: 'kill', big: hd, tier: hd ? 2 : 1, fooled: /^(roll|cut|highline)$/.test(e.dir || '') ? nx : null }; }
+      if (a.a === 'block' && !e.cover && j === r.ev.length - 1) { var stT = stuffOf(a, j); return stT >= 2 ? { k: 'stuff', big: stT === 3, tier: stT === 3 ? 2 : 1 } : null; }
+      if ((a.a === 'dig' || a.a === 'pass') && e.great) return { k: e.pancake ? 'pancake' : 'dig', big: !!e.hard, tier: e.hard ? 2 : 1 };
       return null;
     };
     var cue = function (t, fn) { q.push({ t: t, fn: fn }); };
     tl.acts.forEach(function (a, ai) {
       var pl = A[a.s] && A[a.s][a.i]; if (!pl) return;
       var e = EV[ai], mine = a.s === 0 && a.i === me, lg = lgOf(a, e);
-      if (lg) { var LT = { t: a.t, lg: lg }; q.push({ t: a.t, hero: LT, fn: function () {} }); }
+      if (lg && lg.tier === 2) { var LT = { t: a.t, lg: lg }; q.push({ t: a.t, hero: LT, fn: function () {} }); }   // bullet time builds only toward a full hero shot
       if (lg && lg.fooled) {   // the defender the shot beat: a red ?! as it lands
         var lf = null; tl.fl.forEach(function (f) { if (!lf && f.t0 >= a.t - 1e-6) lf = f; });
         var dv = A[1 - a.s] && A[1 - a.s][lg.fooled.ti != null ? lg.fooled.ti : 0];
@@ -7427,8 +7447,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var touch = function (snd, amt, bs) { return function () {
         if (snd) sfx(snd, amt);
         if (a.a !== 'block jump') sayPlay(pName(pl) + ' · ' + (TLR_SAY[a.a] || a.a));
-        play.tlr.bs = bs || 'normal'; arena.trail = []; arena.trailC = null; play.tlr.trail = false;
-        if (!play.tlr.step && a.a === 'attack' && bs && bs !== 'normal') { play.tlr.trail = true; arena.trailC = FXC[bs]; }   // K7 (5C): every attack's trail in its shot color
+        play.tlr.bs = bs || 'normal'; arena.trail = []; play.tlr.lastDot = -1;   // Dec 8 (3C): a streak only behind a hard-driven ball, dots behind the rest, as in normal play
+        if (a.a === 'attack') play.tlr.atk = { pl: pl, e: e, bs: bs || 'normal' };
+        if (!play.tlr.step) tlrTouchFx(a, e, pl);   // Dec 8 (3A): the same contact effects as normal play
         if (lg && !play.tlr.step) { legendHit({ lg: lg }); return; }   // the replay's hero shot (Legend)
         if (mine && a.a !== 'block jump' && !play.tlr.step) showKeyContact([(TLR_SAY[a.a] || a.a).replace(/^./, function (c) { return c.toUpperCase(); }), 'live']);   // steps play straight through (Eli, Dec 7)
       }; };
@@ -7464,6 +7485,14 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       } else cue(a.t, touch(TLR_SND[a.a] || 'bump'));
     });
     return q.sort(function (x, y) { return x.t - y.t; });
+  }
+  // the replay's contact effects (Eli, Dec 8, 3A), by normal playback's own rules and helpers (src/21): a topspin serve's pop, a
+  // dig's burst, a block's stuff. Looks only, on the replay's cosmetic dice
+  function tlrTouchFx(a, e, pl) {
+    if (!e || !arena.ball) return;
+    if (a.a === 'serve' && e.type === 'topspin') { var nw = performance.now(); arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: powOf(pl) > 0.6 }); arena.hitstop = nw + FX.stopServe; }
+    else if (a.a === 'dig' && e.a === 'dig' && !e.touch && !e.free) digFx(pl, e);
+    else if (a.a === 'block' && e.a === 'block' && !e.cover) { var R = play.tlr, at = R && R.atk; stuffFx(at ? stuffTier(pl, at.e, at.pl) : 1); }
   }
   // when a passer or setter shows her platform or hands before a contact: `early` seconds before it, but not while she is
   // still running to the ball (Dec 8: the pose slid across the sand); at the latest 0.1 s before the touch
@@ -7509,7 +7538,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var b = tlrBall(R);
     if (b) {
       arena.ball = { x: b.x, d: b.d, z: b.z }; R.last = arena.ball; arena.bs = R.bs;
-      if (R.bs === 'hard' || R.trail) { arena.trail.push({ x: b.x, d: b.d, z: b.z }); if (arena.trail.length > 10) arena.trail.shift(); } else if (arena.trail.length) arena.trail.shift();
+      if (R.bs === 'hard') { arena.trail.push({ x: b.x, d: b.d, z: b.z }); if (arena.trail.length > 10) arena.trail.shift(); } else if (arena.trail.length) arena.trail.shift();
+      if (R.bs !== 'hard' && R.bs !== 'normal' && R.t - (R.lastDot || 0) >= 0.03) { R.lastDot = R.t; arena.path.push({ x: b.x, d: b.d, z: b.z, t0: performance.now(), bs: R.bs }); }   // as normal play: dots behind a placed, floated or lobbed ball
       var k = 1 - Math.exp(-dt / (R.step ? TLR.cam : FX.camEase)), cg = R.step ? b : kcLead(R, b);   // K7 (2C): the replay's camera leans toward the next touch
       if (!R.cam) R.cam = { x: cg.x, d: cg.d, z: cg.z }; else { R.cam.x += (cg.x - R.cam.x) * k; R.cam.d += (cg.d - R.cam.d) * k; R.cam.z += (cg.z - R.cam.z) * k; }
     }
@@ -7517,7 +7547,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var lf = tl.fl[tl.fl.length - 1];
     if (!R.landed && lf && R.t >= lf.t0 + lf.T && b) {
       R.landed = true;
-      if (b.z < 3) { pressSand(b.x, b.d, 'ball', fxR()); emitSand(b.x, b.d, R.bs === 'hard' ? 40 : 22, R.bs === 'hard' ? 1.45 : 0.95); arena.dust = { x: b.x, d: b.d, t: 0, big: R.bs === 'hard' }; sfx('sand'); }
+      if (b.z < 3) {   // the ball comes down: normal play's landing (src/21 landFx), with the shake and the boom of a hard-driven kill
+        var lastE = R.r.ev[R.r.ev.length - 1] || {}, at = R.atk, hardK = !!(at && at.bs === 'hard' && !R.step && (lastE.a === 'kill' || lastE.a === 'aerr') && !lastE.ant && !lastE.tch);
+        var bigK = hardK && lastE.a === 'kill' && !lastE.tool && !lastE.close && !at.e.soft && (powOf(at.pl) >= 0.62 || abM(at.pl.p, 'heavy') > 0);
+        arena.ball = { x: b.x, d: b.d, z: Math.min(b.z, 1.9) }; landFx({ dust: true, bs: R.bs, impact: hardK, boom: bigK, boomA: at ? 0.8 + 0.5 * powOf(at.pl) : 1 });
+      }
       if (R.r.win === 0) arena.cheer = performance.now();
       if (R.bs === 'hard' && b.z < 3) R.bnc = kcBounce(lf);   // a hard swing's ball bounces off the sand (Eli, Dec 7)
     }
@@ -8386,11 +8420,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (k >= 1) {
       if (sg.post) sg.post();
       if (sg.keyResult) showKeyContact(sg.keyResult);
-      if (sg.dust && arena.ball && arena.ball.z < 2) { pressSand(arena.ball.x, arena.ball.d, 'ball', fxR()); emitSand(arena.ball.x, arena.ball.d, sg.small ? 12 : sg.bs === 'hard' ? 40 : 22, sg.small ? 0.7 : sg.bs === 'hard' ? 1.45 : 0.95); if (speed < 8) sfx('sand', sg.small ? 0.6 : 1); }
+      landFx(sg);   // dust, impact and boom (src/21), shared with the key rally replay
       if (sg.sndEnd && speed < 8) sfx(sg.sndEnd);
-      if (sg.dust && arena.ball) arena.dust = { x: arena.ball.x, d: arena.ball.d, t: 0, big: !!sg.impact };
-      if (sg.impact) arena.shake = performance.now();
-      if (sg.boom && arena.ball) { var nB2 = performance.now(); arena.shakeBig = nB2; arena.hitstop = nB2 + FX.stopBoom; (arena.rings = arena.rings || []).push({ x: arena.ball.x, d: arena.ball.d, t0: nB2, big: true }); emitSand(arena.ball.x, arena.ball.d, 46, 2.1); emitSand(arena.ball.x, arena.ball.d, 20, 0.7); pressSand(arena.ball.x, arena.ball.d, 'dive', fxR()); if (speed < 8) sfx('boom', sg.boomA || 1); }
       arena.bs = 'normal';
       play.seg = null;
     }
