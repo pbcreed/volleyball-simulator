@@ -136,6 +136,20 @@
     driver.dice = function (R) { ctx.random = R; };   // Key Rallies K5: a prediction's copy switches to dice of its own at the decision
     return driver;
   }
+  // A key rally at rally k of a match being watched: its dice (derived from the match's seed, so the same rally gives the
+  // same key rally every time) and where it starts from (the state after rally k-1, keeping a timeout of ours already
+  // called before it). The one place this is worked out: the live key rally (src/22) and a saved match replayed (src/30c).
+  function krFrom(M, k) {
+    return { seed: k ? resimSeed(M, k, 'kr') : M.seed, from: k ? { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k), forceTO: !!(M.rallies[k] && M.rallies[k].to === 0) } : null };
+  }
+  // Plays a decided key rally again from her picks as she gave them (driver.kr.log's raw choices, in order; a missing one is
+  // a Hand back) and the rest of the match on its own. The same picks give the same match (tests/match-resume.js).
+  function krReplay(M, k, fmt, plan, len, ci, picks) {
+    var f = krFrom(M, k), drv = krMatch(M.us, M.them, fmt, plan, len, f.seed, f.from, ci, function (n) { return n === k; }), i = 0, g = 0, d;
+    drv.next();
+    while (!drv.M.res && g++ < 20000) { d = drv.decision(); if (d && drv.M.rallies.length === k) drv.commit(d, (picks || [])[i++] || {}); else drv.next(); }
+    return drv;
+  }
 
   // Key Rallies K5 (Eli, Dec 7; rebuilt Dec 8): "what if". A prediction plays copies of the rally: the match's dice
   // up to the decision she is looking at (her committed choices replayed, so the copy stands exactly where she stands),

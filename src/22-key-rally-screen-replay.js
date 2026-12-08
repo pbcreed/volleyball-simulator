@@ -26,26 +26,41 @@
     if (d.kind === 'serve') return a || T.serve[id] || '';
     return '';
   }
-  function krTake() { return !!(play && !play.replay && current && !current.cm && current.fmt === 2 && play.M && play.M.us.length === 2 && play.M.them.length === 2); }
+  function krTake() { return !!(play && !play.replay && current && (!current.cm || krCareer()) && current.fmt === 2 && play.M && play.M.us.length === 2 && play.M.them.length === 2); }
+  // Lily's career (Eli, Dec 8: 1D, 2C, 3A, 9A, 11B): Take rally in her own watched matches, 3 a match, unless Options >
+  // Key rallies is Off (a setting of this device, like Look: never in the save). A key rally that never came to her
+  // (an ace, or an error before her first touch) doesn't use one up. Practice, Idle Tour and Bare's matches don't have it.
+  var KR_USES = 3, KR_PREF_KEY = 'eli-kr', KR_PREFS = ['take', 'off'], KR_PREF_L = { take: 'Take rally', off: 'Off' };
+  function krPref() { var v = null; try { v = localStorage.getItem(KR_PREF_KEY); } catch (e) {} return KR_PREFS.indexOf(v) >= 0 ? v : KR_PREFS[0]; }
+  function krLily() { return !!(current && current.cm && current.xp && current.xp.kind === 'cm'); }
+  function krCareer() { return krLily() && !current.auto && krPref() !== 'off'; }
+  function krUsed(M) { return M.rallies.filter(function (r) { return r.kr > 0; }).length; }
+  function krLeft() { return current && current.cm ? Math.max(0, KR_USES - krUsed(play.M)) : Infinity; }
   // a decided key rally can't be played again or simulated over before it has been seen (commitment)
   function krHeld() { return !!(play && play.krLast != null && play.ri <= play.krLast && !play.segs); }
-  function krCan() { var nx = play ? play.ri + (play.segs ? 1 : 0) : 0; return krTake() && !play.done && !play.kr && nx < play.M.rallies.length && !(play.krLast != null && nx <= play.krLast); }
+  function krCan() { var nx = play ? play.ri + (play.segs ? 1 : 0) : 0; return krTake() && !play.done && !play.kr && krLeft() > 0 && nx < play.M.rallies.length && !(play.krLast != null && nx <= play.krLast); }
   function krBtnUpd() {
     var b = $('krBtn'); if (!b) return;
     var req = !!(play && (play.krReq || play.kr));
     b.hidden = !krTake(); b.disabled = !!(play && play.kr) || (!req && !krCan()); b.setAttribute('aria-pressed', String(req));
+    var left = krTake() ? krLeft() : Infinity;   // her career: how many are left this match
+    b.textContent = left === Infinity ? 'Take rally' : 'Take rally · ' + left;
   }
-  function krStart() {
+  // pre (a saved match reopened mid-way through a key rally, src/30c): the picks she had committed are made again, in
+  // order, and she carries on from her next decision
+  function krStart(pre) {
     var M = play.M, k = play.ri, ci = Math.max(0, M.us.findIndex(function (p) { return p.isEli; })), st = k ? M.rallies[k - 1].state : null, c0 = st && st.flip ? 1 : 0;
-    // a timeout already called before this rally (ours always comes first) is kept
-    var from = k ? { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k), forceTO: !!(M.rallies[k] && M.rallies[k].to === 0) } : null;
-    var seed = k ? resimSeed(M, k, 'kr') : M.seed;
+    var F = krFrom(M, k), from = F.from, seed = F.seed;   // a timeout already called before this rally (ours always comes first) is kept
     // K5: the rally as it starts, for "what if" copies (krPredict), taken before the real rally moves any player
     var src = { us: krSnap(M.us), them: krSnap(M.them), fmt: current.fmt, plan: JSON.parse(JSON.stringify(current.plan)), len: current.len, seed: seed, from: from && { r: from.r, rallies: from.rallies.slice(), forceTO: from.forceTO }, k: k, ci: ci };
     var drv = krMatch(M.us, M.them, current.fmt, current.plan, current.len, seed, from, ci, function (n) { return n === k; });
     play.kr = { k: k, drv: drv, src: src, ci: ci, cs: [c0, 1 - c0], hist: [], n: 0, d: null, pv: null, ans: null };
     play.krCi = ci;
     drv.next();
+    if (pre) { var d0;
+      (pre.picks || []).forEach(function (ch) { if ((d0 = drv.decision()) && drv.M.rallies.length === k) { play.kr.n++; drv.commit(d0, ch); } });
+      play.kr.hist = (pre.hist || []).slice(); }
+    mresKr();
     krBtnUpd(); updTO();
     krNext();
   }
@@ -244,10 +259,11 @@
   function krFinish() {
     var K = play.kr, M = play.M, M2 = K.drv.M;
     while (!M2.res) K.drv.next();
-    if (M2.rallies[K.k]) M2.rallies[K.k].kr = K.n;
+    if (M2.rallies[K.k]) { M2.rallies[K.k].kr = K.n; if (krLily()) krXpMark(M2.rallies[K.k], krXpSk(K.hist)); }
     play.krLast = K.k; play.krCi = K.ci; play.krHist = K.hist;   // K7: her picks, for the replay's tags
     M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
     current.res = M.res; current.sets = M.sets; current.line = M.line;
+    mresKrDone(K);   // a watched career match: the key rally goes on the list of what she did (src/30c)
     var t0 = krLastT(K), r = M.rallies[K.k];
     play.kr = null; krHide(); play.krFeed = [];   // the feed waits for the point to end, so it doesn't tell the replay's ending (review fix)
     if (t0 != null && r && r.tl && r.tl.acts && r.tl.acts.length && tlrOk(r)) {   // her last decision to the end of the point, then the replay
@@ -261,6 +277,12 @@
     play.krFeed.push('<div class="setline">Key rally' + (K.n ? ': ' + K.n + (K.n > 1 ? ' decisions' : ' decision') : ': nothing came to ' + esc((M.us[K.ci].name || 'Bare').split(' ')[0])) + '</div>');
     krBtnUpd(); updTO();
   }
+  // XP for playing a key rally (Eli, Dec 8, 5B and 12C): +1 a key rally in her career, split across the skills of the picks she
+  // made herself (a Hand back makes none), before the match's XP multiplier. Added after the match with its bonus (src/37).
+  var KR_XP = 1;
+  function krSkillOf(d) { return d.kind === 'receive' ? 'pass' : d.kind === 'serve' ? 'serve' : d.kind === 'set' ? 'set' : d.kind === 'defend' ? (d.info && d.info.role === 'block' ? 'block' : 'def') : 'hit'; }
+  function krXpSk(hist) { return (hist || []).map(function (h) { return h.sk; }).filter(function (k) { return SK.indexOf(k) >= 0; }); }
+  function krXpMark(r, sk) { if (!sk || !sk.length) return; var x = {}; sk.forEach(function (k) { x[k] = Math.round(((x[k] || 0) + KR_XP / sk.length) * 1000) / 1000; }); r.krx = x; }
   function krHandBack() {
     var K = play && play.kr, d; if (!K) return;
     while ((d = K.drv.decision()) && K.drv.M.rallies.length === K.k) K.drv.commit(d, {});
@@ -1287,9 +1309,9 @@
     var K = play && play.kr, d = K && K.d; if (!d || !krReady()) return;
     var s = K.sel, ch = krChoice(d, s);
     if (d.kind === 'attack' || d.kind === 'adjust') { K.lastTech = ch.tech; K.lastAim = ch.aim || null; }
-    K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s), lbl: kcPickLbl(d, ch) });
+    K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s), lbl: kcPickLbl(d, ch), sk: krSkillOf(d) });
     KRV.fb = null;
     K.d = null; krOverOff();
     if (!ST.on && LAY() !== 'desk') { var cr = $('court').getBoundingClientRect(); if (cr.top < 0 || cr.bottom > innerHeight) $('court').scrollIntoView({ block: 'start', behavior: krScrollB() }); }   // phone: watch the step it leads to (review fix)
-    if (K.drv.commit(d, ch)) krNext();
+    if (K.drv.commit(d, ch)) { mresKr(); krNext(); }   // a watched career match: her pick is saved the moment it is committed (src/30c)
   }

@@ -1,8 +1,10 @@
   /* ---- Save and resume a watched career match (Key Rallies K8, first step; Eli's picks 6A and 7B, Dec 8) ----
      A watched match of Lily's is kept on this device, apart from the career save, under 'eli-career-match':
        - its recipe: both teams and the plan as they were before the first serve, and the match's dice seed;
-       - the list of everything the player did that changed it (timeouts and fired abilities; the game plan was removed
-         on Dec 8), each with the rally it came after and the plan at that moment;
+       - the list of everything the player did that changed it (timeouts, fired abilities and key rallies with her picks;
+         the game plan was removed on Dec 8), each with the rally it came after and the plan at that moment;
+       - a key rally in progress: the picks she has committed so far (a committed pick can't be taken back by closing);
+       - how many What ifs she has left this match;
        - a checkpoint after every rally: the score and the players' state (match stats, morale, ability uses).
      On reload the recipe and the list replay the match up to the checkpoint and playback goes on from there, so
      it's the same match as never closing. If the replay doesn't reach the same checkpoint (the game changed in
@@ -27,7 +29,9 @@
     if (!R) { if (txt != null) mresClear(); return null; }
     var o = R.o, ok = R.v === MRES_V && typeof R.at === 'string' && typeof R.seed === 'number' && o && Array.isArray(o.us) && Array.isArray(o.them) && o.plan && typeof o.base === 'number';
     if (!ok) { mresClear(); return null; }
-    R.acts = Array.isArray(R.acts) ? R.acts.filter(function (a) { return a && a.k > 0 && (a.t === 'timeout' || a.t === 'fire') && a.plan; }) : [];
+    R.acts = Array.isArray(R.acts) ? R.acts.filter(function (a) { return a && a.plan && (a.k > 0 && (a.t === 'timeout' || a.t === 'fire') || a.t === 'kr' && a.k >= 0 && Array.isArray(a.picks)); }) : [];
+    if (!(R.kr && R.kr.k >= 0 && Array.isArray(R.kr.picks))) R.kr = null;
+    if (!(R.wp && R.wp.max >= 0 && R.wp.left >= 0)) R.wp = null;
     R.k = R.k > 0 ? Math.floor(R.k) : 0; if (!R.cp) R.k = 0;
     R.req = R.req || {}; o.len = o.len || 'best3';
     return R;
@@ -38,7 +42,7 @@
     return { at: mresAt(C.cm), nid: C.cm.nid || 0, o: mresClone(L) };
   }
   function mresBegin(keep, M) {
-    MRES = { v: MRES_V, at: keep.at, nid: keep.nid, o: keep.o, seed: M.seed, acts: [], k: 0, cp: null, req: {}, plan: null };
+    MRES = { v: MRES_V, at: keep.at, nid: keep.nid, o: keep.o, seed: M.seed, acts: [], k: 0, cp: null, req: {}, plan: null, kr: null, wp: null };
     MRES_M = M; mresWrite();
   }
   function mresLive() { return !!(MRES && play && play.M === MRES_M && !play.replay); }
@@ -47,7 +51,25 @@
     if (!mresLive()) return;
     var k = play.ri; MRES.k = k; MRES.cp = mresCp(k ? MRES_M.rallies[k - 1] : null);
     MRES.req = { to: !!play.toReq, fire: !!play.fireReq }; MRES.plan = mresClone(current.plan);
+    if (KR_POOL.M === MRES_M) MRES.wp = { max: KR_POOL.max, left: KR_POOL.left };
     mresWrite();
+  }
+  // Key rallies (src/22): her picks as she gave them, saved after each one she commits, and the decided key rally put on
+  // the list (replayed by krReplay, src/15)
+  function mresPicks(K) { return K.drv.kr.log.map(function (x) { return mresClone(x.raw || {}); }); }
+  function mresKr() {
+    var K = play && play.kr; if (!K || !mresLive()) return;
+    MRES.kr = { k: K.k, picks: mresPicks(K), hist: mresClone(K.hist) }; mresCheckpoint();
+  }
+  function mresKrDone(K) {
+    if (!mresLive()) return;
+    MRES.acts.push({ k: K.k, t: 'kr', plan: mresClone(current.plan), picks: mresPicks(K), n: K.n, sk: krXpSk(K.hist), hist: mresClone(K.hist) });
+    MRES.kr = null; mresCheckpoint();
+  }
+  function mresKrApply(M, a, len) {
+    var ci = Math.max(0, M.us.findIndex(function (p) { return p.isEli; })), M2 = krReplay(M, a.k, 2, mresClone(a.plan), len, ci, a.picks).M;
+    if (M2.rallies[a.k]) { M2.rallies[a.k].kr = a.n || 0; krXpMark(M2.rallies[a.k], a.sk || []); }
+    M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
   }
   // Re-simulates the rest of a match after rally k (a timeout or a fired ability), on dice derived from the match's seed,
   // the rally and what changed. The one place this is done: live (below) and when a saved match is replayed.
@@ -88,14 +110,19 @@
     cmBusy = true; renderCM();
     try {
       M = seededSim(T.us, T.them, 2, mresClone(o.plan), o.len, R.seed);
-      R.acts.forEach(function (a) { if (a.k <= M.rallies.length) matchResim(M, a.k, a.t, mresClone(a.plan), 2, o.len); else M = null; });
+      R.acts.forEach(function (a) { if (!M) return; if (a.k > M.rallies.length || a.t === 'kr' && a.k >= M.rallies.length) M = null; else if (a.t === 'kr') mresKrApply(M, a, o.len); else matchResim(M, a.k, a.t, mresClone(a.plan), 2, o.len); });
       if (M && R.k && !(R.k <= M.rallies.length && mresSame(M.rallies[R.k - 1], R.cp))) M = null;
     } catch (e) { M = null; }
     if (!M) { mresAuto(R, L); return; }
     MRES = R; launchMatch(Object.assign({}, L, { M: M, us: M.us, them: M.them, plan: mresClone(plan) })); MRES_M = M;
     mresSkipTo(R.k);
+    if (R.wp) KR_POOL = { M: M, max: R.wp.max, left: R.wp.left };
+    var kl = R.acts.filter(function (a) { return a.t === 'kr' && a.k >= R.k; }).pop();   // a decided key rally not seen yet: it plays as its replay, and can't be taken again
+    if (kl && play && !play.done) { play.krLast = kl.k; play.krCi = Math.max(0, M.us.findIndex(function (p) { return p.isEli; })); play.krHist = kl.hist || []; }
     if (play && !play.done) { play.toReq = !!R.req.to; play.fireReq = !!R.req.fire; updTO(); }
-    mresCheckpoint();
+    if (R.kr && play && !play.done && R.kr.k === R.k && play.ri === R.k) { MRES.kr = null; krStart({ picks: R.kr.picks, hist: R.kr.hist || [] }); }   // back into her key rally, at her next decision (even if Options > Key rallies is Off now: her picks stand)
+    else { if (R.kr) MRES.kr = null; mresCheckpoint(); }
+    krBtnUpd();
   }
   // Playback catches up to rally k without showing the rallies: their logs, scores and side switches, as Skip does.
   function mresSkipTo(k) {
