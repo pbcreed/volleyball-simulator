@@ -2184,11 +2184,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // a calm pause before the first tip, a shorter one between neighbours (Eli, Dec 7: never at once); in the match a longer
   // one, with a sand line filling under what the pointer rests on (Eli, Dec 8: 1B), and only where tipOk allows (src/34)
   document.addEventListener('mouseover', function (e) {
-    if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t === TIPS.tgt || (t && t === TIPS.pend)) return;
+    if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t && (t === TIPS.tgt || t === TIPS.pend)) return;   // (a null t must still cancel a waiting tip: null === null had kept it going)
     clearTimeout(TIPS.timer); TIPS.pend = null; tipCharge(null); if (!t || !tipOk(t, 'hover')) { tipHide(); return; }
     var nx = TIPS.tgt || Date.now() - (TIPS.lastHide || 0) < 400, z = tipZone(t), w = z ? (nx ? TIPM.next : TIPM.wait) : (nx ? TIP_NEXT : TIP_WAIT);
     if (z) tipCharge(t, w);
-    TIPS.pend = t; TIPS.timer = setTimeout(function () { TIPS.pend = null; tipCharge(null); tipShow(t); }, w);
+    TIPS.pend = t; TIPS.timer = setTimeout(function () { TIPS.pend = null; tipCharge(null); if (t.isConnected && t.matches(':hover')) tipShow(t); }, w);   // only if the pointer is still on it
   });
   document.addEventListener('focusin', function (e) { if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t && e.target.matches(':focus-visible')) tipShow(t); });
   document.addEventListener('focusout', tipHide);
