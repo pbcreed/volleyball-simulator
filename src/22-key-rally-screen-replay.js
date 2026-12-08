@@ -786,7 +786,7 @@
     if (V.top) {   // the overhead court (phone), in pixels: sand with a grain, the court, its lines and the net
       g.fillStyle = '#c4a466'; g.fillRect(0, 0, W, H);
       var a0 = P(-8, 4); g.fillStyle = '#e3c98f'; g.fillRect(a0[0], a0[1], 16 * S, 8 * S);
-      var gr0 = 1234567; for (var gi = 0; gi < ow * oh / 14; gi++) { gr0 = (gr0 * 1103515245 + 12345) & 0x7fffffff; var gx = gr0 % ow; gr0 = (gr0 * 1103515245 + 12345) & 0x7fffffff; var gy = gr0 % oh; g.fillStyle = gi % 3 ? 'rgba(150,118,62,0.35)' : 'rgba(255,240,200,0.45)'; g.fillRect(gx * pxs, gy * pxs, pxs, pxs); }   // the same grain every frame
+      var gr0 = 1234567; for (var gi = 0; gi < ow * oh / 14; gi++) { gr0 = (gr0 * 69069 + 1) % 4294967296; var gx = Math.floor(gr0 / 65536) % ow; gr0 = (gr0 * 69069 + 1) % 4294967296; var gy = Math.floor(gr0 / 65536) % oh; g.fillStyle = gi % 3 ? 'rgba(150,118,62,0.35)' : 'rgba(255,240,200,0.45)'; g.fillRect(gx * pxs, gy * pxs, pxs, pxs); }   // the same grain every frame (kept exact: a bigger multiplier lost its low bits and drew the grain in rows)
       g.strokeStyle = '#fffaf0'; g.lineWidth = Math.max(pxs, 2 * u); g.strokeRect(a0[0], a0[1], 16 * S, 8 * S);
       g.strokeStyle = '#1b2340'; g.lineWidth = Math.max(pxs, 3 * u); line(P(0, 4.5), P(0, -4.5));
     }
