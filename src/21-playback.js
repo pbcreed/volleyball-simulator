@@ -543,7 +543,12 @@
   }
   function boardFaces(M) {
     [['usFaces', M.us, tok('--leg'), 1], ['themFaces', M.them, tok('--opp'), -1]].forEach(function (q) {
-      var el = $(q[0]); if (!el) return; el.innerHTML = ''; (q[1] || []).slice(0, 2).forEach(function (p) { el.appendChild(faceCanvas(p, q[2], q[3])); });
+      var el = $(q[0]); if (!el) return; el.innerHTML = ''; (q[1] || []).slice(0, 2).forEach(function (p) {
+        // the tip sits on a wrapper so the match screen can mark it with an "i" (a canvas can't carry one)
+        var c = faceCanvas(p, q[2], q[3]), w = document.createElement('span'); w.className = 'fw';
+        if (c.hasAttribute('data-tip')) { w.setAttribute('data-tip', c.getAttribute('data-tip')); c.removeAttribute('data-tip'); }
+        w.appendChild(c); el.appendChild(w);
+      });
       if ((q[1] || []).length > 2) { var mo = document.createElement('span'); mo.className = 'fmore'; mo.textContent = '+' + (q[1].length - 2); el.appendChild(mo); }
     });
   }

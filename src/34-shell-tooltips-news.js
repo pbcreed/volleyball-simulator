@@ -53,9 +53,11 @@
     else { x = clamp(r.left + r.width / 2 - w / 2, 8, vw - w - 8); y = r.bottom + 12; if (y + hh > vh - 8) y = Math.max(8, r.top - hh - 12); }
     e.style.left = x + 'px'; e.style.top = y + 'px';
   }
-  function tipShow(t) {
+  function tipShow(t, ask) {
     var s = t && t.getAttribute('data-tip'); if (!s) return;
     var h = t.getAttribute('data-tiph');
+    if (tipZone(t) && (!tipOk(t, ask ? 'ask' : 'hover') || (tipSheetMode() && !TIPM.ex))) return;   // match screen rules (below)
+    tipSeen(t);
     if (tipSheetMode()) { sheetOpen(h, s, true); return; }
     tipCloseFrom(1); var e = tipLevel(0);
     e.innerHTML = (h ? '<b>' + esc(h) + '</b>' : '') + glRich(s); e.classList.remove('lock'); e.hidden = false; TIPS.tgt = t;
@@ -70,7 +72,7 @@
   }
   function tipCloseFrom(i) { for (var k = i; k < TIPS.stack.length; k++) TIPS.stack[k].hidden = true; }
   function tipHovered() { return TIPS.stack.some(function (e) { return !e.hidden && e.matches(':hover'); }) || (TIPS.tgt && TIPS.tgt.isConnected && TIPS.tgt.matches(':hover')); }
-  function tipHide() { clearTimeout(TIPS.timer); clearTimeout(TIPS.hideT); var lk = TIPS.stack[0] && TIPS.stack[0].classList.contains('lock'); TIPS.hideT = setTimeout(function () { if (tipHovered()) return; clearTimeout(TIPS.lockT); tipCloseFrom(0); TIPS.tgt = null; TIPS.lastHide = Date.now(); }, lk ? 260 : 40); }   // unlocked: gone almost at once
+  function tipHide() { clearTimeout(TIPS.timer); TIPS.pend = null; tipCharge(null); clearTimeout(TIPS.hideT); var lk = TIPS.stack[0] && TIPS.stack[0].classList.contains('lock'); TIPS.hideT = setTimeout(function () { if (tipHovered()) return; clearTimeout(TIPS.lockT); tipCloseFrom(0); TIPS.tgt = null; TIPS.lastHide = Date.now(); }, lk ? 260 : 40); }   // unlocked: gone almost at once
   function tipCloseAll() { clearTimeout(TIPS.timer); tipCloseFrom(0); TIPS.tgt = null; sheetClose(); }
   document.addEventListener('mouseover', function (e) {
     var g = e.target.closest && e.target.closest('.tipbox .gl'); clearTimeout(TIPS.glT);
@@ -84,8 +86,9 @@
   document.addEventListener('click', function (e) {
     if (!tipSheetMode()) return;
     var t = e.target.closest && e.target.closest('[data-tip]'); if (!t || e.target.closest('#tipSheet')) return;
+    if (tipZone(t) && (!TIPM.ex || !tipOk(t, 'ask'))) return;   // in the match a tap explains only in "?" mode
     if (e.target.closest('button, a, input, select, label, summary, [data-act], [data-ec]') && !t.matches('.infoc, .tt, .bchip')) return;
-    e.preventDefault(); e.stopPropagation(); sheetOpen(t.getAttribute('data-tiph'), t.getAttribute('data-tip'), true);
+    e.preventDefault(); e.stopPropagation(); tipSeen(t); sheetOpen(t.getAttribute('data-tiph'), t.getAttribute('data-tip'), true);
   }, true);
   function sheetEl() { var s = $('tipSheet'); if (!s) { s = document.createElement('div'); s.id = 'tipSheet'; s.hidden = true; s.innerHTML = '<div class="tsBack" data-ts="close"></div><section class="tsCard" role="dialog" aria-modal="true"></section>'; document.body.appendChild(s); } var host = document.fullscreenElement || document.body; if (s.parentNode !== host) host.appendChild(s); return s; }
   function sheetOpen(h, s, reset) { if (reset) TIPS.sheet = []; TIPS.sheet.push({ h: h || '', s: s }); sheetDraw(); }
@@ -104,6 +107,65 @@
     var G = GLOSS[g.dataset.g]; if (!G) return; e.preventDefault();
     if (g.closest('#tipSheet')) sheetOpen(G.l.charAt(0).toUpperCase() + G.l.slice(1), G.d, false); else tipOpenGl(g);
   });
+
+  /* ---- match screen tooltips (Eli, Dec 8: picks 1B, 2B, 3D, 4B, 5A, 5B, 5C, 6C) ----
+     Only inside the match (#arena, Key Rallies included); the rest of the game keeps the tips above unchanged.
+     - no tooltips while the ball is in play (paused, a key rally decision and the results screen still explain)
+     - buttons never explain themselves: their words say what they do
+     - a small "i" marks what explains itself; a sand line fills under it while its tip is on the way (longer wait)
+     - "learn once" tips (data-tipo) stop opening on hover after TIPM.seen looks; a click (a tap in "?" mode) still opens them.
+       The count is kept on this device only (localStorage 'eli-tipseen'), never in the save.
+     - phone: taps explain only in "?" mode, which also outlines everything that explains itself */
+  var TIPM = { wait: 1200, next: 700, seen: 3, key: 'eli-tipseen', n: null, ex: false, live: null };
+  function tipZone(t) { return !!(t && t.closest && t.closest('#arena')); }
+  function tipLive() { return !!(play && !play.done && !paused && !(play.kr && play.kr.d)); }   // the ball is in play (a key rally's step clips too)
+  function tipSeenN() { if (!TIPM.n) { try { TIPM.n = JSON.parse(localStorage.getItem(TIPM.key) || '{}') || {}; } catch (e) { TIPM.n = {}; } } return TIPM.n; }
+  function tipFaded(t) { var k = t.getAttribute('data-tipo'); return !!k && (tipSeenN()[k] || 0) >= TIPM.seen; }
+  function tipSeen(t) {
+    var k = t.getAttribute('data-tipo'), n = tipSeenN(); if (!k || (n[k] || 0) >= TIPM.seen) return;
+    n[k] = (n[k] || 0) + 1; try { localStorage.setItem(TIPM.key, JSON.stringify(n)); } catch (e) {}
+    if (n[k] >= TIPM.seen) tipFadeCss();
+  }
+  function tipFadeCss() {   // a faded tip loses its "i"
+    var s = $('tipFadeCss'), n = tipSeenN(), ks = Object.keys(n).filter(function (k) { return n[k] >= TIPM.seen; });
+    if (!s) { s = document.createElement('style'); s.id = 'tipFadeCss'; document.head.appendChild(s); }
+    s.textContent = ks.length ? ks.map(function (k) { return '#arena [data-tipo="' + k.replace(/["\\]/g, '') + '"]::after'; }).join(',') + '{display:none}' : '';
+  }
+  // may this element's tip open? how: 'hover' (the pointer rests on it, or keyboard focus) or 'ask' (a click, a tap in "?" mode)
+  function tipOk(t, how) {
+    if (!tipZone(t)) return true;
+    if (tipLive() || t.closest('button')) return false;
+    return how === 'ask' || !tipFaded(t);
+  }
+  function tipCharge(t, ms) {
+    var c = $('tipCharge'); if (!c) { c = document.createElement('div'); c.id = 'tipCharge'; c.setAttribute('aria-hidden', 'true'); c.innerHTML = '<i></i>'; }
+    var host = document.fullscreenElement || document.body; if (c.parentNode !== host) host.appendChild(c);
+    if (!t) { c.hidden = true; return; }
+    var r = t.getBoundingClientRect(), i = c.firstChild;
+    c.style.left = r.left + 'px'; c.style.top = (r.bottom + 1) + 'px'; c.style.width = Math.max(12, r.width) + 'px'; c.hidden = false;
+    i.style.transition = 'none'; i.style.width = '0'; void i.offsetWidth; i.style.transition = 'width ' + ms + 'ms linear'; i.style.width = '100%';
+  }
+  // the match screen's state for the "i" marks and "?" mode, checked a few times a second while a match is on screen
+  function tipArenaTick() {
+    var A = $('arena'); if (!A || A.hidden) return;
+    var live = tipLive(); if (live === TIPM.live) return; TIPM.live = live;
+    A.classList.toggle('tiplive', live);
+    if (live && TIPM.ex) tipExplain(false);
+  }
+  setInterval(tipArenaTick, 200);
+  function tipExplain(on) {
+    TIPM.ex = !!on; var A = $('arena'); if (A) A.classList.toggle('tipex', TIPM.ex);
+    Array.prototype.forEach.call(document.querySelectorAll('.tipQ'), function (b) { b.setAttribute('aria-pressed', String(TIPM.ex)); });
+    if (!TIPM.ex) sheetClose();
+  }
+  document.addEventListener('click', function (e) {
+    var q = e.target.closest && e.target.closest('.tipQ'); if (q) { e.preventDefault(); tipExplain(!TIPM.ex); return; }
+    if (tipSheetMode()) return;
+    // computer: a click on something that explains itself (not a button) opens its tip at once, faded "learn once" tips too
+    var t = e.target.closest && e.target.closest('#arena [data-tip]'); if (!t || !tipOk(t, 'ask')) return;
+    clearTimeout(TIPS.timer); TIPS.pend = null; tipCharge(null); tipShow(t, true);
+  });
+  tipFadeCss();
 
   /* ---- breakdown tooltips (Paradox style: every number says where it comes from) ---- */
   function riskParts(o, t, ctx) {

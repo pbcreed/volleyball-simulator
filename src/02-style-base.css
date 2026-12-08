@@ -428,7 +428,7 @@ body.wd-on { overflow: hidden; }
 .board .tn.r { text-align: right; }
 .tside { display: flex; align-items: center; gap: 8px; min-width: 0; } .tside.r { justify-content: flex-end; }
 .faces { display: flex; flex: none; } .faces .face { width: 30px; height: 30px; image-rendering: pixelated; border: 2px solid var(--sand); border-radius: var(--r); background: var(--line); }
-.faces .face + .face { margin-left: -6px; } .fmore { align-self: center; font-size: 11px; font-weight: 700; margin-left: 3px; }
+.fw { display: flex; } .faces .fw + .fw { margin-left: -6px; } .fmore { align-self: center; font-size: 11px; font-weight: 700; margin-left: 3px; }
 @media (max-width: 560px) { .faces .face { width: 24px; height: 24px; } .tside { gap: 5px; } }
 .momo { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin-top: -4px; }
 .momo .label { font-size: 10px; }
@@ -680,3 +680,18 @@ body.wd-on { overflow: hidden; }
 .dbar i { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--ink); }
 #envTxt { margin-top: -4px; }
 .fxk summary { cursor: pointer; }
+/* match screen tooltips (Eli, Dec 8: 1B, 2B, 6C; rules in src/34 "match screen tooltips"): a small "i" on what explains
+   itself, none while the ball is in play; a sand line fills under what the pointer rests on before its tip opens; "?" mode
+   (phone) outlines everything a tap will explain */
+#tipCharge { position: fixed; z-index: 199; height: 3px; pointer-events: none; background: rgba(231, 176, 74, .25); }
+#tipCharge i { display: block; height: 100%; width: 0; background: var(--sand); }
+#arena [data-tip]:not(button, th, .mm), #arena .momo .label { position: relative; }
+#arena [data-tip]:not(button, th, .mm)::after, #arena .momo .label::after { content: 'i'; position: absolute; top: -5px; right: -7px; width: 11px; height: 11px; border-radius: 50%; background: var(--sand); color: #10202e; font: italic 800 9px/11px Inter, system-ui, sans-serif; text-align: center; text-transform: none; pointer-events: none; }
+#arena .momo .label::after { top: -1px; right: -13px; }   /* the morale bars clip their own corner, so their "i" sits on the word */
+#arena th[data-tip] { text-decoration: underline dotted; text-underline-offset: 3px; }
+#arena.tiplive [data-tip]::after, #arena.tiplive .momo .label::after { display: none; }
+#arena.tipex [data-tip]:not(button) { outline: 2px solid var(--sand); outline-offset: 1px; }
+.tipQ[aria-pressed="true"] { color: var(--sand) !important; }
+html[data-lay="desk"] .tipQ, #arena.tiplive .tipQ { display: none !important; }
+.krWhy { display: block; margin-top: 2px; }
+
