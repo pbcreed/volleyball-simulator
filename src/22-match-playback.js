@@ -23,12 +23,14 @@
     var flight = play.seg || (play.segs && play.segs[play.si]);
     if (flight && flight.keyFlight && play.keyAction && play.keyAction.motion) {
       var approach = play.seg === flight ? play.t / flight.dur : 0;
-      playSpeed = Math.min(playSpeed, approach > 0.58 ? 0.6 : 1.2);
+      playSpeed = Math.max(playSpeed, 1.25);   // key rally live play: no slow motion (Eli, Dec 8); cinema is for the replay
     }
+    if (play.tlr && play.tlr.step) playSpeed = Math.max(playSpeed, 1.25);   // a step runs at full speed or a bit faster
     if (play.legend && !play.tlr && speed < 8 && play.segs && play.si >= play.segs.length - 2) { var rSP = play.M.rallies[play.ri]; if (rSP && rSP.sp >= 0) playSpeed = Math.min(playSpeed, 0.45); }   // Legend: the last touches of a set or match point in slow motion
     playSpeed = kcPace(playSpeed);   // K7: slow motion on her touches, the turning point and a close line call
     playSpeed = legendPace(playSpeed);   // Legend: bullet time before a hero shot
-    var dt = paused || (arena.hitstop && ts < arena.hitstop) ? 0 : Math.min(64, lastTs ? ts - lastTs : 16) * playSpeed; lastTs = ts;
+    var noStop = (play.tlr && play.tlr.step) || (flight && flight.keyFlight);   // no freeze-frames while a key rally plays live
+    var dt = paused || (!noStop && arena.hitstop && ts < arena.hitstop) ? 0 : Math.min(64, lastTs ? ts - lastTs : 16) * playSpeed; lastTs = ts;
     var held = !!(play.kr && play.kr.d && !play.tlr);   // a key rally decision is up: the players' clock stops, so the moment holds (Dec 8)
     arena.clock = (arena.clock || 0) + (held ? 0 : dt);
     var dts = dt / 1000, n = Math.max(1, Math.ceil(dts / 0.016)), h = dts / n;
