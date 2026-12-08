@@ -668,7 +668,10 @@
     if (tl && KRV.trails) it('<path d="M1 3 H15" stroke="#1f8fc4" stroke-width="1.6"/><path d="M1 7 H15" stroke="#e2574a" stroke-width="1.6"/>', 'Paths', 'Where each player has run so far this rally: blue for your team, red for theirs.');
     if (K.hist.length && KRV.trails) it('<circle cx="8" cy="5" r="3.2" fill="none" stroke="#1f8fc4" stroke-width="1.4"/>', 'Last decision', 'Where everyone stood at your previous decision.');
     var ghostTip = 'A see-through copy of you stands where you will be. The dashed line runs from where you are now.';
-    if (d.area && krCoverZone(d)) {
+    if (d.kind === 'receive' && krCoverZone(d)) {
+      it('<rect width="5" height="10" fill="rgba(46,158,91,0.5)"/><rect x="5.5" width="5" height="10" fill="rgba(226,96,60,0.12)"/><rect x="11" width="5" height="10" fill="rgba(226,96,60,0.4)"/>', 'Coverage', 'The sand shows how early a serve landing there gets passed, by whoever\'s half it is: green with time to spare, clear when it is close, red where it beats the passer. It is as clear as your read of the server\'s serves. A late spot costs your pass, a smart one helps it, and good zone servers aim at the sand you leave open.');
+      it('<circle cx="8" cy="5" r="3.5" fill="rgba(31,143,196,0.5)" stroke="#f2c25b" stroke-width="1.4" stroke-dasharray="1.5 1"/>', 'Your spot', ghostTip);
+    } else if (d.area && krCoverZone(d)) {
       it('<rect width="5" height="10" fill="rgba(46,158,91,0.5)"/><rect x="5.5" width="5" height="10" fill="rgba(226,96,60,0.12)"/><rect x="11" width="5" height="10" fill="rgba(226,96,60,0.4)"/>', 'Coverage', 'The sand shows who gets to a placed shot there in time, the quicker of you and your partner: green with time to spare, clear when it is close, red where nobody gets there. Reset shows everywhere you can reach again.');
       it('<circle cx="8" cy="5" r="3.5" fill="rgba(31,143,196,0.5)" stroke="#f2c25b" stroke-width="1.4" stroke-dasharray="1.5 1"/>', 'Your spot', ghostTip);
     } else if (d.area) {
@@ -747,6 +750,7 @@
   // arc), the reach 1.6 m and a blocker who jumped lands first (SP_LAND), as spDigWho counts it. Drawing only.
   function krCoverZone(d) {
     var K = play.kr, s = K.sel, f = d.info || {}, ct = krContact(d), cs0 = K.cs[0];
+    if (d.kind === 'receive') return krRecvZone(d);
     var blk = f.role === 'block' && s.tech;   // Eli, Dec 7: as the blocker, picking the block is enough
     if (d.kind !== 'defend' || !(s.spot || blk) || !ct || !d.player) return null;
     var pl = (K.src && K.src.plan) || {}, hB = d.opponent ? spBody(d.opponent, pl) : spBody(d.player, pl), net = (pl.net || NETS.f) / 100;
@@ -762,6 +766,23 @@
         var tp = { x: x, y: y, z: 0 }, T = spShotT(hp, tp, 'roll', false, net, hB), best = -9;
         ds.forEach(function (o) { best = Math.max(best, spSlack(o.B, o.q, tp, T, 1.6) - o.land); });
         return best;
+      } };
+  }
+  // Serve receive coverage (Eli, Dec 8, choice 5B): each patch of her court is tinted by how much time to spare the receiver
+  // whose half it is has on a serve landing there: her from her spot, her partner from theirs (a serve to one passer is hers
+  // to pass: the engine's spRecvAdj). The serve's flight is her read of the server's serve types (the fog: krClear).
+  function krRecvZone(d) {
+    var K = play.kr, cs0 = K.cs[0], mate = play.M.us[1 - K.ci], base = krBase(d); if (!mate || !d.player || !base) return null;
+    var pl = (K.src && K.src.plan) || {}, mine = K.sel.spot || base, ty = (d.see && d.see.types) || {}, tot = 0;
+    Object.keys(ty).forEach(function (t) { tot += ty[t] || 0; });
+    var ds = [{ p: d.player, q: spP(cs0, mine.u, mine.v) }, { p: mate, q: spRecvPt(cs0, 1 - K.ci) }], side = spS(cs0) * (base.v < 0 ? -1 : 1);
+    ds.forEach(function (o) { o.B = spBody(o.p, pl); });
+    return { who: 'receive', ds: ds, cs: cs0,
+      slack: function (x, y) {
+        var o = (y * side >= 0) ? ds[0] : ds[1], tp = { x: x, y: y, z: 0 }, sl = 0;
+        if (!tot) return spSlack(o.B, o.q, tp, spServeT('float'), 0.9);
+        Object.keys(ty).forEach(function (t) { if (ty[t] > 0) sl += ty[t] / tot * spSlack(o.B, o.q, tp, spServeT(t), 0.9); });
+        return sl;
       } };
   }
   // Eli, Dec 7: once she picks her block, the court shows her block, the shots it takes away and her partner's coverage, not the other shot cones
