@@ -142,7 +142,7 @@
   }
 
   // each panel renders on its own: one bad saved value can't stop the rest of the game (menu, buttons) from starting
-  function renderAll() { [bareShow, applyScene, simPriRender, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
+  function renderAll() { [bareShow, applyScene, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
   renderAll();
   // theme: the game is always light (the light and dark switch was removed on Eli's request, Dec 6 2026)
   document.documentElement.setAttribute('data-theme', 'light');
