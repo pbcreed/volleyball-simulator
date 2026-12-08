@@ -56,10 +56,10 @@ const instrumented = instrument(html, `
         labels: R.tags.every(function (g) { return typeof g.txt === 'string' && g.txt.length > 0 && g.t1 > g.t0; }), turns: R.tags.filter(function (g) { return g.turn; }).length,
         gapOk: gaps[0].base && Math.abs(gaps[0].gap - 0.04) < 1e-9 && !gaps[1].base && Math.abs(gaps[1].gap - 0.1) < 1e-9 && Math.abs(gaps[2].gap + 0.03) < 1e-9 };
     },
-    // how far anyone is from the recording (after the lead-in, in arena units; a court is 276 long)
+    // how far anyone is from the recording as drawn (tlrSpots: teammates parted, tests/key-rally-motion.js), after the lead-in, in arena units; a court is 276 long
     replayDev: function () {
       var R = play && play.tlr, m = 0; if (!R || R.t < R.t0 + R.lead) return 0;
-      arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tlrPt(R.tl, spPosAt(R.tl, s, i, Math.max(R.t, R.a0 - TLR.toss))); m = Math.max(m, Math.abs(q.x - pl.x), Math.abs(q.d - pl.d) * 138); }); });
+      arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tlrPt(R.tl, tlrSpots(R.tl, Math.max(R.t, R.a0 - TLR.toss))[s][i]); m = Math.max(m, Math.abs(q.x - pl.x), Math.abs(q.d - pl.d) * 138); }); });
       return m;
     },
     // plays the current replay twice from the same start on a fixed 60 fps clock and returns both frame traces' summary
@@ -86,7 +86,7 @@ const instrumented = instrument(html, `
               if (play.keyContact && play.keyContact.text !== last) { beats++; last = play.keyContact.text; }
               camZ = Math.max(camZ, arena.camZ || 0);
               if (arena.ball && tr.length > 1 && tr[tr.length - 2][1]) moved = Math.max(moved, Math.abs(arena.ball.x - tr[tr.length - 2][1][0]));
-              if (T.t >= T.t0 + T.lead) arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tlrPt(T.tl, spPosAt(T.tl, s, i, Math.max(T.t, T.a0 - TLR.toss))); dev = Math.max(dev, Math.abs(q.x - pl.x), Math.abs(q.d - pl.d) * 138); }); });
+              if (T.t >= T.t0 + T.lead) arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tlrPt(T.tl, tlrSpots(T.tl, Math.max(T.t, T.a0 - TLR.toss))[s][i]); dev = Math.max(dev, Math.abs(q.x - pl.x), Math.abs(q.d - pl.d) * 138); }); });
             }
           }
           runs.push(JSON.stringify(tr));
