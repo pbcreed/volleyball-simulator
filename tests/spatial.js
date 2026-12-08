@@ -112,6 +112,11 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     out.recvAtSpot = spRecvAdj(spAI, Tm, 0, 0, 'deep', 'float', 0);
     out.recvFar = spRecvAdj({ at: { r00: { u: 1, v: 3.5 } }, plan: plan(null, 'f') }, Tm, 0, 0, 'deep', 'float', 0);
     out.recvDeep = spRecvAdj({ at: { r00: { u: 7.2, v: -2.4 } }, plan: plan(null, 'f') }, Tm, 0, 0, 'deep', 'topspin', 0);
+    // Eli, Dec 8 (2C): servers lean toward the sand a receiver leaves open, as far as their zone serving lets them
+    var zs = ['body', 'deep', 'short', 'seam', 'line'], atNet = { at: { r00: { u: 1, v: -2 } }, plan: plan(null, 'f') };
+    out.gapAtSpot = spGapW(spAI, Tm, 0, 0, zs, 'float', 0, 1);
+    out.gapNet = spGapW(atNet, Tm, 0, 0, zs, 'float', 0, 1);
+    out.gapNoSkill = spGapW(atNet, Tm, 0, 0, zs, 'float', 0, 0);
     var hp = spHitPt(1, 0, 'perfect'), std = spLoc(0, spDefPt(0, hp.y, 'cross', false)), bstd = spLoc(0, spBlockPt(0, hp, 'line'));
     out.digAtSpot = spCoverAdj({ at: { d01: std }, plan: plan(null, 'f') }, Tm, 1, 0, 1, 0, 'line', 'cross', 'cross', true, false).d;
     out.digFar = spCoverAdj({ at: { d01: { u: 6.5, v: -std.v } }, plan: plan(null, 'f') }, Tm, 1, 0, 1, 0, 'line', 'cross', 'cross', true, false).d;
@@ -146,6 +151,8 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.serveT.topspin < r.serveT.float && (r.serveT.sky || 9) > r.serveT.float, 'serve flight times: topspin ' + (r.serveT.topspin || 0).toFixed(2) + ' s, float ' + (r.serveT.float || 0).toFixed(2) + ' s, skyball ' + (r.serveT.sky || 0).toFixed(2) + ' s');
   check(r.noDice, 'building a timeline draws no match dice');
   check(r.sameTimeline, 'the same rally always builds the same timeline');
+  var zsOk = function (o) { var ks = Object.keys(o.gapAtSpot); return ks.every(function (k) { return o.gapAtSpot[k] === 1 && o.gapNoSkill[k] === 1; }) && o.gapNet.deep > 3 && o.gapNet.deep <= 4; };
+  check(zsOk(r), 'servers aim at open sand: no lean at her usual spot, deep served up to ' + r.gapNet.deep.toFixed(1) + 'x when she stands at the net, no lean without zone serving');
   check(r.recvAtSpot === 0 && r.recvFar < -3 && r.recvDeep > 0, 'receiving: at the AI spot no change (' + r.recvAtSpot + '), at the net for a deep serve worse (' + r.recvFar.toFixed(1) + '), already deep better (' + r.recvDeep.toFixed(1) + ')');
   check(r.digAtSpot === 0 && r.digFar < -5, 'digging a cross swing: at the AI spot no change, on the wrong side ' + r.digFar.toFixed(1) + ' points');
   check(r.blockAtSpot === 1 && r.blockOff < 0.5, 'blocking line: at the AI spot no change, 2 m off ' + r.blockOff.toFixed(2) + ' times the block chance');
