@@ -7200,7 +7200,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // the marks from the recording: her pick (gold) and where the ball was next played or came down (green when her team
   // played it or it won the point, red when it beat them or went wrong).
   var KR_DIR = { cross: 'cross', line: 'line', middle: 'seam', roll: 'roll shot', cut: 'cut shot', poke: 'poke', highline: 'high line shot' }, KR_Q = ['poor', 'good', 'perfect'];
-  function krShotW(e) { if (!e || e.shot === 'free') return 'free ball'; var w = KR_DIR[e.dir] || 'shot'; return e.shot === 'swing' && !e.soft && /^(cross|line|seam)$/.test(w) ? w + ' swing' : w; }
+  function krShotW(e) { if (!e || e.shot === 'free') return 'free ball'; var w = KR_DIR[e.dir] || 'shot'; return e.shot === 'swing' && /^(cross|line|seam)$/.test(w) ? (e.soft ? 'soft ' + w : w + ' swing') : w; }   // a soft swing keeps its direction: "soft cross", never a bare "attack"
+  function krSay(a, e) { return a.a === 'attack' && e && e.dir ? krShotW(e) : TLR_SAY[a.a] || a.a; }
   // her pick as a point on the sand (metres): her spot, her aim, or her serve's target
   function krPickPt(d, s) {
     var K = play.kr, A;
@@ -7483,12 +7484,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       }
       var touch = function (snd, amt, bs) { return function () {
         if (snd) sfx(snd, amt);
-        if (a.a !== 'block jump') sayPlay(pName(pl) + ' · ' + (TLR_SAY[a.a] || a.a));
+        if (a.a !== 'block jump') sayPlay(pName(pl) + ' · ' + krSay(a, e));
         play.tlr.bs = bs || 'normal'; arena.trail = []; play.tlr.lastDot = -1;   // Dec 8 (3C): a streak only behind a hard-driven ball, dots behind the rest, as in normal play
         if (a.a === 'attack') play.tlr.atk = { pl: pl, e: e, bs: bs || 'normal' };
         if (!play.tlr.step) tlrTouchFx(a, e, pl);   // Dec 8 (3A): the same contact effects as normal play
         if (lg && !play.tlr.step) { legendHit({ lg: lg }); return; }   // the replay's hero shot (Legend)
-        if (mine && a.a !== 'block jump' && !play.tlr.step) showKeyContact([(TLR_SAY[a.a] || a.a).replace(/^./, function (c) { return c.toUpperCase(); }), 'live']);   // steps play straight through (Eli, Dec 7)
+        if (mine && a.a !== 'block jump' && !play.tlr.step) showKeyContact([krSay(a, e).replace(/^./, function (c) { return c.toUpperCase(); }), 'live']);   // steps play straight through (Eli, Dec 7)
       }; };
       if (a.a === 'serve') {
         var ty = (e && e.type) || 'float', sj = { float: 4, jumpfloat: 10, topspin: 14 }[ty] || 0, dr = { topspin: 420, jumpfloat: 300, float: 250 }[ty];
@@ -7702,8 +7703,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var K = play.kr, M = play.M, it = [];
     d.ev.forEach(function (e) {
       if (!KR_TK[e.a]) return;
-      var her = e.s === 0 && e.i === K.ci, who = (e.s === 0 ? M.us : M.them)[e.i];
-      it.push('<span class="krTk ' + (e.s === 0 ? 'us' : 'them') + (her ? ' her' : '') + '"' + tipA(KR_TK[e.a], krNm(who) + (e.s === 0 ? ' (your team)' : ' (them)')) + '>' + KR_TK[e.a] + '</span>');
+      var her = e.s === 0 && e.i === K.ci, who = (e.s === 0 ? M.us : M.them)[e.i], tk = e.a === 'attack' && e.dir ? krSay(e, e).replace(/^./, function (c) { return c.toUpperCase(); }) : KR_TK[e.a];
+      it.push('<span class="krTk ' + (e.s === 0 ? 'us' : 'them') + (her ? ' her' : '') + '"' + tipA(tk, krNm(who) + (e.s === 0 ? ' (your team)' : ' (them)')) + '>' + tk + '</span>');
     });
     var more = it.length > 6 ? '<span class="krTk">…</span>' : '';
     return more + it.slice(-6).join('') + '<span class="krTk now" aria-current="step">' + esc(KR_KIND[d.kind]) + '</span>';
