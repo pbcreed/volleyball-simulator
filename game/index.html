@@ -1097,6 +1097,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 .askg .px { font-size: 9px; }
 #fireBtn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 
+#guideBox { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); top: 12px; width: min(420px, calc(100vw - 20px)); background: var(--panel, #fff); color: var(--ink, #222); border: 3px solid var(--line); border-radius: 4px; box-shadow: 0 6px 0 rgba(0,0,0,.25); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+#guideBox[hidden] { display: none !important; }
+#guideBox .gdT { font-size: 13px; }
+#guideBox .gdF { display: flex; align-items: center; gap: 8px; }
+#guideBox .gdF .mini { margin-right: auto; }
+#cmNav .guideHi { outline: 3px solid var(--sand, #e0a030); outline-offset: 2px; animation: guidePulse 1.2s ease-in-out infinite; }
+@keyframes guidePulse { 50% { outline-offset: 5px; } }
+@media (prefers-reduced-motion: reduce) { #cmNav .guideHi { animation: none; } }
 /* ================= v107: strategy-game layout, cleaner chrome around the pixel art ================= */
 .ptitle .px { font-size: 10px; }
 .bad { color: var(--leg); } .pos { color: var(--good); font-weight: 600; } .neg { color: var(--leg); font-weight: 600; }
@@ -11368,6 +11376,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     c.pending = { type: 'partner', opts: cmPartnerChoice() };
     cmRivals(); cmNewGoals(); migrate();
     save(); renderCM();
+    try { guideMaybe(); } catch (x) {}   // first-five-minutes guide, once per device
   }
   /* ---- career UI ---- */
   function cmSteps(E) {
@@ -13234,6 +13243,46 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   setTab(tab);
 
 
+  /* ---------- first-five-minutes guide (Eli picked option A, Dec 8 2026) ----------
+     Five short steps shown once, when a new Lily career starts. Skippable at any step. "Seen" is kept on this device
+     (localStorage 'volley-guide'), never in a save, so an imported or old career never triggers it. Tab names are highlighted,
+     nothing is forced: the player keeps full control while it shows. */
+  var GUIDE_KEY = 'volley-guide';
+  var GUIDE = { i: -1 };
+  var GUIDE_STEPS = [
+    { t: 'Welcome to Lily\'s career', b: 'Lily is 12 and wants to go pro. Each week you [[budget|train her]], then she plays. Underlined words and ? chips explain themselves: hover or tap them.', hi: '' },
+    { t: 'Home: answer what is waiting', b: 'A dot on Home means something needs you, like choosing her first partner. Settle it before the week can move on.', hi: 'home' },
+    { t: 'Train: spend her weekly hours', b: 'Hours are limited by her [[budget]]. Pick a plan in one tap, or set hours by hand. A tired player learns slower, so watch her [[energy]].', hi: 'train' },
+    { t: 'Calendar: events and matches', b: 'Tournaments appear here. Enter ones near her level. Matches play out on the stadium screen, and you can watch or skip.', hi: 'cal' },
+    { t: 'That is enough to start', b: 'Options on the main menu has a Copy report button: tell us what confused you or broke. Have fun.', hi: '' }
+  ];
+  function guideSeen() { try { return localStorage.getItem(GUIDE_KEY) === '1'; } catch (e) { return false; } }
+  function guideMaybe() { if (navigator.webdriver) return; if (!guideSeen()) guideShow(0); }   // automated test browsers never see it (tests/first-guide.js turns that off)
+  function guideShow(i) {
+    var box = $('guideBox'), S = GUIDE_STEPS[i];
+    if (!S) { guideEnd(); return; }
+    GUIDE.i = i;
+    if (!box) { box = document.createElement('div'); box.id = 'guideBox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Getting started'); document.body.appendChild(box); }
+    box.innerHTML = '<div class="gdT px">' + esc(S.t) + '</div><div class="gdB">' + glRich(S.b) + '</div><div class="gdF"><span class="mini">' + (i + 1) + ' of ' + GUIDE_STEPS.length + '</span>' +
+      '<button type="button" class="btn ghost" data-gd="skip">Skip</button><button type="button" class="btn" data-gd="next">' + (i === GUIDE_STEPS.length - 1 ? 'Done' : 'Next') + '</button></div>';
+    box.hidden = false; guideMark(S.hi);
+  }
+  function guideMark(v) {
+    Array.prototype.forEach.call(document.querySelectorAll('.guideHi'), function (e) { e.classList.remove('guideHi'); });
+    if (v) { var b = document.querySelector('#cmNav [data-v="' + v + '"]'); if (b) b.classList.add('guideHi'); }
+  }
+  function guideEnd() {
+    GUIDE.i = -1; var box = $('guideBox'); if (box) box.hidden = true; guideMark('');
+    try { localStorage.setItem(GUIDE_KEY, '1'); } catch (e) {}
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-gd]') : null; if (!b || GUIDE.i < 0) return;
+    if (b.dataset.gd === 'skip') guideEnd(); else guideShow(GUIDE.i + 1);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && GUIDE.i >= 0) guideEnd(); });
+  // the nav is redrawn on every screen change: keep the highlight on it
+  function guideRefresh() { if (GUIDE && GUIDE.i >= 0 && GUIDE_STEPS[GUIDE.i])   // renderAll() runs at load, before this part sets its variables
+     guideMark(GUIDE_STEPS[GUIDE.i].hi); }
   /* ---- Lily: render ---- */
   function renderCM() {
     CM = C.cm;   // save repairs run in migrate(), when a save is loaded, never while drawing
@@ -13248,7 +13297,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (CM.retired) { $('cmNav').innerHTML = ''; $('cmInbox').innerHTML = ''; $('cmScreen').innerHTML = cmRetiredHtml(); sprFlush(); heroLoop(); return; }
     if (cmTab === 'inbox' && !ph) cmTab = 'home';
     var T = { home: cmHomeHtml, train: cmTrainScreen, cal: cmCalScreen, team: cmTeamScreen, career: cmCareerScreen, inbox: cmInboxScreen }[cmTab] || cmHomeHtml;
-    $('cmScreen').innerHTML = T(); $('cmNav').innerHTML = cmNavHtml(); scrAnim('cm', cmTab, cmTab === 'train' ? cmSubV : '');
+    $('cmScreen').innerHTML = T(); $('cmNav').innerHTML = cmNavHtml(); guideRefresh(); scrAnim('cm', cmTab, cmTab === 'train' ? cmSubV : '');
     if (cmWeekHeld(CM)) $('cmScreen').querySelectorAll('[data-act="week"],[data-act="toevent"],[data-act="practice"]').forEach(function (b2) { b2.disabled = true; });
     $('cmInbox').innerHTML = ph ? '' : inboxHtml(CM, bubble, 'cm'); if (!ph) inboxSeen(CM);
     tickDraw('cm');
