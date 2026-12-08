@@ -8010,7 +8010,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var sp = A ? s.spot || krBase(d) : null, mm = sp ? spP(c0, sp.u, sp.v) : null;
     if (A) { var mp = G(c0, sp.u, sp.v), me = P(ps0[0][K.ci].x, ps0[0][K.ci].y); g.strokeStyle = 'rgba(27,35,64,0.8)'; g.lineWidth = 1.5 * u; g.setLineDash([3 * u, 3 * u]); line(me, mp); g.setLineDash([]); }   // from where she is to her spot
     if (s.aim && d.aims && !Array.isArray(d.aims)) { var am3 = spP(c1, s.aim.u, s.aim.v); krBallMark(g, P, pxs, am3.x, am3.y, 1); }   // where she aims: a ball mark
+    var seamTag = d.seam && s.seam ? krSeamLane(g, P, d, K, mm, ps0, ct, c0) : null;   // Eli, Dec 8 (4A): who takes the seam
     krPixelOut(g, ow, oh); g = Vg; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, ow * pxs, oh * pxs); g.restore();
+    if (seamTag) krSeamTag(V, seamTag);
     if (mm) krGhostMe(V, K, mm);   // Eli, Dec 8, pick 2: a ghost of her where she will stand
     if (K.pv) krGhostPaint(V, K, d);   // K5: the what-if's ghost
     if (!V.top) { var hq = ps0[0][K.ci]; circ(hq.x, hq.y, 0.5, null, '#f2c25b', 2.5); return; }   // the sprites are the players; her ring at her feet
@@ -8176,6 +8178,29 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   // the ghost: the copy's players (rings) and ball, looping from her decision to the end of that copy
   // her ghost at the spot she picked: her own sprite, see-through, on the match view; a see-through dot on the overhead court
+  // the seam call (Eli, Dec 8, 4A): the lane between the two defenders, from in front of them back to the baseline, tinted in the
+  // taker's colour (gold her, blue her partner) with a dotted centre line; drawn on the pixel layer, so its fill is dithered.
+  // Returns where its tag goes. Looks only: the call itself is what the rally uses
+  function krSeamLane(g, P, d, K, mm, ps0, ct, c0) {
+    var mate = ps0[0][1 - K.ci], me = mm || ps0[0][K.ci], CZ = krCoverZone(d); if (CZ && CZ.ds[1]) mate = CZ.ds[1].q;
+    if (!me || !mate) return null;
+    var sg0 = spS(c0), M = { x: (me.x + mate.x) / 2, y: (me.y + mate.y) / 2 }, S0 = ct ? { x: ct.p.x, y: ct.p.y } : { x: 0, y: M.y };
+    var dx = M.x - S0.x, dy = M.y - S0.y, L = Math.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
+    if (dx * sg0 < 0.25) { dx = 0.25 * sg0; var n0 = Math.sqrt(dx * dx + dy * dy); dx /= n0; dy /= n0; }   // it always runs back into her court
+    var a = { x: M.x - dx * 1.6, y: M.y - dy * 1.6 }; if (a.x * sg0 < 0.4) a = { x: 0.4 * sg0, y: a.y };
+    var k = (8 * sg0 - M.x) / dx, b = { x: 8 * sg0, y: clamp(M.y + dy * k, -4, 4) }, nx = -dy, ny = dx, w = 0.6;
+    var mine = K.sel.seam === 'mine', fill = mine ? 'rgba(242,194,91,0.42)' : 'rgba(31,143,196,0.38)', ink = mine ? '#f2c25b' : '#5fc3f0';
+    var q = [P(a.x + nx * w * 0.7, a.y + ny * w * 0.7), P(b.x + nx * w, b.y + ny * w), P(b.x - nx * w, b.y - ny * w), P(a.x - nx * w * 0.7, a.y - ny * w * 0.7)];
+    g.beginPath(); g.moveTo(q[0][0], q[0][1]); for (var i = 1; i < 4; i++) g.lineTo(q[i][0], q[i][1]); g.closePath(); g.fillStyle = fill; g.fill();
+    for (var j = 0; j <= 12; j++) { var f = j / 12, pt = P(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f); g.fillStyle = ink; g.fillRect(Math.round(pt[0]) - 2, Math.round(pt[1]) - 2, 4, 4); }
+    return { at: P(M.x + dx * 1.2, M.y + dy * 1.2), txt: mine ? 'SEAM: YOU' : 'SEAM: PARTNER', ink: ink };
+  }
+  function krSeamTag(V, tg) {
+    var g = V.g, u = V.u || 1, fs = Math.max(8, Math.round(8 * u)); g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    g.font = fs + 'px "Press Start 2P", monospace'; var w = Math.ceil(g.measureText(tg.txt).width) + fs, h = fs + 8, x = Math.round(tg.at[0] - w / 2), y = Math.round(tg.at[1] - h / 2);
+    x = clamp(x, 2, V.W - w - 2); y = clamp(y, 2, V.H - h - 2);
+    g.fillStyle = 'rgba(16,32,46,0.9)'; g.fillRect(x, y, w, h); g.fillStyle = tg.ink; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(tg.txt, x + w / 2, y + h / 2 + 1); g.restore();
+  }
   function krGhostMe(V, K, q) {
     var g = V.g, u = V.u, pl = arena && arena.sides[0] && arena.sides[0][K.ci];
     if (!V.top && V.tf && mqOn()) {
