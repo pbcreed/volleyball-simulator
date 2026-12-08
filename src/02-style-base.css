@@ -193,6 +193,7 @@ body.stadium-on #arena.stadium #krPanel .krAct .btn { white-space: nowrap; }
 @media (max-width: 640px) { body.stadium-on #arena.stadium #krPanel .krAct { flex-wrap: wrap; align-items: baseline; gap: 0 2px; } body.stadium-on #arena.stadium #krPanel .krAct #krCommit { font-size: 26px; } }
 body.stadium-on #arena.stadium #krPanel .krAct .btn:disabled { opacity: .35; }
 body.stadium-on #arena.stadium #krPanel .krAct { background: none; }
+@media (max-width: 640px) { body.stadium-on #arena.stadium #krPanel .krAct { background: rgb(8,16,28); } }   /* phone: the sticky Commit row is solid, so the pick line scrolling under it doesn't show through */
 body.stadium-on #arena.stadium #krPanel .krRg { color: #e6eef5; }
 body.stadium-on #arena.stadium #krPanel .krRgB { background: rgba(255, 255, 255, .1); }
 body.stadium-on #arena.stadium #krPanel .krRgB i { background: linear-gradient(90deg, rgba(159, 216, 255, .2), rgba(159, 216, 255, .75), rgba(159, 216, 255, .2)); }
