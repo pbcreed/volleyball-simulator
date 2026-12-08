@@ -180,7 +180,7 @@ The phases follow Eli's suggested list, reordered to fit the code. Claude builds
 | Q3 | Claude builds every step (Claude has more usage available). |
 | Q4 | Remove the manual bonus and the suggestions now (step KM). |
 | Q5 | Save the match, so a reload resumes exactly (delivered with K8). |
-| Q6 | A setting, defaulting to Big moments. |
+| Q6 | A setting, defaulting to Big moments. Changed on December 8: Off / Take rally only / Take rally and openings (see `docs/decisions.md`). |
 | Q7 | Doubles first. |
 | Q8 | Normal playback with some cinematic additions (cameras, impact frames and the like). No major art changes. |
 

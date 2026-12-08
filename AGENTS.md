@@ -80,6 +80,7 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `engine` | The match engine (`src/10` to `src/16`) plays seeded matches in plain Node, no browser: identical to the balance baseline, and it never touches the page, storage or screen code | about 15 s |
 | `world` | The player world (`src/17`) in plain Node: repeatable, real-looking ages and careers, the results formula agrees with the engine, upsets match the real tour, stays small | about 2 s |
 | `match-resume` | A watched career match closed and reopened at any point is the same match, on computer and phone; a replay that misses its checkpoint is finished by Lily; bad match saves are dropped | about 45 s |
+| `career-key-rally` | Take rally in Lily's watched career matches: three uses, XP, the Off setting, closed and reopened mid key rally is the same match and career, on computer and phone | about 15 s |
 | `save-safety` | The "not saved" warning, and the newer copy wins between this device and the claude.ai account | about 10 s |
 | `save-migrate` | Every old save is repaired once on load (an old save gets its player world), gets the save version, and opening a screen never changes it | about 15 s |
 | `no-duplicates` | No function is declared twice in the same scope (only the last copy would run) | under 1 s |
