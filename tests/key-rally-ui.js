@@ -98,8 +98,9 @@ const instrumented = instrument(html, `
     },
     stale: function () { return play.M.rallies.filter(function (r) { return r.kr != null; }).length; },
     // what the court's key lists, and whether the block and the contact point are drawn
+    coverZone: function () { return krCoverZone(play.kr.d); },
     legend: function () { return Array.prototype.map.call(document.querySelectorAll('#krKey span'), function (e) { return e.textContent; }); },
-    drawn: function () { var d = play.kr.d, f = d.info || {}, sp = play.kr.sel.spot, c = d.kind === 'defend' ? (f.role === 'block' ? play.kr.sel.tech : f.call) : null; return { shades: krShades(d).length, contact: !!krContact(d), call: c, over: !!f.over, away: f.role === 'block' && !!sp && sp.u > 1.2, cover: Object.keys(krCover(d)).length }; },
+    drawn: function () { var d = play.kr.d, f = d.info || {}, sp = play.kr.sel.spot, c = d.kind === 'defend' ? (f.role === 'block' ? play.kr.sel.tech : f.call) : null; return { shades: krShades(d).length, contact: !!krContact(d), call: c, over: !!f.over, away: f.role === 'block' && !!sp && sp.u > 1.2, cover: Object.keys(krCover(d)).length, conesOff: krConesOff(d), zone: !!krCoverZone(d) }; },
     // the coverage view uses the rally's own tables: with her at the AI's spot, each shot meets exactly BLK and DIG for the call
     coverOk: function () {
       var d = play.kr.d, f = d.info || {}, c = f.role === 'block' ? play.kr.sel.tech : f.call; if (!c || !d.cover) return true;
@@ -123,7 +124,7 @@ async function open(browser, options) {
 const shots = process.env.KR_SHOTS;
 const state = (page) => page.evaluate(() => window.krTest.state());
 const seen = new Set();
-let clips = 0, lines = 0, whats = 0, answers = 0, k7tags = 0, k7turns = 0;   // key rally steps, their result lines and what-ifs, per layout
+let clips = 0, lines = 0, covers = 0, whats = 0, answers = 0, k7tags = 0, k7turns = 0;   // key rally steps, their result lines and what-ifs, per layout
 // waits for the match to reach a state
 async function until(page, fn, arg, timeout) {
   const t0 = Date.now();
@@ -191,13 +192,19 @@ async function decide(page, touch, label, step) {
   // the key explains what's drawn; the block's hands, the coverage dots and the hit's contact point show when a call is in play
   const legend = await page.evaluate(() => window.krTest.legend());
   if (s.d.area || s.d.aims || s.d.kind === 'defend') assert(legend.length > 0, 'the court has a key for what is drawn');   // K6 (4A): a set draws nothing extra, so no key
-  if (s.d.area) assert(legend.includes('You can reach') && legend.includes('Your spot'), 'the key names the reachable area and her spot');
+  if (s.d.area) {   // Eli, Dec 7: once she picks a defense spot, what she covers from it replaces where she can reach
+    const cz = await page.evaluate(() => { const z = window.krTest.coverZone(); if (!z) return null; const q = z.ds[1].q, sg = Math.sign(q.x); return { n: z.ds.length, near: z.slack(q.x, q.y), far: Math.min(z.slack(sg * 7.9, 3.9), z.slack(sg * 7.9, -3.9), z.slack(sg * 0.3, 3.9), z.slack(sg * 0.3, -3.9)) }; });
+    if (cz) assert(legend.includes('Coverage') && !legend.includes('You can reach') && legend.includes('Your spot') && cz.n === 2 && cz.near > cz.far, `the key names the coverage and her spot, and the sand is better covered at her partner's spot than in a corner (${cz.near.toFixed(2)} s vs ${cz.far.toFixed(2)} s)`);
+    else assert(legend.includes('You can reach') && legend.includes('Your spot'), 'the key names the reachable area and her spot');
+    if (cz) covers++;
+  }
   const dr = await page.evaluate(() => window.krTest.drawn());
   if (s.d.kind === 'defend') {
     assert(dr.contact && legend.includes('Contact'), 'their hitter\'s contact point is drawn when she defends');
     if (dr.call && dr.call !== 'pull') assert(dr.shades === 1 && legend.includes(dr.away ? 'No block' : 'Block'), 'the block call\'s hands are drawn (none when she blocks from away from the net)');
     if (dr.call === 'pull') assert(dr.shades === 0 && legend.includes('No block'), 'a pull draws no block');
-    if (dr.call) {
+    if (dr.conesOff) assert(dr.zone && !['Covered', 'Partly covered', 'Open'].some((k) => legend.includes(k)), 'a picked block keeps only the blocked shot cones and shows the defender\'s coverage');
+    else if (dr.call) {
       assert(dr.cover > 0 && ['Blocked', 'Covered', 'Partly covered', 'Open'].some((k) => legend.includes(k)), 'coverage: a cone for each of their shots, named in the key');
       assert(await page.evaluate(() => window.krTest.coverOk()), 'coverage uses the rally\'s block and dig tables');
     }
@@ -259,7 +266,7 @@ async function slice(browser, options, label) {
     await btn.click(); assert((await state(page)).req, 'Take rally queues the next rally');
     await btn.click(); assert(!(await state(page)).req, 'a second press cancels it');
     await page.locator('#pauseBtn').click();
-    clips = 0; lines = 0; whats = 0; answers = 0; k7tags = 0; k7turns = 0;
+    clips = 0; lines = 0; covers = 0; whats = 0; answers = 0; k7tags = 0; k7turns = 0;
     let rallies = 0, decisions = 0, handBack = false, instant = false, replays = 0, watched = false, skipped = 0;
     const want = ['receive', 'serve', 'set', 'attack', 'defend'], mine = new Set();
     for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k)) || !handBack); round++) {
@@ -331,6 +338,7 @@ async function slice(browser, options, label) {
     assert(watched && skipped > 0, `a replay was watched and others skipped (${replays} replays)`);
     assert(decisions >= 3, `she made decisions on the court (${decisions})`);
     assert(clips > 0, `the match view played up to the next decision after a Commit (${clips} times)`);
+    assert(covers > 0, 'a picked defense spot shows what she covers from it');
     assert(whats > 0, `what-ifs ran (${whats}, ${answers} with an opponent answer)`);
     assert(lines > 0, `a result line said what her last pick led to (${lines} times)`);
     assert.deepEqual(want.filter((k) => !mine.has(k)), [], `every common decision kind came up on the ${label} layout`);
