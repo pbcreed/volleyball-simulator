@@ -1241,17 +1241,23 @@
       var q = spPosAt(tl, s2, i2, t), her = s2 === 0 && i2 === K.ci;
       dot(V.P(q.x, q.y), her ? 11 : 9, s2 === 0 ? 'rgba(31,143,196,0.3)' : 'rgba(226,87,74,0.3)', her ? '#f2c25b' : s2 === 0 ? '#1f8fc4' : '#e2574a', 2.5);
     }
-    g.setLineDash([2 * u, 3 * u]); g.lineWidth = 1.5 * u; g.strokeStyle = 'rgba(255,255,255,0.8)';
-    tl.fl.forEach(function (f) {   // the ball's flights so far in the ghost
-      if (f.t0 + f.T < t0 || f.t0 > t) return; var a0 = Math.max(0, t0 - f.t0), Tt = Math.min(f.T, t - f.t0); g.beginPath();
-      for (var j = 0; j <= 12; j++) { var b = spAt(f, a0 + (Tt - a0) * j / 12), pb = V.P(b.x, b.y, b.z); if (j) g.lineTo(pb[0], pb[1]); else g.moveTo(pb[0], pb[1]); }
-      g.stroke();
-    });
     g.setLineDash([]);
-    var bl = spBallAt(tl, t) || (fz ? spAt(fz, fz.T) : null);
-    if (bl) { var gb = V.P(bl.x, bl.y, bl.z || 0); dot(gb, 6, 'rgba(255,250,240,0.7)', '#1b2340', 2); }
+    krGhostBall(V, tl, t, P.cl || 1, fz);   // Eli, Dec 8 (ghost ball 1B): a comet
     if (a >= span && run.ball) dot(V.P(run.ball.x, run.ball.y), 9, null, run.good === true ? '#2e9e5b' : run.good === false ? '#e2574a' : '#fffaf0', 3);   // where it went, as in the feedback
     g.restore();
+  }
+  // the ghost's ball as a comet (Eli, Dec 8, ghost ball 1B): the game's own ball, six fading echoes behind it (spread out
+  // when it is fast, bunched when slow) and its shadow on the sand, so its height reads; in game pixels, as clear as her read
+  function krGhostBall(V, tl, t, cl, fz) {
+    var g = V.g, px = V.tf ? Math.max(2, Math.round(1.5 * V.tf[0])) : Math.max(2, Math.round(2 * V.u)), BB = ballPal();
+    var at = function (tt) { return spBallAt(tl, tt); }, b = at(t) || (fz ? spAt(fz, fz.T) : null); if (!b) return;
+    var sq = function (p, n, c) { var w = Math.round(n * px); g.fillStyle = c; g.fillRect(Math.round(p[0] - w / 2), Math.round(p[1] - w / 2), w, w); };
+    var bp = V.P(b.x, b.y, b.z || 0), sh = V.P(b.x, b.y, 0);
+    g.globalAlpha = 0.35 * cl; g.fillStyle = '#1b2340'; g.beginPath(); g.ellipse(sh[0], sh[1], 2.2 * px, 1.1 * px, 0, 0, Math.PI * 2); g.fill();
+    for (var k = 6; k >= 1; k--) { var e = at(t - k * 0.035); if (!e) continue; g.globalAlpha = 0.75 * (1 - k / 7) * cl; sq(V.P(e.x, e.y, e.z || 0), 4 - k * 0.4, BB.m); }
+    g.globalAlpha = cl; sq(bp, 4, BB.m);
+    g.fillStyle = BB.a; g.fillRect(Math.round(bp[0] - 2 * px), Math.round(bp[1] - 2 * px), 4 * px, px);
+    g.fillStyle = BB.b; g.fillRect(Math.round(bp[0]), Math.round(bp[1] + px), 2 * px, px);
   }
   // the ghost players: each one's own atlas sprite at about half strength, where the copy has her at time t, in the pose of
   // what she is doing then (a contact, a jump, running or ready), facing the net. Looks only; drawn on the overlay.
