@@ -1,0 +1,206 @@
+// Key Rallies in Lily's career (step K8; Eli's picks of Dec 8: 1D, 2C, 3A, 5B, 6A, 7B, 9A, 11B, 12C).
+//  1. Take rally shows in her watched career match with its uses left; 3 key rallies use them up (one that never came
+//     to her is free), then it switches off. Each key rally she played gives +1 XP split across her own picks' skills.
+//  2. Closing the game and opening her career again gives the same match and the same career as never closing:
+//     closed mid-way through a key rally (her committed picks stand and she is back at her next decision), and closed
+//     after a key rally was decided but before its replay (it plays as its replay and can't be taken again).
+//  3. Options > Key rallies: Off hides Take rally in her matches; the choice is kept on this device, never in the save.
+//  4. The test save of a match closed mid-way through a key rally (tests/fixtures/match-save/v1-key-rally.json) opens.
+// Run: node tests/career-key-rally.js   (--write-fixture remakes the test save)
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+const { serve, TO_MATCH } = require('./lib-career');
+
+const PORT = 8797, URL = 'http://127.0.0.1:' + PORT + '/';
+const FIX = path.join(__dirname, 'fixtures', 'match-save', 'v1-key-rally.json');
+const fails = [];
+const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) fails.push(msg); };
+const LAYOUTS = [
+  { name: 'computer', ctx: { viewport: { width: 1366, height: 860 }, reducedMotion: 'reduce' } },
+  { name: 'phone', ctx: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' } },
+];
+
+// Inside the page. Playback is paused and jumps between rallies the way a resume does; a key rally's step clips are
+// ended at once, and she always picks the last choice offered (never the AI's own pick unless it's the only one), so
+// two runs make the same picks. KR.go(stop) plays the key rally in progress, stopping once `stop` picks are committed.
+const HELP = `window.KR = {
+  btn: function () { var b = $('krBtn'); return { shown: !b.hidden, off: b.disabled, txt: b.textContent }; },
+  // from rally k on, the first rally a key rally can be taken at; then takes it
+  take: function (k) { setPause(true); mresSkipTo(k); mresCheckpoint(); if (!krCan()) return false; $('krBtn').click(); play.krReq = false; krStart(); return true; },
+  go: function (stop) {
+    for (var g = 0; g < 400 && play.kr; g++) {
+      if (play.tlr && play.tlr.step) { krClipEnd(play.tlr); continue; }
+      var K = play.kr; if (!K.d) return 'stuck';
+      if (stop != null && K.hist.length >= stop) return 'stopped';
+      var o = K.d.options; if (o.length) K.sel.tech = o[o.length - 1].id; if (!krReady()) return 'not ready'; krCommit();
+    }
+    return play.kr ? 'stuck' : 'done';
+  },
+  // after a decided key rally: on past its replay to rally k
+  past: function (k) { if (play.tlr) { play.tlr = null; } mresSkipTo(k); mresCheckpoint(); },
+  used: function () { return krUsed(play.M); }
+};`;
+// three key rallies, each played to the end (closeAt: [key rally number, picks] to stop at, for the close-and-reopen runs)
+const PLAY3 = (closeAt) => `(function () {
+  var k = 4, out = [], free = 0;
+  while (KR.used() < 3 && k < play.M.rallies.length - 2) {
+    if (!KR.take(k)) { k++; continue; }
+    var n = KR.used(), r = KR.go(${closeAt ? closeAt[1] : 'null'});
+    if (r === 'stopped' && KR.used() + 1 === ${closeAt ? closeAt[0] : -1}) return { closed: true, k: play.ri, out: out };
+    if (r !== 'done') return { err: r, k: k };
+    var r2 = play.M.rallies[k]; out.push({ k: k, n: r2.kr, krx: r2.krx || null });
+    if (!(r2.kr > 0)) free++;
+    k += 4; KR.past(k);
+  }
+  return { out: out, free: free, k: k };
+})()`;
+const STRIP = `function (M) { return JSON.stringify({ r: M.rallies.map(function (r) { return [r.set, r.score, r.win, r.text, r.box, r.mor, r.kr || 0, r.krx || null]; }), s: M.sets, res: M.res }); }`;
+const MATCH = `(${STRIP})(play.M)`;
+const CAREER = `(function () { var t = JSON.stringify(C.cm); (C.cm.rivals || []).forEach(function (r, i) { t = t.split(JSON.stringify(r.id)).join('"rival' + i + '"'); }); return t; })()`;
+
+async function open(browser, lay) {
+  const ctx = await browser.newContext(lay.ctx);
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  const page = await ctx.newPage(), errs = [];
+  page.on('pageerror', (e) => errs.push(String(e && e.message || e)));
+  await page.goto(URL); await page.waitForFunction(() => window.RT, null, { timeout: 15000 });
+  const P = { ctx, page, errs, ev: (x) => page.evaluate((s) => window.RT.ev(s), x) };
+  await P.ev(HELP);
+  return P;
+}
+async function reopen(P) {
+  await P.page.reload(); await P.page.waitForFunction(() => window.RT, null, { timeout: 15000 }); await P.page.waitForTimeout(300);
+  await P.ev(HELP);
+  await P.page.click('.mmList [data-mm="cm"]'); await P.page.waitForTimeout(400);
+}
+async function finishMatch(P) {
+  await P.ev(`RT.seed(77); if (play && !play.done) skipToEnd()`); await P.page.waitForTimeout(150);
+  await P.ev(`$('cmDone').click()`); await P.page.waitForTimeout(250);
+}
+
+async function control(browser, lay) {
+  const L = lay.name + ': ';
+  const A = await open(browser, lay);
+  check(await A.ev(TO_MATCH) === 'watching', L + 'a career reaches its first watched match');
+  const b0 = await A.ev(`(setPause(true), mresSkipTo(2), mresCheckpoint(), KR.btn())`);
+  check(b0.shown && !b0.off && b0.txt === 'Take rally · 3', L + 'Take rally shows in her watched match with 3 uses (' + JSON.stringify(b0) + ')');
+  const run = await A.ev(PLAY3());
+  check(!run.err && run.out.length >= 3, L + 'three key rallies played (' + JSON.stringify(run.out.map((o) => o.k + ':' + o.n)) + (run.free ? ', ' + run.free + ' never came to her and was free' : '') + ')');
+  const b1 = await A.ev(`KR.btn()`);
+  check(b1.shown && b1.off && b1.txt === 'Take rally · 0' && !(await A.ev(`krCan()`)), L + 'after 3, Take rally is used up for this match (' + b1.txt + ')');
+  const played = run.out.filter((o) => o.n > 0);
+  check(played.length === 3 && played.every((o) => o.krx && Math.abs(Object.values(o.krx).reduce((a, b) => a + b, 0) - 1) < 1e-6), L + 'each key rally she played gives +1 XP split across her picks\' skills (' + played.map((o) => JSON.stringify(o.krx)).join(' ') + ')');
+  const bon = await A.ev(`(function () { var M = play.M, b = XPF.cm.bonus(M, M.us[0].st), x = 0, t = 0; M.rallies.forEach(function (r) { if (r.krx) Object.keys(r.krx).forEach(function (k) { x += r.krx[k]; }); }); SK.forEach(function (k) { t += b[k] || 0; }); var M2 = { sets: M.sets, res: M.res, line: M.line, rallies: [] }, b2 = XPF.cm.bonus(M2, M.us[0].st), t2 = 0; SK.forEach(function (k) { t2 += b2[k] || 0; }); return Math.round((t - t2) * 1000) / 1000 === Math.round(x * 1000) / 1000 && x === 3; })()`);
+  check(bon, L + 'the 3 XP are in the match\'s XP bonus');
+  const match = await A.ev(MATCH);
+  await finishMatch(A);
+  const career = await A.ev(CAREER);
+  check(!A.errs.length, L + 'no page errors ' + A.errs.slice(0, 2).join(' | '));
+  await A.ctx.close();
+  return { match, career, run };
+}
+
+async function closedMidRally(browser, lay, C0) {
+  const L = lay.name + ': ';
+  const B = await open(browser, lay);
+  await B.ev(TO_MATCH);
+  const st = await B.ev(PLAY3([3, 1]));
+  check(st.closed, L + 'closed in the 3rd key rally after her first pick');
+  await reopen(B);
+  const back = await B.ev(`(function () { var K = play && play.kr; for (var g = 0; g < 50 && play.tlr && play.tlr.step; g++) krClipEnd(play.tlr); K = play && play.kr; return K ? { k: K.k, hist: K.hist.length, d: !!K.d, n: K.n } : null; })()`);
+  check(!!back && back.k === st.k && back.hist === 1 && back.d && back.n === 2, L + 'opening her career puts her back in the key rally at her next decision, her first pick standing (' + JSON.stringify(back) + ')');
+  // play on as in the control run
+  const rest = await B.ev(`(function () { var r = KR.go(null); if (r !== 'done') return r; var k = ${'play.ri'} + 4; KR.past(k);
+    while (KR.used() < 3 && k < play.M.rallies.length - 2) { if (!KR.take(k)) { k++; continue; } if (KR.go(null) !== 'done') return 'stuck'; k += 4; KR.past(k); } return 'ok'; })()`);
+  check(rest === 'ok', L + 'the rest plays on (' + rest + ')');
+  check(await B.ev(MATCH) === C0.match, L + 'the match is the same as never closing');
+  await finishMatch(B);
+  const cB = await B.ev(CAREER);
+  if (cB !== C0.career) {   // name the first fields that differ, two levels down
+    const a = JSON.parse(C0.career), b = JSON.parse(cB), out = [];
+    Object.keys(a).forEach((k) => { if (JSON.stringify(a[k]) === JSON.stringify(b[k])) return; const x = a[k], y = b[k] || {}; if (x && typeof x === 'object') Object.keys(x).forEach((k2) => { if (JSON.stringify(x[k2]) !== JSON.stringify(y[k2])) out.push(k + '.' + k2 + ': ' + JSON.stringify(x[k2]).slice(0, 160) + ' vs ' + JSON.stringify(y[k2]).slice(0, 160)); }); else out.push(k); });
+    console.log('    differs: ' + out.slice(0, 6).join('\n      '));
+  }
+  check(cB === C0.career, L + 'and so is the career after it (record, XP, abilities, news)');
+  check(!B.errs.length, L + 'no page errors ' + B.errs.slice(0, 2).join(' | '));
+  await B.ctx.close();
+}
+
+async function closedBeforeReplay(browser, lay, C0) {
+  const L = lay.name + ': ';
+  const B = await open(browser, lay);
+  await B.ev(TO_MATCH);
+  const k = C0.run.out[0].k;
+  await B.ev(`(KR.take(${k}), KR.go(null))`);
+  await reopen(B);
+  const st = await B.ev(`({ ri: play.ri, last: play.krLast, can: krCan(), kr: play.M.rallies[${k}].kr, txt: KR.btn().txt })`);
+  check(st.ri === k && st.last === k && !st.can && st.kr === C0.run.out[0].n, L + 'closed after a key rally was decided: it comes back decided, to play as its replay, and can\'t be taken again (' + JSON.stringify(st) + ')');
+  const rest = await B.ev(`(function () { var k = ${k} + 4; KR.past(k); while (KR.used() < 3 && k < play.M.rallies.length - 2) { if (!KR.take(k)) { k++; continue; } if (KR.go(null) !== 'done') return 'stuck'; k += 4; KR.past(k); } return 'ok'; })()`);
+  check(rest === 'ok' && await B.ev(MATCH) === C0.match, L + 'the match is the same as never closing');
+  check(!B.errs.length, L + 'no page errors ' + B.errs.slice(0, 2).join(' | '));
+  await B.ctx.close();
+}
+
+async function setting(browser) {
+  const P = await open(browser, LAYOUTS[0]);
+  await P.page.click('.mmList [data-mm="opt"]');
+  const lbl = () => P.ev(`$('mmOpt').querySelector('[data-mmo="kr"]').textContent`);
+  check(await lbl() === 'Take rally', 'Options > Key rallies starts on Take rally');
+  await P.page.click('#mmOpt [data-mmo="kr"]');
+  check(await lbl() === 'Off' && await P.ev(`localStorage.getItem('eli-kr')`) === 'off', 'one click turns it Off, kept on this device');
+  await P.page.click('#mmOpt [data-mmo="back"], #mmOpt [data-mmo="close"]');
+  check(await P.ev(TO_MATCH) === 'watching', 'a career reaches its first watched match');
+  const b = await P.ev(`(setPause(true), mresSkipTo(2), KR.btn())`);
+  check(!b.shown && !(await P.ev(`krCan()`)), 'Off: no Take rally in her match');
+  check(await P.ev(`JSON.stringify(C).indexOf('eli-kr') < 0 && !('kr' in C)`), 'the choice isn\'t in the save');
+  await P.ev(`localStorage.removeItem('eli-kr'); krBtnUpd()`);
+  check((await P.ev(`KR.btn()`)).shown, 'back on: Take rally shows again');
+  check(!P.errs.length, 'setting: no page errors ' + P.errs.slice(0, 2).join(' | '));
+  await P.ctx.close();
+}
+
+async function testSave(browser) {
+  const F = JSON.parse(fs.readFileSync(FIX, 'utf8'));
+  for (const lay of LAYOUTS) {
+    const P = await open(browser, lay);
+    await P.ev(`localStorage.setItem('eli-career', ${JSON.stringify(JSON.stringify(F.career))}); localStorage.setItem('eli-career-match', ${JSON.stringify(JSON.stringify(F.match))}); localStorage.setItem('volley-guide', '1'); 1`);
+    await reopen(P);
+    const r = await P.ev(`({ kr: !!(play && play.kr), cm: !!(current && current.cm && play && !play.done), rec: C.cm.rec.w + C.cm.rec.l })`);
+    const auto = !r.cm && r.rec === F.career.cm.rec.w + F.career.cm.rec.l + 1;
+    check(r.kr || auto, lay.name + ': the key rally test save opens: ' + (r.kr ? 'back in her key rally' : auto ? 'the game has changed since, so Lily finished the match' : 'neither (' + JSON.stringify(r) + ')'));
+    if (r.kr) {
+      check(await P.ev(`KR.go(null)`) === 'done', lay.name + ': and the key rally plays on to its end');
+      await finishMatch(P);
+      check(await P.ev(`C.cm.rec.w + C.cm.rec.l`) === F.career.cm.rec.w + F.career.cm.rec.l + 1, lay.name + ': the match finishes and counts once');
+    }
+    check(!P.errs.length, lay.name + ': no page errors ' + P.errs.slice(0, 2).join(' | '));
+    await P.ctx.close();
+  }
+}
+
+async function writeFixture(browser) {
+  const P = await open(browser, LAYOUTS[0]);
+  await P.ev(TO_MATCH); await P.ev(PLAY3([3, 1]));
+  const F = await P.ev(`({ career: JSON.parse(localStorage.getItem('eli-career')), match: JSON.parse(localStorage.getItem('eli-career-match')) })`);
+  fs.mkdirSync(path.dirname(FIX), { recursive: true }); fs.writeFileSync(FIX, JSON.stringify(F) + '\n');
+  console.log('Wrote ' + path.relative(process.cwd(), FIX) + ' (a key rally in progress: ' + !!F.match.kr + ')');
+  await P.ctx.close();
+}
+
+(async () => {
+  const srv = await serve(path.join(__dirname, '..', 'game', 'index.html'), PORT), browser = await chromium.launch();
+  try {
+    if (process.argv.includes('--write-fixture')) { await writeFixture(browser); return; }
+    for (const lay of LAYOUTS) {
+      const C0 = await control(browser, lay);
+      await closedMidRally(browser, lay, C0);
+      if (lay === LAYOUTS[0]) await closedBeforeReplay(browser, lay, C0);
+    }
+    await setting(browser);
+    await testSave(browser);
+  } finally { await browser.close(); srv.close(); }
+  if (fails.length) { console.log('\n' + fails.length + ' failed'); process.exit(1); }
+  console.log('\ncareer-key-rally: ok');
+})();

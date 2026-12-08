@@ -14,7 +14,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
-const { serve } = require('./lib-career');
+const { serve, TO_MATCH } = require('./lib-career');
 
 const PORT = 8796, URL = 'http://127.0.0.1:' + PORT + '/';
 const FIX = path.join(__dirname, 'fixtures', 'match-save', 'v1-mid-match.json');
@@ -25,18 +25,7 @@ const LAYOUTS = [
   { name: 'phone', ctx: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
 ];
 
-// Inside the page: a new career with seeded dice, played week by week (first choice everywhere) up to its first match, then Watch.
-// With FROM_SAVE set first, the career is an old save instead (a pro with a full set of abilities in the player world).
-const TO_MATCH = `(function () {
-  RT.seed(11); localStorage.setItem('volley-guide', '1');
-  mmClose(); setTab('cm'); if (!window.FROM_SAVE) cmStart('setter');
-  var vis = function (b) { return b && b.offsetParent !== null && !b.disabled; };
-  var order = ['#askSkip', '[data-act="watch"]', '#cmStory [data-act="choice"]', '#cmStory [data-act="storyok"]', '#cmStory [data-act="recapok"]', '[data-act="choice"]', '[data-act="storyok"]', '[data-act="recapok"]', '[data-act="partner"]', '[data-act="specpick"]', '[data-act="speclater"]', '[data-act="enter"]', '[data-act="cont"]', '[data-act="week"]', '[data-act="toevent"]'];
-  var first = function (sel) { var L = document.querySelectorAll(sel); for (var i = 0; i < L.length; i++) if (vis(L[i])) return L[i]; return null; };
-  for (var s = 0; s < 300; s++) { var b = null; for (var i = 0; i < order.length && !b; i++) b = first(order[i]); if (!b) return 'stuck'; if (b.dataset.act === 'watch' && window.FROM_SAVE) Object.keys(C.cm.ab).forEach(function (k) { C.cm.ab[k] = Math.min(C.cm.ab[k], 0.55); });   // abilities still being learned, so the match learns into them
-    b.click(); if (b.dataset.act === 'watch') return 'watching'; }
-  return 'no match';
-})()`;
+// Inside the page: a new career with seeded dice up to its first watched match (TO_MATCH, tests/lib-career.js).
 // The player's changes: the career is saved after rally 6 (as the game does at times), then a timeout at the first rally
 // from 7 on where she has one, and a fired ability three rallies later, so the check covers what the match learns and
 // announces after a career save: neither lost nor counted twice.

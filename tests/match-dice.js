@@ -55,6 +55,12 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     var layout = function (rr2) { return JSON.stringify(buildSegs(rr2).map(function (s) { var o = {}; Object.keys(s).forEach(function (k) { if (typeof s[k] !== 'function' && k !== 'pts') o[k] = s[k]; }); return o; })); };
     var first = Ma.rallies.map(layout);
     for (var i = 0; i < 6; i++) sprC(Ma.us[0].look, '#d84', 'idle', 'mid');
+    // the per-frame effects too (Dec 8: sand puffs and blowing sand drew match dice): a run, a take-off, a landing, a dive, wind
+    var pl = arena.sides[0][0], env0 = arena.env;
+    Object.assign(pl, { vx: 120, vd: 0, air: false, wasAir: false, stepT: 200 }); sandFx(pl, 16);
+    pl.air = true; sandFx(pl, 16); pl.wasAir = true; pl.air = false; pl.peakJ = 30; sandFx(pl, 16);
+    Object.assign(pl, { diveOn: true, diveT0: (arena.clock || 0) - 500, diveLanded: false }); sandFx(pl, 16); pl.diveOn = false;
+    emitSand(pl.x, pl.d, 12, 1); arena.env = Object.assign({}, env0, { beach: true, str: 2, wind: 1 }); for (var w = 0; w < 8; w++) drawScene(); arena.env = env0;
     out.playbackDice = draws(5) === ref2;
     out.sameLayout = Ma.rallies.map(layout).join('|') === first.join('|');
 
@@ -94,7 +100,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.outerDice, 'a match in its context leaves the outer dice untouched');
   check(r.globals, 'and leaves ENV, PRESS, BIGV, FATN and SPM as they were');
   check(r.oneDraw, 'a watched match without a seed takes exactly one outer draw for its seed');
-  check(r.playbackDice, 'playback layout and sprite canvases draw no match dice');
+  check(r.playbackDice, 'playback layout, sprite canvases and per-frame effects (sand, wind) draw no match dice');
   check(r.sameLayout, 'the same rally is laid out the same way every time it is shown');
   check(r.resim, 'a re-simulation uses dice derived from the seed, the rally and the change');
   check(r.hidRecorded, 'every rally records the hidden player state (ability uses, Target Lock, Read & Erase)');
