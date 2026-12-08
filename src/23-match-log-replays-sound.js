@@ -769,7 +769,7 @@
 
   /* ---------- stadium view: the match takes the whole screen, everything else opens as a panel ---------- */
   var ST = { on: false, dr: null };
-  function stPref() { try { return localStorage.getItem('eli-stadium') === '1'; } catch (e) { return false; } }
+  function stPref() { try { return localStorage.getItem('eli-stadium') !== '0'; } catch (e) { return true; } }   // Stadium is the default (Eli, Dec 8); only an explicit Exit keeps the classic view
   function stSetPref(v) { try { localStorage.setItem('eli-stadium', v ? '1' : '0'); } catch (e) {} }
   function stDrawer(k) {
     var A = $('arena'); ST.dr = ST.dr === k ? null : k;
@@ -779,7 +779,7 @@
     if (ST.dr === 'stats') $('live').open = true;
     if (ST.dr) A.setAttribute('data-dr', ST.dr); else A.removeAttribute('data-dr');
     $('stDock').querySelectorAll('[data-dr]').forEach(function (b) { if (b.dataset.dr !== 'exit') b.setAttribute('aria-pressed', String(ST.dr === b.dataset.dr)); });
-    stFit();
+    stUi(true); stFit();
   }
   function stFit() {
     var A = $('arena'), cv = $('court');
@@ -792,10 +792,40 @@
     if ((ST.dr || resOn || krOn) && wide) availW -= side + 14;   // the side panel sits next to the court, not on top of it
     A.classList.toggle('stside', !!(ST.dr || resOn || krOn) && wide); A.classList.toggle('stplan', ST.dr === 'plan' || (krOn && wide));
     var w = Math.max(200, Math.min(availW, availH * 2)); cv.style.width = Math.floor(w) + 'px'; cv.style.height = Math.floor(w / 2) + 'px';
+    // where the court sits: the score bug, the play-by-play line and the hint float over its corners
+    var cr = cv.getBoundingClientRect(), bd = A.querySelector('.board');
+    A.style.setProperty('--cvL', Math.round(cr.left) + 'px'); A.style.setProperty('--cvT', Math.round(cr.top) + 'px');
+    A.style.setProperty('--cvW', Math.round(cr.width) + 'px'); A.style.setProperty('--cvBot', Math.max(0, Math.round(innerHeight - cr.bottom)) + 'px');
+    if (bd) A.style.setProperty('--stBoardH', Math.round(bd.getBoundingClientRect().height) + 'px');
+    var hb = $('hlBot'); A.style.setProperty('--stBotBar', (hb ? Math.round(hb.getBoundingClientRect().height) + 8 : 0) + 'px');   // a highlight replay's own bottom bar stays clear
     // phones held upright: the space under the court is where the bottom panel goes
-    var dk = $('stDock').getBoundingClientRect(), free = Math.floor(dk.top - cv.getBoundingClientRect().bottom - 16);
-    A.style.setProperty('--stFree', Math.max(free, Math.round(innerHeight * 0.4)) + 'px');
-    A.style.setProperty('--stDock', Math.round(Math.min(dk.bottom + 8, innerHeight * 0.6)) + 'px');
+    A.style.setProperty('--stFree', Math.max(120, Math.floor(innerHeight - cr.bottom - 24)) + 'px');
+    A.style.setProperty('--stDock', Math.round(Math.min(cr.bottom + 8, innerHeight * 0.6)) + 'px');
+  }
+  /* clean screen: the controls come up on a mouse move, a key or a tap, and fade 3 s later unless something needs them */
+  var STUI = { t: 0, hover: false, eat: false, last: 0, hint: 0 };
+  function stKeep() { var wide = innerWidth > 640; return paused || (wide && (!!ST.dr || !$('krPanel').hidden || !$('result').hidden)) || !play || play.done; }
+  function stUi(on) {
+    var A = $('arena'); clearTimeout(STUI.t);
+    if (innerWidth <= 640 && (!$('krPanel').hidden || !$('result').hidden)) on = false;   // phones: a Key Rally or the result needs the space under the court
+    if (!ST.on || !on) { A.classList.toggle('stui', false); return; }
+    A.classList.add('stui'); STUI.t = setTimeout(stUiIdle, 3000); stSheet();
+  }
+  function stSheet() {   // phones: the score and morale sit on top of the commands sheet, not over the small court
+    var A = $('arena'), rw = A.querySelector('.row'), mo = A.querySelector('.momo'); if (!rw || !mo || innerWidth > 640) return;
+    A.style.setProperty('--stRowTop', Math.round(rw.getBoundingClientRect().top) + 'px'); A.style.setProperty('--stMomoH', Math.round(mo.getBoundingClientRect().height) + 'px');
+  }
+  function stUiIdle() {
+    if (!ST.on) return;
+    if (stKeep() || STUI.hover) { STUI.t = setTimeout(stUiIdle, 1200); return; }
+    $('arena').classList.remove('stui');
+    if (STUI.hint) { STUI.hint = 0; var h = $('stHint'); if (h) { h.hidden = false; setTimeout(function () { h.hidden = true; }, 4500); } }
+  }
+  function stHintPrep() {
+    var n = 0; try { n = +localStorage.getItem('eli-st-hint') || 0; } catch (e) {}
+    if (n >= 3) return; try { localStorage.setItem('eli-st-hint', String(n + 1)); } catch (e) {}
+    var h = $('stHint'); if (!h) { h = document.createElement('div'); h.id = 'stHint'; h.className = 'sthint'; h.setAttribute('aria-hidden', 'true'); $('arena').appendChild(h); }
+    h.textContent = matchMedia('(pointer: coarse)').matches ? 'Tap the court for controls' : 'Move the mouse or press Space for controls'; h.hidden = true; STUI.hint = 1;
   }
   function stSet(on) {
     ST.on = !!on; var A = $('arena');
@@ -806,8 +836,25 @@
     else { try { if (!document.fullscreenElement && A.requestFullscreen && !matchMedia('(pointer: coarse)').matches) { var pr = A.requestFullscreen(); if (pr && pr.catch) pr.catch(function () {}); } } catch (e) {} }
     var xb = $('stDock').querySelector('[data-dr="xp"]'); if (xb) xb.disabled = $('xpBar').hidden;
     if (ST.on && !ST.dr && innerHeight > innerWidth * 1.3) stDrawer('log');   // upright phone: open the log in the empty space under the court
+    if (ST.on) stHintPrep(); stUi(ST.on);
     requestAnimationFrame(stFit);
   }
+  (function () {
+    var A = $('arena'), ctl = '#spdSeg .btn, #stDock .btn';
+    A.addEventListener('mousemove', function () { if (!ST.on) return; var n = Date.now(); if (n - STUI.last < 150) return; STUI.last = n; stUi(true); });
+    A.addEventListener('pointerover', function (e) { STUI.hover = !!(e.target.closest && e.target.closest(ctl + ', .board, .momo')); });
+    A.addEventListener('focusin', function () { if (ST.on) stUi(true); });
+    // a finger can't hover: the first tap on a faded control only brings the controls up, and a tap on the court shows or hides them
+    A.addEventListener('pointerdown', function (e) {
+      if (!ST.on || e.pointerType === 'mouse') return;
+      var up = A.classList.contains('stui');
+      if (!up && e.target.closest(ctl)) { STUI.eat = true; stUi(true); return; }
+      if (e.target === $('court')) { if (up && !stKeep()) stUi(false); else stUi(true); }
+    }, true);
+    A.addEventListener('click', function (e) { if (!STUI.eat) return; STUI.eat = false; e.preventDefault(); e.stopPropagation(); }, true);
+    document.addEventListener('keydown', function (e) { if (ST.on && !A.hidden && e.key !== 'Escape') stUi(true); });
+    new MutationObserver(function () { if (ST.on) stUi(true); }).observe($('krPanel'), { attributes: true, attributeFilter: ['hidden'] });
+  })();
   $('stBtn').addEventListener('click', function () { var v = !ST.on; stSetPref(v); stSet(v); });
   $('stDock').addEventListener('click', function (e) { var b = e.target.closest('[data-dr]'); if (!b) return; if (b.dataset.dr === 'exit') { stSetPref(false); stSet(false); return; } stDrawer(b.dataset.dr); });
   document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || !ST.on) return; if (ST.dr) stDrawer(ST.dr); else { stSetPref(false); stSet(false); } });
@@ -816,11 +863,12 @@
   // follow the arena: a match that opens uses the remembered view; a closed match gives the page back
   new MutationObserver(function () { var A = $('arena'); if (A.hidden) { document.body.classList.remove('stadium-on'); if (ST.dr) stDrawer(ST.dr); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} } else stSet(stPref()); }).observe($('arena'), { attributes: true, attributeFilter: ['hidden'] });
   new MutationObserver(function () { var xb = $('stDock').querySelector('[data-dr="xp"]'); if (xb) xb.disabled = $('xpBar').hidden; if (ST.on) requestAnimationFrame(stFit); }).observe($('xpBar'), { attributes: true, attributeFilter: ['hidden'] });
-  new MutationObserver(function () { if (ST.on) requestAnimationFrame(stFit); }).observe($('result'), { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(function () { if (ST.on) { stUi(true); requestAnimationFrame(stFit); } }).observe($('result'), { attributes: true, attributeFilter: ['hidden'] });
   document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; var sh = document.querySelector('.sheet:not([hidden]) .sheeth .btn'); if (sh && sh.offsetParent) sh.click(); });
   function setPause(on) {
     paused = !!on && !!play && !play.done; var b = $('pauseBtn');
     b.setAttribute('aria-pressed', String(paused)); b.textContent = paused ? 'Resume' : 'Pause';
+    if (ST.on) stUi(true);
     if (MUS.gain && SND.ctx && MUS.cur && TRACKS[MUS.cur]) { try { MUS.gain.gain.setTargetAtTime(TRACKS[MUS.cur].vol * (paused ? 0.3 : 1), SND.ctx.currentTime, 0.15); } catch (x) {} }
   }
   document.addEventListener('keydown', function (e) {

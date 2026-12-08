@@ -52,7 +52,8 @@ The controls were 14 same-looking buttons in one block (about 200px on a compute
 ## Experiment 1i: match screen, all 12 ideas
 Ideas from the "Match screen: UI ideas" doc, all built on this branch (display only, no result changes). Before: `docs/screenshots/ui-lab/match-desk-before.png`. After: `match-desk-after.png`, `match-phone-after.png`, `match-desk-end-after.png`.
 - Scoreboard shows who is serving and each team's timeout dot; morale bars say Low/Even/High with a number and a tooltip.
-- A small score bug sits on the court's top-left corner (HTML on top of the canvas, hidden in Stadium view).
+- A small score bug sits on the court's top-left corner (HTML on top of the canvas).
+- Stadium view (the default since Dec 8) is a clean screen: the court, the score bug and the play-by-play line while it plays. The board, morale and every control float over the scene as the main menu's italic words and come up on a mouse move, a key or a tap (`stUi` in `src/23`), fading after 3 s unless the game is paused or a panel, Key Rally or result is open. A player who pressed Exit stadium keeps the classic view (`eli-stadium` = `0`).
 - A point strip shows every point as a green or red square, grouped by set.
 - The caption under the court is a lower-third bar with the serving team's color on its left edge.
 - Highlights and Play-by-play use the body font (pixel font only for set headers). Play-by-play rows lead with the score and a mark: up triangle for your point, down triangle for theirs.

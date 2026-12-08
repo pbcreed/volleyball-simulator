@@ -172,7 +172,7 @@ The first playable slice. Code: the "Key rally screen" block before `updateCoach
   - `krForm` (the `now` of the receive and serve decisions);
   - aim areas on the adjust decision;
   - the attack and adjust decisions carry `hitter` (and adjust the set quality) in `info`, for the screen.
-- **Stadium view:** a side sheet next to the court on wide screens (`stFit` makes room), a bottom sheet under the dock on phones.
+- **Stadium view:** a side sheet next to the court on wide screens (`stFit` makes room), a bottom sheet under the court on phones.
 - **Saves:** nothing new is saved (Simulator matches save only the result).
 
 ## Legend (Hype setting, Dec 7)
