@@ -36,7 +36,7 @@ def keyed(im, L):
         px[x, y] = KEY[L][p[:3]] + (255,)
   return im
 LIVE = {(f['x'], f['y']) for f in J['frames'].values()}
-LOCK = {'idle-2': 'idle-1', 'idle-3': 'idle-1', 'idle-4': 'idle-1', 'stand': 'idle-1', 'jump': 'block'}   # jump is the block body since the art pass (pose-edits.py)
+LOCK = {'idle-2': 'idle-1', 'idle-3': 'idle-1', 'idle-4': 'idle-1', 'stand': 'idle-1'}
 def rows(path, L):
   a = Image.new('RGBA', (384, 384))
   for r in range(8):
@@ -48,7 +48,9 @@ def rows(path, L):
     a.paste(Image.new('RGBA', (48, 48)), (fd['x'], fd['y'])); a.paste(piece, (fd['x'], fd['y']))
   return keyed(a, L)
 HAIR['kneel'] = [HAIR['idle-1'][0], [HAIR['idle-1'][1][0], HAIR['idle-1'][1][1] + 4]]   # kneel: upper body is idle-1 lowered 4 px (pose-edits.py)
-HAIR['jump'] = HAIR['block']; HAIR['landing'] = [HAIR['landing'][0], [HAIR['landing'][1][0], HAIR['landing'][1][1] - 1]]   # the landing head moved up 1 px (pose-edits.py)
+HAIR['jump'] = HAIR['block']   # jump is the upright block body from before the stick-pose rebuild, with its ponytail placement (pose-edits.py)
+HAIR['block'] = [HAIR['jump-rise'][0], [HAIR['jump-rise'][1][0] + 5, HAIR['jump-rise'][1][1]]]   # block: upper body is jump-rise moved 5 px forward (pose-edits.py)
+HAIR['landing'] = HAIR['approach-plant']   # landing reuses the approach-plant crouch (pose-edits.py)
 T = rows('layers/top/tank', 'top'); S = rows('layers/shorts/short', 'shorts'); HK = keyed(HP, 'hair')
 def cell(im, n): f = J['frames'][n]; return im.crop((f['x'], f['y'], f['x'] + 48, f['y'] + 48))
 def occ(im): return {(x, y) for y in range(48) for x in range(48) if im.getpixel((x, y))[3] > 128}
@@ -103,6 +105,7 @@ SWING_ARM_OVER_HAIR = {
 # The head profile, including its outline, sits in front of the far arm.
 # Keep the brow-to-chin edge continuous where it crosses the upper arm.
 SERVE_FACE = {10: (27, 28), 11: (26, 28), 12: (25, 29), 13: (25, 29), 14: (25, 30), 15: (25, 30), 16: (25, 29), 17: (25, 28), 18: (23, 27), 19: (21, 26)}
+SWING_ARM_OVER_HAIR['block'] = {y: (a + 5, b + 5) for y, (a, b) in SWING_ARM_OVER_HAIR['jump-rise'].items()}   # jump-rise's arms, 5 px forward
 def swing_arm_over_hair(f, before_hair, hair, offset, n, spans=SWING_ARM_OVER_HAIR):
   dx, dy = offset
   for y, (left, right) in spans[n].items():
@@ -117,12 +120,12 @@ def swing_arm_over_hair(f, before_hair, hair, offset, n, spans=SWING_ARM_OVER_HA
 # Rotate around the head, using whole-pixel sampling to keep the palette.
 SWING_HAIR_TILT = {
   'jump-rise': 22, 'arm-cock': 25, 'wind-up': 27, 'swing-whip': 8,
-  'swing-contact': 34, 'serve': 28,
+  'swing-contact': 34, 'serve': 28, 'block': 22,   # block carries jump-rise's head
 }
 # Hair refit (art pass, Eli 2026-12-07, docs/art-style.md): on these frames the ponytail layer, placed by offset, covered the face
 # and the arms in front of the body. Here the hair keeps the back half and top of the head and anything outside the body;
 # the face (front half of the head, below the bangs at 60% of the head) and every body pixel outside the head show the dressed body instead.
-HAIR_FACE_CLEAR = {'jump-rise', 'approach-penultimate', 'dive-flight', 'dive-sand'}   # approach-step-a: Eli preferred it as it was
+HAIR_FACE_CLEAR = {'jump-rise', 'block', 'approach-penultimate', 'dive-flight', 'dive-sand'}   # approach-step-a: Eli preferred it as it was
 # Eli (Dec 7): on these the ponytail sat low and forward of the head; it moves up (x, y) in whole pixels; Eli later kept it 2 px up but not back.
 HAIR_NUDGE = {'approach-penultimate': (0, -2), 'dive-flight': (0, -2)}
 def hair_face_clear(f, before_hair, b, o):
