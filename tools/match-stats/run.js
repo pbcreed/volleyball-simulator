@@ -5,6 +5,7 @@
 //   node tools/match-stats/run.js                       full grid, 300 matches per cell, prints a summary
 //   node tools/match-stats/run.js --matches 60          quicker, noisier
 //   node tools/match-stats/run.js --only "f 24"         only cells whose id contains the text
+//   node tools/match-stats/run.js --shard 2/4          only piece 2 of 4 of the cells (GitHub runs the 4 pieces side by side)
 //   node tools/match-stats/run.js --write               also rewrite reports/match-stats/baseline.{json,md}
 //   node tools/match-stats/run.js --save <file>         also save this run (same shape as baseline.json), to --compare later
 //   The matches play as the game does: since Key Rallies K4c every doubles match has volleyball IQ, on the spatial model.
@@ -54,7 +55,8 @@ async function main() {
   await tab.goto(url);
   await tab.waitForFunction(() => window.matchStats);
 
-  const cells = grid().filter((c) => !only || c.id.indexOf(only) >= 0);
+  const shard = opt('--shard', '').split('/').map(Number);
+  const cells = grid().filter((c) => !only || c.id.indexOf(only) >= 0).filter((c, i) => !shard[1] || i % shard[1] === shard[0] - 1);
   const out = { matchesPerCell: matches, game: path.relative(root, gameFile), cells: [] };
   const t0 = Date.now();
   for (const c of cells) {
