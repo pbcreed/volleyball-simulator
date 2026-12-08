@@ -489,7 +489,8 @@
     if (d.kind === 'adjust') { K.sel.tech = d.info.dir; if (K.lastTech === d.info.dir && K.lastAim) K.sel.aim = K.lastAim; }
     $('krTitle').textContent = KR_KIND[d.kind] + ' · ' + ((d.player && d.player.name) || 'Bare').split(' ')[0];
     var fbl = $('krLast'); if (fbl) { fbl.textContent = KRV.fb && KRV.fb.txt ? KRV.fb.txt : ''; fbl.hidden = !(KRV.fb && KRV.fb.txt); }
-    $('krCtx').textContent = 'Set ' + (pt.set + 1) + ' · ' + sc[0] + '-' + sc[1] + ' · ' + (we ? 'we serve' : 'they serve') + (pt.mp ? ' · match point' : pt.sp >= 0 ? ' · set point' : '');
+    var big = pt.mp ? 'match point' : pt.sp >= 0 ? 'set point' : '';
+    $('krCtx').textContent = ST.on ? big : 'Set ' + (pt.set + 1) + ' · ' + sc[0] + '-' + sc[1] + ' · ' + (we ? 'we serve' : 'they serve') + (big ? ' · ' + big : '');   // Stadium's scoreboard already shows the score and the serve (Dec 8)
     var wasHidden = $('krPanel').hidden; $('krPanel').hidden = false;
     if (ST.on && ST.dr) stDrawer(ST.dr); else if (ST.on && wasHidden) stFit();
     if (!ST.on && wasHidden) (LAY() === 'desk' ? $('krPanel') : $('court')).scrollIntoView({ block: LAY() === 'desk' ? 'nearest' : 'start', behavior: krScrollB() });   // phone: the match view first, the panel under it (review fix)
@@ -1044,8 +1045,8 @@
     if (P) {
       var on = P.n - P.won - P.lost, pc = function (x) { return Math.round(x / Math.max(1, P.n) * 100) + '%'; };
       h += '<div class="krPv" aria-live="polite"><div class="mini"' + tipA('What if', P.n + ' tries of this pick from here, played from her read of them, not from what they really have planned. Nothing here changes the real rally.') + '><b>What if</b> · ' + (on >= P.n * 0.8 ? 'goes on ' + pc(on) + ' · won ' + pc(P.won) + ' · lost ' + pc(P.lost) : 'won ' + pc(P.won) + ' · lost ' + pc(P.lost) + (on ? ' · goes on ' + pc(on) : '')) + '</div>' +
-        P.groups.slice(0, 4).map(function (gr, j) { return '<button type="button" class="btn ghost krPg ' + (gr.good === true ? 'up' : gr.good === false ? 'dn' : '') + '" data-krg="' + j + '" aria-pressed="' + (P.g === j) + '"' + tipA('Ghost', 'Show this one as a ghost on the court.') + '>' + esc(gr.txt) + ' <b class="num">' + gr.n + '</b></button>'; }).join('') +
-        (P.groups.length > 4 ? '<span class="mini">+' + (P.groups.length - 4) + ' more</span>' : '') + '</div>';
+        P.groups.slice(0, 3).map(function (gr, j) { return '<button type="button" class="btn ghost krPg ' + (gr.good === true ? 'up' : gr.good === false ? 'dn' : '') + '" data-krg="' + j + '" aria-pressed="' + (P.g === j) + '"' + tipA('Ghost', 'Show this one as a ghost on the court.') + '>' + esc(gr.txt) + ' <b class="num">' + gr.n + '</b></button>'; }).join('') +
+        (P.groups.length > 3 ? '<span class="mini">+' + (P.groups.length - 3) + ' more</span>' : '') + '</div>';
     }
     return h;
   }

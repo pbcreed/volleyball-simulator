@@ -159,9 +159,51 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 .krAct .btn { flex: 1 1 auto; min-height: 36px; }
 #krBtn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 @media (pointer: coarse) { .krOpts .btn, .krAct .btn, .krAns .btn, .krPv .btn { min-height: 42px; } }
-/* Stadium: a side sheet next to the court on wide screens, a bottom sheet under it on phones */
-body.stadium-on #arena.stadium #krPanel:not([hidden]) { position: fixed; z-index: 96; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); top: var(--stDock, 45vh); bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); overflow-y: auto; overscroll-behavior: contain; margin: 0; }
-@media (min-width: 641px) { body.stadium-on #arena.stadium #krPanel:not([hidden]) { left: auto; top: calc(env(safe-area-inset-top, 0px) + 56px); bottom: auto; width: min(680px, 56vw); max-height: calc(100vh - 124px); } }
+/* Stadium (Eli, Dec 8, choice 1B): the key rally is a dark command bar along the bottom of a full-size court on wide screens
+   (the court sits a little higher, its top sky trimmed: stFit), a dark sheet under the court on phones; Stadium's own words */
+body.stadium-on #arena.stadium #krPanel:not([hidden]) { position: fixed; z-index: 96; left: 0; right: 0; top: var(--stDock, 45vh); bottom: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0;
+  padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 8px) max(12px, env(safe-area-inset-left, 0px)); border: 0; border-radius: 0; box-shadow: none; background: rgba(8, 16, 28, .95); color: #fff; }
+@media (min-width: 641px) {
+  body.stadium-on #arena.stadium #krPanel:not([hidden]) { top: auto; max-height: 46vh; display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 2px 16px;
+    padding: 10px calc(var(--stPad, 24px) + 200px) calc(env(safe-area-inset-bottom, 0px) + 12px) var(--stPad, 24px); background: rgba(8, 16, 28, .92); border-top: 2px solid rgba(255, 255, 255, .12); }
+  body.stadium-on #arena.stadium #krPanel .krHead { margin: 0; }
+  body.stadium-on #arena.stadium #krPanel .krTrack { margin: 0; }
+  body.stadium-on #arena.stadium #krPanel .krLast { margin: 0; }
+  body.stadium-on #arena.stadium #krPanel .krBody { flex: 1 0 100%; flex-wrap: nowrap; gap: 20px; }
+  body.stadium-on #arena.stadium #krPanel .krCv { flex: 0 0 auto; }
+  body.stadium-on #arena.stadium #krPanel .krKey { flex-direction: column; }
+  body.stadium-on #arena.stadium #krPanel .krAct { position: fixed; right: var(--stPad, 24px); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); flex-direction: column; align-items: flex-end; margin: 0; padding: 0; }
+  body.stadium-on #arena.stadium #krPanel .krAct .btn { flex: none; text-align: right; }
+}
+body.stadium-on #arena.stadium #krPanel .krHead b { font: italic 800 20px var(--f-body); text-transform: uppercase; letter-spacing: -.01em; color: #fff; }
+body.stadium-on #arena.stadium #krPanel #krCtx { color: var(--sand); font: italic 800 14px var(--f-body); text-transform: uppercase; }
+body.stadium-on #arena.stadium #krPanel :is(.krHead, .krOpts, .krAns, .krPv, .krAct) .btn { background: none; border: 0; box-shadow: none; border-radius: 0; min-height: 0; padding: 3px 7px;
+  color: #9fd8ff; font: italic 700 15px var(--f-body); text-transform: uppercase; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); transition: transform .12s steps(3), color .12s; }
+body.stadium-on #arena.stadium #krPanel #krOpts .btn { font-size: 20px; }
+body.stadium-on #arena.stadium #krPanel :is(.krHead, .krOpts, .krAns, .krPv) .btn[aria-pressed="true"] { color: var(--sand); background: none; }
+body.stadium-on #arena.stadium #krPanel .krOpts .btn[aria-pressed="true"]::before { content: "\25B6\00A0"; font-style: normal; font-size: .6em; vertical-align: .15em; }
+body.stadium-on #arena.stadium #krPanel .btn:not(:disabled):is(:hover, :focus-visible) { color: var(--sand); outline: none; }
+body.stadium-on #arena.stadium #krPanel .krOpts .btn .kn { color: #fff; opacity: .45; }
+body.stadium-on #arena.stadium #krPanel .krOpts .btn i { color: #fff; }
+body.stadium-on #arena.stadium #krPanel .krAct #krCommit { color: #fff; font-size: 30px; letter-spacing: -.02em; }
+body.stadium-on #arena.stadium #krPanel .krAct .btn { white-space: nowrap; }
+@media (max-width: 640px) { body.stadium-on #arena.stadium #krPanel .krAct { flex-wrap: wrap; align-items: baseline; gap: 0 2px; } body.stadium-on #arena.stadium #krPanel .krAct #krCommit { font-size: 26px; } }
+body.stadium-on #arena.stadium #krPanel .krAct .btn:disabled { opacity: .35; }
+body.stadium-on #arena.stadium #krPanel .krAct { background: none; }
+body.stadium-on #arena.stadium #krPanel .krPv .btn.krPg { border: 0; border-left: 3px solid rgba(255, 255, 255, .3); text-align: left; text-transform: none; font-size: 12px; color: #e6eef5; }
+body.stadium-on #arena.stadium #krPanel .krPv .btn.krPg.up { border-left-color: #4cc27a; } body.stadium-on #arena.stadium #krPanel .krPv .btn.krPg.dn { border-left-color: #ff6b5b; }
+body.stadium-on #arena.stadium #krPanel .krPv .btn.krPg[aria-pressed="true"] { color: var(--sand); }
+body.stadium-on #arena.stadium #krPanel .krTk { background: rgba(255, 255, 255, .08); color: #cfe3f2; font: italic 700 10px var(--f-body); text-transform: uppercase; letter-spacing: .04em; }
+body.stadium-on #arena.stadium #krPanel .krTk.now { background: var(--sand); color: #10202e; }
+body.stadium-on #arena.stadium #krPanel .krLast { background: none; color: #fff; font: italic 700 13px var(--f-body); }
+body.stadium-on #arena.stadium #krPanel :is(.krRead, .mini, .krKey) { color: #a9bccb; }
+body.stadium-on #arena.stadium #krPanel .krRead .kc { background: rgba(255, 255, 255, .08); }
+body.stadium-on #arena.stadium #krPanel #krCourt { border-color: rgba(255, 255, 255, .2); }
+/* a decision holds the match: the commands and the weather line make way for the bar; while a step plays (busy) the bar
+   steps aside and the commands (Pause, Skip) come back */
+body.stadium-on #arena.stadium:has(#krPanel:not([hidden]):not(.busy)) > .row, body.stadium-on #arena.stadium:has(#krPanel:not([hidden]):not(.busy)) #envTxt,
+body.stadium-on #arena.stadium:has(#krPanel:not([hidden]):not(.busy)) #pointStrip { display: none; }
+@media (min-width: 641px) { body.stadium-on #arena.stadium #krPanel.busy { display: none; } }
 #coachStatus { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 body.stadium-on #arena.stadium .stdock { display: flex; gap: 6px; overflow-x: auto; flex: none; scrollbar-width: none; }
 body.stadium-on #arena.stadium .stdock .btn { flex: none; padding: 6px 12px; font-size: 13px; }
