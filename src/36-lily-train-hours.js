@@ -163,7 +163,7 @@
     if (!play || play.done) musPlay('chill');
     $('tabSim').setAttribute('aria-pressed', String(t === 'sim')); $('tabCM').setAttribute('aria-pressed', String(t === 'cm')); $('tabEC').setAttribute('aria-pressed', String(t === 'ec'));
     try { localStorage.setItem('eli-career-tab', t); } catch (e) {}
-    if (t === 'cm') renderCM();
+    if (t === 'cm') { renderCM(); setTimeout(mresMaybe, 0); }   // a career match left mid-way picks up where it was (src/30c)
     if (t === 'ec') renderEC();
     if (t === 'idle') idleEnter(); else idleLeave();
     lookSync();

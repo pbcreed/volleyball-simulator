@@ -93,7 +93,13 @@
     if (play.swAt) { play.swAt = 0; arena.flip = !arena.flip; }
     if (play.tlr) { play.tlr = null; play.keyAction = null; play.keyContact = null; $('krSkip').hidden = true; }   // a key rally replay in progress ends with the rest
     var M = play.M;
-    for (var i = play.ri; i < M.rallies.length; i++) {
+    logRallies(M, play.ri, M.rallies.length);
+    play.ri = M.rallies.length; play.segs = null; play.seg = null;
+    mresCheckpoint(); finish(); updTO();
+  }
+  // the logs, morale and side switches of rallies a to b, without playing them (Skip, and a resumed career match)
+  function logRallies(M, a, b) {
+    for (var i = a; i < b; i++) {
       var r = M.rallies[i];
       if (r.mor) setMorale(r.mor.tm);
       if (r.set !== play.lastSet) { play.lastSet = r.set; addFeed('<div class="setline">Set ' + (r.set + 1) + '</div>'); }
@@ -101,8 +107,6 @@
       addRallyLogs(r, i, M);
       if (r.sw) { addFeed('<div class="setline">' + (r.tto ? 'Technical timeout at 21 points, then switch sides' : 'Switch sides') + '</div>'); arena.flip = !arena.flip; if (!play.replay) seenShow(M, i + 1); }
     }
-    play.ri = M.rallies.length; play.segs = null; play.seg = null;
-    finish(); updTO();
   }
   var current = null;
   function envText(e) { if (!e || !e.beach) return 'Indoor: no wind, no sun.'; if (e.venue === 'gym') return 'Indoor sand gym: no wind, no sun, a loud crowd under the lights · Switch sides every 7 points.'; return (e.tod === 'night' ? 'Night under the lights · ' : e.tod === 'sunset' ? 'Sunset · ' : '') + (e.wx === 'hot' ? 'Hot: legs get heavy, tired players fade · ' : e.wx === 'drizzle' ? 'Drizzle: slick ball, more bump sets · ' : e.wx === 'overcast' ? 'Overcast · ' : '') + 'Wind: ' + ['calm', 'breezy', 'windy'][e.str] + (e.str ? (e.wind > 0 ? ' →' : ' ←') : '') + (e.sun ? ' · Sun in the eyes of whoever is on the left side' : '') + ' · Switch sides every 7 points.'; }
@@ -110,7 +114,7 @@
   function toLeft() { if (!play || play.done || !play.ri || play.kr || krHeld()) return 0; var st = play.M.rallies[play.ri - 1].state; return st ? 1 - st.to[0] : 0; }
   function fireSpec() { var c = C.cm; if (!current || !current.cm || !c || (c.specMode || 'auto') !== 'manual' || !c.spec) return null; var k = Object.keys(c.spec).filter(function (q) { return SPEC[q] && !SPEC[q].pas; })[0]; return k ? SPEC[k] : null; }
   function fireLeft() { if (!play || play.done || !play.ri) return 0; var st = play.M.rallies[play.ri - 1].state; return st && st.fset !== st.s && !(st.fire > 0) ? 1 : 0; }
-  function liveFire() { var M = play.M, k = play.ri; if (!k || !fireLeft()) return; var M2 = seededSim(M.us, M.them, current.fmt, current.plan, current.len, resimSeed(M, k, 'fire'), { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k), fire: true }); M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line; current.res = M.res; current.sets = M.sets; current.line = M.line; var F = fireSpec(); try { addFeed('<div class="setline">' + esc(F ? F.ab : 'Ability') + ' fired: 8 rallies</div>'); } catch (x) {} }
+  function liveFire() { var k = play.ri; if (!k || !fireLeft()) return; liveResim(k, 'fire'); var F = fireSpec(); try { addFeed('<div class="setline">' + esc(F ? F.ab : 'Ability') + ' fired: 8 rallies</div>'); } catch (x) {} }
   function updTO() { var fb = $('fireBtn'), FS = fireSpec(); if (fb) { fb.hidden = !FS; if (FS) { var fl = fireLeft(); fb.disabled = !fl || !!(play && play.fireReq); var fst = play && play.ri ? play.M.rallies[play.ri - 1].state : null; fb.textContent = play && play.fireReq ? 'Firing…' : 'Fire ' + FS.ab + (fl || !fst ? '' : fst.fire > 0 ? ' (on)' : ' (used this set)'); } } krBtnUpd(); var b2 = $('toBtn'); if (!b2) return; var n = toLeft(); b2.disabled = !n || !!(play && play.toReq); b2.textContent = play && play.toReq ? 'Timeout called' : 'Timeout' + (n ? ' (1 left)' : ''); }
   /* ---- dropdowns: every select gets an animated menu (a bottom sheet on phones); the real select stays underneath, so forms, labels and saved values work as before ---- */
   var DD = null;
@@ -285,10 +289,8 @@
       priHtml('gp-tgs', 'Serve targets', TG_ITEMS, tg, { share: tgShare(tg.length) }) + priHtml('gp-calls', 'Block calls', CALL_ITEMS, cl) + '</div>';
   }
   function liveReplan() {
-    var M = play.M, k = play.ri; if (!k) return false;
-    var M2 = seededSim(M.us, M.them, current.fmt, current.plan, current.len, resimSeed(M, k, 'plan:' + JSON.stringify(current.plan)), { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k) });
-    M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
-    current.res = M.res; current.sets = M.sets; current.line = M.line;
+    var k = play.ri; if (!k) return false;
+    liveResim(k, 'plan');
     if (current.onPlan) current.onPlan(current.plan);
     return true;
   }
@@ -303,10 +305,8 @@
     current.plan[k] = e.target.value; gpApplied();
   });
   function liveTimeout() {
-    var M = play.M, k = play.ri; if (!k || toLeft() < 1) return;
-    var M2 = seededSim(M.us, M.them, current.fmt, current.plan, current.len, resimSeed(M, k, 'timeout'), { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k), forceTO: true });
-    M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
-    current.res = M.res; current.sets = M.sets; current.line = M.line;
+    var k = play.ri; if (!k || toLeft() < 1) return;
+    liveResim(k, 'timeout');
   }
   function sumSt(ps) { var t = { k: 0, ae: 0, att: 0, ace: 0, se: 0, blk: 0, dig: 0, ast: 0, sre: 0, rec: 0, sa: 0, sg: 0, bhe: 0, sva: 0, pr: 0, prn: 0, nf: 0, oht: 0, gd: 0 }; ps.forEach(function (p) { Object.keys(t).forEach(function (k) { t[k] += p.st[k]; }); }); return t; }
   function hitPct(s) { if (!s.att) return '.000'; var v = (s.k - s.ae) / s.att; return (v < 0 ? '-' : '') + Math.abs(v).toFixed(3).replace(/^0/, ''); }
@@ -752,10 +752,10 @@
   $('spdSeg').addEventListener('click', function (e) {
     if (e.target.id === 'pauseBtn') { setPause(!paused); return; }
     if (e.target.id === 'skip') { setPause(false); skipToEnd(); return; }
-    if (e.target.id === 'fireBtn') { if (fireLeft() && play && !play.done) { play.fireReq = true; if (!play.segs) { play.fireReq = false; liveFire(); } updTO(); } return; }
+    if (e.target.id === 'fireBtn') { if (fireLeft() && play && !play.done) { play.fireReq = true; if (!play.segs) { play.fireReq = false; liveFire(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'krSkip') { tlrSkip(); return; }
     if (e.target.id === 'krBtn') { if (play && play.krReq && !play.kr) play.krReq = false; else if (krCan()) play.krReq = true; krBtnUpd(); return; }
-    if (e.target.id === 'toBtn') { if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); } return; }
+    if (e.target.id === 'toBtn') { if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'musBtn2') { musToggle(); return; }
     if (e.target.id === 'gpBtn') { var gp = $('gpPanel'), open = gp.hidden; gp.hidden = !open; e.target.setAttribute('aria-expanded', String(open)); if (open) gpRender(); return; }
     if (e.target.id === 'sndBtn') { SND.on = !SND.on; e.target.setAttribute('aria-pressed', String(SND.on)); try { localStorage.setItem('eli-sound', SND.on ? '1' : '0'); } catch (x) {} if (!SND.on) ambStop(); else if (play && !play.done) ambStart(arena.env && arena.env.beach, arena.env && arena.env.str); return; }

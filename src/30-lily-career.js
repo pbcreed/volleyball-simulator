@@ -345,12 +345,13 @@
   function cmAbToast(k) { try { cmToast('<span class="px tl">NEW ABILITY</span><span class="up">' + ABIL[k].n + '</span>', 'lvl'); } catch (x) {} }
   function launchMatch(o) {
     $(o.slot || 'cmArenaSlot').appendChild($('arena'));
-    var M = seededSim(o.us, o.them, o.fmt, o.plan, o.len);
+    var keep = o.mres && !o.M ? mresSnap(o) : null;   // a watched career match: its recipe, taken before the first serve (src/30c)
+    var M = o.M || seededSim(o.us, o.them, o.fmt, o.plan, o.len);
     current = { date: today(), fmt: o.fmt, ev: o.evName, oppTV: 0, opp: o.themLabel, mates: [], plan: o.plan, res: M.res, sets: M.sets, line: M.line, len: o.len, stage: null, cm: true, usLabel: o.usLabel, onDone: o.onDone, onPlan: o.onPlan, xp: o.xp || null, auto: !!o.auto, hl: o.hl ? { base: o.hl.base } : null };
     $('arena').hidden = false; $('usName').textContent = o.usLabel; $('themName').textContent = o.themLabel;
     $('score').textContent = '0 - 0'; $('setsTxt').textContent = 'Set 1';
     CROWD_NOW = o.crowd != null ? o.crowd : null; sceneInit(o.us, o.them, o.fmt); arena.cm = true;
-    startPlayback(M);
+    startPlayback(M); if (keep) mresBegin(keep, M);
     if (!o.noScroll) (matchMedia('(max-height: 500px) and (orientation: landscape)').matches ? document.querySelector('#arena .board') : $('arena')).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
   function cmNextOpp() {
@@ -414,7 +415,7 @@
     var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri], O = cmNextOpp(), base = O.base, riv = O.riv != null ? (c.rivals || []).filter(function (r2) { return r2.id === O.riv; })[0] || null : null;
     var oppN = O.oppN, them = JSON.parse(JSON.stringify(O.them)), pp = E.sub || c.partner, us = [cmAsPlayer(c, true), cmAsPlayer(pp, false)];
     if (E.wd) E.wd.cur = O.tid || null;
-    E.opp = null; hlNewMatch();
+    hlNewMatch();   // (the round's opponent, E.opp, is used up when the result comes in: cmAfterMatch)
     var chem = E.sub ? 0 : Math.round(pp.chem || 0);
     var fb = (E.sub ? 0 : ({ great: 4, poor: -4 })[cmFit(c.arch, pp.arch)] || 0) + Math.floor(chem / 25);   // fit and chemistry: communication and morale
     if (fb) us.forEach(function (p) { p.mental = clamp(p.mental + fb, 1, 99); p.set = clamp(p.set + Math.round(fb * 0.75), 1, 99); p.pass = clamp(p.pass + Math.round(fb * 0.5), 1, 99); });
@@ -422,12 +423,21 @@
     var ps = cmPS(c), plan = { net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: !watch, big: stk.big, opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, serve: ps.smode, tgs: ps.tgs.slice(), calls: ps.calls.slice(), off: ps.off, setStyle: ps.set, opt: ps.opt, to: ps.to || 'auto', blocker: ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' };
     if (watch) {
       cmBusy = true; renderCM();
-      launchMatch({ hl: { base: base }, xp: { kind: 'cm', mult: cmMatchMul(base), who: 'Lily' }, crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, fmt: 2, len: len, plan: plan, usLabel: 'Lily + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name, onPlan: function (pl) { var P2 = cmPS(C.cm); P2.smode = pl.serve; P2.tgs = planTgs(pl).slice(); P2.calls = planCalls(pl).slice(); P2.off = pl.off; P2.set = pl.setStyle; P2.opt = pl.opt; P2.to = pl.to; P2.blk = pl.blocker === 'p0' ? 'clover' : pl.blocker === 'p1' ? 'partner' : 'auto'; save(); }, onDone: function (M) { cmBusy = false; var pre = cmSnap(); cmAfterMatch(M, base, riv); cmPost(pre); } });
+      launchMatch(cmWatchOpts({ base: base, riv: riv ? riv.id : null, tid: O.tid || null, mult: cmMatchMul(base), crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, len: len, plan: plan, usLabel: 'Lily + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name }));
     } else cmAfterMatch(simMatch(us, them, 2, plan, len), base, riv);
+  }
+  // The launch options of a watched match of Lily's. L is plain data (the match's recipe, saved by src/30c so a reload
+  // can resume it): base and riv (a rival's id) are what the result needs; the callbacks are rebuilt from them.
+  function cmWatchOpts(L) {
+    var riv = L.riv != null ? (C.cm.rivals || []).filter(function (r2) { return r2.id === L.riv; })[0] || null : null;
+    return Object.assign({}, L, { mres: true, hl: { base: L.base }, xp: { kind: 'cm', mult: L.mult, who: 'Lily' }, fmt: 2,
+      onPlan: function (pl) { var P2 = cmPS(C.cm); P2.smode = pl.serve; P2.tgs = planTgs(pl).slice(); P2.calls = planCalls(pl).slice(); P2.off = pl.off; P2.set = pl.setStyle; P2.opt = pl.opt; P2.to = pl.to; P2.blk = pl.blocker === 'p0' ? 'clover' : pl.blocker === 'p1' ? 'partner' : 'auto'; save(); },
+      onDone: function (M) { mresClear(); cmBusy = false; var pre = cmSnap(); cmAfterMatch(M, L.base, riv); cmPost(pre); } });
   }
   // XP from what she actually did in the match
   function cmAfterMatch(M, base, riv) {
     var c = CM = C.cm, E = c.ev; if (!E) { renderCM(); return; }
+    E.opp = null;   // this round's opponent is used up; it stayed scouted while the match was watched, so the screen didn't scout another
     hlAfterMatch(M, base);   // highlights: no randomness, so results are unchanged
     var st = M.us[0].st, win = M.res === 'W', sets = M.sets.map(function (s) { return s[0] + '-' + s[1]; }).join(', '), rd = E.kind === 'dual' ? '' : evRd(E);
     if (win && c.stage === 'college') c.nil = (c.nil || 0) + 40;

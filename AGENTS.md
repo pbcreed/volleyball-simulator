@@ -79,6 +79,7 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `match-dice` | Each match uses only its own seeded dice; screens never draw game dice | about 1 s |
 | `engine` | The match engine (`src/10` to `src/16`) plays seeded matches in plain Node, no browser: identical to the balance baseline, and it never touches the page, storage or screen code | about 15 s |
 | `world` | The player world (`src/17`) in plain Node: repeatable, real-looking ages and careers, the results formula agrees with the engine, upsets match the real tour, stays small | about 2 s |
+| `match-resume` | A watched career match closed and reopened at any point is the same match, on computer and phone; a replay that misses its checkpoint is finished by Lily; bad match saves are dropped | about 45 s |
 | `save-safety` | The "not saved" warning, and the newer copy wins between this device and the claude.ai account | about 10 s |
 | `save-migrate` | Every old save is repaired once on load (an old save gets its player world), gets the save version, and opening a screen never changes it | about 15 s |
 | `no-duplicates` | No function is declared twice in the same scope (only the last copy would run) | under 1 s |
@@ -87,7 +88,7 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `first-guide` | The first-five-minutes guide shows on a new career, skips by button or Escape, never returns, and stays out of the save | about 8 s |
 | `playtest-prep` | No real brand names in game text, old saves get the new names, tester view hides personal features and changes no save, build number and feedback report | about 6 s |
 
-The whole suite takes about 6 minutes. In a cloud session the pinned Playwright may not find the preinstalled browser: link it under the folder name it expects and set `PLAYWRIGHT_BROWSERS_PATH` (for example `mkdir -p /tmp/pwb/chromium-1140/chrome-linux && ln -sf /opt/pw-browsers/chromium-*/chrome-linux64/* /tmp/pwb/chromium-1140/chrome-linux/`, then `PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb npm test`). Don't commit the changes `npm install` makes to `package-lock.json`.
+The whole suite takes about 7 minutes. In a cloud session the pinned Playwright may not find the preinstalled browser: link it under the folder name it expects and set `PLAYWRIGHT_BROWSERS_PATH` (for example `mkdir -p /tmp/pwb/chromium-1140/chrome-linux && ln -sf /opt/pw-browsers/chromium-*/chrome-linux64/* /tmp/pwb/chromium-1140/chrome-linux/`, then `PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb npm test`). Don't commit the changes `npm install` makes to `package-lock.json`.
 
 | When | Run |
 |---|---|
