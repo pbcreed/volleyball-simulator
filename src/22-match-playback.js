@@ -10,7 +10,7 @@
     arena.flip = false; arena.env = M.env; BGV = { venue: (M.env && M.env.venue) || 'beach', tod: (M.env && M.env.tod) || null }; $('envTxt').textContent = envText(M.env); updTO();
     $('feed').innerHTML = ''; $('feed2').innerHTML = ''; $('feed').classList.remove('done'); xpInit();
     var OPI = current && current.plan && current.plan.opp && OPP_ID[current.plan.opp.id];
-    if (OPI) addFeed('<div class="setline idnline"' + tipA('Scouting: ' + OPI.n, OPI.d + ' Counter: ' + OPI.tip) + '>Scouting: <b>' + esc(OPI.n) + '</b> <span class="mini">(hover or tap for the counter)</span></div>');
+    if (OPI) addFeed('<div class="setline idnline"' + tipA('Scouting: ' + OPI.n, OPI.d + ' Counter: ' + OPI.tip) + '>Scouting: <b>' + esc(OPI.n) + '</b></div>');
     $('result').hidden = true; $('live').hidden = false; renderLive(M, -1); boardUpd(M, -1); setMorale([0, 0]); sayPlay(' '); sayCall('');
     var myId = loopId;
     requestAnimationFrame(function (ts) { tick(ts, myId); });
@@ -197,8 +197,8 @@
     var to = r && r.state && r.state.to ? r.state.to : [0, 0];
     [['usMeta', 0], ['themMeta', 1]].forEach(function (q) {
       var el = $(q[0]); if (!el) return;
-      el.innerHTML = (sv === q[1] ? '<span class="sv"' + tipA('Serving', 'This team has the serve. Beach volleyball is rally scoring: whoever wins the point serves next.') + '>&#9679; Serving</span>' : '') +
-        '<span class="tos"' + tipA('Timeout', 'One timeout per team per set. A full dot is still available, an empty one is used.') + '>TO ' + (to[q[1]] ? '&#9675;' : '&#9679;') + '</span>';
+      el.innerHTML = (sv === q[1] ? '<span class="sv" data-tipo="serving"' + tipA('Serving', 'This team has the serve. Beach volleyball is rally scoring: whoever wins the point serves next.') + '>&#9679; Serving</span>' : '') +
+        '<span class="tos" data-tipo="timeout"' + tipA('Timeout', 'One timeout per team per set. A full dot is still available, an empty one is used.') + '>TO ' + (to[q[1]] ? '&#9675;' : '&#9679;') + '</span>';
     });
     var sc = r ? r.score : [0, 0], nm = function (id, d) { var t = $(id) ? $(id).textContent.trim() : d; return esc((t || d).slice(0, 3).toUpperCase()); };
     var bug = $('sbug'); if (bug) bug.innerHTML = '<b>' + nm('usName', 'US') + '</b><span class="num">' + sc[0] + ' - ' + sc[1] + '</span><b>' + nm('themName', 'OPP') + '</b><i>S' + ((r ? r.set : 0) + 1) + '</i>';
@@ -206,14 +206,14 @@
     var lad = $('pointStrip');
     if (lad) {
       var h = '', ls = -1;
-      for (var i = 0; i <= idx; i++) { var q = M.rallies[i]; if (q.set !== ls) { if (ls >= 0) h += '<span class="gap"></span>'; ls = q.set; } h += '<i class="lw' + q.win + '"' + tipA('Rally', 'Set ' + (q.set + 1) + ', ' + q.score[0] + '-' + q.score[1]) + '></i>'; }
+      for (var i = 0; i <= idx; i++) { var q = M.rallies[i]; if (q.set !== ls) { if (ls >= 0) h += '<span class="gap"></span>'; ls = q.set; } h += '<i class="lw' + q.win + '"></i>'; /* no tip: "Set 1, 1-0" only repeated the dot (Eli, Dec 8: 5A) */ }
       lad.innerHTML = h; lad.hidden = idx < 0;
     }
     if (r) [['usFaces', 0], ['themFaces', 1]].forEach(function (q) {
-      var fs = $(q[0]) ? $(q[0]).querySelectorAll('.face') : [];
+      var fs = $(q[0]) ? $(q[0]).querySelectorAll('.fw') : [];
       Array.prototype.forEach.call(fs, function (c, i) {
         var E = r.box[q[1]][i], p = (q[1] ? M.them : M.us)[i]; if (!E || !p) return;
-        c.removeAttribute('title'); c.setAttribute('data-tiph', (p.name || 'Bare')); c.setAttribute('data-tip', E.k + ' kills, hitting ' + hitPct(E) + ', ' + E.dig + ' digs, ' + E.blk + ' blocks, ' + E.ace + ' aces, ' + (E.ae + E.se) + ' errors so far.');
+        c.setAttribute('data-tiph', (p.name || 'Bare')); c.setAttribute('data-tip', E.k + ' kills, hitting ' + hitPct(E) + ', ' + E.dig + ' digs, ' + E.blk + ' blocks, ' + E.ace + ' aces, ' + (E.ae + E.se) + ' errors so far.');
       });
     });
   }

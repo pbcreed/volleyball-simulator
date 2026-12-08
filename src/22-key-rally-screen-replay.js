@@ -13,7 +13,9 @@
     defend: { line: 'The blocker takes away the line. The defender covers the angle (cross-court).', angle: 'The blocker takes away the angle (cross-court). The defender covers the line.', fake3: 'Show angle, then slide and take the line. The defender covers the angle.', fake4: 'Show line, then take the angle. The defender covers the line.', pull: 'No block: the blocker drops off the net and both defend.' },
     set: { bump: 'A forearm set: safe, a little less accurate.', hand: 'A hand set: cleaner, but refs whistle doubles and lifts, more so with a wet ball.', option: 'Attack the ball on the second contact instead of setting.', fake: 'Show the attack on two, then hand set. A blocker who believes it is late to your partner; the set is a touch less accurate.' },
     shot: { cross: 'A hard swing across the court, to the far corner.', roll: 'A soft topspin shot over the block, deep into the court.' },
-    serve: { basic: 'A plain serve: safe, rarely an ace.' }
+    serve: { basic: 'A plain serve: safe, rarely an ace.' },
+    seam: 'A ball between you and your partner. Mine: you take it. Yours: she does. No call: whoever is closer goes. A call she misses can mean you both go for it, or neither does.',
+    hes: 'Hold your swing a beat to watch the defenders commit. They can\'t read you early and you see the court longer, but the swing is a little weaker and a little riskier.'
   };
   var KR_SETTLE = 300;   // ms after a decision shows before Commit and Hand back take a press
   function krTip(d, id) {
@@ -578,7 +580,7 @@
     d.ev.forEach(function (e) {
       if (!KR_TK[e.a]) return;
       var her = e.s === 0 && e.i === K.ci, who = (e.s === 0 ? M.us : M.them)[e.i], tk = e.a === 'attack' && e.dir ? krSay(e, e).replace(/^./, function (c) { return c.toUpperCase(); }) : KR_TK[e.a];
-      it.push('<span class="krTk ' + (e.s === 0 ? 'us' : 'them') + (her ? ' her' : '') + '"' + tipA(tk, krNm(who) + (e.s === 0 ? ' (your team)' : ' (them)')) + '>' + tk + '</span>');
+      it.push('<span class="krTk ' + (e.s === 0 ? 'us' : 'them') + (her ? ' her' : '') + '" aria-label="' + esc(tk + ': ' + krNm(who) + (e.s === 0 ? ' (your team)' : ' (them)')) + '">' + tk + '</span>');   // colour says whose touch; no tip (Eli, Dec 8: 5A)
     });
     var more = it.length > 6 ? '<span class="krTk">…</span>' : '';
     return more + it.slice(-6).join('') + '<span class="krTk now" aria-current="step">' + esc(KR_KIND[d.kind]) + '</span>';
@@ -592,7 +594,12 @@
     if (d.area) { var b = krBase(d); o.push(s.spot ? 'spot: move ' + Math.sqrt(Math.pow(s.spot.u - b.u, 2) + Math.pow(s.spot.v - b.v, 2)).toFixed(1) + ' m' : 'spot: stay'); }
     if (s.seam) o.push('seam ' + s.seam);
     if (s.hes) o.push('hesitate');
-    return o.join(' · ');
+    // what the picks do, under the line, instead of tooltips on the buttons (Eli, Dec 8: 5C); mastery with More, like the pips
+    var why = [], op = s.tech && d.options.length > 1 ? d.options.filter(function (x) { return x.id === s.tech; })[0] : null;
+    if (op) { if (krTip(d, op.id)) why.push(krTip(d, op.id)); if (KRV.trails) why.push('Mastery ' + Math.round(clamp(op.m || 0, 0, 1) * 100) + '%.'); }
+    if (s.seam) why.push(KR_TIPS.seam);
+    if (s.hes) why.push(KR_TIPS.hes);
+    return o.join(' · ') + (why.length ? '<span class="krWhy">' + esc(why.join(' ')) + '</span>' : '');
   }
   function krRender() {
     var K = play.kr, d = K.d, s = K.sel, h = '';
@@ -600,7 +607,7 @@
     $('krOpts').hidden = d.options.length < 2;
     $('krOpts').innerHTML = d.options.map(function (o, j) {
       var m = clamp(o.m || 0, 0, 1), pip = m >= 0.95 ? '●●●' : m >= 0.75 ? '●●○' : '●○○';
-      return '<button type="button" class="btn ghost" data-krt="' + esc(o.id) + '" aria-pressed="' + (s.tech === o.id) + '"' + tipA(String(o.label).replace(/^\d · /, ''), (krTip(d, o.id) ? krTip(d, o.id) + '\n\n' : '') + 'Mastery ' + Math.round(m * 100) + '%') + '>' + (j < 9 ? '<b class="kn" aria-hidden="true">' + (j + 1) + '</b>' : '') + esc(KR_SHORT[o.id] || String(o.label).replace(/^\d · /, '')) + '<i aria-hidden="true">' + pip + '</i></button>';
+      return '<button type="button" class="btn ghost" data-krt="' + esc(o.id) + '" aria-pressed="' + (s.tech === o.id) + '">' + (j < 9 ? '<b class="kn" aria-hidden="true">' + (j + 1) + '</b>' : '') + esc(KR_SHORT[o.id] || String(o.label).replace(/^\d · /, '')) + '<i aria-hidden="true">' + pip + '</i></button>';
     }).join('');
     if (d.kind === 'serve') {
       var rs = [], hasW = function (r) { return d.aims.some(function (a) { return a.ri === r && a.weak; }); };
@@ -610,10 +617,9 @@
         (s.ri != null && hasW(s.ri) ? '<button type="button" class="btn ghost" data-krw="1" aria-pressed="' + s.weak + '">Weak side</button>' : '');
     }
     if (d.seam) {   // K4b (Eli, Dec 7, choice 7A): who takes a ball between the two, called before the attack
-      var stip = tipA('Seam balls', 'A ball between you and your partner. Mine: you take it. Yours: she does. No call: whoever is closer goes. A call she misses can mean you both go for it, or neither does.');
-      h += ['mine', 'yours'].map(function (k) { return '<button type="button" class="btn ghost" data-krs="' + k + '" aria-pressed="' + (s.seam === k) + '"' + stip + '>' + (k === 'mine' ? 'Seam: mine' : 'Seam: yours') + '</button>'; }).join('');
+      h += ['mine', 'yours'].map(function (k) { return '<button type="button" class="btn ghost" data-krs="' + k + '" aria-pressed="' + (s.seam === k) + '">' + (k === 'mine' ? 'Seam: mine' : 'Seam: yours') + '</button>'; }).join('');
     }
-    if (d.hes) h += '<button type="button" class="btn ghost" data-krh="1" aria-pressed="' + !!s.hes + '"' + tipA('Hesitate', 'Hold your swing a beat to watch the defenders commit. They can\'t read you early and you see the court longer, but the swing is a little weaker and a little riskier.') + '>Hesitate</button>';   // K4b (choices 4A, 5A)
+    if (d.hes) h += '<button type="button" class="btn ghost" data-krh="1" aria-pressed="' + !!s.hes + '">Hesitate</button>';   // K4b (choices 4A, 5A)
     $('krAims').hidden = !h; $('krAims').innerHTML = h;
     if (K.pv && K.pv.key !== krPvKey(K, d)) K.pv = null;   // a what-if is for the pick it was asked about
     var wh = krWhatHtml(K, d); $('krWhat').hidden = !wh; $('krWhat').innerHTML = wh; krWhatBtn();
@@ -680,7 +686,7 @@
   // a small key for what the court shows right now; each entry explains itself in its tooltip
   function krKeyHtml(d) {
     var K = play.kr, f = d.info || {}, tl = d.now && d.now.tl, t = (d.now && d.now.t) || 0, o = [];
-    var it = function (svg, lab, tip) { o.push('<span' + tipA(lab, tip) + '><svg viewBox="0 0 16 10" width="16" height="10" aria-hidden="true"><rect width="16" height="10" rx="2" fill="#e3c98f"/>' + svg + '</svg>' + lab + '</span>'); };
+    var it = function (svg, lab, tip) { o.push('<span data-tipo="kr-' + esc(lab) + '"' + tipA(lab, tip) + '><svg viewBox="0 0 16 10" width="16" height="10" aria-hidden="true"><rect width="16" height="10" rx="2" fill="#e3c98f"/>' + svg + '</svg>' + lab + '</span>'); };
     if (tl && KRV.trails && tl.fl.some(function (fl) { return fl.t0 < t; })) it('<path d="M1 7 L12 3" stroke="#fff" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M15 2 L10 2 L13 6 Z" fill="#fff"/>', 'Ball so far', 'The ball\'s path this rally up to now: serve, pass, set. The newest flight is brightest, with an arrow where it was heading. It shows what already happened, not where the next ball will go.');
     if (tl && KRV.trails) it('<path d="M1 3 H15" stroke="#1f8fc4" stroke-width="1.6"/><path d="M1 7 H15" stroke="#e2574a" stroke-width="1.6"/>', 'Paths', 'Where each player has run so far this rally: blue for your team, red for theirs.');
     if (K.hist.length && KRV.trails) it('<circle cx="8" cy="5" r="3.2" fill="none" stroke="#1f8fc4" stroke-width="1.4"/>', 'Last decision', 'Where everyone stood at your previous decision.');
@@ -1127,7 +1133,7 @@
     var pool = krPool(), shown = !!(K.pv && K.pv.key === krPvKey(K, d));
     b.textContent = 'What if · ' + pool.left + ' left';
     b.disabled = pool.left <= 0 || shown;
-    b.setAttribute('data-tip', 'Picture this pick before you commit: her read of what they will do here, and a ghost of the likeliest way it goes as she pictures it. She has ' + pool.max + ' a match (more with higher Volleyball IQ); each try uses one. The real rally doesn\'t change.');
+    // no tooltip: buttons in the match explain nothing (Eli, Dec 8: 3D)
   }
   // the ghost: the copy's players (rings) and ball, looping from her decision to the end of the point, as clear as her read
   // her ghost at the spot she picked: her own sprite, see-through, on the match view; a see-through dot on the overhead court
