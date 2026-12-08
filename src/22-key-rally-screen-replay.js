@@ -146,21 +146,32 @@
     return { n: n, txt: w.join(' '), pick: h.pt, ball: ball, good: good };
   }
   // 2B on either court: her pick (gold, dashed), where the ball went (a ring, green or red) and a line between them
-  function krFbPaint(V, fb) {
+  // what her last pick led to (Eli, Dec 8): a ball mark where the ball went, a pixel check (green) or cross (red) above it,
+  // and a dashed line from her pick. g2 and px: the pixel pass's canvas and its pixel size (krPaint, krPixelLayer).
+  var KR_TICK = { yes: [[0, 2], [1, 3], [2, 4], [3, 3], [4, 2], [5, 1], [6, 0]], no: [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [4, 0], [3, 1], [1, 3], [0, 4]] };
+  function krFbPaint(V, fb, g2, px) {
     if (!fb || !fb.ball) return;
-    var g = V.g, u = V.u, line = function (a, b) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
-    var circ = function (x, y, r, fill, stroke, lw) {
-      g.beginPath();
-      if (V.top) { var c = V.P(x, y); g.arc(c[0], c[1], r * V.S, 0, Math.PI * 2); }
-      else for (var k = 0; k < 24; k++) { var an = k / 24 * Math.PI * 2, q = V.P(x + r * Math.cos(an), y + r * Math.sin(an)); if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }
-      g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw * u; g.stroke(); }
-    };
-    var col = fb.good === true ? '#2e9e5b' : fb.good === false ? '#d2412f' : '#fffaf0';
+    var g = g2 || V.g, u = V.u; px = px || 2 * u;
     if (fb.pick) {
-      g.setLineDash([3 * u, 3 * u]); g.strokeStyle = 'rgba(184,134,11,0.9)'; g.lineWidth = 1.5 * u; line(V.P(fb.pick.x, fb.pick.y), V.P(fb.ball.x, fb.ball.y));
-      circ(fb.pick.x, fb.pick.y, 0.35, null, 'rgba(184,134,11,0.9)', 2); g.setLineDash([]);
+      var a = V.P(fb.pick.x, fb.pick.y), b = V.P(fb.ball.x, fb.ball.y);
+      g.setLineDash([px, 2 * px]); g.strokeStyle = 'rgba(184,134,11,0.9)'; g.lineWidth = px; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]);
+      g.fillStyle = 'rgba(184,134,11,0.9)'; g.fillRect(a[0] - 1.5 * px, a[1] - 1.5 * px, 3 * px, 3 * px);   // her pick, a small gold square
     }
-    circ(fb.ball.x, fb.ball.y, 0.3, 'rgba(255,250,240,0.35)', col, 3);
+    krBallMark(g, V.P, px, fb.ball.x, fb.ball.y, 1);
+    if (fb.good == null) return;
+    var c = V.P(fb.ball.x, fb.ball.y), m = fb.good ? KR_TICK.yes : KR_TICK.no, w = fb.good ? 7 : 5, x0 = c[0] - w / 2 * px * 1.5, y0 = c[1] - 7 * px;
+    m.forEach(function (o) { g.fillStyle = '#1b2340'; g.fillRect(x0 + o[0] * 1.5 * px - px * 0.5, y0 + o[1] * 1.5 * px - px * 0.5, 2.5 * px, 2.5 * px); });   // a dark outline under it
+    m.forEach(function (o) { g.fillStyle = fb.good ? '#4fc276' : '#e2574a'; g.fillRect(x0 + o[0] * 1.5 * px, y0 + o[1] * 1.5 * px, 1.5 * px, 1.5 * px); });
+  }
+  // the pixel pass for anything drawn outside krPaint's own pass: fn(g) draws in full-size coordinates on a small canvas,
+  // which is dithered and scaled up sharp onto V's canvas
+  function krPxs(V) { return Math.max(2, Math.round(V.top ? 2 * V.u : 1.5 * V.tf[0])); }
+  function krPixelLayer(V, fn) {
+    var px = krPxs(V), ow = Math.ceil(V.W / px), oh = Math.ceil(V.H / px), pc = KRV.pxc2 || (KRV.pxc2 = document.createElement('canvas'));
+    if (pc.width !== ow || pc.height !== oh) { pc.width = ow; pc.height = oh; }
+    var g = pc.getContext('2d', { willReadFrequently: true }); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, ow, oh); g.setTransform(1 / px, 0, 0, 1 / px, 0, 0);
+    fn(g, px); krPixelOut(g, ow, oh);
+    V.g.save(); V.g.setTransform(1, 0, 0, 1, 0, 0); V.g.imageSmoothingEnabled = false; V.g.drawImage(pc, 0, 0, ow * px, oh * px); V.g.restore();
   }
   /* ---------- Key rally steps (Eli, Dec 7, choice 1C): the match view plays the rally up to each decision ---------- */
   // After each Commit the match view plays the rally from her last decision to the next one, from the timeline the
@@ -614,7 +625,7 @@
   function krHoldDraw() {
     var H = KRV.hold, V;
     if (!H || performance.now() > H.until || !play || play.kr || play.tlr || !krOnCourt() || !(V = krMainView(H.cs))) { KRV.hold = null; krOverOff(); return; }
-    V.g.setTransform(1, 0, 0, 1, 0, 0); V.g.clearRect(0, 0, V.W, V.H); krFbPaint(V, H.fb);
+    V.g.setTransform(1, 0, 0, 1, 0, 0); V.g.clearRect(0, 0, V.W, V.H); krPixelLayer(V, function (g2, px) { krFbPaint(V, H.fb, g2, px); });
   }
   function krOverOff() { var o = $('krOver'); if (o && !o.hidden) { o.hidden = true; KRV.mv = null; KRV.drag = false; } }
   // the overhead court, drawn at the size it shows on screen (sharp on any phone); u = device pixels per CSS pixel
@@ -680,18 +691,19 @@
       if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = (lw || 2) * u; g.stroke(); }
     };
     var gdot = function (x, y, r, fill, stroke, lw) { if (V.top) dot(P(x, y), r, fill, stroke, lw); else circ(x, y, r / 20, fill, stroke, lw); };   // a marker on the sand (r in overhead pixels, about 20 a metre)
-    g.setTransform(1, 0, 0, 1, 0, 0); g.setLineDash([]); g.globalAlpha = 1;
-    if (V.top) {
-      g.fillStyle = '#c4a466'; g.fillRect(0, 0, W, H);
-      var a0 = P(-8, 4); g.fillStyle = '#e3c98f'; g.fillRect(a0[0], a0[1], 16 * S, 8 * S);
-      g.strokeStyle = '#fffaf0'; g.lineWidth = 2 * u; g.strokeRect(a0[0], a0[1], 16 * S, 8 * S);
-      g.strokeStyle = '#1b2340'; g.lineWidth = 3 * u; line(P(0, 4.5), P(0, -4.5));
-    } else g.clearRect(0, 0, W, H);
-    // pixel style (Eli, Dec 8, pick 7): the markings on the sand are drawn on a small canvas, one pixel per game pixel, their
-    // fades dithered, then scaled up sharp; the players, ghosts and labels drawn after stay as they are
-    var Vg = g, pxs = Math.max(2, Math.round(V.top ? 2 * u : 1.5 * V.tf[0])), ow = Math.ceil(W / pxs), oh = Math.ceil(H / pxs), pc = KRV.pxc || (KRV.pxc = document.createElement('canvas'));
+    g.setTransform(1, 0, 0, 1, 0, 0); g.setLineDash([]); g.globalAlpha = 1; g.clearRect(0, 0, W, H);
+    // pixel style (Eli, Dec 8, pick 7 and the follow-up 1-5): the court and its markings are drawn on a small canvas, one
+    // pixel per game pixel, their fades dithered, then scaled up sharp; ghosts and labels drawn after stay as they are
+    var Vg = g, pxs = krPxs(V), ow = Math.ceil(W / pxs), oh = Math.ceil(H / pxs), pc = KRV.pxc || (KRV.pxc = document.createElement('canvas'));
     if (pc.width !== ow || pc.height !== oh) { pc.width = ow; pc.height = oh; }
     g = pc.getContext('2d', { willReadFrequently: true }); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, ow, oh); g.setTransform(1 / pxs, 0, 0, 1 / pxs, 0, 0); g.setLineDash([]); g.globalAlpha = 1;
+    if (V.top) {   // the overhead court (phone), in pixels: sand with a grain, the court, its lines and the net
+      g.fillStyle = '#c4a466'; g.fillRect(0, 0, W, H);
+      var a0 = P(-8, 4); g.fillStyle = '#e3c98f'; g.fillRect(a0[0], a0[1], 16 * S, 8 * S);
+      var gr0 = 1234567; for (var gi = 0; gi < ow * oh / 14; gi++) { gr0 = (gr0 * 1103515245 + 12345) & 0x7fffffff; var gx = gr0 % ow; gr0 = (gr0 * 1103515245 + 12345) & 0x7fffffff; var gy = gr0 % oh; g.fillStyle = gi % 3 ? 'rgba(150,118,62,0.35)' : 'rgba(255,240,200,0.45)'; g.fillRect(gx * pxs, gy * pxs, pxs, pxs); }   // the same grain every frame
+      g.strokeStyle = '#fffaf0'; g.lineWidth = Math.max(pxs, 2 * u); g.strokeRect(a0[0], a0[1], 16 * S, 8 * S);
+      g.strokeStyle = '#1b2340'; g.lineWidth = Math.max(pxs, 3 * u); line(P(0, 4.5), P(0, -4.5));
+    }
     // the area she can reach (receive: anywhere on her court; defend: what her legs allow before the hit)
     var A = d.area, c0 = K.cs[0], c1 = K.cs[1], CZ = krCoverZone(d);
     if (CZ) {   // the sand tinted by coverage, in 0.5 m patches (the pixel pass makes them chunky)
@@ -758,25 +770,28 @@
     if (d.aims && !Array.isArray(d.aims)) Object.keys(d.aims).forEach(function (id) {
       var Ar = d.aims[id], cm = spP(c1, Ar.u, Ar.v), on = s.tech === id;
       if (s.tech && !on) return;
-      circ(cm.x, cm.y, Ar.r, on ? 'rgba(226,87,74,0.22)' : null, on ? 'rgba(168,58,34,0.95)' : 'rgba(168,58,34,0.45)', on ? 2.5 : 1.5);
+      var c3 = P(cm.x, cm.y), e3 = P(cm.x + Ar.r, cm.y), f3 = P(cm.x, cm.y + Ar.r), r3 = Math.max(Math.abs(e3[0] - c3[0]) + Math.abs(e3[1] - c3[1]), Math.abs(f3[0] - c3[0]) + Math.abs(f3[1] - c3[1])) || 1;
+      var gt = g.createRadialGradient(c3[0], c3[1], 0, c3[0], c3[1], r3); gt.addColorStop(0, on ? 'rgba(226,87,74,0.5)' : 'rgba(226,87,74,0.3)'); gt.addColorStop(1, on ? 'rgba(226,87,74,0.12)' : 'rgba(226,87,74,0.04)');   // tinted sand, warm in the middle
+      g.setLineDash([pxs, pxs]); circ(cm.x, cm.y, Ar.r, gt, on ? 'rgba(168,58,34,0.95)' : 'rgba(168,58,34,0.6)', Math.max(pxs, on ? 2 * u : 1.5 * u) / u); g.setLineDash([]);   // a dotted rim: where she can tap
       var Cv = cov[id] && KR_COV[cov[id]], rr = Ar.r * 0.7071;   // her coverage read, as a badge on the circle's rim
       if (Cv) dot(P(cm.x + rr, cm.y + rr), 4.5, cov[id] === 'open' ? '#fbe3dc' : Cv[0], Cv[1], 1.5);
     });
     if (d.kind === 'serve') d.aims.forEach(function (a) {
       if (a.weak && a.zone !== 'line') return;
       var on = s.zone === a.zone && s.ri === a.ri && (a.zone !== 'line' || !!a.weak === !!s.weak), mine = s.ri == null || s.ri === a.ri;
-      var am = spP(c1, a.u, a.v); gdot(am.x, am.y, on ? 7 : 5, on ? '#e2574a' : mine ? 'rgba(255,250,240,0.85)' : 'rgba(255,250,240,0.35)', '#a83a22', on ? 2.5 : 1.5);
+      var am = spP(c1, a.u, a.v); krBallMark(g, P, pxs, am.x, am.y, on ? 1 : mine ? 0.45 : 0.15);   // a ball mark, hers darkest (Eli, Dec 8)
+      if (on) { var ac = P(am.x, am.y); g.fillStyle = '#e2574a'; [[-3, -3], [3, -3], [-3, 3], [3, 3]].forEach(function (o) { g.fillRect(ac[0] + o[0] * pxs - pxs / 2, ac[1] + o[1] * pxs * 0.7 - pxs / 2, pxs, pxs); }); }   // and four red corner pixels round her pick
     });
     // trails: everyone's path and the ball's flights so far; earlier decisions as faded rings
-    if (tl && KRV.trails) {
-      g.lineWidth = 1.5 * u;
+    if (tl && KRV.trails) {   // pixel dotted (Eli, Dec 8): footprint-like dots for the players, a dotted streak for the ball
+      g.lineWidth = 2 * pxs; g.setLineDash([pxs, 3 * pxs]);
       for (var sd = 0; sd < 2; sd++) for (var pi = 0; pi < 2; pi++) {
         g.strokeStyle = sd === 0 ? 'rgba(31,143,196,0.55)' : 'rgba(226,87,74,0.55)';
         var st0 = tl.start[sd][pi], pp = P(st0.x, st0.y); g.beginPath(); g.moveTo(pp[0], pp[1]);
         tl.segs[sd][pi].forEach(function (sg) { if (sg.t0 >= t) return; var q3 = spPosAt(tl, sd, pi, Math.min(t, sg.t1)), p3 = P(q3.x, q3.y); g.lineTo(p3[0], p3[1]); });
         g.stroke();
       }
-      g.setLineDash([2 * u, 3 * u]); g.lineWidth = 1.5 * u;
+      g.setLineDash([pxs, pxs]); g.lineWidth = pxs;
       var lastF = -1; tl.fl.forEach(function (f, j0) { if (f.t0 < t) lastF = j0; });
       tl.fl.forEach(function (f, j0) {
         if (f.t0 >= t) return; var Tt = Math.min(f.T, t - f.t0), pa = null, pz = null; g.beginPath();
@@ -785,7 +800,7 @@
         g.stroke();
         if (j0 === lastF && pa && pz) {   // an arrowhead where the newest flight was heading
           var an = Math.atan2(pz[1] - pa[1], pz[0] - pa[0]), L = 7 * u;
-          if (Math.abs(pz[0] - pa[0]) + Math.abs(pz[1] - pa[1]) > 0.5) { g.setLineDash([]); g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.moveTo(pz[0], pz[1]); g.lineTo(pz[0] - L * Math.cos(an - 0.45), pz[1] - L * Math.sin(an - 0.45)); g.lineTo(pz[0] - L * Math.cos(an + 0.45), pz[1] - L * Math.sin(an + 0.45)); g.closePath(); g.fill(); g.setLineDash([2 * u, 3 * u]); }
+          if (Math.abs(pz[0] - pa[0]) + Math.abs(pz[1] - pa[1]) > 0.5) { g.setLineDash([]); L = Math.max(L, 4 * pxs); g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.moveTo(pz[0], pz[1]); g.lineTo(pz[0] - L * Math.cos(an - 0.45), pz[1] - L * Math.sin(an - 0.45)); g.lineTo(pz[0] - L * Math.cos(an + 0.45), pz[1] - L * Math.sin(an + 0.45)); g.closePath(); g.fill(); g.setLineDash([pxs, pxs]); }
         }
       });
       g.setLineDash([]);
@@ -794,7 +809,7 @@
       var ps = tl ? krPos(d, h.t) : h.form; if (!ps) return;
       for (var s2 = 0; s2 < 2; s2++) for (var i2 = 0; i2 < 2; i2++) gdot(ps[s2][i2].x, ps[s2][i2].y, 7, null, s2 === 0 ? 'rgba(31,143,196,0.6)' : 'rgba(226,87,74,0.6)', 2);
     });
-    if (KRV.fb && KRV.fb.n === K.n) krFbPaint(V, KRV.fb);   // what her last pick led to
+    if (KRV.fb && KRV.fb.n === K.n) krFbPaint(V, KRV.fb, g, pxs);   // what her last pick led to
     // her marker: where she will stand
     var ps0 = krPos(d, t), ct = krContact(d);
     if (ct) {   // the attack's contact point, with a dashed line from the hitter
@@ -804,22 +819,27 @@
     }
     var sp = A ? s.spot || krBase(d) : null, mm = sp ? spP(c0, sp.u, sp.v) : null;
     if (A) { var mp = G(c0, sp.u, sp.v), me = P(ps0[0][K.ci].x, ps0[0][K.ci].y); g.strokeStyle = 'rgba(27,35,64,0.8)'; g.lineWidth = 1.5 * u; g.setLineDash([3 * u, 3 * u]); line(me, mp); g.setLineDash([]); }   // from where she is to her spot
-    if (s.aim && d.aims && !Array.isArray(d.aims)) { var ap = G(c1, s.aim.u, s.aim.v), e6 = 6 * u; g.strokeStyle = '#1b2340'; g.lineWidth = 2.5 * u; line([ap[0] - e6, ap[1] - e6], [ap[0] + e6, ap[1] + e6]); line([ap[0] - e6, ap[1] + e6], [ap[0] + e6, ap[1] - e6]); }
+    if (s.aim && d.aims && !Array.isArray(d.aims)) { var am3 = spP(c1, s.aim.u, s.aim.v); krBallMark(g, P, pxs, am3.x, am3.y, 1); }   // where she aims: a ball mark
     krPixelOut(g, ow, oh); g = Vg; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(pc, 0, 0, ow * pxs, oh * pxs); g.restore();
     if (mm) krGhostMe(V, K, mm);   // Eli, Dec 8, pick 2: a ghost of her where she will stand
     if (K.pv) krGhostPaint(V, K, d);   // K5: the what-if's ghost
     if (!V.top) { var hq = ps0[0][K.ci]; circ(hq.x, hq.y, 0.5, null, '#f2c25b', 2.5); return; }   // the sprites are the players; her ring at her feet
-    // players now, and the ball
-    g.font = 'bold ' + Math.round(11 * u) + 'px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); g.textAlign = 'center'; g.textBaseline = 'middle';
-    [play.M.us, play.M.them].forEach(function (ps, s3) { ps.forEach(function (p, i3) {
-      var q4 = P(ps0[s3][i3].x, ps0[s3][i3].y), her = s3 === 0 && i3 === K.ci;
-      dot(q4, her ? 11 : 9, s3 === 0 ? '#1f8fc4' : '#e2574a', her ? '#f2c25b' : '#1b2340', her ? 3 : 1.5);
-      g.fillStyle = '#fff'; g.fillText(((p.name || 'Bare').charAt(0) || '?').toUpperCase(), q4[0], q4[1] + 1);
-    }); });
+    // players now, and the ball (Eli, Dec 8): the dots and the ball in pixels, their letters sharp on top
     var bl = tl ? spBallAt(tl, t) : null;
     if (!bl && tl && tl.acts.length) { var la = tl.acts[tl.acts.length - 1]; bl = { x: la.x, y: la.y, z: la.z || 0 }; }
     if (!bl && now.form) { var sv = d.kind === 'serve' ? [0, K.ci] : [1, d.info.server], fp = now.form[sv[0]][sv[1]]; bl = { x: fp.x + (fp.x < 0 ? 0.35 : -0.35), y: fp.y, z: 1 }; }
-    if (bl) { var bp = P(bl.x, bl.y), br = 4.5 + Math.min(3, (bl.z || 0) * 0.6); dot([bp[0] + 2 * u, bp[1] + 2 * u], br, 'rgba(0,0,0,0.25)'); dot(bp, br, '#fffaf0', '#1b2340', 1.5); }
+    krPixelLayer(V, function (g2) {
+      g = g2;
+      [play.M.us, play.M.them].forEach(function (ps, s3) { ps.forEach(function (p, i3) {
+        var q4 = P(ps0[s3][i3].x, ps0[s3][i3].y), her = s3 === 0 && i3 === K.ci;
+        dot([q4[0] + 1.5 * u, q4[1] + 2 * u], her ? 11 : 9, 'rgba(0,0,0,0.22)');   // a shadow on the sand
+        dot(q4, her ? 11 : 9, s3 === 0 ? '#1f8fc4' : '#e2574a', her ? '#f2c25b' : '#1b2340', her ? 3 : 1.5);
+      }); });
+      if (bl) { var bp = P(bl.x, bl.y), br = 4.5 + Math.min(3, (bl.z || 0) * 0.6); dot([bp[0] + 2 * u, bp[1] + 2 * u], br, 'rgba(0,0,0,0.25)'); dot(bp, br, '#fffaf0', '#1b2340', 1.5); }
+      g = Vg;
+    });
+    g.font = 'bold ' + Math.round(11 * u) + 'px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+    [play.M.us, play.M.them].forEach(function (ps, s3) { ps.forEach(function (p, i3) { var q4 = P(ps0[s3][i3].x, ps0[s3][i3].y); g.fillText(((p.name || 'Bare').charAt(0) || '?').toUpperCase(), q4[0], q4[1] + 1); }); });
   }
   // a tap or drag on the court at global point q
   function krPoint(q, drag) {
