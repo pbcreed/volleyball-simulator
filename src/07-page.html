@@ -81,24 +81,12 @@
       <div class="hint" id="mateHint"></div>
     </div>
     <div class="setup">
-      <div class="field"><label class="label" for="planServe">Serving</label>
-        <select id="planServe"><option value="weak">Normal</option><option value="tough">Go tough (more aces, more misses)</option><option value="safe">Just get it in</option></select></div>
-      <div class="field"><label class="label" for="planOff">Offense</label>
-        <select id="planOff"><option value="balanced">Balanced</option><option value="power">Swing hard</option><option value="place">Place shots</option></select></div>
       <div class="field"><label class="label" for="planBlock">Who blocks</label>
-        <select id="planBlock"><option value="best">Best blocker on the team</option><option value="p0">First player picked takes the net</option><option value="p1">Second player picked takes the net</option></select></div>
-      <div class="field"><label class="label" for="planSet">Setting</label>
-        <select id="planSet"><option value="auto">Hand set good passes, bump the rest</option><option value="hand">Hand set everything</option><option value="bump">Bump set everything</option></select></div>
-      <div class="field"><label class="label" for="planOpt">Attack on two (options)</label>
-        <select id="planOpt"><option value="sometimes">When the pass is tight</option><option value="often">Look for it often</option><option value="never">Never</option></select></div>
+        <select id="planBlock"><option value="best">Best blocker on the team</option><option value="p0">First player picked takes the net</option><option value="p1">Second player picked takes the net</option><option value="none">No one blocks (both defend)</option></select></div>
       <div class="field"><label class="label" for="planVenue">Venue</label>
         <select id="planVenue"><option value="auto">Surprise me (mostly beach)</option><option value="beach">Beach</option><option value="gym">Indoor sand gym</option></select></div>
-      <div class="field"><label class="label" for="planTO">Timeouts</label>
-        <select id="planTO"><option value="auto">Stop a 3-point run</option><option value="early">Stop a 2-point run</option><option value="late">Save it for a 4-point run</option><option value="never">Only when I call it</option></select></div>
       <div class="field"><label class="label" for="planIQ" data-tiph="Decisions (doubles)" data-tip="Volleyball IQ: each player reads the other side through her Mental and Reading, remembers what the other side has done this match, and acts on it. Blockers take away the shot they expect, hitters go where the block isn't, servers find the weaker passer, defenders and receivers shade toward what's coming. Both teams, yours included, and every doubles match in the careers. Classic: the old AI, where every player follows her habits, kept here to compare.">Decisions</label>
         <select id="planIQ"><option value="iq">Volleyball IQ</option><option value="classic">Classic (old)</option></select></div>
-      <div class="field wide" id="planTgsBox"></div>
-      <div class="field wide" id="planCallsBox"></div>
     </div>
     <div class="tour" id="tourBox" hidden></div>
     <div class="row"><button type="button" class="btn big" id="play">Play match</button><span class="mini" id="teamTV"></span></div>
@@ -123,10 +111,8 @@
         <button type="button" class="btn ghost" id="tagBtn" aria-pressed="true" title="Show the play-by-play line under the court">Callouts</button>
         <button type="button" class="btn ghost" id="sndBtn" aria-pressed="true" title="Ball sounds, whistle, crowd and surf">Sound</button>
         <button type="button" class="btn ghost" id="musBtn2" aria-pressed="true" title="Music">Music</button>
-        <button type="button" class="btn ghost" id="gpBtn" aria-expanded="false" title="Change tactics during the match">Game plan</button>
       </div>
     </div>
-    <div class="gpp" id="gpPanel" hidden></div>
     <div class="board" aria-live="polite">
       <div class="tside"><div class="faces" id="usFaces"></div><div class="tcol"><div class="tn" id="usName">Bare + team</div><div class="tmeta" id="usMeta"></div></div></div>
       <div><div class="sc num" id="score">0 - 0</div><div class="sets num" id="setsTxt">Set 1</div></div>
@@ -158,7 +144,7 @@
     <div class="ticker" id="ticker"><span id="tkPlay">&nbsp;</span><span id="tkCall"></span></div>
     <div class="logs" id="logs">
       <div class="xpbar" id="xpBar" hidden aria-label="Skill XP this match"></div>
-      <div class="ftabs" role="tablist" aria-label="Match logs"><button type="button" role="tab" class="ftab" data-ft="feed" aria-selected="true">Highlights</button><button type="button" role="tab" class="ftab" data-ft="feed2" aria-selected="false">Play-by-play</button><button type="button" role="tab" class="ftab" data-ft="feed3" aria-selected="false">Stats</button><button type="button" class="ftab" data-ft="plan" aria-pressed="false" title="Open the Game plan: change tactics from the next point">Plan</button><i class="ftInk" aria-hidden="true"></i></div>
+      <div class="ftabs" role="tablist" aria-label="Match logs"><button type="button" role="tab" class="ftab" data-ft="feed" aria-selected="true">Highlights</button><button type="button" role="tab" class="ftab" data-ft="feed2" aria-selected="false">Play-by-play</button><button type="button" role="tab" class="ftab" data-ft="feed3" aria-selected="false">Stats</button><i class="ftInk" aria-hidden="true"></i></div>
       <div class="feed" id="feed" role="tabpanel" aria-label="Highlights: points, XP and level-ups"></div>
       <div class="feed pbp" id="feed2" role="tabpanel" aria-label="Play-by-play: every touch, graded" hidden></div>
       <div class="feed pbp" id="feed3" role="tabpanel" aria-label="Full live stats and box score" hidden></div>
@@ -174,7 +160,6 @@
       <button type="button" class="btn ghost" data-dr="log" aria-pressed="false">Log</button>
       <button type="button" class="btn ghost" data-dr="xp" aria-pressed="false">XP</button>
       <button type="button" class="btn ghost" data-dr="stats" aria-pressed="false">Live stats</button>
-      <button type="button" class="btn ghost" data-dr="plan" aria-pressed="false">Game plan</button>
     </div>
   </section>
   </div>

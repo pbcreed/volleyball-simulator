@@ -375,7 +375,7 @@ async function replayRepeat(browser) {
   const { context, page, errors } = await open(browser, { viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' });
   try {
     await page.locator('.mmList [data-mm="sim"]').click();
-    await page.evaluate(() => window.krTest.seedScene(47));
+    await page.evaluate(() => window.krTest.seedScene(53));
     await page.locator('[data-u="rand"]').click();
     await page.locator('#play').click();
     await page.locator('#spdSeg [data-s="8"]').click();
