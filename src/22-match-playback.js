@@ -109,7 +109,7 @@
     if (arena.dust) { arena.dust.t += dt / 80; if (arena.dust.t > 6) arena.dust = null; }
     if (!play.done) step(dt);
     drawScene();
-    if (play && play.kr && play.kr.d && (KRV.mv || play.kr.pv)) krDraw();   // the overlay follows the match view's camera every frame
+    if (play && play.kr && play.kr.d && (KRV.mv || play.kr.pv || (play.kr.gm && play.kr.gm.n === play.kr.n))) krDraw();   // the overlay follows the match view's camera every frame (and her ghost runs to her spot)
     else if (KRV.hold) krHoldDraw();
     if (play && !(play.done && !arena.dust)) requestAnimationFrame(function (t) { tick(t, id); }); else lastTs = 0;
   }
