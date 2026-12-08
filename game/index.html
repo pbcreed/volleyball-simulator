@@ -6295,6 +6295,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       zoom += TLR.zoom * clamp((play.tlr.t - play.tlr.t0) / play.tlr.lead, 0, 1);
       focusBall = play.tlr.cam;
     } else if (play && play.legend && !play.tlr && (lgz = legendZoom())) { zoom += lgz.z; focusBall = lgz.f; }   // Legend: the punch-in on a hero shot
+    // the camera never snaps back to the full court (Dec 8: it did at the end of a key rally step and of its replay): once
+    // nothing holds it in, it eases out from where it was over about half a second
+    if (zoom > 1 && focusBall) arena.camOut = { z: zoom, f: { x: focusBall.x, d: focusBall.d, z: focusBall.z }, t: nowW0 };
+    else if (arena.camOut && mo) { var zo = 1 + (arena.camOut.z - 1) * Math.exp(-(nowW0 - arena.camOut.t) / 160); if (zo > 1.002) { zoom = zo; focusBall = arena.camOut.f; } else arena.camOut = null; }
+    else arena.camOut = null;
     cx.setTransform(2, 0, 0, 2, 0, 0); cx.imageSmoothingEnabled = false; px(cx, 0, 0, W, H, indoor ? tok('--panel2') : tok('--sky'));
     if (zoom > 1) {
       var focus = proj(focusBall.x, focusBall.d, focusBall.z);
@@ -7235,14 +7240,17 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function krClip(tl, r, t0, t1, mid, done, form) {
     var motion = !matchMedia('(prefers-reduced-motion: reduce)').matches, K = play.kr, cs = tl ? tl.cs : K.cs, a0 = tl ? tl.acts[0].t : 0, far = 0;
     var tgt = function (s, i, t) { return tlrPt({ cs: cs }, form ? form[s][i] : spPosAt(tl, s, i, Math.max(t, a0 - TLR.toss))); };
-    var st = t0 == null ? a0 - TLR.toss : t0;
+    var st = t0 == null ? a0 - TLR.toss : t0, walk = t0 == null || !!form;
     arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tgt(s, i, st); far = Math.max(far, Math.sqrt(Math.pow(q.x - pl.x, 2) + Math.pow((q.d - pl.d) * 138, 2))); }); });
-    var lead = t0 == null ? clamp(far / 70, form ? 0.6 : TLR.lead, 2.2) : 0.3;
+    // a walk to the start or to a formation is paced by the longest walk (TLR.walk units a second on average, Dec 8: the
+    // formation walk used to take 0.3 s whatever the distance); between steps, where everyone stood eases into the
+    // recording fast enough that nobody runs more than about 3 m/s faster than the recording has them
+    var lead = walk ? clamp(far / TLR.walk, form ? 0.6 : TLR.lead, 2.2) : clamp(1.5 * far / TLR.px / 3, 0.3, 1.2);
     if (t0 == null) st -= lead;
     if (form) t1 = st + lead + 0.2;
     play.segs = []; play.si = 0; play.seg = null; play.from = play.to = null;
     play.tlr = { step: true, mid: mid, done: done, form: form, cs: cs, r: r || { ev: [], win: -1 }, tl: tl, t: st, t0: st, a0: a0, lead: lead, end: t1, motion: motion && !mid, bs: 'normal', landed: !!mid, ci: 0, cam: null,
-      from: arena.sides.map(function (sd) { return sd.map(function (pl) { return { x: pl.x, d: pl.d }; }); }), action: { text: mid ? 'Live' : 'Point', motion: motion } };
+      from: arena.sides.map(function (sd, s) { return sd.map(function (pl, i) { var q = tgt(s, i, st); return { x: pl.x, d: pl.d, ox: pl.x - q.x, od: pl.d - q.d }; }); }), action: { text: mid ? 'Live' : 'Point', motion: motion } };
     play.tlr.cues = tl ? tlrCues(play.tlr.r, tl) : [];
     var thr = t0 == null ? st + lead - 0.05 : t0 + 0.001;
     while (play.tlr.ci < play.tlr.cues.length && play.tlr.cues[play.tlr.ci].t < thr) play.tlr.ci++;   // what the last clip already played stays done
@@ -7252,12 +7260,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     play.keyAction = play.tlr.action;
     var b = $('krSkip'); if (b) { b.hidden = false; b.textContent = mid ? 'Skip' : 'Skip replay'; }
   }
-  // the clip is over: everyone holds the moment of the decision
+  // the clip is over: everyone holds the moment of the decision, as the clip's last frame showed it (tlrStep stops a step's
+  // clock at its end). A step in the middle of the rally is a freeze frame: a runner keeps her stride and a jumper stays in
+  // the air until the next step plays on (Dec 8: they used to keep moving and land while the decision was up)
   function krClipEnd(R) {
-    arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) {
-      var q = tlrPt({ cs: R.cs }, R.form ? R.form[s][i] : spPosAt(R.tl, s, i, Math.max(R.end, R.a0 - TLR.toss)));
-      pl.x = pl.tx = q.x; pl.d = pl.td = q.d; pl.vx = 0; pl.vd = 0;
-    }); });
+    tlrPlace(R, 0);
+    arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.tx = pl.x; pl.td = pl.d; if (!R.mid) { pl.vx = 0; pl.vd = 0; } }); });
     if (!R.mid) arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.jump = 0; pl.air = false; pl.jh = 0; pl.vz = 0; if (pl.pose === 'block' || pl.pose === 'serve' || pl.pose === 'set') pl.pose = 'ready'; }); });
     if (!R.landed && R.last) arena.ball = R.last;
     play.tlr = null; play.keyAction = null; play.segs = null; arena.trailC = null;   // playback picks up the rally where it stood
@@ -7297,10 +7305,52 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // bursts and hit-stops on her own touches. It reads only the recording (plus the rally's own effect dice, like every
   // rally), so it can't change a result. Skip jumps to the end of the rally.
   // Metres to the arena: court lines x 22..298 (16 m), d 0.06..0.94 (8 m); a 24-unit player is about 1.85 m tall.
-  var TLR = { px: 276 / 16, d: 0.88 / 8, z: 13, lead: 0.8, toss: 0.6, tail: 1.1, zoom: 0.16, cam: 160 };
+  var TLR = { px: 276 / 16, d: 0.88 / 8, z: 13, lead: 0.8, toss: 0.6, tail: 1.1, zoom: 0.16, cam: 160, walk: 55, gap: 0.7 };
   var TLR_SND = { serve: 'serve', pass: 'bump', dig: 'dig', block: 'block' }, TLR_SAY = { serve: 'serve', pass: 'pass', set: 'set', attack: 'attack', dig: 'dig', block: 'block touch', joust: 'joust at the net' };
   function tlrOk(r) { return !!(r && r.kr && r.tl && r.tl.v === 1 && r.tl.acts && r.tl.acts.length && play && !play.replay && arena && arena.fmt === 2 && arena.sides[0].length === 2 && arena.sides[1].length === 2); }
   function tlrPt(tl, p) { var s0 = spS(tl.cs[0]); return { x: NETX - s0 * p.x * TLR.px, d: 0.5 + s0 * p.y * TLR.d, z: Math.max(0, (p.z || 0) * TLR.z) }; }
+  // where the screen draws everyone at time t (metres, global frame): the recording, except that two teammates the model
+  // has closer than TLR.gap are drawn that far apart, so two figures never merge into one (Dec 8: about one team-rally in
+  // twelve had teammates within 0.4 m, crossing paths or both standing on one spot). Drawing only: the model, the decisions
+  // and the results never see it.
+  function tlrSpots(tl, t) {
+    var raw = function (tt) { return [0, 1].map(function (s) { return [0, 1].map(function (i) { var p = spPosAt(tl, s, i, tt); return { x: p.x, y: p.y }; }); }); };
+    return tlrSep(raw, t, tl.acts[0].t - TLR.toss - 3, tl.end, tl);
+  }
+  // parts teammates who are closer than TLR.gap at time t; fn(t) gives everyone's spot (metres) at any time in [t0, t1].
+  // They part along one direction for the whole time they are close (between the ways they stood when they came together
+  // and when they parted), so the side each passes on stays the same all the way through (no swapping sides in one frame),
+  // and the parting starts and ends at nothing. Nobody is moved near her own contact (tl's acts), so every touch is drawn exactly where the model played it.
+  function tlrSep(fn, t, t0, t1, tl) {
+    var o = fn(t), G2 = 2 * TLR.gap, D = function (P, s) { return Math.sqrt(Math.pow(P[s][1].x - P[s][0].x, 2) + Math.pow(P[s][1].y - P[s][0].y, 2)); };
+    for (var s = 0; s < 2; s++) {
+      if (D(o, s) >= G2) continue;
+      var w = [0, 1].map(function (i) { var m = 1; if (tl) tl.acts.forEach(function (q) { if (q.s === s && q.i === i) m = Math.min(m, clamp((Math.abs(q.t - t) - 0.15) / 0.3, 0, 1)); }); return m; });
+      if (w[0] + w[1] < 1e-6) continue;
+      // the moments they come within twice the gap and leave it again (or the clip's ends)
+      var ends = [-1, 1].map(function (dir) {
+        var tt = t, lim = dir < 0 ? t0 : t1;
+        for (var n = 0; n < 60; n++) {
+          var t2 = dir < 0 ? Math.max(lim, tt - 0.05) : Math.min(lim, tt + 0.05);
+          if (D(fn(t2), s) >= G2) { var lo = tt, hi = t2; for (var b = 0; b < 6; b++) { var mid = (lo + hi) / 2; if (D(fn(mid), s) >= G2) hi = mid; else lo = mid; } return fn(hi); }   // the moment itself, not the nearest sample
+          tt = t2; if (t2 === lim) break;
+        }
+        return fn(tt);
+      });
+      var r = function (P) { var x = P[s][1].x - P[s][0].x, y = P[s][1].y - P[s][0].y, l = Math.sqrt(x * x + y * y) || 1; return { x: x, y: y, ux: x / l, uy: y / l }; };
+      var rs = r(ends[0]), re = r(ends[1]), rn = r(o), nx = rs.ux + re.ux, ny = rs.uy + re.uy, nl = Math.sqrt(nx * nx + ny * ny);
+      if (nl < 1e-3) { nx = -rs.uy; ny = rs.ux; nl = 1; }   // a head-on swap: part them sideways
+      nx /= nl; ny /= nl;
+      // push b along n (a the other way) until they are f(d) apart: d itself from twice the gap out, easing to the gap when
+      // the model has them on one spot (f = gap + d * d / (4 gap) meets d smoothly, so nobody lurches); nothing when they
+      // come together or part, as n points from a to b at both of those moments
+      var rd = rn.x * nx + rn.y * ny, rr2 = rn.x * rn.x + rn.y * rn.y, f = TLR.gap + rr2 / (2 * G2), lam = -rd + Math.sqrt(Math.max(0, rd * rd - rr2 + f * f));
+      if (!(lam > 0)) continue;
+      var k0 = lam * w[0] / (w[0] + w[1]), k1 = lam * w[1] / (w[0] + w[1]);
+      o[s][0].x -= nx * k0; o[s][0].y -= ny * k0; o[s][1].x += nx * k1; o[s][1].y += ny * k1;
+    }
+    return o;
+  }
   // each timeline act's event in rally.ev (the n-th act of a kind is the n-th event of that kind); block jumps have none
   function tlrEvs(r, tl) {
     var used = {};
@@ -7346,13 +7396,15 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         if (dr) cue(a.t - dr / 1000, function () { pl.drawT = arena.clock; pl.big = ty === 'topspin'; });
         if (sj) cue(a.t - lead(sj) / 1000, function () { pl.jump = sj; pl.pose = 'serve'; });
         cue(a.t, function () { pl.swingT = arena.clock; touch('serve', 1, ({ basic: 'lob', sky: 'lob', topspin: 'hard' })[ty] || 'float')(); });
+        cue(a.t + 0.5, function () { if (pl.pose === 'serve') pl.pose = 'ready'; });   // landed: she runs in as herself, not in the serve pose (Dec 8)
       } else if (a.a === 'pass' || a.a === 'dig') {
-        cue(a.t - 0.4, function () { pl.bumpPrepT = arena.clock; });
+        cue(tlrPrep(tl, a, 0.4), function () { pl.bumpPrepT = arena.clock; });
         cue(a.t, function () { pl.bumpT = arena.clock; touch(e && e.a === 'dig' && !e.free ? 'dig' : 'bump')(); });
       } else if (a.a === 'set') {
         var hand = !!(e && e.hand);
-        cue(a.t - 0.45, function () { if (hand) pl.setPrepT = arena.clock; else pl.bumpPrepT = arena.clock; });
+        cue(tlrPrep(tl, a, 0.45), function () { if (hand) pl.setPrepT = arena.clock; else pl.bumpPrepT = arena.clock; });
         cue(a.t, function () { pl.pose = 'set'; if (hand) pl.setT = arena.clock; else pl.bumpT = arena.clock; touch(hand ? 'set' : 'bump')(); });
+        cue(a.t + 0.3, function () { if (pl.pose === 'set') pl.pose = 'ready'; });   // the ball is gone: she moves off to cover with her hands down (Dec 8)
       } else if (a.a === 'attack') {
         var kd = swKind(e), free = kd === 'free', J = free ? 0 : jumpOf(pl), big = kd === 'hard' && (powOf(pl) >= 0.62 || abM(pl.p, 'heavy') > 0);
         if (J) {
@@ -7371,16 +7423,23 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     });
     return q.sort(function (x, y) { return x.t - y.t; });
   }
+  // when a passer or setter shows her platform or hands before a contact: `early` seconds before it, but not while she is
+  // still running to the ball (Dec 8: the pose slid across the sand); at the latest 0.1 s before the touch
+  function tlrPrep(tl, a, early) {
+    var arr = a.t - early; tl.segs[a.s][a.i].forEach(function (g) { if (g.t0 < a.t - 1e-6 && g.t1 > arr && Math.abs(g.x1 - g.x0) + Math.abs(g.y1 - g.y0) > 0.05) arr = Math.min(g.t1, a.t); });
+    return Math.min(arr, a.t - 0.1);
+  }
   function tlrStart(r) {
     var tl = r.tl, a0 = tl.acts[0].t;
     KRV.hold = null; krOverOff();
     var lead = 0.05, t0 = a0 - TLR.toss - lead;   // S4a (Eli, Dec 7): everyone starts on their spot and the replay opens on the toss
     arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tlrPt(tl, spPosAt(tl, s, i, a0 - TLR.toss)); pl.x = pl.tx = q.x; pl.d = pl.td = q.d; pl.vx = pl.vd = 0; }); });
+    arena.fade = performance.now();   // a cut, not a teleport: the replay fades in on everyone's starting spot (Dec 8)
     fxRnd = srng(hashN('krfx:' + r.set + ':' + (r.spotScore || r.score || []).join('-')));
     play.segs = []; play.si = 0; play.seg = null; play.from = play.to = null;
     var motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     play.tlr = { r: r, tl: tl, t: t0, t0: t0, a0: a0, lead: lead, end: tl.end + FX.tailReplay, motion: motion, bs: 'normal', landed: false, ci: 0, cam: null,
-      from: arena.sides.map(function (sd) { return sd.map(function (pl) { return { x: pl.x, d: pl.d }; }); }), action: { text: 'Replay', motion: motion } };
+      from: arena.sides.map(function (sd) { return sd.map(function (pl) { return { x: pl.x, d: pl.d, ox: 0, od: 0 }; }); }), action: { text: 'Replay', motion: motion } };
     play.tlr.cues = tlrCues(r, tl); play.tlr.lg = true;   // Legend in every key rally replay, whatever the Hype setting (Eli, Dec 7)
     play.tlr.heroes = play.tlr.cues.filter(function (c) { return c.hero; }).map(function (c) { return c.hero; });
     kcPlan(play.tlr);   // K7: slow motion, pick tags, the turning point and the line call
@@ -7402,6 +7461,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function tlrStep(dt) {
     var R = play.tlr, tl = R.tl;
     R.t += dt / 1000;
+    if (R.step) R.t = Math.min(R.t, R.end);   // a step's last frame is exactly the moment of the decision
     tlrPlace(R, dt);
     if (R.form) { if (R.t >= R.end) tlrEnd(); return; }
     var b = tlrBall(R);
@@ -7424,17 +7484,28 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (R.t >= R.end) tlrEnd();
   }
   // everyone during the replay: the recorded spot, eased in from where they stood (placed after the clock moves, so
-  // players and ball always show the same moment)
+  // players and ball always show the same moment). Where they stood is an offset from the recording that fades out
+  // (Dec 8: a straight blend toward a moving spot left them standing, then sprinting at up to 12 m/s to catch up)
   function tlrPlace(R, dt) {
-    var tl = R.tl, u = clamp((R.t - R.t0) / R.lead, 0, 1), e = u * u * (3 - 2 * u), dts = dt / 1000;
+    var tl = R.tl, dts = dt / 1000, at = function (t) {   // everyone's spot (metres) at clip time t: the recording plus the fading offset
+      var u = clamp((t - R.t0) / R.lead, 0, 1), e = u * u * (3 - 2 * u);
+      return [0, 1].map(function (s) { return [0, 1].map(function (i) {
+        var q = R.form ? tlrPt({ cs: R.cs }, R.form[s][i]) : tlrPt(tl, spPosAt(tl, s, i, Math.max(t, R.a0 - TLR.toss))), f = R.from[s][i];
+        return { x: (q.x + f.ox * (1 - e)) / TLR.px, y: (q.d + f.od * (1 - e)) / TLR.d };
+      }); });
+    };
+    // teammates parted (tlrSpots' rule) on the eased spots, so a walk-on or the fading offset can't cross them either; once
+    // the offset is gone this is exactly tlrSpots
+    var G = tlrSep(at, R.t, R.t0, R.end, tl), A = at(R.t), ramp = clamp((R.t - R.t0) / Math.min(R.lead, 0.4), 0, 1);   // arena units / scale, so the gap is in metres here too
+    ramp = ramp * ramp * (3 - 2 * ramp);   // the parting eases in, so nobody jumps on the clip's first frame
     arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) {
-      var q = R.form ? tlrPt({ cs: R.cs }, R.form[s][i]) : tlrPt(tl, spPosAt(tl, s, i, Math.max(R.t, R.a0 - TLR.toss))), f = R.from[s][i];
-      var x = f.x + (q.x - f.x) * e, d = f.d + (q.d - f.d) * e, ox = pl.x, od = pl.d;
+      var x = (A[s][i].x + (G[s][i].x - A[s][i].x) * ramp) * TLR.px, d = (A[s][i].y + (G[s][i].y - A[s][i].y) * ramp) * TLR.d, ox = pl.x, od = pl.d;
       pl.x = pl.tx = x; pl.d = pl.td = d;
       if (dts > 0) { pl.vx = (x - ox) / dts; pl.vd = (d - od) / dts; }
       pl.stride = (pl.stride || 0) + Math.sqrt(Math.pow(x - ox, 2) + Math.pow((d - od) * 138, 2));
     }); });
   }
+
   // a player's own frame during the replay: jumps and landings as usual, and footprints; the replay places them
   function tlrActor(pl, dt, n, h) {
     for (var k = 0; k < n; k++) if (pl.air) { pl.jh += pl.vz * h; pl.vz -= GRAV * h; if (pl.jh <= 0) { pl.jh = 0; pl.vz = 0; pl.air = false; pl.jump = 0; pl.landT = arena.clock; } }
@@ -7443,10 +7514,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function tlrEnd() {
     var R = play.tlr; if (!R) return;
     if (R.step) return krClipEnd(R);
-    var tl = R.tl;
-    arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) {
-      var q = tlrPt(tl, spPosAt(tl, s, i, tl.end));
-      pl.x = pl.tx = q.x; pl.d = pl.td = q.d; pl.vx = 0; pl.vd = 0; pl.jump = 0; pl.air = false; pl.jh = 0; pl.vz = 0; if (pl.pose === 'block' || pl.pose === 'serve' || pl.pose === 'set') pl.pose = 'ready';
+    // everyone stays where the last frame showed them (Dec 8: snapping to the rally's end pulled a server still running in back 3 m)
+    arena.sides.forEach(function (sd) { sd.forEach(function (pl) {
+      pl.tx = pl.x; pl.td = pl.d; pl.vx = 0; pl.vd = 0; pl.jump = 0; pl.air = false; pl.jh = 0; pl.vz = 0; if (pl.pose === 'block' || pl.pose === 'serve' || pl.pose === 'set') pl.pose = 'ready';
     }); });
     if (!R.landed && R.last) arena.ball = R.last;
     play.tlr = null; play.keyAction = null; arena.trailC = null;
@@ -8133,7 +8203,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     playSpeed = kcPace(playSpeed);   // K7: slow motion on her touches, the turning point and a close line call
     playSpeed = legendPace(playSpeed);   // Legend: bullet time before a hero shot
     var dt = paused || (arena.hitstop && ts < arena.hitstop) ? 0 : Math.min(64, lastTs ? ts - lastTs : 16) * playSpeed; lastTs = ts;
-    arena.clock = (arena.clock || 0) + dt;
+    var held = !!(play.kr && play.kr.d && !play.tlr);   // a key rally decision is up: the players' clock stops, so the moment holds (Dec 8)
+    arena.clock = (arena.clock || 0) + (held ? 0 : dt);
     var dts = dt / 1000, n = Math.max(1, Math.ceil(dts / 0.016)), h = dts / n;
     arena.sides.forEach(function (sd) { sd.forEach(function (pl) {
       pl.vx = pl.vx || 0; pl.vd = pl.vd || 0; pl.jh = pl.jh || 0; pl.vz = pl.vz || 0;
@@ -8141,6 +8212,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (pl.pose === 'dive' && !pl.diveOn) { pl.diveOn = true; pl.diveT0 = arena.clock; pl.diveLanded = false; pl.divePush = false; var ddx = pl.tx - pl.x; pl.diveDir = Math.abs(ddx) > 5 ? Math.sign(ddx) * (arena.flip ? -1 : 1) : 0; }
       var de = pl.diveOn ? arena.clock - pl.diveT0 : 1e9;
       if (pl.diveOn && de > 950 && pl.pose !== 'dive') pl.diveOn = false;
+      if (held) return;
       if (play && play.tlr) { tlrActor(pl, dt, n, h); return; }   // Key Rallies K3R: the replay places everyone
       // movement: accelerate smoothly toward the spot, cruise, then ease in to a stop (one 2D vector, so diagonals stay even)
       if (!play || !play.swAt) { if (pl.side === 0 && pl.tx > NETX - 3) pl.tx = NETX - 3; else if (pl.side === 1 && pl.tx < NETX + 3) pl.tx = NETX + 3; }
