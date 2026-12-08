@@ -521,6 +521,7 @@
   function krShow(d) {
     var K = play.kr, pt = K.drv.point(), sc = pt.spotScore || [0, 0], we = d.ev.length ? d.ev[0].s === 0 : d.kind === 'serve';
     K.d = d; K.n++; K.at = performance.now(); K.pv = null; K.wr = -1;
+    KRV.blk = null;
     K.sel = { tech: d.options.length === 1 ? d.options[0].id : null, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null, hes: false };
     if (d.kind === 'adjust') { K.sel.tech = d.info.dir; if (K.lastTech === d.info.dir && K.lastAim) K.sel.aim = K.lastAim; }
     $('krTitle').textContent = KR_KIND[d.kind] + ' · ' + ((d.player && d.player.name) || 'Bare').split(' ')[0];
@@ -613,6 +614,8 @@
       var stip = tipA('Seam balls', 'A ball between you and your partner. Mine: you take it. Yours: she does. No call: whoever is closer goes. A call she misses can mean you both go for it, or neither does.');
       h += ['mine', 'yours'].map(function (k) { return '<button type="button" class="btn ghost" data-krs="' + k + '" aria-pressed="' + (s.seam === k) + '"' + stip + '>' + (k === 'mine' ? 'Seam: mine' : 'Seam: yours') + '</button>'; }).join('');
     }
+    var BR = krBlkRead(d);
+    if (BR) h += ['line', 'angle'].map(function (z) { return '<button type="button" class="btn ghost" data-krb="' + z + '" aria-pressed="' + (BR.z === z) + '"' + tipA('Their block', 'Which block the court shows: line takes the line shot, angle takes the cross shot. It starts on the one you read as likelier; the shot areas\' badges follow it. Only what you see: it doesn\'t change your pick.') + '>Their block: ' + z + '</button>'; }).join('');   // Eli, Dec 8
     if (d.hes) h += '<button type="button" class="btn ghost" data-krh="1" aria-pressed="' + !!s.hes + '"' + tipA('Hesitate', 'Hold your swing a beat to watch the defenders commit. They can\'t read you early and you see the court longer, but the swing is a little weaker and a little riskier.') + '>Hesitate</button>';   // K4b (choices 4A, 5A)
     $('krAims').hidden = !h; $('krAims').innerHTML = h;
     if (K.pv && K.pv.key !== krPvKey(K, d)) K.pv = null;   // a what-if is for the pick it was asked about
@@ -628,6 +631,22 @@
   }
   // the block the screen shows: her team's call when she defends, the block she sees when she adjusts, and when she
   // attacks, her read of their block (the darker, the more likely). Each: zone, strength, defending side, hit point.
+  // her read of their block when she attacks: the court shows one block, the likelier of line and angle (cross) unless she
+  // toggles to the other (Eli, Dec 8: "your read should just show the top option on the court"; KRV.blk, a view only)
+  function krBlkRead(d) {
+    if (d.kind !== 'attack' || !d.see || !d.see.calls) return null;
+    var pz = { line: 0, angle: 0 };
+    Object.keys(d.see.calls).forEach(function (c2) { var z2 = CALLSET[c2] && CALLSET[c2][0]; if (pz[z2] != null) pz[z2] += d.see.calls[c2]; });
+    return { pz: pz, z: KRV.blk || (pz.angle > pz.line ? 'angle' : 'line') };
+  }
+  // the shots drawn as ball arcs on defense: as the blocker with her block picked, the ones it takes away; otherwise only her
+  // read's likeliest shot (Eli, Dec 8: the top option only)
+  function krArcShots(d) {
+    var cov = krCover(d), ks = Object.keys(cov), pr = d.see && d.see.shots;
+    if (krConesOff(d)) return ks.filter(function (t) { return cov[t] === 'block'; });
+    if (!pr || !ks.length) return ks;
+    return [ks.reduce(function (b, t) { return (pr[t] || 0) > (pr[b] || 0) ? t : b; }, ks[0])];
+  }
   function krShades(d) {
     var K = play.kr, f = d.info || {}, s = K.sel, ct = krContact(d), o = [];
     if (!ct) return o;
@@ -635,11 +654,7 @@
       var c = f.role === 'block' ? s.tech : f.call, z = c && CALLSET[c] ? CALLSET[c][0] : null;
       if (z && z !== 'none') o.push({ z: z, a: 1, dcs: K.cs[0], hp: ct.p });
     } else if (d.kind === 'adjust') { if (f.block === 'line' || f.block === 'angle') o.push({ z: f.block, a: 1, dcs: K.cs[1], hp: ct.p }); }
-    else if (d.see && d.see.calls) {
-      var pz = { line: 0, angle: 0 };
-      Object.keys(d.see.calls).forEach(function (c2) { var z2 = CALLSET[c2] && CALLSET[c2][0]; if (pz[z2] != null) pz[z2] += d.see.calls[c2]; });
-      Object.keys(pz).forEach(function (z3) { if (pz[z3] >= 0.1) o.push({ z: z3, a: Math.min(1, pz[z3] * 1.25), dcs: K.cs[1], hp: ct.p, fog: 1 - krClear(d) }); });   // her read: blurrier and fainter the foggier (1B)
-    }
+    else { var R = krBlkRead(d); if (R) o.push({ z: R.z, a: clamp(R.pz[R.z] * 1.25, 0.4, 1), dcs: K.cs[1], hp: ct.p, fog: 1 - krClear(d) }); }   // her read: one block, blurrier and fainter the foggier (1B)
     return o;
   }
   // Coverage: for each shot the hitter has, where it lands and what it meets there. The block takes it away (block), a defender
@@ -665,7 +680,11 @@
     var tb = function (bz, dz, t, w) { var v = val[t] = val[t] || { b: 0, d: 0, a: 0 }; if (!BLK[bz] || !DIG[dz]) return; v.b += w * BLK[bz][t]; v.d += w * DIG[dz][t]; v.a += w * (bz === 'none' && SWINGS.indexOf(t) >= 0 ? 3 : 0); };
     if (d.kind === 'defend') { var c = f.role === 'block' ? s.tech : f.call; if (c && d.cover) val = d.cover(c, d.area ? s.spot || (krStays(d) ? krBase(d) : null) : null); }   // a blocker with no spot yet: the call's spot, as the rally plays it; a defender: where she stands (6A)
     else if (d.kind === 'adjust' && d.aims) Object.keys(d.aims).forEach(function (t) { tb(f.block === 'line' || f.block === 'angle' ? f.block : 'none', f.def || 'split', t, 1); });
-    else if (d.kind === 'attack' && d.aims && d.see && d.see.calls) Object.keys(d.aims).forEach(function (t) { Object.keys(d.see.calls).forEach(function (c2) { var z = CALLSET[c2]; if (z) tb(z[0], z[1], t, d.see.calls[c2]); }); });
+    else if (d.kind === 'attack' && d.aims && d.see && d.see.calls) {   // her read, against the block the court shows (krBlkRead)
+      var R = krBlkRead(d), cs2 = Object.keys(d.see.calls).filter(function (c2) { return CALLSET[c2] && CALLSET[c2][0] === R.z && d.see.calls[c2] > 0; });
+      if (!cs2.length) cs2 = Object.keys(d.see.calls);
+      Object.keys(d.aims).forEach(function (t) { cs2.forEach(function (c2) { var z = CALLSET[c2]; if (z) tb(z[0], z[1], t, d.see.calls[c2]); }); });
+    }
     Object.keys(val).forEach(function (t) { o[t] = krCovK(val[t]); });
     return o;
   }
@@ -697,15 +716,15 @@
     if (krContact(d)) it('<path d="M2 8 L9 4" stroke="#1b2340" stroke-width="1" stroke-dasharray="1.5 1.5"/><circle cx="11" cy="4" r="3" fill="none" stroke="#1b2340" stroke-width="1.4"/><circle cx="11" cy="4" r="0.9" fill="#1b2340"/>', 'Contact', d.kind === 'defend' ? 'Where their hitter will hit the ball from (she gets there while the set is up). The block is drawn from this point.' : 'Where you will hit the ball from (you get there while the set is up). The shot areas and the block are drawn from this point.');
     var sh = krShades(d), away = d.kind === 'defend' && f.role === 'block' && K.sel.spot && K.sel.spot.u > 1.2;
     if (away && sh.length) it('<path d="M2 5 H14" stroke="#1b2340" stroke-width="1.4" stroke-dasharray="2 2"/>', 'No block', 'Your spot is away from the net: you can\'t block from there, so you defend.');
-    else if (sh.length) it('<defs><linearGradient id="krBlkG"><stop offset="0" stop-color="#1b2340" stop-opacity="0.75"/><stop offset="1" stop-color="#1b2340" stop-opacity="0"/></linearGradient></defs><path d="M3 3.5 L15 0.5 L15 9.5 L3 6.5 Z" fill="url(#krBlkG)"/><path d="M3 1.5 V8.5" stroke="#1b2340" stroke-width="2.4" stroke-linecap="round"/>', 'Block', (d.kind === 'defend' ? 'Where the blocker\'s hands will be for this call.' : d.kind === 'adjust' ? 'The block you see in the air.' : 'Your read of their block: the darker, the more likely.') + ' The shadow behind the hands is where a hard swing gets stopped: darkest straight behind them, fading where the hands only get a touch.');
+    else if (sh.length) it('<defs><linearGradient id="krBlkG"><stop offset="0" stop-color="#1b2340" stop-opacity="0.75"/><stop offset="1" stop-color="#1b2340" stop-opacity="0"/></linearGradient></defs><path d="M3 3.5 L15 0.5 L15 9.5 L3 6.5 Z" fill="url(#krBlkG)"/><path d="M3 1.5 V8.5" stroke="#1b2340" stroke-width="2.4" stroke-linecap="round"/>', 'Block', (d.kind === 'defend' ? 'Where the blocker\'s hands will be for this call.' : d.kind === 'adjust' ? 'The block you see in the air.' : 'Your read of their block: the likelier one, line or angle, unless you switch it. The darker, the more likely.') + ' The shadow behind the hands is where a hard swing gets stopped: darkest straight behind them, fading where the hands only get a touch.');
     else if (d.kind === 'defend' && (f.role === 'block' ? K.sel.tech : f.call) === 'pull') it('<path d="M2 5 H14" stroke="#1b2340" stroke-width="1.4" stroke-dasharray="2 2"/>', 'No block', 'Pull: the blocker drops off the net, and both of you defend.');
     var cv = krCover(d), seen = {};
-    Object.keys(cv).forEach(function (t) { if (krConesOff(d) && cv[t] !== 'block') return; if (d.kind === 'defend' || !K.sel.tech || K.sel.tech === t) seen[cv[t]] = 1; });   // only the shot areas on the court
+    (d.kind === 'defend' ? krArcShots(d) : Object.keys(cv)).forEach(function (t) { if (d.kind === 'defend' || !K.sel.tech || K.sel.tech === t) seen[cv[t]] = 1; });   // only what is on the court
     var cvTip = d.kind === 'defend' ? { block: 'A hard swing there runs into the block.', cover: 'A defender gets there in time.', part: 'A defender can get there, but not easily.', open: 'Nobody gets there in time: the hitter\'s best chance.' }
       : { block: 'As you read it, their block takes this shot away.', cover: 'As you read it, a defender is there.', part: 'As you read it, a defender can get there, but not easily.', open: 'As you read it, nobody is there: your best chance.' };
     ['block', 'cover', 'part', 'open'].forEach(function (k) {
       if (!seen[k]) return; var C = KR_COV[k];
-      it(d.kind === 'defend' ? '<path d="M1 3 Q7 0 13 7" fill="none" stroke="' + KR_ARC[k] + '" stroke-width="1.8"/><ellipse cx="13.5" cy="7.6" rx="1.8" ry="1.1" fill="#78582c"/>' : '<circle cx="8" cy="5" r="3.4" fill="' + C[0] + '" stroke="' + C[1] + '" stroke-width="1.3"/>', C[2], cvTip[k] + (d.kind === 'defend' ? ' One ball path for each of their shots, from the hitter to the mark where it lands; the thicker, the more likely, as you read the hitter.' : ' Shown as a badge on each shot area.'));
+      it(d.kind === 'defend' ? '<path d="M1 3 Q7 0 13 7" fill="none" stroke="' + KR_ARC[k] + '" stroke-width="1.8"/><ellipse cx="13.5" cy="7.6" rx="1.8" ry="1.1" fill="#78582c"/>' : '<circle cx="8" cy="5" r="3.4" fill="' + C[0] + '" stroke="' + C[1] + '" stroke-width="1.3"/>', C[2], cvTip[k] + (d.kind === 'defend' ? ' The ball path of the shot you read as likeliest, from the hitter to the mark where it lands (as the blocker, the shots your block takes away).' : ' Shown as a badge on each shot area.'));
     });
     return o.join('');
   }
@@ -876,15 +895,15 @@
     // contact to where each shot lands, coloured by what meets it there, thicker the likelier as she reads the hitter, and a
     // ball mark in the sand where it lands. The least likely are drawn first.
     var cov = krCover(d), ctC = krContact(d);
-    if (d.kind === 'defend' && ctC) Object.keys(cov).filter(function (t) { return !krConesOff(d) || cov[t] === 'block'; }).map(function (t) { return { t: t, pr: d.see && d.see.shots ? d.see.shots[t] || 0 : 0.15 }; }).sort(function (a, b) { return a.pr - b.pr; }).forEach(function (o) {
+    if (d.kind === 'defend' && ctC) krArcShots(d).map(function (t) { return { t: t, pr: d.see && d.see.shots ? d.see.shots[t] || 0 : 0.15 }; }).sort(function (a, b) { return a.pr - b.pr; }).forEach(function (o) {
       var t = o.t, q = spShotPt(K.cs[0], ctC.p.y, t), nx = cov.line && cov.highline ? (t === 'line' ? -0.35 : t === 'highline' ? 0.35 : 0) : 0, C = KR_COV[cov[t]];
       var ex = q.x + spS(K.cs[0]) * nx, ey = q.y, dx = ex - ctC.p.x, dy = ey - ctC.p.y, L = Math.sqrt(dx * dx + dy * dy) || 1, hw = SWINGS.indexOf(t) >= 0 ? 0.8 : 0.6, px = -dy / L * hw, py = dx / L * hw;
       var z0 = ctC.p.z || 2.9, bump = SWINGS.indexOf(t) >= 0 ? 0.25 : t === 'roll' || t === 'highline' ? 2.2 : 1.1;   // hard swings fly flat, placed shots loop over the block
       var arcAt = function (off) { var o2 = [], ux = -dy / L * off, uy = dx / L * off; for (var j = 0; j <= 16; j++) { var fj = j / 16, sw = fj; o2.push(P(ctC.p.x + dx * fj + ux * sw, ctC.p.y + dy * fj + uy * sw, z0 * (1 - fj) + bump * 4 * fj * (1 - fj))); } return o2; };
       var path = function (pts) { g.beginPath(); pts.forEach(function (pa, k3) { if (k3) g.lineTo(pa[0], pa[1]); else g.moveTo(pa[0], pa[1]); }); g.stroke(); };
-      var al = (0.55 + 0.45 * Math.sqrt(o.pr)) * (0.35 + 0.65 * cl), lw = Math.max(2 * pxs, (2 + 4 * Math.sqrt(o.pr)) * u * pxs / 2), arc = arcAt(0), sprd = (1 - cl) * 0.7;   // at least two game pixels wide; fainter and smeared sideways the foggier her read (Eli, Dec 8, 1B)
+      var al = (0.55 + 0.45 * Math.sqrt(o.pr)) * (0.35 + 0.65 * cl), lw = pxs, arc = arcAt(0), sprd = (1 - cl) * 0.7;   // one game pixel wide (Eli, Dec 8: they were too thick); fainter and smeared sideways the foggier her read (Eli, Dec 8, 1B)
       if (sprd > 0.05) { g.globalAlpha = al * 0.3; g.strokeStyle = KR_ARC[cov[t]]; g.lineWidth = lw; [-1, -0.5, 0.5, 1].forEach(function (k4) { path(arcAt(k4 * sprd)); }); g.globalAlpha = 1; }
-      g.strokeStyle = 'rgba(255,250,240,' + (0.6 * al).toFixed(3) + ')'; g.lineWidth = lw + 2 * pxs; path(arc);   // a light edge so it reads on sand and shadow
+      g.strokeStyle = 'rgba(255,250,240,' + (0.45 * al).toFixed(3) + ')'; g.lineWidth = lw + 2 * pxs; path(arc);   // a one-pixel light edge so it reads on sand and shadow
       g.globalAlpha = al; g.strokeStyle = KR_ARC[cov[t]]; g.lineWidth = lw; path(arc); g.globalAlpha = 1; g.lineCap = 'butt';
       krBallMark(g, P, pxs, ex, ey, al);
     });
@@ -1039,6 +1058,7 @@
     if (b.dataset.krr != null) { s.ri = +b.dataset.krr; if (!d.aims.some(function (a) { return a.ri === s.ri && a.weak; })) s.weak = false; krRender(); return; }
     if (b.dataset.krz) { s.zone = s.zone === b.dataset.krz ? null : b.dataset.krz; krRender(); return; }
     if (b.dataset.krw) { s.weak = !s.weak; krRender(); }
+    if (b.dataset.krb) { KRV.blk = b.dataset.krb; krRender(); return; }
     if (b.dataset.krs) { s.seam = s.seam === b.dataset.krs ? null : b.dataset.krs; krRender(); }
     if (b.dataset.krh) { s.hes = !s.hes; krRender(); }
     if (b.id === 'krWhatBtn') { krWhat(); return; }
