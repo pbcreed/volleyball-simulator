@@ -281,7 +281,7 @@
   function ecStart() {
     var b = C.eliBody || eliBodyDefault();
     return '<section class="panel plaque"><div class="ptitle px">' + icon('star', 12) + " BARE'S CAREER</div>" + sprC(C.eliLook, tok('--up'), 'idle', 'big') +
-      '<div>Start with a player rating (OVR  ' + Math.round(ovrOf(eli)) + ', about ' + tvOf(ovrOf(eli)).toFixed(1) + ' TruVolley) and adjustable body measurements, then climb the rec ladder: B, BB, A, AA, Open. Each week, split time between the beach, family and work. Weeks you log in the Quest Log play out as they happened once Claude syncs them.</div>' +
+      '<div>Start with a player rating (OVR  ' + Math.round(ovrOf(eli)) + ', about ' + tvOf(ovrOf(eli)).toFixed(1) + ' CourtRating) and adjustable body measurements, then climb the rec ladder: B, BB, A, AA, Open. Each week, split time between the beach, family and work. Weeks you log in the Quest Log play out as they happened once Claude syncs them.</div>' +
       bodyHtml(b, { net: NETS.m, ref: { tv: tvOf(ovrOf(eli)) } }) + '<div class="row"><button type="button" class="btn ghost" id="eliBodyEdit">Edit measurements</button>' + unitsBtn() + '</div>' +
       '<label class="lk"><span>Bare\'s age</span><input type="number" id="ecAge" min="18" max="60" value="30" inputmode="numeric"></label>' +
       '<button type="button" class="btn big gobtn wide" data-ec="new">Start career</button></section>';

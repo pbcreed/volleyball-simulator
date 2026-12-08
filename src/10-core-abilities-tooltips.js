@@ -13,6 +13,13 @@
   var SK = ['serve', 'pass', 'set', 'hit', 'block', 'def', 'mental'];
   var SKL = { serve: 'Serve', pass: 'Pass', set: 'Set', hit: 'Hit', block: 'Block', def: 'Defense', mental: 'Mental' };
   var DEFAULT_ELI = { serve: 50, pass: 32, set: 51, hit: 30, block: 40, def: 52, mental: 34 };
+  /* ---- playtest build (Dec 8, 2026): version, tester view, feedback. One place for all three. ---- */
+  var GAME_BUILD = 'Playtest 0.1 \u00b7 Dec 8 2026';   // shown on the main menu and in Options; bump it for each build you send out
+  var FEEDBACK_URL = '';   // a page testers can open to leave feedback (an itch.io page, a form). Empty: testers copy a report instead.
+  var TESTER_BUILD = false;   // `npm run build:tester` makes a copy of the game with this true: personal features gone, no switch
+  var TESTER_KEY = 'volley-tester';   // this device only (never in a save): '1' = tester view on
+  function testerOn() { if (TESTER_BUILD) return true; try { return localStorage.getItem(TESTER_KEY) === '1'; } catch (e) { return false; } }
+  var ERR_LOG = [];   // the last few page errors, copied into the feedback report
   var SVT = ['basic', 'sky', 'float', 'jumpfloat', 'topspin'];
   var SVL = { basic: 'Basic', sky: 'Skyball', float: 'Float', jumpfloat: 'Jump float', topspin: 'Jump topspin' };
   /* ---------- abilities: skill level says when you CAN learn it; learning it and match reps make it reliable ---------- */

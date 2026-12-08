@@ -82,6 +82,7 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `no-duplicates` | No function is declared twice in the same scope (only the last copy would run) | under 1 s |
 | `build-current` | `game/index.html` is exactly the `src/` parts joined | under 1 s |
 | `art-palette` | The art palette is one list (game and Aseprite copy), and every character color and ramp is on it | under 1 s |
+| `playtest-prep` | No real brand names in game text, old saves get the new names, tester view hides personal features and changes no save, build number and feedback report | about 6 s |
 
 The whole suite takes about 6 minutes. In a cloud session the pinned Playwright may not find the preinstalled browser: link it under the folder name it expects and set `PLAYWRIGHT_BROWSERS_PATH` (for example `mkdir -p /tmp/pwb/chromium-1140/chrome-linux && ln -sf /opt/pw-browsers/chromium-*/chrome-linux64/* /tmp/pwb/chromium-1140/chrome-linux/`, then `PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb npm test`). Don't commit the changes `npm install` makes to `package-lock.json`.
 
