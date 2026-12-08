@@ -447,7 +447,7 @@
           roll: { dur: 980, h: 48, bs: 'roll', tag: 'ROLL' }, highline: { dur: 900, h: 42, bs: 'roll', tag: 'HIGH LINE' },
           cut: { dur: 480, h: 10, bs: 'cut', tag: 'CUT' }, poke: { dur: 520, h: 14, bs: 'tip', tag: 'POKE' }
         })[D];
-        if (e.soft && !free) ST = { dur: 560 + Math.round((1 - powOf(ap)) * 140), h: 16 + Math.round((1 - powOf(ap)) * 8), bs: 'normal', tag: 'SWING' };   // soft swing: loopy and slow, no streak or shake
+        if (e.soft && !free) { var sk = { cross: [1, 1, 'SOFT CROSS'], line: [0.82, 0.75, 'SOFT LINE'], middle: [1.15, 1.3, 'SOFT SEAM'] }[D] || [1, 1, 'SWING']; ST = { dur: Math.round((560 + Math.round((1 - powOf(ap)) * 140)) * sk[0]), h: Math.round((16 + Math.round((1 - powOf(ap)) * 8)) * sk[1]), bs: 'normal', tag: sk[2] }; }   // soft swing keeps its direction: cross = the base loop, line = flatter and quicker, seam = higher and slower   // soft swing: loopy and slow, no streak or shake
         var pfA = powOf(ap), bigA = ST.bs === 'hard' && !e.soft && (pfA >= 0.62 || abM(ap.p, 'heavy') > 0);
         if (ST.bs === 'hard') ST.dur = Math.round(ST.dur * (1.45 - 0.75 * pfA) * (abM(ap.p, 'heavy') > 0 ? 0.88 : 1));   // a 12U swing floats over; a pro swing is a blur
         else if (D === 'poke' && !free) ST.dur = Math.round(ST.dur * (1.2 - 0.3 * pfA));
