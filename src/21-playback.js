@@ -14,8 +14,8 @@
     if (arena.fmt === 6) return;
     for (var i = 0; i < n; i++) {
       if (arena.parts.length > 900) arena.parts.shift();
-      var big = rnd() < 0.3;
-      arena.parts.push({ x: x + rr(-3, 3), d: d + rr(-0.014, 0.014), z: 0.5, vx: (rr(-1, 1) * 45 + (dir || 0) * 55) * power, vd: rr(-0.3, 0.3) * power, vz: rr(25, 85) * power, life: rr(0.4, 0.9), max: 0.9, dark: rnd() < 0.4, big: big });
+      var big = fxR() < 0.3;
+      arena.parts.push({ x: x + rr(-3, 3), d: d + rr(-0.014, 0.014), z: 0.5, vx: (rr(-1, 1) * 45 + (dir || 0) * 55) * power, vd: rr(-0.3, 0.3) * power, vz: rr(25, 85) * power, life: rr(0.4, 0.9), max: 0.9, dark: fxR() < 0.4, big: big });
     }
   }
   function stepParts(dts) {
@@ -33,17 +33,17 @@
       pl.stepT = (pl.stepT || 0) + dt;
       if (pl.stepT > (diving ? 30 : 95)) {
         pl.stepT = 0;
-        pressSand(pl.x + rr(-1, 1), pl.d + rr(-0.006, 0.006), diving ? 'skid' : 'step', rnd());
+        pressSand(pl.x + rr(-1, 1), pl.d + rr(-0.006, 0.006), diving ? 'skid' : 'step', fxR());
         var fast = spd > 120, sprint = spd > FX.sprint;
         emitSand(pl.x, pl.d, diving ? 7 : sprint ? FX.sandSprint : fast ? FX.sandStepFast : FX.sandStep, diving ? 1 : sprint ? 0.95 : fast ? 0.8 : 0.6, -Math.sign(pl.vx || 0) * (sprint ? 0.9 : 0.6));   // every step kicks sand back; a sprint throws a puff behind (J4)
       }
     }
     if (pl.air) pl.peakJ = Math.max(pl.peakJ || 0, pl.jh || 0);
-    if (pl.wasAir && !pl.air) { var bigJ = (pl.peakJ || 0) > FX.bigJump; emitSand(pl.x, pl.d, bigJ ? FX.sandLandBig : FX.sandLand, bigJ ? 1.15 : 0.95); pressSand(pl.x, pl.d, 'land', rnd()); pl.peakJ = 0; }   // landing dust, bigger after a big jump (J3)
-    if (pl.air && !pl.wasAir) { emitSand(pl.x, pl.d, FX.sandTakeoff, 0.8); pressSand(pl.x, pl.d, 'step', rnd()); }
+    if (pl.wasAir && !pl.air) { var bigJ = (pl.peakJ || 0) > FX.bigJump; emitSand(pl.x, pl.d, bigJ ? FX.sandLandBig : FX.sandLand, bigJ ? 1.15 : 0.95); pressSand(pl.x, pl.d, 'land', fxR()); pl.peakJ = 0; }   // landing dust, bigger after a big jump (J3)
+    if (pl.air && !pl.wasAir) { emitSand(pl.x, pl.d, FX.sandTakeoff, 0.8); pressSand(pl.x, pl.d, 'step', fxR()); }
     if (pl.diveOn) pl.dove = true;
     if (pl.diveOn && de3 < 90 && !pl.divePush) { pl.divePush = true; emitSand(pl.x, pl.d, 12, 0.9, -Math.sign(pl.vx || 0)); }
-    if (pl.diveOn && de3 >= 430 && !pl.diveLanded) { pl.diveLanded = true; emitSand(pl.x, pl.d, 34, 1.5, Math.sign(pl.vx || 0)); emitSand(pl.x, pl.d, 14, 0.5); pressSand(pl.x, pl.d, 'dive', (pl.side === 0 ? 0.7 : 0.2) + rnd() * 0.2); if (speed < 8) sfx('dive'); }
+    if (pl.diveOn && de3 >= 430 && !pl.diveLanded) { pl.diveLanded = true; emitSand(pl.x, pl.d, 34, 1.5, Math.sign(pl.vx || 0)); emitSand(pl.x, pl.d, 14, 0.5); pressSand(pl.x, pl.d, 'dive', (pl.side === 0 ? 0.7 : 0.2) + fxR() * 0.2); if (speed < 8) sfx('dive'); }
     pl.wasAir = pl.air; pl.lastPose = pl.pose;
   }
   var lead = function (h) { return Math.sqrt(2 * h / GRAV) * 1000; };

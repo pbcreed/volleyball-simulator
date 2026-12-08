@@ -39,4 +39,17 @@ const DRIVE = function (untilAge, maxSteps) {
   }
   return { steps: steps, age: C.cm && C.cm.age, stage: C.cm && C.cm.stage, rec: C.cm && C.cm.rec, log: log };
 }.toString();
-module.exports = { serve, instrument, DRIVE };
+// Inside the page: a new career with seeded dice, played week by week (first choice everywhere) up to its first match, then Watch.
+// With FROM_SAVE set first, the career is an old save instead (a pro with a full set of abilities in the player world).
+const TO_MATCH = `(function () {
+  RT.seed(11); localStorage.setItem('volley-guide', '1');
+  mmClose(); setTab('cm'); if (!window.FROM_SAVE) cmStart('setter');
+  var vis = function (b) { return b && b.offsetParent !== null && !b.disabled; };
+  var order = ['#askSkip', '[data-act="watch"]', '#cmStory [data-act="choice"]', '#cmStory [data-act="storyok"]', '#cmStory [data-act="recapok"]', '[data-act="choice"]', '[data-act="storyok"]', '[data-act="recapok"]', '[data-act="partner"]', '[data-act="specpick"]', '[data-act="speclater"]', '[data-act="enter"]', '[data-act="cont"]', '[data-act="week"]', '[data-act="toevent"]'];
+  var first = function (sel) { var L = document.querySelectorAll(sel); for (var i = 0; i < L.length; i++) if (vis(L[i])) return L[i]; return null; };
+  for (var s = 0; s < 300; s++) { var b = null; for (var i = 0; i < order.length && !b; i++) b = first(order[i]); if (!b) return 'stuck'; if (b.dataset.act === 'watch' && window.FROM_SAVE) Object.keys(C.cm.ab).forEach(function (k) { C.cm.ab[k] = Math.min(C.cm.ab[k], 0.55); });   // abilities still being learned, so the match learns into them
+    b.click(); if (b.dataset.act === 'watch') return 'watching'; }
+  return 'no match';
+})()`;
+
+module.exports = { serve, instrument, DRIVE, TO_MATCH };

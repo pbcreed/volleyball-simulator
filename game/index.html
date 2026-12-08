@@ -4213,6 +4213,20 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     driver.dice = function (R) { ctx.random = R; };   // Key Rallies K5: a prediction's copy switches to dice of its own at the decision
     return driver;
   }
+  // A key rally at rally k of a match being watched: its dice (derived from the match's seed, so the same rally gives the
+  // same key rally every time) and where it starts from (the state after rally k-1, keeping a timeout of ours already
+  // called before it). The one place this is worked out: the live key rally (src/22) and a saved match replayed (src/30c).
+  function krFrom(M, k) {
+    return { seed: k ? resimSeed(M, k, 'kr') : M.seed, from: k ? { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k), forceTO: !!(M.rallies[k] && M.rallies[k].to === 0) } : null };
+  }
+  // Plays a decided key rally again from her picks as she gave them (driver.kr.log's raw choices, in order; a missing one is
+  // a Hand back) and the rest of the match on its own. The same picks give the same match (tests/match-resume.js).
+  function krReplay(M, k, fmt, plan, len, ci, picks) {
+    var f = krFrom(M, k), drv = krMatch(M.us, M.them, fmt, plan, len, f.seed, f.from, ci, function (n) { return n === k; }), i = 0, g = 0, d;
+    drv.next();
+    while (!drv.M.res && g++ < 20000) { d = drv.decision(); if (d && drv.M.rallies.length === k) drv.commit(d, (picks || [])[i++] || {}); else drv.next(); }
+    return drv;
+  }
 
   // Key Rallies K5 (Eli, Dec 7; rebuilt Dec 8): "what if". A prediction plays copies of the rally: the match's dice
   // up to the decision she is looking at (her committed choices replayed, so the copy stands exactly where she stands),
@@ -6450,7 +6464,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     // wind you can see: sand blowing low across the court
     if (!indoor && EV.beach && EV.str >= 1) {
       var dtw = Math.min(0.05, (nowW - (arena.blowT || nowW)) / 1000); arena.blowT = nowW; arena.blow = arena.blow || [];
-      if (rnd() < (EV.str === 2 ? 0.45 : 0.1)) arena.blow.push({ x: EV.wind > 0 ? -6 : W + 6, y: GTOP + 2 + rnd() * (H - GTOP - 6), v: (70 + rnd() * 60) * EV.str, l: 2 + Math.floor(rnd() * 4) });
+      if (fxR() < (EV.str === 2 ? 0.45 : 0.1)) arena.blow.push({ x: EV.wind > 0 ? -6 : W + 6, y: GTOP + 2 + fxR() * (H - GTOP - 6), v: (70 + fxR() * 60) * EV.str, l: 2 + Math.floor(fxR() * 4) });
       arena.blow = arena.blow.filter(function (q) { q.x += EV.wind * q.v * dtw; return q.x > -12 && q.x < W + 12; });
       cx.globalAlpha = 0.45; var bc = mixC(tok('--sand'), '#FFFFFF', 0.45); arena.blow.forEach(function (q) { px(cx, Math.round(q.x), Math.round(q.y), q.l, 1, bc); }); cx.globalAlpha = 1;
     }
@@ -6653,8 +6667,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (arena.fmt === 6) return;
     for (var i = 0; i < n; i++) {
       if (arena.parts.length > 900) arena.parts.shift();
-      var big = rnd() < 0.3;
-      arena.parts.push({ x: x + rr(-3, 3), d: d + rr(-0.014, 0.014), z: 0.5, vx: (rr(-1, 1) * 45 + (dir || 0) * 55) * power, vd: rr(-0.3, 0.3) * power, vz: rr(25, 85) * power, life: rr(0.4, 0.9), max: 0.9, dark: rnd() < 0.4, big: big });
+      var big = fxR() < 0.3;
+      arena.parts.push({ x: x + rr(-3, 3), d: d + rr(-0.014, 0.014), z: 0.5, vx: (rr(-1, 1) * 45 + (dir || 0) * 55) * power, vd: rr(-0.3, 0.3) * power, vz: rr(25, 85) * power, life: rr(0.4, 0.9), max: 0.9, dark: fxR() < 0.4, big: big });
     }
   }
   function stepParts(dts) {
@@ -6672,17 +6686,17 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       pl.stepT = (pl.stepT || 0) + dt;
       if (pl.stepT > (diving ? 30 : 95)) {
         pl.stepT = 0;
-        pressSand(pl.x + rr(-1, 1), pl.d + rr(-0.006, 0.006), diving ? 'skid' : 'step', rnd());
+        pressSand(pl.x + rr(-1, 1), pl.d + rr(-0.006, 0.006), diving ? 'skid' : 'step', fxR());
         var fast = spd > 120, sprint = spd > FX.sprint;
         emitSand(pl.x, pl.d, diving ? 7 : sprint ? FX.sandSprint : fast ? FX.sandStepFast : FX.sandStep, diving ? 1 : sprint ? 0.95 : fast ? 0.8 : 0.6, -Math.sign(pl.vx || 0) * (sprint ? 0.9 : 0.6));   // every step kicks sand back; a sprint throws a puff behind (J4)
       }
     }
     if (pl.air) pl.peakJ = Math.max(pl.peakJ || 0, pl.jh || 0);
-    if (pl.wasAir && !pl.air) { var bigJ = (pl.peakJ || 0) > FX.bigJump; emitSand(pl.x, pl.d, bigJ ? FX.sandLandBig : FX.sandLand, bigJ ? 1.15 : 0.95); pressSand(pl.x, pl.d, 'land', rnd()); pl.peakJ = 0; }   // landing dust, bigger after a big jump (J3)
-    if (pl.air && !pl.wasAir) { emitSand(pl.x, pl.d, FX.sandTakeoff, 0.8); pressSand(pl.x, pl.d, 'step', rnd()); }
+    if (pl.wasAir && !pl.air) { var bigJ = (pl.peakJ || 0) > FX.bigJump; emitSand(pl.x, pl.d, bigJ ? FX.sandLandBig : FX.sandLand, bigJ ? 1.15 : 0.95); pressSand(pl.x, pl.d, 'land', fxR()); pl.peakJ = 0; }   // landing dust, bigger after a big jump (J3)
+    if (pl.air && !pl.wasAir) { emitSand(pl.x, pl.d, FX.sandTakeoff, 0.8); pressSand(pl.x, pl.d, 'step', fxR()); }
     if (pl.diveOn) pl.dove = true;
     if (pl.diveOn && de3 < 90 && !pl.divePush) { pl.divePush = true; emitSand(pl.x, pl.d, 12, 0.9, -Math.sign(pl.vx || 0)); }
-    if (pl.diveOn && de3 >= 430 && !pl.diveLanded) { pl.diveLanded = true; emitSand(pl.x, pl.d, 34, 1.5, Math.sign(pl.vx || 0)); emitSand(pl.x, pl.d, 14, 0.5); pressSand(pl.x, pl.d, 'dive', (pl.side === 0 ? 0.7 : 0.2) + rnd() * 0.2); if (speed < 8) sfx('dive'); }
+    if (pl.diveOn && de3 >= 430 && !pl.diveLanded) { pl.diveLanded = true; emitSand(pl.x, pl.d, 34, 1.5, Math.sign(pl.vx || 0)); emitSand(pl.x, pl.d, 14, 0.5); pressSand(pl.x, pl.d, 'dive', (pl.side === 0 ? 0.7 : 0.2) + fxR() * 0.2); if (speed < 8) sfx('dive'); }
     pl.wasAir = pl.air; pl.lastPose = pl.pose;
   }
   var lead = function (h) { return Math.sqrt(2 * h / GRAV) * 1000; };
@@ -7227,26 +7241,41 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (d.kind === 'serve') return a || T.serve[id] || '';
     return '';
   }
-  function krTake() { return !!(play && !play.replay && current && !current.cm && current.fmt === 2 && play.M && play.M.us.length === 2 && play.M.them.length === 2); }
+  function krTake() { return !!(play && !play.replay && current && (!current.cm || krCareer()) && current.fmt === 2 && play.M && play.M.us.length === 2 && play.M.them.length === 2); }
+  // Lily's career (Eli, Dec 8: 1D, 2C, 3A, 9A, 11B): Take rally in her own watched matches, 3 a match, unless Options >
+  // Key rallies is Off (a setting of this device, like Look: never in the save). A key rally that never came to her
+  // (an ace, or an error before her first touch) doesn't use one up. Practice, Idle Tour and Bare's matches don't have it.
+  var KR_USES = 3, KR_PREF_KEY = 'eli-kr', KR_PREFS = ['take', 'off'], KR_PREF_L = { take: 'Take rally', off: 'Off' };
+  function krPref() { var v = null; try { v = localStorage.getItem(KR_PREF_KEY); } catch (e) {} return KR_PREFS.indexOf(v) >= 0 ? v : KR_PREFS[0]; }
+  function krLily() { return !!(current && current.cm && current.xp && current.xp.kind === 'cm'); }
+  function krCareer() { return krLily() && !current.auto && krPref() !== 'off'; }
+  function krUsed(M) { return M.rallies.filter(function (r) { return r.kr > 0; }).length; }
+  function krLeft() { return current && current.cm ? Math.max(0, KR_USES - krUsed(play.M)) : Infinity; }
   // a decided key rally can't be played again or simulated over before it has been seen (commitment)
   function krHeld() { return !!(play && play.krLast != null && play.ri <= play.krLast && !play.segs); }
-  function krCan() { var nx = play ? play.ri + (play.segs ? 1 : 0) : 0; return krTake() && !play.done && !play.kr && nx < play.M.rallies.length && !(play.krLast != null && nx <= play.krLast); }
+  function krCan() { var nx = play ? play.ri + (play.segs ? 1 : 0) : 0; return krTake() && !play.done && !play.kr && krLeft() > 0 && nx < play.M.rallies.length && !(play.krLast != null && nx <= play.krLast); }
   function krBtnUpd() {
     var b = $('krBtn'); if (!b) return;
     var req = !!(play && (play.krReq || play.kr));
     b.hidden = !krTake(); b.disabled = !!(play && play.kr) || (!req && !krCan()); b.setAttribute('aria-pressed', String(req));
+    var left = krTake() ? krLeft() : Infinity;   // her career: how many are left this match
+    b.textContent = left === Infinity ? 'Take rally' : 'Take rally · ' + left;
   }
-  function krStart() {
+  // pre (a saved match reopened mid-way through a key rally, src/30c): the picks she had committed are made again, in
+  // order, and she carries on from her next decision
+  function krStart(pre) {
     var M = play.M, k = play.ri, ci = Math.max(0, M.us.findIndex(function (p) { return p.isEli; })), st = k ? M.rallies[k - 1].state : null, c0 = st && st.flip ? 1 : 0;
-    // a timeout already called before this rally (ours always comes first) is kept
-    var from = k ? { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k), forceTO: !!(M.rallies[k] && M.rallies[k].to === 0) } : null;
-    var seed = k ? resimSeed(M, k, 'kr') : M.seed;
+    var F = krFrom(M, k), from = F.from, seed = F.seed;   // a timeout already called before this rally (ours always comes first) is kept
     // K5: the rally as it starts, for "what if" copies (krPredict), taken before the real rally moves any player
     var src = { us: krSnap(M.us), them: krSnap(M.them), fmt: current.fmt, plan: JSON.parse(JSON.stringify(current.plan)), len: current.len, seed: seed, from: from && { r: from.r, rallies: from.rallies.slice(), forceTO: from.forceTO }, k: k, ci: ci };
     var drv = krMatch(M.us, M.them, current.fmt, current.plan, current.len, seed, from, ci, function (n) { return n === k; });
     play.kr = { k: k, drv: drv, src: src, ci: ci, cs: [c0, 1 - c0], hist: [], n: 0, d: null, pv: null, ans: null };
     play.krCi = ci;
     drv.next();
+    if (pre) { var d0;
+      (pre.picks || []).forEach(function (ch) { if ((d0 = drv.decision()) && drv.M.rallies.length === k) { play.kr.n++; drv.commit(d0, ch); } });
+      play.kr.hist = (pre.hist || []).slice(); }
+    mresKr();
     krBtnUpd(); updTO();
     krNext();
   }
@@ -7445,10 +7474,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function krFinish() {
     var K = play.kr, M = play.M, M2 = K.drv.M;
     while (!M2.res) K.drv.next();
-    if (M2.rallies[K.k]) M2.rallies[K.k].kr = K.n;
+    if (M2.rallies[K.k]) { M2.rallies[K.k].kr = K.n; if (krLily()) krXpMark(M2.rallies[K.k], krXpSk(K.hist)); }
     play.krLast = K.k; play.krCi = K.ci; play.krHist = K.hist;   // K7: her picks, for the replay's tags
     M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
     current.res = M.res; current.sets = M.sets; current.line = M.line;
+    mresKrDone(K);   // a watched career match: the key rally goes on the list of what she did (src/30c)
     var t0 = krLastT(K), r = M.rallies[K.k];
     play.kr = null; krHide(); play.krFeed = [];   // the feed waits for the point to end, so it doesn't tell the replay's ending (review fix)
     if (t0 != null && r && r.tl && r.tl.acts && r.tl.acts.length && tlrOk(r)) {   // her last decision to the end of the point, then the replay
@@ -7462,6 +7492,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     play.krFeed.push('<div class="setline">Key rally' + (K.n ? ': ' + K.n + (K.n > 1 ? ' decisions' : ' decision') : ': nothing came to ' + esc((M.us[K.ci].name || 'Bare').split(' ')[0])) + '</div>');
     krBtnUpd(); updTO();
   }
+  // XP for playing a key rally (Eli, Dec 8, 5B and 12C): +1 a key rally in her career, split across the skills of the picks she
+  // made herself (a Hand back makes none), before the match's XP multiplier. Added after the match with its bonus (src/37).
+  var KR_XP = 1;
+  function krSkillOf(d) { return d.kind === 'receive' ? 'pass' : d.kind === 'serve' ? 'serve' : d.kind === 'set' ? 'set' : d.kind === 'defend' ? (d.info && d.info.role === 'block' ? 'block' : 'def') : 'hit'; }
+  function krXpSk(hist) { return (hist || []).map(function (h) { return h.sk; }).filter(function (k) { return SK.indexOf(k) >= 0; }); }
+  function krXpMark(r, sk) { if (!sk || !sk.length) return; var x = {}; sk.forEach(function (k) { x[k] = Math.round(((x[k] || 0) + KR_XP / sk.length) * 1000) / 1000; }); r.krx = x; }
   function krHandBack() {
     var K = play && play.kr, d; if (!K) return;
     while ((d = K.drv.decision()) && K.drv.M.rallies.length === K.k) K.drv.commit(d, {});
@@ -8497,11 +8533,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var K = play && play.kr, d = K && K.d; if (!d || !krReady()) return;
     var s = K.sel, ch = krChoice(d, s);
     if (d.kind === 'attack' || d.kind === 'adjust') { K.lastTech = ch.tech; K.lastAim = ch.aim || null; }
-    K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s), lbl: kcPickLbl(d, ch) });
+    K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s), lbl: kcPickLbl(d, ch), sk: krSkillOf(d) });
     KRV.fb = null;
     K.d = null; krOverOff();
     if (!ST.on && LAY() !== 'desk') { var cr = $('court').getBoundingClientRect(); if (cr.top < 0 || cr.bottom > innerHeight) $('court').scrollIntoView({ block: 'start', behavior: krScrollB() }); }   // phone: watch the step it leads to (review fix)
-    if (K.drv.commit(d, ch)) krNext();
+    if (K.drv.commit(d, ch)) { mresKr(); krNext(); }   // a watched career match: her pick is saved the moment it is committed (src/30c)
   }
   function startPlayback(M) {
     try { boardFaces(M); } catch (e) {}
@@ -11158,8 +11194,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   /* ---- Save and resume a watched career match (Key Rallies K8, first step; Eli's picks 6A and 7B, Dec 8) ----
      A watched match of Lily's is kept on this device, apart from the career save, under 'eli-career-match':
        - its recipe: both teams and the plan as they were before the first serve, and the match's dice seed;
-       - the list of everything the player did that changed it (timeouts and fired abilities; the game plan was removed
-         on Dec 8), each with the rally it came after and the plan at that moment;
+       - the list of everything the player did that changed it (timeouts, fired abilities and key rallies with her picks;
+         the game plan was removed on Dec 8), each with the rally it came after and the plan at that moment;
+       - a key rally in progress: the picks she has committed so far (a committed pick can't be taken back by closing);
+       - how many What ifs she has left this match;
        - a checkpoint after every rally: the score and the players' state (match stats, morale, ability uses).
      On reload the recipe and the list replay the match up to the checkpoint and playback goes on from there, so
      it's the same match as never closing. If the replay doesn't reach the same checkpoint (the game changed in
@@ -11184,7 +11222,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!R) { if (txt != null) mresClear(); return null; }
     var o = R.o, ok = R.v === MRES_V && typeof R.at === 'string' && typeof R.seed === 'number' && o && Array.isArray(o.us) && Array.isArray(o.them) && o.plan && typeof o.base === 'number';
     if (!ok) { mresClear(); return null; }
-    R.acts = Array.isArray(R.acts) ? R.acts.filter(function (a) { return a && a.k > 0 && (a.t === 'timeout' || a.t === 'fire') && a.plan; }) : [];
+    R.acts = Array.isArray(R.acts) ? R.acts.filter(function (a) { return a && a.plan && (a.k > 0 && (a.t === 'timeout' || a.t === 'fire') || a.t === 'kr' && a.k >= 0 && Array.isArray(a.picks)); }) : [];
+    if (!(R.kr && R.kr.k >= 0 && Array.isArray(R.kr.picks))) R.kr = null;
+    if (!(R.wp && R.wp.max >= 0 && R.wp.left >= 0)) R.wp = null;
     R.k = R.k > 0 ? Math.floor(R.k) : 0; if (!R.cp) R.k = 0;
     R.req = R.req || {}; o.len = o.len || 'best3';
     return R;
@@ -11195,7 +11235,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return { at: mresAt(C.cm), nid: C.cm.nid || 0, o: mresClone(L) };
   }
   function mresBegin(keep, M) {
-    MRES = { v: MRES_V, at: keep.at, nid: keep.nid, o: keep.o, seed: M.seed, acts: [], k: 0, cp: null, req: {}, plan: null };
+    MRES = { v: MRES_V, at: keep.at, nid: keep.nid, o: keep.o, seed: M.seed, acts: [], k: 0, cp: null, req: {}, plan: null, kr: null, wp: null };
     MRES_M = M; mresWrite();
   }
   function mresLive() { return !!(MRES && play && play.M === MRES_M && !play.replay); }
@@ -11204,7 +11244,25 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!mresLive()) return;
     var k = play.ri; MRES.k = k; MRES.cp = mresCp(k ? MRES_M.rallies[k - 1] : null);
     MRES.req = { to: !!play.toReq, fire: !!play.fireReq }; MRES.plan = mresClone(current.plan);
+    if (KR_POOL.M === MRES_M) MRES.wp = { max: KR_POOL.max, left: KR_POOL.left };
     mresWrite();
+  }
+  // Key rallies (src/22): her picks as she gave them, saved after each one she commits, and the decided key rally put on
+  // the list (replayed by krReplay, src/15)
+  function mresPicks(K) { return K.drv.kr.log.map(function (x) { return mresClone(x.raw || {}); }); }
+  function mresKr() {
+    var K = play && play.kr; if (!K || !mresLive()) return;
+    MRES.kr = { k: K.k, picks: mresPicks(K), hist: mresClone(K.hist) }; mresCheckpoint();
+  }
+  function mresKrDone(K) {
+    if (!mresLive()) return;
+    MRES.acts.push({ k: K.k, t: 'kr', plan: mresClone(current.plan), picks: mresPicks(K), n: K.n, sk: krXpSk(K.hist), hist: mresClone(K.hist) });
+    MRES.kr = null; mresCheckpoint();
+  }
+  function mresKrApply(M, a, len) {
+    var ci = Math.max(0, M.us.findIndex(function (p) { return p.isEli; })), M2 = krReplay(M, a.k, 2, mresClone(a.plan), len, ci, a.picks).M;
+    if (M2.rallies[a.k]) { M2.rallies[a.k].kr = a.n || 0; krXpMark(M2.rallies[a.k], a.sk || []); }
+    M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
   }
   // Re-simulates the rest of a match after rally k (a timeout or a fired ability), on dice derived from the match's seed,
   // the rally and what changed. The one place this is done: live (below) and when a saved match is replayed.
@@ -11245,14 +11303,19 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     cmBusy = true; renderCM();
     try {
       M = seededSim(T.us, T.them, 2, mresClone(o.plan), o.len, R.seed);
-      R.acts.forEach(function (a) { if (a.k <= M.rallies.length) matchResim(M, a.k, a.t, mresClone(a.plan), 2, o.len); else M = null; });
+      R.acts.forEach(function (a) { if (!M) return; if (a.k > M.rallies.length || a.t === 'kr' && a.k >= M.rallies.length) M = null; else if (a.t === 'kr') mresKrApply(M, a, o.len); else matchResim(M, a.k, a.t, mresClone(a.plan), 2, o.len); });
       if (M && R.k && !(R.k <= M.rallies.length && mresSame(M.rallies[R.k - 1], R.cp))) M = null;
     } catch (e) { M = null; }
     if (!M) { mresAuto(R, L); return; }
     MRES = R; launchMatch(Object.assign({}, L, { M: M, us: M.us, them: M.them, plan: mresClone(plan) })); MRES_M = M;
     mresSkipTo(R.k);
+    if (R.wp) KR_POOL = { M: M, max: R.wp.max, left: R.wp.left };
+    var kl = R.acts.filter(function (a) { return a.t === 'kr' && a.k >= R.k; }).pop();   // a decided key rally not seen yet: it plays as its replay, and can't be taken again
+    if (kl && play && !play.done) { play.krLast = kl.k; play.krCi = Math.max(0, M.us.findIndex(function (p) { return p.isEli; })); play.krHist = kl.hist || []; }
     if (play && !play.done) { play.toReq = !!R.req.to; play.fireReq = !!R.req.fire; updTO(); }
-    mresCheckpoint();
+    if (R.kr && play && !play.done && R.kr.k === R.k && play.ri === R.k) { var pre = R.kr; MRES.kr = null; krStart({ picks: pre.picks, hist: pre.hist || [] }); }   // back into her key rally, at her next decision (even if Options > Key rallies is Off now: her picks stand)
+    else { if (R.kr) MRES.kr = null; mresCheckpoint(); }
+    krBtnUpd();
   }
   // Playback catches up to rally k without showing the rallies: their logs, scores and side switches, as Skip does.
   function mresSkipTo(k) {
@@ -13448,7 +13511,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   /* ---- match XP, rally by rally: the same steps run live in the log and for real after the match ---- */
   var XPF = {
     cm: { lin: function (st) { return { serve: st.sva * 0.8 + st.ace * 3 + st.se, pass: st.rec * 1.1 + st.sre * 2.5, set: st.sa * 0.9 + st.sg * 0.8 + st.bhe * 2, hit: st.att * 0.8 + st.k * 2.5 + st.ae * 1.2, block: st.blk * 5 + (st.nf || 0) * 2, def: st.dig * 1.6 + (st.gd || 0) * 3, mental: 0 }; },
-      bonus: function (M, st) { var close = M.sets.filter(function (q) { return Math.abs(q[0] - q[1]) <= 3; }).length; return { pass: (st.prn ? st.pr / st.prn : 0) * 3, block: 3, mental: 5 + (M.res === 'W' ? 3 : 0) + close * 3 + (M.line.rattled || 0) * 2 }; } },
+      bonus: function (M, st) { var close = M.sets.filter(function (q) { return Math.abs(q[0] - q[1]) <= 3; }).length, b = { pass: (st.prn ? st.pr / st.prn : 0) * 3, block: 3, mental: 5 + (M.res === 'W' ? 3 : 0) + close * 3 + (M.line.rattled || 0) * 2 };
+        M.rallies.forEach(function (r) { if (r.krx) Object.keys(r.krx).forEach(function (k) { b[k] = (b[k] || 0) + r.krx[k]; }); });   // key rallies she played (src/22, krXpMark)
+        return b; } },
     ec: { lin: function (st) { return { hit: (st.k * 1.2 + st.att * 0.15 + st.ae * 0.6) / 2, def: (st.dig * 1.4 + (st.gd || 0) * 2) / 2, serve: (st.ace * 3 + st.se * 0.6) / 2, block: (st.blk * 3 + (st.nf || 0)) / 2, set: (st.ast * 0.8 + st.bhe) / 2, pass: (st.rec * 0.25 + st.sre * 1.5) / 2, mental: 0 }; },
       bonus: function (M) { return { serve: 1, set: 0.5, pass: 0.5, mental: ((M.res === 'W' ? 6 : 3) + (M.line.rattled || 0) * 2) / 2 }; } }
   };
@@ -13909,6 +13974,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var tg = function (id, on, lbl) { return '<div class="orow2"><span>' + lbl + '</span><button type="button" class="btn ghost" data-mmo="' + id + '" aria-pressed="' + on + '">' + (on ? 'On' : 'Off') + '</button></div>'; };
     return '<div class="ptitle px">OPTIONS</div>' + tg('music', MUS.on, 'Music') + tg('sound', SND.on, 'Sound effects') +
       '<div class="orow2"><span>Look' + infoChip('Look', 'Lily\'s career only. Follow Lily\'s stage: a beach club in youth, varsity in her school\'s colors in college, a TV broadcast as a pro. The look changes at the end of a season. Or pick one look to keep.') + '</span><button type="button" class="btn ghost" data-mmo="look">' + esc(lookPrefTxt()) + '</button></div>' +
+      '<div class="orow2"><span>Key rallies' + infoChip('Key rallies', 'Lily\'s career only. Take rally: in a match you watch, play up to ' + KR_USES + ' rallies a match yourself, from before the serve to the point. A rally that never comes to her doesn\'t count. Off: her matches always play on their own. Saved on this device.') + '</span><button type="button" class="btn ghost" data-mmo="kr">' + esc(KR_PREF_L[krPref()]) + '</button></div>' +
       '<div class="orow2"><span>Court, scene and player looks</span><button type="button" class="btn ghost" data-mmo="vis">Visuals</button></div>' +
       '<div class="orow2"><span>Save file' + infoChip('Save file', 'Export writes every career, the Simulator roster, match history, unlocks, Lily\'s highlights and Coach\'s Corner to a .json file you keep. Import loads a save file and replaces what is on this device. Use it to back up, or to move careers between the web game and the downloadable game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn ghost" data-mmo="export">Export</button><button type="button" class="btn ghost" data-mmo="import">Import</button></span></div>' +
       '<div class="orow2"><span>Feedback' + infoChip('Feedback', 'Copies a short report (the build, your screen size and any page errors, never your save) to paste into a message to the person who sent you this game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap">' + (FEEDBACK_URL ? '<a class="btn" href="' + esc(FEEDBACK_URL) + '" target="_blank" rel="noopener">Send feedback</a>' : '') + '<button type="button" class="btn ghost" data-mmo="fb">Copy report</button></span></div>' +
@@ -14032,6 +14098,7 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
       if (k === 'music') musToggle();
       else if (k === 'sound') $('sndBtn').click();
       else if (k === 'look') { cmLookPref = LOOK_PREF[(LOOK_PREF.indexOf(cmLookPref) + 1) % LOOK_PREF.length]; try { localStorage.setItem('eli-look', cmLookPref); } catch (x) {} if (C.cm) renderCM(); }
+      else if (k === 'kr') { try { localStorage.setItem(KR_PREF_KEY, KR_PREFS[(KR_PREFS.indexOf(krPref()) + 1) % KR_PREFS.length]); } catch (x) {} krBtnUpd(); }
       else if (k === 'vis') { mmClose(); if ($('visPanel').hidden) $('visBtn').click(); return; }
       else if (k === 'close') { $('mmOpt').hidden = true; IO.msg = ''; IO.fb = ''; IO.pend = null; return; }
       else if (k === 'fb') { feedbackCopy(); return; }
