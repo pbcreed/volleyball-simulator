@@ -291,7 +291,7 @@
   /* ---- weekly hours ---- */
   function cmAsp(c) { var A = CM_ARCH[c.arch]; return c.arch === 'allround' ? { asp: SK.slice(), aspF: 1.03 } : { asp: A ? A.plus : [], aspF: 1.1 }; }
   function trBudgetCM(c) { return c.stage === 'pro' ? 25 : c.stage === 'college' ? 20 : c.age >= 14 ? 12 : 8; }
-  function trStageTxt(c) { return c.stage === 'pro' ? 'Pro: about 25 hours a week' : c.stage === 'college' ? 'College: 20 hours a week (the NCAA in-season limit)' : c.age >= 14 ? 'High school club: about 12 hours a week' : 'Youth club: about 8 hours a week'; }
+  function trStageTxt(c) { return c.stage === 'pro' ? 'Pro: about 25 hours a week' : c.stage === 'college' ? 'College: 20 hours a week (the college in-season limit)' : c.age >= 14 ? 'High school club: about 12 hours a week' : 'Youth club: about 8 hours a week'; }
   var EC_HRS = { beach: 9, bal: 6, fam: 2.5, work: 2, rest: 0 };
   function ecBudget(c) { return Math.round((EC_HRS[c.plan] != null ? EC_HRS[c.plan] : 6) * (EC_SUMMER(c.week) ? 1.25 : 1) * 2) / 2; }
   function ecRealOn(c) { return c.realOn !== false && !!realWeek(c.year, c.week); }
@@ -474,8 +474,19 @@
   /* ---- save repairs (audit R4): everything an older save needs is fixed here, once, right after a save is loaded,
      synced or imported (and after a new career starts). Screens never repair the save. ---- */
   var SAVE_V = 2;   // C.sv: 1 (or missing) = saved before Dec 6, 2026, when these repairs ran while drawing the career screens
+  /* ---- names of real organizations were replaced by invented ones (Dec 8, 2026; the full list is in docs/brand-names.md).
+     Older saves still hold the old words in event names, titles and news lines, so migrate() rewrites them once. ---- */
+  var BRAND_OLD = [['Olympic Games', 'Summit Games'], ['Olympic gold', 'Summit gold'], ['Olympian', 'Summiteer'], ['Olympics', 'Summit Games'], ['Olympic', 'Summit'],
+    ['NCAA Pairs Championship', 'Collegiate Pairs Championship'], ['NCAA champion', 'Collegiate champion'], ['NCAA', 'Collegiate'], ['TruVolley', 'CourtRating']];
+  function brandFix(v) {
+    var i, k, s, o;
+    if (typeof v === 'string') { s = v; for (i = 0; i < BRAND_OLD.length; i++) if (s.indexOf(BRAND_OLD[i][0]) >= 0) s = s.split(BRAND_OLD[i][0]).join(BRAND_OLD[i][1]); return s; }
+    if (v && typeof v === 'object') { o = Array.isArray(v) ? v.map(function (x, j) { return j; }) : Object.keys(v); for (k = 0; k < o.length; k++) { var x = v[o[k]], y = brandFix(x); if (y !== x) v[o[k]] = y; } }
+    return v;
+  }
   function migrate() {
     var c = C.cm, e = C.ec;
+    if (c) brandFix(c);
     if (c) {
       CM = c;
       if (!c.retired) cmBodyFix(c);

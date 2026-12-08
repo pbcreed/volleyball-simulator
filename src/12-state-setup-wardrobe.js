@@ -45,8 +45,8 @@
   /* ---------- cosmetic unlocks: earned in Lily's Career and Bare's Rec Career (never the Simulator) ---------- */
   var UNL = {
     cm_firstwin: "Win a match in Lily's Career", cm_firsttitle: "Win an event in Lily's Career", cm_jrnats: 'Win Junior Nationals with Lily', cm_elite: 'Sign Lily with an Elite program',
-    cm_ncaa: 'Win the NCAA Pairs Championship with Lily', cm_pro: 'Take Lily to the pro tour', cm_protitle: 'Win a Pro Tour stop with Lily', cm_finals: 'Win the Pro Tour Finals with Lily',
-    cm_olympian: 'Play in the Olympic Games with Lily', cm_gold: 'Win Olympic gold with Lily', cm_no1: 'Get Lily to #1 in the world', cm_w100: 'Win 100 matches in Lily\'s Career',
+    cm_ncaa: 'Win the Collegiate Pairs Championship with Lily', cm_pro: 'Take Lily to the pro tour', cm_protitle: 'Win a Pro Tour stop with Lily', cm_finals: 'Win the Pro Tour Finals with Lily',
+    cm_olympian: 'Play in the Summit Games with Lily', cm_gold: 'Win Summit gold with Lily', cm_no1: 'Get Lily to #1 in the world', cm_w100: 'Win 100 matches in Lily\'s Career',
     cm_sk80: 'Get any of Lily\'s skills to 80', cm_million: 'Earn $1,000,000 in Lily\'s Career',
     ec_firstwin: "Win a match in Bare's Rec Career", ec_title: 'Win a Rec tournament with Bare', ec_promo: 'Move Bare up a Rec level', ec_4s: 'Win the Boombox Coed 4s',
     ec_kob: 'Win a King of the Beach event with Bare', ec_comeback: 'Win a double-elimination event through the contenders bracket', ec_league: 'Finish a Rec league season with a winning record', ec_balance: 'End a Rec year with Family and Work both at 60+', ec_state: 'Win the Rec State Championship', ec_w50: 'Win 50 Rec matches', ec_open: 'Reach the Open level with Bare'
@@ -120,10 +120,11 @@
     try { renderEliBody(); } catch (e) {}
     var o = ovrOf(eli), tv = tvOf(o);
     $('ovr').textContent = Math.round(o);
-    $('estTV').textContent = 'Est. TruVolley ' + tv.toFixed(1);
+    $('estTV').textContent = 'Est. CourtRating ' + tv.toFixed(1);
     $('rankChip').textContent = 'Level: ' + rankFor(tv);
     var em = C.matches.filter(function (m) { return m.eli !== false; }), w = em.filter(function (m) { return m.res === 'W'; }).length;
     $('recChip').textContent = 'Record ' + w + '-' + (em.length - w);
+    $('syncNote').hidden = testerOn();
     $('syncNote').textContent = eliMeta
       ? 'Your stats come from ' + eliMeta.games + ' postgame reports (synced ' + eliMeta.syncedAt + '). After new reports, ask Claude to "sync my career stats."'
       : 'Your stats are from your postgame reports as of Nov 30. After new reports, ask Claude to "sync my career stats."';
@@ -160,7 +161,7 @@
     }).join('');
     box.innerHTML = '<div class="row between"><span class="label">Tournament run</span><button type="button" class="btn ghost" id="tourReset" style="padding:2px 8px;font-size:12px">' + (T.done ? 'New tournament' : 'Restart') + '</button></div>' +
       '<div class="tsteps">' + steps + '</div>' +
-      '<div class="mini">' + (T.done ? 'Finished: <b>' + esc(T.finish) + '</b>. Play to start a new tournament.' : 'Next: ' + st.l + ' · ' + LENS[st.len].l + ' · opponents about ' + tourTV(st).toFixed(1) + ' TruVolley. Pool record ' + T.poolW + '-' + T.poolL + '. Win at least one pool match to make the bracket.') + '</div>';
+      '<div class="mini">' + (T.done ? 'Finished: <b>' + esc(T.finish) + '</b>. Play to start a new tournament.' : 'Next: ' + st.l + ' · ' + LENS[st.len].l + ' · opponents about ' + tourTV(st).toFixed(1) + ' CourtRating. Pool record ' + T.poolW + '-' + T.poolL + '. Win at least one pool match to make the bracket.') + '</div>';
     if (!T.done) { $('planLen').value = st.len; setup.len = st.len; } else { $('planLen').value = 'one21'; setup.len = 'one21'; }
     $('play').textContent = T.done ? 'Start new tournament' : 'Play ' + st.l.toLowerCase();
   }
@@ -206,7 +207,7 @@
     $('play').disabled = have !== need || (ro && oh !== need);
     var team = ra ? setup.rollA : setup.mates.map(simPlayer);
     renderRosterTV(have === need ? team : null);
-    $('teamTV').textContent = have === need ? 'Team A: about ' + tvOf(team.reduce(function (s, p) { return s + ovrOf(p); }, 0) / team.length).toFixed(1) + ' TruVolley' + (ro && oh === need ? ' · Team B: about ' + tvOf(setup.oppMates.map(simPlayer).reduce(function (s, p) { return s + ovrOf(p); }, 0) / need).toFixed(1) : '') : '';
+    $('teamTV').textContent = have === need ? 'Team A: about ' + tvOf(team.reduce(function (s, p) { return s + ovrOf(p); }, 0) / team.length).toFixed(1) + ' CourtRating' + (ro && oh === need ? ' · Team B: about ' + tvOf(setup.oppMates.map(simPlayer).reduce(function (s, p) { return s + ovrOf(p); }, 0) / need).toFixed(1) : '') : '';
   }
   /* ---- random opponents: real names, looks, a level you pick, and a preview of who you're facing ---- */
   var SIM_FIRST = ['Tyler', 'Justin', 'Marco', 'Andre', 'Kai', 'Diego', 'Luca', 'Jalen', 'Noah', 'Mateo', 'Owen', 'Theo', 'Malik', 'Rafa', 'Sam', 'Jordan', 'Alex', 'Casey', 'Devin', 'Miles', 'Maya', 'Kenzie', 'Brooke', 'Sienna', 'Jada', 'Riley', 'Nia', 'Tessa', 'Quinn', 'Paige', 'Sofia', 'Dani'];
@@ -246,7 +247,7 @@
   }
   function rollCardHtml(op, kit) {
     var best = SK.slice().sort(function (a, b) { return op[b] - op[a]; }).slice(0, 2).map(function (k) { return SKL[k] + ' ' + op[k]; }).join(' · ');
-    return '<div class="rcard">' + sprC(op.look, kit || tok('--opp'), 'ready', 'rcSpr', kit ? 1 : -1) + '<div class="rcInfo"><b>' + esc(op.name) + '</b><span class="rcTV">TruVolley ' + op.tv.toFixed(1) + '</span>' +
+    return '<div class="rcard">' + sprC(op.look, kit || tok('--opp'), 'ready', 'rcSpr', kit ? 1 : -1) + '<div class="rcInfo"><b>' + esc(op.name) + '</b><span class="rcTV">CourtRating ' + op.tv.toFixed(1) + '</span>' +
       '<span>' + STYLES[op.atk.style] + ' hitter · loves the ' + ATL[op.atk.fav].toLowerCase() + '</span><span>Serves ' + SVL[op.sr.pref].toLowerCase() + '</span><span class="rcBest">Best: ' + best + '</span></div></div>';
   }
   function renderRoll() {
@@ -267,7 +268,7 @@
     while (setup.opps.length < n) setup.opps.push({ name: '', tv: '' });
     $('opps').innerHTML = setup.opps.slice(0, n).map(function (o, i) {
       return '<div class="orow"><input type="text" id="on-' + i + '" data-i="' + i + '" data-f="name" placeholder="Opp ' + (i + 1) + '" value="' + esc(o.name) + '" aria-label="Opponent ' + (i + 1) + ' name">' +
-        '<input type="number" id="ot-' + i + '" data-i="' + i + '" data-f="tv" min="0" max="14" step="0.1" inputmode="decimal" placeholder="' + esc(def) + '" value="' + esc(o.tv) + '" aria-label="Opponent ' + (i + 1) + ' TruVolley"></div>';
+        '<input type="number" id="ot-' + i + '" data-i="' + i + '" data-f="tv" min="0" max="14" step="0.1" inputmode="decimal" placeholder="' + esc(def) + '" value="' + esc(o.tv) + '" aria-label="Opponent ' + (i + 1) + ' CourtRating"></div>';
     }).join('');
   }
   $('opps').addEventListener('input', function (e) {
@@ -342,7 +343,7 @@
     var row = function (name, o, tv, cls, sr, at) { return '<tr class="' + (cls || '') + '"><td>' + esc(name) + '</td><td>' + Math.round(o) + '</td><td>' + tv.toFixed(1) + '</td><td>' + rankFor(tv) + '</td><td>' + (sr ? SVL[sr.pref] : '') + '</td><td>' + (at ? STYLES[at.style] + ' · ' + ATL[at.fav] : '') + '</td></tr>'; };
     var body = all.map(function (r) { var me = r.p === eli; return row(me ? 'Bare' : r.p.name, r.o, r.tv, me ? 'me' : '', me ? C.eliSR : r.p.sr, me ? C.eliATK : r.p.atk); }).join('');
     if (team) { var to = team.reduce(function (s, p) { return s + ovrOf(p); }, 0) / team.length; body += row('Picked team', to, tvOf(to), 'tot', null); }
-    $('rosterTV').innerHTML = '<table><thead><tr><th>Player</th><th>OVR</th><th>Est. TruVolley</th><th>Level</th><th>Go-to serve</th><th>Attack</th></tr></thead><tbody>' + body + '</tbody></table>';
+    $('rosterTV').innerHTML = '<table><thead><tr><th>Player</th><th>OVR</th><th>Est. CourtRating</th><th>Level</th><th>Go-to serve</th><th>Attack</th></tr></thead><tbody>' + body + '</tbody></table>';
   }
   var mateChip = function (m) { var o = ovrOf(m); return Math.round(o) + ' · TV ' + tvOf(o).toFixed(1); };
   function renderRoster() {

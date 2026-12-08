@@ -11,7 +11,7 @@ const { spawn } = require('node:child_process');
 const path = require('node:path');
 
 // Longest first, so the slow ones start early.
-const ALL = ['block-timing', 'save-reload', 'highlights', 'stage-looks', 'match-dice', 'spatial', 'key-rally', 'key-rally-predict', 'key-rally-ui', 'key-rally-motion', 'ai-iq', 'engine', 'world', 'save-safety', 'no-duplicates', 'save-migrate', 'build-current', 'art-palette'];
+const ALL = ['block-timing', 'save-reload', 'highlights', 'stage-looks', 'match-dice', 'spatial', 'key-rally', 'key-rally-predict', 'key-rally-ui', 'key-rally-motion', 'ai-iq', 'engine', 'world', 'save-safety', 'no-duplicates', 'save-migrate', 'build-current', 'art-palette', 'playtest-prep'];
 const pick = process.argv.slice(2).filter((a) => !a.startsWith('-'));
 const unknown = pick.filter((n) => !ALL.includes(n));
 if (unknown.length) { console.error('Unknown check(s): ' + unknown.join(', ') + '\nKnown: ' + ALL.join(', ')); process.exit(2); }

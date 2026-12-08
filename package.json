@@ -9,6 +9,7 @@
     "stats": "node tools/match-stats/run.js",
     "map": "node tools/code-map.js",
     "build": "node tools/build.js",
+    "build:tester": "node tools/build.js --tester",
     "split": "node tools/split.js"
   },
   "devDependencies": {
