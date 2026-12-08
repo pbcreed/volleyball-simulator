@@ -44,6 +44,8 @@ const instrumented = instrument(html, `
     aimOf: function (id) { var A = play.kr.d.aims[id]; return { u: A.u, v: A.v, r: A.r }; },
     // nothing on the decision tells the screen what the AI would choose
     // What if (Eli, Dec 8): the pool, the ghost and her read as ranges; an unmoved defender stays where she stands (6A)
+    ghostKey: function () { var K = play.kr, P = K.pv; return { key: P && P.key, on: !!P && P.key === krPvKey(K, K.d) }; },
+    readPct: function () { return /%|~\d/.test($('krRead').textContent); },
     what: function () { var K = play.kr, P = K.pv, pool = krPool(); return { left: pool.left, max: pool.max, ghost: !!(P && P.tl && P.tl.acts.length), cl: P ? P.cl : null, top: P && P.top, ok: P ? P.ok : null, rows: document.querySelectorAll('#krWhat .krRg').length, btn: $('krWhatBtn').textContent, off: $('krWhatBtn').disabled }; },
     stays: function () {
       var K = play.kr, d = K.d; if (!krStays(d) || K.sel.spot) return null;
@@ -131,7 +133,7 @@ async function open(browser, options) {
 const shots = process.env.KR_SHOTS;
 const state = (page) => page.evaluate(() => window.krTest.state());
 const seen = new Set();
-let clips = 0, lines = 0, covers = 0, whats = 0, poolOut = 0, stays = 0, defs = 0, k7tags = 0, k7turns = 0;   // key rally steps, their result lines and what-ifs, per layout
+let clips = 0, lines = 0, covers = 0, whats = 0, poolOut = 0, stays = 0, defs = 0, ghostFollows = 0, k7tags = 0, k7turns = 0;   // key rally steps, their result lines and what-ifs, per layout
 // waits for the match to reach a state
 async function until(page, fn, arg, timeout) {
   const t0 = Date.now();
@@ -165,6 +167,7 @@ async function decide(page, touch, label, step) {
   seen.add(s.d.kind);
   assert(await page.locator('#krPanel').isVisible(), 'the key rally panel is visible');
   assert(await page.evaluate(() => window.krTest.noLeak()), 'the panel shows no recommendation');
+  assert(!(await page.evaluate(() => window.krTest.readPct())), 'More shows no read shares or passing numbers: those are What if\'s (Eli, Dec 8 playtest)');
   const commit = page.locator('#krCommit');
   if (s.d.options.length > 1) {
     assert(await commit.isDisabled(), 'Commit waits for a technique when there is a choice');
@@ -242,6 +245,14 @@ async function decide(page, touch, label, step) {
       assert(await page.locator('#krWhat [data-kra], #krWhat [data-krg]').count() === 0, 'no "what if they" answers and no list of outcomes');
       if (['defend', 'attack', 'receive', 'serve'].includes(s.d.kind)) assert(w1.rows > 0, `her read of them shows as ranges (${s.d.kind}: ${w1.rows} rows)`);
       assert(w1.ok && w1.ghost && w1.cl > 0 && w1.cl <= 1, `the ghost plays the likeliest play as she pictures it, as clear as her read (${w1.cl && w1.cl.toFixed(2)})`);
+      if (s.d.options.length > 1) {   // Eli, Dec 8 playtest: once What if is open, the ghost plays for each shot she picks, with no new use
+        const k0 = await page.evaluate(() => window.krTest.ghostKey());
+        await page.locator('#krOpts [data-krt]').nth((step + 1) % s.d.options.length).click();
+        await page.waitForTimeout(400);
+        const w2 = await page.evaluate(() => window.krTest.what()), k1 = await page.evaluate(() => window.krTest.ghostKey());
+        assert(w2.ghost && k1.on && k1.key !== k0.key && w2.left === w1.left && w2.off, `a new pick gets its own ghost without using another What if (${w1.left} left)`);
+        ghostFollows++;
+      }
       assert(await page.evaluate(() => window.krTest.noLeak()), 'a what-if shows no recommendation');
       whats++;
     } else { assert(w0.off, 'What if is off once the match\'s uses are gone'); poolOut++; }
@@ -280,7 +291,7 @@ async function slice(browser, options, label) {
     await btn.click(); assert((await state(page)).req, 'Take rally queues the next rally');
     await btn.click(); assert(!(await state(page)).req, 'a second press cancels it');
     await page.locator('#pauseBtn').click();
-    clips = 0; lines = 0; covers = 0; whats = 0; poolOut = 0; stays = 0; defs = 0; k7tags = 0; k7turns = 0;
+    clips = 0; lines = 0; covers = 0; whats = 0; poolOut = 0; stays = 0; defs = 0; ghostFollows = 0; k7tags = 0; k7turns = 0;
     let rallies = 0, decisions = 0, handBack = false, instant = false, replays = 0, watched = false, skipped = 0;
     const want = ['receive', 'serve', 'set', 'attack', 'defend'], mine = new Set();
     for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k)) || !handBack); round++) {
@@ -354,6 +365,7 @@ async function slice(browser, options, label) {
     assert(clips > 0, `the match view played up to the next decision after a Commit (${clips} times)`);
     assert(covers > 0, 'a picked defense spot shows what she covers from it');
     assert(whats > 0, `what-ifs ran (${whats}, ${poolOut} asked with none left)`);
+    assert(ghostFollows > 0, `the ghost followed a new pick (${ghostFollows} times)`);
     assert(stays === defs, `an unmoved defender's marker started where she stood (${stays} of ${defs} defender decisions)`);
     assert(lines > 0, `a result line said what her last pick led to (${lines} times)`);
     assert.deepEqual(want.filter((k) => !mine.has(k)), [], `every common decision kind came up on the ${label} layout`);

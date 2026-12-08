@@ -565,22 +565,19 @@
     var n = K.n; $('krCommit').disabled = true; $('krBack').disabled = true;
     setTimeout(function () { if (play && play.kr === K && K.n === n && K.d) { $('krCommit').disabled = !krReady(); $('krBack').disabled = false; } }, KR_SETTLE);
   }
-  function krPct(o, L, cv) {
-    return Object.keys(o || {}).filter(function (k) { return o[k] >= 0.05; }).sort(function (a, b) { return o[b] - o[a]; })
-      .map(function (k) { var C = cv && cv[k] && KR_COV[cv[k]]; return (C ? '<i class="krcv" style="background:' + C[0] + ';border-color:' + C[1] + '"' + tipA('Coverage', C[2]) + '></i>' : '') + esc(String(L[k] || k).replace(/^\d · /, '')) + ' ' + Math.round(o[k] * 100) + '%'; }).join(' · ');
-  }
   function krChip(h, th, t) { return '<span class="kc"' + (th ? tipA(th, t) : '') + '>' + h + '</span>'; }
   function krNm(p) { var n = (p && p.name) || 'Bare'; return esc(/^Opp\b/.test(n) ? n : n.split(' ')[0]); }
   // what she perceives: facts she can see, and her read of the other side (blurred, drawn once)
   function krReadHtml(d) {
     var f = d.info || {}, s = d.see, o = [];
     var rd = s && s.sigma != null ? krChip('Read: ' + (s.sigma <= 0.35 ? 'clear' : s.sigma <= 0.6 ? 'fair' : 'foggy'), 'Your read', 'How clearly she reads the other side: sharper with better Reading, blurrier against disguise. Her read, not the real numbers.') : '';
-    if (d.kind === 'receive') { o.push(krChip('Server: <b>' + krNm(d.opponent) + '</b>'), rd); if (s) o.push(krChip('Serves: ' + krPct(s.types, SVL)), krChip('Aims: ' + krPct(s.zones, KR_ZONE))); }
-    else if (d.kind === 'serve') { o.push(rd); if (s) s.recv.forEach(function (r, i) { o.push(krChip('<b>' + krNm(play.M.them[i]) + '</b> passes ~' + r.pass + (r.weak.length ? ', struggles with ' + r.weak.map(function (t) { return esc(SVL[t] || t); }).join(', ') : '') + (r.side !== 'none' ? ', weak side ' + esc(r.side) : ''))); }); }
+    // her read's shares and passing numbers are What if's to show (Eli, Dec 8 playtest: More showed them for free)
+    if (d.kind === 'receive') o.push(krChip('Server: <b>' + krNm(d.opponent) + '</b>'), rd);
+    else if (d.kind === 'serve') { o.push(rd); if (s) s.recv.forEach(function (r, i) { if (r.weak.length || r.side !== 'none') o.push(krChip('<b>' + krNm(play.M.them[i]) + '</b>' + (r.weak.length ? ' struggles with ' + r.weak.map(function (t) { return esc(SVL[t] || t); }).join(', ') : '') + (r.side !== 'none' ? (r.weak.length ? ',' : '') + ' weak side ' + esc(r.side) : ''))); }); }
     else if (d.kind === 'set') { o.push(krChip('Pass: ' + (['poor', 'good', 'perfect'][f.q] || 'good'))); if (f.tight) o.push(krChip('tight to the net')); if (f.wet) o.push(krChip('wet ball')); }
-    else if (d.kind === 'attack') { o.push(krChip('Set: ' + (KR_SQ[f.sq] || f.sq)), rd); if (s) o.push(krChip('Block: ' + krPct(s.calls, CALLL))); }
+    else if (d.kind === 'attack') o.push(krChip('Set: ' + (KR_SQ[f.sq] || f.sq)), rd);
     else if (d.kind === 'adjust') o.push(krChip('You see: block ' + (KR_SIDE[f.block] || f.block) + ', defender ' + (KR_SIDE[f.def] || f.def)));
-    else if (d.kind === 'defend') { o.push(krChip(f.role === 'block' ? 'You block' : 'You defend')); if (f.role === 'defend') o.push(krChip('Call: ' + esc(String(CALLL[f.call] || f.call).replace(/^\d · /, '')))); o.push(rd); if (s) o.push(krChip('Shots: ' + krPct(s.shots, ATL, krCover(d)))); }
+    else if (d.kind === 'defend') { o.push(krChip(f.role === 'block' ? 'You block' : 'You defend')); if (f.role === 'defend') o.push(krChip('Call: ' + esc(String(CALLL[f.call] || f.call).replace(/^\d · /, '')))); o.push(rd); }
     return o.filter(Boolean).join('');
   }
   function krLab(d, id) { var o = d.options.filter(function (x) { return x.id === id; })[0]; return o ? o.label : id; }
@@ -646,7 +643,8 @@
     if (BR) h += ['line', 'angle'].map(function (z) { return '<button type="button" class="btn ghost" data-krb="' + z + '" aria-pressed="' + (BR.z === z) + '">Their block: ' + z + '</button>'; }).join('');   // Eli, Dec 8
     if (d.hes) h += '<button type="button" class="btn ghost" data-krh="1" aria-pressed="' + !!s.hes + '">Hesitate</button>';   // K4b (choices 4A, 5A)
     $('krAims').hidden = !h; $('krAims').innerHTML = h;
-    if (K.pv && K.pv.key !== krPvKey(K, d)) K.pv = null;   // a what-if is for the pick it was asked about
+    if (K.pv && K.pv.key !== krPvKey(K, d)) K.pv = null;   // a ghost is for the pick it was asked about
+    if (!K.pv && K.wr === K.n) krGhostSoon(K, d);   // What if is open for this decision: the ghost follows her pick
     var wh = krWhatHtml(K, d); $('krWhat').hidden = !wh; $('krWhat').innerHTML = wh; krWhatBtn();
     $('krSum').innerHTML = krSum();
     $('krTrack').innerHTML = krTrackHtml(d);
@@ -1161,15 +1159,26 @@
     return o;
   }
   function krPvKey(K, d) { return JSON.stringify([K.n, krChoice(d, K.sel)]); }
+  // one use opens What if for the whole decision (Eli, Dec 8 playtest: the ghost should play for the shot she picks): her
+  // read stays up, and the ghost plays again for each pick she makes until she commits
   function krWhat() {
     var K = play && play.kr, d = K && K.d; if (!d || !K.src) return;
-    var pool = krPool(); if (pool.left <= 0 || (K.pv && K.pv.key === krPvKey(K, d))) return;
-    pool.left--; K.wr = K.n;   // her read stays up for the rest of this decision
+    var pool = krPool(); if (pool.left <= 0 || K.wr === K.n) return;
+    pool.left--; K.wr = K.n;
+    krGhostRun(K, d);
+    var pv = $('krWhat').querySelector('.krPv'); if (pv) pv.scrollIntoView({ block: 'nearest', behavior: krScrollB() });   // above the Commit bar (review fix)
+  }
+  function krGhostRun(K, d) {
     var ch = krChoice(d, K.sel), pick = krPickPt(d, K.sel), L = krLikely(K.src, K.drv.kr.log, d, ch, { n: KR_PN }), run = L.run;
     var tl = run ? run.r ? run.r.tl : run.d.now && run.d.now.tl : null, o = run ? krOutcome(K, { kind: d.kind, ev: d.ev.length, t: d.now ? d.now.t || 0 : 0, pt: pick }, run.r ? run.r.ev : run.d.ev, tl, 0) || {} : {};
     K.pv = { key: krPvKey(K, d), ok: L.ok, top: L.top, cl: krClear(d), tl: tl, ball: o.ball, good: run ? run.end === 'won' ? true : run.end === 'lost' ? false : o.good : null, t0: performance.now() };
     krRender();
-    var pv = $('krWhat').querySelector('.krPv'); if (pv) pv.scrollIntoView({ block: 'nearest', behavior: krScrollB() });   // above the Commit bar (review fix)
+  }
+  // a new pick while What if is open: its ghost, once she stops dragging (a short wait, so a drag doesn't replay it every move)
+  var KR_GT = null;
+  function krGhostSoon(K, d) {
+    clearTimeout(KR_GT);
+    KR_GT = setTimeout(function () { if (play && play.kr === K && K.d === d && K.wr === K.n && !(K.pv && K.pv.key === krPvKey(K, d))) krGhostRun(K, d); }, 160);
   }
   function krTopLab(d, top) {
     if (!top) return '';
@@ -1193,9 +1202,9 @@
   }
   function krWhatBtn() {
     var K = play.kr, d = K.d, b = $('krWhatBtn'); if (!b || !d) return;
-    var pool = krPool(), shown = !!(K.pv && K.pv.key === krPvKey(K, d));
+    var pool = krPool();
     b.textContent = 'What if · ' + pool.left + ' left';
-    b.disabled = pool.left <= 0 || shown;
+    b.disabled = pool.left <= 0 || K.wr === K.n;   // open for this decision already
     // no tooltip: buttons in the match explain nothing (Eli, Dec 8: 3D)
   }
   // the ghost: the copy's players (rings) and ball, looping from her decision to the end of the point, as clear as her read
