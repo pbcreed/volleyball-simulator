@@ -121,13 +121,27 @@
     return spP(cs, 5.8, v);
   }
   function spRecvPt(cs, i) { return spP(cs, 5.8, spSideV(i) * 2.1); }
+  // Serve receive spots (Eli, Dec 8, choices 1B and 3B): how much a receiver's time to spare on the serve is worth in
+  // passing points. A spot that leaves her late costs up to SP_RECV.dn (was 12), a spot that gets her there early earns up
+  // to SP_RECV.up (was 4). Choice 4B: the same for every receiver, computer players included.
+  // aim: how hard a server leans toward the sand a receiver leaves open (choice 2C), times her zone serving (abM 'zone'):
+  // a zone the receiver can't get to in time is served up to 1 + aim times as often. SP_SRV_T: the serve's flight (seconds).
+  var SP_RECV = { up: 8, dn: 30, aim: 3 }, SP_SRV_T = { sky: 3.2, topspin: 0.95, basic: 1.6 };
+  function spServeT(stype) { return SP_SRV_T[stype] || 1.3; }
+  function spRecvGain(B, pos, tg, stype) { return spGain(spSlack(B, pos, tg, spServeT(stype), 0.9), SP_RECV.up, SP_RECV.dn); }
   // Positions chosen by a controller (Key Rallies K2-K3) live in sp.at, keyed 'r' + side + index (where she receives the serve)
   // and 'd' + side + index (where she defends the next attack), in her team's own frame { u, v }.
-  // A receiver who starts somewhere else than the AI's spot passes better or worse. 0 for every AI player.
+  // A receiver who starts somewhere else than her usual spot passes better or worse. 0 on the usual spot.
   function spRecvAdj(sp, T, rs, ri, zone, stype, wside) {
     var at = sp && sp.at && sp.at['r' + rs + ri]; if (!at) return 0;
-    var p = T[rs].ps[ri], B = spBody(p, sp.plan || {}), cs = T[rs].cs, tg = spZonePt(cs, zone, ri, wside), T0 = stype === 'sky' ? 3.2 : stype === 'topspin' ? 0.95 : stype === 'basic' ? 1.6 : 1.3;
-    return spGain(spSlack(B, spP(cs, at.u, at.v), tg, T0, 0.9), 4, 12) - spGain(spSlack(B, spRecvPt(cs, ri), tg, T0, 0.9), 4, 12);
+    var p = T[rs].ps[ri], B = spBody(p, sp.plan || {}), cs = T[rs].cs, tg = spZonePt(cs, zone, ri, wside);
+    return spRecvGain(B, spP(cs, at.u, at.v), tg, stype) - spRecvGain(B, spRecvPt(cs, ri), tg, stype);
+  }
+  // Choice 2C: the server sees where the receiver stands and serves more into the sand she leaves open, as well as her zone
+  // serving lets her place it. A weight for each zone: 1 where the receiver is no worse off than on her usual spot.
+  function spGapW(sp, T, rs, ri, zones, stype, wside, zm) {
+    var o = {}; zones.forEach(function (z) { var a = zm > 0 ? spRecvAdj(sp, T, rs, ri, z, stype, wside) : 0; o[z] = 1 + SP_RECV.aim * zm * clamp(-a / SP_RECV.dn, 0, 1); });
+    return o;
   }
   // A blocker or digger who stands somewhere else than the AI's spot for this call (K2-K3): dig points and a block multiplier. {d: 0, b: 1} for AI players.
   // sq: the set's quality, as spHitPt takes it (default perfect): the AI's spot and hers are judged from the same contact point.
