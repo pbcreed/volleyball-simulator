@@ -12,10 +12,25 @@ const path = require('node:path');
 
 // Longest first, so the slow ones start early.
 const ALL = ['block-timing', 'save-reload', 'highlights', 'stage-looks', 'match-dice', 'spatial', 'key-rally', 'key-rally-predict', 'key-rally-ui', 'key-rally-motion', 'ai-iq', 'engine', 'world', 'save-safety', 'no-duplicates', 'save-migrate', 'build-current', 'art-palette', 'playtest-prep'];
-const pick = process.argv.slice(2).filter((a) => !a.startsWith('-'));
+// --shard I/N runs piece I of N (1-based). Pieces are balanced by rough run time (seconds, 2-core
+// machine) with a fixed rule, so every check lands in exactly one piece. Used by GitHub's save check.
+const WEIGHT = { 'block-timing': 110, 'highlights': 60, 'stage-looks': 60, 'key-rally-predict': 60, 'key-rally-ui': 50, 'key-rally-motion': 30, 'save-reload': 25, 'engine': 15, 'save-migrate': 15, 'ai-iq': 13, 'save-safety': 10, 'playtest-prep': 6 };
+const sh = process.argv.indexOf('--shard');
+const shard = sh < 0 ? null : process.argv[sh + 1].split('/').map(Number);
+if (shard && !(shard[0] >= 1 && shard[0] <= shard[1])) { console.error('Use --shard I/N, for example --shard 1/3'); process.exit(2); }
+const pick = process.argv.slice(2).filter((a, i, arr) => !a.startsWith('-') && arr[i - 1] !== '--shard');
 const unknown = pick.filter((n) => !ALL.includes(n));
 if (unknown.length) { console.error('Unknown check(s): ' + unknown.join(', ') + '\nKnown: ' + ALL.join(', ')); process.exit(2); }
-const list = pick.length ? ALL.filter((n) => pick.includes(n)) : ALL;
+let list = pick.length ? ALL.filter((n) => pick.includes(n)) : ALL;
+if (shard) {
+  // heaviest first, each into the currently lightest piece
+  const load = Array.from({ length: shard[1] }, () => 0), mine = [];
+  list.slice().sort((a, b) => (WEIGHT[b] || 2) - (WEIGHT[a] || 2)).forEach((n) => {
+    const k = load.indexOf(Math.min.apply(null, load)); load[k] += WEIGHT[n] || 2;
+    if (k === shard[0] - 1) mine.push(n);
+  });
+  list = list.filter((n) => mine.includes(n));
+}
 const jobs = Math.max(1, +(process.env.TEST_JOBS || 1));
 
 function runOne(name) {
