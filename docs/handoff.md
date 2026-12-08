@@ -94,6 +94,7 @@ The player world (`src/17-world.js`, `src/30b-lily-world.js`), the world ranking
 - Career save: localStorage `eli-career` and (on claude.ai only) db doc `career/main`. Without `window.claude` the game saves to localStorage only ("Saved on this device only"), which is what the desktop builds use.
 - **`savedAt`** (Dec 6, audit R2): every `save()` stamps `C.savedAt` (ms). When `career/main` first arrives, the copy with the newer `savedAt` wins; the device copy is judged by the value it had at page load (`bootAt`), so repair saves during start-up don't make it look newer. A newer device copy is written up to the account. With no `savedAt` on either side the account wins, as before. Highlights docs still take the account copy.
 - **Save warning** (`saveWarn`, `lsPut`): if this device refuses a write (`eli-career` or an `eli-hl-*` part), a small "Not saved on this device" bar shows at the top, with a tooltip pointing to Options > Save file, until a later write to that key works. Test: `tests/save-safety.js`.
+- A watched career match in progress: localStorage `eli-career-match`, apart from the career save (see `docs/key-rallies-systems.md`, "Saved watched match").
 - Simulator's Eli stats: db doc `stats/eli` (claude.ai only).
 - Highlights and Coach's Corner: localStorage `eli-hl-*` and db docs `highlights/*`, `corner/*` (see Highlights above).
 - Real-life sync: db doc `reallife/latest` (claude.ai only). It holds dates for logs, weigh-ins, and per-game 1-5 ratings. No notes and no chip answers. The page listens with onSnapshot.

@@ -355,6 +355,7 @@
     if (play.toReq) { play.toReq = false; liveTimeout(); }
     if (play.fireReq) { play.fireReq = false; liveFire(); }
     updTO();
+    mresCheckpoint();   // a watched career match is saved after every rally (src/30c)
     if (arena.ball) arena.ball.z = 0;
     arena.trail = [];
   }

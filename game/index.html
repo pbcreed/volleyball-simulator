@@ -8696,6 +8696,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (play.toReq) { play.toReq = false; liveTimeout(); }
     if (play.fireReq) { play.fireReq = false; liveFire(); }
     updTO();
+    mresCheckpoint();   // a watched career match is saved after every rally (src/30c)
     if (arena.ball) arena.ball.z = 0;
     arena.trail = [];
   }
@@ -8996,7 +8997,13 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (play.swAt) { play.swAt = 0; arena.flip = !arena.flip; }
     if (play.tlr) { play.tlr = null; play.keyAction = null; play.keyContact = null; $('krSkip').hidden = true; }   // a key rally replay in progress ends with the rest
     var M = play.M;
-    for (var i = play.ri; i < M.rallies.length; i++) {
+    logRallies(M, play.ri, M.rallies.length);
+    play.ri = M.rallies.length; play.segs = null; play.seg = null;
+    mresCheckpoint(); finish(); updTO();
+  }
+  // the logs, morale and side switches of rallies a to b, without playing them (Skip, and a resumed career match)
+  function logRallies(M, a, b) {
+    for (var i = a; i < b; i++) {
       var r = M.rallies[i];
       if (r.mor) setMorale(r.mor.tm);
       if (r.set !== play.lastSet) { play.lastSet = r.set; addFeed('<div class="setline">Set ' + (r.set + 1) + '</div>'); }
@@ -9004,8 +9011,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       addRallyLogs(r, i, M);
       if (r.sw) { addFeed('<div class="setline">' + (r.tto ? 'Technical timeout at 21 points, then switch sides' : 'Switch sides') + '</div>'); arena.flip = !arena.flip; if (!play.replay) seenShow(M, i + 1); }
     }
-    play.ri = M.rallies.length; play.segs = null; play.seg = null;
-    finish(); updTO();
   }
   var current = null;
   function envText(e) { if (!e || !e.beach) return 'Indoor: no wind, no sun.'; if (e.venue === 'gym') return 'Indoor sand gym: no wind, no sun, a loud crowd under the lights · Switch sides every 7 points.'; return (e.tod === 'night' ? 'Night under the lights · ' : e.tod === 'sunset' ? 'Sunset · ' : '') + (e.wx === 'hot' ? 'Hot: legs get heavy, tired players fade · ' : e.wx === 'drizzle' ? 'Drizzle: slick ball, more bump sets · ' : e.wx === 'overcast' ? 'Overcast · ' : '') + 'Wind: ' + ['calm', 'breezy', 'windy'][e.str] + (e.str ? (e.wind > 0 ? ' →' : ' ←') : '') + (e.sun ? ' · Sun in the eyes of whoever is on the left side' : '') + ' · Switch sides every 7 points.'; }
@@ -9013,7 +9018,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function toLeft() { if (!play || play.done || !play.ri || play.kr || krHeld()) return 0; var st = play.M.rallies[play.ri - 1].state; return st ? 1 - st.to[0] : 0; }
   function fireSpec() { var c = C.cm; if (!current || !current.cm || !c || (c.specMode || 'auto') !== 'manual' || !c.spec) return null; var k = Object.keys(c.spec).filter(function (q) { return SPEC[q] && !SPEC[q].pas; })[0]; return k ? SPEC[k] : null; }
   function fireLeft() { if (!play || play.done || !play.ri) return 0; var st = play.M.rallies[play.ri - 1].state; return st && st.fset !== st.s && !(st.fire > 0) ? 1 : 0; }
-  function liveFire() { var M = play.M, k = play.ri; if (!k || !fireLeft()) return; var M2 = seededSim(M.us, M.them, current.fmt, current.plan, current.len, resimSeed(M, k, 'fire'), { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k), fire: true }); M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line; current.res = M.res; current.sets = M.sets; current.line = M.line; var F = fireSpec(); try { addFeed('<div class="setline">' + esc(F ? F.ab : 'Ability') + ' fired: 8 rallies</div>'); } catch (x) {} }
+  function liveFire() { var k = play.ri; if (!k || !fireLeft()) return; liveResim(k, 'fire'); var F = fireSpec(); try { addFeed('<div class="setline">' + esc(F ? F.ab : 'Ability') + ' fired: 8 rallies</div>'); } catch (x) {} }
   function updTO() { var fb = $('fireBtn'), FS = fireSpec(); if (fb) { fb.hidden = !FS; if (FS) { var fl = fireLeft(); fb.disabled = !fl || !!(play && play.fireReq); var fst = play && play.ri ? play.M.rallies[play.ri - 1].state : null; fb.textContent = play && play.fireReq ? 'Firing…' : 'Fire ' + FS.ab + (fl || !fst ? '' : fst.fire > 0 ? ' (on)' : ' (used this set)'); } } krBtnUpd(); var b2 = $('toBtn'); if (!b2) return; var n = toLeft(); b2.disabled = !n || !!(play && play.toReq); b2.textContent = play && play.toReq ? 'Timeout called' : 'Timeout' + (n ? ' (1 left)' : ''); }
   /* ---- dropdowns: every select gets an animated menu (a bottom sheet on phones); the real select stays underneath, so forms, labels and saved values work as before ---- */
   var DD = null;
@@ -9166,10 +9171,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var PRI_NOTE = 'Priorities run top to bottom: the first gets about half the time, the second about a quarter, and so on. Use the arrows to reorder.';
   var GP_KEYS = [['serve', 'smode'], ['off', 'off'], ['setStyle', 'set'], ['opt', 'opt'], ['to', 'to']];   // Bare's frozen plan screen still uses these
   function liveTimeout() {
-    var M = play.M, k = play.ri; if (!k || toLeft() < 1) return;
-    var M2 = seededSim(M.us, M.them, current.fmt, current.plan, current.len, resimSeed(M, k, 'timeout'), { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k), forceTO: true });
-    M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
-    current.res = M.res; current.sets = M.sets; current.line = M.line;
+    var k = play.ri; if (!k || toLeft() < 1) return;
+    liveResim(k, 'timeout');
   }
   function sumSt(ps) { var t = { k: 0, ae: 0, att: 0, ace: 0, se: 0, blk: 0, dig: 0, ast: 0, sre: 0, rec: 0, sa: 0, sg: 0, bhe: 0, sva: 0, pr: 0, prn: 0, nf: 0, oht: 0, gd: 0 }; ps.forEach(function (p) { Object.keys(t).forEach(function (k) { t[k] += p.st[k]; }); }); return t; }
   function hitPct(s) { if (!s.att) return '.000'; var v = (s.k - s.ae) / s.att; return (v < 0 ? '-' : '') + Math.abs(v).toFixed(3).replace(/^0/, ''); }
@@ -9615,10 +9618,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   $('spdSeg').addEventListener('click', function (e) {
     if (e.target.id === 'pauseBtn') { setPause(!paused); return; }
     if (e.target.id === 'skip') { setPause(false); skipToEnd(); return; }
-    if (e.target.id === 'fireBtn') { if (fireLeft() && play && !play.done) { play.fireReq = true; if (!play.segs) { play.fireReq = false; liveFire(); } updTO(); } return; }
+    if (e.target.id === 'fireBtn') { if (fireLeft() && play && !play.done) { play.fireReq = true; if (!play.segs) { play.fireReq = false; liveFire(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'krSkip') { tlrSkip(); return; }
     if (e.target.id === 'krBtn') { if (play && play.krReq && !play.kr) play.krReq = false; else if (krCan()) play.krReq = true; krBtnUpd(); return; }
-    if (e.target.id === 'toBtn') { if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); } return; }
+    if (e.target.id === 'toBtn') { if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'musBtn2') { musToggle(); return; }
     if (e.target.id === 'sndBtn') { SND.on = !SND.on; e.target.setAttribute('aria-pressed', String(SND.on)); try { localStorage.setItem('eli-sound', SND.on ? '1' : '0'); } catch (x) {} if (!SND.on) ambStop(); else if (play && !play.done) ambStart(arena.env && arena.env.beach, arena.env && arena.env.str); return; }
     if (e.target.id === 'tagBtn') { showTags = !showTags; e.target.setAttribute('aria-pressed', String(showTags)); try { localStorage.setItem('eli-career-tags', showTags ? '1' : '0'); } catch (x) {} $('ticker').hidden = !showTags; return; }
@@ -10502,12 +10505,13 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmAbToast(k) { try { cmToast('<span class="px tl">NEW ABILITY</span><span class="up">' + ABIL[k].n + '</span>', 'lvl'); } catch (x) {} }
   function launchMatch(o) {
     $(o.slot || 'cmArenaSlot').appendChild($('arena'));
-    var M = seededSim(o.us, o.them, o.fmt, o.plan, o.len);
+    var keep = o.mres && !o.M ? mresSnap(o) : null;   // a watched career match: its recipe, taken before the first serve (src/30c)
+    var M = o.M || seededSim(o.us, o.them, o.fmt, o.plan, o.len);
     current = { date: today(), fmt: o.fmt, ev: o.evName, oppTV: 0, opp: o.themLabel, mates: [], plan: o.plan, res: M.res, sets: M.sets, line: M.line, len: o.len, stage: null, cm: true, usLabel: o.usLabel, onDone: o.onDone, onPlan: o.onPlan, xp: o.xp || null, auto: !!o.auto, hl: o.hl ? { base: o.hl.base } : null };
     $('arena').hidden = false; $('usName').textContent = o.usLabel; $('themName').textContent = o.themLabel;
     $('score').textContent = '0 - 0'; $('setsTxt').textContent = 'Set 1';
     CROWD_NOW = o.crowd != null ? o.crowd : null; sceneInit(o.us, o.them, o.fmt); arena.cm = true;
-    startPlayback(M);
+    startPlayback(M); if (keep) mresBegin(keep, M);
     if (!o.noScroll) (matchMedia('(max-height: 500px) and (orientation: landscape)').matches ? document.querySelector('#arena .board') : $('arena')).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
   function cmNextOpp() {
@@ -10571,7 +10575,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri], O = cmNextOpp(), base = O.base, riv = O.riv != null ? (c.rivals || []).filter(function (r2) { return r2.id === O.riv; })[0] || null : null;
     var oppN = O.oppN, them = JSON.parse(JSON.stringify(O.them)), pp = E.sub || c.partner, us = [cmAsPlayer(c, true), cmAsPlayer(pp, false)];
     if (E.wd) E.wd.cur = O.tid || null;
-    E.opp = null; hlNewMatch();
+    hlNewMatch();   // (the round's opponent, E.opp, is used up when the result comes in: cmAfterMatch)
     var chem = E.sub ? 0 : Math.round(pp.chem || 0);
     var fb = (E.sub ? 0 : ({ great: 4, poor: -4 })[cmFit(c.arch, pp.arch)] || 0) + Math.floor(chem / 25);   // fit and chemistry: communication and morale
     if (fb) us.forEach(function (p) { p.mental = clamp(p.mental + fb, 1, 99); p.set = clamp(p.set + Math.round(fb * 0.75), 1, 99); p.pass = clamp(p.pass + Math.round(fb * 0.5), 1, 99); });
@@ -10579,12 +10583,20 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var ps = cmPS(c), plan = autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: !watch, big: stk.big, opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, blocker: ps.blk === 'none' ? 'none' : ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' }, us, them);
     if (watch) {
       cmBusy = true; renderCM();
-      launchMatch({ hl: { base: base }, xp: { kind: 'cm', mult: cmMatchMul(base), who: 'Lily' }, crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, fmt: 2, len: len, plan: plan, usLabel: 'Lily + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name, onPlan: function (pl) { var P2 = cmPS(C.cm); P2.smode = pl.serve; P2.tgs = planTgs(pl).slice(); P2.calls = planCalls(pl).slice(); P2.off = pl.off; P2.set = pl.setStyle; P2.opt = pl.opt; P2.to = pl.to; P2.blk = pl.blocker === 'p0' ? 'clover' : pl.blocker === 'p1' ? 'partner' : 'auto'; save(); }, onDone: function (M) { cmBusy = false; var pre = cmSnap(); cmAfterMatch(M, base, riv); cmPost(pre); } });
+      launchMatch(cmWatchOpts({ base: base, riv: riv ? riv.id : null, tid: O.tid || null, mult: cmMatchMul(base), crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, len: len, plan: plan, usLabel: 'Lily + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name }));
     } else cmAfterMatch(simMatch(us, them, 2, plan, len), base, riv);
+  }
+  // The launch options of a watched match of Lily's. L is plain data (the match's recipe, saved by src/30c so a reload
+  // can resume it): base and riv (a rival's id) are what the result needs; the callbacks are rebuilt from them.
+  function cmWatchOpts(L) {
+    var riv = L.riv != null ? (C.cm.rivals || []).filter(function (r2) { return r2.id === L.riv; })[0] || null : null;
+    return Object.assign({}, L, { mres: true, hl: { base: L.base }, xp: { kind: 'cm', mult: L.mult, who: 'Lily' }, fmt: 2,
+      onDone: function (M) { mresClear(); cmBusy = false; var pre = cmSnap(); cmAfterMatch(M, L.base, riv); cmPost(pre); } });
   }
   // XP from what she actually did in the match
   function cmAfterMatch(M, base, riv) {
     var c = CM = C.cm, E = c.ev; if (!E) { renderCM(); return; }
+    E.opp = null;   // this round's opponent is used up; it stayed scouted while the match was watched, so the screen didn't scout another
     hlAfterMatch(M, base);   // highlights: no randomness, so results are unchanged
     var st = M.us[0].st, win = M.res === 'W', sets = M.sets.map(function (s) { return s[0] + '-' + s[1]; }).join(', '), rd = E.kind === 'dual' ? '' : evRd(E);
     if (win && c.stage === 'college') c.nil = (c.nil || 0) + 40;
@@ -10978,6 +10990,136 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var S = CM.world ? cmTourSt(CM, E.tier, E.w) : { st: 'main' }, pools = Math.round(T.main / (T.ps || 4)), ko = T.adv === 'elite' ? 'pool winners to the quarterfinals, 2nd and 3rd to a round of 12' : 'the top two of each pool' + (T.adv > pools * 2 ? ' and the best thirds' : '') + ' to the knockout rounds';
     return T.n + ': ' + T.main + ' teams in ' + pools + ' pools of ' + (T.ps || 4) + (T.pool === 'mod' ? ' (winners and losers play a second match)' : ' (everyone plays everyone)') + ', then ' + ko + '. Every match 2 of 3 sets.' +
       (T.q ? ' ' + T.q + ' teams play a qualifier for ' + T.qa + ' places: one loss and you are out.' : '') + (S.st === 'qual' ? ' Lily starts in the qualifier.' : '');
+  }
+  /* ---- Save and resume a watched career match (Key Rallies K8, first step; Eli's picks 6A and 7B, Dec 8) ----
+     A watched match of Lily's is kept on this device, apart from the career save, under 'eli-career-match':
+       - its recipe: both teams and the plan as they were before the first serve, and the match's dice seed;
+       - the list of everything the player did that changed it (timeouts and fired abilities; the game plan was removed
+         on Dec 8), each with the rally it came after and the plan at that moment;
+       - a checkpoint after every rally: the score and the players' state (match stats, morale, ability uses).
+     On reload the recipe and the list replay the match up to the checkpoint and playback goes on from there, so
+     it's the same match as never closing. If the replay doesn't reach the same checkpoint (the game changed in
+     between), the score is kept and Lily finishes the match on her own. The career save's shape doesn't change. */
+  var MRES_KEY = 'eli-career-match', MRES_V = 1;
+  var MRES = null, MRES_M = null;   // the record of the career match being watched, and its match object
+
+  function mresClone(x) { return x == null ? x : JSON.parse(JSON.stringify(x)); }
+  // which career, event, round and moment a saved match belongs to (her skill caps are set once, at random, when a career starts)
+  function mresAt(c) {
+    var E = c && c.ev; if (!E) return '';
+    return [c.year, c.week, E.name, E.kind, E.ri, (E.log || []).length, c.rec.w, c.rec.l, SK.map(function (k) { return c.cap[k]; }).join('.')].join('|');
+  }
+  // the checkpoint: everything a resumed match restarts from (the same fields the engine's own resume reads)
+  function mresCp(r) { return r ? { sc: r.score, set: r.set, state: r.state, box: r.box, mor: r.mor, hid: r.hid } : null; }
+  function mresSame(r, cp) { return !!r && !!cp && JSON.stringify([r.state, r.box, r.mor, r.hid]) === JSON.stringify([cp.state, cp.box, cp.mor, cp.hid]); }
+  function mresWrite() { if (MRES) lsPut(MRES_KEY, JSON.stringify(MRES)); }
+  function mresClear() { MRES = null; MRES_M = null; try { if (localStorage.getItem(MRES_KEY) != null) lsPut(MRES_KEY, null); } catch (e) {} }
+  // a saved match, read with defaults; anything unreadable or from another version is dropped
+  function mresRead() {
+    var R = null, txt = null; try { txt = localStorage.getItem(MRES_KEY); R = JSON.parse(txt || 'null'); } catch (e) { R = null; }
+    if (!R) { if (txt != null) mresClear(); return null; }
+    var o = R.o, ok = R.v === MRES_V && typeof R.at === 'string' && typeof R.seed === 'number' && o && Array.isArray(o.us) && Array.isArray(o.them) && o.plan && typeof o.base === 'number';
+    if (!ok) { mresClear(); return null; }
+    R.acts = Array.isArray(R.acts) ? R.acts.filter(function (a) { return a && a.k > 0 && (a.t === 'timeout' || a.t === 'fire') && a.plan; }) : [];
+    R.k = R.k > 0 ? Math.floor(R.k) : 0; if (!R.cp) R.k = 0;
+    R.req = R.req || {}; o.len = o.len || 'best3';
+    return R;
+  }
+  // launchMatch (src/30): the recipe is copied before the first serve, then the record starts once the match has its seed
+  function mresSnap(o) {
+    var L = {}; Object.keys(o).forEach(function (k) { if (typeof o[k] !== 'function' && k !== 'mres' && k !== 'hl' && k !== 'xp' && k !== 'slot') L[k] = o[k]; });
+    return { at: mresAt(C.cm), nid: C.cm.nid || 0, o: mresClone(L) };
+  }
+  function mresBegin(keep, M) {
+    MRES = { v: MRES_V, at: keep.at, nid: keep.nid, o: keep.o, seed: M.seed, acts: [], k: 0, cp: null, req: {}, plan: null };
+    MRES_M = M; mresWrite();
+  }
+  function mresLive() { return !!(MRES && play && play.M === MRES_M && !play.replay); }
+  // after every rally, and when a timeout or ability is asked for during one
+  function mresCheckpoint() {
+    if (!mresLive()) return;
+    var k = play.ri; MRES.k = k; MRES.cp = mresCp(k ? MRES_M.rallies[k - 1] : null);
+    MRES.req = { to: !!play.toReq, fire: !!play.fireReq }; MRES.plan = mresClone(current.plan);
+    mresWrite();
+  }
+  // Re-simulates the rest of a match after rally k (a timeout or a fired ability), on dice derived from the match's seed,
+  // the rally and what changed. The one place this is done: live (below) and when a saved match is replayed.
+  function matchResim(M, k, why, plan, fmt, len) {
+    var from = { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k) };
+    if (why === 'fire') from.fire = true; else if (why === 'timeout') from.forceTO = true;
+    var M2 = seededSim(M.us, M.them, fmt, plan, len, resimSeed(M, k, why), from);
+    M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
+  }
+  function liveResim(k, why) {
+    var M = play.M; matchResim(M, k, why, current.plan, current.fmt, current.len);
+    current.res = M.res; current.sets = M.sets; current.line = M.line;
+    if (mresLive()) { MRES.acts.push({ k: k, t: why, plan: mresClone(current.plan) }); mresCheckpoint(); }
+  }
+
+  // The career is put back to how it was at the first serve, whenever it was last saved during the match: her abilities
+  // (the match learns into them) and the news since (new abilities are announced as the match is simulated). The replay
+  // then does both again, exactly once. Lily's own player links back to her career, as cmAsPlayer made her.
+  function mresTeams(R) {
+    var c = C.cm, us = mresClone(R.o.us), them = mresClone(R.o.them), E = c.ev;
+    if (R.nid >= 0 && c.news) { c.news = c.news.filter(function (n) { return !(n.id > R.nid); }); c.nid = R.nid; }
+    if (E && E.wd) E.wd.cur = R.o.tid || null; hlNewMatch();   // as when the match started (cmPlay)
+    us.forEach(function (p) {
+      if (!p.isEli) return;
+      if (p.ab && c.ab) { Object.keys(c.ab).forEach(function (k) { delete c.ab[k]; }); Object.assign(c.ab, p.ab); p.ab = c.ab; p.abRef = c.ab; }
+      if (c.ds) p.ds = c.ds; p.abNote = cmAbNote;
+    });
+    return { us: us, them: them };
+  }
+  // Opening Lily's career with a match saved: replay it and watch on from where it was left. Runs once the screen is up
+  // (never behind the main menu, and never over another match).
+  function mresMaybe() {
+    var R = mresRead(); if (!R) return;
+    var c = C.cm, E = c && c.ev;
+    if (!c || c.retired || !E || E.done || R.at !== mresAt(c)) { mresClear(); return; }
+    if (tab !== 'cm' || !$('menu').hidden || cmBusy || (play && !play.done && !play.replay)) return;
+    CM = c; var o = R.o, L = cmWatchOpts(o), T = mresTeams(R), M = null, plan = R.plan || (R.acts.length ? R.acts[R.acts.length - 1].plan : o.plan);
+    cmBusy = true; renderCM();
+    try {
+      M = seededSim(T.us, T.them, 2, mresClone(o.plan), o.len, R.seed);
+      R.acts.forEach(function (a) { if (a.k <= M.rallies.length) matchResim(M, a.k, a.t, mresClone(a.plan), 2, o.len); else M = null; });
+      if (M && R.k && !(R.k <= M.rallies.length && mresSame(M.rallies[R.k - 1], R.cp))) M = null;
+    } catch (e) { M = null; }
+    if (!M) { mresAuto(R, L); return; }
+    MRES = R; launchMatch(Object.assign({}, L, { M: M, us: M.us, them: M.them, plan: mresClone(plan) })); MRES_M = M;
+    mresSkipTo(R.k);
+    if (play && !play.done) { play.toReq = !!R.req.to; play.fireReq = !!R.req.fire; updTO(); }
+    mresCheckpoint();
+  }
+  // Playback catches up to rally k without showing the rallies: their logs, scores and side switches, as Skip does.
+  function mresSkipTo(k) {
+    var M = play.M;
+    if (k >= M.rallies.length) { skipToEnd(); return; }
+    if (!k) return;
+    logRallies(M, 0, k);
+    var r = M.rallies[k - 1], done = M.sets.filter(function (s, i) { return i < r.set; }).map(function (s) { return s[0] + '-' + s[1]; });
+    play.ri = k; play.segs = null; play.seg = null; play.wait = 900;
+    $('score').textContent = r.score[0] + ' - ' + r.score[1];
+    $('setsTxt').textContent = 'Set ' + (r.set + 1) + (done.length ? ' · ' + done.join(', ') : '');
+    if (r.mor) arena.sides.forEach(function (sd, si) { sd.forEach(function (pl, i) { pl.mor = r.mor.ps[si][i]; }); });
+    boardUpd(M, k - 1); renderLive(M, k - 1); updTO();
+  }
+  // Decision 7B: the replay didn't reach the saved point (the game changed since), so the score is kept and Lily plays
+  // out the rest on her own, from the checkpoint, on dice of its own. If even that fails, the match is played again.
+  function mresAuto(R, L) {
+    var c = C.cm, M = null, cp = R.cp;
+    mresClear();
+    try {
+      var T = mresTeams(R), plan = mresClone(R.plan || R.o.plan);
+      if (cp) {
+        var stub = { set: cp.set, score: cp.sc, box: cp.box, mor: cp.mor, state: cp.state, hid: cp.hid, ev: [], text: '', win: -1, stub: true }, pre = [];
+        for (var i = 0; i < R.k; i++) pre.push(stub);   // the rallies already played: only their totals are known
+        M = seededSim(T.us, T.them, 2, plan, R.o.len, hashN(R.seed + ':' + R.k + ':auto'), { r: cp, rallies: pre });
+      } else M = seededSim(T.us, T.them, 2, plan, R.o.len, hashN(R.seed + ':auto'));
+      if (!M || !M.res) M = null;
+    } catch (e) { M = null; }
+    if (!M) { cmBusy = false; cmNews("The match in progress couldn't be picked up after the game was updated, so it will be played again."); save(); renderCM(); return; }
+    cmNews("The game was updated during the match, so it couldn't be replayed exactly. Lily finished it herself" + (cp ? ' from ' + cp.sc[0] + '-' + cp.sc[1] + ' in set ' + (cp.set + 1) : '') + '.');
+    L.onDone(M);
   }
   /* ---- practice: a session you can watch or sim, graded against what the drill usually gives ---- */
   var CM_SESS = {
@@ -13014,7 +13156,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!play || play.done) musPlay('chill');
     $('tabSim').setAttribute('aria-pressed', String(t === 'sim')); $('tabCM').setAttribute('aria-pressed', String(t === 'cm')); $('tabEC').setAttribute('aria-pressed', String(t === 'ec'));
     try { localStorage.setItem('eli-career-tab', t); } catch (e) {}
-    if (t === 'cm') renderCM();
+    if (t === 'cm') { renderCM(); setTimeout(mresMaybe, 0); }   // a career match left mid-way picks up where it was (src/30c)
     if (t === 'ec') renderEC();
     if (t === 'idle') idleEnter(); else idleLeave();
     lookSync();
