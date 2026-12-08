@@ -95,7 +95,7 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
     throw new Error('could not click ' + s + (why ? ' (' + why.trim() + ')' : ''));
   };
   const tab = async (v) => { await clearSheets(); const t = await vis('#cmRoot [data-act=tab][data-v=' + v + ']'); if (!t) return false; await press(t); await page.waitForTimeout(150); return true; };
-  const arenaOn = () => page.evaluate(() => { const a = document.getElementById('arena'); return !!(a && !a.hidden && a.offsetParent); });
+  const arenaOn = () => page.evaluate(() => { const a = document.getElementById('arena'); return !!(a && !a.hidden && a.getClientRects().length); });   // offsetParent is null for the full-screen Stadium view (position: fixed)
   // career state, read from the top bar (computer) or the stat strip (phone)
   const hud = () => page.evaluate(() => {
     const t = (document.querySelector('#cmRoot .bbar') || document.querySelector('#cmRoot .pstrip') || {}).innerText || '';
