@@ -737,6 +737,7 @@
     stUi(true); stFit();
   }
   var ST_KR_SKY = 0.08;   // the share of the court picture's height (sky) above the screen during a key rally on a wide screen
+  var ST_KR_NEED = 0.85;   // how far down the court picture the sand a key rally marks reaches: the near sideline (0.81) and the shot areas past it
   function stFit() {
     var A = $('arena'), cv = $('court');
     if (!ST.on || A.hidden) { cv.style.width = ''; cv.style.height = ''; return; }
@@ -750,8 +751,17 @@
     // a key rally on a wide screen (Eli, Dec 8, 1B): the court stays full size under a bar along the bottom, and sits higher,
     // the top of its sky off the screen, so the bar covers less sand
     var sky = krOn && wide ? ST_KR_SKY : 0;
-    var w = Math.max(200, Math.min(availW, availH * 2 / (1 - sky))); cv.style.width = Math.floor(w) + 'px'; cv.style.height = Math.floor(w / 2) + 'px';
-    cv.style.marginTop = sky ? -Math.round(w / 2 * sky) + 'px' : '';
+    var w = Math.max(200, Math.min(availW, availH * 2 / (1 - sky)));
+    var size = function () { cv.style.width = Math.floor(w) + 'px'; cv.style.height = Math.floor(w / 2) + 'px'; cv.style.marginTop = sky ? -Math.round(w / 2 * sky) + 'px' : ''; };
+    size();
+    // ...but never so big that the bar covers the near side of the court (Eli, Dec 8: "when you are hitting, it is impossible
+    // to see all the options because the ui covers it", on shorter screens): the court shrinks until the sand it marks clears
+    // the bar (it refits when the bar's rows change)
+    if (sky) {
+      var base = cv.getBoundingClientRect().top + Math.round(w / 2 * sky), barT = $('krPanel').getBoundingClientRect().top;
+      var fitW = barT > base ? 2 * (barT - 6 - base) / (ST_KR_NEED - sky) : w;
+      if (fitW < w) { w = Math.max(200, fitW); size(); }
+    }
     // where the court sits: the score bug, the play-by-play line and the hint float over its corners
     var cr = cv.getBoundingClientRect(), bd = A.querySelector('.board');
     A.style.setProperty('--cvL', Math.round(cr.left) + 'px'); A.style.setProperty('--cvT', Math.max(0, Math.round(cr.top)) + 'px');

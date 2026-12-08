@@ -533,7 +533,7 @@
     var wasHidden = $('krPanel').hidden; $('krPanel').hidden = false;
     if (ST.on && ST.dr) stDrawer(ST.dr); else if (ST.on && wasHidden) stFit();
     if (!ST.on && wasHidden) (LAY() === 'desk' ? $('krPanel') : $('court')).scrollIntoView({ block: LAY() === 'desk' ? 'nearest' : 'start', behavior: krScrollB() });   // phone: the match view first, the panel under it (review fix)
-    krRender(); krSettle(K);
+    KRV.barH = -1; krRender(); krSettle(K);   // a new decision fits the court to its own bar once
     var f = $('krPanel').querySelector('[data-krt]') || $('krCommit');
     if ($('menu').hidden) f.focus({ preventScroll: true });
   }
@@ -634,6 +634,7 @@
     $('krReset').disabled = !(s.spot || s.aim || s.zone || s.seam || s.hes || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));
     krDraw();
     $('krKey').innerHTML = krKeyHtml(d);
+    var bh = $('krPanel').offsetHeight; if (ST.on && bh !== KRV.barH) { KRV.barH = bh; stFit(); }   // the bar's rows changed: keep the court clear of it
   }
   // the block the screen shows: her team's call when she defends, the block she sees when she adjusts, and when she
   // attacks, her read of their block (the darker, the more likely). Each: zone, strength, defending side, hit point.
