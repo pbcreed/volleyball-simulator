@@ -7,7 +7,11 @@
 //  3. Asking again reveals nothing new: the same what-if always gives the same copies.
 //  4. No peeking: at a defend decision the copies' shots follow her read of the hitter, not the shot the engine already
 //     drew. The share of copies using the true shot matches her read's share for it.
-//  5. Opponent answers (choice 2C): a what-if that sets their shot or their block call is the one they play.
+//  5. A copy that sets their shot or their block call plays that answer (the ghost uses it for her read's likeliest one).
+//  6. The ghost (Eli, Dec 8, choice 3A, krLikely): the same pick always gives the same ghost, it plays to the end of the
+//     point, and their shot in it is the one her read rates likeliest.
+//  7. An unmoved defender stays where she stands (choice 6A): the screen's choice sends her current spot, and the attack
+//     is played with her exactly there (Volleyball IQ doesn't move her).
 // Run: node tests/key-rally-predict.js
 'use strict';
 const path = require('node:path');
@@ -98,12 +102,18 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     out.dist = dist;
 
     // 4 and 5. no peeking at a defend decision, and opponent answers
-    var peek = { n: 0, truth: 0, read: 0 }, force = { def: 0, defHit: 0, atk: 0, atkHit: 0 };
+    var peek = { n: 0, truth: 0, read: 0 }, force = { def: 0, defHit: 0, atk: 0, atkHit: 0 }, likely = { n: 0, again: true, full: 0, top: 0 };
     cases.forEach(function (c, ci) {
       for (var k = 2; k < 40; k += 3) {
         var S = setup(c, k, (ci + k) % 2);
         playRally(S, function (d) { return d._ai; }, function (d, ch) {
           if (d.kind === 'defend' && d.see && d.see.shots) {
+            var L1 = krLikely(S.src, S.drv.kr.log, d, ch, { n: 12 }), L2 = krLikely(S.src, S.drv.kr.log, d, ch, { n: 12 });
+            likely.n++;
+            if (!L1.ok || JSON.stringify(L1.run.ev) !== JSON.stringify(L2.run.ev)) likely.again = false;
+            if (L1.run && L1.run.end !== 'on') likely.full++;
+            var la = L1.run && L1.run.ev.filter(function (e) { return e.a === 'attack'; })[0];
+            if (L1.top && la && la.dir === L1.top.id) likely.top++;
             var truth = null;   // the shot the engine drew: what the match's own continuation plays
             var ex = krPredict(S.src, S.drv.kr.log, d, ch, { exact: true, n: 1 }).runs[0];
             var aE = ex && ex.ev.filter(function (e) { return e.a === 'attack'; })[0]; truth = aE && aE.dir;
@@ -120,7 +130,30 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
         });
       }
     });
-    out.peek = peek; out.force = force;
+    out.peek = peek; out.force = force; out.likely = likely;
+
+    // 7. an unmoved defender stays where she stands (the screen's own krChoice, as Commit sends it)
+    var six = { n: 0, sent: 0, kept: 0 };
+    cases.forEach(function (c, ci) {
+      for (var k = 2; k < 40; k += 2) {
+        var S = setup(c, k, (ci + k) % 2), st = S.src.from && S.src.from.r.state, c0 = st && st.flip ? 1 : 0, mine = [];
+        playRally(S, function (d) {
+          if (!(d.kind === 'defend' && d.info.role === 'defend' && d.area)) return d._ai;
+          var keep = play, ch6, here;
+          play = { kr: { sel: { tech: null, aim: null, spot: null, seam: null, hes: false }, ci: S.src.ci, cs: [c0, 1 - c0] } };
+          try { ch6 = krChoice(d, play.kr.sel); here = spLoc(c0, spPosAt(d.now.tl, 0, S.src.ci, d.now.t)); } finally { play = keep; }
+          six.n++; if (ch6.spot && Math.abs(ch6.spot.u - here.u) + Math.abs(ch6.spot.v - here.v) < 1e-6) six.sent++;
+          mine.push({ at: d.ev.length, spot: ch6.spot });
+          return ch6;
+        });
+        var R0 = S.drv.M.rallies[S.k];
+        mine.forEach(function (m) {
+          var a = R0 && R0.ev.slice(m.at).filter(function (e) { return e.a === 'attack'; })[0], got = a && a.spAt && a.spAt['d0' + S.src.ci];
+          if (got && m.spot && Math.abs(got.u - m.spot.u) + Math.abs(got.v - m.spot.v) < 1e-6) six.kept++; else note('stays', 'case ' + c[0] + ' rally ' + k + ': ' + JSON.stringify(got) + ' vs ' + JSON.stringify(m.spot));
+        });
+      }
+    });
+    out.six = six;
     return out;
   })()`));
 
@@ -132,6 +165,10 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.peek.n > 20 && Math.abs(pt - pr) < 0.06, 'no peeking: at ' + r.peek.n + ' defend decisions the copies use the true shot ' + (pt * 100).toFixed(1) + '% of the time, her read gives it ' + (pr * 100).toFixed(1) + '%');
   check(r.force.def > 40 && r.force.defHit / r.force.def > 0.75, 'opponent answers: their shot set by the what-if is the one hit in ' + r.force.defHit + ' of ' + r.force.def + ' copies (the hitter can still change it after reading the block)');
   check(r.force.atk > 20, 'opponent answers on her attack ran ' + r.force.atk + ' copies');
+  check(r.likely.n > 20 && r.likely.again, 'the ghost: the same pick always gives the same likeliest play (' + r.likely.n + ' defend decisions)');
+  check(r.likely.full === r.likely.n, 'the ghost plays to the end of the point (' + r.likely.full + ' of ' + r.likely.n + ')');
+  check(r.likely.top / r.likely.n > 0.6, 'the ghost\'s shot is the one her read rates likeliest in ' + r.likely.top + ' of ' + r.likely.n + ' (the hitter can still change it after reading the block)');
+  check(r.six.n > 10 && r.six.sent === r.six.n && r.six.kept === r.six.n, 'an unmoved defender stays where she stands: her spot sent ' + r.six.sent + ' and kept in the attack ' + r.six.kept + ' of ' + r.six.n + ' times');
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   if (r.bad.length) console.log('  first problems: ' + r.bad.join('\n                  '));
 

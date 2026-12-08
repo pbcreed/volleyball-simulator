@@ -43,6 +43,13 @@ const instrumented = instrument(html, `
     },
     aimOf: function (id) { var A = play.kr.d.aims[id]; return { u: A.u, v: A.v, r: A.r }; },
     // nothing on the decision tells the screen what the AI would choose
+    // What if (Eli, Dec 8): the pool, the ghost and her read as ranges; an unmoved defender stays where she stands (6A)
+    what: function () { var K = play.kr, P = K.pv, pool = krPool(); return { left: pool.left, max: pool.max, ghost: !!(P && P.tl && P.tl.acts.length), cl: P ? P.cl : null, top: P && P.top, ok: P ? P.ok : null, rows: document.querySelectorAll('#krWhat .krRg').length, btn: $('krWhatBtn').textContent, off: $('krWhatBtn').disabled }; },
+    stays: function () {
+      var K = play.kr, d = K.d; if (!krStays(d) || K.sel.spot) return null;
+      var p = spLoc(K.cs[0], krPos(d, d.now.t)[0][K.ci]), b = krBase(d), ch = krChoice(d, K.sel);
+      return !!ch.spot && Math.hypot(b.u - p.u, b.v - p.v) < 1e-6 && Math.hypot(ch.spot.u - p.u, ch.spot.v - p.v) < 1e-6;
+    },
     noLeak: function () { var t = $('krPanel').textContent; return !/recommend|\bbest\b|suggest/i.test(t) && !/\bAI\b/.test(t); },
     key: function (k) { var r = play.M.rallies[k]; return r ? { kr: r.kr, ev: r.ev.length, tl: !!r.tl } : null; },
     // Key Rallies K3R: the replay of a decided key rally
@@ -124,7 +131,7 @@ async function open(browser, options) {
 const shots = process.env.KR_SHOTS;
 const state = (page) => page.evaluate(() => window.krTest.state());
 const seen = new Set();
-let clips = 0, lines = 0, covers = 0, whats = 0, answers = 0, k7tags = 0, k7turns = 0;   // key rally steps, their result lines and what-ifs, per layout
+let clips = 0, lines = 0, covers = 0, whats = 0, poolOut = 0, stays = 0, defs = 0, k7tags = 0, k7turns = 0;   // key rally steps, their result lines and what-ifs, per layout
 // waits for the match to reach a state
 async function until(page, fn, arg, timeout) {
   const t0 = Date.now();
@@ -178,6 +185,9 @@ async function decide(page, touch, label, step) {
     assert(Math.hypot(aim.u - A.u, aim.v - A.v) <= A.r + 0.02, 'the aim is clamped into the shot\'s area');
   }
   if (s.d.area) {
+    const st = await page.evaluate(() => window.krTest.stays());
+    if (s.d.role === 'defend') defs++;
+    if (st !== null) { assert(st, 'a defender\'s marker starts where she stands, and Commit without moving it keeps her there'); stays++; }
     // tap far away (the far corner of her court), then drag: the marker is clamped into what she can reach
     const far = await page.evaluate(() => window.krTest.toScreen(0, 9.2, -4.3));
     await tap(page, far, touch);
@@ -219,18 +229,22 @@ async function decide(page, touch, label, step) {
     assert(!w3.over && w3.top, 'and switches back to the overhead court');
   }
   if (await page.locator('#krTrack .krTk.now').count() !== 1) assert.fail('the rally track lights the decision in front of her');   // K6 (4D)
-  if (step % 2 === 0) {   // K5: a what-if before committing: results and a ghost, and the opponent's answer replays it
-    await page.locator('#krWhatBtn').click();
-    const pv = await page.locator('#krWhat .krPv').textContent();
-    assert(/What if/.test(pv) && /won \d+%/.test(pv) && await page.locator('#krWhat [data-krg]').count() > 0, 'a what-if shows how the copies went: ' + pv.slice(0, 80));
-    assert(await page.evaluate(() => window.krTest.noLeak()), 'a what-if shows no recommendation');
-    whats++;
-    const ans = page.locator('#krWhat [data-kra]');
-    if (await ans.count() > 1) {
-      await ans.nth(1).click();
-      assert(await ans.nth(1).getAttribute('aria-pressed') === 'true' && await page.locator('#krWhat .krPv').count() === 1, 'an opponent answer replays the what-if');
-      answers++;
-    }
+  if (step % 2 === 0) {   // What if (Eli, Dec 8): her read as ranges and a ghost of the likeliest play, from a pool per match
+    const w0 = await page.evaluate(() => window.krTest.what());
+    assert(w0.max >= 2 && w0.max <= 6 && w0.left >= 0 && w0.left <= w0.max && w0.btn.includes(w0.left + ' left'), `the What if button shows the uses left (${w0.btn}, ${w0.max} a match)`);
+    if (w0.left > 0) {
+      assert(!w0.off, 'What if is ready while uses are left');
+      await page.locator('#krWhatBtn').click();
+      const w1 = await page.evaluate(() => window.krTest.what());
+      const pv = await page.locator('#krWhat .krPv').textContent();
+      assert(w1.left === w0.left - 1 && w1.off, `a What if uses one (${w0.left} to ${w1.left}) and can't be asked again for the same pick`);
+      assert(/What if/.test(pv) && /her read/.test(pv) && !/\b(won|lost|goes on)\b/.test(pv), 'a what-if shows her read, with no won or lost shares: ' + pv.slice(0, 80));
+      assert(await page.locator('#krWhat [data-kra], #krWhat [data-krg]').count() === 0, 'no "what if they" answers and no list of outcomes');
+      if (['defend', 'attack', 'receive', 'serve'].includes(s.d.kind)) assert(w1.rows > 0, `her read of them shows as ranges (${s.d.kind}: ${w1.rows} rows)`);
+      assert(w1.ok && w1.ghost && w1.cl > 0 && w1.cl <= 1, `the ghost plays the likeliest play as she pictures it, as clear as her read (${w1.cl && w1.cl.toFixed(2)})`);
+      assert(await page.evaluate(() => window.krTest.noLeak()), 'a what-if shows no recommendation');
+      whats++;
+    } else { assert(w0.off, 'What if is off once the match\'s uses are gone'); poolOut++; }
   }
   if (shots) await page.screenshot({ path: path.join(shots, label + '-' + step + '-' + s.d.kind + '.png') });
   await page.waitForTimeout(Math.max(0, 330 - (Date.now() - t0)));   // a click right after a decision appears is ignored, and Commit shows it is off until then
@@ -266,7 +280,7 @@ async function slice(browser, options, label) {
     await btn.click(); assert((await state(page)).req, 'Take rally queues the next rally');
     await btn.click(); assert(!(await state(page)).req, 'a second press cancels it');
     await page.locator('#pauseBtn').click();
-    clips = 0; lines = 0; covers = 0; whats = 0; answers = 0; k7tags = 0; k7turns = 0;
+    clips = 0; lines = 0; covers = 0; whats = 0; poolOut = 0; stays = 0; defs = 0; k7tags = 0; k7turns = 0;
     let rallies = 0, decisions = 0, handBack = false, instant = false, replays = 0, watched = false, skipped = 0;
     const want = ['receive', 'serve', 'set', 'attack', 'defend'], mine = new Set();
     for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k)) || !handBack); round++) {
@@ -339,7 +353,8 @@ async function slice(browser, options, label) {
     assert(decisions >= 3, `she made decisions on the court (${decisions})`);
     assert(clips > 0, `the match view played up to the next decision after a Commit (${clips} times)`);
     assert(covers > 0, 'a picked defense spot shows what she covers from it');
-    assert(whats > 0, `what-ifs ran (${whats}, ${answers} with an opponent answer)`);
+    assert(whats > 0, `what-ifs ran (${whats}, ${poolOut} asked with none left)`);
+    assert(stays === defs, `an unmoved defender's marker started where she stood (${stays} of ${defs} defender decisions)`);
     assert(lines > 0, `a result line said what her last pick led to (${lines} times)`);
     assert.deepEqual(want.filter((k) => !mine.has(k)), [], `every common decision kind came up on the ${label} layout`);
     assert(handBack, 'Hand back was tried');
@@ -349,7 +364,7 @@ async function slice(browser, options, label) {
     assert((await state(page)).res, 'the match has a result');
     assert(await page.locator('#result').isVisible(), 'the result shows');
     assert.deepEqual(errors, [], 'no page errors');
-    console.log(`  ok   ${label}: ${rallies} key rallies, ${decisions} decisions made on the court (${[...mine].sort().join(', ')}), Hand back${instant ? ' (an instant press ignored)' : ''}, ${replays} replays (1 watched on the recording, ${skipped} skipped), ${whats} what-ifs (${answers} with their answer), ${k7tags} pick tags and ${k7turns} turning points in replays, match finished, no page errors`);
+    console.log(`  ok   ${label}: ${rallies} key rallies, ${decisions} decisions made on the court (${[...mine].sort().join(', ')}), Hand back${instant ? ' (an instant press ignored)' : ''}, ${replays} replays (1 watched on the recording, ${skipped} skipped), ${whats} what-ifs (${poolOut} with none left), ${stays} of ${defs} defender starts where she stood, ${k7tags} pick tags and ${k7turns} turning points in replays, match finished, no page errors`);
   } finally {
     await context.close();
   }
