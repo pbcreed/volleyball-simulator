@@ -734,6 +734,7 @@
     $('stDock').querySelectorAll('[data-dr]').forEach(function (b) { if (b.dataset.dr !== 'exit') b.setAttribute('aria-pressed', String(ST.dr === b.dataset.dr)); });
     stUi(true); stFit();
   }
+  var ST_KR_SKY = 0.08;   // the share of the court picture's height (sky) above the screen during a key rally on a wide screen
   function stFit() {
     var A = $('arena'), cv = $('court');
     if (!ST.on || A.hidden) { cv.style.width = ''; cv.style.height = ''; return; }
@@ -741,13 +742,17 @@
     var cs = getComputedStyle(A), gap = parseFloat(cs.rowGap) || 0, vis = Array.prototype.filter.call(A.children, function (el) { return !el.hidden && getComputedStyle(el).display !== 'none' && getComputedStyle(el).position !== 'fixed'; }).length;
     var availH = A.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used - gap * Math.max(0, vis - 1) - 6;
     var availW = A.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), wide = innerWidth > 640;
-    var krOn = !$('krPanel').hidden, side = ST.dr === 'plan' || krOn ? Math.min(680, innerWidth * 0.56) : Math.min(420, innerWidth * 0.46), resOn = !$('result').hidden;
-    if ((ST.dr || resOn || krOn) && wide) availW -= side + 14;   // the side panel sits next to the court, not on top of it
-    A.classList.toggle('stside', !!(ST.dr || resOn || krOn) && wide); A.classList.toggle('stplan', ST.dr === 'plan' || (krOn && wide));
-    var w = Math.max(200, Math.min(availW, availH * 2)); cv.style.width = Math.floor(w) + 'px'; cv.style.height = Math.floor(w / 2) + 'px';
+    var krOn = !$('krPanel').hidden, side = ST.dr === 'plan' ? Math.min(680, innerWidth * 0.56) : Math.min(420, innerWidth * 0.46), resOn = !$('result').hidden;
+    if ((ST.dr || resOn) && wide) availW -= side + 14;   // the side panel sits next to the court, not on top of it
+    A.classList.toggle('stside', !!(ST.dr || resOn) && wide); A.classList.toggle('stplan', ST.dr === 'plan');
+    // a key rally on a wide screen (Eli, Dec 8, 1B): the court stays full size under a bar along the bottom, and sits higher,
+    // the top of its sky off the screen, so the bar covers less sand
+    var sky = krOn && wide ? ST_KR_SKY : 0;
+    var w = Math.max(200, Math.min(availW, availH * 2 / (1 - sky))); cv.style.width = Math.floor(w) + 'px'; cv.style.height = Math.floor(w / 2) + 'px';
+    cv.style.marginTop = sky ? -Math.round(w / 2 * sky) + 'px' : '';
     // where the court sits: the score bug, the play-by-play line and the hint float over its corners
     var cr = cv.getBoundingClientRect(), bd = A.querySelector('.board');
-    A.style.setProperty('--cvL', Math.round(cr.left) + 'px'); A.style.setProperty('--cvT', Math.round(cr.top) + 'px');
+    A.style.setProperty('--cvL', Math.round(cr.left) + 'px'); A.style.setProperty('--cvT', Math.max(0, Math.round(cr.top)) + 'px');
     A.style.setProperty('--cvW', Math.round(cr.width) + 'px'); A.style.setProperty('--cvBot', Math.max(0, Math.round(innerHeight - cr.bottom)) + 'px');
     if (bd) A.style.setProperty('--stBoardH', Math.round(bd.getBoundingClientRect().height) + 'px');
     var mo = A.querySelector('.momo'), ev = $('envTxt'), it = innerWidth > 640 && mo ? mo.getBoundingClientRect().bottom + 4 : 10;

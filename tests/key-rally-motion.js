@@ -1,6 +1,6 @@
 // Key rally motion (Dec 8): key rallies play smoothly, frame by frame. Simulator doubles matches take key rallies with
 // varied picks (techniques, aims, spots), on a fixed 60 fps clock, computer and phone, and every drawn figure is followed:
-//  1. Nobody jumps or runs impossibly fast in a step, the last step or the replay: under 0.6 m in a frame and 8.5 m/s
+//  1. Nobody jumps or runs impossibly fast in a step, the last step or the replay: under 0.6 m in a frame and 8.5 m/s of rally time (steps and the replay play faster than real time on purpose, KR_PACE)
 //     (the model's runs top out near 5 m/s). Covers the walk into the serve formation, the start of each step after a
 //     Commit, teammates parting, and the end of the replay. The replay's opening cut is the one exception, and it fades in.
 //  2. While a decision is up, the moment holds: nobody moves, lands or changes pose.
@@ -37,7 +37,10 @@ const html = instrument(fs.readFileSync(path.join(__dirname, '..', 'game', 'inde
         fake += 1000 / 60; __figs = []; var hadT = play.tlr; tick(fake, id);
         if (play.tlr && !play.tlr.step && play.tlr !== hadT) { starts++; if (arena.fade && fake - arena.fade < 50) fades++; ph = 'cut'; }
         var T = play.tlr; if (T && !T.form && T.tl) { var S = tlrSpots(T.tl, Math.max(T.t, T.a0 - TLR.toss)); for (var s = 0; s < 2; s++) for (var i = 0; i < 2; i++) { var p = spPosAt(T.tl, s, i, Math.max(T.t, T.a0 - TLR.toss)); dev = Math.max(dev, Math.hypot(S[s][i].x - p.x, S[s][i].y - p.y)); } }
-        F.push([ph, __figs, !!(T && T.t - T.t0 < Math.min(T.lead, 0.4))]);   // a clip's first moments: a pair that starts on one spot (a huddle) parts as they walk
+        // the playback pace (KR_PACE, Eli Dec 8): steps and the replay run faster than real time on purpose, so speeds are
+        // checked in the rally's own time (what the players really run), as a match watched at 3x is
+        var pace = T ? (T.step ? Math.max(speed, KR_PACE.step) : KR_PACE.replay) : 1;
+        F.push([ph, __figs, !!(T && T.t - T.t0 < Math.min(T.lead, 0.4)), pace]);   // a clip's first moments: a pair that starts on one spot (a huddle) parts as they walk
       };
       try {
         while (keys < nKey && guard++ < 40000 && play && !play.done) {
@@ -67,7 +70,7 @@ const PX = 276 / 16, DD = 0.88 / 8;
 function check(out, label) {
   const bad = { jump: [], fast: [], hold: [], cam: [], close: [], slide: [] }, F = out.F, KR = /^(clip|replay|decide)$/, slide = {};
   for (let i = 1; i < F.length; i++) {
-    const [pa, A] = F[i - 1], [pb, B] = F[i];
+    const [pa, A] = F[i - 1], [pb, B, , pace] = F[i], ms = (m) => m * 60 / (pace || 1);   // metres a second of rally time
     if (!KR.test(pb) && !KR.test(pa)) continue;
     const prev = {}; A.forEach((g) => { prev[g[0] + ':' + g[1]] = g; });
     if (A[0] && B[0] && A[0][3] - B[0][3] > 0.08) bad.cam.push(`frame ${i}: ${A[0][3].toFixed(2)} -> ${B[0][3].toFixed(2)}`);
@@ -77,8 +80,8 @@ function check(out, label) {
       if (pb === 'decide' && pa === 'decide' && (m > 1e-9 || g[6] !== p[6] || g[2] !== p[2])) bad.hold.push(`frame ${i} ${k}: ${p[2]} -> ${g[2]}, moved ${m.toFixed(3)} m`);
       if (pb === 'cut' || pb === 'normal') return;
       if (m > 0.6) bad.jump.push(`frame ${i} ${pa}->${pb} ${k}: ${m.toFixed(2)} m`);
-      else if (m * 60 > 8.5) bad.fast.push(`frame ${i} ${pb} ${k}: ${(m * 60).toFixed(1)} m/s`);
-      const sk = /^(ready|idle|set|serve|pass)$/.test(g[2]) && m * 60 > 3 && g[6] < 1;
+      else if (ms(m) > 8.5) bad.fast.push(`frame ${i} ${pb} ${k}: ${ms(m).toFixed(1)} m/s`);
+      const sk = /^(ready|idle|set|serve|pass)$/.test(g[2]) && ms(m) > 3 && g[6] < 1;
       slide[k] = sk ? (slide[k] || 0) + 1 : 0;
       if (slide[k] === 9) bad.slide.push(`frame ${i} ${pb} ${k}: ${g[2]} sliding`);
     });
