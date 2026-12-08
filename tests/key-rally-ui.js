@@ -73,11 +73,11 @@ const instrumented = instrument(html, `
     replayTwice: function () {
       var R = play.tlr, r = R.r, k = play.ri, keepNow = performance.now, keepRaf = window.requestAnimationFrame, id = ++loopId, fake0 = keepNow.call(performance), fake = fake0;
       var prim = function (o) { var c = {}; for (var key in o) { var v = o[key]; if (v === null || (typeof v !== 'object' && typeof v !== 'function')) c[key] = v; } return c; };
-      var snap = arena.sides.map(function (sd) { return sd.map(prim); }), clock0 = arena.clock;
+      var snap = arena.sides.map(function (sd) { return sd.map(prim); }), clock0 = arena.clock, big0 = [LEGEND.heroT, arena.shakeBig, arena.shake];   // the fake clock restarts, so the big-moment stamps it set must go back too
       var result = function () { return JSON.stringify([play.M.res, play.M.sets, play.M.rallies.map(function (q) { return [q.ev, q.win, q.score, q.kr]; })]); }, res0 = result();
       var restore = function () {
         arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var now = prim(pl); for (var key in now) if (!(key in snap[s][i])) delete pl[key]; Object.assign(pl, snap[s][i]); pl.apr = null; pl.ritual = null; }); });
-        arena.clock = clock0; play.ri = k; play.segs = null; play.tlr = null; play.wait = 0; play.keyContact = null; play.keyAction = null; arena.hitstop = 0; arena.ball = null; lastTs = 0;
+        arena.clock = clock0; LEGEND.heroT = big0[0]; arena.shakeBig = big0[1]; arena.shake = big0[2]; play.ri = k; play.segs = null; play.tlr = null; play.wait = 0; play.keyContact = null; play.keyAction = null; arena.hitstop = 0; arena.ball = null; lastTs = 0;
       };
       performance.now = function () { return fake; }; window.requestAnimationFrame = function () { return 0; };
       var runs = [], dev = 0, beats = 0, moved = 0, camZ = 0;
@@ -383,7 +383,8 @@ async function replayRepeat(browser) {
     for (let round = 0; round < 6 && !(out && out.beats); round++) {
       await until(page, () => { const s = window.krTest.state(); return s.can && !s.req; }, null, 60000);
       await page.locator('#krBtn').click();
-      await until(page, () => window.krTest.state().kr, null, 60000);
+      await until(page, () => { const x = window.krTest.state(); return x.kr || !x.req; }, null, 60000);
+      if (!(await state(page)).kr) continue;   // the rally never came to her (an ace, or an error before her first touch): it's decided at once
       await until(page, () => { const x = window.krTest.state(); return !x.kr || !!x.d; }, null, 20000);
       await page.locator('#krBack').click({ delay: 0 });
       await page.waitForFunction(() => { const x = window.krTest.state(); return !x.kr || x.d.age > 320; });
@@ -399,9 +400,12 @@ async function replayRepeat(browser) {
     }
     assert(out && out.beats > 0, 'a replay with her own touches shows their contact bursts');
     // skipping to the end of the match in the middle of a replay ends the replay with it
-    await until(page, () => { const s = window.krTest.state(); return s.can && !s.req; }, null, 60000);
-    await page.locator('#krBtn').click();
-    await until(page, () => window.krTest.state().kr, null, 60000);
+    for (let t = 0; t < 6; t++) {
+      await until(page, () => { const s = window.krTest.state(); return s.can && !s.req; }, null, 60000);
+      await page.locator('#krBtn').click();
+      await until(page, () => { const x = window.krTest.state(); return x.kr || !x.req; }, null, 60000);
+      if ((await state(page)).kr) break;
+    }
     await page.waitForFunction(() => { const x = window.krTest.state(); return x.d && x.d.age > 320; });
     await page.locator('#krBack').click();
     await until(page, () => !!window.krTest.replay(), null, 20000);
