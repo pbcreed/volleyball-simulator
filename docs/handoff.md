@@ -90,6 +90,26 @@ Shipped; details moved to [`docs/archive/handoff-ui-v107.md`](archive/handoff-ui
 ## Player world, ranking and tour (Dec 6)
 The player world (`src/17-world.js`, `src/30b-lily-world.js`), the world ranking, the real pro tour and Lily's calendar: see [`world.md`](world.md).
 
+## Career clock (Dec 9)
+Eli's picks are in `decisions.md` (2026-12-09). The goal is a true daily simulation, built in steps so each one can be undone:
+
+| Step | What | Numbers move? |
+|---|---|---|
+| 1 | The clock on today's weeks (below) | No |
+| 2 | Each day gets its own fixed dice | New seeded baselines |
+| 3 | Days exist: events on days, a midweek save shape, the "today" marker and Lily's day on Home | Meant to hold, with a check |
+| 4 | The week planned day by day | If the day chosen matters, yes |
+| 5 | Daily rules for energy, training load, injuries and growth | Yes: a full re-tune |
+| 6 | The live score box | No |
+
+**Step 1, how it works** (`src/34a-career-clock.js`):
+- The clock holds no rules. `clkTick` (every 40 ms) counts seven days at `CLK_MS` per day (700, 250 or 80 ms), then `clkWeek` asks for one week of Continue: `cmStepWeek(c, s0, on)` in `src/34`, the same function `cmContinue` loops over. So the days are for show, and a career played on the clock is the career Continue plays. Speed decides only when the next week is asked for.
+- **Waiting** (`clkHeld`): a match, anything `cmNeedsYou` names, an event result, a specialization pick, a message, a drill, an open panel, the main menu or another mode. The clock stays on and carries on by itself when it clears. A press that is half way down also delays the week, because a redraw would swallow the click.
+- **Stops** (`CLK_STOPS`, the player's list): injury or recovery, ability ready, low energy (all on), big news (off). These pause the clock. Continue ignores the list and stops for all but big news, as before.
+- **Nothing is in the save.** Speed and stops live in localStorage `eli-cm-clock`. The day of the week is forgotten on reload: a career opens on Monday, paused. A hidden page pauses the clock.
+- **Saving:** `save(true)` after each clock week writes the device copy at once and the account copy at most every 4 seconds; pausing calls `save()`.
+- Keys on the computer layout: Space runs or pauses, 1 to 3 set the speed. Test: `tests/career-clock.js`.
+
 ## Where data lives
 - Career save: localStorage `eli-career` and (on claude.ai only) db doc `career/main`. Without `window.claude` the game saves to localStorage only ("Saved on this device only"), which is what the desktop builds use.
 - **`savedAt`** (Dec 6, audit R2): every `save()` stamps `C.savedAt` (ms). When `career/main` first arrives, the copy with the newer `savedAt` wins; the device copy is judged by the value it had at page load (`bootAt`), so repair saves during start-up don't make it look newer. A newer device copy is written up to the account. With no `savedAt` on either side the account wins, as before. Highlights docs still take the account copy.

@@ -90,6 +90,7 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `build-current` | `game/index.html` is exactly the `src/` parts joined | under 1 s |
 | `art-palette` | The art palette is one list (game and Aseprite copy), and every character color and ramp is on it | under 1 s |
 | `first-guide` | The first-five-minutes guide shows on a new career, skips by button or Escape, never returns, and stays out of the save | about 8 s |
+| `career-clock` | The career clock: paused on open, days tick at the chosen speed, waits for what needs the player, plays exactly the career Continue plays, the list of stops, nothing in the save, computer and phone | about 12 s |
 | `wardrobe` | The Wardrobe dresses the match players: picks are what plays and survive a reload, the pro top and bottom are locked and never drawn under 18, all 12 looks stack from the sheet's layers, classic characters keep the classic Wardrobe | about 6 s |
 | `playtest-prep` | No real brand names in game text, old saves get the new names, tester view hides personal features and changes no save, build number and feedback report | about 6 s |
 
