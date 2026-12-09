@@ -1,0 +1,125 @@
+// The career clock (step 1): it runs by itself with pause and three speeds, waits for anything that needs the player,
+// plays exactly the career Continue plays (speed changes nothing), obeys the player's list of stops, and keeps
+// nothing in the save. Computer and phone.
+'use strict';
+const path = require('node:path');
+const { chromium } = require('playwright');
+const { serve } = require('./lib-career');
+const PORT = 8797, GAME = path.join(__dirname, '..', 'game', 'index.html');
+const fails = [];
+const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) fails.push(msg); };
+const ev = (page, code) => page.evaluate((x) => window.RT.ev(x), code);
+// a new seeded career with the opening messages answered, on Lily's Home
+const START = "RT.seed(SEED); if (!$('menu').hidden) { mmClose(); } setTab('cm'); C.cm = null; CM = null; cmStart('setter'); var c0 = C.cm; c0.pending = null; c0.storyAfter = null; c0.recap = null; renderCM(); RT.seed(SEED + 1); 1";
+const start = async (page, seed) => { await ev(page, START.replace(/SEED/g, seed)); const sk = await page.$('#askSkip'); if (sk && await sk.isVisible()) await sk.click(); };
+const snap = (page) => ev(page, "JSON.stringify(C.cm, function (k, v) { return k === 'id' || k === 'nid' || k === 'seenId' ? undefined : v; })");
+const week = (page) => ev(page, 'C.cm.year * 52 + C.cm.week');
+const label = (page) => page.evaluate(() => { const L = Array.prototype.filter.call(document.querySelectorAll('[data-clkl]'), (x) => x.offsetParent !== null)[0]; return L ? L.textContent : null; });
+// answers whatever needs the player, always the first option, until time can move again
+const answer = (page) => page.evaluate(() => {
+  const order = ['#cmStory [data-act="choice"]', '#cmStory [data-act="storyok"]', '#cmStory [data-act="recapok"]', '[data-act="choice"]', '[data-act="storyok"]', '[data-act="recapok"]', '[data-act="partner"]', '[data-act="recruit"]', '[data-act="specpick"]', '[data-act="speclater"]', '[data-act="enter"]', '[data-act="simall"]', '[data-act="sim"]', '[data-act="next"]'];
+  for (let n = 0; n < 40; n++) {
+    let b = null; for (let i = 0; i < order.length && !b; i++) b = Array.prototype.filter.call(document.querySelectorAll(order[i]), (x) => x.offsetParent !== null && !x.disabled)[0];
+    if (!b) return n; b.click();
+  }
+  return -1;
+});
+const STOPS = 5;
+const waitFor = async (page, code, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await ev(page, code)) return true; await page.waitForTimeout(40); } return false; };
+
+async function run(browser, lay) {
+  const ctx = await browser.newContext(lay.ctx);
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await ctx.addInitScript(() => { try { localStorage.setItem('volley-guide', '1'); } catch (e) {} });
+  const page = await ctx.newPage(), errs = [], L = lay.name + ': ';
+  page.on('pageerror', (e) => errs.push(String(e && e.message || e)));
+  await page.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.RT, null, { timeout: 15000 }); await page.waitForTimeout(300);
+  const tap = (sel) => page.evaluate((s) => { const b = Array.prototype.filter.call(document.querySelectorAll(s), (x) => x.offsetParent !== null)[0]; if (!b) throw new Error('not on screen: ' + s); b.click(); }, sel);
+
+  // 1. Continue's career over a few stops, for comparison
+  await start(page, 11); const w0 = await week(page), contSnaps = [];
+  for (let i = 0; i < STOPS; i++) { await tap('[data-act="cont"]'); contSnaps.push(await snap(page)); await answer(page); }
+  const contWeek = await week(page);
+  check(contWeek > w0 + 3, L + 'Continue still skips ahead (' + (contWeek - w0) + ' weeks over ' + STOPS + ' stops)');
+
+  // 2. the clock starts paused and nothing moves
+  await start(page, 11);
+  check(await label(page) === 'Paused', L + 'a career opens with the clock paused');
+  await page.waitForTimeout(700);
+  check(await week(page) === w0, L + 'no time passes while paused');
+
+  // 3. running: days tick at the chosen speed, then the week plays
+  await tap('[data-act="clksp"][data-v="3"]'); await tap('[data-act="clkgo"]');
+  const seen = {}; const t0 = Date.now();
+  while (Date.now() - t0 < 900 && await week(page) === w0) { seen[await label(page)] = 1; await page.waitForTimeout(25); }
+  const tWeek = Date.now() - t0;
+  check(Object.keys(seen).filter((d) => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/.test(d)).length >= 4, L + 'the day of the week ticks by (' + Object.keys(seen).join(' ') + ')');
+  check(await week(page) === w0 + 1 && tWeek > 350 && tWeek < 900, L + 'speed 3 plays a week in about half a second (' + tWeek + ' ms)');
+  check(await page.evaluate(() => JSON.parse(localStorage.getItem('eli-career')).cm.week) === await ev(page, 'C.cm.week'), L + 'the week is saved as soon as it ends');
+
+  // 4. it waits for what needs the player, and the career is the one Continue gives
+  await ev(page, 'CLK_MS = [70, 25, 8]; 1');   // the rest of the check runs the clock ten times faster; the weeks are the same
+  const held = 'CLK.on && !!CLK.held && (!!cmNeedsYou(C.cm) || !!(C.cm.ev && C.cm.ev.done))', clkSnaps = [];
+  let waited = true, said = true, still = true;
+  for (let i = 0; i < STOPS; i++) {
+    waited = waited && await waitFor(page, held, 15000); said = said && await label(page) === 'Waiting';
+    const wH = await week(page); await page.waitForTimeout(150); still = still && await week(page) === wH;
+    clkSnaps.push(await snap(page)); await answer(page);
+  }
+  check(waited, L + 'the clock waits at each thing that needs the player');
+  check(said, L + 'and says it is waiting');
+  check(still, L + 'no week passes while it waits');
+  check(await week(page) === contWeek, L + 'it reaches the same week as Continue');
+  check(clkSnaps.every((x, i) => x === contSnaps[i]), L + 'the career played on the clock is exactly the career Continue plays, at every stop');
+  const wHeld = await week(page);
+  check(await waitFor(page, 'C.cm.year * 52 + C.cm.week > ' + wHeld + ' || ' + held, 3000), L + 'it carries on by itself once that is dealt with');
+  await ev(page, 'var c1 = C.cm; c1.pending = null; c1.storyAfter = null; renderCM(); 1');
+
+  // 5. pause, keys, hidden page
+  await tap('[data-act="clkgo"]');
+  check(await label(page) === 'Paused', L + 'the button pauses it');
+  if (lay.name === 'computer') {
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await page.keyboard.press('Space'); check(await ev(page, 'CLK.on'), L + 'Space runs it');
+    await page.keyboard.press('1'); check(await ev(page, 'CLK.sp') === 1, L + 'keys 1 to 3 set the speed');
+    await page.keyboard.press('Space'); check(!(await ev(page, 'CLK.on')), L + 'Space pauses it');
+    await page.keyboard.press('3');
+  }
+  await tap('[data-act="clkgo"]');
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  check(!(await ev(page, 'CLK.on')), L + 'a hidden page pauses the clock');
+  await page.evaluate(() => { delete document.hidden; });
+
+  // 6. the list of stops
+  await tap('[data-act="clkopt"]');
+  check(await page.evaluate(() => Array.prototype.some.call(document.querySelectorAll('.clkpop'), (p) => !p.hidden && p.offsetParent !== null)), L + 'Stops opens the list');
+  const sw = () => page.evaluate(() => Array.prototype.filter.call(document.querySelectorAll('[data-act="clkstop"][data-k="energy"]'), (x) => x.offsetParent !== null)[0].getAttribute('aria-checked'));
+  check(await sw() === 'true', L + 'low energy stops the clock unless switched off');
+  await tap('[data-act="clkstop"][data-k="energy"]');
+  check(await sw() === 'false' && await page.evaluate(() => JSON.parse(localStorage.getItem('eli-cm-clock')).stops.energy) === false, L + 'a switch flips and is kept on this device');
+  check(!/clk|"stops"/i.test(await page.evaluate(() => localStorage.getItem('eli-career'))), L + 'nothing about the clock is in the save');
+  // the same week, with a stop on and off: an exhausted Lily
+  const stopOf = (on) => ev(page, "(function () { var keep = JSON.stringify(C.cm); RT.seed(5); var c = C.cm; c.pending = null; c.energy = 26; c.tr.rec = 0; var s0 = cmStop0(c); s0.e = true; c.energy = 3; var w = cmStepWeek(c, s0, " + on + "); var e = c.energy; C.cm = CM = JSON.parse(keep); return w + ':' + (e < 25); })()");
+  check(await stopOf('null') === 'energy:true', L + 'Continue stops for low energy');
+  check(await stopOf('{ inj: true, ab: true, energy: true }') === 'energy:true', L + 'so does the clock with that stop on');
+  check(await stopOf('{ inj: true, ab: true, energy: false }') === ':true', L + 'and it plays on with that stop off');
+  await tap('[data-act="clkstop"][data-k="energy"]');
+
+  // 7. a reload: same week, paused, speed remembered
+  const wEnd = await ev(page, 'renderCM(); save(); C.cm.year * 52 + C.cm.week');
+  await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.RT, null, { timeout: 15000 }); await page.waitForTimeout(300);
+  await ev(page, "if (!$('menu').hidden) { mmClose(); } setTab('cm'); renderCM(); 1");
+  check(await week(page) === wEnd && !(await ev(page, 'CLK.on')) && await ev(page, 'CLK.sp') === 3, L + 'after a reload: the same week, paused, the speed remembered');
+  check(!errs.length, L + 'no page errors ' + errs.slice(0, 2).join(' | '));
+  await ctx.close();
+}
+(async () => {
+  const srv = await serve(GAME, PORT), browser = await chromium.launch();
+  try {
+    await run(browser, { name: 'computer', ctx: { viewport: { width: 1366, height: 860 } } });
+    await run(browser, { name: 'phone', ctx: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } });
+  } finally { await browser.close(); srv.close(); }
+  if (fails.length) { console.log('\n' + fails.length + ' failed'); process.exit(1); }
+  console.log('\ncareer-clock: ok');
+})();

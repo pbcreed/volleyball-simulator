@@ -1214,6 +1214,19 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 .contb span { font-weight: 800; font-size: 15px; } .contb small { font-size: 11.5px; font-weight: 500; opacity: .85; }
 .contb.need { background: var(--leg); color: #fff; } .contb:focus-visible { outline: 3px solid var(--up); outline-offset: 2px; }
 .contb:hover { filter: brightness(1.06); }
+/* the career clock (src/34a): day and week pips, run or pause, three speeds, the list of stops */
+.clk { display: flex; align-items: center; gap: 4px; margin-left: auto; position: relative; }
+.clk + .contb { margin-left: 0; }
+.clkd { display: flex; flex-direction: column; gap: 4px; min-width: 62px; padding: 0 6px; font-size: 12px; line-height: 1; text-transform: uppercase; letter-spacing: .06em; cursor: help; }
+.clkp { display: flex; gap: 2px; } .clkp i { width: 6px; height: 6px; background: currentColor; opacity: .28; } .clkp i.on { opacity: 1; }
+.clk.held .clkd b { color: var(--sand); } .clk:not(.run) .clkp { opacity: .55; }
+.clkb { min-width: 36px; min-height: 36px; padding: 0 8px; border: 1px solid color-mix(in srgb, currentColor 38%, transparent); background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 700; border-radius: var(--r); cursor: pointer; }
+.clkb:hover { background: color-mix(in srgb, currentColor 14%, transparent); } .clkb:focus-visible, .clks:focus-visible { outline: 3px solid var(--up); outline-offset: 2px; }
+.clkb[aria-pressed="true"], .clkb[aria-expanded="true"] { background: var(--sand); color: var(--on-accent); border-color: transparent; }
+.clkpop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; display: grid; gap: 6px; min-width: 230px; padding: 8px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
+.clkpop[hidden] { display: none; }
+.clks { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel2); color: inherit; font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+.clks b { min-width: 2.2em; text-align: right; opacity: .6; } .clks[aria-checked="true"] b { opacity: 1; color: var(--up); }
 
 /* ticker */
 .tick { display: flex; align-items: center; gap: 10px; background: color-mix(in srgb, var(--sand) 22%, var(--panel)); border: 1px solid color-mix(in srgb, var(--sand) 55%, transparent); border-radius: var(--r); padding: 6px 10px; font-size: 13px; animation: tin .3s ease-out; }
@@ -1279,6 +1292,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 .pstrip .psr { text-align: right; font-size: 12px; line-height: 1.35; } .pstrip .psv { opacity: .6; }
 .phone-cont { margin-top: 8px; }
 .phone-cont .contb { width: 100%; max-width: none; }
+.phone-cont .clk { margin: 0 0 8px; color: var(--ink); } .phone-cont .clkd { margin-right: auto; padding-left: 2px; } .phone-cont .clkb { min-width: 44px; min-height: 40px; } .phone-cont .clkpop { left: 0; }
 :root[data-lay="phone"] #cmNav, :root[data-lay="phone"] #ecNav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .nbn { position: absolute; top: 3px; right: calc(50% - 22px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--r); background: var(--leg); color: #fff; font-style: normal; font-size: 10px; line-height: 16px; text-align: center; }
 :root[data-lay="desk"] .bsh .nbn { position: static; margin-left: auto; }
@@ -1424,6 +1438,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 #cmRoot[data-look] .ptitle { font-family: var(--f-ui2); }
 #cmRoot[data-look] .contb { background: var(--lk-acc); color: var(--lk-acc-ink); }
 #cmRoot[data-look] .contb.need { background: var(--leg); color: var(--ball); }
+#cmRoot[data-look] .clkb[aria-pressed="true"], #cmRoot[data-look] .clkb[aria-expanded="true"] { background: var(--lk-acc); color: var(--lk-acc-ink); }
 #cmRoot[data-look] .bbar, #cmRoot[data-look] .pstrip { background: var(--lk-bar); color: var(--lk-bar-ink); }
 #cmRoot[data-look] .bbar .bchip { background: color-mix(in srgb, var(--lk-bar-ink) 13%, transparent); color: var(--lk-bar-ink); }
 #cmRoot[data-look] .bbar .bchip.warn b { color: var(--sand); }
@@ -1593,6 +1608,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 #cmRoot[data-look="pro"] .contb { padding: 6px 26px 6px 24px; clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); margin-left: 0; }
 #cmRoot[data-look="pro"] .contb span { font: italic 800 22px/1 var(--f-ui2); text-transform: uppercase; }
 #cmRoot[data-look="pro"] .contb.need { background: var(--lk-plate); color: #fff; }
+#cmRoot[data-look="pro"] .bbar .clk { background: var(--lk-bar); margin-left: 0; padding: 0 14px 0 8px; }
 #cmRoot[data-look="pro"] .pstrip { background: var(--lk-bar); border-left: 6px solid var(--lk-plate); }
 #cmRoot[data-look="pro"] .pstrip .psm b { font: italic 800 19px/1 var(--f-ui2); text-transform: uppercase; }
 #cmRoot[data-look="pro"] .phone-cont .contb { clip-path: none; }
@@ -2583,7 +2599,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var C = { unl: {}, roster: JSON.parse(JSON.stringify(DEFAULT_ROSTER)), matches: [], eliLook: Object.assign({}, ELI_LOOK), fans: cleanFans(null), eliSR: cleanSR(null, ELI_SR), eliATK: cleanATK(null), tour: null, tourHist: [], cm: null, scene: {} };
   C.roster.forEach(function (m) { m.sr = cleanSR(m.sr); m.atk = cleanATK(m.atk); m.g = guessG(m); });
   var setup = { fmt: 2, ev: 'League', mates: ['eli', 'tavren'], opps: [], len: 'best3', oppSrc: 'rand', oppMates: [], usSrc: 'mine', rollA: null };
-  var ref = null, pending = 0, saveT = null, writing = Promise.resolve();
+  var ref = null, pending = 0, saveT = null, saveLz = 0, writing = Promise.resolve();
   try { var ls = localStorage.getItem('eli-career'); if (ls) C = cleanC(JSON.parse(ls)); } catch (e) {}
   // when this device's copy was last saved, as loaded: saves made while the page starts up (repairs) must not make it look newer
   var bootAt = +C.savedAt > 0 ? +C.savedAt : 0, synced = false;
@@ -2676,12 +2692,15 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     try { if (text == null) localStorage.removeItem(key); else localStorage.setItem(key, text); saveWarn(key, true); return true; }
     catch (e) { saveWarn(key, false); return false; }
   }
-  function save() {
+  // lazy (the running career clock, src/34a): the device copy is written now, the account copy at most once every 4 seconds
+  function save(lazy) {
     C.savedAt = Date.now();   // which copy is newer when the device and the account disagree (claude.ai)
     var ok = lsPut('eli-career', JSON.stringify(C));
     if (!ref) { setStatus(ok ? 'Saved on this device only' : 'Could not save on this device'); return; }
+    var wait = 400; if (lazy) { saveLz = saveLz || C.savedAt; wait = Math.max(400, saveLz + 4000 - C.savedAt); } else saveLz = 0;
     setStatus('Saving...'); pending++; clearTimeout(saveT);
     saveT = setTimeout(function () {
+      saveLz = 0;
       var snap = JSON.parse(JSON.stringify(C));
       writing = writing.then(function () { return ref.set(snap); })
         .then(function () { setStatus('Saved'); })
@@ -12386,6 +12405,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (a === 'reset') { if (!cmResetArm) { cmResetArm = true; renderCM(); return; } cmResetArm = false; C.cm = null; save(); renderCM(); return; }
     if (a === 'newcareer') { C.cm = null; save(); renderCM(); return; }
     if (cmBusy) return;
+    if (a.slice(0, 3) === 'clk') { clkAct(a, b); return; }   // the clock's own buttons (src/34a): no week passes, nothing to save
     if ((a === 'week' || a === 'toevent' || a === 'practice' || a === 'dskip') && cmWeekHeld(c)) return;   // an event or a decision holds the week (N2)
     if (a === 'trp') trApplyPreset('cm', b.dataset.v);
     else if (a === 'specpick') { var sk2 = b.dataset.k; if (SPEC[sk2] && specOpen(sk2) && specVal(c, sk2) >= specNeed(sk2, specSlotIdx(c)) && specAdd(c, sk2)) { c.pending = null; c.specLater = 0; cmNews('Lily specializes: ' + SPEC[sk2].n + (c.spec[sk2] > 1 ? ' ' + ROMAN[c.spec[sk2]] : '') + '. New ability: ' + SPEC[sk2].ab + '.', true); try { cmToast('<span class="px tl">SPECIALIZATION</span><span class="up">' + esc(SPEC[sk2].n) + ' · ' + esc(SPEC[sk2].ab) + '</span>', 'gold'); } catch (x) {} } }
@@ -12896,7 +12916,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function inboxSeen(o) { if (o && o.nid && o.seenId !== o.nid) { o.seenId = o.nid; save(); } }
   function contBtn(m, nd, ns) {
     var at = m === 'cm' ? 'data-act' : 'data-ec';
-    return '<button type="button" class="contb' + (nd ? ' need' : '') + '" ' + at + '="cont"' + tipA('Continue', nd ? 'Something needs you first: ' + nd + '. Continue takes you to it.' : 'Advances week by week and stops at: ' + ns + '. It also stops sooner if a decision, an injury, a new [[ability]] or low [[energy]] comes up.') + '><span>' + (nd ? 'Go to it' : 'Continue') + ' &#9656;</span><small>' + esc(nd ? 'Needs you: ' + nd : 'Stops at: ' + ns) + '</small></button>';
+    return '<button type="button" class="contb' + (nd ? ' need' : '') + '" ' + at + '="cont"' + tipA('Continue', nd ? 'Something needs you first: ' + nd + '. Continue takes you to it.' : 'Skips ahead week by week and stops at: ' + ns + '. It also stops sooner if a decision, an injury, a new [[ability]] or low [[energy]] comes up.') + '><span>' + (nd ? 'Go to it' : 'Continue') + ' &#9656;</span><small>' + esc(nd ? 'Needs you: ' + nd : 'Stops at: ' + ns) + '</small></button>';
   }
   function wlItem(t, sub, at, v, cls) { return '<button type="button" class="wli' + (cls ? ' ' + cls : '') + '" ' + at + '="tab" data-v="' + v + '"><b>' + t + '</b><span>' + sub + '</span></button>'; }
 
@@ -12925,19 +12945,31 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return x ? x[1] + ' · ' + x[0] + ' wk' + (x[0] > 1 ? 's' : '') : 'Next week';
   }
   function cmSpecDue(c) { return specOwed(c) > 0 && !(c.specLater && cmAbsW(c) < c.specLater); }
+  // One week of Continue: plays it, then says why time should stop ('' = keep going). s0 is how things stood before
+  // (cmStop0). on: which optional stops count (null = all of them, as Continue does; the clock in src/34a passes the player's list).
+  function cmStop0(c) { return { inj: !!c.inj, ab: !c.proj && abReady(c).length > 0, e: c.energy >= 25, top: c.news[0] }; }
+  function cmStepWeek(c, s0, on) {
+    cmWeek(true, null, true);
+    if (c.retired || c.pending || (c.ev && !c.ev.done) || cmSpecDue(c)) return 'need';
+    var N = cmEventNow(); if (N && N.q && !c.inj) return 'need';
+    if (!!c.inj !== s0.inj && (!on || on.inj)) return 'inj';
+    if (s0.e && c.energy < 25 && (!on || on.energy)) return 'energy';
+    if (!s0.ab && !c.proj && abReady(c).length && (!on || on.ab)) return 'ab';
+    if (on && on.news) { for (var i = 0; i < c.news.length && c.news[i] !== s0.top; i++) if (c.news[i].big) return 'news'; }
+    return '';
+  }
+  // where a stop sends the player: something that needs her goes to Home, a new ability to Train > Abilities
+  function cmStopTab(c, s0) {
+    if (cmNeedsYou(c) || cmSpecDue(c)) cmTab = 'home';
+    else if (!s0.ab && !c.proj && abReady(c).length) { cmTab = 'train'; cmSubV = 'abil'; }
+  }
   function cmContinue() {
     var c = CM = C.cm; if (!c || c.retired || cmBusy) return;
     if (c.ev && c.ev.done) cmWeek(false);
     if (cmNeedsYou(c)) { cmTab = 'home'; return; }
-    var inj0 = !!c.inj, ab0 = !c.proj && abReady(c).length > 0, e0 = c.energy >= 25, n = 0;
-    while (n++ < 60) {
-      cmWeek(true, null, true);
-      if (c.retired || c.pending || (c.ev && !c.ev.done) || !!c.inj !== inj0 || cmSpecDue(c) || (e0 && c.energy < 25)) break;
-      var N = cmEventNow(); if (N && N.q && !c.inj) break;
-      if (!ab0 && !c.proj && abReady(c).length) break;
-    }
-    if (cmNeedsYou(c) || cmSpecDue(c)) cmTab = 'home';
-    else if (!ab0 && !c.proj && abReady(c).length) { cmTab = 'train'; cmSubV = 'abil'; }
+    var s0 = cmStop0(c), n = 0, why = '';
+    while (n++ < 60 && !why) why = cmStepWeek(c, s0);
+    cmStopTab(c, s0);
   }
 
   /* ---- Lily: top bar, nav and watch list ---- */
@@ -12955,9 +12987,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var lk = cmLook(c);
     if (LAY() === 'phone') {
       var all = 'OVR ' + Math.round(o) + ' · ' + cmRankLbl() + '\nRecord ' + c.rec.w + '-' + c.rec.l + ' (this season ' + c.season.w + '-' + c.season.l + ')\n[[energy|Energy]] ' + E + (c.inj ? ' · injured, out ' + c.inj + ' wk' : ' · healthy') + '\n' + S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '\nWeek ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year;
-      return '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + contBtn('cm', nd, ns) + '</div>');
+      return '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + clkHtml(c) + contBtn('cm', nd, ns) + '</div>');
     }
-    return '<div class="bbar">' + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : contBtn('cm', nd, ns)) + '</div>';
+    return '<div class="bbar">' + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : clkHtml(c) + contBtn('cm', nd, ns)) + '</div>';
   }
   function cmWatch(c) {
     var L = [], at = 'data-act', nd = cmNeedsYou(c);
@@ -13089,6 +13121,124 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function lookSync() { var R = $('cmRoot'), lk = typeof tab !== 'undefined' && tab === 'cm' && R ? R.getAttribute('data-look') : ''; if (lk) document.documentElement.setAttribute('data-cmlook', lk); else document.documentElement.removeAttribute('data-cmlook'); }
   function lookCrestHtml(c, small) { var S = lookSchool(cmSchoolOf(c)); return '<div class="lkCrest"><span class="shield" aria-hidden="true">' + esc(S.ini) + '</span>' + (small ? '' : '<span class="sname">' + esc(S.n) + '</span>') + '</div>'; }
 
+
+  /* ---------- Lily's career clock, step 1 (Eli's picks, Dec 9 2026: 2B, 3B, 6B, 8A) ----------
+     A clock that runs on its own with pause and three speeds. It holds NO game rules: when a week's seven days have ticked by
+     it asks the career for one week of Continue (cmStepWeek, src/34), so a career played on the clock is the career Continue
+     gives. The days are for show until the daily steps are built. Speed only decides WHEN the next week is asked for, never
+     what happens in it. Nothing here is in the save: the speed and the list of stops are kept on this device ('eli-cm-clock'),
+     and the day of the week is forgotten on reload (a career opens on Monday, paused). */
+  var CLK_KEY = 'eli-cm-clock', CLK_MS = [700, 250, 80], CLK_DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  var CLK_STOPS = [
+    ['inj', 'Injury or recovery', 'Stop when Lily gets hurt, and again when she is cleared to play.'],
+    ['ab', 'Ability ready', 'Stop when a new [[ability]] is ready to learn.'],
+    ['energy', 'Low energy', 'Stop when her [[energy]] drops under 25.'],
+    ['news', 'Big news', 'Stop for headline news, such as a title or a birthday.']
+  ];
+  var CLK = { on: false, sp: 2, day: 0, wk: 0, acc: 0, t: 0, held: '', why: '', open: false, down: false, stops: { inj: true, ab: true, energy: true, news: false } };
+  (function () {
+    try {
+      var o = JSON.parse(localStorage.getItem(CLK_KEY) || 'null'); if (!o) return;
+      if (o.sp >= 1 && o.sp <= 3) CLK.sp = Math.round(o.sp);
+      if (o.stops) CLK_STOPS.forEach(function (s) { if (typeof o.stops[s[0]] === 'boolean') CLK.stops[s[0]] = o.stops[s[0]]; });
+    } catch (e) {}
+  })();
+  function clkKeep() { try { localStorage.setItem(CLK_KEY, JSON.stringify({ sp: CLK.sp, stops: CLK.stops })); } catch (e) {} }
+  // why time can't move right now ('' = it can). The clock waits and carries on by itself once this clears.
+  function clkHeld(c) {
+    if (!c || c.retired) return 'No career';
+    if (cmBusy) return 'A match is on';
+    var nd = cmNeedsYou(c); if (nd) return nd;
+    if (c.ev && c.ev.done) return 'Event result';
+    if (cmSpecDue(c)) return 'Specialization pick';
+    if (c.storyAfter || c.recap) return 'A message';
+    if (cmDrill) return 'A drill';
+    if (tab !== 'cm' || !$('menu').hidden || document.hidden) return 'Away from the career';
+    if (DD || TIPS.sheet.length || ASK.open || WD.tgt || (GUIDE && GUIDE.i >= 0)) return 'A panel is open';
+    return '';
+  }
+  function clkDayNow(c) { return CLK.wk === cmAbsW(c) ? CLK.day : 0; }
+  function clkWhyTxt() { var s = CLK_STOPS.filter(function (x) { return x[0] === CLK.why; })[0]; return s ? s[1] : ''; }
+  function clkLabel(c) { return !CLK.on ? 'Paused' : CLK.held ? 'Waiting' : CLK_DAY[clkDayNow(c)]; }
+  function clkTip(c) {
+    if (CLK.on && CLK.held) return 'Waiting on: ' + CLK.held + '. The clock carries on by itself after that.';
+    return (CLK.on ? '' : 'Paused' + (CLK.why ? ' for: ' + clkWhyTxt() : '') + '. ') + 'Week ' + c.week + ' of 52, ' + cmMon(c.week) + ' ' + c.year + '. The week\'s training and news arrive when Sunday ends. Space pauses and 1 to 3 set the speed.';
+  }
+  function clkHtml(c) {
+    var d = clkDayNow(c), pips = '';
+    CLK.held = CLK.on ? clkHeld(c) : '';
+    for (var i = 0; i < 7; i++) pips += '<i' + (i <= d ? ' class="on"' : '') + '></i>';
+    return '<div class="clk' + (CLK.on ? ' run' : '') + (CLK.held ? ' held' : '') + '" data-clk>' +
+      '<span class="clkd" tabindex="0"' + tipA('Clock', clkTip(c)) + '><b data-clkl>' + clkLabel(c) + '</b><span class="clkp" aria-hidden="true">' + pips + '</span></span>' +
+      '<button type="button" class="clkb clkgo" data-act="clkgo" aria-pressed="' + CLK.on + '" aria-label="Run the clock"' + tipA('Run or pause', 'Time passes by itself while this is on. It always stops for an event Lily can enter, a decision or a result.') + '>' + (CLK.on ? '&#10074;&#10074;' : '&#9654;') + '</button>' +
+      [1, 2, 3].map(function (n) { return '<button type="button" class="clkb" data-act="clksp" data-v="' + n + '" aria-pressed="' + (CLK.sp === n) + '" aria-label="Speed ' + n + '"' + tipA('Speed ' + n, ['A week in about 5 seconds.', 'A week in about 2 seconds.', 'A week in about half a second.'][n - 1] + ' Speed never changes what happens.') + '>' + n + '</button>'; }).join('') +
+      '<button type="button" class="clkb clko" data-act="clkopt" aria-expanded="' + CLK.open + '"' + tipA('Stops', 'Choose what else pauses the clock. Events she can enter, decisions and results always do.') + '>Stops</button>' +
+      '<div class="clkpop" role="group" aria-label="Stops"' + (CLK.open ? '' : ' hidden') + '>' + CLK_STOPS.map(function (s) { return '<button type="button" class="clks" role="switch" data-act="clkstop" data-k="' + s[0] + '" aria-checked="' + !!CLK.stops[s[0]] + '"' + tipA(s[1], s[2]) + '><span>' + s[1] + '</span><b>' + (CLK.stops[s[0]] ? 'On' : 'Off') + '</b></button>'; }).join('') + '</div></div>';
+  }
+  // day ticks and button presses change the clock in place: rebuilding it would swallow a click that is half way down
+  function clkDraw() {
+    var c = C.cm, R = document.querySelectorAll('#cmHud [data-clk]'); if (!c) return;
+    Array.prototype.forEach.call(R, function (el) {
+      var d = clkDayNow(c), L = el.querySelector('[data-clkl]'), go = el.querySelector('.clkgo'), dd = el.querySelector('.clkd'), pop = el.querySelector('.clkpop');
+      el.classList.toggle('run', CLK.on); el.classList.toggle('held', !!CLK.held);
+      if (L.textContent !== clkLabel(c)) L.textContent = clkLabel(c);
+      dd.setAttribute('data-tip', clkTip(c));
+      Array.prototype.forEach.call(el.querySelectorAll('.clkp i'), function (p, i) { p.className = i <= d ? 'on' : ''; });
+      if (go.getAttribute('aria-pressed') !== String(CLK.on)) { go.setAttribute('aria-pressed', CLK.on); go.innerHTML = CLK.on ? '&#10074;&#10074;' : '&#9654;'; }
+      Array.prototype.forEach.call(el.querySelectorAll('[data-act="clksp"]'), function (b) { b.setAttribute('aria-pressed', +b.dataset.v === CLK.sp); });
+      el.querySelector('.clko').setAttribute('aria-expanded', CLK.open); pop.hidden = !CLK.open;
+      Array.prototype.forEach.call(pop.querySelectorAll('.clks'), function (b) { var on = !!CLK.stops[b.dataset.k]; b.setAttribute('aria-checked', on); b.querySelector('b').textContent = on ? 'On' : 'Off'; });
+    });
+  }
+  function clkSet(on) {
+    var c = C.cm; if (!c || c.retired) on = false;
+    if (on === CLK.on) return;
+    CLK.on = on; CLK.t = Date.now(); CLK.acc = 0; CLK.held = on ? clkHeld(c) : '';
+    if (on) CLK.why = ''; else if (c) save();   // pausing writes the account copy now (6B)
+    clkDraw();
+  }
+  function clkAct(a, b) {
+    if (a === 'clkgo') clkSet(!CLK.on);
+    else if (a === 'clksp') { CLK.sp = clamp(+b.dataset.v || 2, 1, 3); CLK.acc = 0; clkKeep(); }
+    else if (a === 'clkopt') CLK.open = !CLK.open;
+    else if (a === 'clkstop' && b.dataset.k in CLK.stops) { CLK.stops[b.dataset.k] = !CLK.stops[b.dataset.k]; clkKeep(); }
+    clkDraw();
+  }
+  // Sunday is over: one week of Continue, with the player's own list of stops
+  function clkWeek(c) {
+    var pre = cmSnap(), s0 = cmStop0(c), F = document.activeElement, fa = F && F.closest && F.closest('#cmHud') ? [F.getAttribute('data-act'), F.getAttribute('data-v')] : null;
+    CM = c;
+    var why = cmStepWeek(c, s0, CLK.stops);
+    CLK.day = 0; CLK.acc = 0; CLK.wk = cmAbsW(c);
+    if (why === 'need') cmTab = 'home';
+    else if (why) { CLK.on = false; CLK.why = why; if (why === 'ab') { cmTab = 'train'; cmSubV = 'abil'; } }
+    cmAch(); save(CLK.on); renderCM(); cmPost(pre);
+    if (fa && fa[0]) { var nb = document.querySelector('#cmHud [data-act="' + fa[0] + '"]' + (fa[1] ? '[data-v="' + fa[1] + '"]' : '')); if (nb) nb.focus(); }
+  }
+  function clkTick() {
+    var c = C.cm, now = Date.now(), dt = Math.min(now - CLK.t, 250); CLK.t = now;
+    if (!CLK.on) return;
+    if (!c || c.retired) { CLK.on = false; return; }
+    if (CLK.down) return;   // a press is half way down: a redraw now would swallow the click
+    var h = clkHeld(c); if (h !== CLK.held) { CLK.held = h; clkDraw(); }
+    if (h) return;
+    if (CLK.wk !== cmAbsW(c)) { CLK.wk = cmAbsW(c); CLK.day = 0; CLK.acc = 0; clkDraw(); }
+    CLK.acc += dt; var per = CLK_MS[CLK.sp - 1]; if (CLK.acc < per) return;
+    CLK.acc = Math.min(CLK.acc - per, per);
+    if (CLK.day < 6) { CLK.day++; clkDraw(); } else clkWeek(c);
+  }
+  setInterval(clkTick, 40);
+  document.addEventListener('visibilitychange', function () { if (document.hidden && CLK.on) clkSet(false); });   // a hidden game never plays on by itself
+  $('cmRoot').addEventListener('pointerdown', function () { CLK.down = true; });
+  ['pointerup', 'pointercancel'].forEach(function (k) { window.addEventListener(k, function () { CLK.down = false; }); });
+  document.addEventListener('click', function (e) { if (CLK.open && !(e.target.closest && e.target.closest('[data-clk]'))) { CLK.open = false; clkDraw(); } });
+  document.addEventListener('keydown', function (e) {
+    var c = C.cm, k = e.key, t = e.target;
+    if (!c || c.retired || tab !== 'cm' || cmBusy || !$('menu').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (t && t.closest && t.closest('input, select, textarea, button, a, summary, [role="dialog"], #arena')) return;
+    if (k === ' ') { e.preventDefault(); clkSet(!CLK.on); }
+    else if (k === '1' || k === '2' || k === '3') { CLK.sp = +k; CLK.acc = 0; clkKeep(); clkDraw(); }
+  });
   /* ---------- highlights (P5): Lily's best rallies per era, and Coach's Corner ----------
      Saved under their own storage keys (eli-hl-*), never inside eli-career, so the weekly save stays small.
      A highlight keeps the rally itself (its contact events), the four players' looks and names, the venue,
