@@ -42,12 +42,14 @@ async function one(browser, fx) {
     return {
       sv: S.sv,
       cm: c ? { yr0: !!c.yr0, ab: !!c.ab, prog: !!c.prog, pfix: c.pfix === 1, rivals: c.retired || Array.isArray(c.rivals), lk: ['youth', 'college', 'pro'].indexOf(c.lk) >= 0, tr: c.retired || !!c.tr, bd: c.retired || !!(c.bd && c.bd.h), world: c.retired || !!(c.world && c.world.P.length > 100) } : null,
-      ec: e ? { ab: !!e.ab, tr: !!e.tr, bd: !!(e.bd && e.bd.h) } : null,
+      ec: e ? JSON.stringify(e) : null,
     };
   });
   check(st.sv === 2, fx + ': saved with save version 2 after loading');
   if (st.cm) check(Object.keys(st.cm).every((k) => st.cm[k]), fx + ": Lily's career repaired on load " + JSON.stringify(st.cm));
-  if (st.ec) check(Object.keys(st.ec).every((k) => st.ec[k]), fx + ": Bare's career repaired on load " + JSON.stringify(st.ec));
+  // Bare's rec career is retired (Eli, 2026-12-09): a save that has one keeps it exactly as it was, for when Bare is rebuilt
+  const ec0 = JSON.parse(save).ec;
+  if (ec0) check(st.ec === JSON.stringify(ec0), fx + ": Bare's retired career is kept exactly as saved");
   // the whole save stays small (7.); on failure the biggest parts are named so the cause is easy to find
   const sz = await page.evaluate(() => { const t = localStorage.getItem('eli-career'), S = JSON.parse(t), parts = []; ['cm', 'ec'].forEach((k) => { if (S[k]) Object.keys(S[k]).forEach((f) => parts.push([k + '.' + f, JSON.stringify(S[k][f]).length])); }); parts.sort((a, b) => b[1] - a[1]); return { len: t.length, top: parts.slice(0, 3).map((x) => x[0] + ' ' + (x[1] / 1024).toFixed(1) + ' KB').join(', ') }; });
   check(sz.len < SAVE_MAX_KB * 1024, fx + ': the whole save is ' + (sz.len / 1024).toFixed(1) + ' KB (under ' + SAVE_MAX_KB + ' KB; biggest parts: ' + sz.top + ')');
@@ -56,7 +58,7 @@ async function one(browser, fx) {
   await page.evaluate(() => {
     window.__writes = 0; const set = Storage.prototype.setItem;
     Storage.prototype.setItem = function (k, v) { if (k === 'eli-career') window.__writes++; return set.call(this, k, v); };
-    for (let i = 0; i < 3; i++) { if (window.RT.ev('C.cm')) window.RT.ev('renderCM()'); if (window.RT.ev('C.ec')) window.RT.ev('renderEC()'); }
+    for (let i = 0; i < 3; i++) { if (window.RT.ev('C.cm')) window.RT.ev('renderCM()'); }
   });
   const w = await page.evaluate(() => window.__writes), after = await page.evaluate(() => localStorage.getItem('eli-career'));
   check(w === 0 && before === after, fx + ': drawing the career screens wrote nothing (' + w + ' writes)');

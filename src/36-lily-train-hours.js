@@ -13,7 +13,7 @@
       '<button type="button" class="hbb p" data-hb="1" aria-label="' + esc(nm) + ': half an hour more" aria-disabled="' + (on >= n) + '">+</button></div>';
   }
   function hbSync(w) {
-    var o = w === 'cm' ? C.cm : C.ec, t = (o && o.tr) || {};
+    var o = C.cm, t = (o && o.tr) || {};
     TRK.forEach(function (k) {
       var el = $('hb-' + w + '-' + k); if (!el) return; var v = t[k] || 0, on = Math.round(v * 2), cs = el.querySelectorAll('i'), n = cs.length;
       for (var i = 0; i < n; i++) cs[i].classList.toggle('on', i < on);
@@ -22,12 +22,12 @@
     });
   }
   function hbSet(w, k, v) {
-    var o = w === 'cm' ? C.cm : C.ec; if (!o || (w === 'cm' && cmBusy)) return;
-    var mx = trMax(w === 'cm' ? trBudgetCM(o) : ecBudget(o)); v = clamp(Math.round((+v || 0) * 2) / 2, 0, mx);
+    var o = C.cm; if (!o || cmBusy) return;
+    var mx = trMax(trBudgetCM(o)); v = clamp(Math.round((+v || 0) * 2) / 2, 0, mx);
     if (o.tr && (o.tr[k] || 0) === v) return;
     trSet(w, k, v); trLive(w); save();
   }
-  function hbCur(hb) { var o = hb.dataset.hbw === 'cm' ? C.cm : C.ec; return o && o.tr ? o.tr[hb.dataset.hbk] || 0 : 0; }
+  function hbCur(hb) { var o = C.cm; return o && o.tr ? o.tr[hb.dataset.hbk] || 0 : 0; }
   function hbMax(hb) { var c = hb.querySelector('.hbc'); return c ? c.querySelectorAll('i').length / 2 : 0; }
   var HBD = null, hbPT = 'mouse';
   // mouse and pen: press a cell and drag along the row. Touch: tap a cell (a swipe still scrolls the page).
@@ -77,8 +77,8 @@
     if (b) { b.innerHTML = stripMostHtml(T); b.hidden = !b.innerHTML; }
   }
   function trPresetOn(w, kind) {
-    var o = w === 'cm' ? C.cm : C.ec; if (!o || !o.tr || kind === 'real') return false;
-    var B = w === 'cm' ? trBudgetCM(o) : ecBudget(o), weak = w === 'cm' ? cmRoleWeak(o) : SK.slice().sort(function (a, b) { return o.s[a] - o.s[b]; })[0], P = trPreset(kind, B, weak);
+    var o = C.cm; if (!o || !o.tr || kind === 'real') return false;
+    var B = trBudgetCM(o), weak = cmRoleWeak(o), P = trPreset(kind, B, weak);
     return TRK.every(function (k) { return (P[k] || 0) === (o.tr[k] || 0); });
   }
   function subTabs(list, cur, at) { return '<div class="subtabs" role="tablist">' + list.map(function (s) { return '<button type="button" role="tab" class="stab' + (cur === s[0] ? ' on' : '') + '" aria-selected="' + (cur === s[0]) + '" ' + at + '="sub" data-v="' + s[0] + '">' + s[1] + (s[2] ? '<i class="sdot" aria-label="needs attention"></i>' : '') + '</button>'; }).join('') + '</div>'; }
@@ -143,29 +143,20 @@
   }
 
   // each panel renders on its own: one bad saved value can't stop the rest of the game (menu, buttons) from starting
-  function renderAll() { [bareShow, applyScene, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
+  function renderAll() { [applyScene, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
   renderAll();
   // theme: the game is always light (the light and dark switch was removed on Eli's request, Dec 6 2026)
   document.documentElement.setAttribute('data-theme', 'light');
   var tab = 'sim'; try { tab = localStorage.getItem('eli-career-tab') || 'sim'; } catch (e) {}
-  // Bare's Rec Career is hidden and frozen (Eli, Dec 6) until it's rebuilt on Lily's finished systems:
-  // it shows only for a save that already has a Bare career, which keeps playing as before. Don't build on ec* code.
-  function bareOn() { return !!C.ec && !testerOn(); }   // tester view hides it even for a save that has one
-  function bareShow() {
-    var on = bareOn(), b = document.querySelector('.mmList [data-mm="ec"]');
-    if (b) b.hidden = !on; $('tabEC').hidden = !on; $('mmChip').hidden = !on;
-  }
   function setTab(t) {
     if (t === 'idle') t = 'cm';   // Idle Tour is retired from the menu; its saved data stays put
-    if (t === 'ec' && !bareOn()) t = 'cm';
-    bareShow();
+    if (t === 'ec') t = 'cm';   // Bare's rec career is retired (Eli, 2026-12-09); a save that has one keeps it untouched
     tab = t; $('mainWrap').dataset.tab = t;
-    var ml = $('modeLbl'); if (ml) ml.textContent = ({ cm: "Lily's Career", ec: 'Rec Career', sim: 'Simulator', idle: 'Idle Tour' })[t] || '';
+    var ml = $('modeLbl'); if (ml) ml.textContent = ({ cm: "Lily's Career", sim: 'Simulator', idle: 'Idle Tour' })[t] || '';
     if (!play || play.done) musPlay('chill');
-    $('tabSim').setAttribute('aria-pressed', String(t === 'sim')); $('tabCM').setAttribute('aria-pressed', String(t === 'cm')); $('tabEC').setAttribute('aria-pressed', String(t === 'ec'));
+    $('tabSim').setAttribute('aria-pressed', String(t === 'sim')); $('tabCM').setAttribute('aria-pressed', String(t === 'cm'));
     try { localStorage.setItem('eli-career-tab', t); } catch (e) {}
     if (t === 'cm') { renderCM(); setTimeout(mresMaybe, 0); }   // a career match left mid-way picks up where it was (src/30c)
-    if (t === 'ec') renderEC();
     if (t === 'idle') idleEnter(); else idleLeave();
     lookSync();
     try { askMaybe(); } catch (e) {}

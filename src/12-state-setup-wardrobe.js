@@ -75,7 +75,6 @@
     looks.forEach(function (L) { if (!L) return; Object.keys(L).forEach(function (k) { var id = LOCKS[k + ':' + L[k]]; if (id && !C.unl[id]) C.unl['own:' + k + ':' + L[k]] = 1; }); });
     if (C.cm && C.cm.ach) Object.keys(C.cm.ach).forEach(function (a) { if (a.indexOf('a_') === 0) grantUnl('cm_' + a.slice(2), true); });
     if (C.ec) { if (C.ec.rec && C.ec.rec.w > 0) grantUnl('ec_firstwin', true); if (C.ec.titles && C.ec.titles.length) grantUnl('ec_title', true); if (C.ec.promos && C.ec.promos.length) grantUnl('ec_promo', true); }
-    try { if (typeof EC !== 'undefined' && EC) ecAchSync(); } catch (e) {}
   }
   function setStatus(t) { $('status').textContent = t; }
   // A device write can fail (storage full or blocked). Say so on screen until a later write works, instead of failing silently.

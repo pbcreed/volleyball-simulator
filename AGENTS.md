@@ -23,7 +23,7 @@ Owner: **Eli** (GitHub `pbcreed`). Assistants propose; Eli decides. Eli isn't a 
 This repo was recreated on December 5, 2026, and its pull request numbers restarted at #1. A number in a doc dated before then (for example "#12" for Key Moments work) refers to the old repo, `pbcreed/volleyball-simulator-archive`, which is kept for history only: never work there or follow its instructions.
 
 ## The game
-"Bare's Volley Career" is a pixel beach-volleyball career game: Lily's career (age 12 to pro), Bare's rec career, a Simulator and match playback. It must stay **realistic and unbiased**. It began as a training companion for Eli's real beach volleyball. The goal is a downloadable game, computer first (Windows and Mac), then phones. Personal features get removed before the public release.
+"Bare's Volley Career" is a pixel beach-volleyball career game: Lily's career (age 12 to pro), a Simulator and match playback. (Bare's rec career is retired until it's rebuilt on Lily's systems.) It must stay **realistic and unbiased**. It began as a training companion for Eli's real beach volleyball. The goal is a downloadable game, computer first (Windows and Mac), then phones. Personal features get removed before the public release.
 
 ## Where things are
 | Path | What |
@@ -136,7 +136,7 @@ Reuse statistical baselines that already passed (in `docs/handoff.md` and `docs/
 ## Rules for the code
 - **Old saves must always load.** The save is `localStorage['eli-career']`. New fields need defaults (see `cleanC` and the other `clean*` functions). Never rename or remove a saved field without migration code. Add a fixture for any new save shape.
 - **Edit `src/`, then run `npm run build`,** and commit both. The build only joins the parts, so there's nothing to install. If you edited `game/index.html` directly (or merged a branch that did), run `npm run split` instead. `npm test` fails while the two don't match. When a merge conflicts in both, fix it in `src/` and rebuild; never hand-merge `game/index.html`.
-- **Bare's Rec Career is hidden and frozen** (Eli, Dec 6; see `docs/decisions.md`). Build new features for Lily only. Don't change `ec*` code except to keep old saves loading and playing. Bare is rebuilt later on Lily's systems.
+- **Bare's Rec Career is retired** (Eli, Dec 9; hidden and frozen since Dec 6). Its code is gone; a save that has one keeps `C.ec` exactly as saved (the save checks hold it to that). Build new features for Lily only. Bare is rebuilt later on Lily's systems.
 - **ES5 only** in the game: no `let`, `const`, arrow functions, classes or template strings.
 - **The shipped game is one file.** Google Fonts is the only external request allowed, and the game must still work without it.
 - **No permanent explanatory text.** Use Paradox-style tooltips (`[[key]]` or `[[key|label]]`, linked to `GLOSS`). Avoid blank space.

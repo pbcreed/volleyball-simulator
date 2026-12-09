@@ -42,7 +42,7 @@ const scan = text.replace(/var BRAND_OLD = \[[\s\S]*?\];\n/, '');
     check(!errs.length, 'no page errors on the old save ' + errs.slice(0, 2).join(' | '));
     await ctx.close();
 
-    // a save that has a Bare career (v110): tester view hides it
+    // a save that has a Bare career (v110): Rec Career is retired (Eli, 2026-12-09), so it is on no menu, and the save keeps it
     const bare = fs.readFileSync(path.join(__dirname, 'fixtures', 'v110-save-version.json'), 'utf8');
     const ctx2 = await browser.newContext({ viewport: { width: 1366, height: 860 } });
     await ctx2.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
@@ -52,19 +52,18 @@ const scan = text.replace(/var BRAND_OLD = \[[\s\S]*?\];\n/, '');
     await page2.waitForFunction(() => window.RT, null, { timeout: 15000 }); await page2.waitForTimeout(600);
     const page = page2, ctxx = ctx2;
     const vis = (sel) => page.evaluate((s) => { const e = document.querySelector(s); return !!e && e.offsetParent !== null; }, sel);
-    check(await vis('.mmList [data-mm="ec"]'), 'default: Rec Career is on the menu (Eli\'s own view is unchanged)');
+    check(!(await page.$('.mmList [data-mm="ec"]')) && !(await page.$('#tabEC')), 'Rec Career is retired: no menu entry and no tab');
+    check(await page.evaluate((s) => JSON.stringify(JSON.parse(localStorage.getItem('eli-career')).ec) === JSON.stringify(JSON.parse(s).ec), bare), "the save still holds Bare's career, unchanged");
     check(/Playtest/.test(await page.textContent('.mmVer')), 'the build number shows on the main menu');
     await page.click('.mmList [data-mm="opt"]');
     check(/Playtest/.test(await page.textContent('#mmOpt')), 'the build number shows in Options');
     const before = await page.evaluate(() => localStorage.getItem('eli-career'));
     await page.click('[data-mmo="tester"]');
-    check(!(await vis('.mmList [data-mm="ec"]')), 'tester view hides Rec Career on the menu');
-    check(!(await vis('#tabEC')), 'tester view hides the Bare tab');
     check((await page.evaluate(() => localStorage.getItem('eli-career'))) === before, 'tester view changes no save');
     await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.RT); await page.waitForTimeout(500);
-    check(!(await vis('.mmList [data-mm="ec"]')), 'tester view is remembered on this device');
+    check(await page.evaluate(() => document.body.classList.contains('tester')), 'tester view is remembered on this device');
     await page.click('.mmList [data-mm="opt"]'); await page.click('[data-mmo="tester"]');
-    check(await vis('.mmList [data-mm="ec"]'), 'turning it off brings Rec Career back');
+    check(!(await page.evaluate(() => document.body.classList.contains('tester'))), 'turning it off brings everything back');
     await page.evaluate(() => { window.__clip = ''; Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } }, configurable: true }); });
     await page.click('[data-mmo="fb"]'); await page.waitForTimeout(200);
     const clip = await page.evaluate(() => window.__clip);

@@ -13,7 +13,7 @@ const LAYOUTS = [
   { name: 'computer', viewport: { width: 1366, height: 860 } },
   { name: 'phone', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
 ];
-const MODES = ['cm', 'ec', 'sim'];
+const MODES = ['cm', 'sim'];   // Bare's rec career ('ec') was retired on 2026-12-09
 const fails = [];
 const fail = (msg) => { fails.push(msg); console.log('  FAIL ' + msg); };
 // The one-time "confirm your body numbers" sheet opens when an older career is first opened; answer it with the estimates.
@@ -88,6 +88,7 @@ async function one(browser, lay, fx) {
         if (!got) fail(label + ': save missing after reload');
         else {
           if (orig.cm && !got.cm) fail(label + ": Lily's career lost on reload");
+          if (orig.ec && JSON.stringify(got.ec) !== JSON.stringify(orig.ec)) fail(label + ": Bare's retired career changed on reload (it must be kept as saved)");
           if ((orig.matches || []).length && (got.matches || []).length < orig.matches.length) fail(label + ': match history shrank on reload');
           if (before !== after && before && after && JSON.parse(before).cm && !JSON.parse(after).cm) fail(label + ': career dropped between loads');
         }

@@ -91,16 +91,16 @@
   /* ---- HUD ---- */
 
   /* ---- hero scene: Lily peppering on the beach ---- */
-  var HERO_ID = 'hero', HERO_EC = false;
+  var HERO_ID = 'hero';
   function heroLoop() {
     cancelAnimationFrame(heroRAF);
     var el = $(HERO_ID); if (!el) return;
-    var g = el.getContext('2d'), t = performance.now(), c = HERO_EC ? null : C.cm;
+    var g = el.getContext('2d'), t = performance.now(), c = C.cm;
     var Z = 4, X0 = 80, Y0 = 24;
     g.setTransform(Z, 0, 0, Z, -X0 * Z, -Y0 * Z); g.imageSmoothingEnabled = false;
     g.drawImage(bgCanvas(false), 0, 0); drawCrowd(g, performance.now(), true);
-    var me = HERO_EC ? C.eliLook : c ? c.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
-    var mate = HERO_EC ? ((C.ec && ecMate(C.ec.partner)) || { look: BASE_LOOK }).look : c && c.partner ? ptView(c).look : C.eliLook;
+    var me = c ? c.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
+    var mate = c && c.partner ? ptView(c).look : C.eliLook;
     // Dec 9 (Eli: 4B): nobody stands with her arms down. Each waits in a ready stance, takes a small step in under the ball with
     // her hands up, sets it, follows through, and steps back. Existing poses only.
     var A = { x: 126, y: 90 }, B = { x: 194, y: 88 }, per = 1300, ph = (t % (per * 2)) / per, toB = ph < 1, k = toB ? ph : ph - 1, STEP = 2;
@@ -112,9 +112,8 @@
     var fx0 = toB ? A.x + STEP : B.x - STEP, fx1 = toB ? B.x - STEP : A.x + STEP, fy0 = toB ? A.y : B.y, bx = fx0 + (fx1 - fx0) * k, by = fy0 - 14 - 100 * k * (1 - k);
     var sh = function (x, y, w) { g.globalAlpha = 0.22; px(g, x - w / 2, y, w, 2, tok('--line')); g.globalAlpha = 1; };
     sh(ax, A.y, 10); sh(bx2, B.y, 10); sh(bx, A.y + (B.y - A.y) * (toB ? k : 1 - k) + 1, 4);
-    player(HERO_EC ? null : 0, g, ax, A.y + aA.dip, me, tok('--leg'), null, aA.pose, 1, false, t);
-    player(HERO_EC ? null : 1, g, bx2, B.y + aB.dip, mate, HERO_EC ? tok('--up') : teamJ(me, tok('--leg')), null, aB.pose, -1, false, t);   // Lily's partner wears the team's color, as in their matches
-    if (HERO_EC) { var L2 = C.fans.lori; sprite(g, 100, 95, L2, tok(SHIRTS[L2.shirt] || '--good'), null, Math.floor(t / 900) % 5 === 0 ? 'block' : 'idle', 1, false, t); }
+    player(0, g, ax, A.y + aA.dip, me, tok('--leg'), null, aA.pose, 1, false, t);
+    player(1, g, bx2, B.y + aB.dip, mate, teamJ(me, tok('--leg')), null, aB.pose, -1, false, t);   // Lily's partner wears the team's color, as in their matches
     // (Eli, Dec 9: no parents watching in Lily's home scene)
     var BB = ballPal(); px(g, Math.round(bx) - 2, Math.round(by) - 2, 4, 4, BB.m); px(g, Math.round(bx) - 2, Math.round(by) - 2, 2, 1, BB.a); px(g, Math.round(bx), Math.round(by) + 1, 2, 1, BB.b);
     g.setTransform(1, 0, 0, 1, 0, 0);
