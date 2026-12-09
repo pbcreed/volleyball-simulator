@@ -71,7 +71,7 @@
   var CM_TIERL = { local: 'Local', regional: 'Regional', nationals: 'National', dual: 'Dual', conference: 'Conference', ncaa: 'Collegiate', open: 'Open', pro: 'Tour stop', finals: 'Tour Finals', olympics: 'Summit Games', futures: 'Futures', challenge: 'Challenge', elite: 'Elite16', worlds: 'Worlds' };
   // who a news item is "from", so the feed reads like messages
   function cmWho(t) {
-    var c = CM, pn = c && c.partner ? c.partner.name.split(' ')[0] : 'Partner';
+    var c = CM, pn = c && c.partner ? ptFirst(c) : 'Partner';
     if (/^Drill|^Training/.test(t)) return ['Coach', '#2E9E5B'];
     if (/goal/i.test(t)) return ['Coach', '#2E9E5B'];
     if (/birthday|signed her up/i.test(t)) return ['Mom', '#E58FB0'];
@@ -100,7 +100,7 @@
     g.setTransform(Z, 0, 0, Z, -X0 * Z, -Y0 * Z); g.imageSmoothingEnabled = false;
     g.drawImage(bgCanvas(false), 0, 0); drawCrowd(g, performance.now(), true);
     var me = HERO_EC ? C.eliLook : c ? c.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
-    var mate = HERO_EC ? ((C.ec && ecMate(C.ec.partner)) || { look: BASE_LOOK }).look : c && c.partner ? c.partner.look : C.eliLook;
+    var mate = HERO_EC ? ((C.ec && ecMate(C.ec.partner)) || { look: BASE_LOOK }).look : c && c.partner ? ptView(c).look : C.eliLook;
     // Dec 9 (Eli: 4B): nobody stands with her arms down. Each waits in a ready stance, takes a small step in under the ball with
     // her hands up, sets it, follows through, and steps back. Existing poses only.
     var A = { x: 126, y: 90 }, B = { x: 194, y: 88 }, per = 1300, ph = (t % (per * 2)) / per, toB = ph < 1, k = toB ? ph : ph - 1, STEP = 2;
@@ -130,14 +130,14 @@
   /* ---- this week: the one big thing to do ---- */
   function cmVersus(N) {
     var c = CM, me = tvOf(cmOvr(c.s)), op = N.base * TVK, mx = Math.max(me, op, 1);
-    return '<div class="vs"><div><span>Lily + ' + esc(c.partner ? c.partner.name.split(' ')[0] : 'partner') + '</span><b class="px">' + me.toFixed(1) + '</b><i style="width:' + Math.round(me / mx * 100) + '%;background:var(--leg)"></i></div><div><span>Field average</span><b class="px">' + op.toFixed(1) + '</b><i style="width:' + Math.round(op / mx * 100) + '%;background:var(--opp)"></i></div></div>';
+    return '<div class="vs"><div><span>Lily + ' + esc(c.partner ? ptFirst(c) : 'partner') + '</span><b class="px">' + me.toFixed(1) + '</b><i style="width:' + Math.round(me / mx * 100) + '%;background:var(--leg)"></i></div><div><span>Field average</span><b class="px">' + op.toFixed(1) + '</b><i style="width:' + Math.round(op / mx * 100) + '%;background:var(--opp)"></i></div></div>';
   }
   function cmWeekPanel() {
     var c = CM, P = c.pending, E = c.ev;
     if (P && P.type === 'spec') return specPickHtml(c);
     if (P && P.type === 'choice') return cmChoiceHtml(P);
     if (P && P.type === 'partner') return '<section class="panel draftp"><div class="ptitle px">PARTNER DRAFT</div><div class="mini">Lily is OVR ' + Math.round(cmOvr(c.s)) + '. Partners come from her level and up, so even the project can be ahead of her. Pick who Lily plays with this season. Every option has a catch. Swipe for more.</div><div class="draft">' + P.opts.map(function (o, i) {
-      var p = o.keep ? c.partner : o, role = o.keep ? 'Stay together' : CM_ROLEL[o.role] || 'Partner';
+      var p = o.keep ? ptView(c) : o, role = o.keep ? 'Stay together' : CM_ROLEL[o.role] || 'Partner';
       return '<div class="dcard' + (o.role === 'star' ? ' star' : '') + '"><div class="dtop">' + sprC(p.look, tok('--up'), 'idle', 'big') + '<div><div class="dname">' + esc(p.name) + '</div><span class="rchip px">' + esc(role.toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
         '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
         (o.keep ? '<ul class="pc"><li class="pro">+ Keeps their chemistry (' + Math.round(p.chem || 0) + '/100)</li>' + (cmOvr(c.s) > cmOvr(p.s) ? '<li class="pro">+ Trains up over the offseason</li>' : '') + '</ul>' : '') + cmPartnerPros(p) +
@@ -216,7 +216,7 @@
   }
   // who takes the net decides which of block/defense actually matters for her
   function cmRole(c) {
-    var P = cmPS(c), pp = c.partner, pb = pp && pp.s ? pp.s.block : 0;
+    var P = cmPS(c), pp = ptView(c), pb = pp && pp.s ? pp.s.block : 0;
     if (P.blk === 'clover') return 'blocker'; if (P.blk === 'partner') return 'defender';
     // auto: a defender next to a non-defender stays back; a defender partner means Lily takes the net; otherwise the better blocker blocks
     if (c.arch === 'defender' && (!pp || pp.arch !== 'defender')) return 'defender';
@@ -258,7 +258,7 @@
 
   /* ---- team: partner, game plan, rivals ---- */
   function cmTeamScreen() {
-    var c = CM, p = c.partner, rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
+    var c = CM, p = ptView(c), rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
     var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' PARTNER</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + esc(p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
       '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
       (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + '<div class="ebar"><span class="mini tt" tabindex="0"' + tipA('Chemistry', 'See [[chem|chemistry]].') + '>' + icon('heart', 11) + ' Chemistry</span>' + segBar(p.chem || 0, 10, 'var(--pink)') + '<b>' + Math.round(p.chem || 0) + '</b></div>' + cmPartnerPros(p, true) + '</section>' : '';
@@ -387,7 +387,7 @@
     else if (a === 'dskip') { cmDrill = null; cancelAnimationFrame(drillRAF); cmWeek(true); }
     else if (a === 'toevent') cmUntil();
     else if (a === 'enter') { var N = cmEventNow(); if (N) { c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; cmWorldEnter(c, c.ev); cmNews('Entered ' + N.name + (c.ev.cost ? ' (travel ' + money(c.ev.cost) + ')' : '') + '.');
-      if (c.partner && c.partner.rel && rnd() < c.partner.rel) { c.ev.sub = cmGenPartner(cmOvr(c.partner.s) - 8); cmNews(c.partner.name.split(' ')[0] + ' can\'t make it this week, so ' + c.ev.sub.name + ' subs in.', true); } } }
+      if (c.partner && c.partner.rel && rnd() < c.partner.rel) { c.ev.sub = cmGenPartner(cmOvr(ptSheet(c)) - 8); cmNews(ptFirst(c) + ' can\'t make it this week, so ' + c.ev.sub.name + ' subs in.', true); } } }
     else if (a === 'skip') c.evDone[c.year + '-' + c.week] = 'Skipped';
     else if (a === 'watch') { cmPlay(true); return; }
     else if (a === 'sim') { cmPlay(false); return; }
@@ -395,7 +395,7 @@
     else if (a === 'cont') cmContinue();
     else if (a === 'sub') { cmSubV = b.dataset.v; try { localStorage.setItem('eli-cm-sub', cmSubV); } catch (x) {} }
     else if (a === 'next') cmWeek(false);
-    else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; c.pending = null; if (po.keep) { var gap = cmOvr(c.s) - cmOvr(c.partner.s), up = gap > 0 ? Math.round(gap * 0.6) : 0; if (up) SK.forEach(function (k) { c.partner.s[k] = clamp(c.partner.s[k] + up, 1, 95); }); cmNews('Lily and ' + c.partner.name + ' stay together for another season' + (up ? '. ' + c.partner.name.split(' ')[0] + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; cmWorldPartner(c, po, c.partner); c.partner = po; cmNews('Lily partners with ' + c.partner.name + ' (' + CM_ARCH[c.partner.arch].l.toLowerCase() + ').'); } }
+    else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; c.pending = null; if (po.keep) { var up = ptKeep(c), pv = ptView(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; c.partner = cmWorldPartner(c, po); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } }
     else if (a === 'recruit') { var o = c.pending.opts[+b.dataset.i]; c.pending = null; c.committed = o; cmNews(o.pro ? 'Lily will turn pro in January.' : 'Lily commits to ' + o.n + '!', true); }
     else if (a === 'retire') cmRetire();
     else if (a === 'abl') { var ak = b.dataset.k; if (abCanLearn(c, ak)) { c.proj = ak; cmNews('Started learning ' + ABIL[ak].n + '.'); } }

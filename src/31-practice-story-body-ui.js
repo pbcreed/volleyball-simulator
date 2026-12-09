@@ -8,7 +8,7 @@
   CM_SESS.set = CM_SESS.hit = CM_SESS.pass; CM_SESS.block = CM_SESS.def = CM_SESS.serve;
   var CM_PEXP = { sideout: 0.62, serve: 0.38, pressure: 0.5 };
   function cmPracticeSetup() {
-    var c = CM, pp = c.partner, us = [cmAsPlayer(c, true)].concat(pp ? [cmAsPlayer(pp, false)] : [cmAsPlayer(c, false)]);
+    var c = CM, pp = ptView(c), us = [cmAsPlayer(c, true)].concat(pp ? [cmAsPlayer(pp, false)] : [cmAsPlayer(c, false)]);
     us.forEach(function (q) { q.mor0 = 0; });
     var lvl = (cmOvr(c.s) + (pp ? cmOvr(pp.s) : cmOvr(c.s))) / 2, S = CM_SESS[c.plan.focus] || CM_SESS.balanced;
     var them = makeOpp(clamp(lvl * TVK, 0.5, 13), 2, oneOf(CM_LAST) + ' / ' + oneOf(CM_LAST), { g: 'f', age: c.stage === 'youth' ? c.age : null });
@@ -87,7 +87,7 @@
       });
       var ups = cmGain(x, 1); if (ups.length) out.push('+' + ups.join(', +'));
     }
-    if (fx.ch && c.partner) c.partner.chem = clamp((c.partner.chem || 0) + fx.ch, 0, 100);
+    if (fx.ch && c.partner) ptChem(c, fx.ch);
     if (fx.m) c.money = Math.max(0, (c.money || 0) + fx.m);
     if (fx.inj && rnd() < fx.inj[0]) { c.inj = fx.inj[1]; out.push('It got worse: out ' + c.inj + ' weeks.'); }
     return out;
@@ -102,7 +102,7 @@
     if (w === 'Coach') return B({ hair: 'short', hc: 'gray', sk: 3, top: 'tee', topc: 'navy', head: 'cap', headc: 'navy', glasses: 'sport shades', lens: 'black', shorts: 'black', feet: 'shoes', footc: 'white' });
     if (w === 'Mom' || w === 'Prez') return C.fans.lori;
     if (w === 'Dad') return C.eliLook;
-    if (w === 'Partner') return CM && CM.partner ? CM.partner.look : B({ hair: 'long' });
+    if (w === 'Partner') return CM && CM.partner ? ptView(CM).look : B({ hair: 'long' });
     if (w === 'Tavren') { var ry = C.roster.filter(function (m) { return m.id === 'tavren'; })[0] || C.roster[0]; return ry ? ry.look : B({}); }
     if (w === 'Friend') return B({ hair: 'braids', hc: 'black', sk: 4, top: 'tee', topc: 'purple', shorts: 'teal', ears: 'hoops' });
     if (w === 'Work') return B({ hair: 'bob', hc: 'auburn', sk: 1, top: 'long sleeve', topc: 'navy', glasses: 'round shades', lens: 'black', shorts: 'black', feet: 'shoes', footc: 'black' });
@@ -495,6 +495,7 @@
       if (!c.pfix) cmPartnerFix(c);
       if (c.pending && c.pending.type === 'partner' && c.pending.opts && c.pending.opts[0] && !c.pending.opts[0].role && !c.pending.opts[0].keep) c.pending.opts = cmPartnerChoice();   // older offers had no trade-offs
       if (!c.retired && !c.world) cmWorldInit(c);   // older saves get their player world once (rivals and partner join it)
+      ptHomeFix(c);   // and her partner moves onto her world player (src/30a)
       if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank
       if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
       if (!LOOK_N[c.lk] || (c.stage === 'pro' && c.lk !== 'pro')) c.lk = cmLookGuess(c);   // a pro wears the pro look (older saves kept varsity until season end)

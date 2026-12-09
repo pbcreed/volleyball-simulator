@@ -338,7 +338,7 @@
     cancelAnimationFrame(STRIP.raf); var el = $('strip-' + m); if (!el) return;
     var o = m === 'cm' ? C.cm : C.ec; if (!o) return;
     var t = (m === 'ec' ? trCtx('ec').t : o.tr) || {}, key = m === 'cm' ? trSandTop(t).k : trTopAll(t).k, look = m === 'cm' ? o.look : C.eliLook;
-    var mate = m === 'cm' ? (o.partner ? o.partner.look : C.eliLook) : ((ecMate(o.partner) || {}).look || BASE_LOOK), g = el.getContext('2d'), J = tok(m === 'cm' ? '--leg' : '--up'), J2 = tok('--up');
+    var mate = m === 'cm' ? (o.partner ? ptView(o).look : C.eliLook) : ((ecMate(o.partner) || {}).look || BASE_LOOK), g = el.getContext('2d'), J = tok(m === 'cm' ? '--leg' : '--up'), J2 = tok('--up');
     var fr = function () {
       if (!el.isConnected) return;
       var now = performance.now(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 720, 120);
