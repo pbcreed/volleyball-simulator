@@ -129,7 +129,15 @@ Eli's picks are in `decisions.md` (2026-12-09). The goal is a true daily simulat
 - **New save field:** `c.wk7`, seven day kinds, Monday first: `hard`, `normal`, `easy` or `rest`. Missing or broken means Steady (Monday to Saturday normal, Sunday rest). Test save: `v116-lily-week-plan.json`.
 - Presets: Steady, Hard and easy, Event week. A click on a day cycles Hard, Normal, Easy, Rest; a plan always keeps one training day besides Saturday.
 - `cmDayPlan` cuts the week's hours (Train > Hours) into sessions of about 1.5 h and puts each on the training day furthest below its share of the week. Shares by kind: hard 1.6, normal 1, easy 0.5, rest 0. Recovery hours go on rest days. An event takes Saturday. Every hour is placed, so the week's total is unchanged.
-- **The plan changes no numbers yet**: the weekly rules still read `c.tr` once when Sunday ends. The check `career-clock` plays the same career with two plans and requires them to be identical. Making hard, easy and rest days matter (fatigue, injury risk, tapering) is step 5 and goes through the re-tune.
+- Skill and body gains still read the week's hours once, when Sunday ends. Since step 5 the plan shapes energy and injury risk by the day (below).
+
+**Step 5, first half: energy and injuries by day** (`cmDayRules`, `cmWkT`, `cmInjure` in `src/30`; called from `cmStepDay` in `src/34`):
+- When a training day ends: energy `+ 20/7 − cost × share`, where `cost` is the week's training cost from `trCalc` and `share` is the day's part of the week's hours (`cmDayPlan`). Over a whole week that is the old weekly change (`dE = 20 − cost`), unless energy hits 0 or 100 on the way.
+- The day's injury roll: `risk × share × √(day hours ÷ (week hours ÷ 6)) × 1.3 after another hard day (CM_B2B) × 3 while energy is under 25`, where `risk` is the week's `trCalc` risk without its low-energy factor. A Steady plan adds up to the old weekly risk; uneven plans and back-to-back hard days come out higher.
+- **When Sunday ends** (`cmWeekRun`): any day not played one by one yet (Train 1 week, Until next event) gets its rules first, in order. Skill and body gains use the energy she had on Monday (`c.wd.e0`). The weekly energy change and weekly injury roll are skipped when the days ran. Hurt mid-week, she gains only for the hours trained before it (`c.wd.hd` of the week's hours), and that week doesn't count down the injury.
+- **No daily rules** in an event week (an event she can enter, or entered), a rest week (no hours) or while injured: those weeks are as before.
+- Continue and the clock now stop mid-week for an injury or low energy (the clock's own Stops list still applies).
+- **New save field:** `c.wd = { w: week number, e0, m: days done (bits), hd: hours done, inj: day hurt or −1 }`, only during a week, cleared when it ends. A save without it starts the week fresh.
 
 ## Where data lives
 - Career save: localStorage `eli-career` and (on claude.ai only) db doc `career/main`. Without `window.claude` the game saves to localStorage only ("Saved on this device only"), which is what the desktop builds use.

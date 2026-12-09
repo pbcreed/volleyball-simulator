@@ -2,7 +2,8 @@
 // plays exactly the career Continue plays (speed changes nothing), obeys the player's list of stops, and keeps
 // only the day of the week in the save. Days (step 3): events wait on Saturday, entering early skips to it,
 // Home marks today, and a reload opens on the same day. The week plan (step 4): Train > Week sets hard, easy and
-// rest days, every hour is still trained, the plan is saved, and it changes nothing else in the career. Computer and phone.
+// rest days, every hour is still trained, and the plan is saved. Daily rules (step 5): energy moves by the day as the plan
+// shapes it, injuries can come mid-week, and event weeks have no daily training. Computer and phone.
 'use strict';
 const path = require('node:path');
 const { chromium } = require('playwright');
@@ -144,10 +145,17 @@ async function run(browser, lay) {
   await ev(page, "C.cm.wk7 = ['easy', 'rest', 'rest', 'rest', 'rest', 'rest', 'rest']; renderCM(); 1"); await tap('[data-act="wkd"][data-i="0"]');
   check(await ev(page, "C.cm.wk7.some(function (k) { return k !== 'rest'; })"), L + 'a plan always keeps a training day');
   P = await plan(); check(Math.abs(P.h - P.want) < 0.01, L + 'and the hours are all still there (' + P.h + ' h)');
-  // the plan changes when she trains, not what she gains: the same career with two plans
-  const career = async (wk) => { await start(page, 11); await ev(page, 'C.cm.wk7 = ' + JSON.stringify(wk) + '; 1'); const out = []; for (let i = 0; i < 3; i++) { await ev(page, 'cmContinue(); renderCM(); 1'); out.push(await ev(page, "JSON.stringify(C.cm, function (k, v) { return k === 'id' || k === 'nid' || k === 'seenId' || k === 'wk7' ? undefined : v; })")); await answer(page); } return out; };
-  const cA = await career(['normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'rest']), cB = await career(['hard', 'rest', 'easy', 'hard', 'rest', 'easy', 'normal']);
-  check(cA.every((x, i) => x === cB[i]), L + 'two different week plans give exactly the same career (the daily rules come later)');
+  // 6d. daily rules (step 5): energy moves by the day, the plan shapes it, injuries can come mid-week
+  const wkRun = (wk, setup) => ev(page, "(function () { var keep = JSON.stringify(C.cm), c = C.cm; c.pending = null; c.storyAfter = null; c.recap = null; c.inj = 0; c.ev = null; c.day = 0; c.energy = 60; c.wd = null; " + (setup || '') + " c.wk7 = " + JSON.stringify(wk) + "; CM = c; var s0 = cmStop0(c), E = [], why = '', n = 0; var s1 = JSON.stringify(c.s); while (n++ < 6 && !why) { why = cmStepDay(c, { inj: false, ab: true, e: false, top: c.news[0] }, { inj: true, ab: false, energy: false }); E.push(Math.round(c.energy * 10) / 10); } var out = { E: E, why: why, day: c.day, inj: c.inj, wd: c.wd ? c.wd.inj : null, s: JSON.stringify(c.s) === s1 }; " + (setup ? "trCalc = window.__trc || trCalc; " : '') + "C.cm = CM = JSON.parse(keep); return JSON.stringify(out); })()").then(JSON.parse);
+  await start(page, 12); await ev(page, "var c3 = C.cm; c3.tr = trPreset('balanced', trBudgetCM(c3), cmRoleWeak(c3)); 1");
+  const St = await wkRun(['normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'rest']), Hd = await wkRun(['normal', 'hard', 'easy', 'hard', 'easy', 'normal', 'rest']);
+  check(St.E[0] !== 60 && St.E.every((e, i) => i === 0 || Math.abs((St.E[i] - St.E[i - 1]) - (St.E[1] - St.E[0])) < 0.2), L + 'energy moves day by day, evenly on a Steady week (' + St.E.join(' ') + ')');
+  check(Hd.E[1] - Hd.E[0] < St.E[1] - St.E[0] - 0.3 && Hd.E[2] - Hd.E[1] > St.E[2] - St.E[1] + 0.3, L + 'a hard day costs more and an easy day less (' + Hd.E.join(' ') + ')');
+  check(Math.abs(Hd.E[5] - St.E[5]) < 0.3 + 0.01 && St.s && Hd.s, L + 'by Saturday the week has cost the same either way, and skills have not moved yet');
+  const Hurt = await wkRun(['hard', 'hard', 'hard', 'hard', 'hard', 'hard', 'rest'], "window.__trc = trCalc; trCalc = function () { var r = window.__trc.apply(this, arguments); r.risk = 9; return r; };");
+  check(Hurt.why === 'inj' && Hurt.inj > 0 && Hurt.wd === Hurt.day - 1 && Hurt.day < 6, L + 'an injury can come mid-week and stops time that day (day ' + Hurt.day + ')');
+  const Ev = await ev(page, "(function () { var keep = JSON.stringify(C.cm), n = 0, c; while (n++ < 30) { cmContinue(); c = C.cm; if (cmEvWaits(c)) break; c.pending = null; c.storyAfter = null; c.recap = null; } c.day = 0; c.wd = null; var e0 = c.energy; cmStepDay(c, cmStop0(c)); cmStepDay(c, cmStop0(c)); var out = c.energy === e0 && !c.wd; C.cm = CM = JSON.parse(keep); return out; })()");
+  check(Ev, L + 'no daily training rules in a week with an event she can enter');
   // a reload in the middle of a week opens on the same day
   await ev(page, "var c2 = C.cm; c2.pending = null; c2.storyAfter = null; c2.recap = null; c2.day = 3; c2.wk7 = ['hard', 'hard', 'normal', 'easy', 'easy', 'normal', 'rest']; save(); 1");
   await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.RT, null, { timeout: 15000 }); await page.waitForTimeout(300);

@@ -177,7 +177,7 @@
   /* ---- the week, day by day (career clock steps 3 and 4, Eli's picks 5B and 5C): a marker on today, what Lily does each
      day, and the player's plan of hard, easy and rest days (c.wk7). The plan only decides WHEN the week's hours happen: every
      hour from Train > Hours is still trained, and the gains still arrive together when Sunday ends, until the daily rules. ---- */
-  var CM_DK = { hard: [1.6, 'Hard', 'A long, demanding day: more of the week\'s hours go here.'], normal: [1, 'Normal', 'An ordinary training day.'], easy: [0.5, 'Easy', 'A short, light day: fewer of the week\'s hours go here.'], rest: [0, 'Rest', 'No training. [[recovery|Recovery]] hours go on rest days.'] };
+  var CM_DK = { hard: [1.6, 'Hard', 'A long, demanding day: more of the week\'s hours go here. It tires her more, and a second hard day in a row raises the injury risk.'], normal: [1, 'Normal', 'An ordinary training day.'], easy: [0.5, 'Easy', 'A short, light day: fewer of the week\'s hours go here.'], rest: [0, 'Rest', 'No training. [[recovery|Recovery]] hours go on rest days.'] };
   var CM_DKO = ['hard', 'normal', 'easy', 'rest'];
   var CM_WKP = [
     ['steady', 'Steady', 'The same load Monday to Saturday, Sunday off.', ['normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'rest']],
@@ -221,7 +221,7 @@
     var D = cmDayPlan(c), now = cmDay(c);
     return '<div class="dstrip">' + D.map(function (d, i) {
       var top = d.ev ? 'Event' : d.a.length && d.k !== 'rest' ? SKL[d.a[0][0]] || TRL[d.a[0][0]] : d.l;
-      return '<span class="dcell k-' + d.k + (i === now ? ' now' : i < now ? ' past' : '') + (d.ev ? ' ev' : '') + '" tabindex="0"' + (i === now ? ' aria-current="date"' : '') + tipA(CM_DAYL[i] + (d.ev || !CM_DK[d.k] ? '' : ' · ' + CM_DK[d.k][1]), cmDayTxt(d) + '\nThe week\'s [[budget|hours]], laid out by the week plan (Train > Week). The gains arrive together when Sunday ends.') + '><b>' + CM_DAYN[i] + '</b><i>' + esc(top) + '</i></span>';
+      return '<span class="dcell k-' + d.k + (i === now ? ' now' : i < now ? ' past' : '') + (d.ev ? ' ev' : '') + '" tabindex="0"' + (i === now ? ' aria-current="date"' : '') + tipA(CM_DAYL[i] + (d.ev || !CM_DK[d.k] ? '' : ' · ' + CM_DK[d.k][1]), cmDayTxt(d) + '\nThe week\'s [[budget|hours]], laid out by the week plan (Train > Week). Each day costs [[energy]] for its hours; the gains arrive together when Sunday ends.') + '><b>' + CM_DAYN[i] + '</b><i>' + esc(top) + '</i></span>';
     }).join('') + '</div><div class="dnow"><b>' + CM_DAYL[now] + '</b><span>' + esc(cmDayTxt(D[now])) + '</span></div>';
   }
   // a day ticked by on the clock: move the marker without rebuilding the screen
@@ -235,7 +235,7 @@
       var tip = (d.ev ? d.ev + ' is on Saturday.' : c.inj ? 'She is injured: the week is rehab.' : CM_DK[d.k][2] + (d.h ? ' About ' + h + ' h.' : '') + ' Click to change: Hard, Normal, Easy, Rest.') + (d.a.length && !d.ev ? '\n' + cmDayTxt(d) : '');
       return '<button type="button" class="wkd k-' + d.k + (i === now ? ' now' : '') + '" data-act="wkd" data-i="' + i + '"' + (lock ? ' disabled' : '') + tipA(CM_DAYL[i], tip) + '><b>' + CM_DAYN[i] + '</b><span class="wkk">' + esc(nm) + '</span><span class="wkh">' + (d.ev ? '' : d.h ? h + ' h' : '') + '</span><span class="wka">' + (d.ev || c.inj ? '' : d.a.slice(0, 2).map(function (x) { return '<i>' + esc(SKL[x[0]] || TRL[x[0]]) + '</i>'; }).join('')) + '</span></button>';
     }).join('');
-    return '<section class="panel wkplan"><div class="ptitle">Week plan' + infoChip('Week plan', 'Choose the hard, easy and rest days. Every hour set on Hours is still trained: the plan decides which day it happens. The week\'s gains still arrive together when Sunday ends. See [[budget|hours budget]].') + '<div class="trpre">' + CM_WKP.map(function (p) { return '<button type="button" class="btn ghost" data-act="wkp" data-v="' + p[0] + '" aria-pressed="' + (pre === p[0]) + '"' + tipA(p[1], p[2]) + '>' + p[1] + '</button>'; }).join('') + '</div></div>' +
+    return '<section class="panel wkplan"><div class="ptitle">Week plan' + infoChip('Week plan', 'Choose the hard, easy and rest days. Every hour set on Hours is still trained: the plan decides which day it happens. Each day costs [[energy]] for its hours and gives some back, so hard days tire her and easy and rest days let her recover. A long day, and a hard day right after another, raise the [[injury]] risk that day. Skill and body gains arrive together when Sunday ends. See [[budget|hours budget]].') + '<div class="trpre">' + CM_WKP.map(function (p) { return '<button type="button" class="btn ghost" data-act="wkp" data-v="' + p[0] + '" aria-pressed="' + (pre === p[0]) + '"' + tipA(p[1], p[2]) + '>' + p[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="wkgrid">' + cols + '</div></section>';
   }
   function cmGoalsMini() {
