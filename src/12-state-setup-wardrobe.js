@@ -391,17 +391,39 @@
   function wdTarget(kind, id) {
     if (kind === 'eli') return { kind: kind, title: 'Bare', look: C.eliLook, J: tok('--leg'), isEli: true, done: function () { if ($('pv-eli')) drawEliPreview(); } };
     if (kind === 'clover' && CM) return { kind: kind, title: 'Lily', look: CM.look, J: tok('--leg'), done: function () { renderCM(); } };
+    if (kind === 'partner' && CM && CM.partner) return { kind: kind, title: String(CM.partner.name || 'Partner').split(' ')[0], look: CM.partner.look, J: teamJ(CM.look, tok('--leg')), done: function () { renderCM(); } };
     if (kind === 'lori') return { kind: kind, title: 'Prez and Lily', look: C.fans.lori, J: tok(SHIRTS[C.fans.lori.shirt] || '--good'), lori: true, done: function () { if ($('fansGrid')) renderFans(); if (arena) drawScene(); } };
     var m = C.roster.filter(function (x) { return x.id === id; })[0];
     if (m) return { kind: 'mate', id: id, title: m.name, look: m.look, J: tok('--leg'), done: function () { drawPreview(m); } };
     return null;
   }
+  /* The Wardrobe for the match players (Eli, 2026-12-09: 1A). With Characters on mannequin, Lily and her partner are dressed as
+     they play: three hairs, two tops, two bottoms, and the colors. The picks are stored in the same look fields the classic
+     Wardrobe uses, so saves don't change; the classic choices stay in the save and show again with Characters on classic. */
+  var WD_MQ = [['hair', 'Hair', ['hair', 'hc']], ['skin', 'Skin', ['sk']], ['top', 'Top', ['top', 'topc', 'team']], ['bottom', 'Bottom', ['slen', 'shorts']]];
+  var WD_MQV = { hair: ['ponytail', 'short', 'long'], top: ['tank', 'sports bra'], slen: ['regular', 'brief'] }, WD_MQN = { 'top:sports bra': 'Pro top', 'slen:regular': 'Shorts', 'slen:brief': 'Pro bottom' };
+  function wdMq(T) { return !!T && (T.kind === 'clover' || T.kind === 'partner') && mqOn(); }
+  // the mannequin piece a saved value shows as (a classic bun is a ponytail here), so the right chip is lit
+  function wdMqCur(k, v) { return k === 'hair' ? MQ_HAIRSTYLE[v] || 'ponytail' : k === 'top' ? (MQ_PROTOP[v] ? 'sports bra' : 'tank') : k === 'slen' ? (MQ_PROBOTTOM[v] ? 'brief' : 'regular') : v; }
+  function wdMqColor(k, v, T) {
+    if (k === 'sk') return MQ_SKIN[v][0]; if (k === 'hc') return MQ_HAIR[v][1];
+    if (k === 'team') return (v === 'auto' ? mqCloth(T.J) : MQ_CLOTH[v])[1];
+    if (k === 'topc') return (v === 'team' ? mqCloth(T.look.team !== 'auto' && LPAL[T.look.team] ? T.look.team : T.J) : MQ_CLOTH[v])[1];
+    return k === 'shorts' ? MQ_CLOTH[v][1] : null;
+  }
+  function wdMqDraw(cv, look, J, pose, f, head) {
+    var g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false;
+    var q = head === 'big' ? 6 : head ? 3 : 2, k = q * 32 / MQ_H;   // q screen pixels per sheet pixel
+    g.setTransform(k, 0, 0, k, 0, 0);
+    if (!mqDraw(g, (head === 'big' ? 80 : head ? 21 : 26) / k, (head === 'big' ? 250 : head ? 101 : 66) / k, 0, pose, f, 0, null, false, look, J)) MQS.wait.push({ id: 'wardrobe', wd: 1 });   // the sheet is still loading: draw again when it has
+  }
   function wdColor(k, v, T) {
+    if (wdMq(T)) return wdMqColor(k, v, T);
     if (k === 'sk') return tok('--sk' + v); if (k === 'hc') return v === 'dark' ? tok('--hair') : HAIRC[v]; if (k === 'eyes') return v === 'dark' ? tok('--line') : EYEC[v];
     if (k === 'lens') return v === 'black' ? '#1E1B22' : LENSC[v]; if ((k === 'topc' || k === 'team') && (v === 'team' || v === 'auto')) return T.J; if (k === 'team') return LPAL[v]; if (k === 'shirt') return tok(SHIRTS[v]); if (k === 'blanket') return tok(BLANKETS[v]);
     if (k === 'gearc' && v === 'match headwear') return null; return ['topc', 'shorts', 'footc', 'headc', 'gearc'].indexOf(k) >= 0 ? LPAL[v] : null;
   }
-  function wdVals(k) { return k === 'shirt' ? Object.keys(SHIRTS) : k === 'blanket' ? Object.keys(BLANKETS) : k === 'show' ? ['show', 'hide'] : LOOKS[k]; }
+  function wdVals(k) { return wdMq(WD.tgt) && WD_MQV[k] ? WD_MQV[k] : k === 'slen' ? LOOKS.slen.filter(function (v) { return v !== 'brief'; }) : k === 'shirt' ? Object.keys(SHIRTS) : k === 'blanket' ? Object.keys(BLANKETS) : k === 'show' ? ['show', 'hide'] : LOOKS[k]; }
   function wdCur(T, k) { return k === 'shirt' ? T.look.shirt : k === 'blanket' ? C.fans.clover.blanket : k === 'show' ? (C.fans.show ? 'show' : 'hide') : T.look[k]; }
   function wdDraw(cv, look, J, pose, f, head) {
     var g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false;
@@ -411,20 +433,21 @@
     else { var sc = cv.width / 16; g.setTransform(sc, 0, 0, sc, 0, 0); sprite(g, 8, 27, look, J, null, pose, f, false, 0); }
   }
   function wdHtml() {
-    var T = WD.tgt, tabs = T.lori ? WD_LORI : WD_TABS, tab = tabs.filter(function (t) { return t[0] === WD.tab; })[0] || tabs[0]; WD.tab = tab[0];
+    var T = WD.tgt, mq = wdMq(T), young = mq && mqYouth(), tabs = T.lori ? WD_LORI : mq ? WD_MQ : WD_TABS, tab = tabs.filter(function (t) { return t[0] === WD.tab; })[0] || tabs[0]; WD.tab = tab[0];
     var nU = Object.keys(UNL).filter(function (id) { return C.unl && C.unl[id]; }).length;
     var groups = tab[2].map(function (k) {
-      var cur = wdCur(T, k), lbl = k === 'shirt' ? "Prez's shirt" : k === 'blanket' ? "Lily's blanket" : k === 'show' ? 'On the sideline' : LOOKL[k];
+      var cur = mq ? wdMqCur(k, wdCur(T, k)) : wdCur(T, k), lbl = mq && k === 'slen' ? 'Bottom' : mq && k === 'shorts' ? 'Bottom color' : k === 'shirt' ? "Prez's shirt" : k === 'blanket' ? "Lily's blanket" : k === 'show' ? 'On the sideline' : LOOKL[k];
       var chips = wdVals(k).map(function (v) {
-        var col = wdColor(k, v, T), open = T.lori && ['shirt', 'blanket', 'show'].indexOf(k) >= 0 ? true : lookOpen(k, v), on = String(cur) === String(v), why = LOCKS[k + ':' + v] ? UNL[LOCKS[k + ':' + v]] : '';
-        var name = k === 'sk' ? String(v) : v === 'none' ? 'None' : String(v).charAt(0).toUpperCase() + String(v).slice(1);
+        var col = wdColor(k, v, T), kid = young && (k + ':' + v === 'top:sports bra' || k + ':' + v === 'slen:brief'), open = kid ? false : T.lori && ['shirt', 'blanket', 'show'].indexOf(k) >= 0 ? true : lookOpen(k, v), on = String(cur) === String(v), why = kid ? 'from age 18' : LOCKS[k + ':' + v] ? UNL[LOCKS[k + ':' + v]] : '';
+        var name = mq && WD_MQN[k + ':' + v] ? WD_MQN[k + ':' + v] : k === 'sk' ? String(v) : v === 'none' ? 'None' : String(v).charAt(0).toUpperCase() + String(v).slice(1);
+        if (mq && !col) return '<button type="button" class="wchip' + (on ? ' on' : '') + (open ? '' : ' lock') + '" data-wk="' + k + '" data-wv="' + esc(String(v)) + '" aria-pressed="' + on + '"' + (open ? '' : ' aria-disabled="true"' + tipA('Locked', 'Unlock: ' + why + '.')) + '><canvas class="wpv m' + (k === 'hair' ? ' h' : '') + '" width="48" height="' + (k === 'hair' ? 48 : 68) + '" data-k="' + k + '" data-v="' + esc(String(v)) + '"></canvas><span>' + (open ? '' : icon('lock', 9) + ' ') + esc(name) + '</span></button>';
         var vis = col ? '<i class="wsw" style="background:' + col + '"></i>' : ['show', 'gearc'].indexOf(k) >= 0 ? '' : '<canvas class="wpv' + (WD_HEADK.indexOf(k) >= 0 ? ' h' : WD_TORSOK.indexOf(k) >= 0 ? ' h t' : WD_LEGK.indexOf(k) >= 0 ? ' h l' : '') + '" width="' + (WD_HEADK.indexOf(k) >= 0 || WD_TORSOK.indexOf(k) >= 0 || WD_LEGK.indexOf(k) >= 0 ? 48 : 32) + '" height="' + (WD_HEADK.indexOf(k) >= 0 || WD_TORSOK.indexOf(k) >= 0 || WD_LEGK.indexOf(k) >= 0 ? 48 : 56) + '" data-k="' + k + '" data-v="' + esc(String(v)) + '"></canvas>';
         return '<button type="button" class="wchip' + (on ? ' on' : '') + (open ? '' : ' lock') + (col ? ' col' : '') + '" data-wk="' + k + '" data-wv="' + esc(String(v)) + '" aria-pressed="' + on + '"' + (open ? '' : ' aria-disabled="true"' + tipA('Locked', 'Unlock: ' + why + '.')) + '>' + vis + '<span>' + (open ? '' : icon('lock', 9) + ' ') + esc(name) + '</span></button>';
       }).join('');
       return '<div class="wgrp"><div class="label">' + lbl + '</div><div class="wchips">' + chips + '</div></div>';
     }).join('');
     return '<div class="wdbg" data-wdx="1"></div><div class="wdcard" role="dialog" aria-modal="true" aria-label="Wardrobe: ' + esc(T.title) + '">' +
-      '<div class="wdhead"><div><span class="px">WARDROBE</span><b>' + esc(T.title) + '</b></div><span class="mini"' + tipA('Unlocks', 'Many emblems, hair colors and accessories unlock through achievements in Lily\'s Career and Bare\'s Rec Career. The Simulator never unlocks anything.') + '>' + icon('star', 10) + ' ' + nU + ' / ' + Object.keys(UNL).length + ' unlocks</span><button type="button" class="btn" data-wdx="1">Done</button></div>' +
+      '<div class="wdhead"><div><span class="px">WARDROBE</span><b>' + esc(T.title) + '</b></div>' + (mq && CM && CM.partner ? '<div class="wdwho">' + [['clover', 'Lily'], ['partner', String(CM.partner.name || 'Partner').split(' ')[0]]].map(function (w) { return '<button type="button" class="btn ghost' + (T.kind === w[0] ? ' on' : '') + '" data-wwho="' + w[0] + '">' + esc(w[1]) + '</button>'; }).join('') + '</div>' : '') + '<span class="mini"' + tipA('Unlocks', 'Many emblems, hair colors and accessories unlock through achievements in Lily\'s Career and Bare\'s Rec Career. The Simulator never unlocks anything.') + '>' + icon('star', 10) + ' ' + nU + ' / ' + Object.keys(UNL).length + ' unlocks</span><button type="button" class="btn" data-wdx="1">Done</button></div>' +
       '<div class="wdbody"><div class="wdstage"><canvas id="wdBig" width="160" height="280" aria-label="Preview of ' + esc(T.title) + '"></canvas><div class="wdpose">' +
       WD_POSES.map(function (q) { return '<button type="button" class="btn ghost' + (WD.pose === q[0] ? ' on' : '') + '" data-wpose="' + q[0] + '">' + q[1] + '</button>'; }).join('') + '<button type="button" class="btn ghost" data-wturn="1">Turn</button></div></div>' +
       '<div class="wdopts"><div class="wdtabs" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" class="wtab" aria-selected="' + (t[0] === WD.tab) + '" data-wtab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div class="wdlist">' + groups + '</div></div></div></div>';
@@ -433,16 +456,19 @@
     var box = $('wardrobe'); if (!box) { box = document.createElement('div'); box.id = 'wardrobe'; document.body.appendChild(box); }
     var sc = box.querySelector('.wdlist') ? box.querySelector('.wdlist').scrollTop : 0;
     box.innerHTML = wdHtml(); box.hidden = false; document.body.classList.add('wd-on');
-    var T = WD.tgt; wdDraw($('wdBig'), T.lori ? Object.assign({}, T.look) : T.look, T.lori ? tok(SHIRTS[T.look.shirt] || '--good') : T.J, WD.pose, WD.f, false);
-    box.querySelectorAll('canvas.wpv').forEach(function (cv) { var k = cv.dataset.k, v = k === 'sk' ? +cv.dataset.v : cv.dataset.v, L = Object.assign({}, T.look); L[k] = v; wdDraw(cv, L, T.J, 'idle', 1, cv.classList.contains('t') ? 't' : cv.classList.contains('l') ? 'l' : cv.classList.contains('h')); });
+    var T = WD.tgt;
+    if (wdMq(T)) { wdMqDraw($('wdBig'), T.look, T.J, WD.pose, WD.f, 'big'); box.querySelectorAll('canvas.wpv').forEach(function (cv) { var L = Object.assign({}, T.look); L[cv.dataset.k] = cv.dataset.v; wdMqDraw(cv, L, T.J, 'idle', 1, cv.classList.contains('h')); }); }
+    else wdDraw($('wdBig'), T.lori ? Object.assign({}, T.look) : T.look, T.lori ? tok(SHIRTS[T.look.shirt] || '--good') : T.J, WD.pose, WD.f, false);
+    if (!wdMq(T)) box.querySelectorAll('canvas.wpv').forEach(function (cv) { var k = cv.dataset.k, v = k === 'sk' ? +cv.dataset.v : cv.dataset.v, L = Object.assign({}, T.look); L[k] = v; wdDraw(cv, L, T.J, 'idle', 1, cv.classList.contains('t') ? 't' : cv.classList.contains('l') ? 'l' : cv.classList.contains('h')); });
     var li = box.querySelector('.wdlist'); if (li) li.scrollTop = sc;
   }
-  function openWardrobe(kind, id) { var T = wdTarget(kind, id); if (!T) return; WD.tgt = T; WD.tab = 'body'; WD.pose = 'idle'; WD.f = 1; sfx('blip', 0.8); wdRender(); var d = $('wardrobe').querySelector('[data-wdx].btn'); if (d) d.focus(); }
+  function openWardrobe(kind, id) { var T = wdTarget(kind, id); if (!T) return; WD.tgt = T; WD.tab = wdMq(T) ? 'hair' : 'body'; WD.pose = 'idle'; WD.f = 1; sfx('blip', 0.8); wdRender(); var d = $('wardrobe').querySelector('[data-wdx].btn'); if (d) d.focus(); }
   function closeWardrobe() { var box = $('wardrobe'); if (box) { box.hidden = true; box.innerHTML = ''; } document.body.classList.remove('wd-on'); if (WD.tgt && WD.tgt.done) WD.tgt.done(); WD.tgt = null; save(); }
   document.addEventListener('click', function (e) {
     var o = e.target.closest('[data-wd]'); if (o) { openWardrobe(o.dataset.wd, o.dataset.id); return; }
     if (!WD.tgt || !e.target.closest('#wardrobe')) return;
-    var b = e.target.closest('[data-wdx],[data-wk],[data-wtab],[data-wpose],[data-wturn]'); if (!b) return;
+    var b = e.target.closest('[data-wdx],[data-wk],[data-wtab],[data-wpose],[data-wturn],[data-wwho]'); if (!b) return;
+    if (b.dataset.wwho) { var T2 = wdTarget(b.dataset.wwho); if (T2) { WD.tgt = T2; wdRender(); } return; }
     if (b.dataset.wdx) { closeWardrobe(); return; }
     if (b.dataset.wtab) { WD.tab = b.dataset.wtab; wdRender(); var l2 = $('wardrobe').querySelector('.wdlist'); if (l2) l2.scrollTop = 0; return; }
     if (b.dataset.wpose) { WD.pose = b.dataset.wpose; wdRender(); return; }

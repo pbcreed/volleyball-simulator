@@ -8,7 +8,7 @@
 # (hair's lightest shade, the scrunchie, the shorts stripe), so every pixel says which layer and shade it came from.
 #
 # Stacking rules (from the Lily audit, tools/stack-layers.py on the pilot branch):
-#   body (gray shades -> skin), then shorts, then tank, then ponytail (cell and offset per frame from layers/hair/offsets.json);
+#   body (gray shades -> skin), then tank, then shorts, then ponytail (cell and offset per frame from layers/hair/offsets.json);
 #   where the ponytail covers the NEAR arm (light gray shades), that arm is drawn back over the hair;
 #   idle-2..4 and stand wear idle-1's clothes, so the idle loop doesn't flicker (their torsos are pixel-identical to idle-1's).
 #   Retired frames (master-atlas.json "retired") stay empty.
@@ -168,6 +168,14 @@ def cut_along(im, origin, toward, keep):   # keeps the pixels whose distance fro
     if ((x - origin[0]) * dx + (y - origin[1]) * dy) / d <= keep: out.putpixel((x, y), im.getpixel((x, y)))
   return out
 PRO_TOP_KEEP, PRO_BOTTOM_KEEP = 0.4, 0.6   # in sheet pixels along the body line, from the middle of the tank / of the shorts
+# Eli (Dec 9): on block and jump the brief sat 3 to 4 px low. Those bodies' legs part higher than their shorts layer sits, so the
+# brief moves up to the hips there. It only ever covers body pixels, and a body outline pixel stays an outline pixel.
+PRO_BOTTOM_UP = {'block': 3, 'jump': 3}
+def moved_up(im, b, up):
+  out = Image.new('RGBA', (48, 48))
+  for (x, y) in occ(im):
+    if y - up >= 0 and b.getpixel((x, y - up))[3]: out.putpixel((x, y - up), (OLC if b.getpixel((x, y - up))[:3] == OLC else im.getpixel((x, y))[:3]) + (255,))
+  return out
 HAIR_MID, HAIR_DK, HAIR_LT, HAIR_DKST, SCRUNCHIE = hx('#814a36'), hx('#57332d'), hx('#ac6948'), hx('#38232b'), hx('#d8463a')
 HEADCAP = {p for p in IDLEHEAD if p[1] <= 16}
 def short_hair(h, ci):
@@ -195,17 +203,28 @@ def long_hair(h, ci):
       if px[x, y][:3] != OLC and x + 1 < 48 and not px[x + 1, y][3]: out.putpixel((x + 1, y), HAIR_DK + (255,))
   return out
 HAIRS = {'ponytail': lambda h, ci: h, 'short': short_hair, 'long': long_hair}
-def dressed(n, hair_style='ponytail', top='tank', bottom='short'):
-  b = cell(M, n); f = b.copy(); px = f.load()
+def skin_body(n):
+  f = cell(M, n).copy(); px = f.load()
   for y in range(48):
     for x in range(48):
       p = px[x, y]
       if p[3] > 128 and p[:3] in SK: px[x, y] = SK[p[:3]] + (255,)
-  tk, sh = cell(T, n), cell(S, n); ct, cs = centroid(tk), centroid(sh)
+  return f
+def clothes(n, top='tank', bottom='short'):   # the top and bottom layers of one frame, as worn
+  b = cell(M, n); tk, sh = cell(T, n), cell(S, n); ct, cs = centroid(tk), centroid(sh)
   if n in TANK_REFIT: t2 = tk.copy(); tank_refit(t2, b, tk); tk = t2
   if top == 'pro': tk = cut_along(tk, ct, cs, PRO_TOP_KEEP)
-  if bottom == 'pro': sh = cut_along(sh, cs, (2 * cs[0] - ct[0], 2 * cs[1] - ct[1]), PRO_BOTTOM_KEEP)
-  f.alpha_composite(sh); f.alpha_composite(tk)
+  if bottom == 'pro':
+    sh = cut_along(sh, cs, (2 * cs[0] - ct[0], 2 * cs[1] - ct[1]), PRO_BOTTOM_KEEP)
+    if n in PRO_BOTTOM_UP:
+      sh = moved_up(sh, b, PRO_BOTTOM_UP[n]); top_y = min(y for _, y in occ(sh)); sb = skin_body(n)
+      for (x, y) in occ(cell(T, n)):   # a tank's hem would hang below the moved brief: from the brief's waist down the layer shows the body instead
+        if y >= top_y and not sh.getpixel((x, y))[3]: sh.putpixel((x, y), sb.getpixel((x, y)))
+  return tk, sh
+def dressed(n, hair_style='ponytail', top='tank', bottom='short'):
+  b = cell(M, n); f = skin_body(n); tk, sh = clothes(n, top, bottom)
+  f.alpha_composite(tk); f.alpha_composite(sh)   # the two never share a pixel, except where the brief is moved up: there it sits over the tank's hem
+  if hair_style is None: return f
   ci, o = HAIR[n]
   hair = HAIRS[hair_style](HK.crop((ci * 48, 0, ci * 48 + 48, 48)), ci)
   if n in SWING_HAIR_TILT:
@@ -225,13 +244,49 @@ def dressed(n, hair_style='ponytail', top='tank', bottom='short'):
   if n in HAIR_FACE_CLEAR:
     hair_face_clear(f, before_hair, b, o)
   return f
+# The default look (ponytail, tank, shorts), as one picture for people to look at.
 out = Image.new('RGBA', (384, 384))
 for n in names: f = J['frames'][n]; out.alpha_composite(dressed(n), (f['x'], f['y']))
 out.save('game-sheet.png', optimize=True)
-buf = io.BytesIO(); out.save(buf, 'PNG', optimize=True); b64 = base64.b64encode(buf.getvalue()).decode()
+# What the game loads: eight layers side by side, each in the atlas layout (4 across, 2 down), stacked by the game per player:
+#   body, bottom (shorts, pro), top (tank, pro), hair (ponytail, short, long).
+# A hair layer holds the hair and the few skin pixels of an arm drawn back over it; it is clear where the body shows through the hair.
+LAYERS = ['body', 'bottom:short', 'bottom:pro', 'top:tank', 'top:pro', 'hair:ponytail', 'hair:short', 'hair:long']
+def layer(n, L):
+  if L == 'body': return skin_body(n)
+  kind, style = L.split(':')
+  if kind == 'top': return clothes(n, top=style)[0]
+  if kind == 'bottom': return clothes(n, bottom=style)[1]
+  o = Image.new('RGBA', (48, 48))   # whatever the hair changes, under any clothes (a hair outline pixel can match the tank's outline under it)
+  for t in ('tank', 'pro'):
+    for bt in ('short', 'pro'):
+      a, c = dressed(n, None, t, bt), dressed(n, style, t, bt)
+      for y in range(48):
+        for x in range(48):
+          if c.getpixel((x, y)) != a.getpixel((x, y)): assert not o.getpixel((x, y))[3] or o.getpixel((x, y)) == c.getpixel((x, y)), (n, L, x, y); o.putpixel((x, y), c.getpixel((x, y)))
+  return o
+pack = Image.new('RGBA', (384 * 4, 384 * 2)); CELLS = {}
+for i, L in enumerate(LAYERS):
+  for n in names:
+    f = J['frames'][n]; CELLS[L, n] = layer(n, L); pack.alpha_composite(CELLS[L, n], (i % 4 * 384 + f['x'], i // 4 * 384 + f['y']))
+# every look the game can stack must equal the same look built in one piece here
+for h in ('ponytail', 'short', 'long'):
+  for t in ('tank', 'pro'):
+    for bt in ('short', 'pro'):
+      for n in names:
+        st = CELLS['body', n].copy()
+        for L in ('top:' + t, 'bottom:' + bt, 'hair:' + h): st.alpha_composite(CELLS[L, n])
+        assert st.tobytes() == dressed(n, h, t, bt).tobytes(), ('layers do not stack to the look', n, h, t, bt)
+pack.save('game-layers.png', optimize=True)
+# The picture is embedded as letters, and by chance those can spell a real organization's name, which tests/playtest-prep.js
+# forbids anywhere in the game's text: save it another way until they don't.
+for level in (9, 8, 7, 6, 5, 4, 3, 2, 1):
+  buf = io.BytesIO(); pack.save(buf, 'PNG', compress_level=level); b64 = base64.b64encode(buf.getvalue()).decode()
+  if not any(w in b64 for w in ('Olympic', 'NCAA', 'FIVB', 'AVP', 'TruVolley', 'OLYMPIC')): break
+else: raise SystemExit('every way of saving the layers spells a forbidden name')
 G = os.path.join(HERE, '..', '..', 'src', '20-arena-drawing.js'); src = open(G, encoding='utf8').read()   # then run: npm run build
 pat = re.compile(r"(src: 'data:image/png;base64,)[A-Za-z0-9+/=]*(' \}; /\* mannequin sheet)")
 assert len(pat.findall(src)) == 1, 'marker not found in src/20-arena-drawing.js'
 open(G, 'w', encoding='utf8').write(pat.sub(lambda m: m.group(1) + b64 + m.group(2), src))
-print('Saved art/mannequin/game-sheet.png (%d live frames, %d bytes) and embedded it in src/20-arena-drawing.js; now run npm run build' % (len(names), len(buf.getvalue())))
+print('Saved art/mannequin/game-sheet.png and game-layers.png (%d live frames, %d layers, %d bytes) and embedded the layers in src/20-arena-drawing.js; now run npm run build' % (len(names), len(LAYERS), len(buf.getvalue())))
 

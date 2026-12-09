@@ -241,7 +241,7 @@
     body: ['average', 'lean', 'athletic', 'sturdy'], height: ['average', 'tall', 'short'],
     emblem: ['none', 'clover', 'heart', 'star', 'trophy', 'sun', 'wave', 'palm', 'paw', 'anchor', 'crown', 'shield', 'wings', 'bolt', 'flame', 'laurel', 'medal', 'diamond'],
     top: ['tee', 'tank', 'muscle tank', 'crop top', 'sports bra', 'long sleeve', 'jersey', 'rash guard', 'hoodie', 'shirtless'], topc: ['team'].concat(LCOL), pattern: ['none', 'stripe', 'side panels', 'chest band', 'yoke', 'sash', 'hem', 'dots'], num: ['none', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
-    shorts: ['navy', 'black', 'blue', 'white', 'gold', 'red', 'orange', 'yellow', 'green', 'teal', 'purple', 'pink', 'gray'], slen: ['regular', 'short', 'board shorts', 'compression', 'skort', 'leggings'], spat: ['none', 'side stripe', 'two-tone', 'waistband', 'trim', 'print'],
+    shorts: ['navy', 'black', 'blue', 'white', 'gold', 'red', 'orange', 'yellow', 'green', 'teal', 'purple', 'pink', 'gray'], slen: ['regular', 'short', 'board shorts', 'compression', 'skort', 'leggings', 'brief'], spat: ['none', 'side stripe', 'two-tone', 'waistband', 'trim', 'print'],
     feet: ['barefoot', 'sand socks', 'shoes'], footc: ['white', 'black', 'gray', 'blue', 'red', 'pink', 'gold', 'green', 'teal', 'purple'],
     head: ['none', 'headband', 'sweatband', 'visor', 'cap', 'backwards cap', 'trucker cap', 'flat brim', 'bucket hat', 'sun hat', 'beanie', 'bandana', 'flower', 'sport hijab'], headc: LCOL.slice(),
     glasses: ['none', 'sunglasses', 'sport shades', 'round shades'], lens: ['black', 'blue mirror', 'gold mirror', 'red mirror', 'purple mirror'],
