@@ -6,7 +6,7 @@
     var R = $('cmRoot'), ph = LAY() === 'phone'; shEnsure('cm');
     lookApply();
     R.classList.toggle('watching', !!cmBusy); R.classList.toggle('nocar', !CM || !!CM.retired);
-    HERO_ID = 'hero'; HERO_EC = false;
+    HERO_ID = 'hero';
     if (!CM) { $('cmHud').innerHTML = ''; $('cmNav').innerHTML = ''; $('cmInbox').innerHTML = ''; $('cmScreen').innerHTML = cmStartHtml(); sprFlush(); heroLoop(); return; }
     $('cmHud').innerHTML = cmHudHtml();
     if (CM.retired) { $('cmNav').innerHTML = ''; $('cmInbox').innerHTML = ''; $('cmScreen').innerHTML = cmRetiredHtml(); sprFlush(); heroLoop(); return; }
@@ -19,110 +19,7 @@
     var sth = cmBusy ? '' : (CM.recap ? cmRecapHtml() : cmStoryHtml()); $('cmStory').innerHTML = sth; if (CM.recap) sth = ''; if (sth) { var P0 = CM.pending, A0 = CM.storyAfter, wq = A0 ? (cmChoiceQ(A0) || {}).w : P0 ? (cmChoiceQ(P0) || {}).w : 'Coach'; stStart($('cmStory'), wq, CM.look, A0 ? 1 : 0, 'cm'); }
     if (cmWkFocus >= 0) { var wf = $('cmScreen').querySelector('[data-act="wkd"][data-i="' + cmWkFocus + '"]'); cmWkFocus = -1; if (wf) wf.focus(); }
     boxDraw();
-    sprFlush(); if (cmTab === 'home') { HERO_ID = 'hero'; HERO_EC = false; heroLoop(); } if (cmTab === 'train' && cmSubV === 'hours') stripStart('cm'); if (cmDrill) drillLoop();
-  }
-
-  /* ---- Bare: news, Continue, bar, nav ---- */
-  function ecNews(t, big) { EC.news.unshift({ t: t, y: EC.year, w: EC.week, big: !!big, id: newsId(EC) }); if (EC.news.length > 60) EC.news.length = 60; if (big) tickPush('ec', esc(t.replace(/^[A-Za-z]+: /, ''))); }
-  function ecNeedsYou(c) {
-    if (!c) return ''; if (c.pending) return 'A decision';
-    if (c.ev && !c.ev.done) return (c.ev.kind === 'league' ? 'League night' : 'Match day: ' + c.ev.name);
-    var N = ecEventNow(); if (N && N.q) return N.kind === 'league' ? 'League night' : 'Event this week: ' + N.name;
-    return '';
-  }
-  function ecNextStop(c) {
-    var L = [], w = c.week;
-    ecEvents().forEach(function (e) { if (e.w > w) L.push([e.w - w, e.kind === 'league' ? 'League night' : e.name + (e.need ? ' (invite only)' : '')]); });
-    L.push([53 - w, 'New year']); if (w < 23) L.push([23 - w, 'Quiet season']);
-    L.sort(function (a, b) { return a[0] - b[0]; }); var x = L[0];
-    return x ? x[1] + ' · ' + x[0] + ' wk' + (x[0] > 1 ? 's' : '') : 'Next week';
-  }
-  function ecContinue() {
-    var c = EC = C.ec; if (!c || ecBusy) return;
-    if (c.ev && c.ev.done) ecWeek(true);
-    if (ecNeedsYou(c)) { ecTab = 'home'; return; }
-    var inj0 = !!c.inj, ab0 = !c.proj && abReady(c).length > 0, e0 = c.energy >= 25, s0 = ecStress(), n = 0;
-    while (n++ < 60) {
-      ecWeek(true);
-      if (c.pending || !!c.inj !== inj0 || (e0 && c.energy < 25) || (!s0 && ecStress())) break;
-      var N = ecEventNow(); if (N && N.q) break;
-      if (!ab0 && !c.proj && abReady(c).length) break;
-    }
-    if (ecNeedsYou(c)) ecTab = 'home';
-    else if (!ab0 && !c.proj && abReady(c).length) { ecTab = 'week'; ecSubV = 'abil'; }
-  }
-  function ecHud() {
-    var c = EC, E = Math.round(c.energy), nd = ecNeedsYou(c), ns = ecNextStop(c), o = ecOvr(c.s), nx = EC_DIV[c.div + 1];
-    var stress = ecStress(), fam = Math.round(c.fam), work = Math.round(c.work);
-    var chips = [
-      bChip('Level', ecDiv().k, 'Rec ladder', 'Rated ' + ecDiv().k + '. ' + (nx ? c.divPts + ' of 2 promotion points to ' + nx.k + ' (a title is 2, a runner-up finish 1).' : 'Top of the rec ladder.')),
-      bChip('Record', c.rec.w + '-' + c.rec.l, 'Rec record', 'This season ' + c.season.w + '-' + c.season.l + ', league ' + (c.league ? c.league.w + '-' + c.league.l : '-') + ', ' + c.titles.length + ' title' + (c.titles.length === 1 ? '' : 's') + '.'),
-      bChip('Energy', E, 'Energy', E + ' of 100 now. See [[energy]].', E < 25 ? 'bad' : E < 45 ? 'warn' : ''),
-      bChip('Family', fam, 'Family', 'Time and energy for Prez and Lily. Under 30 means [[stress]]. Family-first weeks raise it; going over the volleyball hours lowers it.', fam < 30 ? 'bad' : fam < 50 ? 'warn' : ''),
-      bChip('Work', work, 'Work', 'How caught up you are at work. Tasks build up each busy week; work catch-up weeks raise it. Under 30 means [[stress]].', work < 30 ? 'bad' : work < 50 ? 'warn' : ''),
-      c.inj ? bChip('Hurt', c.inj + ' wk', 'Hurt', 'Out ' + c.inj + ' more week' + (c.inj > 1 ? 's' : '') + '.', 'bad') : '',
-      bChip('Wk ' + c.week, cmMon(c.week) + ' ' + c.year + (EC_SUMMER(c.week) ? ' · summer' : ''), 'Calendar', EC_SUMMER(c.week) ? 'Quiet season: 25% more volleyball time and work stays calm.' : 'Busy season: work slips a little every week.')
-    ].filter(Boolean);
-    if (LAY() === 'phone') {
-      var all = 'OVR ' + Math.round(o) + ' · rated ' + ecDiv().k + '\nRecord ' + c.rec.w + '-' + c.rec.l + '\n[[energy|Energy]] ' + E + ' · Family ' + fam + ' · Work ' + work + (stress ? ' · [[stress|stressed]]' : '') + '\nWeek ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year;
-      return '<div class="pstrip tt" tabindex="0"' + tipA('Bare', all) + '>' + sprC(C.eliLook, tok('--up'), 'idle', 'hudav') + '<span class="psm"><b>Bare</b> <span class="bovr">' + Math.round(o) + '</span> <span class="bdiv">' + ecDiv().k + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + '</span></span><span class="psr">Fam <b class="' + (fam < 30 ? 'bad' : '') + '">' + fam + '</b> · Work <b class="' + (work < 30 ? 'bad' : '') + '">' + work + '</b><br>Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b></span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (ecBusy ? '' : '<div class="phone-cont">' + contBtn('ec', nd, ns) + '</div>');
-    }
-    return '<div class="bbar">' + '<div class="bwho">' + sprC(C.eliLook, tok('--up'), 'idle', 'hudav') + '<div><div class="bnm">Bare <span class="bovr" tabindex="0"' + tipA('OVR ' + Math.round(o), SK.map(function (k) { return SKL[k] + ' ' + c.s[k]; }).join(' · ') + '\nSee [[ovr|OVR]].') + '>' + Math.round(o) + '</span></div><div class="bsub">Age ' + c.age + ' · rec ladder' + (stress ? ' · <b class="bad">stressed</b>' : '') + '</div></div></div><div class="bchips">' + chips.join('') + '</div>' + contBtn('ec', nd, ns) + '</div>';
-  }
-  function ecWatch(c) {
-    var L = [], at = 'data-ec', nd = ecNeedsYou(c);
-    if (nd) L.push(wlItem(esc(nd), 'Needs you now', at, 'home', 'hot'));
-    if (c.inj) L.push(wlItem('Hurt', 'Out ' + c.inj + ' wk', at, 'week', 'hot'));
-    if (ecStress()) L.push(wlItem('Stressed', 'Family ' + Math.round(c.fam) + ' · Work ' + Math.round(c.work), at, 'week', 'hot'));
-    if (c.energy < 30) L.push(wlItem('Low energy', Math.round(c.energy) + ' of 100', at, 'week', 'warn'));
-    if (ecRealOn(c)) L.push(wlItem('Real week', 'Plays as you logged it', at, 'week'));
-    if (c.proj && ABIL[c.proj]) L.push(wlItem('Learning ' + esc(ABIL[c.proj].n), Math.round(((c.prog || {})[c.proj] || 0) / ABIL[c.proj].wk * 100) + '% learned', at, 'week'));
-    else if (c.ab && abReady(c).length) L.push(wlItem('Ability ready', abReady(c).length + ' to choose from', at, 'week', 'warn'));
-    var nx = ecNextEvent(); if (nx) L.push(wlItem(esc(nx.name), 'in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : ''), at, 'cal'));
-    var nk = EC_DIV[c.div + 1]; if (nk) L.push(wlItem('Promotion to ' + nk.k, c.divPts + ' of 2 points', at, 'cal'));
-    return L.join('');
-  }
-  function ecNav() {
-    var c = EC, ph = LAY() === 'phone', un = unreadN(c), N = [['home', 'Home', 'home'], ['week', 'Week', 'train'], ['cal', 'Season', 'cal'], ['crew', 'Crew', 'team'], ['career', 'Career', 'cup']];
-    if (ph) N.push(['inbox', 'Inbox', 'chat']);
-    var dot = c.pending || ecEventNow() || (c.ev && !c.ev.done), wdot = c.ab && !c.proj && abReady(c).length && ecTab !== 'week';
-    return N.map(function (n) { var on = (dot && n[0] === 'home' && ecTab !== 'home') || (wdot && n[0] === 'week'); return '<button type="button" class="nb' + (ecTab === n[0] ? ' on' : '') + '" data-ec="tab" data-v="' + n[0] + '"' + (ecTab === n[0] ? ' aria-current="page"' : '') + '>' + icon(n[2], ph ? 18 : 14) + '<span>' + n[1] + '</span>' + (on ? '<em></em>' : '') + (n[0] === 'inbox' && un ? '<i class="nbn">' + un + '</i>' : '') + '</button>'; }).join('') +
-      (ph ? '' : '<div class="wlT">Watch list</div>' + ecWatch(c));
-  }
-
-  /* ---- Bare: Week with sub-tabs ---- */
-  function ecWeekScreen() {
-    var c = EC, sum = EC_SUMMER(c.week); ecBodyFix(c);
-    var subs = [['plan', 'Week plan'], ['hours', 'Hours'], ['body', 'Body'], ['abil', 'Abilities', !c.proj && abReady(c).length > 0]];
-    if (!subs.some(function (s) { return s[0] === ecSubV; })) ecSubV = 'plan';
-    var sub = ecSubV, body;
-    if (sub === 'hours') body = stripHtml('ec', trCtx('ec').t, 'Bare') + trPanelHtml('ec');
-    else if (sub === 'body') body = '<section class="panel"><div class="ptitle">Body' + infoChip('Body', 'Starting measurements, then whatever the weeks build or lose. Weight comes from the Quest Log weigh-ins once synced. See [[reach]] and [[vert|vertical]].') + '</div>' + bodyHtml(c.bd, { net: NETS.m, ref: { tv: ecDiv().base * TVK }, age: c.age, wtNote: REAL && REAL.wt ? 'From your Quest Log weigh-in on ' + REAL.wtD + '.' : '' }) + '<div class="row">' + unitsBtn() + '</div></section><section class="panel">' + dsubHtml(c, 'data-ec') + '</section>';
-    else if (sub === 'abil') body = abPanelHtml(c, 'Bare', 'data-ec');
-    else {
-      var rows = Object.keys(EC_PLAN).map(function (k) { var P = EC_PLAN[k], h = Math.round(EC_HRS[k] * (sum ? 1.25 : 1) * 2) / 2, on = c.plan === k; return '<tr class="' + (on ? 'on' : '') + '"><th scope="row"><button type="button" class="planb' + (on ? ' on' : '') + '" data-ec="plan" data-v="' + k + '" aria-pressed="' + on + '"' + tipA(P.l, P.d) + '>' + P.l + '</button></th><td>' + h + ' h</td><td class="' + (P.fam > 0 ? 'pos' : P.fam < 0 ? 'neg' : '') + '">' + (P.fam > 0 ? '+' : '') + P.fam + '</td><td class="' + (P.work > 0 ? 'pos' : P.work < 0 ? 'neg' : '') + '">' + (P.work > 0 ? '+' : '') + P.work + '</td><td class="mini">' + esc(P.d) + '</td></tr>'; }).join('');
-      body = '<section class="panel"><div class="ptitle">How Bare spends the week' + infoChip(sum ? 'Quiet season' : 'Busy season', 'The week plan sets Bare\'s volleyball [[budget|hours budget]]' + (sum ? ' (25% more in summer)' : '') + ' and how Family and Work move. Going over the hours costs [[energy]], raises [[injury]] risk and comes out of family and work time. See [[stress]].') + '</div>' + (ecRealOn(c) ? '<div class="realc"><b>Real week</b> · this week plays as you logged it in the Quest Log. See [[realweek|real week]].</div>' : '') +
-        '<div class="trtw"><table class="trt plant"><thead><tr><th scope="col">Plan</th><th scope="col">Volleyball</th><th scope="col">Family</th><th scope="col">Work</th><th scope="col">What it means</th></tr></thead><tbody>' + rows + '</tbody></table></div><div class="trfoot"><span class="mini">Family ' + Math.round(c.fam) + ' · Work ' + Math.round(c.work) + (ecStress() ? ' · stressed' : '') + '</span><button type="button" class="btn ghost" data-ec="week">Play 1 week only</button></div></section>';
-    }
-    return ecAlert() + scrHead('This week', subTabs(subs, sub, 'data-ec')) + body;
-  }
-  function ecInboxScreen() { var h = '<section class="panel inboxp">' + inboxHtml(EC, ecMsg, 'ec') + '</section>'; inboxSeen(EC); return h; }
-  function renderEC() {
-    if (!$('ecRoot')) return;
-    EC = C.ec || null; SPRQ = []; if (EC) { try { ecAchSync(); } catch (e) {} }
-    cancelAnimationFrame(STRIP.raf); shEnsure('ec');
-    var R = $('ecRoot'), ph = LAY() === 'phone';
-    R.classList.toggle('watching', !!ecBusy); R.classList.toggle('nocar', !EC);
-    if (!EC) { $('ecHud').innerHTML = ''; $('ecNav').innerHTML = ''; $('ecInbox').innerHTML = ''; $('ecScreen').innerHTML = ecStart(); sprFlush(); return; }
-    if (ecTab === 'inbox' && !ph) ecTab = 'home';
-    $('ecHud').innerHTML = ecHud(); $('ecNav').innerHTML = ecNav();
-    var esh = ecBusy ? '' : ecStoryHtml(); $('ecStory').innerHTML = esh; if (esh) { var EP = EC.pending, EA = EC.storyAfter, ew = EA ? (EC_CHOICES[EA.id] || {}).w : EP ? (EC_CHOICES[EP.id] || {}).w : 'Prez'; stStart($('ecStory'), ew, C.eliLook, EA ? 1 : 0, 'ec'); }
-    $('ecScreen').innerHTML = ecTab === 'week' ? ecWeekScreen() : ecTab === 'cal' ? ecCal() : ecTab === 'crew' ? ecCrew() : ecTab === 'career' ? ecCareer() : ecTab === 'inbox' ? ecInboxScreen() : ecHomeHub();
-    $('ecInbox').innerHTML = ph ? '' : inboxHtml(EC, ecMsg, 'ec'); if (!ph) inboxSeen(EC);
-    tickDraw('ec');
-    sprFlush(); scrAnim('ec', ecTab);
-    if (ecTab === 'home' && $('heroEc') && (typeof tab === 'undefined' || tab === 'ec')) { cancelAnimationFrame(heroRAF); HERO_ID = 'heroEc'; HERO_EC = true; heroLoop(); }
-    if (ecTab === 'week' && ecSubV === 'hours') stripStart('ec');
+    sprFlush(); if (cmTab === 'home') { HERO_ID = 'hero'; heroLoop(); } if (cmTab === 'train' && cmSubV === 'hours') stripStart('cm'); if (cmDrill) drillLoop();
   }
 
   /* ---- main menu (big picture) ---- */
@@ -131,10 +28,9 @@
   function mmShowcase(k) {
     mmCur = k; SPRQ = [];
     document.querySelectorAll('.mmList button').forEach(function (b) { b.classList.toggle('on', b.dataset.mm === k); });
-    var cm = C.cm, ec = C.ec; if (cm) CM = cm; var cl = cm ? cm.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', sk: 2, top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
+    var cm = C.cm; if (cm) CM = cm; var cl = cm ? cm.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', sk: 2, top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
     var name, sub, stage;
     if (k === 'cm') { name = 'Lily'; sub = cm ? (cm.retired ? 'Retired legend' : 'Age ' + cm.age + ' · ' + cmStageLbl.call(null) + ' · OVR ' + Math.round(cmOvr(cm.s))) + ' · ' + cm.titles.length + ' titles' : 'Age 12 to the pros · new career'; stage = sprC(cl, tok('--leg'), 'idle', 'show', 1, 0); }
-    else if (k === 'ec') { name = 'Bare'; sub = ec ? 'Rated ' + EC_DIV[ec.div].k + ' · OVR ' + Math.round(ecOvr(ec.s)) + ' · ' + ec.rec.w + '-' + ec.rec.l : 'Rec ladder: B to Open · new career'; stage = sprC(C.eliLook, tok('--up'), 'idle', 'show'); }
     else if (k === 'sim') { name = 'Simulator'; sub = (C.roster.length + 1) + ' players · any matchup'; stage = (C.roster[0] ? sprC(C.roster[0].look, tok('--opp'), 'ready', 'side') : '') + sprC(C.eliLook, tok('--up'), 'ready', 'show') + (C.roster[1] ? sprC(C.roster[1].look, tok('--opp'), 'ready', 'side', -1) : ''); }
     else if (k === 'idle') { var I0 = C.idle; name = 'Idle Tour'; sub = I0 ? idleTier(I0.tier).n + ' · ' + I0.rec.w + '-' + I0.rec.l + ' · $' + idleMoney(I0.money) : 'An endless ladder that plays itself while the app is open'; stage = I0 ? sprC(I0.duo[1].look, tok('--leg'), 'ready', 'side') + sprC(I0.duo[0].look, tok('--leg'), 'ready', 'show') : sprC(Object.assign({}, BASE_LOOK, { hair: 'spiky', hc: 'blond', sk: 3, head: 'visor', headc: 'teal' }), tok('--leg'), 'ready', 'show'); }
     else if (k === 'opt') { name = 'Options'; sub = 'Music · sound · visuals · save file'; stage = sprC(C.eliLook, tok('--up'), 'idle', 'show'); }
@@ -152,23 +48,20 @@
       '<div class="orow2"><span>Save file' + infoChip('Save file', 'Export writes every career, the Simulator roster, match history, unlocks, Lily\'s highlights and Coach\'s Corner to a .json file you keep. Import loads a save file and replaces what is on this device. Use it to back up, or to move careers between the web game and the downloadable game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn ghost" data-mmo="export">Export</button><button type="button" class="btn ghost" data-mmo="import">Import</button></span></div>' +
       '<div class="orow2"><span>Feedback' + infoChip('Feedback', 'Copies a short report (the build, your screen size and any page errors, never your save) to paste into a message to the person who sent you this game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap">' + (FEEDBACK_URL ? '<a class="btn" href="' + esc(FEEDBACK_URL) + '" target="_blank" rel="noopener">Send feedback</a>' : '') + '<button type="button" class="btn ghost" data-mmo="fb">Copy report</button></span></div>' +
       (IO.fb ? '<textarea readonly rows="6" style="width:100%" aria-label="Feedback report">' + esc(IO.fb) + '</textarea>' : '') +
-      (TESTER_BUILD ? '' : tg('tester', testerOn(), 'Tester view' + infoChip('Tester view', 'Hides Bare\'s rec career and the Quest Log and postgame notes, so the game shows what a tester sees. Your saves are not changed. Turn it off to bring everything back.'))) +
+      (TESTER_BUILD ? '' : tg('tester', testerOn(), 'Tester view' + infoChip('Tester view', 'Hides the Quest Log and postgame notes, so the game shows what a tester sees. Your saves are not changed. Turn it off to bring everything back.'))) +
       '<div class="mini">' + esc(GAME_BUILD) + '</div>' +
       (IO.pend ? '<div class="orow2"><span>' + esc(IO.pendTxt) + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn" data-mmo="impgo">Replace</button><button type="button" class="btn ghost" data-mmo="impno">Cancel</button></span></div>' : '') +
       (IO.msg ? '<div class="mini" id="ioMsg" aria-live="polite">' + esc(IO.msg) + (IO.copy ? ' <button type="button" class="btn ghost" data-mmo="copy">Copy save instead</button>' : '') + '</div>' : '') +
       '<button type="button" class="btn big" data-mmo="close">Back</button>';
   }
   /* ---------- tester view and feedback (Dec 8, 2026) ----------
-     Tester view hides what belongs to Eli's own life: Bare's rec career, the Quest Log / postgame notes and the "My real week" plan.
+     Tester view hides what belongs to Eli's own life: the Quest Log / postgame notes. (Bare's rec career was retired on 2026-12-09.)
      It only hides screens. Saves are never touched, and turning it off brings everything back. ---- */
 window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message || e).slice(0, 160)); if (ERR_LOG.length > 5) ERR_LOG.shift(); });
   function testerApply() {
     var on = testerOn();
     document.body.classList.toggle('tester', on);
-    bareShow();
-    if (on && tab === 'ec') setTab('cm');
     var v = document.querySelector('.mmVer'); if (v) v.textContent = 'pixel beach volleyball \u00b7 ' + GAME_BUILD;
-    if (on && mmCur === 'ec') mmCur = 'cm';
   }
   function feedbackText() {
     var c = C.cm, s = ['Volley Career feedback report', 'Build: ' + GAME_BUILD, 'Layout: ' + (bigOn() ? 'computer' : 'phone') + ', screen ' + innerWidth + 'x' + innerHeight,
@@ -249,7 +142,6 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
     $('mmLive').textContent = live ? 'Match paused. Resume to keep watching, or pick another mode to finish this match now (the result still counts).' : '';
     BGV = { venue: 'beach', tod: null };
     $('menu').hidden = false; $('mmOpt').hidden = true; $('mmBye').hidden = true; mmBg();
-    bareShow(); var ec = C.ec; $('mmChip').innerHTML = 'Bare <b>' + (ec ? EC_DIV[ec.div].k : 'Rec') + '</b>';
     mmShowcase(mmCur); var b = live ? $('mmResume') : document.querySelector('.mmList [data-mm="' + mmCur + '"]'); if (b) b.focus({ preventScroll: true });
     if (!live) musPlay('chill');
   }
@@ -304,8 +196,8 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
       if (play && !play.done) skipToEnd();   // finish it so the result counts
       if (current && current.cm && $('cmDone')) $('cmDone').click();   // careers: apply the result like pressing Continue
     }
-    mmClose(); setTab(m); window.scrollTo(0, 0); wipeGo(({ cm: "LILY'S CAREER", ec: 'REC CAREER', sim: 'SIMULATOR', idle: 'IDLE TOUR' })[m] || '');
-    $('modeLbl').textContent = ({ cm: "Lily's Career", ec: 'Rec Career', sim: 'Simulator', idle: 'Idle Tour' })[m] || '';
+    mmClose(); setTab(m); window.scrollTo(0, 0); wipeGo(({ cm: "LILY'S CAREER", sim: 'SIMULATOR', idle: 'IDLE TOUR' })[m] || '');
+    $('modeLbl').textContent = ({ cm: "Lily's Career", sim: 'Simulator', idle: 'Idle Tour' })[m] || '';
   });
   document.addEventListener('keydown', function (e) {
     if (!$('menu').hidden) {
@@ -364,8 +256,7 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
           if (!snap.exists || testerOn()) return;
           REAL = realBuild(snap.data());
           if (REAL && REAL.wt && C.eliBody) C.eliBody.wt = REAL.wt;
-          if (C.ec) ecBodyFix(C.ec);   // weigh-ins reach Bare's career body too
-          try { renderEliBody(); } catch (x) {} if (tab === 'ec') renderEC();
+          try { renderEliBody(); } catch (x) {}
         }, function () {});
         db.doc('stats/eli').onSnapshot(function (snap) {
           if (!snap.exists || testerOn()) return;

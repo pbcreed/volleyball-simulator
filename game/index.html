@@ -735,7 +735,7 @@ html[data-lay="desk"] .tipQ, #arena.tiplive .tipQ { display: none !important; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .row2 .btn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .herobox { position: relative; border: 2px solid var(--line); border-radius: var(--r); overflow: hidden; box-shadow: 0 3px 0 var(--line); background: var(--sky); }
-#hero, #heroEc { width: 100%; max-width: 100%; aspect-ratio: 640 / 288; display: block; image-rendering: pixelated; }
+#hero { width: 100%; max-width: 100%; aspect-ratio: 640 / 288; display: block; image-rendering: pixelated; }
 .hubact > .panel > .ptitle:first-child { display: none; }
 .htag { position: absolute; left: 8px; top: 8px; background: var(--line); color: var(--sand); font-size: 9px; padding: 6px 8px; border-radius: var(--r); max-width: 60%; }
 .htag.r { left: auto; right: 8px; font-family: var(--f-body); font-weight: 700; font-size: 12px; color: var(--ball); }
@@ -746,7 +746,7 @@ html[data-lay="desk"] .tipQ, #arena.tiplive .tipQ { display: none !important; }
 .matchday { box-shadow: 0 5px 0 var(--leg); }
 /* ===== big picture: full-size screens get a game-style main menu and wider layouts ===== */
 /* modes are chosen only from the main menu */
-#tabSim, #tabCM, #tabEC { display: none !important; }
+#tabSim, #tabCM { display: none !important; }
 #menuBtn { display: inline-flex; }
 .modeLbl { font-weight: 700; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; align-self: center; padding: 0 4px; white-space: nowrap; }
 .mmenu { position: fixed; inset: 0; z-index: 60; overflow: hidden; color: #fff; background: #0d1b2a; display: grid; grid-template-columns: minmax(420px, 1fr) 1fr; }
@@ -756,7 +756,7 @@ html[data-lay="desk"] .tipQ, #arena.tiplive .tipQ { display: none !important; }
 .mmL { position: relative; display: flex; flex-direction: column; padding: 4vh 0 0 5vw; z-index: 1; }
 .mmLogo { font-size: clamp(26px, 3vw, 44px); line-height: 1.1; color: #fff; text-shadow: 0 4px 0 var(--leg); letter-spacing: 0.04em; }
 .mmLogo span { display: block; color: var(--sand); text-shadow: 0 4px 0 #7a4a12; }
-body.tester #tabEC, body.tester .mmList [data-mm="ec"], body.tester #mmChip, body.tester .pers, body.tester #syncNote { display: none !important; }
+body.tester .pers, body.tester #syncNote { display: none !important; }
 .mmVer { font-size: 13px; opacity: 0.7; margin: 10px 0 0 4px; letter-spacing: 0.08em; text-transform: uppercase; }
 .mmList { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 12vh; }
 .mmList button { background: none; border: 0; color: #fff; cursor: pointer; font-family: var(--f-body); font-style: italic; font-weight: 700; text-transform: uppercase; padding: 0 8px; text-align: left; transition: transform 0.12s steps(3), color 0.12s; text-shadow: 0 4px 0 rgba(0, 0, 0, 0.45); }
@@ -786,13 +786,9 @@ body.tester #tabEC, body.tester .mmList [data-mm="ec"], body.tester #mmChip, bod
   .mmStage .sprc.side { display: none; }
   .mmName { font-size: clamp(22px, 7vw, 34px); } .mmSub { font-size: 12px; max-width: 60vw; margin-left: auto; }
   .mmHint { display: none; }
-  .mmTop { right: 4vw; }
 }
 .mmName { font-style: italic; font-weight: 700; text-transform: uppercase; font-size: clamp(44px, 4.8vw, 76px); line-height: 1; text-shadow: 0 4px 0 rgba(0, 0, 0, 0.45); margin-top: 10px; }
 .mmSub { font-size: clamp(15px, 1.3vw, 20px); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.9; }
-.mmTop { position: absolute; top: 3vh; right: 3vw; z-index: 2; }
-.mmChip { display: inline-flex; gap: 10px; align-items: center; background: rgba(13, 27, 42, 0.8); border: 2px solid rgba(255, 255, 255, 0.25); padding: 8px 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
-.mmChip b { background: var(--sand); color: var(--on-accent); padding: 1px 6px; font-family: var(--f-display); font-size: 10px; }
 .mmHint { position: absolute; left: 5vw; bottom: 3vh; z-index: 1; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; border: 2px solid rgba(255, 255, 255, 0.25); padding: 8px 12px; background: rgba(13, 27, 42, 0.6); }
 .mmPanel { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, 90vw); background: var(--panel); color: var(--ink); border: 4px solid var(--line); border-radius: var(--r); box-shadow: 0 8px 0 var(--sand); padding: 22px; display: flex; flex-direction: column; gap: 12px; }
 .mmPanel[hidden] { display: none; }
@@ -800,18 +796,17 @@ body.tester #tabEC, body.tester .mmList [data-mm="ec"], body.tester #mmChip, bod
 .mmBye { text-align: center; align-items: center; }
 .mmBye .mmLogo { color: var(--ink); text-shadow: 0 4px 0 var(--sand); }
 body.bigpic .wrap { max-width: 1280px; }
-body.bigpic #cmScreen, body.bigpic #ecScreen { display: block; columns: 2; column-gap: 18px; }
-body.bigpic #cmScreen > *, body.bigpic #ecScreen > * { break-inside: avoid; margin-bottom: 18px; }
-body.bigpic #cmScreen > .alertp, body.bigpic #cmScreen > .draftp, body.bigpic #cmScreen > .matchday, body.bigpic #ecScreen > .alertp, body.bigpic #ecScreen > .matchday, body.bigpic #cmScreen > .choicep, body.bigpic #ecScreen > .choicep { column-span: all; }
+body.bigpic #cmScreen { display: block; columns: 2; column-gap: 18px; }
+body.bigpic #cmScreen > * { break-inside: avoid; margin-bottom: 18px; }
+body.bigpic #cmScreen > .alertp, body.bigpic #cmScreen > .draftp, body.bigpic #cmScreen > .matchday, body.bigpic #cmScreen > .choicep { column-span: all; }
 body.bigpic #cmHud { order: 0; } body.bigpic #cmNav { order: 1; } body.bigpic #cmScreen { order: 2; } body.bigpic #cmArenaSlot { order: 3; }
-body.bigpic #ecHud { order: 0; } body.bigpic #ecNav { order: 1; } body.bigpic #ecScreen { order: 2; } body.bigpic #ecArenaSlot { order: 3; }
-body.bigpic #cmNav, body.bigpic #ecNav { position: sticky; top: 52px; bottom: auto; border-radius: var(--r); padding: 6px; }
+body.bigpic #cmNav { position: sticky; top: 52px; bottom: auto; border-radius: var(--r); padding: 6px; }
 body.bigpic .nb { flex-direction: row; gap: 10px; font-size: 13px; min-height: 44px; }
 /* menu motion: the menu builds itself in, the picked mode wipes in, screens slide up */
 .mmenu:not([hidden]) #mmBg { animation: mmPan 26s ease-in-out infinite alternate; }
 @keyframes mmPan { from { transform: scale(1.06) translateX(-1.5%); } to { transform: scale(1.13) translateX(1.5%); } }
 .mmenu:not([hidden]) .mmLogo { animation: mmDrop .65s cubic-bezier(.2, .9, .3, 1.45) backwards; }
-.mmenu:not([hidden]) .mmVer, .mmenu:not([hidden]) .mmTop, .mmenu:not([hidden]) .mmHint { animation: mmFade .6s .3s backwards; }
+.mmenu:not([hidden]) .mmVer, .mmenu:not([hidden]) .mmHint { animation: mmFade .6s .3s backwards; }
 .mmenu:not([hidden]) .mmList button { animation: mmSlide .5s cubic-bezier(.2, .9, .3, 1.25) backwards; }
 .mmList button:nth-child(1) { animation-delay: .12s !important; } .mmList button:nth-child(2) { animation-delay: .19s !important; } .mmList button:nth-child(3) { animation-delay: .26s !important; } .mmList button:nth-child(4) { animation-delay: .33s !important; } .mmList button:nth-child(5) { animation-delay: .38s !important; }
 .mmList button { position: relative; transition: transform .22s cubic-bezier(.2, .9, .3, 1.5), color .15s, text-shadow .2s; }
@@ -848,10 +843,6 @@ body.bigpic .nb { flex-direction: row; gap: 10px; font-size: 13px; min-height: 4
 @media (prefers-reduced-motion: reduce) { .mmStage .sprc { animation: none; } .mmList button { transition: none; } .mmenu *, .mmList button::before, #wipe.go, .scrIn > *, .nb.pop, .nb.pop .pi, .fold.opening > * { animation: none !important; } #wipe.go { display: none; } }
 
 .gpp { border: 2px solid var(--line); border-radius: var(--r); padding: 10px; background: var(--panel2); display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
-#ecRoot, #ecScreen { display: flex; flex-direction: column; gap: 14px; }
-#ecNav { position: sticky; bottom: 0; z-index: 25; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; background: var(--line); border-radius: var(--r) var(--r) 0 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); }
-#ecNav:empty { display: none; }
-#ecRoot.watching #ecScreen, #ecRoot.watching #ecNav, #ecRoot.watching #ecHud { display: none; }
 .ecmeters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
 .ecm { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 2px solid var(--line); border-radius: var(--r); padding: 5px 8px; }
 .ecm .seg8 { flex: 1; display: flex; } .ecm .seg8 i { flex: 1; width: auto; }
@@ -1101,10 +1092,9 @@ body.bigpic .nb { flex-direction: row; gap: 10px; font-size: 13px; min-height: 4
 }
 .tabs { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; }
 .tabs .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
-main[data-tab="cm"] .sim, main[data-tab="ec"] .sim, main[data-tab="idle"] .sim { display: none !important; }
+main[data-tab="cm"] .sim, main[data-tab="idle"] .sim { display: none !important; }
 main:not([data-tab="idle"]) #idleRoot { display: none !important; }
 main:not([data-tab="cm"]) #cmRoot { display: none !important; }
-main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 #cmRoot, #cmScreen { display: flex; flex-direction: column; gap: 14px; }
 #cmAv { width: 80px; height: 140px; image-rendering: pixelated; display: block; }
 .cstat { display: grid; grid-template-columns: 64px 1fr 28px; gap: 8px; align-items: center; font-size: 13px; font-weight: 600; }
@@ -1216,15 +1206,15 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 .bad { color: var(--leg); } .pos { color: var(--good); font-weight: 600; } .neg { color: var(--leg); font-weight: 600; }
 
 /* desktop shell: bar on top, ticker, nav | screen | inbox */
-:root[data-lay="desk"] main.wrap[data-tab="cm"], :root[data-lay="desk"] main.wrap[data-tab="ec"] { max-width: 1500px; }
+:root[data-lay="desk"] main.wrap[data-tab="cm"] { max-width: 1500px; }
 :root[data-lay="desk"] .bsh { display: grid !important; grid-template-columns: 200px minmax(0, 1fr) 300px; grid-template-areas: "hud hud hud" "tick tick tick" "nav scr ib" "nav arena ib"; column-gap: 18px; row-gap: 12px; align-items: start; }
 :root[data-lay="desk"] .bsh.nocar { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hud" "scr"; }
 :root[data-lay="desk"] .bsh.watching { grid-template-areas: "hud hud hud" "tick tick tick" "arena arena arena"; }
 :root[data-lay="desk"] .bsh.watching > .inbox { display: none; }
-#cmHud, #ecHud { grid-area: hud; } #cmTick, #ecTick { grid-area: tick; } #cmNav, #ecNav { grid-area: nav; } #cmScreen, #ecScreen { grid-area: scr; min-width: 0; } #cmArenaSlot, #ecArenaSlot { grid-area: arena; min-width: 0; } #cmInbox, #ecInbox { grid-area: ib; }
-:root[data-lay="desk"] body.bigpic #cmScreen, :root[data-lay="desk"] body.bigpic #ecScreen { display: flex; flex-direction: column; gap: 14px; columns: auto; }
-:root[data-lay="desk"] body.bigpic #cmScreen > *, :root[data-lay="desk"] body.bigpic #ecScreen > * { margin-bottom: 0; }
-:root[data-lay="desk"] #cmNav, :root[data-lay="desk"] #ecNav, :root[data-lay="desk"] body.bigpic #cmNav, :root[data-lay="desk"] body.bigpic #ecNav { position: sticky; top: 12px; bottom: auto; display: flex; flex-direction: column; gap: 2px; background: var(--panel); border: 1px solid var(--bd, var(--line)); border-radius: var(--r); padding: 8px; box-shadow: var(--sh, none); }
+#cmHud { grid-area: hud; } #cmTick { grid-area: tick; } #cmNav { grid-area: nav; } #cmScreen { grid-area: scr; min-width: 0; } #cmArenaSlot { grid-area: arena; min-width: 0; } #cmInbox { grid-area: ib; }
+:root[data-lay="desk"] body.bigpic #cmScreen { display: flex; flex-direction: column; gap: 14px; columns: auto; }
+:root[data-lay="desk"] body.bigpic #cmScreen > * { margin-bottom: 0; }
+:root[data-lay="desk"] #cmNav, :root[data-lay="desk"] body.bigpic #cmNav { position: sticky; top: 12px; bottom: auto; display: flex; flex-direction: column; gap: 2px; background: var(--panel); border: 1px solid var(--bd, var(--line)); border-radius: var(--r); padding: 8px; box-shadow: var(--sh, none); }
 :root[data-lay="desk"] .bsh .nb { flex-direction: row; justify-content: flex-start; gap: 10px; color: var(--ink); font-size: 14px; font-weight: 600; padding: 9px 12px; min-height: 40px; }
 :root[data-lay="desk"] .bsh .nb.on { background: var(--panel2); color: var(--ink); box-shadow: inset 3px 0 0 var(--sand); }
 :root[data-lay="desk"] .bsh .nb em { position: static; margin-left: auto; width: 8px; height: 8px; border-width: 0; }
@@ -1328,7 +1318,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 .phone-cont { margin-top: 8px; }
 .phone-cont .contb { width: 100%; max-width: none; }
 .phone-cont .clk { margin: 0 0 8px; color: var(--ink); } .phone-cont .clkd { margin-right: auto; padding-left: 2px; } .phone-cont .clkb { min-width: 44px; min-height: 40px; } .phone-cont .clkpop { left: 0; }
-:root[data-lay="phone"] #cmNav, :root[data-lay="phone"] #ecNav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+:root[data-lay="phone"] #cmNav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .nbn { position: absolute; top: 3px; right: calc(50% - 22px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--r); background: var(--leg); color: #fff; font-style: normal; font-size: 10px; line-height: 16px; text-align: center; }
 :root[data-lay="desk"] .bsh .nbn { position: static; margin-left: auto; }
 :root[data-lay="phone"] .bsh { padding-bottom: 64px; }
@@ -1854,14 +1844,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
 <div id="wipe" aria-hidden="true"><b></b></div>
 <div id="menu" class="mmenu" hidden>
   <canvas id="mmBg" width="640" height="320" aria-hidden="true"></canvas><div class="mmShade"></div>
-  <div class="mmTop"><span class="mmChip" id="mmChip"></span></div>
   <div class="mmL">
     <div class="mmLogo px">BEACH<span>VOLLEY</span></div><div class="mmVer">pixel beach volleyball</div>
     <div class="mmLive" id="mmLive" hidden></div>
     <nav class="mmList" aria-label="Main menu">
       <button type="button" class="mmSm mmResume" id="mmResume" data-mm="resume" hidden>&#9654; Resume match</button>
       <button type="button" class="mmBig" data-mm="cm">Lily's Career</button>
-      <button type="button" class="mmBig" data-mm="ec">Rec Career</button>
       <button type="button" class="mmBig" data-mm="idle" hidden>Idle Tour</button>
       <button type="button" class="mmBig" data-mm="sim">Simulator</button>
       <button type="button" class="mmSm" data-mm="opt">Options</button>
@@ -1874,9 +1862,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   <div class="mmPanel mmBye" id="mmBye" hidden><div class="mmLogo px">THANKS FOR<span>PLAYING</span></div><div>See you on the sand.</div><button type="button" class="btn big" data-mm="back">Back to menu</button></div>
 </div>
 <main class="wrap" id="mainWrap" data-tab="sim">
-  <nav class="tabs" aria-label="Mode"><button type="button" class="btn ghost" id="menuBtn" aria-label="Main menu">&#9664; Menu</button><span class="modeLbl" id="modeLbl"></span><button type="button" class="btn ghost" id="tabSim" aria-pressed="true"><span class="tl">Simulator</span><span class="ts">Sim</span></button><button type="button" class="btn ghost" id="tabCM" aria-pressed="false"><span class="tl">Lily's Career</span><span class="ts">Lily</span></button><button type="button" class="btn ghost" id="tabEC" aria-pressed="false"><span class="tl">Bare's Career</span><span class="ts">Bare</span></button><span class="tabsp"></span><button type="button" class="btn ghost" id="musBtn" aria-pressed="true" aria-label="Music" title="Music">♪</button><button type="button" class="btn ghost" id="visBtn" aria-pressed="false" aria-label="Visuals"><span class="tl">Visuals</span><span class="ts">⚙</span></button></nav>
+  <nav class="tabs" aria-label="Mode"><button type="button" class="btn ghost" id="menuBtn" aria-label="Main menu">&#9664; Menu</button><span class="modeLbl" id="modeLbl"></span><button type="button" class="btn ghost" id="tabSim" aria-pressed="true"><span class="tl">Simulator</span><span class="ts">Sim</span></button><button type="button" class="btn ghost" id="tabCM" aria-pressed="false"><span class="tl">Lily's Career</span><span class="ts">Lily</span></button><span class="tabsp"></span><button type="button" class="btn ghost" id="musBtn" aria-pressed="true" aria-label="Music" title="Music">♪</button><button type="button" class="btn ghost" id="visBtn" aria-pressed="false" aria-label="Visuals"><span class="tl">Visuals</span><span class="ts">⚙</span></button></nav>
   <section class="card" id="visPanel" hidden><div class="row between"><h2>Visuals</h2><button type="button" class="btn ghost" id="visClose">Close</button></div><div class="mini">Court and scene settings apply to every match. Player looks (hair, face, tops, numbers, shorts, feet, hats, eyewear, gear) are edited on each player: your card, each roster teammate, the sideline, and Lily's style and look.</div><div class="setup" id="visGrid"></div><canvas id="visPrev" width="640" height="320" style="width:100%;aspect-ratio:2/1;image-rendering:pixelated;border:3px solid var(--line);border-radius:3px" role="img" aria-label="Scene preview"></canvas></section>
-  <div id="ecRoot"><div id="ecHud"></div><div id="ecScreen"></div><div id="ecArenaSlot"></div><nav id="ecNav" aria-label="Bare's career"></nav><div id="ecStory"></div></div>
   <div id="idleRoot"><div id="idleTop"></div><div id="idleArenaSlot"></div><div id="idleBottom"></div></div>
   <div id="cmRoot"><div id="cmHud"></div><div id="cmScreen"></div><div id="cmArenaSlot"></div><nav id="cmNav" aria-label="Career"></nav><div id="cmToasts" aria-live="polite"></div><div id="cmOverlay" hidden></div><div id="cmStory"></div></div>
   <section class="card sim" aria-labelledby="sh">
@@ -2750,7 +2737,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     looks.forEach(function (L) { if (!L) return; Object.keys(L).forEach(function (k) { var id = LOCKS[k + ':' + L[k]]; if (id && !C.unl[id]) C.unl['own:' + k + ':' + L[k]] = 1; }); });
     if (C.cm && C.cm.ach) Object.keys(C.cm.ach).forEach(function (a) { if (a.indexOf('a_') === 0) grantUnl('cm_' + a.slice(2), true); });
     if (C.ec) { if (C.ec.rec && C.ec.rec.w > 0) grantUnl('ec_firstwin', true); if (C.ec.titles && C.ec.titles.length) grantUnl('ec_title', true); if (C.ec.promos && C.ec.promos.length) grantUnl('ec_promo', true); }
-    try { if (typeof EC !== 'undefined' && EC) ecAchSync(); } catch (e) {}
   }
   function setStatus(t) { $('status').textContent = t; }
   // A device write can fail (storage full or blocked). Say so on screen until a later write works, instead of failing silently.
@@ -12209,14 +12195,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var gr = ST_GREET[q.w] || ['Hey.'];
     return stHtml({ name: ST_NAME[q.w] || q.w, text: gr[P.id % gr.length] + ' ' + q.t, opts: q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + ' stOpt" data-act="choice" data-i="' + i + '"><span>' + esc(o[0]) + '</span><small>' + esc(cmFxTxt(o[1])) + '</small></button>'; }).join('') });
   }
-  function ecStoryHtml() {
-    var c = EC, P = c.pending, A = c.storyAfter;
-    if (A) { var q2 = EC_CHOICES[A.id], o2 = q2 && q2.o[A.i]; if (!o2) return ''; return stHtml({ name: 'Bare', text: o2[0] + '.', note: o2[2], fx: A.res, opts: '<button type="button" class="btn big gobtn" data-ec="storyok">Continue</button>' }); }
-    if (!P || P.type !== 'choice') return '';
-    var q = EC_CHOICES[P.id]; if (!q) return '';
-    var gr = ST_GREET[q.w] || ['Hey.'];
-    return stHtml({ name: ST_NAME[q.w] || q.w, text: gr[P.id % gr.length] + ' ' + q.t, opts: q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + ' stOpt" data-ec="choice" data-i="' + i + '"><span>' + esc(o[0]) + '</span></button>'; }).join('') });
-  }
   function cmChoiceHtml(P) {
     var q = cmChoiceQ(P); if (!q) return '';
     var col = ({ Coach: '#2E9E5B', Mom: '#D9568A', Dad: '#3E7CC4', Partner: 'var(--up)', Friend: '#8C6BC8' })[q.w] || 'var(--up)';
@@ -12308,7 +12286,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function netTxt(cm) { return UNITS === 'met' ? (cm / 100).toFixed(2) + ' m' : NETTXT[cm] || fLen(cm); }
   function fDlt(k, v) { if (Math.abs(v) < 0.005) return '±0'; if (k === 'vj') return (v >= 0 ? '+' : '-') + (UNITS === 'met' ? Math.abs(v).toFixed(1) + ' cm' : (Math.abs(v) / 2.54).toFixed(2) + '"'); return (v >= 0 ? '+' : '') + v.toFixed(2); }
   function unitsBtn() { return '<button type="button" class="btn ghost unitb" data-units="1"' + tipA('Units', 'Switch between feet and inches and metric. Everything in the game follows it.') + '>' + (UNITS === 'met' ? 'Metric' : 'Feet + inches') + '</button>'; }
-  document.addEventListener('click', function (e) { var u = e.target.closest && e.target.closest('[data-units]'); if (!u) return; UNITS = UNITS === 'met' ? 'imp' : 'met'; try { localStorage.setItem('eli-units', UNITS); } catch (x) {} if ($('askSheet') && !$('askSheet').hidden) askRender(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); else if (tab === 'ec') renderEC(); });
+  document.addEventListener('click', function (e) { var u = e.target.closest && e.target.closest('[data-units]'); if (!u) return; UNITS = UNITS === 'met' ? 'imp' : 'met'; try { localStorage.setItem('eli-units', UNITS); } catch (x) {} if ($('askSheet') && !$('askSheet').hidden) askRender(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); });
   // the body card: what the game knows about a body, and what it means at the net
   function bodyHtml(b, o) {
     o = o || {}; if (!b) return '';
@@ -12335,18 +12313,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmAsp(c) { var A = CM_ARCH[c.arch]; return c.arch === 'allround' ? { asp: SK.slice(), aspF: 1.03 } : { asp: A ? A.plus : [], aspF: 1.1 }; }
   function trBudgetCM(c) { return c.stage === 'pro' ? 25 : c.stage === 'college' ? 20 : c.age >= 14 ? 12 : 8; }
   function trStageTxt(c) { return c.stage === 'pro' ? 'Pro: about 25 hours a week' : c.stage === 'college' ? 'College: 20 hours a week (the college in-season limit)' : c.age >= 14 ? 'High school club: about 12 hours a week' : 'Youth club: about 8 hours a week'; }
-  var EC_HRS = { beach: 9, bal: 6, fam: 2.5, work: 2, rest: 0 };
-  function ecBudget(c) { return Math.round((EC_HRS[c.plan] != null ? EC_HRS[c.plan] : 6) * (EC_SUMMER(c.week) ? 1.25 : 1) * 2) / 2; }
-  function ecRealOn(c) { return c.realOn !== false && !!realWeek(c.year, c.week); }
   function trCtx(w) {
     if (w === 'cm') {
       var c = C.cm, B = trBudgetCM(c), A = cmAsp(c), sch = c.stage === 'college' && c.school ? c.school.tb : 1, PF = cmPracNow();
       var em = clamp(c.energy / 70, 0.45, 1.1) * (PF ? PF.mult : 1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1);
       return { o: c, t: c.tr, ctx: { B: B, age: c.age, energy: c.energy, asp: A.asp, aspF: A.aspF, spx: cmXpM(c), riskM: cmPerk('physio') ? 0.4 : 1, base: 20 }, xpOf: function (k, x) { return x * em * cmAgeMult(c.age) * clamp((c.cap[k] - c.s[k]) / 18, 0.08, 1) * sch; } };
     }
-    var e = C.ec, RW = ecRealOn(e) ? realWeek(e.year, e.week) : null, t = RW ? RW.tr : e.tr, B2 = RW ? Math.max(ecBudget(e), trLoad(t)) : ecBudget(e);
-    var em2 = clamp(e.energy / 70, 0.5, 1.1) * (ecStress() ? 0.8 : e.fam >= 50 && e.work >= 50 ? 1.08 : 1);
-    return { o: e, t: t, real: RW, ctx: { B: Math.max(B2, 1), age: e.age, energy: e.energy, base: 22, riskM: 1 }, xpOf: function (k, x) { return x * em2 * ecAgeMult(e.age) * clamp((e.cap[k] - e.s[k]) / 14, 0.08, 1); } };
   }
   function trRowsData(w) {
     var T = trCtx(w), o = T.o, t = T.t, R = trCalc(o, t, T.ctx), out = { R: R, T: T, g: {} };
@@ -12399,12 +12371,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var pb = document.querySelectorAll('#trp-' + w + ' .trpre [data-v]'); for (var i = 0; i < pb.length; i++) pb[i].setAttribute('aria-pressed', String(trPresetOn(w, pb[i].dataset.v)));
   }
   function trSet(w, k, v) {
-    var o = w === 'cm' ? C.cm : C.ec; if (!o) return; if (!o.tr) o.tr = trPreset('bal', w === 'cm' ? trBudgetCM(o) : ecBudget(o));
+    var o = C.cm; if (!o) return; if (!o.tr) o.tr = trPreset('bal', trBudgetCM(o));
     o.tr[k] = clamp(Math.round((+v || 0) * 2) / 2, 0, 15);
     if (w === 'cm') { CM = o; o.plan.focus = trTop(o.tr); o.plan.int = trInt(o.tr, trBudgetCM(o)); }
   }
   function trApplyPreset(w, kind) {
-    var o = w === 'cm' ? C.cm : C.ec, B = w === 'cm' ? trBudgetCM(o) : ecBudget(o), weak = w === 'cm' ? cmRoleWeak(o) : SK.slice().sort(function (a, b) { return o.s[a] - o.s[b]; })[0];
+    var o = C.cm, B = trBudgetCM(o), weak = cmRoleWeak(o);
     o.tr = kind === 'real' ? (realAvgHours() || trPreset('bal', B)) : trPreset(kind, B, weak);
     if (w === 'cm') { o.plan.focus = trTop(o.tr); o.plan.int = trInt(o.tr, B); }
   }
@@ -12442,12 +12414,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function vjOpts(cm) { var out = '', i; if (UNITS === 'met') { for (i = 15; i <= 115; i++) out += '<option value="' + i + '"' + (Math.round(cm) === i ? ' selected' : '') + '>' + i + ' cm</option>'; return out; } var ci = Math.round(cm / 2.54); for (i = 6; i <= 45; i++) out += '<option value="' + (i * 2.54).toFixed(2) + '"' + (ci === i ? ' selected' : '') + '>' + i + '"</option>'; return out; }
   function buildOpts(v) { return Object.keys(BUILDL).map(function (k) { return '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + BUILDL[k] + '</option>'; }).join(''); }
-  function askNeeded(t) { var c = C.cm; if (c && !c.retired) cmBodyFix(c); C.asked = C.asked || {}; return { eli: t === 'ec' && !!C.ec && !C.eliBody && !C.asked.eli, cl: t === 'cm' && !!(c && !c.retired && c.bdEst && !C.asked.clover) }; }
+  function askNeeded(t) { var c = C.cm; if (c && !c.retired) cmBodyFix(c); C.asked = C.asked || {}; return { eli: false, cl: t === 'cm' && !!(c && !c.retired && c.bdEst && !C.asked.clover) }; }
   function askMaybe() {
     if (ASK_DB) return;   // wait for the account save; it may already hold the answers
     var t = typeof tab === 'undefined' ? '' : tab;
     if (ASK.open) { var M = askNeeded(t); if ((ASK.eli && !M.eli && !ASK.edit) || (ASK.cl && !M.cl)) askClose(); return; }
-    if (!$('menu').hidden || cmBusy || ecBusy) return;   // a late save snapshot must not interrupt a career match
+    if (!$('menu').hidden || cmBusy) return;   // a late save snapshot must not interrupt a career match
     var N = askNeeded(t); if (!N.eli && !N.cl) return; ASK.edit = false; ASK.eli = N.eli ? eliBodyDefault() : null; ASK.cl = N.cl ? { young: C.cm.age < 17, h: C.cm.bd.adultH, mom: 165, dad: 180, build: C.cm.bd.build } : null; ASK.open = true; askRender(); }
   function askEdit() { ASK.eli = JSON.parse(JSON.stringify(C.eliBody || eliBodyDefault())); ASK.cl = null; ASK.edit = true; ASK.open = true; askRender(); }
   function askRender() {
@@ -12470,7 +12442,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function askClose() { var b = $('askSheet'); if (b) { b.hidden = true; b.innerHTML = ''; } ASK.open = false; }
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t.closest || !t.closest('#askSheet')) return;
-    if (t.id === 'askSkip') { C.asked = C.asked || {}; if (ASK.eli && !C.eliBody) { C.eliBody = cleanBody(ASK.eli, 'm'); C.asked.eli = 1; } if (ASK.cl) { C.asked.clover = 1; C.cm.bdEst = 0; } askClose(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); else if (tab === 'ec') renderEC(); save(); return; }
+    if (t.id === 'askSkip') { C.asked = C.asked || {}; if (ASK.eli && !C.eliBody) { C.eliBody = cleanBody(ASK.eli, 'm'); C.asked.eli = 1; } if (ASK.cl) { C.asked.clover = 1; C.cm.bdEst = 0; } askClose(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); save(); return; }
     if (t.id !== 'askSave') return;
     C.asked = C.asked || {};
     if (ASK.eli) {
@@ -12479,7 +12451,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       E.h = h; E.reach = r; E.vj = +$('askEV').value; E.build = $('askEB').value; if (wIn > 0) E.wt = UNITS === 'met' ? wIn : wIn / 2.20462;
       E.cap = E.cap || {}; E.cap.vj = Math.round(E.vj / 0.85 + 4); E.cap.str = E.cap.str || 72; E.cap.spd = E.cap.spd || 68;
       C.eliBody = cleanBody(E, 'm'); C.asked.eli = 1;
-      if (C.ec && C.ec.bd) { ['h', 'reach', 'build'].forEach(function (k) { C.ec.bd[k] = C.eliBody[k]; }); C.ec.bd.est = C.eliBody.est; }
     }
     if (ASK.cl && C.cm) {
       var c = C.cm, b = c.bd, bl = $('askCB').value;
@@ -12489,7 +12460,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (b.build !== bl) { b.build = bl; b.wt = Math.round(wtIdeal(b.h, 'f', bl) * 10) / 10; }
       c.bdEst = 0; C.asked.clover = 1;
     }
-    askClose(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); else if (tab === 'ec') renderEC(); save();
+    askClose(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); save();
   });
   function renderEliBody() {
     var el = $('eliBodyGrid'); if (!el) return; var b = C.eliBody || eliBodyDefault();
@@ -12528,7 +12499,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return v;
   }
   function migrate() {
-    var c = C.cm, e = C.ec;
+    var c = C.cm;   // a retired Bare career (C.ec) is kept exactly as saved
     if (c) brandFix(c);
     if (c) {
       CM = c;
@@ -12544,7 +12515,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
       if (!LOOK_N[c.lk] || (c.stage === 'pro' && c.lk !== 'pro')) c.lk = cmLookGuess(c);   // a pro wears the pro look (older saves kept varsity until season end)
     }
-    if (e) { EC = e; abCareerFix(e, 'Bare', eli); ecBodyFix(e); }
     C.sv = SAVE_V;
   }
   // after loading or replacing C: repair it, and save at once if anything changed (so a repair that rolls dice isn't rolled again on the next load)
@@ -12653,16 +12623,16 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   /* ---- HUD ---- */
 
   /* ---- hero scene: Lily peppering on the beach ---- */
-  var HERO_ID = 'hero', HERO_EC = false;
+  var HERO_ID = 'hero';
   function heroLoop() {
     cancelAnimationFrame(heroRAF);
     var el = $(HERO_ID); if (!el) return;
-    var g = el.getContext('2d'), t = performance.now(), c = HERO_EC ? null : C.cm;
+    var g = el.getContext('2d'), t = performance.now(), c = C.cm;
     var Z = 4, X0 = 80, Y0 = 24;
     g.setTransform(Z, 0, 0, Z, -X0 * Z, -Y0 * Z); g.imageSmoothingEnabled = false;
     g.drawImage(bgCanvas(false), 0, 0); drawCrowd(g, performance.now(), true);
-    var me = HERO_EC ? C.eliLook : c ? c.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
-    var mate = HERO_EC ? ((C.ec && ecMate(C.ec.partner)) || { look: BASE_LOOK }).look : c && c.partner ? ptView(c).look : C.eliLook;
+    var me = c ? c.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
+    var mate = c && c.partner ? ptView(c).look : C.eliLook;
     // Dec 9 (Eli: 4B): nobody stands with her arms down. Each waits in a ready stance, takes a small step in under the ball with
     // her hands up, sets it, follows through, and steps back. Existing poses only.
     var A = { x: 126, y: 90 }, B = { x: 194, y: 88 }, per = 1300, ph = (t % (per * 2)) / per, toB = ph < 1, k = toB ? ph : ph - 1, STEP = 2;
@@ -12674,9 +12644,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var fx0 = toB ? A.x + STEP : B.x - STEP, fx1 = toB ? B.x - STEP : A.x + STEP, fy0 = toB ? A.y : B.y, bx = fx0 + (fx1 - fx0) * k, by = fy0 - 14 - 100 * k * (1 - k);
     var sh = function (x, y, w) { g.globalAlpha = 0.22; px(g, x - w / 2, y, w, 2, tok('--line')); g.globalAlpha = 1; };
     sh(ax, A.y, 10); sh(bx2, B.y, 10); sh(bx, A.y + (B.y - A.y) * (toB ? k : 1 - k) + 1, 4);
-    player(HERO_EC ? null : 0, g, ax, A.y + aA.dip, me, tok('--leg'), null, aA.pose, 1, false, t);
-    player(HERO_EC ? null : 1, g, bx2, B.y + aB.dip, mate, HERO_EC ? tok('--up') : teamJ(me, tok('--leg')), null, aB.pose, -1, false, t);   // Lily's partner wears the team's color, as in their matches
-    if (HERO_EC) { var L2 = C.fans.lori; sprite(g, 100, 95, L2, tok(SHIRTS[L2.shirt] || '--good'), null, Math.floor(t / 900) % 5 === 0 ? 'block' : 'idle', 1, false, t); }
+    player(0, g, ax, A.y + aA.dip, me, tok('--leg'), null, aA.pose, 1, false, t);
+    player(1, g, bx2, B.y + aB.dip, mate, teamJ(me, tok('--leg')), null, aB.pose, -1, false, t);   // Lily's partner wears the team's color, as in their matches
     // (Eli, Dec 9: no parents watching in Lily's home scene)
     var BB = ballPal(); px(g, Math.round(bx) - 2, Math.round(by) - 2, 4, 4, BB.m); px(g, Math.round(bx) - 2, Math.round(by) - 2, 2, 1, BB.a); px(g, Math.round(bx), Math.round(by) + 1, 2, 1, BB.b);
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -13310,7 +13279,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function LAY() { return (LAYQ || matchMedia('(min-width: 900px)')).matches ? 'desk' : 'phone'; }
   function layApply() { document.documentElement.setAttribute('data-lay', LAY()); }
   layApply();
-  function layRerender() { layApply(); tipCloseAll(); try { if (typeof tab !== 'undefined' && tab === 'cm') renderCM(); else if (typeof tab !== 'undefined' && tab === 'ec') renderEC(); } catch (e) {} }
+  function layRerender() { layApply(); tipCloseAll(); try { if (typeof tab !== 'undefined' && tab === 'cm') renderCM(); } catch (e) {} }
   if (LAYQ.addEventListener) LAYQ.addEventListener('change', layRerender); else if (LAYQ.addListener) LAYQ.addListener(layRerender);
 
   /* ---- glossary for nested tooltips: [[key]] or [[key|label]] inside any tooltip text opens its own tooltip ---- */
@@ -13508,7 +13477,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     el.innerHTML = '<button type="button" class="tkl ' + x.c + '" data-tk="' + m + '">' + x.h + '</button>' + (TICK[m].filter(function (q) { return Date.now() - q.t < 20000; }).length > 1 ? '<span class="tkn">+' + (TICK[m].filter(function (q) { return Date.now() - q.t < 20000; }).length - 1) + ' more in the inbox</span>' : '');
     clearTimeout(el._t); el._t = setTimeout(function () { tickDraw(m); }, 20500);
   }
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-tk]'); if (!b) return; var m = b.dataset.tk; if (LAY() === 'phone') { if (m === 'cm') { cmTab = 'inbox'; renderCM(); } else { ecTab = 'inbox'; renderEC(); } } else { var ib = $(m + 'Inbox'); if (ib) { ib.classList.remove('flash'); void ib.offsetWidth; ib.classList.add('flash'); } } });
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-tk]'); if (!b) return; var m = b.dataset.tk; if (LAY() === 'phone') { if (m === 'cm') { cmTab = 'inbox'; renderCM(); } } else { var ib = $(m + 'Inbox'); if (ib) { ib.classList.remove('flash'); void ib.offsetWidth; ib.classList.add('flash'); } } });
 
   /* ---- shell pieces shared by both careers ---- */
   function shEnsure(m) {
@@ -13516,7 +13485,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!$(m + 'Tick')) { var t = document.createElement('div'); t.id = m + 'Tick'; t.className = 'tick'; t.hidden = true; t.setAttribute('aria-live', 'polite'); r.insertBefore(t, $(m + 'Screen')); }
     if (!$(m + 'Inbox')) { var a = document.createElement('aside'); a.id = m + 'Inbox'; a.className = 'inbox'; a.setAttribute('aria-label', 'Inbox'); r.insertBefore(a, $(m + 'ArenaSlot')); }
   }
-  shEnsure('cm'); shEnsure('ec');
+  shEnsure('cm');
   function bChip(lbl, val, h, tip, cls) { return '<span class="bchip' + (cls ? ' ' + cls : '') + '" tabindex="0"' + tipA(h, tip) + '>' + lbl + (val !== '' && val != null ? ' <b>' + val + '</b>' : '') + '</span>'; }
   function newsId(o) { o.nid = (o.nid || 0) + 1; return o.nid; }
   function unreadN(o) { var s = o.seenId || 0; return (o.news || []).filter(function (n) { return n.id && n.id > s; }).length; }
@@ -13653,9 +13622,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function stripStart(m) {
     cancelAnimationFrame(STRIP.raf); var el = $('strip-' + m); if (!el) return;
-    var o = m === 'cm' ? C.cm : C.ec; if (!o) return;
-    var t = (m === 'ec' ? trCtx('ec').t : o.tr) || {}, key = m === 'cm' ? trSandTop(t).k : trTopAll(t).k, look = m === 'cm' ? o.look : C.eliLook;
-    var mate = m === 'cm' ? (o.partner ? ptView(o).look : C.eliLook) : ((ecMate(o.partner) || {}).look || BASE_LOOK), g = el.getContext('2d'), J = tok(m === 'cm' ? '--leg' : '--up'), J2 = tok('--up');
+    var o = C.cm; if (!o || m !== 'cm') return;
+    var t = o.tr || {}, key = trSandTop(t).k, look = o.look;
+    var mate = o.partner ? ptView(o).look : C.eliLook, g = el.getContext('2d'), J = tok('--leg'), J2 = tok('--up');
     var fr = function () {
       if (!el.isConnected) return;
       var now = performance.now(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 720, 120);
@@ -13713,7 +13682,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
 
   /* ---- Lily: Train with sub-tabs ---- */
-  var ecSubV = 'plan'; try { ecSubV = localStorage.getItem('eli-ec-sub') || 'plan'; } catch (e) {}
   var cmSubV = 'hours'; try { cmSubV = localStorage.getItem('eli-cm-sub') || 'hours'; } catch (e) {}
 
   /* ---- Lily's look follows her stage: beach club (youth), varsity (college), TV broadcast (pro). Options > Look can lock one. ----
@@ -14352,7 +14320,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       '<button type="button" class="hbb p" data-hb="1" aria-label="' + esc(nm) + ': half an hour more" aria-disabled="' + (on >= n) + '">+</button></div>';
   }
   function hbSync(w) {
-    var o = w === 'cm' ? C.cm : C.ec, t = (o && o.tr) || {};
+    var o = C.cm, t = (o && o.tr) || {};
     TRK.forEach(function (k) {
       var el = $('hb-' + w + '-' + k); if (!el) return; var v = t[k] || 0, on = Math.round(v * 2), cs = el.querySelectorAll('i'), n = cs.length;
       for (var i = 0; i < n; i++) cs[i].classList.toggle('on', i < on);
@@ -14361,12 +14329,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     });
   }
   function hbSet(w, k, v) {
-    var o = w === 'cm' ? C.cm : C.ec; if (!o || (w === 'cm' && cmBusy)) return;
-    var mx = trMax(w === 'cm' ? trBudgetCM(o) : ecBudget(o)); v = clamp(Math.round((+v || 0) * 2) / 2, 0, mx);
+    var o = C.cm; if (!o || cmBusy) return;
+    var mx = trMax(trBudgetCM(o)); v = clamp(Math.round((+v || 0) * 2) / 2, 0, mx);
     if (o.tr && (o.tr[k] || 0) === v) return;
     trSet(w, k, v); trLive(w); save();
   }
-  function hbCur(hb) { var o = hb.dataset.hbw === 'cm' ? C.cm : C.ec; return o && o.tr ? o.tr[hb.dataset.hbk] || 0 : 0; }
+  function hbCur(hb) { var o = C.cm; return o && o.tr ? o.tr[hb.dataset.hbk] || 0 : 0; }
   function hbMax(hb) { var c = hb.querySelector('.hbc'); return c ? c.querySelectorAll('i').length / 2 : 0; }
   var HBD = null, hbPT = 'mouse';
   // mouse and pen: press a cell and drag along the row. Touch: tap a cell (a swipe still scrolls the page).
@@ -14416,8 +14384,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (b) { b.innerHTML = stripMostHtml(T); b.hidden = !b.innerHTML; }
   }
   function trPresetOn(w, kind) {
-    var o = w === 'cm' ? C.cm : C.ec; if (!o || !o.tr || kind === 'real') return false;
-    var B = w === 'cm' ? trBudgetCM(o) : ecBudget(o), weak = w === 'cm' ? cmRoleWeak(o) : SK.slice().sort(function (a, b) { return o.s[a] - o.s[b]; })[0], P = trPreset(kind, B, weak);
+    var o = C.cm; if (!o || !o.tr || kind === 'real') return false;
+    var B = trBudgetCM(o), weak = cmRoleWeak(o), P = trPreset(kind, B, weak);
     return TRK.every(function (k) { return (P[k] || 0) === (o.tr[k] || 0); });
   }
   function subTabs(list, cur, at) { return '<div class="subtabs" role="tablist">' + list.map(function (s) { return '<button type="button" role="tab" class="stab' + (cur === s[0] ? ' on' : '') + '" aria-selected="' + (cur === s[0]) + '" ' + at + '="sub" data-v="' + s[0] + '">' + s[1] + (s[2] ? '<i class="sdot" aria-label="needs attention"></i>' : '') + '</button>'; }).join('') + '</div>'; }
@@ -14482,29 +14450,20 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
 
   // each panel renders on its own: one bad saved value can't stop the rest of the game (menu, buttons) from starting
-  function renderAll() { [bareShow, applyScene, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
+  function renderAll() { [applyScene, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
   renderAll();
   // theme: the game is always light (the light and dark switch was removed on Eli's request, Dec 6 2026)
   document.documentElement.setAttribute('data-theme', 'light');
   var tab = 'sim'; try { tab = localStorage.getItem('eli-career-tab') || 'sim'; } catch (e) {}
-  // Bare's Rec Career is hidden and frozen (Eli, Dec 6) until it's rebuilt on Lily's finished systems:
-  // it shows only for a save that already has a Bare career, which keeps playing as before. Don't build on ec* code.
-  function bareOn() { return !!C.ec && !testerOn(); }   // tester view hides it even for a save that has one
-  function bareShow() {
-    var on = bareOn(), b = document.querySelector('.mmList [data-mm="ec"]');
-    if (b) b.hidden = !on; $('tabEC').hidden = !on; $('mmChip').hidden = !on;
-  }
   function setTab(t) {
     if (t === 'idle') t = 'cm';   // Idle Tour is retired from the menu; its saved data stays put
-    if (t === 'ec' && !bareOn()) t = 'cm';
-    bareShow();
+    if (t === 'ec') t = 'cm';   // Bare's rec career is retired (Eli, 2026-12-09); a save that has one keeps it untouched
     tab = t; $('mainWrap').dataset.tab = t;
-    var ml = $('modeLbl'); if (ml) ml.textContent = ({ cm: "Lily's Career", ec: 'Rec Career', sim: 'Simulator', idle: 'Idle Tour' })[t] || '';
+    var ml = $('modeLbl'); if (ml) ml.textContent = ({ cm: "Lily's Career", sim: 'Simulator', idle: 'Idle Tour' })[t] || '';
     if (!play || play.done) musPlay('chill');
-    $('tabSim').setAttribute('aria-pressed', String(t === 'sim')); $('tabCM').setAttribute('aria-pressed', String(t === 'cm')); $('tabEC').setAttribute('aria-pressed', String(t === 'ec'));
+    $('tabSim').setAttribute('aria-pressed', String(t === 'sim')); $('tabCM').setAttribute('aria-pressed', String(t === 'cm'));
     try { localStorage.setItem('eli-career-tab', t); } catch (e) {}
     if (t === 'cm') { renderCM(); setTimeout(mresMaybe, 0); }   // a career match left mid-way picks up where it was (src/30c)
-    if (t === 'ec') renderEC();
     if (t === 'idle') idleEnter(); else idleLeave();
     lookSync();
     try { askMaybe(); } catch (e) {}
@@ -14517,67 +14476,17 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   $('musBtn').addEventListener('click', musToggle);
   ['musBtn', 'musBtn2'].forEach(function (id) { var b = $(id); if (b) b.setAttribute('aria-pressed', String(MUS.on)); });
 
-  /* ================= Bare's Career: rec ladder + real life ================= */
-  var EC_DIV = [{ k: 'B', base: 33 }, { k: 'BB', base: 42 }, { k: 'A', base: 51 }, { k: 'AA', base: 59 }, { k: 'Open', base: 67 }];
-  var EC_PLAN = {
-    beach: { l: 'Beach-heavy', d: 'Open gym, extra reps, the gym and sand sprints.', xp: 20, fam: -5, work: -1, e: -12 },
-    bal: { l: 'Balanced', d: 'A couple of sessions, home for dinner.', xp: 12, fam: 1, work: 2, e: -2 },
-    fam: { l: 'Family first', d: 'Prez and Lily get the week. One quick session.', xp: 4, fam: 8, work: 1, e: 8 },
-    work: { l: 'Work catch-up', d: 'Paperwork, planning, emails. Minimal volleyball.', xp: 2, fam: -1, work: 9, e: -4 },
-    rest: { l: 'Rest', d: 'No volleyball. Recover.', xp: 0, fam: 3, work: 1, e: 18 }
-  };
-  var EC_SUMMER = function (w) { return w >= 23 && w <= 32; };   // quieter season: more time, less work pressure
-  var ecTab = 'home', ecBusy = false, EC = null;
-  try { ecTab = localStorage.getItem('eli-ec-tab') || 'home'; } catch (e) {}
-  function ecOvr(s) { return SK.reduce(function (a, k) { return a + s[k]; }, 0) / SK.length; }
-  function ecDiv() { return EC_DIV[EC.div]; }
-  function ecWk() { var d = new Date(); return Math.min(52, Math.max(1, Math.ceil(((d - new Date(d.getFullYear(), 0, 1)) / 864e5 + 1) / 7))); }
-  // Bare's Rec Career achievements; each one unlocks wardrobe items (see LOCKS)
-  var EC_ACH = [['firstwin', 'First Rec win', 'Win a match in the Rec Career'], ['title', 'Tournament champ', 'Win a Rec tournament'], ['promo', 'Moving up', 'Move up a Rec level'],
-    ['kob', 'King of the Beach', 'Win a King of the Beach event'], ['comeback', 'Through the contenders', 'Win a double-elimination event after dropping to the contenders bracket'], ['fours', 'Boombox champs', 'Win the Boombox Coed 4s'],
-    ['league', 'Winning league season', 'Finish a league season above .500 (at least 5 league matches)'], ['balance', 'Family first', 'End a year with Family and Work both at 60 or more'],
-    ['state', 'State champion', 'Win the State Championship'], ['w50', 'Fifty wins', 'Win 50 Rec matches'], ['open', 'Open player', 'Reach the Open level']];
-  var EC_UNL = { fours: 'ec_4s' };
-  function ecAchieve(id) { var c = EC; if (!c) return; c.ach = c.ach || {}; if (c.ach[id]) return; c.ach[id] = c.year; var A = EC_ACH.filter(function (a) { return a[0] === id; })[0]; if (A) ecNews('Achievement unlocked: ' + A[1] + '!', true); grantUnl(EC_UNL[id] || 'ec_' + id); }
-  function ecAchSync() { var c = EC; if (!c) return; c.ach = c.ach || {};
-    var q = function (id, ok) { if (ok && !c.ach[id]) { c.ach[id] = c.year; grantUnl(EC_UNL[id] || 'ec_' + id, true); } };
-    q('firstwin', c.rec.w > 0); q('title', c.titles.length > 0); q('promo', c.promos && c.promos.length > 0); q('w50', c.rec.w >= 50); q('open', c.div >= EC_DIV.length - 1);
-    q('state', c.titles.some(function (t) { return /State Championship/.test(t.n); })); q('fours', c.titles.some(function (t) { return /Boombox/.test(t.n); })); q('kob', c.titles.some(function (t) { return /King of the Beach/.test(t.n); }));
-  }
-  function ecNew(age) {
-    var s = {}, cap = {}, xp = {};
-    SK.forEach(function (k) { s[k] = clamp(Math.round(eli[k]), 5, 95); cap[k] = clamp(s[k] + 10 + Math.floor(rnd() * 8), 20, 96); xp[k] = 0; });
-    var o = ecOvr(s), dv = 0; EC_DIV.forEach(function (d, i) { if (o >= d.base - 1) dv = i; });
-    var crew = C.roster.map(function (m) { return m.id; });
-    var o2 = { v: 1, age: age, year: new Date().getFullYear(), week: ecWk(), s: s, cap: cap, xp: xp, energy: 80, fam: 70, work: 70, plan: 'bal', focus: 'balanced', div: dv, divPts: 0, partner: crew.indexOf('tavren') >= 0 ? 'tavren' : crew[0] || null, chem: {}, rec: { w: 0, l: 0 }, league: { w: 0, l: 0 }, season: { w: 0, l: 0, titles: 0 }, titles: [], seasons: [], news: [], ev: null, evDone: {}, pending: null, lastChoice: null, promos: [] };
-    abCareerFix(o2, 'Bare', eli); o2.g = 'm'; o2.realOn = true; o2.bd = JSON.parse(JSON.stringify(C.eliBody || eliBodyDefault())); o2.tr = realAvgHours() || trPreset('bal', 6); return o2;
-  }
-  function ecMate(id) { return C.roster.filter(function (m) { return m.id === id; })[0] || null; }
-  function ecAgeMult(a) { return a < 26 ? 1 : a < 30 ? 0.9 : a < 35 ? 0.8 : a < 40 ? 0.62 : 0.45; }
-  function ecMatchMul() { var c = EC, E = c.ev; return clamp(1 + (((E && E.base) || ecOvr(c.s)) - ecOvr(c.s)) / 14, 0.45, 2.2); }
-  function ecGain(x, mult, tgt) {
-    var c = EC, T = tgt || c, ups = [];
-    SK.forEach(function (k) {
-      if (!x[k] || x[k] <= 0) return;
-      var capM = clamp((T.cap[k] - T.s[k]) / 14, 0.08, 1), before = T.s[k], add = x[k] * mult * ecAgeMult(c.age) * capM;
-      T.xp[k] += add; if (tgt && tgt.log) tgt.log[k] = (tgt.log[k] || 0) + add;
-      while (T.xp[k] >= cmNeed(T.s[k]) && T.s[k] < 99) { T.xp[k] -= cmNeed(T.s[k]); T.s[k]++; }
-      if (T.s[k] > before) ups.push(SKL[k] + ' ' + T.s[k]);
-    });
-    return ups;
-  }
-  /* ---- match XP, rally by rally: the same steps run live in the log and for real after the match ---- */
+  /* ================= Match XP, rally by rally (Lily's career and the Idle Tour) =================
+     Bare's rec career was retired (Eli, 2026-12-09): a save that has one keeps C.ec untouched until Bare is rebuilt on Lily's systems. */
+  // the same steps run live in the log and for real after the match
   var XPF = {
     cm: { lin: function (st) { return { serve: st.sva * 0.8 + st.ace * 3 + st.se, pass: st.rec * 1.1 + st.sre * 2.5, set: st.sa * 0.9 + st.sg * 0.8 + st.bhe * 2, hit: st.att * 0.8 + st.k * 2.5 + st.ae * 1.2, block: st.blk * 5 + (st.nf || 0) * 2, def: st.dig * 1.6 + (st.gd || 0) * 3, mental: 0 }; },
       bonus: function (M, st) { var close = M.sets.filter(function (q) { return Math.abs(q[0] - q[1]) <= 3; }).length, b = { pass: (st.prn ? st.pr / st.prn : 0) * 3, block: 3, mental: 5 + (M.res === 'W' ? 3 : 0) + close * 3 + (M.line.rattled || 0) * 2 };
         M.rallies.forEach(function (r) { if (r.krx) Object.keys(r.krx).forEach(function (k) { b[k] = (b[k] || 0) + r.krx[k]; }); });   // key rallies she played (src/22, krXpMark)
-        return b; } },
-    ec: { lin: function (st) { return { hit: (st.k * 1.2 + st.att * 0.15 + st.ae * 0.6) / 2, def: (st.dig * 1.4 + (st.gd || 0) * 2) / 2, serve: (st.ace * 3 + st.se * 0.6) / 2, block: (st.blk * 3 + (st.nf || 0)) / 2, set: (st.ast * 0.8 + st.bhe) / 2, pass: (st.rec * 0.25 + st.sre * 1.5) / 2, mental: 0 }; },
-      bonus: function (M) { return { serve: 1, set: 0.5, pass: 0.5, mental: ((M.res === 'W' ? 6 : 3) + (M.line.rattled || 0) * 2) / 2 }; } }
+        return b; } }
   };
   function xpSrc(kind) {
     if (kind === 'cm') return { o: CM, G: cmGain, F: XPF.cm, i: 0 };
-    if (kind === 'ec') return { o: EC, G: ecGain, F: XPF.ec, i: 0 };
     var i = +String(kind).slice(4) || 0, p = C.idle.duo[i];
     return { o: p, G: function (x, mult, tgt) { return idleGain(p, x, mult, tgt); }, F: XPF.cm, i: i };
   }
@@ -14596,254 +14505,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     xpSteps(M, kind, function (d) { var b = Object.assign({}, T.s); T.log = {}; G(d, mult, T); out.push({ add: T.log, ups: SK.filter(function (k) { return T.s[k] > b[k]; }).map(function (k) { return { k: k, from: b[k], to: T.s[k] }; }), s: Object.assign({}, T.s), xp: Object.assign({}, T.xp) }); });
     return out;
   }
-  function ecStress() { return EC.fam < 30 || EC.work < 30; }
-  // the season: league nights and division tournaments from April to October
-  function ecEvents() {
-    var c = EC, d = ecDiv(), ev = [], T = { 18: ['Spring Open', 'pool'], 22: ['Lake Classic (King of the Beach)', 'kotb'], 26: ['Sand Slam', 'double'], 30: ['Summer Smash', 'cap'], 34: ['Dog Days Open', 'pool'], 38: ['Boombox Coed 4s', 'pool', 1] };
-    for (var w = 15; w <= 39; w++) {
-      if (T[w]) ev.push({ w: w, name: d.k + ' ' + T[w][0], kind: 'tourney', base: d.base, tier: 'local', fmt: T[w][1], n4: !!T[w][2], rounds: evRounds(T[w][1], 4) });
-      else ev.push({ w: w, name: 'League night', kind: 'league', base: d.base - 3, tier: 'league' });
-    }
-    ev.push({ w: 41, name: d.k + ' State Championship', kind: 'tourney', base: d.base + 3, tier: 'regional', fmt: 'double', rounds: evRounds('double', 5), need: true });
-    return ev;
-  }
-  function ecEventNow() { var c = EC; if (c.evDone[c.year + '-' + c.week]) return null; var E = ecEvents().filter(function (e) { return e.w === c.week; })[0]; if (!E) return null; E.q = !c.inj && (!E.need || c.season.w >= 8 || c.titles.some(function (t) { return t.y === c.year; })); return E; }
-  function ecNextEvent() { var c = EC, E = ecEvents().filter(function (e) { return e.w > c.week && e.kind === 'tourney'; })[0]; return E ? { name: E.name, inW: E.w - c.week } : null; }
-  function ecBodyFix(c) {
-    if (!c) return; c.g = 'm';
-    if (!c.bd || !c.bd.h) c.bd = JSON.parse(JSON.stringify(C.eliBody || eliBodyDefault()));
-    if (REAL && REAL.wt) c.bd.wt = REAL.wt;   // weigh-ins come from the Quest Log
-    if (!c.tr) c.tr = trFromOld(c.focus, c.plan === 'rest' ? 'rest' : 'normal', ecBudget(c));
-  }
-  function ecWeek(train) {
-    EC.storyAfter = null; var c = EC, P = EC_PLAN[c.plan] || EC_PLAN.bal, sum = EC_SUMMER(c.week); ecBodyFix(c);
-    if (c.inj > 0) { c.inj--; train = false; if (!c.inj) ecNews('Body: healthy again and back on the sand.'); }
-    if (train) {
-      // a week Bare actually logged plays out as it happened; otherwise the sliders decide
-      var RW = ecRealOn(c) ? realWeek(c.year, c.week) : null, B = ecBudget(c), t = RW ? RW.tr : c.plan === 'rest' ? trPreset('rest', 0) : c.tr;
-      var R = trCalc(c, t, { B: Math.max(1, RW ? Math.max(B, trLoad(t)) : B), age: c.age, energy: c.energy, base: 22 });
-      var mult = clamp(c.energy / 70, 0.5, 1.1) * (ecStress() ? 0.8 : c.fam >= 50 && c.work >= 50 ? 1.08 : 1);
-      var ups = ecGain(R.x, mult); if (ups.length) ecNews('Training: +' + ups.join(', +'));
-      var bdd = bodyWeek(c.bd, t, c.age, { wtFixed: !!(REAL && REAL.wt) }); if (REAL && REAL.wt) c.bd.wt = REAL.wt;
-      abCareerFix(c, 'Bare', eli); abWeek(c, trTop(t) === 'def' ? 'def' : 'balanced', clamp(R.sh / 6, 0, 1.4) * 0.7 * (sum ? 1.1 : 1), 'Bare', ecNews); abAnnounce(c, 'Bare', ecNews);
-      c.energy = clamp(c.energy + R.dE + (c.plan === 'fam' || c.plan === 'rest' ? 4 : 0), 0, 100);
-      var ov = RW ? 0 : R.over;   // hours past the budget come out of family and work time
-      c.fam = clamp(c.fam + P.fam - 1 - ov * 1.5, 0, 100);
-      c.work = clamp(c.work + P.work - (sum ? 0 : 2) - ov, 0, 100);
-      c.lastWk = { y: c.year, w: c.week, hrs: Math.round(R.L * 2) / 2, B: B, real: !!RW, bd: bdd, risk: R.risk };
-      if (RW) ecNews('Real week: ' + (Math.round(R.L * 2) / 2) + ' h logged (' + Object.keys(RW.n).filter(function (k) { return REAL_MAP[k]; }).map(function (k) { return RW.n[k] + ' ' + k; }).join(', ') + ').');
-      else if (rnd() < R.risk) { var kn = R.knee >= R.shoulder; c.inj = 1 + Math.floor(rnd() * (kn ? 3 : 2)); ecNews('Body: ' + oneOf(kn ? ['knees are barking', 'tweaked an ankle in the sand', 'sore heel after a jump-heavy week'] : ['sore hitting shoulder', 'tight lower back', 'jammed a finger']) + '. Out ' + c.inj + ' week' + (c.inj > 1 ? 's' : '') + '.', true); }
-    } else { c.energy = clamp(c.energy + 10, 0, 100); c.fam = clamp(c.fam - 1, 0, 100); c.work = clamp(c.work - (sum ? 0 : 2), 0, 100); bodyWeek(c.bd, c.ev ? { hit: 0.6, def: 0.5, pass: 0.4, block: 0.3, serve: 0.3, set: 0.3 } : {}, c.age, { wtFixed: !!(REAL && REAL.wt) }); }
-    if (c.week === 23) ecNews('Work is quieter this summer. More time for the beach!', true);
-    if (c.week === 33) ecNews('The busy season starts. Work picks up again.', true);
-    if (c.fam < 30 && rnd() < 0.3) ecNews('Family time has been thin lately. A Family first week would help.');
-    if (c.work < 30 && rnd() < 0.3) ecNews('The backlog is growing. A Work catch-up week would help.');
-    if (train) ecChoiceMaybe();
-    c.ev = null; c.week++;
-    if (c.week > 52) ecNewYear();
-  }
-  function ecNewYear() {
-    var c = EC; c.seasons.push({ y: c.year, div: ecDiv().k, w: c.season.w, l: c.season.l, t: c.season.titles });
-    if (c.league && c.league.w + c.league.l >= 5 && c.league.w > c.league.l) ecAchieve('league'); if (c.fam >= 60 && c.work >= 60) ecAchieve('balance');
-    var sw = c.season.w, sl = c.season.l;
-    if (c.div > 0 && sw + sl >= 10 && sw / (sw + sl) < 0.35) { c.div--; c.divPts = 0; ecNews('Rating lapsed: after a rough season Bare is back to ' + EC_DIV[c.div].k + '. Time to earn it again.', true); }
-    c.year++; c.week = 1; c.age++; c.season = { w: 0, l: 0, titles: 0 }; c.league = { w: 0, l: 0 };
-    if (c.age >= 38) { ['def', 'hit'].forEach(function (k) { if (rnd() < 0.5) c.s[k] = Math.max(5, c.s[k] - 1); }); }
-    ecNews('Happy New Year! Bare is ' + c.age + '. The ' + ecDiv().k + ' season starts in April.', true);
-  }
-  function ecUntil() { var c = EC, n = 0; while (n++ < 60) { ecWeek(true); if (c.pending || ecEventNow()) break; } }
-  // ---- life moments ----
-  var EC_CHOICES = [
-    { w: 'Tavren', t: 'Saturday 7am doubles at the courts?', o: [["I'm in", { x: { all: 3 }, fam: -3, e: -6, ch: 5 }, 'Early sand session with Tavren.'], ['Sleep in', { e: 8, fam: 2 }, 'Slept in and made pancakes.']] },
-    { w: 'Prez', t: 'Family beach day this weekend? Lily loves the sand.', o: [["Let's go", { fam: 10, x: { pass: 4 }, e: 4 }, 'Family beach day. Lily ate a little sand.'], ['Tournament prep instead', { x: { all: 4 }, fam: -5 }, 'Skipped the beach day to get reps in.']] },
-    { w: 'Work', t: 'Meetings run late all week.', busySeason: true, o: [['Stay on top of it', { work: 8, e: -8 }, 'Meetings went well. Tired, though.'], ['Leave on time', { fam: 4, work: -5 }, 'Left on time every day.']] },
-    { w: 'Work', t: 'Open gym tonight, but there is a lot of paperwork.', busySeason: true, o: [['Open gym', { x: { hit: 6, block: 4 }, work: -5 }, 'Great open gym. The paperwork can wait... right?'], ['Catch up', { work: 7 }, 'Paperwork done. Inbox zero, almost.']] },
-    { w: 'League', t: 'A league team needs a sub tonight.', o: [['Sub in', { x: { all: 2, mental: 4 }, fam: -3, e: -6 }, 'Subbed in and got some good touches.'], ['Pass', { e: 4, fam: 2 }, 'Stayed home.']] },
-    { w: 'Prez', t: 'Date night this week?', o: [['Date night', { fam: 9, e: 3 }, 'Date night. Worth it.'], ['Rain check', { x: { def: 4 }, fam: -4 }, 'Rain check on date night.']] },
-    { w: 'Tavren', t: 'Want to film our games and break them down?', o: [['Film session', { x: { mental: 10 }, ch: 4, fam: -2 }, 'Film night with Tavren. Spotted a few habits.'], ['Nah', { e: 3 }, 'Skipped the film.']] },
-    { w: 'Coach', t: 'A local pro is running a Saturday clinic ($40).', o: [['Sign up', { x: { set: 6, serve: 6 }, fam: -3, e: -5 }, 'The clinic was worth it. New serve toss.'], ['Skip it', { fam: 2 }, 'Skipped the clinic.']] },
-    { w: 'Prez', t: "Lily wants to 'play volleyball' with Dad in the backyard.", o: [['Of course', { fam: 8, x: { pass: 2 } }, 'Backyard volleyball with Lily. Best rally of the week.'], ['After practice', { x: { all: 2 }, fam: -2 }, 'Played with her after practice.']] },
-    { w: 'Body', t: 'Your knees are barking after a heavy week.', o: [['Ice and rest', { e: 14 }, 'Iced, stretched, rested.'], ['Push through', { x: { def: 6 }, inj: [0.25, 2] }, 'Pushed through it.']] }
-  ];
-  function ecChoiceMaybe() {
-    var c = EC; if (c.pending || c.inj || rnd() > 0.14) return;
-    var pool = EC_CHOICES.map(function (q, i) { return i; }).filter(function (i) { return i !== c.lastChoice && !(EC_CHOICES[i].busySeason && EC_SUMMER(c.week)); });
-    var id = oneOf(pool); c.lastChoice = id; c.pending = { type: 'choice', id: id };
-  }
-  function ecApplyFx(fx) {
-    var c = EC, out = [];
-    if (fx.e) c.energy = clamp(c.energy + fx.e, 0, 100); if (fx.fam) c.fam = clamp(c.fam + fx.fam, 0, 100); if (fx.work) c.work = clamp(c.work + fx.work, 0, 100);
-    if (fx.x) { var x = {}; Object.keys(fx.x).forEach(function (k) { if (k === 'all') SK.forEach(function (s2) { x[s2] = (x[s2] || 0) + fx.x.all; }); else x[k] = (x[k] || 0) + fx.x[k]; }); var ups = ecGain(x, 1); if (ups.length) out.push('+' + ups.join(', +')); }
-    if (fx.ch && c.partner) c.chem[c.partner] = clamp((c.chem[c.partner] || 0) + fx.ch, 0, 100);
-    if (fx.inj && rnd() < fx.inj[0]) { c.inj = fx.inj[1]; out.push('Tweaked something: out ' + c.inj + ' weeks.'); }
-    return out;
-  }
-  // ---- matches ----
-  function ecGP() {
-    if (!EC.gp) EC.gp = { serve: 'weak', tg1: 'pass', tg2: 'mental', off: 'balanced', def: 'read', blocker: 'best', setStyle: 'auto', opt: 'sometimes', to: 'auto' };
-    var g = EC.gp; if (!Array.isArray(g.tgs)) g.tgs = planTgs(g).slice(); if (!Array.isArray(g.calls)) g.calls = [g.def || 'read'];
-    return g;
-  }
-  function ecPlanHtml() {
-    var g = ecGP(), pm = ecMate(EC.partner);
-    priReg('ec-tgs', function () { return ecGP().tgs; }, function (L) { ecGP().tgs = L; save(); }, renderEC);
-    priReg('ec-calls', function () { return ecGP().calls; }, function (L) { ecGP().calls = L; save(); }, renderEC);
-    var sel = function (key, opts) { return '<label class="lk"><span>' + opts[0] + '</span><select data-ecgp="' + key + '">' + opts[1].map(function (o) { return '<option value="' + o[0] + '"' + (g[key] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>'; };
-    return '<section class="panel"><details class="fold" open><summary><span class="ptitle px">' + icon('gear', 12) + ' GAME PLAN</span></summary><div class="mini">How Bare and ' + esc(pm ? pm.name : 'his partner') + ' play. You can also change it mid-match with the Game plan button.</div><div class="srgrid">' +
-      GP_KEYS.map(function (k) { return sel(k[0], CM_PSOPT[k[1]]); }).join('') + sel('blocker', ['Who takes the net', [['best', 'Better blocker takes the net'], ['p0', 'Bare takes the net'], ['p1', (pm ? pm.name : 'Partner') + ' takes the net']]]) +
-      priHtml('ec-tgs', 'Serve targets', TG_ITEMS, g.tgs, { share: tgShare(g.tgs.length), foot: 'The other ' + Math.round((1 - tgShare(g.tgs.length)) * 100) + '%: anywhere.' }) + priHtml('ec-calls', 'Block calls', CALL_ITEMS, g.calls, { foot: 'Each call is used about 85% of the time it comes up.' }) + '</div><div class="mini">' + PRI_NOTE + ' Bare\'s own shot and serve priorities are on his player card in the Simulator.</div></details></section>';
-  }
-  function ecMe() { var c = EC, f = clamp(0.86 + c.energy / 700, 0.86, 1) * (ecStress() ? 0.96 : 1), p = { name: 'Bare', isEli: true, look: C.eliLook, sr: C.eliSR, atk: C.eliATK, g: 'm', bd: c.bd || C.eliBody || null }; SK.forEach(function (k) { p[k] = clamp(Math.round(c.s[k] * f), 1, 99); });
-    var RF = realForm(c.year, c.week); if (RF) { SK.forEach(function (k) { if (RF[k]) p[k] = clamp(p[k] + Math.round(RF[k]), 1, 99); }); if (RF._e) p._frM = 1 - 0.06 * RF._e; }   /* real form: recent game ratings, never his permanent stats */ abCareerFix(c, 'Bare', eli); p.ab = c.ab; p.abRef = c.ab; p.ds = c.ds; p.abNote = ecAbNote; return p; }
-  function ecAbNote(k, th) { ecNews(th >= 1 ? 'Bare has mastered the ' + ABIL[k].n.toLowerCase() + '.' : ABIL[k].n + ' is getting reliable (' + Math.round(th * 100) + '%).', th >= 1); }
-  function ecPartner() { var m = ecMate(EC.partner); if (!m) return null; return Object.assign({}, m, { g: guessG(m), sr: cleanSR(m.sr), atk: cleanATK(m.atk), isEli: false }); }
-  function ecEnter() {
-    var c = EC, N = ecEventNow(); if (!N || !N.q) return;
-    c.ev = { name: N.name, kind: N.kind, base: N.base, tier: N.tier, fmt: N.fmt, n4: N.n4, rounds: N.kind === 'league' ? ['Match'] : N.rounds, ri: 0, log: [], done: false, w: N.w };
-  }
-  function ecPlay(watch) {
-    var c = EC, E = c.ev; if (!E || E.done) return;
-    var pp = ecPartner(); if (!pp) { ecNews('Add players to your roster in the Simulator tab to have a partner.'); return; }
-    var rd = E.rounds[E.ri], base = E.base + (CM_RB[rd] || 0) + (rnd() * 4 - 2);
-    var n4 = !!E.n4, fmtN = n4 ? 4 : 2, oppN = oneOf(CM_LAST) + ' / ' + oneOf(CM_LAST) + (n4 ? ' / ' + oneOf(CM_LAST) + ' / ' + oneOf(CM_LAST) : ''), them = makeOpp(clamp(base * TVK, 0.5, 13), fmtN, oppN, { g: n4 ? 'mix' : 'm' }), idn = n4 ? null : pickIdn(base * TVK); applyIdn(them, idn, true);
-    if (E.fmt === 'kotb') { pp = makeOpp(clamp(base * TVK, 0.5, 13), 1, oneOf(SIM_FIRST) + ' ' + oneOf(CM_LAST))[0]; pp.isEli = false; }   // King of the Beach: a stranger for a partner every game
-    var us = [ecMe(), pp];
-    if (n4) C.roster.filter(function (m) { return m.id !== EC.partner; }).slice(0, 2).forEach(function (m) { us.push(Object.assign({}, m, { g: guessG(m), sr: cleanSR(m.sr), atk: cleanATK(m.atk), isEli: false })); });
-    while (us.length < fmtN) { var fill = makeOpp(clamp(base * TVK, 0.5, 13), 1, oneOf(SIM_FIRST), { g: us.filter(function (q) { return q.g === 'f'; }).length < 1 || rnd() < 0.5 ? 'f' : 'm' })[0]; fill.isEli = false; us.push(fill); }
-    var chem = Math.round(c.chem[c.partner] || 0), fb = Math.floor(chem / 25);
-    if (fb && E.fmt !== 'kotb') us.slice(0, 2).forEach(function (p) { p.mental = clamp(p.mental + fb, 1, 99); p.set = clamp(p.set + fb, 1, 99); });
-    var len = evLen(E), stk = evStakes(E); rd = evRd(E);
-    var plan = Object.assign({ net: NETS.m, chem: chem, big: stk.big, venue: /State Championship|Boombox/.test(E.name) ? 'gym' : 'beach' }, ecGP()); plan.tgs = plan.tgs.slice(); plan.calls = plan.calls.slice(); plan.opp = idnPlan(idn, them);
-    if (watch) {
-      ecBusy = true; renderEC();
-      launchMatch({ xp: { kind: 'ec', mult: ecMatchMul(), who: 'Bare' }, slot: 'ecArenaSlot', crowd: E.kind === 'league' ? 0.9 : rd === 'Final' ? 0.55 : 0.75, us: us, them: them, fmt: fmtN, len: len, plan: plan, usLabel: us.map(function (p) { return p.name.split(' ')[0]; }).join(' + '), themLabel: oppN + (idn ? ' · ' + OPP_ID[idn].n : '') + ' (' + E.name + (E.kind === 'league' ? '' : ' · ' + rd) + ')', evName: E.name,
-        onPlan: function (pl) { var g = ecGP(); GP_KEYS.forEach(function (k) { g[k[0]] = pl[k[0]]; }); g.tgs = planTgs(pl).slice(); g.calls = planCalls(pl).slice(); g.blocker = pl.blocker; save(); }, onDone: function (M) { ecBusy = false; ecAfter(M); save(); renderEC(); } });
-    } else { ecAfter(simMatch(us, them, fmtN, plan, len)); save(); renderEC(); }
-  }
-  function ecAfter(M) {
-    var c = EC, E = c.ev, win = M.res === 'W', me = M.us[0].st, rd = evRd(E);
-    if (win) { ecAchieve('firstwin'); if (c.rec.w + 1 >= 50) ecAchieve('w50'); }
-    var ups = xpApply(M, 'ec', ecMatchMul());   // playing up teaches more (learn by doing)
-    c.rec[win ? 'w' : 'l']++; c.season[win ? 'w' : 'l']++; if (E.kind === 'league') c.league[win ? 'w' : 'l']++;
-    c.energy = clamp(c.energy - 7, 0, 100); if (c.partner) c.chem[c.partner] = clamp((c.chem[c.partner] || 0) + (win ? 2 : 1), 0, 100);
-    var sets = M.sets.map(function (s2) { return s2[0] + '-' + s2[1]; }).join(', ');
-    E.log.push({ rd: rd, res: win ? 'W' : 'L', sets: sets });
-    ecNews((E.kind === 'league' ? 'League night' : E.name + ' · ' + rd) + ': ' + (win ? 'won ' : 'lost ') + sets + '.' + (ups.length ? ' +' + ups.join(', +') : ''));
-    if (E.kind === 'league') ecFinish(win ? 'Won' : 'Lost');
-    else { var fin = evAdvance(E, win); if (fin) ecFinish(FINL[fin]); }
-  }
-  function ecFinish(f) {
-    var c = EC, E = c.ev; E.done = true; E.finish = f; c.evDone[c.year + '-' + c.week] = true;
-    if (E.kind !== 'tourney') return;
-    if (f === 'Champion') { ecAchieve('title'); if (E.n4) ecAchieve('fours'); if (E.fmt === 'kotb') ecAchieve('kob'); if (E.fmt === 'double' && E.dl) ecAchieve('comeback'); if (/State Championship/.test(E.name)) ecAchieve('state'); c.titles.push({ y: c.year, n: E.name }); c.season.titles++; c.divPts += 2; ecNews('CHAMPION! Bare and ' + (ecMate(c.partner) || {}).name + ' win the ' + E.name + '!', true); }
-    else if (f === 'Runner-up') { c.divPts += 1; ecNews('Runner-up at the ' + E.name + '. So close.'); }
-    else ecNews(E.name + ': ' + f + '.');
-    if (c.divPts >= 2 && c.div < EC_DIV.length - 1) { ecAchieve('promo'); c.div++; c.divPts = 0; c.promos.push({ y: c.year, k: EC_DIV[c.div].k }); if (c.div >= EC_DIV.length - 1) ecAchieve('open'); ecNews('PROMOTED! Bare is now rated ' + EC_DIV[c.div].k + '. Tougher draws from here.', true); }
-  }
-  // ---- UI ----
-  function ecMsg(n) { var w = /^(Tavren|Prez|League|Work|Coach|Body)\b/.exec(n.t), who = w ? w[1] : 'Bare', col = ({ Tavren: 'var(--up)', Prez: '#D9568A', Work: '#3E7CC4', League: '#2E9E5B', Coach: '#2E9E5B', Body: '#8C6BC8' })[who] || 'var(--leg)', txt = w ? n.t.replace(/^[A-Za-z]+: /, '') : n.t; return '<div class="msg' + (n.big ? ' big' : '') + '"><span class="mav px" style="background:' + col + '">' + who.charAt(0) + '</span><div class="mbody"><div class="mwho"><b>' + who + '</b><span>' + cmMon(n.w) + ' ' + n.y + '</span></div><div>' + esc(txt) + '</div></div></div>'; }
-  var ecHub = null;
-  function ecHomeHub() {
-    var c = EC, E = c.ev, P = c.pending, N = !E ? ecEventNow() : null, nx = ecNextEvent(), pm = ecMate(c.partner), hd;
-    hd = P && P.type === 'choice' ? ['DECISION', 'Something needs an answer'] : E && !E.done ? [E.kind === 'league' ? 'LEAGUE NIGHT' : 'MATCH DAY', esc(E.name) + (E.kind === 'league' ? '' : ' · ' + esc(evRd(E)))] : E && E.done ? [esc(E.finish.toUpperCase()), esc(E.name)] :
-      N ? [N.kind === 'league' ? 'LEAGUE NIGHT' : 'EVENT WEEK', esc(N.name) + (N.fmt && N.fmt !== 'pool' ? ' · ' + EV_FMT[N.fmt].l : '')] : ['THIS WEEK', nx ? esc(nx.name) + ' in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : 'Off-season'];
-    var nextK = EC_DIV[c.div + 1];
-    var T = [['season', 'trophy', 'Season', c.season.w + '-' + c.season.l, (c.season.titles || 0) + ' title' + (c.season.titles === 1 ? '' : 's') + ' · league ' + (c.league ? c.league.w + '-' + c.league.l : '-')],
-      ['ladder', 'flag', 'Ladder', ecDiv().k, nextK ? c.divPts + ' / 2 pts to ' + nextK.k : 'Top of the ladder'],
-      ['life', 'home', 'Home life', 'Fam ' + Math.round(c.fam) + ' · Work ' + Math.round(c.work), pm ? 'Chemistry with ' + esc(pm.name) + ': ' + Math.round(c.chem[c.partner] || 0) : 'No partner yet'],
-      ['msgs', 'chat', 'Inbox', c.news.length ? ((/^(Tavren|Prez|League|Work|Coach|Body)\b/.exec(c.news[0].t) || [0, 'Bare'])[1]) : '-', c.news.length ? esc(c.news[0].t.replace(/^[A-Za-z]+: /, '').slice(0, 54)) + (c.news[0].t.length > 54 ? '…' : '') : 'Nothing yet']];
-    var dr = ecHub === 'plan' && E && !E.done ? ecPlanHtml() : ecHub === 'msgs' ? '<section class="panel"><div class="ptitle px">' + icon('chat', 12) + ' MESSAGES</div><div class="msgs">' + c.news.slice(0, 6).map(ecMsg).join('') + '</div></section>' :
-      ecHub === 'season' ? '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' THIS SEASON</div><div class="plan"><div><span class="mini">Record</span><b>' + c.season.w + '-' + c.season.l + '</b></div><div><span class="mini">Titles</span><b>' + (c.season.titles || 0) + '</b></div><div><span class="mini">Career</span><b>' + c.rec.w + '-' + c.rec.l + '</b></div></div><button type="button" class="btn ghost wide" data-ec="tab" data-v="cal">Full calendar</button></section>' :
-      ecHub === 'ladder' ? '<section class="panel"><div class="ptitle px">' + icon('flag', 12) + ' THE REC LADDER</div><div class="ladder">' + EC_DIV.map(function (d, i) { return '<span class="lstep' + (i === c.div ? ' on' : i < c.div ? ' past' : '') + '">' + d.k + '</span>'; }).join('') + '</div><div class="mini">A title is worth 2 promotion points, a runner-up finish 1. Two points moves Bare up a level, where the draws get tougher.</div></section>' :
-      ecHub === 'life' ? '<section class="panel"><div class="ptitle px">' + icon('home', 12) + ' HOME LIFE</div><div class="plan"><div><span class="mini">Family</span>' + segBar(c.fam, 10, 'var(--good)') + '</div><div><span class="mini">Work</span>' + segBar(c.work, 10, 'var(--up)') + '</div><div><span class="mini">Energy</span>' + segBar(c.energy, 10, 'var(--sand)') + '</div></div><button type="button" class="btn ghost wide" data-ec="tab" data-v="week">Plan the week</button></section>' : '';
-    return '<div class="hub">' + hubStage('heroEc', 'Bare and his partner passing on the beach while Prez watches', 'REC ' + ecDiv().k + ' · ' + cmMon(c.week) + ' ' + c.year, hd[0], hd[1], 'eli') + '<div class="hubact">' + ecPanel() + '</div></div>' +
-      (E && !E.done ? '<button type="button" class="btn ghost wide" data-ec="hub" data-v="plan">Game plan</button>' : '') + hubTiles(T, ecHub, 'ec') + hubSheet(dr, 'ec', ecHub, ({ plan: 'Game plan', season: 'This season', ladder: 'The rec ladder', life: 'Home life', msgs: 'Messages' })[ecHub] || '');
-  }
-  function ecPanel() {
-    var c = EC, P = c.pending, E = c.ev, N = !E ? ecEventNow() : null, nx = ecNextEvent();
-    if (P && P.type === 'choice') { var q = EC_CHOICES[P.id]; return '<section class="panel choicep"><div class="ptitle px">' + icon('chat', 12) + ' QUICK DECISION</div>' + ecMsg({ t: q.w + ': ' + q.t, y: c.year, w: c.week }) + '<div class="row2">' + q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i ? 'ghost' : 'gobtn') + '" data-ec="choice" data-i="' + i + '">' + esc(o[0]) + '</button>'; }).join('') + '</div><div class="mini">' + q.o.map(function (o) { return '<b>' + esc(o[0]) + ':</b> ' + ecFxTxt(o[1]); }).join(' · ') + '</div></section>'; }
-    if (E && !E.done) { var rd = evRd(E), pm = ecMate(c.partner); return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('ball', 12) + (E.kind === 'league' ? ' LEAGUE NIGHT' : ' MATCH DAY') + '</span><span class="tchip" style="background:var(--sand)">' + ecDiv().k + '</span></div><div class="mdname px">' + esc(E.name.toUpperCase()) + '</div>' + (E.kind === 'league' ? '' : cmSteps(E)) + '<div class="mini">' + (E.kind === 'league' ? '' : 'Next: <b>' + esc(rd) + '</b> · ') + 'Partner: <b>' + (E.fmt === 'kotb' ? 'a random draw' : esc(pm ? pm.name : 'none')) + (E.n4 ? ' + 2 from your crew' : '') + '</b> · ' + LENS[evLen(E)].l + '</div>' + stakesHtml(evStakes(E), function (f) { return FINL[f] + (f === 'champ' ? ' (2 promotion pts)' : f === 'final' || f === 'kob2' ? ' (1 promotion pt)' : ''); }) + '<div class="row2"><button type="button" class="btn big gobtn" data-ec="watch">' + icon('ball', 14) + ' Watch</button><button type="button" class="btn big ghost" data-ec="sim">Sim match</button></div></section>'; }
-    if (E && E.done) return '<section class="panel ' + (E.finish === 'Champion' || E.finish === 'Won' ? 'result-w' : 'result-l') + '"><div class="resicon">' + icon(E.finish === 'Champion' ? 'trophy' : 'ball', 28) + '</div><div class="resbig px">' + esc(E.finish.toUpperCase()) + '</div><div>' + esc(E.name) + '</div>' + (E.kind === 'league' ? '' : cmSteps(E)) + '<button type="button" class="btn big gobtn wide" data-ec="next">Next week</button></section>';
-    if (N) return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('flag', 12) + (N.kind === 'league' ? ' LEAGUE NIGHT' : ' EVENT THIS WEEK') + '</span></div><div class="mdname px">' + esc(N.name.toUpperCase()) + '</div><div class="mini">' + (N.q ? (N.kind === 'league' ? 'Wednesday league, one set to 21. Counts toward your season record.' : (N.n4 ? 'Coed 4s in the Boombox sand gym: Bare, your partner and two from your crew. ' : '') + EV_FMT[N.fmt || 'pool'].d(N.rounds.length) + ' Win it to move up a level.') : 'Invite only: 8 season wins or a title this year.') + '</div><div class="row2">' + (N.q ? '<button type="button" class="btn big gobtn" data-ec="enter">' + (N.kind === 'league' ? 'Play' : 'Enter') + '</button>' : '') + '<button type="button" class="btn big ghost" data-ec="skip">Skip it</button></div></section>';
-    var Pl = EC_PLAN[c.plan]; ecBodyFix(c); var RWk = ecRealOn(c);
-    return '<section class="panel"><div class="ptitle px">' + icon('cal', 12) + ' THIS WEEK</div><div class="plan"><div><span class="mini">Week</span><b>' + Pl.l + '</b></div><div><span class="mini">' + (RWk ? 'Real week' : 'Hours') + '</span><b>' + (Math.round(trLoad(RWk ? realWeek(c.year, c.week).tr : c.tr) * 2) / 2) + (RWk ? ' h logged' : ' / ' + ecBudget(c)) + '</b></div><div><span class="mini">Next event</span><b>' + (nx ? nx.inW + ' wk' : c.week > 41 ? 'Spring' : '-') + '</b></div></div><div class="row2"><button type="button" class="btn big gobtn" data-ec="week">Play the week</button><button type="button" class="btn big ghost" data-ec="until">Until next event</button></div><button type="button" class="btn ghost wide" data-ec="tab" data-v="week">Plan the week</button></section>';
-  }
-  function ecFxTxt(fx) { var t = []; if (fx.x) Object.keys(fx.x).forEach(function (k) { t.push((k === 'all' ? 'every skill' : SKL[k]) + ' +' + fx.x[k] + ' XP'); }); if (fx.fam) t.push('family ' + (fx.fam > 0 ? '+' : '') + fx.fam); if (fx.work) t.push('work ' + (fx.work > 0 ? '+' : '') + fx.work); if (fx.e) t.push((fx.e > 0 ? '+' : '') + fx.e + ' energy'); if (fx.ch) t.push('+' + fx.ch + ' chemistry'); if (fx.inj) t.push('injury risk'); return t.join(', '); }
-  function ecAlert() { var c = EC, E = c.ev && !c.ev.done, N = !c.ev && !c.pending && ecEventNow(); if (c.pending) return '<section class="panel alertp"><div class="px">' + icon('chat', 12) + ' DECISION WAITING</div><button type="button" class="btn big wide" data-ec="tab" data-v="home">Go to Home</button></section>'; if (E || N) return '<section class="panel alertp"><div class="px">' + icon('ball', 12) + (E ? ' MATCH DAY' : N.kind === 'league' ? ' LEAGUE NIGHT' : ' EVENT THIS WEEK') + '</div><div>' + esc(E ? c.ev.name : N.name) + ' is waiting on Home.</div><button type="button" class="btn big wide" data-ec="tab" data-v="home">Go to it</button></section>'; return ''; }
-  function ecXpWeek(k, focus) {
-    var c = EC, P = EC_PLAN[c.plan] || EC_PLAN.bal, base = P.xp * (EC_SUMMER(c.week) ? 1.25 : 1), x = focus === 'balanced' ? base * 0.45 : k === focus ? base : base * 0.2;
-    var mult = clamp(c.energy / 70, 0.5, 1.1) * (ecStress() ? 0.8 : c.fam >= 50 && c.work >= 50 ? 1.08 : 1);
-    return x * mult * ecAgeMult(c.age) * clamp((c.cap[k] - c.s[k]) / 14, 0.08, 1);
-  }
-  function ecCal() {
-    var c = EC, ev = ecEvents().filter(function (e) { return e.kind !== 'league'; });
-    return ecAlert() + '<section class="panel"><div class="ptitle px">' + icon('cal', 12) + ' ' + c.year + ' SEASON · ' + ecDiv().k + infoChip('The season', 'League nights every week from April to early October, plus these tournaments. Win one (or finish runner-up twice) to move up a level.') + '</div>' +
-      ev.map(function (e) { var past = e.w < c.week, dn = c.evDone[c.year + '-' + e.w]; return '<div class="evrow"' + (past ? ' style="opacity:.55"' : '') + '><div class="evd px"><b>' + e.w + '</b>' + cmMon(e.w) + '</div><div><b>' + esc(e.name) + '</b><div class="mini">' + (e.need ? 'Invite only' : 'Open entry') + (dn ? ' · played' : '') + '</div></div><span class="tdot" style="background:var(--sand)"></span></div>'; }).join('') + '</section>' +
-      '<section class="panel"><div class="ptitle px">' + icon('star', 12) + ' THE LADDER</div><div class="ladder">' + EC_DIV.map(function (d, i) { return '<span class="lad' + (i === c.div ? ' on' : i < c.div ? ' done' : '') + ' px">' + d.k + '</span>'; }).join('<i></i>') + '</div><div class="mini">Opponents get tougher at each level. Open is the top of the rec ladder.</div></section>';
-  }
-  function ecCrew() {
-    var c = EC;
-    return ecAlert() + '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' YOUR CREW' + infoChip('Your crew', 'Pick who Bare plays with. [[chem|Chemistry]] builds every match you play together. Edit players in the Simulator.') + '</div>' +
-      (C.roster.length ? C.roster.map(function (m) { var on = c.partner === m.id; return '<button type="button" class="stile wide crewp' + (on ? ' on' : '') + '" data-ec="partner" data-v="' + esc(m.id) + '">' + sprC(m.look, tok('--up'), 'idle', 'mid') + '<span><span class="stn">' + esc(m.name) + (on ? ' · partner' : '') + '</span><span class="mini">OVR ' + Math.round(ovrOf(m)) + ' · TV ' + tvOf(ovrOf(m)).toFixed(1) + ' · chemistry ' + Math.round(c.chem[m.id] || 0) + '/100</span></span></button>'; }).join('') : '<div class="mini">No players yet. Add some in the Simulator tab.</div>') + '</section>';
-  }
-  function ecCareer() {
-    var c = EC;
-    return '<section class="panel plaque"><div class="ptitle px">' + icon('trophy', 12) + ' BARE\'S CAREER</div><div class="tstats"><div><b class="px">' + c.rec.w + '-' + c.rec.l + '</b><span>All matches</span></div><div><b class="px">' + c.titles.length + '</b><span>Titles</span></div><div><b class="px">' + ecDiv().k + '</b><span>Level</span></div><div><b class="px">' + Math.round(ecOvr(c.s)) + '</b><span>OVR</span></div></div>' +
-      '<div class="sgrid">' + SK.map(function (k) { return '<div class="srow"><span>' + SKL[k] + '</span><span class="xpt2"><i style="width:' + c.s[k] + '%"></i></span><b class="px">' + c.s[k] + '</b></div>'; }).join('') + '</div></section>' +
-      (c.titles.length ? '<section class="panel"><div class="ptitle px">' + icon('medal', 12) + ' TITLES</div><div class="shelf">' + c.titles.map(function (t) { return '<div class="tro">' + icon('trophy', 30) + '<span>' + t.y + '</span><small>' + esc(t.n) + '</small></div>'; }).join('') + '</div></section>' : '') +
-      (function () { c.ach = c.ach || {}; var n = EC_ACH.filter(function (a) { return c.ach[a[0]]; }).length;
-        return '<section class="panel"><div class="ptitle px">' + icon('star', 12) + ' ACHIEVEMENTS · ' + n + ' / ' + EC_ACH.length + infoChip('Rec achievements', 'Each one unlocks wardrobe items for every character. The Simulator never unlocks anything.') + '</div><div class="achs">' + EC_ACH.map(function (a) { var on = c.ach[a[0]], id = EC_UNL[a[0]] || 'ec_' + a[0], rw = Object.keys(LOCKS).filter(function (q) { return LOCKS[q] === id; }).map(function (q) { var kv = q.split(':'); return lookName(kv[0], kv[1]); });
-          return '<div class="ach' + (on ? ' on' : '') + '"' + tipA(a[1], a[2] + (rw.length ? '\n\nUnlocks in the wardrobe: ' + rw.join(', ') + '.' : '')) + '>' + icon(on ? 'star' : 'plus', 14) + '<b>' + esc(a[1]) + '</b><small>' + (on ? on : esc(a[2])) + '</small>' + (rw.length ? '<small class="achrw">' + icon(on ? 'gear' : 'lock', 9) + ' ' + esc(rw.join(', ')) + '</small>' : '') + '</div>'; }).join('') + '</div></section>'; })() +
-      (c.promos.length ? '<section class="panel"><div class="ptitle px">' + icon('star', 12) + ' PROMOTIONS</div>' + c.promos.map(function (p2) { return '<div class="mini">' + p2.y + ': moved up to <b>' + p2.k + '</b></div>'; }).join('') + '</section>' : '') +
-      '<section class="panel"><div class="ptitle px">' + icon('chat', 12) + ' ALL MESSAGES</div><div class="msgs">' + c.news.slice(0, 30).map(ecMsg).join('') + '</div></section>' +
-      '<section class="panel"><div class="mini">Starting over uses Bare\'s current synced stats from the Simulator.</div><button type="button" class="btn ghost wide" data-ec="reset">' + (ecReset ? 'Tap again to start over' : 'Start over') + '</button></section>';
-  }
-  var ecReset = false;
-  function ecStart() {
-    var b = C.eliBody || eliBodyDefault();
-    return '<section class="panel plaque"><div class="ptitle px">' + icon('star', 12) + " BARE'S CAREER</div>" + sprC(C.eliLook, tok('--up'), 'idle', 'big') +
-      '<div>Start with a player rating (OVR  ' + Math.round(ovrOf(eli)) + ', about ' + tvOf(ovrOf(eli)).toFixed(1) + ' CourtRating) and adjustable body measurements, then climb the rec ladder: B, BB, A, AA, Open. Each week, split time between the beach, family and work. Weeks you log in the Quest Log play out as they happened once Claude syncs them.</div>' +
-      bodyHtml(b, { net: NETS.m, ref: { tv: tvOf(ovrOf(eli)) } }) + '<div class="row"><button type="button" class="btn ghost" id="eliBodyEdit">Edit measurements</button>' + unitsBtn() + '</div>' +
-      '<label class="lk"><span>Bare\'s age</span><input type="number" id="ecAge" min="18" max="60" value="30" inputmode="numeric"></label>' +
-      '<button type="button" class="btn big gobtn wide" data-ec="new">Start career</button></section>';
-  }
-  function ecClick(e) {
-    var b = e.target.closest('[data-ec]'); if (!b || b.closest('#arena')) return;
-    var a = b.dataset.ec;
-    if (a === 'hub') { sfx('blip', 0.8); ecHub = ecHub === b.dataset.v ? null : b.dataset.v; renderEC(); return; }
-    if (a === 'new') { var ag = clamp(parseInt($('ecAge').value, 10) || 30, 18, 60); C.ec = ecNew(ag); EC = C.ec; migrate(); C.asked = C.asked || {}; C.asked.eli = 1; if (!C.eliBody) C.eliBody = cleanBody(EC.bd || eliBodyDefault(), 'm'); ecNews('Bare starts his rec career at ' + ecDiv().k + '. Partner: ' + ((ecMate(EC.partner) || {}).name || 'none yet') + '.', true); save(); renderEC(); return; }
-    EC = C.ec; if (!EC) return;
-    if (a === 'tab') { sfx('blip', 0.8); ecTab = b.dataset.v; try { localStorage.setItem('eli-ec-tab', ecTab); } catch (x) {} renderEC(); window.scrollTo(0, 0); return; }
-    if (a === 'plan') EC.plan = b.dataset.v;
-    else if (a === 'trp') trApplyPreset('ec', b.dataset.v);
-    else if (a === 'realoff') EC.realOn = false;
-    else if (a === 'realon') EC.realOn = true;
-    else if (a === 'focus') EC.focus = b.dataset.v;
-    else if (a === 'partner') EC.partner = b.dataset.v;
-    else if (a === 'abl') { var ak = b.dataset.k; abCareerFix(EC, 'Bare', eli); if (abCanLearn(EC, ak)) { EC.proj = ak; ecNews('Started learning ' + ABIL[ak].n + '.'); } }
-    else if (a === 'demph') EC.demph = b.dataset.v;
-    else if (a === 'week') { if (EC.pending || (EC.ev && !EC.ev.done) || ecEventNow()) return; ecWeek(true); }
-    else if (a === 'until') { if (EC.pending || (EC.ev && !EC.ev.done) || ecEventNow()) return; ecUntil(); }
-    else if (a === 'enter') ecEnter();
-    else if (a === 'skip') { EC.evDone[EC.year + '-' + EC.week] = true; ecNews('Skipped this week\'s ' + ((ecEventNow() || {}).kind === 'league' ? 'league night.' : 'event.')); }
-    else if (a === 'cont') ecContinue();
-    else if (a === 'sub') { ecSubV = b.dataset.v; try { localStorage.setItem('eli-ec-sub', ecSubV); } catch (x) {} }
-    else if (a === 'next') ecWeek(true);
-    else if (a === 'watch') { ecPlay(true); return; }
-    else if (a === 'sim') { ecPlay(false); return; }
-    else if (a === 'choice') { var q = EC_CHOICES[EC.pending && EC.pending.id], o = q && q.o[+b.dataset.i]; if (!o) return; var cid = EC.pending.id; EC.pending = null; var r2 = ecApplyFx(o[1]); ecNews(q.w + ': ' + o[2] + (r2.length ? ' ' + r2.join(' ') : '')); EC.storyAfter = { id: cid, i: +b.dataset.i, res: r2 }; }
-    else if (a === 'storyok') EC.storyAfter = null;
-    else if (a === 'reset') { if (!ecReset) { ecReset = true; renderEC(); setTimeout(function () { ecReset = false; }, 4000); return; } ecReset = false; C.ec = null; EC = null; }
-    save(); renderEC();
-  }
 
   $('tabSim').addEventListener('click', function () { setTab('sim'); });
-  $('tabEC').addEventListener('click', function () { setTab('ec'); });
-  $('ecRoot').addEventListener('change', function (e) { var k = e.target.dataset.ecgp; if (!k || !C.ec) return; EC = C.ec; ecGP()[k] = e.target.value; save(); });
-  $('ecRoot').addEventListener('click', function (e) { var E0 = C.ec; EC = E0; var had = !!(E0 && (E0.pending || (E0.ev && !E0.ev.done) || ecEventNow())); ecClick(e); var E1 = C.ec; EC = E1; if (E1 && !had && (E1.pending || (E1.ev && !E1.ev.done) || ecEventNow()) && !ecBusy) window.scrollTo({ top: 0, behavior: 'smooth' }); });
   $('tabCM').addEventListener('click', function () { setTab('cm'); });
   setTab(tab);
-
 
   /* ---------- first-five-minutes guide (Eli picked option A, Dec 8 2026) ----------
      Five short steps shown once, when a new Lily career starts. Skippable at any step. "Seen" is kept on this device
@@ -14893,7 +14558,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var R = $('cmRoot'), ph = LAY() === 'phone'; shEnsure('cm');
     lookApply();
     R.classList.toggle('watching', !!cmBusy); R.classList.toggle('nocar', !CM || !!CM.retired);
-    HERO_ID = 'hero'; HERO_EC = false;
+    HERO_ID = 'hero';
     if (!CM) { $('cmHud').innerHTML = ''; $('cmNav').innerHTML = ''; $('cmInbox').innerHTML = ''; $('cmScreen').innerHTML = cmStartHtml(); sprFlush(); heroLoop(); return; }
     $('cmHud').innerHTML = cmHudHtml();
     if (CM.retired) { $('cmNav').innerHTML = ''; $('cmInbox').innerHTML = ''; $('cmScreen').innerHTML = cmRetiredHtml(); sprFlush(); heroLoop(); return; }
@@ -14906,110 +14571,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var sth = cmBusy ? '' : (CM.recap ? cmRecapHtml() : cmStoryHtml()); $('cmStory').innerHTML = sth; if (CM.recap) sth = ''; if (sth) { var P0 = CM.pending, A0 = CM.storyAfter, wq = A0 ? (cmChoiceQ(A0) || {}).w : P0 ? (cmChoiceQ(P0) || {}).w : 'Coach'; stStart($('cmStory'), wq, CM.look, A0 ? 1 : 0, 'cm'); }
     if (cmWkFocus >= 0) { var wf = $('cmScreen').querySelector('[data-act="wkd"][data-i="' + cmWkFocus + '"]'); cmWkFocus = -1; if (wf) wf.focus(); }
     boxDraw();
-    sprFlush(); if (cmTab === 'home') { HERO_ID = 'hero'; HERO_EC = false; heroLoop(); } if (cmTab === 'train' && cmSubV === 'hours') stripStart('cm'); if (cmDrill) drillLoop();
-  }
-
-  /* ---- Bare: news, Continue, bar, nav ---- */
-  function ecNews(t, big) { EC.news.unshift({ t: t, y: EC.year, w: EC.week, big: !!big, id: newsId(EC) }); if (EC.news.length > 60) EC.news.length = 60; if (big) tickPush('ec', esc(t.replace(/^[A-Za-z]+: /, ''))); }
-  function ecNeedsYou(c) {
-    if (!c) return ''; if (c.pending) return 'A decision';
-    if (c.ev && !c.ev.done) return (c.ev.kind === 'league' ? 'League night' : 'Match day: ' + c.ev.name);
-    var N = ecEventNow(); if (N && N.q) return N.kind === 'league' ? 'League night' : 'Event this week: ' + N.name;
-    return '';
-  }
-  function ecNextStop(c) {
-    var L = [], w = c.week;
-    ecEvents().forEach(function (e) { if (e.w > w) L.push([e.w - w, e.kind === 'league' ? 'League night' : e.name + (e.need ? ' (invite only)' : '')]); });
-    L.push([53 - w, 'New year']); if (w < 23) L.push([23 - w, 'Quiet season']);
-    L.sort(function (a, b) { return a[0] - b[0]; }); var x = L[0];
-    return x ? x[1] + ' · ' + x[0] + ' wk' + (x[0] > 1 ? 's' : '') : 'Next week';
-  }
-  function ecContinue() {
-    var c = EC = C.ec; if (!c || ecBusy) return;
-    if (c.ev && c.ev.done) ecWeek(true);
-    if (ecNeedsYou(c)) { ecTab = 'home'; return; }
-    var inj0 = !!c.inj, ab0 = !c.proj && abReady(c).length > 0, e0 = c.energy >= 25, s0 = ecStress(), n = 0;
-    while (n++ < 60) {
-      ecWeek(true);
-      if (c.pending || !!c.inj !== inj0 || (e0 && c.energy < 25) || (!s0 && ecStress())) break;
-      var N = ecEventNow(); if (N && N.q) break;
-      if (!ab0 && !c.proj && abReady(c).length) break;
-    }
-    if (ecNeedsYou(c)) ecTab = 'home';
-    else if (!ab0 && !c.proj && abReady(c).length) { ecTab = 'week'; ecSubV = 'abil'; }
-  }
-  function ecHud() {
-    var c = EC, E = Math.round(c.energy), nd = ecNeedsYou(c), ns = ecNextStop(c), o = ecOvr(c.s), nx = EC_DIV[c.div + 1];
-    var stress = ecStress(), fam = Math.round(c.fam), work = Math.round(c.work);
-    var chips = [
-      bChip('Level', ecDiv().k, 'Rec ladder', 'Rated ' + ecDiv().k + '. ' + (nx ? c.divPts + ' of 2 promotion points to ' + nx.k + ' (a title is 2, a runner-up finish 1).' : 'Top of the rec ladder.')),
-      bChip('Record', c.rec.w + '-' + c.rec.l, 'Rec record', 'This season ' + c.season.w + '-' + c.season.l + ', league ' + (c.league ? c.league.w + '-' + c.league.l : '-') + ', ' + c.titles.length + ' title' + (c.titles.length === 1 ? '' : 's') + '.'),
-      bChip('Energy', E, 'Energy', E + ' of 100 now. See [[energy]].', E < 25 ? 'bad' : E < 45 ? 'warn' : ''),
-      bChip('Family', fam, 'Family', 'Time and energy for Prez and Lily. Under 30 means [[stress]]. Family-first weeks raise it; going over the volleyball hours lowers it.', fam < 30 ? 'bad' : fam < 50 ? 'warn' : ''),
-      bChip('Work', work, 'Work', 'How caught up you are at work. Tasks build up each busy week; work catch-up weeks raise it. Under 30 means [[stress]].', work < 30 ? 'bad' : work < 50 ? 'warn' : ''),
-      c.inj ? bChip('Hurt', c.inj + ' wk', 'Hurt', 'Out ' + c.inj + ' more week' + (c.inj > 1 ? 's' : '') + '.', 'bad') : '',
-      bChip('Wk ' + c.week, cmMon(c.week) + ' ' + c.year + (EC_SUMMER(c.week) ? ' · summer' : ''), 'Calendar', EC_SUMMER(c.week) ? 'Quiet season: 25% more volleyball time and work stays calm.' : 'Busy season: work slips a little every week.')
-    ].filter(Boolean);
-    if (LAY() === 'phone') {
-      var all = 'OVR ' + Math.round(o) + ' · rated ' + ecDiv().k + '\nRecord ' + c.rec.w + '-' + c.rec.l + '\n[[energy|Energy]] ' + E + ' · Family ' + fam + ' · Work ' + work + (stress ? ' · [[stress|stressed]]' : '') + '\nWeek ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year;
-      return '<div class="pstrip tt" tabindex="0"' + tipA('Bare', all) + '>' + sprC(C.eliLook, tok('--up'), 'idle', 'hudav') + '<span class="psm"><b>Bare</b> <span class="bovr">' + Math.round(o) + '</span> <span class="bdiv">' + ecDiv().k + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + '</span></span><span class="psr">Fam <b class="' + (fam < 30 ? 'bad' : '') + '">' + fam + '</b> · Work <b class="' + (work < 30 ? 'bad' : '') + '">' + work + '</b><br>Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b></span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (ecBusy ? '' : '<div class="phone-cont">' + contBtn('ec', nd, ns) + '</div>');
-    }
-    return '<div class="bbar">' + '<div class="bwho">' + sprC(C.eliLook, tok('--up'), 'idle', 'hudav') + '<div><div class="bnm">Bare <span class="bovr" tabindex="0"' + tipA('OVR ' + Math.round(o), SK.map(function (k) { return SKL[k] + ' ' + c.s[k]; }).join(' · ') + '\nSee [[ovr|OVR]].') + '>' + Math.round(o) + '</span></div><div class="bsub">Age ' + c.age + ' · rec ladder' + (stress ? ' · <b class="bad">stressed</b>' : '') + '</div></div></div><div class="bchips">' + chips.join('') + '</div>' + contBtn('ec', nd, ns) + '</div>';
-  }
-  function ecWatch(c) {
-    var L = [], at = 'data-ec', nd = ecNeedsYou(c);
-    if (nd) L.push(wlItem(esc(nd), 'Needs you now', at, 'home', 'hot'));
-    if (c.inj) L.push(wlItem('Hurt', 'Out ' + c.inj + ' wk', at, 'week', 'hot'));
-    if (ecStress()) L.push(wlItem('Stressed', 'Family ' + Math.round(c.fam) + ' · Work ' + Math.round(c.work), at, 'week', 'hot'));
-    if (c.energy < 30) L.push(wlItem('Low energy', Math.round(c.energy) + ' of 100', at, 'week', 'warn'));
-    if (ecRealOn(c)) L.push(wlItem('Real week', 'Plays as you logged it', at, 'week'));
-    if (c.proj && ABIL[c.proj]) L.push(wlItem('Learning ' + esc(ABIL[c.proj].n), Math.round(((c.prog || {})[c.proj] || 0) / ABIL[c.proj].wk * 100) + '% learned', at, 'week'));
-    else if (c.ab && abReady(c).length) L.push(wlItem('Ability ready', abReady(c).length + ' to choose from', at, 'week', 'warn'));
-    var nx = ecNextEvent(); if (nx) L.push(wlItem(esc(nx.name), 'in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : ''), at, 'cal'));
-    var nk = EC_DIV[c.div + 1]; if (nk) L.push(wlItem('Promotion to ' + nk.k, c.divPts + ' of 2 points', at, 'cal'));
-    return L.join('');
-  }
-  function ecNav() {
-    var c = EC, ph = LAY() === 'phone', un = unreadN(c), N = [['home', 'Home', 'home'], ['week', 'Week', 'train'], ['cal', 'Season', 'cal'], ['crew', 'Crew', 'team'], ['career', 'Career', 'cup']];
-    if (ph) N.push(['inbox', 'Inbox', 'chat']);
-    var dot = c.pending || ecEventNow() || (c.ev && !c.ev.done), wdot = c.ab && !c.proj && abReady(c).length && ecTab !== 'week';
-    return N.map(function (n) { var on = (dot && n[0] === 'home' && ecTab !== 'home') || (wdot && n[0] === 'week'); return '<button type="button" class="nb' + (ecTab === n[0] ? ' on' : '') + '" data-ec="tab" data-v="' + n[0] + '"' + (ecTab === n[0] ? ' aria-current="page"' : '') + '>' + icon(n[2], ph ? 18 : 14) + '<span>' + n[1] + '</span>' + (on ? '<em></em>' : '') + (n[0] === 'inbox' && un ? '<i class="nbn">' + un + '</i>' : '') + '</button>'; }).join('') +
-      (ph ? '' : '<div class="wlT">Watch list</div>' + ecWatch(c));
-  }
-
-  /* ---- Bare: Week with sub-tabs ---- */
-  function ecWeekScreen() {
-    var c = EC, sum = EC_SUMMER(c.week); ecBodyFix(c);
-    var subs = [['plan', 'Week plan'], ['hours', 'Hours'], ['body', 'Body'], ['abil', 'Abilities', !c.proj && abReady(c).length > 0]];
-    if (!subs.some(function (s) { return s[0] === ecSubV; })) ecSubV = 'plan';
-    var sub = ecSubV, body;
-    if (sub === 'hours') body = stripHtml('ec', trCtx('ec').t, 'Bare') + trPanelHtml('ec');
-    else if (sub === 'body') body = '<section class="panel"><div class="ptitle">Body' + infoChip('Body', 'Starting measurements, then whatever the weeks build or lose. Weight comes from the Quest Log weigh-ins once synced. See [[reach]] and [[vert|vertical]].') + '</div>' + bodyHtml(c.bd, { net: NETS.m, ref: { tv: ecDiv().base * TVK }, age: c.age, wtNote: REAL && REAL.wt ? 'From your Quest Log weigh-in on ' + REAL.wtD + '.' : '' }) + '<div class="row">' + unitsBtn() + '</div></section><section class="panel">' + dsubHtml(c, 'data-ec') + '</section>';
-    else if (sub === 'abil') body = abPanelHtml(c, 'Bare', 'data-ec');
-    else {
-      var rows = Object.keys(EC_PLAN).map(function (k) { var P = EC_PLAN[k], h = Math.round(EC_HRS[k] * (sum ? 1.25 : 1) * 2) / 2, on = c.plan === k; return '<tr class="' + (on ? 'on' : '') + '"><th scope="row"><button type="button" class="planb' + (on ? ' on' : '') + '" data-ec="plan" data-v="' + k + '" aria-pressed="' + on + '"' + tipA(P.l, P.d) + '>' + P.l + '</button></th><td>' + h + ' h</td><td class="' + (P.fam > 0 ? 'pos' : P.fam < 0 ? 'neg' : '') + '">' + (P.fam > 0 ? '+' : '') + P.fam + '</td><td class="' + (P.work > 0 ? 'pos' : P.work < 0 ? 'neg' : '') + '">' + (P.work > 0 ? '+' : '') + P.work + '</td><td class="mini">' + esc(P.d) + '</td></tr>'; }).join('');
-      body = '<section class="panel"><div class="ptitle">How Bare spends the week' + infoChip(sum ? 'Quiet season' : 'Busy season', 'The week plan sets Bare\'s volleyball [[budget|hours budget]]' + (sum ? ' (25% more in summer)' : '') + ' and how Family and Work move. Going over the hours costs [[energy]], raises [[injury]] risk and comes out of family and work time. See [[stress]].') + '</div>' + (ecRealOn(c) ? '<div class="realc"><b>Real week</b> · this week plays as you logged it in the Quest Log. See [[realweek|real week]].</div>' : '') +
-        '<div class="trtw"><table class="trt plant"><thead><tr><th scope="col">Plan</th><th scope="col">Volleyball</th><th scope="col">Family</th><th scope="col">Work</th><th scope="col">What it means</th></tr></thead><tbody>' + rows + '</tbody></table></div><div class="trfoot"><span class="mini">Family ' + Math.round(c.fam) + ' · Work ' + Math.round(c.work) + (ecStress() ? ' · stressed' : '') + '</span><button type="button" class="btn ghost" data-ec="week">Play 1 week only</button></div></section>';
-    }
-    return ecAlert() + scrHead('This week', subTabs(subs, sub, 'data-ec')) + body;
-  }
-  function ecInboxScreen() { var h = '<section class="panel inboxp">' + inboxHtml(EC, ecMsg, 'ec') + '</section>'; inboxSeen(EC); return h; }
-  function renderEC() {
-    if (!$('ecRoot')) return;
-    EC = C.ec || null; SPRQ = []; if (EC) { try { ecAchSync(); } catch (e) {} }
-    cancelAnimationFrame(STRIP.raf); shEnsure('ec');
-    var R = $('ecRoot'), ph = LAY() === 'phone';
-    R.classList.toggle('watching', !!ecBusy); R.classList.toggle('nocar', !EC);
-    if (!EC) { $('ecHud').innerHTML = ''; $('ecNav').innerHTML = ''; $('ecInbox').innerHTML = ''; $('ecScreen').innerHTML = ecStart(); sprFlush(); return; }
-    if (ecTab === 'inbox' && !ph) ecTab = 'home';
-    $('ecHud').innerHTML = ecHud(); $('ecNav').innerHTML = ecNav();
-    var esh = ecBusy ? '' : ecStoryHtml(); $('ecStory').innerHTML = esh; if (esh) { var EP = EC.pending, EA = EC.storyAfter, ew = EA ? (EC_CHOICES[EA.id] || {}).w : EP ? (EC_CHOICES[EP.id] || {}).w : 'Prez'; stStart($('ecStory'), ew, C.eliLook, EA ? 1 : 0, 'ec'); }
-    $('ecScreen').innerHTML = ecTab === 'week' ? ecWeekScreen() : ecTab === 'cal' ? ecCal() : ecTab === 'crew' ? ecCrew() : ecTab === 'career' ? ecCareer() : ecTab === 'inbox' ? ecInboxScreen() : ecHomeHub();
-    $('ecInbox').innerHTML = ph ? '' : inboxHtml(EC, ecMsg, 'ec'); if (!ph) inboxSeen(EC);
-    tickDraw('ec');
-    sprFlush(); scrAnim('ec', ecTab);
-    if (ecTab === 'home' && $('heroEc') && (typeof tab === 'undefined' || tab === 'ec')) { cancelAnimationFrame(heroRAF); HERO_ID = 'heroEc'; HERO_EC = true; heroLoop(); }
-    if (ecTab === 'week' && ecSubV === 'hours') stripStart('ec');
+    sprFlush(); if (cmTab === 'home') { HERO_ID = 'hero'; heroLoop(); } if (cmTab === 'train' && cmSubV === 'hours') stripStart('cm'); if (cmDrill) drillLoop();
   }
 
   /* ---- main menu (big picture) ---- */
@@ -15018,10 +14580,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function mmShowcase(k) {
     mmCur = k; SPRQ = [];
     document.querySelectorAll('.mmList button').forEach(function (b) { b.classList.toggle('on', b.dataset.mm === k); });
-    var cm = C.cm, ec = C.ec; if (cm) CM = cm; var cl = cm ? cm.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', sk: 2, top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
+    var cm = C.cm; if (cm) CM = cm; var cl = cm ? cm.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', sk: 2, top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
     var name, sub, stage;
     if (k === 'cm') { name = 'Lily'; sub = cm ? (cm.retired ? 'Retired legend' : 'Age ' + cm.age + ' · ' + cmStageLbl.call(null) + ' · OVR ' + Math.round(cmOvr(cm.s))) + ' · ' + cm.titles.length + ' titles' : 'Age 12 to the pros · new career'; stage = sprC(cl, tok('--leg'), 'idle', 'show', 1, 0); }
-    else if (k === 'ec') { name = 'Bare'; sub = ec ? 'Rated ' + EC_DIV[ec.div].k + ' · OVR ' + Math.round(ecOvr(ec.s)) + ' · ' + ec.rec.w + '-' + ec.rec.l : 'Rec ladder: B to Open · new career'; stage = sprC(C.eliLook, tok('--up'), 'idle', 'show'); }
     else if (k === 'sim') { name = 'Simulator'; sub = (C.roster.length + 1) + ' players · any matchup'; stage = (C.roster[0] ? sprC(C.roster[0].look, tok('--opp'), 'ready', 'side') : '') + sprC(C.eliLook, tok('--up'), 'ready', 'show') + (C.roster[1] ? sprC(C.roster[1].look, tok('--opp'), 'ready', 'side', -1) : ''); }
     else if (k === 'idle') { var I0 = C.idle; name = 'Idle Tour'; sub = I0 ? idleTier(I0.tier).n + ' · ' + I0.rec.w + '-' + I0.rec.l + ' · $' + idleMoney(I0.money) : 'An endless ladder that plays itself while the app is open'; stage = I0 ? sprC(I0.duo[1].look, tok('--leg'), 'ready', 'side') + sprC(I0.duo[0].look, tok('--leg'), 'ready', 'show') : sprC(Object.assign({}, BASE_LOOK, { hair: 'spiky', hc: 'blond', sk: 3, head: 'visor', headc: 'teal' }), tok('--leg'), 'ready', 'show'); }
     else if (k === 'opt') { name = 'Options'; sub = 'Music · sound · visuals · save file'; stage = sprC(C.eliLook, tok('--up'), 'idle', 'show'); }
@@ -15039,23 +14600,20 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       '<div class="orow2"><span>Save file' + infoChip('Save file', 'Export writes every career, the Simulator roster, match history, unlocks, Lily\'s highlights and Coach\'s Corner to a .json file you keep. Import loads a save file and replaces what is on this device. Use it to back up, or to move careers between the web game and the downloadable game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn ghost" data-mmo="export">Export</button><button type="button" class="btn ghost" data-mmo="import">Import</button></span></div>' +
       '<div class="orow2"><span>Feedback' + infoChip('Feedback', 'Copies a short report (the build, your screen size and any page errors, never your save) to paste into a message to the person who sent you this game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap">' + (FEEDBACK_URL ? '<a class="btn" href="' + esc(FEEDBACK_URL) + '" target="_blank" rel="noopener">Send feedback</a>' : '') + '<button type="button" class="btn ghost" data-mmo="fb">Copy report</button></span></div>' +
       (IO.fb ? '<textarea readonly rows="6" style="width:100%" aria-label="Feedback report">' + esc(IO.fb) + '</textarea>' : '') +
-      (TESTER_BUILD ? '' : tg('tester', testerOn(), 'Tester view' + infoChip('Tester view', 'Hides Bare\'s rec career and the Quest Log and postgame notes, so the game shows what a tester sees. Your saves are not changed. Turn it off to bring everything back.'))) +
+      (TESTER_BUILD ? '' : tg('tester', testerOn(), 'Tester view' + infoChip('Tester view', 'Hides the Quest Log and postgame notes, so the game shows what a tester sees. Your saves are not changed. Turn it off to bring everything back.'))) +
       '<div class="mini">' + esc(GAME_BUILD) + '</div>' +
       (IO.pend ? '<div class="orow2"><span>' + esc(IO.pendTxt) + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn" data-mmo="impgo">Replace</button><button type="button" class="btn ghost" data-mmo="impno">Cancel</button></span></div>' : '') +
       (IO.msg ? '<div class="mini" id="ioMsg" aria-live="polite">' + esc(IO.msg) + (IO.copy ? ' <button type="button" class="btn ghost" data-mmo="copy">Copy save instead</button>' : '') + '</div>' : '') +
       '<button type="button" class="btn big" data-mmo="close">Back</button>';
   }
   /* ---------- tester view and feedback (Dec 8, 2026) ----------
-     Tester view hides what belongs to Eli's own life: Bare's rec career, the Quest Log / postgame notes and the "My real week" plan.
+     Tester view hides what belongs to Eli's own life: the Quest Log / postgame notes. (Bare's rec career was retired on 2026-12-09.)
      It only hides screens. Saves are never touched, and turning it off brings everything back. ---- */
 window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message || e).slice(0, 160)); if (ERR_LOG.length > 5) ERR_LOG.shift(); });
   function testerApply() {
     var on = testerOn();
     document.body.classList.toggle('tester', on);
-    bareShow();
-    if (on && tab === 'ec') setTab('cm');
     var v = document.querySelector('.mmVer'); if (v) v.textContent = 'pixel beach volleyball \u00b7 ' + GAME_BUILD;
-    if (on && mmCur === 'ec') mmCur = 'cm';
   }
   function feedbackText() {
     var c = C.cm, s = ['Volley Career feedback report', 'Build: ' + GAME_BUILD, 'Layout: ' + (bigOn() ? 'computer' : 'phone') + ', screen ' + innerWidth + 'x' + innerHeight,
@@ -15136,7 +14694,6 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
     $('mmLive').textContent = live ? 'Match paused. Resume to keep watching, or pick another mode to finish this match now (the result still counts).' : '';
     BGV = { venue: 'beach', tod: null };
     $('menu').hidden = false; $('mmOpt').hidden = true; $('mmBye').hidden = true; mmBg();
-    bareShow(); var ec = C.ec; $('mmChip').innerHTML = 'Bare <b>' + (ec ? EC_DIV[ec.div].k : 'Rec') + '</b>';
     mmShowcase(mmCur); var b = live ? $('mmResume') : document.querySelector('.mmList [data-mm="' + mmCur + '"]'); if (b) b.focus({ preventScroll: true });
     if (!live) musPlay('chill');
   }
@@ -15191,8 +14748,8 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
       if (play && !play.done) skipToEnd();   // finish it so the result counts
       if (current && current.cm && $('cmDone')) $('cmDone').click();   // careers: apply the result like pressing Continue
     }
-    mmClose(); setTab(m); window.scrollTo(0, 0); wipeGo(({ cm: "LILY'S CAREER", ec: 'REC CAREER', sim: 'SIMULATOR', idle: 'IDLE TOUR' })[m] || '');
-    $('modeLbl').textContent = ({ cm: "Lily's Career", ec: 'Rec Career', sim: 'Simulator', idle: 'Idle Tour' })[m] || '';
+    mmClose(); setTab(m); window.scrollTo(0, 0); wipeGo(({ cm: "LILY'S CAREER", sim: 'SIMULATOR', idle: 'IDLE TOUR' })[m] || '');
+    $('modeLbl').textContent = ({ cm: "Lily's Career", sim: 'Simulator', idle: 'Idle Tour' })[m] || '';
   });
   document.addEventListener('keydown', function (e) {
     if (!$('menu').hidden) {
@@ -15251,8 +14808,7 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
           if (!snap.exists || testerOn()) return;
           REAL = realBuild(snap.data());
           if (REAL && REAL.wt && C.eliBody) C.eliBody.wt = REAL.wt;
-          if (C.ec) ecBodyFix(C.ec);   // weigh-ins reach Bare's career body too
-          try { renderEliBody(); } catch (x) {} if (tab === 'ec') renderEC();
+          try { renderEliBody(); } catch (x) {}
         }, function () {});
         db.doc('stats/eli').onSnapshot(function (snap) {
           if (!snap.exists || testerOn()) return;

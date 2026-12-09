@@ -1,0 +1,34 @@
+  /* ================= Match XP, rally by rally (Lily's career and the Idle Tour) =================
+     Bare's rec career was retired (Eli, 2026-12-09): a save that has one keeps C.ec untouched until Bare is rebuilt on Lily's systems. */
+  // the same steps run live in the log and for real after the match
+  var XPF = {
+    cm: { lin: function (st) { return { serve: st.sva * 0.8 + st.ace * 3 + st.se, pass: st.rec * 1.1 + st.sre * 2.5, set: st.sa * 0.9 + st.sg * 0.8 + st.bhe * 2, hit: st.att * 0.8 + st.k * 2.5 + st.ae * 1.2, block: st.blk * 5 + (st.nf || 0) * 2, def: st.dig * 1.6 + (st.gd || 0) * 3, mental: 0 }; },
+      bonus: function (M, st) { var close = M.sets.filter(function (q) { return Math.abs(q[0] - q[1]) <= 3; }).length, b = { pass: (st.prn ? st.pr / st.prn : 0) * 3, block: 3, mental: 5 + (M.res === 'W' ? 3 : 0) + close * 3 + (M.line.rattled || 0) * 2 };
+        M.rallies.forEach(function (r) { if (r.krx) Object.keys(r.krx).forEach(function (k) { b[k] = (b[k] || 0) + r.krx[k]; }); });   // key rallies she played (src/22, krXpMark)
+        return b; } }
+  };
+  function xpSrc(kind) {
+    if (kind === 'cm') return { o: CM, G: cmGain, F: XPF.cm, i: 0 };
+    var i = +String(kind).slice(4) || 0, p = C.idle.duo[i];
+    return { o: p, G: function (x, mult, tgt) { return idleGain(p, x, mult, tgt); }, F: XPF.cm, i: i };
+  }
+  function xpSteps(M, kind, fn) {
+    var X = xpSrc(kind), F = X.F, prev = F.lin(ZST());
+    M.rallies.forEach(function (r, i) { var cur = F.lin(r.box[0][X.i]), d = {}; SK.forEach(function (k) { d[k] = (cur[k] || 0) - (prev[k] || 0); }); prev = cur; fn(d, i); });
+    fn(F.bonus(M, M.us[X.i].st), M.rallies.length);
+  }
+  function xpApply(M, kind, mult) {
+    var X = xpSrc(kind), src = X.o, G = X.G, s0 = Object.assign({}, src.s);
+    xpSteps(M, kind, function (d) { G(d, mult); });
+    return SK.filter(function (k) { return src.s[k] > s0[k]; }).map(function (k) { return SKL[k] + ' ' + src.s[k]; });
+  }
+  function xpTrack(M, kind, mult) {
+    var X = xpSrc(kind), src = X.o, G = X.G, T = { s: Object.assign({}, src.s), xp: Object.assign({}, src.xp), cap: src.cap }, out = [];
+    xpSteps(M, kind, function (d) { var b = Object.assign({}, T.s); T.log = {}; G(d, mult, T); out.push({ add: T.log, ups: SK.filter(function (k) { return T.s[k] > b[k]; }).map(function (k) { return { k: k, from: b[k], to: T.s[k] }; }), s: Object.assign({}, T.s), xp: Object.assign({}, T.xp) }); });
+    return out;
+  }
+
+  $('tabSim').addEventListener('click', function () { setTab('sim'); });
+  $('tabCM').addEventListener('click', function () { setTab('cm'); });
+  setTab(tab);
+

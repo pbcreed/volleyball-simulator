@@ -3,7 +3,7 @@
   function LAY() { return (LAYQ || matchMedia('(min-width: 900px)')).matches ? 'desk' : 'phone'; }
   function layApply() { document.documentElement.setAttribute('data-lay', LAY()); }
   layApply();
-  function layRerender() { layApply(); tipCloseAll(); try { if (typeof tab !== 'undefined' && tab === 'cm') renderCM(); else if (typeof tab !== 'undefined' && tab === 'ec') renderEC(); } catch (e) {} }
+  function layRerender() { layApply(); tipCloseAll(); try { if (typeof tab !== 'undefined' && tab === 'cm') renderCM(); } catch (e) {} }
   if (LAYQ.addEventListener) LAYQ.addEventListener('change', layRerender); else if (LAYQ.addListener) LAYQ.addListener(layRerender);
 
   /* ---- glossary for nested tooltips: [[key]] or [[key|label]] inside any tooltip text opens its own tooltip ---- */
@@ -201,7 +201,7 @@
     el.innerHTML = '<button type="button" class="tkl ' + x.c + '" data-tk="' + m + '">' + x.h + '</button>' + (TICK[m].filter(function (q) { return Date.now() - q.t < 20000; }).length > 1 ? '<span class="tkn">+' + (TICK[m].filter(function (q) { return Date.now() - q.t < 20000; }).length - 1) + ' more in the inbox</span>' : '');
     clearTimeout(el._t); el._t = setTimeout(function () { tickDraw(m); }, 20500);
   }
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-tk]'); if (!b) return; var m = b.dataset.tk; if (LAY() === 'phone') { if (m === 'cm') { cmTab = 'inbox'; renderCM(); } else { ecTab = 'inbox'; renderEC(); } } else { var ib = $(m + 'Inbox'); if (ib) { ib.classList.remove('flash'); void ib.offsetWidth; ib.classList.add('flash'); } } });
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-tk]'); if (!b) return; var m = b.dataset.tk; if (LAY() === 'phone') { if (m === 'cm') { cmTab = 'inbox'; renderCM(); } } else { var ib = $(m + 'Inbox'); if (ib) { ib.classList.remove('flash'); void ib.offsetWidth; ib.classList.add('flash'); } } });
 
   /* ---- shell pieces shared by both careers ---- */
   function shEnsure(m) {
@@ -209,7 +209,7 @@
     if (!$(m + 'Tick')) { var t = document.createElement('div'); t.id = m + 'Tick'; t.className = 'tick'; t.hidden = true; t.setAttribute('aria-live', 'polite'); r.insertBefore(t, $(m + 'Screen')); }
     if (!$(m + 'Inbox')) { var a = document.createElement('aside'); a.id = m + 'Inbox'; a.className = 'inbox'; a.setAttribute('aria-label', 'Inbox'); r.insertBefore(a, $(m + 'ArenaSlot')); }
   }
-  shEnsure('cm'); shEnsure('ec');
+  shEnsure('cm');
   function bChip(lbl, val, h, tip, cls) { return '<span class="bchip' + (cls ? ' ' + cls : '') + '" tabindex="0"' + tipA(h, tip) + '>' + lbl + (val !== '' && val != null ? ' <b>' + val + '</b>' : '') + '</span>'; }
   function newsId(o) { o.nid = (o.nid || 0) + 1; return o.nid; }
   function unreadN(o) { var s = o.seenId || 0; return (o.news || []).filter(function (n) { return n.id && n.id > s; }).length; }
@@ -346,9 +346,9 @@
   }
   function stripStart(m) {
     cancelAnimationFrame(STRIP.raf); var el = $('strip-' + m); if (!el) return;
-    var o = m === 'cm' ? C.cm : C.ec; if (!o) return;
-    var t = (m === 'ec' ? trCtx('ec').t : o.tr) || {}, key = m === 'cm' ? trSandTop(t).k : trTopAll(t).k, look = m === 'cm' ? o.look : C.eliLook;
-    var mate = m === 'cm' ? (o.partner ? ptView(o).look : C.eliLook) : ((ecMate(o.partner) || {}).look || BASE_LOOK), g = el.getContext('2d'), J = tok(m === 'cm' ? '--leg' : '--up'), J2 = tok('--up');
+    var o = C.cm; if (!o || m !== 'cm') return;
+    var t = o.tr || {}, key = trSandTop(t).k, look = o.look;
+    var mate = o.partner ? ptView(o).look : C.eliLook, g = el.getContext('2d'), J = tok('--leg'), J2 = tok('--up');
     var fr = function () {
       if (!el.isConnected) return;
       var now = performance.now(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 720, 120);
@@ -406,7 +406,6 @@
   }
 
   /* ---- Lily: Train with sub-tabs ---- */
-  var ecSubV = 'plan'; try { ecSubV = localStorage.getItem('eli-ec-sub') || 'plan'; } catch (e) {}
   var cmSubV = 'hours'; try { cmSubV = localStorage.getItem('eli-cm-sub') || 'hours'; } catch (e) {}
 
   /* ---- Lily's look follows her stage: beach club (youth), varsity (college), TV broadcast (pro). Options > Look can lock one. ----

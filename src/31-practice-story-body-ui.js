@@ -207,14 +207,6 @@
     var gr = ST_GREET[q.w] || ['Hey.'];
     return stHtml({ name: ST_NAME[q.w] || q.w, text: gr[P.id % gr.length] + ' ' + q.t, opts: q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + ' stOpt" data-act="choice" data-i="' + i + '"><span>' + esc(o[0]) + '</span><small>' + esc(cmFxTxt(o[1])) + '</small></button>'; }).join('') });
   }
-  function ecStoryHtml() {
-    var c = EC, P = c.pending, A = c.storyAfter;
-    if (A) { var q2 = EC_CHOICES[A.id], o2 = q2 && q2.o[A.i]; if (!o2) return ''; return stHtml({ name: 'Bare', text: o2[0] + '.', note: o2[2], fx: A.res, opts: '<button type="button" class="btn big gobtn" data-ec="storyok">Continue</button>' }); }
-    if (!P || P.type !== 'choice') return '';
-    var q = EC_CHOICES[P.id]; if (!q) return '';
-    var gr = ST_GREET[q.w] || ['Hey.'];
-    return stHtml({ name: ST_NAME[q.w] || q.w, text: gr[P.id % gr.length] + ' ' + q.t, opts: q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + ' stOpt" data-ec="choice" data-i="' + i + '"><span>' + esc(o[0]) + '</span></button>'; }).join('') });
-  }
   function cmChoiceHtml(P) {
     var q = cmChoiceQ(P); if (!q) return '';
     var col = ({ Coach: '#2E9E5B', Mom: '#D9568A', Dad: '#3E7CC4', Partner: 'var(--up)', Friend: '#8C6BC8' })[q.w] || 'var(--up)';
@@ -306,7 +298,7 @@
   function netTxt(cm) { return UNITS === 'met' ? (cm / 100).toFixed(2) + ' m' : NETTXT[cm] || fLen(cm); }
   function fDlt(k, v) { if (Math.abs(v) < 0.005) return '±0'; if (k === 'vj') return (v >= 0 ? '+' : '-') + (UNITS === 'met' ? Math.abs(v).toFixed(1) + ' cm' : (Math.abs(v) / 2.54).toFixed(2) + '"'); return (v >= 0 ? '+' : '') + v.toFixed(2); }
   function unitsBtn() { return '<button type="button" class="btn ghost unitb" data-units="1"' + tipA('Units', 'Switch between feet and inches and metric. Everything in the game follows it.') + '>' + (UNITS === 'met' ? 'Metric' : 'Feet + inches') + '</button>'; }
-  document.addEventListener('click', function (e) { var u = e.target.closest && e.target.closest('[data-units]'); if (!u) return; UNITS = UNITS === 'met' ? 'imp' : 'met'; try { localStorage.setItem('eli-units', UNITS); } catch (x) {} if ($('askSheet') && !$('askSheet').hidden) askRender(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); else if (tab === 'ec') renderEC(); });
+  document.addEventListener('click', function (e) { var u = e.target.closest && e.target.closest('[data-units]'); if (!u) return; UNITS = UNITS === 'met' ? 'imp' : 'met'; try { localStorage.setItem('eli-units', UNITS); } catch (x) {} if ($('askSheet') && !$('askSheet').hidden) askRender(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); });
   // the body card: what the game knows about a body, and what it means at the net
   function bodyHtml(b, o) {
     o = o || {}; if (!b) return '';
@@ -333,18 +325,12 @@
   function cmAsp(c) { var A = CM_ARCH[c.arch]; return c.arch === 'allround' ? { asp: SK.slice(), aspF: 1.03 } : { asp: A ? A.plus : [], aspF: 1.1 }; }
   function trBudgetCM(c) { return c.stage === 'pro' ? 25 : c.stage === 'college' ? 20 : c.age >= 14 ? 12 : 8; }
   function trStageTxt(c) { return c.stage === 'pro' ? 'Pro: about 25 hours a week' : c.stage === 'college' ? 'College: 20 hours a week (the college in-season limit)' : c.age >= 14 ? 'High school club: about 12 hours a week' : 'Youth club: about 8 hours a week'; }
-  var EC_HRS = { beach: 9, bal: 6, fam: 2.5, work: 2, rest: 0 };
-  function ecBudget(c) { return Math.round((EC_HRS[c.plan] != null ? EC_HRS[c.plan] : 6) * (EC_SUMMER(c.week) ? 1.25 : 1) * 2) / 2; }
-  function ecRealOn(c) { return c.realOn !== false && !!realWeek(c.year, c.week); }
   function trCtx(w) {
     if (w === 'cm') {
       var c = C.cm, B = trBudgetCM(c), A = cmAsp(c), sch = c.stage === 'college' && c.school ? c.school.tb : 1, PF = cmPracNow();
       var em = clamp(c.energy / 70, 0.45, 1.1) * (PF ? PF.mult : 1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1);
       return { o: c, t: c.tr, ctx: { B: B, age: c.age, energy: c.energy, asp: A.asp, aspF: A.aspF, spx: cmXpM(c), riskM: cmPerk('physio') ? 0.4 : 1, base: 20 }, xpOf: function (k, x) { return x * em * cmAgeMult(c.age) * clamp((c.cap[k] - c.s[k]) / 18, 0.08, 1) * sch; } };
     }
-    var e = C.ec, RW = ecRealOn(e) ? realWeek(e.year, e.week) : null, t = RW ? RW.tr : e.tr, B2 = RW ? Math.max(ecBudget(e), trLoad(t)) : ecBudget(e);
-    var em2 = clamp(e.energy / 70, 0.5, 1.1) * (ecStress() ? 0.8 : e.fam >= 50 && e.work >= 50 ? 1.08 : 1);
-    return { o: e, t: t, real: RW, ctx: { B: Math.max(B2, 1), age: e.age, energy: e.energy, base: 22, riskM: 1 }, xpOf: function (k, x) { return x * em2 * ecAgeMult(e.age) * clamp((e.cap[k] - e.s[k]) / 14, 0.08, 1); } };
   }
   function trRowsData(w) {
     var T = trCtx(w), o = T.o, t = T.t, R = trCalc(o, t, T.ctx), out = { R: R, T: T, g: {} };
@@ -397,12 +383,12 @@
     var pb = document.querySelectorAll('#trp-' + w + ' .trpre [data-v]'); for (var i = 0; i < pb.length; i++) pb[i].setAttribute('aria-pressed', String(trPresetOn(w, pb[i].dataset.v)));
   }
   function trSet(w, k, v) {
-    var o = w === 'cm' ? C.cm : C.ec; if (!o) return; if (!o.tr) o.tr = trPreset('bal', w === 'cm' ? trBudgetCM(o) : ecBudget(o));
+    var o = C.cm; if (!o) return; if (!o.tr) o.tr = trPreset('bal', trBudgetCM(o));
     o.tr[k] = clamp(Math.round((+v || 0) * 2) / 2, 0, 15);
     if (w === 'cm') { CM = o; o.plan.focus = trTop(o.tr); o.plan.int = trInt(o.tr, trBudgetCM(o)); }
   }
   function trApplyPreset(w, kind) {
-    var o = w === 'cm' ? C.cm : C.ec, B = w === 'cm' ? trBudgetCM(o) : ecBudget(o), weak = w === 'cm' ? cmRoleWeak(o) : SK.slice().sort(function (a, b) { return o.s[a] - o.s[b]; })[0];
+    var o = C.cm, B = trBudgetCM(o), weak = cmRoleWeak(o);
     o.tr = kind === 'real' ? (realAvgHours() || trPreset('bal', B)) : trPreset(kind, B, weak);
     if (w === 'cm') { o.plan.focus = trTop(o.tr); o.plan.int = trInt(o.tr, B); }
   }
@@ -440,12 +426,12 @@
   }
   function vjOpts(cm) { var out = '', i; if (UNITS === 'met') { for (i = 15; i <= 115; i++) out += '<option value="' + i + '"' + (Math.round(cm) === i ? ' selected' : '') + '>' + i + ' cm</option>'; return out; } var ci = Math.round(cm / 2.54); for (i = 6; i <= 45; i++) out += '<option value="' + (i * 2.54).toFixed(2) + '"' + (ci === i ? ' selected' : '') + '>' + i + '"</option>'; return out; }
   function buildOpts(v) { return Object.keys(BUILDL).map(function (k) { return '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + BUILDL[k] + '</option>'; }).join(''); }
-  function askNeeded(t) { var c = C.cm; if (c && !c.retired) cmBodyFix(c); C.asked = C.asked || {}; return { eli: t === 'ec' && !!C.ec && !C.eliBody && !C.asked.eli, cl: t === 'cm' && !!(c && !c.retired && c.bdEst && !C.asked.clover) }; }
+  function askNeeded(t) { var c = C.cm; if (c && !c.retired) cmBodyFix(c); C.asked = C.asked || {}; return { eli: false, cl: t === 'cm' && !!(c && !c.retired && c.bdEst && !C.asked.clover) }; }
   function askMaybe() {
     if (ASK_DB) return;   // wait for the account save; it may already hold the answers
     var t = typeof tab === 'undefined' ? '' : tab;
     if (ASK.open) { var M = askNeeded(t); if ((ASK.eli && !M.eli && !ASK.edit) || (ASK.cl && !M.cl)) askClose(); return; }
-    if (!$('menu').hidden || cmBusy || ecBusy) return;   // a late save snapshot must not interrupt a career match
+    if (!$('menu').hidden || cmBusy) return;   // a late save snapshot must not interrupt a career match
     var N = askNeeded(t); if (!N.eli && !N.cl) return; ASK.edit = false; ASK.eli = N.eli ? eliBodyDefault() : null; ASK.cl = N.cl ? { young: C.cm.age < 17, h: C.cm.bd.adultH, mom: 165, dad: 180, build: C.cm.bd.build } : null; ASK.open = true; askRender(); }
   function askEdit() { ASK.eli = JSON.parse(JSON.stringify(C.eliBody || eliBodyDefault())); ASK.cl = null; ASK.edit = true; ASK.open = true; askRender(); }
   function askRender() {
@@ -468,7 +454,7 @@
   function askClose() { var b = $('askSheet'); if (b) { b.hidden = true; b.innerHTML = ''; } ASK.open = false; }
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t.closest || !t.closest('#askSheet')) return;
-    if (t.id === 'askSkip') { C.asked = C.asked || {}; if (ASK.eli && !C.eliBody) { C.eliBody = cleanBody(ASK.eli, 'm'); C.asked.eli = 1; } if (ASK.cl) { C.asked.clover = 1; C.cm.bdEst = 0; } askClose(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); else if (tab === 'ec') renderEC(); save(); return; }
+    if (t.id === 'askSkip') { C.asked = C.asked || {}; if (ASK.eli && !C.eliBody) { C.eliBody = cleanBody(ASK.eli, 'm'); C.asked.eli = 1; } if (ASK.cl) { C.asked.clover = 1; C.cm.bdEst = 0; } askClose(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); save(); return; }
     if (t.id !== 'askSave') return;
     C.asked = C.asked || {};
     if (ASK.eli) {
@@ -477,7 +463,6 @@
       E.h = h; E.reach = r; E.vj = +$('askEV').value; E.build = $('askEB').value; if (wIn > 0) E.wt = UNITS === 'met' ? wIn : wIn / 2.20462;
       E.cap = E.cap || {}; E.cap.vj = Math.round(E.vj / 0.85 + 4); E.cap.str = E.cap.str || 72; E.cap.spd = E.cap.spd || 68;
       C.eliBody = cleanBody(E, 'm'); C.asked.eli = 1;
-      if (C.ec && C.ec.bd) { ['h', 'reach', 'build'].forEach(function (k) { C.ec.bd[k] = C.eliBody[k]; }); C.ec.bd.est = C.eliBody.est; }
     }
     if (ASK.cl && C.cm) {
       var c = C.cm, b = c.bd, bl = $('askCB').value;
@@ -487,7 +472,7 @@
       if (b.build !== bl) { b.build = bl; b.wt = Math.round(wtIdeal(b.h, 'f', bl) * 10) / 10; }
       c.bdEst = 0; C.asked.clover = 1;
     }
-    askClose(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); else if (tab === 'ec') renderEC(); save();
+    askClose(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); save();
   });
   function renderEliBody() {
     var el = $('eliBodyGrid'); if (!el) return; var b = C.eliBody || eliBodyDefault();
@@ -526,7 +511,7 @@
     return v;
   }
   function migrate() {
-    var c = C.cm, e = C.ec;
+    var c = C.cm;   // a retired Bare career (C.ec) is kept exactly as saved
     if (c) brandFix(c);
     if (c) {
       CM = c;
@@ -542,7 +527,6 @@
       if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
       if (!LOOK_N[c.lk] || (c.stage === 'pro' && c.lk !== 'pro')) c.lk = cmLookGuess(c);   // a pro wears the pro look (older saves kept varsity until season end)
     }
-    if (e) { EC = e; abCareerFix(e, 'Bare', eli); ecBodyFix(e); }
     C.sv = SAVE_V;
   }
   // after loading or replacing C: repair it, and save at once if anything changed (so a repair that rolls dice isn't rolled again on the next load)
