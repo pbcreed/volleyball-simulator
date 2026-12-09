@@ -27,7 +27,35 @@ function fakeDb(remote) {
     onSnapshot: (cb) => { setTimeout(() => cb(snap(p === 'career/main' ? remote : null)), 50); return () => {}; },
     set: (d) => { window.__written.push({ p: p, d: JSON.parse(JSON.stringify(d)) }); return Promise.resolve(); },
   }) };
-  window.claude = { use: () => Promise.resolve(db) };
+  window.claude = { use: (n) => Promise.resolve(n === 'db' ? db : null) };
+}
+// Fake claude.ai file saver (window.claude.use('downloads')): 'ok' records the file, 'declined' is the player saying no, 'none' is a page without it.
+function fakeDl(mode) {
+  window.__files = [];
+  const dl = { save: (f) => mode === 'ok' ? (window.__files.push(f), Promise.resolve({ status: 'saved' })) : Promise.reject({ code: 'declined', message: 'no' }) };
+  window.claude = { use: (n) => Promise.resolve(n === 'downloads' && mode !== 'none' ? dl : null) };
+}
+
+// On claude.ai a plain download is ignored, so Export hands the file to claude.ai's own saver, and offers a copy when that fails.
+async function exportCase(browser, mode) {
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await ctx.addInitScript(fakeDl, mode);
+  const page = await ctx.newPage(), errs = []; let plain = 0;
+  page.on('pageerror', (e) => errs.push(String(e && e.message || e)));
+  page.on('download', () => { plain++; });
+  await page.goto('http://127.0.0.1:' + PORT + '/', { waitUntil: 'load' });
+  await ready(page);
+  await page.waitForTimeout(200);
+  await page.evaluate(() => window.RT.ev('ioExport()'));
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(() => ({ io: window.RT.ev('({ msg: IO.msg, copy: IO.copy })'), f: window.__files.map((f) => ({ n: f.filename, ok: (function () { try { var o = JSON.parse(f.data); return o.app === 'eli-volley-career' && !!o.career; } catch (e) { return false; } })() })) }));
+  const L = 'claude.ai export (' + mode + '): ';
+  check(plain === 0, L + 'no plain download is tried');
+  if (mode === 'ok') check(r.f.length === 1 && /^volley-career-\d{4}-\d\d-\d\d\.json$/.test(r.f[0].n) && r.f[0].ok && /exported/.test(r.io.msg) && !r.io.copy, L + 'the whole save goes to claude.ai\'s saver as a .json file (' + JSON.stringify(r) + ')');
+  else check(r.f.length === 0 && r.io.copy && (mode === 'declined' ? /cancelled/ : /could not download/).test(r.io.msg), L + 'says so and offers Copy save instead (' + JSON.stringify(r.io) + ')');
+  check(!errs.length, L + 'no page errors ' + errs.slice(0, 2).join(' | '));
+  await ctx.close();
 }
 
 async function syncCase(browser, label, local, remote, want, wantUpload) {
@@ -88,6 +116,10 @@ async function quotaCase(browser, lay) {
     await syncCase(browser, 'account newer', career('Local', 1000), career('Remote', 2000), 'Remote', false);
     await syncCase(browser, 'neither has savedAt (old saves)', career('Local'), career('Remote'), 'Remote', false);
     await syncCase(browser, 'only the device has savedAt', career('Local', 2000), career('Remote'), 'Local', true);
+    console.log('Save file export on claude.ai');
+    await exportCase(browser, 'ok');
+    await exportCase(browser, 'declined');
+    await exportCase(browser, 'none');
   } finally { await browser.close(); srv.close(); }
   console.log(fails.length ? '\n' + fails.length + ' problem(s)' : '\nSave safety checks passed');
   process.exit(fails.length ? 1 : 0);

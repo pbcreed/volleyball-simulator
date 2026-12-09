@@ -14203,17 +14203,26 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
     try { navigator.clipboard.writeText(t).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
   }
   /* ---------- save file export / import ---------- */
-  var IO = { msg: '', pend: null, pendTxt: '', copy: false, fb: '' };
+  var IO = { msg: '', pend: null, pendTxt: '', copy: false, fb: '', dl: null };
   var SAVE_APP = 'eli-volley-career', SAVE_FMT = 1, GAME_VER = 107;
   function ioPack() { return JSON.stringify({ app: SAVE_APP, format: SAVE_FMT, game: GAME_VER, exported: new Date().toISOString(), career: C, highlights: HL }, null, 1); }
   function ioRedraw() { if ($('mmOpt') && !$('mmOpt').hidden) $('mmOpt').innerHTML = mmOptHtml(); }
+  // The claude.ai page runs in a frame that ignores a plain download, so there the file goes through claude.ai's own
+  // "downloads" helper (IO.dl, fetched at boot; the player confirms the file). Everywhere else it is a plain download.
   function ioExport() {
-    var txt = ioPack(), d = new Date(), stamp = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    var txt = ioPack(), d = new Date(), stamp = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2), fn = 'volley-career-' + stamp + '.json';
+    if (window.claude && window.claude.use) {
+      var bad = function (e) { IO.msg = e && e.code === 'declined' ? 'Export cancelled. Nothing was saved.' : 'This window could not download a file.'; IO.copy = true; ioRedraw(); };
+      if (!IO.dl) { bad(); return; }
+      IO.msg = 'Confirm the download to keep ' + fn + '.'; IO.copy = false; ioRedraw();
+      try { IO.dl.save({ filename: fn, data: txt }).then(function () { IO.msg = 'Save file exported (' + fn + ').'; IO.copy = false; ioRedraw(); }, bad); } catch (e) { bad(e); }
+      return;
+    }
     try {
       var url = URL.createObjectURL(new Blob([txt], { type: 'application/json' })), a = document.createElement('a');
-      a.href = url; a.download = 'volley-career-' + stamp + '.json'; document.body.appendChild(a); a.click(); a.remove();
+      a.href = url; a.download = fn; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-      IO.msg = 'Save file exported (volley-career-' + stamp + '.json). If no file appeared, copy the save instead.'; IO.copy = true;
+      IO.msg = 'Save file exported (' + fn + '). If no file appeared, copy the save instead.'; IO.copy = true;
     } catch (e) { IO.msg = 'This window could not download a file.'; IO.copy = true; }
     ioRedraw();
   }
@@ -14357,6 +14366,7 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
   sceneInit([Object.assign({ name: 'Bare', isEli: true, look: C.eliLook }, eli), C.roster[0]], makeOpp(5.6, 2, ''), 2); drawScene();
   try {
     if (window.claude && window.claude.use) {
+      try { window.claude.use('downloads').then(function (dl) { IO.dl = dl || null; }, function () {}); } catch (x) {}   // Options > Save file > Export
       window.claude.use('db').then(function (db) {
         if (!db) { ASK_DB = false; return; }
         ref = db.doc('career/main');
