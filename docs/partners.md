@@ -12,14 +12,14 @@ Read this before you change partner code, chemistry, the partner draft or the Te
 | 1 | Chemistry | Three parts, each 0 to 100: **Communication** (block calls and seam calls), **Trust** (morale when behind, how errors land) and **Rhythm** (how well the set and the hit connect). Each can fall as well as rise. Communication builds from matches, Trust from how wins, losses and requests are handled, Rhythm from practice together. (1C) |
 | 2 | The partner's voice | Every few weeks the partner asks for something that comes from the team's real state (her weakest skill, her energy, the schedule). Yes or no moves chemistry and sometimes the week's plan. (2B) At the start of each season the two agree a goal: develop, climb the ranking or chase titles. (2C) |
 | 3 | Leaving | The partner can leave at season end when she is well ahead of Lily, results are poor or chemistry is low. A warning always shows weeks ahead, and Lily can respond. No midseason splits. (3B) |
-| 4 | Finding a partner | Lily can ask any player at her level in the world. They answer from her ranking points, the fit and their own partner. (4C) This replaces the three-card draft and the pro partner bonus (2026-12-07). |
+| 4 | Finding a partner | In college and as a pro, Lily can ask any player at her level in the world. They answer from her ranking points, the fit and their own partner. (4C) This replaces the three-card draft there and the pro partner bonus (2026-12-07). Youth keeps the draft. |
 | 5 | Court side | Each player has a preferred side, left or right. The pair chooses who plays where. The off side costs a little passing and hitting until comfort builds. (5B) |
 | 6 | Signals | Before each serve in watched matches and Key Rallies, the blocker's call shows as a **small card** (not a drawn hand) with a tooltip. A lost call is named in the feed. Display only: no result changes. (6B) |
-| 7 | Training together | Some weekly hours can be marked "with partner". They build Rhythm and help both players, and they grow skills **faster than the same hours alone** (Eli: solo training is usually weaker). (7B) Lily can ask her partner to work on one skill for a block of weeks; the partner may say no. (7C) |
+| 7 | Training together | Some weekly hours can be marked "with partner". They build Rhythm and help both players, and they grow skills **faster than the same hours alone** (Eli: solo training is usually weaker), but only for skills the two do together; serving and body work stay solo, and the partner's schedule caps the shared hours each week. (7B) Lily can ask her partner to work on one skill for a block of weeks; the partner may say no. (7C) |
 | 8 | Money and coach | The prize split stays as it is. At pro level the pair can hire a shared coach for a share of winnings: faster chemistry, a scouting note, and settling disagreements. (8C) |
 | 9 | History | A timeline on the Partner card (seasons, record, titles, firsts). Former partners stay in the world with their history, and a match against one gets a note. (9C) |
 
-**Later, not in these stages** (Eli, same day): specialized partner training, and a rework of events. Each gets its own options round first.
+**Later, not in these stages** (Eli, same day): specialized partner training, and a rework of events (both the talk scenes and tournaments). Each gets its own options round first.
 
 ## 2. Rules for the build
 
@@ -40,10 +40,10 @@ Each stage is one pull request and is done when its checks pass.
 | 1 | History and former partners (9C). Requests and the season goal (2B, 2C). Signal cards (6B). | No | Baseline identical. A career closed and reopened keeps its history, open request and goal. Requests come at most once every few weeks and always have a fair "no". A seeded match is the same with cards on or off. |
 | 2 | The partner can leave (3B). Ask anyone in the world (4C). | No engine change; pro results can move through who she partners with | A warning always comes at least 4 weeks before a partner leaves. Lily is never without a partner at an event. Pro win rate and OVR at 30 from the seeded careers are reported before and after, and stay near the values approved on 2026-12-07 or Eli accepts the change. |
 | 3 | Three-part chemistry (1C). Court side (5B). | Yes | Sourced entries in `docs/realism.md`. A settled pair (all parts 40, both on their own side) plays exactly as today's baseline teams, so other teams' matches don't move. Baseline rewritten and explained. Old saves carry their chemistry over. |
-| 4 | Shared hours (7B). Ask the partner to train a skill (7C). Team coach (8C). | Yes, growth and money | Seeded careers before and after. Solo hours still have a use (see open question 2). Money at 30 stays positive in the seeded pro careers. |
+| 4 | Shared hours (7B). Ask the partner to train a skill (7C). Team coach (8C). | Yes, growth and money | Seeded careers before and after. Solo hours still have a use (section 4, answer 2). Money at 30 stays positive in the seeded pro careers. |
 
-## 4. Open questions for Eli
+## 4. Eli's answers (2026-12-09)
 
-1. **"Events need a rework"**: read here as the talk scenes with choices (Coach, Partner, family). If it means tournaments, say so.
-2. **Shared hours**: if they are always better than solo hours, the choice disappears. Options: a weekly cap set by the partner's own schedule; or they are faster only for the skills the two do together (passing, setting, hitting off her set, defense behind her block), with serving and body work staying solo.
-3. **The three-card draft**: with 4C, does it go completely, or stay in youth, where clubs pair players up?
+1. **Events rework** covers both the talk scenes with choices (Coach, Partner, family) and tournaments. It gets its own options round, after these stages.
+2. **Shared hours** use both limits: a weekly cap set by the partner's own schedule, and the speed-up applies only to skills the two do together (passing, setting, hitting off her set, defense behind her block). Serving and body work stay solo.
+3. **The three-card draft stays in youth**, where clubs pair players up. "Ask anyone" (4C) is for college and pro.
