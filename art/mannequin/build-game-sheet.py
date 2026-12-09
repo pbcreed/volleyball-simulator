@@ -203,12 +203,57 @@ def long_hair(h, ci):
       if px[x, y][:3] != OLC and x + 1 < 48 and not px[x + 1, y][3]: out.putpixel((x + 1, y), HAIR_DK + (255,))
   return out
 HAIRS = {'ponytail': lambda h, ci: h, 'short': short_hair, 'long': long_hair}
+# Chin shadow (Eli, 2026-12-09: the neck and the body blended into one). The row of neck right under the chin takes the dark
+# skin shade. Shading only: the outline and every body pixel's place stay as approved, and the atlas file itself is unchanged.
+# The row is found on idle-1 and follows the head to each frame the way the hair does (its offset, and its tilt on the swings).
+CHIN_ROW = 18
+CHIN = [(x, CHIN_ROW) for x in range(48) if cell(M, 'idle-1').getpixel((x, CHIN_ROW))[3] and cell(M, 'idle-1').getpixel((x, CHIN_ROW))[:3] != OLC]
+CHIN_SKIP = {'dive-flight', 'dive-sand'}   # lying flat: the neck runs sideways, so a row under the chin would land on the arm
+CHIN_MOVE = {}          # frame -> (dx, dy): where the hair's offset isn't exactly the neck's
+SKIN_DARK = SK[hx('#535363')]
+def chin_shadow(f, n):
+  if n in CHIN_SKIP or HAIR[n][0] != 0: return
+  b = cell(M, n); o = HAIR[n][1]; mv = CHIN_MOVE.get(n, (0, 0))
+  def skin(x, y): return 0 <= x < 48 and 0 <= y < 48 and b.getpixel((x, y))[3] and b.getpixel((x, y))[:3] in SK
+  def run(y, cx):
+    # the stretch of skin on row y around column cx, between two outline (or empty) pixels
+    for c in (cx, cx - 1, cx + 1, cx - 2, cx + 2):
+      if skin(c, y): break
+    else: return []
+    l = c; r = c
+    while skin(l - 1, y): l -= 1
+    while skin(r + 1, y): r += 1
+    return list(range(l, r + 1))
+  cx = 26 + o[0] + mv[0]; top = 13 + o[1] + mv[1]
+  if n in SWING_HAIR_TILT:
+    # Swings: the head is turned, so the row is turned with it, and only the 4 middle pixels are shaded (a raised arm touches the neck).
+    import math
+    t = math.radians(SWING_HAIR_TILT[n])
+    pts = []
+    for (x, y) in CHIN[1:5]:
+      dx, dy = x - 26, y - 13
+      pts.append((int(round(26 + dx * math.cos(t) + dy * math.sin(t))) + o[0] + mv[0], int(round(13 - dx * math.sin(t) + dy * math.cos(t))) + o[1] + mv[1]))
+    for side in (pts[2:], pts[1::-1]):   # out from the middle; stop at the first pixel that isn't neck
+      for p in side:
+        if not skin(*p) or (p[1] > 0 and not skin(p[0], p[1] - 1) and b.getpixel((p[0], p[1] - 1))[:3] != OLC): break
+        f.putpixel(p, SKIN_DARK + (255,))
+    return
+  # Upright: go down from the head's middle to the first row where the skin narrows to the neck (6 px or less).
+  # Only rows within a pixel of where idle-1's chin is, so an arm or chest lower down is never taken for the neck.
+  # No narrowing found (an arm touches the neck): idle-1's chin row, at most 6 px around the middle.
+  for y in range(top + 4, top + 7):
+    w = run(y, cx)
+    if w and len(w) <= 6 and len(run(y - 1, cx)) >= 7: break
+  else:
+    y = top + 5; w = [x for x in run(y, cx) if abs(x - cx) <= 3][:6]
+  for x in w: f.putpixel((x, y), SKIN_DARK + (255,))
 def skin_body(n):
   f = cell(M, n).copy(); px = f.load()
   for y in range(48):
     for x in range(48):
       p = px[x, y]
       if p[3] > 128 and p[:3] in SK: px[x, y] = SK[p[:3]] + (255,)
+  chin_shadow(f, n)
   return f
 def clothes(n, top='tank', bottom='short'):   # the top and bottom layers of one frame, as worn
   b = cell(M, n); tk, sh = cell(T, n), cell(S, n); ct, cs = centroid(tk), centroid(sh)
