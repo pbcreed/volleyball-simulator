@@ -135,7 +135,9 @@
     if (c.proj === undefined) c.proj = null;
     if (!c.demph) c.demph = 'bal';
   }
-  function abReady(c) { return ABK.filter(function (k) { var A = ABIL[k]; return !A.base && !(c.ab[k] > 0) && c.proj !== k && abSkOf(c, A.sk) >= abTry(A) && !abGate(A, c.age, c.bd); }); }
+  // the one rule for "can start learning it now" (the Learn buttons, the ready list and the news all use it)
+  function abCanLearn(c, k) { var A = ABIL[k]; return !!A && !A.base && !(c.ab[k] > 0) && abSkOf(c, A.sk) >= abTry(A) && !abGate(A, c.age, c.bd); }
+  function abReady(c) { return ABK.filter(function (k) { return c.proj !== k && abCanLearn(c, k); }); }
   // tell the player once when a skill crosses an ability's threshold
   function abAnnounce(c, who, news, toast) {
     if (!c.abSeen) { c.abSeen = {}; abReady(c).forEach(function (k) { c.abSeen[k] = 1; }); return; }

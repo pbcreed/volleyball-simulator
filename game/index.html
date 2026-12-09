@@ -2154,7 +2154,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (c.proj === undefined) c.proj = null;
     if (!c.demph) c.demph = 'bal';
   }
-  function abReady(c) { return ABK.filter(function (k) { var A = ABIL[k]; return !A.base && !(c.ab[k] > 0) && c.proj !== k && abSkOf(c, A.sk) >= abTry(A) && !abGate(A, c.age, c.bd); }); }
+  // the one rule for "can start learning it now" (the Learn buttons, the ready list and the news all use it)
+  function abCanLearn(c, k) { var A = ABIL[k]; return !!A && !A.base && !(c.ab[k] > 0) && abSkOf(c, A.sk) >= abTry(A) && !abGate(A, c.age, c.bd); }
+  function abReady(c) { return ABK.filter(function (k) { return c.proj !== k && abCanLearn(c, k); }); }
   // tell the player once when a skill crosses an ability's threshold
   function abAnnounce(c, who, news, toast) {
     if (!c.abSeen) { c.abSeen = {}; abReady(c).forEach(function (k) { c.abSeen[k] = 1; }); return; }
@@ -12464,7 +12466,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; c.pending = null; if (po.keep) { var gap = cmOvr(c.s) - cmOvr(c.partner.s), up = gap > 0 ? Math.round(gap * 0.6) : 0; if (up) SK.forEach(function (k) { c.partner.s[k] = clamp(c.partner.s[k] + up, 1, 95); }); cmNews('Lily and ' + c.partner.name + ' stay together for another season' + (up ? '. ' + c.partner.name.split(' ')[0] + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; cmWorldPartner(c, po, c.partner); c.partner = po; cmNews('Lily partners with ' + c.partner.name + ' (' + CM_ARCH[c.partner.arch].l.toLowerCase() + ').'); } }
     else if (a === 'recruit') { var o = c.pending.opts[+b.dataset.i]; c.pending = null; c.committed = o; cmNews(o.pro ? 'Lily will turn pro in January.' : 'Lily commits to ' + o.n + '!', true); }
     else if (a === 'retire') cmRetire();
-    else if (a === 'abl') { var ak = b.dataset.k; if (ABIL[ak] && !(c.ab[ak] > 0) && abSkOf(c, ABIL[ak].sk) >= ABIL[ak].lv) { c.proj = ak; cmNews('Started learning ' + ABIL[ak].n + '.'); } }
+    else if (a === 'abl') { var ak = b.dataset.k; if (abCanLearn(c, ak)) { c.proj = ak; cmNews('Started learning ' + ABIL[ak].n + '.'); } }
     else if (a === 'demph') c.demph = b.dataset.v;
     else if (a === 'ps-shot') {
       var ps = cmPS(c), unl = ATT.filter(function (t) { return abHas(c, t); }), on = ps.shots.length ? unl.filter(function (t) { return ps.shots.indexOf(t) >= 0; }) : unl.slice(), v = b.dataset.v, i = on.indexOf(v);
@@ -14002,7 +14004,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (a === 'realon') EC.realOn = true;
     else if (a === 'focus') EC.focus = b.dataset.v;
     else if (a === 'partner') EC.partner = b.dataset.v;
-    else if (a === 'abl') { var ak = b.dataset.k; abCareerFix(EC, 'Bare', eli); if (ABIL[ak] && !(EC.ab[ak] > 0) && abSkOf(EC, ABIL[ak].sk) >= ABIL[ak].lv) { EC.proj = ak; ecNews('Started learning ' + ABIL[ak].n + '.'); } }
+    else if (a === 'abl') { var ak = b.dataset.k; abCareerFix(EC, 'Bare', eli); if (abCanLearn(EC, ak)) { EC.proj = ak; ecNews('Started learning ' + ABIL[ak].n + '.'); } }
     else if (a === 'demph') EC.demph = b.dataset.v;
     else if (a === 'week') { if (EC.pending || (EC.ev && !EC.ev.done) || ecEventNow()) return; ecWeek(true); }
     else if (a === 'until') { if (EC.pending || (EC.ev && !EC.ev.done) || ecEventNow()) return; ecUntil(); }

@@ -301,7 +301,7 @@
     else if (a === 'realon') EC.realOn = true;
     else if (a === 'focus') EC.focus = b.dataset.v;
     else if (a === 'partner') EC.partner = b.dataset.v;
-    else if (a === 'abl') { var ak = b.dataset.k; abCareerFix(EC, 'Bare', eli); if (ABIL[ak] && !(EC.ab[ak] > 0) && abSkOf(EC, ABIL[ak].sk) >= ABIL[ak].lv) { EC.proj = ak; ecNews('Started learning ' + ABIL[ak].n + '.'); } }
+    else if (a === 'abl') { var ak = b.dataset.k; abCareerFix(EC, 'Bare', eli); if (abCanLearn(EC, ak)) { EC.proj = ak; ecNews('Started learning ' + ABIL[ak].n + '.'); } }
     else if (a === 'demph') EC.demph = b.dataset.v;
     else if (a === 'week') { if (EC.pending || (EC.ev && !EC.ev.done) || ecEventNow()) return; ecWeek(true); }
     else if (a === 'until') { if (EC.pending || (EC.ev && !EC.ev.done) || ecEventNow()) return; ecUntil(); }
