@@ -323,7 +323,7 @@
     camp: { n: 'Sand camp', cost: 10000, wk: 0, d: 'One intense week away: +25 XP to every skill now, -15 energy.' }
   };
   function cmAbsW(c) { return c.year * 52 + c.week; }
-  // days (career clock step 3): c.day is 0 (Monday) to 6 (Sunday). Events are played on Saturday; the week's training and news still land when Sunday ends.
+  // days (career clock step 3): c.day is 0 (Monday) to 6 (Sunday). Events are played on Saturday; training happens day by day (step 5), and the week's news and abilities land when Sunday ends.
   var CM_EVDAY = 5, CM_DAYN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], CM_DAYL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   function cmDay(c) { var d = c ? +c.day : 0; return d >= 0 && d <= 6 ? Math.floor(d) : 0; }
   function cmAbsD(c) { return cmAbsW(c) * 7 + cmDay(c); }
@@ -630,21 +630,43 @@
      When a training day ends, it costs energy for its share of the week's hours and refills a seventh of the week's rest,
      and the injury dice roll for that day. A day's risk is its share of the week's risk, raised for a long day (square root
      of its hours against an even six-day week), by 1.3 after another hard day, and tripled while her energy is under 25.
-     A Steady week lands where the weekly rule did. Skill and body gains still come when Sunday ends (cmWeekRun), with the
-     energy she started the week on, and only for the hours trained before an injury. No rule runs in an event week, a rest
-     week or while she is injured. c.wd holds this week's progress: { w: week, e0: energy on Monday, m: days done (bits),
-     hd: hours done, inj: day she got hurt or -1 }; it is cleared when the week ends. */
+     A Steady week lands where the weekly rule did. No rule runs in an event week, a rest week or while she is injured.
+     Second half (Eli's go, Dec 9): the gains come by the day too (cmDayGain). Each skill trained that day gets its part of the
+     week's XP (trCalc at full energy, split by the day's hours of that skill), at the energy she had that morning, with her
+     partner's rate on a day they train together, and the month's practice grade once the practice has been played: on the
+     month's first training day (cmPracAuto). Her body takes a seventh of a week's step every day. c.wd holds this week's
+     progress: { w: week, e0: energy on Monday, m: days done (bits), hd: hours done, inj: day she got hurt or -1, x: XP gained
+     by skill, s0: skills on Monday, b0: body on Monday }; it is cleared when the week ends. A c.wd without x (saved before
+     the second half) finishes its week the old way: gains when Sunday ends. */
   var CM_B2B = 1.3;
-  function cmWdOf(c) { if (!c.wd || c.wd.w !== cmAbsW(c)) c.wd = { w: cmAbsW(c), e0: c.energy, m: 0, hd: 0, inj: -1 }; return c.wd; }
+  function cmBd0(b) { b = b || {}; return { str: b.str, vj: b.vj, spd: b.spd, cond: b.cond, wt: b.wt, h: b.h }; }
+  function cmWdOf(c) { if (!c.wd || c.wd.w !== cmAbsW(c)) c.wd = { w: cmAbsW(c), e0: c.energy, m: 0, hd: 0, inj: -1, x: {}, s0: Object.assign({}, c.s), b0: cmBd0(c.bd) }; return c.wd; }
+  // the month's practice, played on its first training day unless she watched it first (Train > Practice); its grade counts for the rest of the month
+  function cmPracAuto(c) {
+    var PS = cmPracticeSetup(), PM = simMatch(PS.us, PS.them, 2, PS.plan, 'one11'), G = cmPracticeGrade(PM, PS.S[2]);
+    c.form = { g: G.g, mult: G.mult, mi: cmMonIdx(c), sc: G.sc, n: PS.S[0] };
+    cmNews(cmPracticeNote(PS.S, G) + ' Counts for the rest of ' + cmMon(c.week) + '.');
+  }
+  // one training day's skill XP (into c.wd.x through cmGain): today's hours of each skill take their part of the week's XP
+  function cmDayGain(c, W, D, d, t, e) {
+    var tot = {}, i, S = ptShareDays(c, D), pm = ptShareCap(c) ? (S[d] ? PT_SH.on : PT_SH.solo) : 1;
+    for (i = 0; i < 7; i++) D[i].a.forEach(function (y) { tot[y[0]] = (tot[y[0]] || 0) + y[1]; });
+    var A = cmAsp(c), R = trCalc(c, t, { B: trBudgetCM(c), age: c.age, energy: 70, asp: A.asp, aspF: A.aspF, spx: specXpM(c), riskM: 1, base: 20 }), x = {};
+    D[d].a.forEach(function (y) { var k = y[0]; if (R.x[k] > 0 && tot[k] > 0) x[k] = (x[k] || 0) + R.x[k] * y[1] / tot[k] * (PT_SH.sk.indexOf(k) >= 0 ? pm : 1); });
+    var PF = cmPracNow(), m = clamp(e / 70, 0.45, 1.1) * (PF ? PF.mult : 1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1);
+    var k0 = c._wk; c._wk = { xp: W.x }; try { cmGain(x, m); } finally { c._wk = k0; }
+  }
   function cmDayRules(c, d) {
     if (c.retired || c.inj || c.ev || cmEvWaits(c) || trLoad(c.tr) <= 0) return;
     var W = cmWdOf(c); if (W.m & (1 << d)) return;
     W.m |= 1 << d;
     cmDice(c, function () {
+      if (W.x && c.partner && !cmPracNow()) cmPracAuto(c);
       var D = cmDayPlan(c), tot = 0, i; for (i = 0; i < 7; i++) tot += D[i].h;
       var t = cmWkT(c), A = cmAsp(c), R = trCalc(c, t, { B: trBudgetCM(c), age: c.age, energy: 70, asp: A.asp, aspF: A.aspF, spx: specXpM(c), riskM: cmPerk('physio') ? 0.4 : 1, base: 20 });
-      var sh = tot > 0 ? D[d].h / tot : 0;
+      var sh = tot > 0 ? D[d].h / tot : 0, e = c.energy;
       c.energy = clamp(c.energy + 20 / 7 - R.cost * sh, 0, 100);
+      if (W.x) { if (sh > 0) cmDayGain(c, W, D, d, t, e); bodyWeek(c.bd, t, c.age, null, 1 / 7); }   // today's gains, at this morning's energy
       if (sh <= 0) return;
       var p = R.risk * sh * Math.sqrt(D[d].h / (tot / 6)) * (d > 0 && D[d].k === 'hard' && D[d - 1].k === 'hard' ? CM_B2B : 1) * (c.energy < 25 ? 3 : 1);
       W.hd += D[d].h;
@@ -652,8 +674,9 @@
     });
   }
   function cmWeekRun(train, mult, quiet, G) {
-    var c = CM; if (c.retired) return; c.storyAfter = null; cmBodyFix(c); cmGrow(c);
-    if (train && !c.inj && trLoad(c.tr) > 0 && c.partner && mult == null) {
+    var c = CM; if (c.retired) return; c.storyAfter = null; cmBodyFix(c);
+    var wd0 = c.wd && c.wd.w === cmAbsW(c) ? c.wd : null, old = !!(wd0 && wd0.m && !wd0.x);   // a week begun before daily gains
+    if (old && train && !c.inj && trLoad(c.tr) > 0 && c.partner && mult == null) {
       var PF = cmPracNow();
       if (PF) mult = PF.mult;   // this month's practice already happened: its grade still counts
       else { var PS = cmPracticeSetup(), PM = simMatch(PS.us, PS.them, 2, PS.plan, 'one11'); G = cmPracticeGrade(PM, PS.S[2]); G.S = PS.S; mult = G.mult; }
@@ -662,17 +685,26 @@
     if (G && G.g) c.form = { g: G.g, mult: G.mult, mi: cmMonIdx(c), sc: G.sc, n: G.S ? G.S[0] : '' };
     // the days not played one by one yet (Train 1 week, Until next event, or Sunday itself) get their daily rules now, in order
     if (train) { var dNow = c.day; for (var dd = cmDay(c); dd < 7; dd++) { c.day = dd; cmDayRules(c, dd); } c.day = dNow; }
-    var WD = c.wd && c.wd.w === cmAbsW(c) && c.wd.m ? c.wd : null, hurt = !!(WD && WD.inj >= 0);
+    cmGrow(c);   // after the days, so a week grows the same whether it was played day by day or at once
+    var WD = c.wd && c.wd.w === cmAbsW(c) && c.wd.m ? c.wd : null, hurt = !!(WD && WD.inj >= 0), daily = !!(WD && WD.x);
+    if (daily && mult == null && cmPracNow()) mult = cmPracNow().mult;   // the practice grade, for the week's ability work
     if (c.inj > 0 && !hurt) { c.inj--; c.energy = clamp(c.energy + 25, 0, 100); bodyWeek(c.bd, { rec: 2 }, c.age); if (!c.inj) cmNews('Cleared to play again.'); }
     else if (train) {
       var e0 = WD ? WD.e0 : c.energy;
-      c._wk = { xp: {}, s0: Object.assign({}, c.s), e0: e0, pj: c.proj, pp: c.proj ? (c.prog[c.proj] || 0) : 0 };
+      c._wk = { xp: daily ? WD.x : {}, s0: daily ? WD.s0 : Object.assign({}, c.s), e0: e0, pj: c.proj, pp: c.proj ? (c.prog[c.proj] || 0) : 0 };
       var B = trBudgetCM(c), t = cmWkT(c);
       if (hurt) { var Th = trLoad(c.tr), fr = Th > 0 ? clamp(WD.hd / Th, 0, 1) : 0, tf = {}; TRK.forEach(function (k) { tf[k] = (t[k] || 0) * fr; }); t = tf; }   // hurt mid-week: only the hours she trained count
       var f = trTop(t); c.plan.focus = trTop(c.tr); c.plan.int = trInt(c.tr, B);
       var A = cmAsp(c), R = trCalc(c, t, { B: B, age: c.age, energy: e0, asp: A.asp, aspF: A.aspF, spx: cmXpM(c), riskM: cmPerk('physio') ? 0.4 : 1, base: 20 });
-      var ups = cmGain(R.x, clamp(e0 / 70, 0.45, 1.1) * (mult || 1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1));
-      var bdd = bodyWeek(c.bd, t, c.age);
+      var ups, bdd;
+      if (daily) {   // the days already gave the gains: report them, and rest the body on the days lost to an injury
+        ups = SK.filter(function (k) { return c.s[k] > WD.s0[k]; }).map(function (k) { return SKL[k] + ' ' + c.s[k]; });
+        for (var dl = 0; dl < 7; dl++) if (!(WD.m & (1 << dl))) bodyWeek(c.bd, { rec: 2 }, c.age, null, 1 / 7);
+        bdd = {}; Object.keys(WD.b0).forEach(function (k) { bdd[k] = c.bd[k] - WD.b0[k]; });
+      } else {
+        ups = cmGain(R.x, clamp(e0 / 70, 0.45, 1.1) * (mult || 1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1));
+        bdd = bodyWeek(c.bd, t, c.age);
+      }
       abCareerFix(c, 'Lily'); abWeek(c, f === 'def' || (t.def || 0) >= B * 0.2 ? 'def' : 'balanced', clamp(R.sh / B, 0, 1.4) * 0.75 * (mult || 1) * (cmPerk('coach') ? 1.5 : 1), 'Lily', cmNews, cmAbToast, t);
       abAnnounce(c, 'Lily', cmNews, function (ks) { try { cmToast('<span class="px tl">READY TO LEARN</span><span class="up">' + ks.map(function (k) { return ABIL[k].n; }).join(', ') + '</span>', 'lvl'); } catch (x) {} });
       if (!WD) c.energy = clamp(c.energy + R.dE, 0, 100);   // with daily rules the days already spent and refilled it

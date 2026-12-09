@@ -3,6 +3,12 @@
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
 
+## Should spreading a skill over more days teach it better? · December 9, 2026
+**Author:** Claude (career clock, gains by day) · **Status:** idea, waiting on Eli · **Version:** the gains-by-day pull request
+- **Read in the source:** since gains come by the day, a skill's XP for the week is the same however its hours are spread over the days (only her energy each morning changes it). Two hours of passing on one day count the same as two days of one hour.
+- **Evidence is mixed:** classic motor-learning work favors spacing practice across days ([Human Kinetics summary](https://us.humankinetics.com/blogs/excerpt/distribution-of-practice-in-motor-learning-and-development)), but a 2025 study found massed practice better for serial skills ([PubMed 40778584](https://pubmed.ncbi.nlm.nih.gov/40778584/)).
+- **Option:** hours of one skill beyond about 1.5 h in a day count for less. The week plan already spreads sessions this way, so only plans with few training days would change.
+
 ## A second career started without reloading the page plays differently · December 9, 2026
 **Author:** Claude (career clock, fixed dice) · **Status:** waiting on Eli · **Version:** `main` at 9f3a58a, and the fixed-dice pull request
 - **Seen in a test, not in play:** start a career with seeded dice and press the same buttons 60 times; reload the page and do it again: the two careers are identical. Do it twice **without** reloading in between and other players' event results differ from about week 48 on, and Lily's own results after that. Same on `main` before fixed dice.
