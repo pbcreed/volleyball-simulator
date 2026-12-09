@@ -536,6 +536,7 @@ body.wd-on { overflow: hidden; }
 .ticker span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .25s ease; }
 .ticker #tkCall { text-align: right; }
 .ticker .warn { color: var(--leg); font-weight: 700; }
+.ticker .sigc { display: inline-block; min-width: 11px; margin-right: 5px; padding: 0 2px; border: 2px solid var(--line); background: var(--sand); color: var(--line); font-family: var(--f-display); font-size: 9px; line-height: 12px; text-align: center; vertical-align: 1px; }
 .ticker .fade { opacity: .35; }
 .fxkey { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--mute); }
 .fxkey span { display: inline-flex; align-items: center; gap: 5px; }
@@ -1748,6 +1749,10 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .trait { grid-row: 2; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .ebar { grid-row: 3; align-self: start; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .pc { grid-row: 4 / span 2; }
+/* Partner Stage 1: the partnership's record, goal and former partners run under both columns */
+.phist { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; } .phist .box { max-height: 220px; overflow: auto; } .phist .box td:first-child, .phist .box th:first-child { text-align: left; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .phist { grid-column: 1 / -1; }
+:root[data-lay="phone"] .phist .box th, :root[data-lay="phone"] .phist .box td { padding: 4px 3px; font-size: 11px; } :root[data-lay="phone"] .phist .box tr > :nth-child(6) { display: none; }
 .calup { display: flex; flex-direction: column; gap: 8px; border-top: 2px solid var(--bd2, var(--line)); padding-top: 10px; }
 :root[data-lay="desk"] .calp > .calup { grid-column: 2; grid-row: 4; border-top: 1px solid var(--bd2, var(--line)); align-self: start; }
 /* UI lab: phone density in the youth look: smaller panel titles, tighter panels and Go-to-it bar. */
@@ -6850,7 +6855,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var CALLN = { line: 1, angle: 2, fake3: 3, fake4: 4, pull: 5 }, CALLS2 = { line: 'block line', angle: 'block angle', fake3: 'fake cross, block line', fake4: 'fake line, block cross', pull: 'pull' };
   var tkT = 0;
   function sayPlay(t) { var el = $('tkPlay'); el.textContent = t; el.classList.remove('fade'); clearTimeout(tkT); tkT = setTimeout(function () { el.classList.add('fade'); }, 1800); }
-  function sayCall(t, warn) { var el = $('tkCall'); el.textContent = t; el.className = warn ? 'warn' : ''; }
+  // the right-hand ticker; card: a block call's number, shown as the little card she flashes behind her back
+  function sayCall(t, warn, card) {
+    var el = $('tkCall'); el.textContent = t; el.className = warn ? 'warn' : '';
+    if (card) { var k = document.createElement('b'); k.className = 'sigc tt'; k.textContent = card; k.setAttribute('data-tiph', 'Block call'); k.setAttribute('data-tip', 'The blocker flashes a card behind her back before the serve: 1 line, 2 angle, 3 fake cross, 4 fake line, 5 pull. A missed call shows as a mix-up in the feed.'); el.insertBefore(k, el.firstChild); }
+  }
   var pName = function (pl) { return pl.p.name || 'Bare'; };
   function hand(pl) { return { x: pl.x + (pl.side === 0 ? 4 : -4), d: pl.d, z: (pl.jh || 0) + 11 }; }
   var GRAV = 700;
@@ -7026,7 +7035,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (call) {
         var bp = sides[s][bi], nowS = performance.now(); bp.sig = { n: CALLN[call], t0: nowS };
         if (atk.miss && others[0]) { others[0].qAt = nowS + 250; others[0].dragAt = nowS + 250; bp.dragAt = nowS + 250; }
-        sayCall(pName(bp) + ' signals ' + CALLN[call] + ' · ' + CALLS2[call] + (atk.miss ? ' · mix-up!' : ''), !!atk.miss);
+        sayCall(pName(bp) + ': ' + CALLS2[call] + (atk.miss ? ' · mix-up!' : ''), !!atk.miss, CALLN[call]);
       }
       // remember where the real block goes so the fake can slide there late
       if (atk) atk._realD = clamp(bz === 'line' ? lineD : bz === 'angle' ? angD : hd, 0.1, 0.9);
@@ -10985,7 +10994,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function cmPlay(watch) {
     var c = CM = C.cm, E = c.ev; if (!E || E.done) return;
-    if (!c.partner) { c.partner = cmGenPartner(cmOvr(c.s)); cmTraitOf(c.partner); }   // no draft answered: a partner without a world player, her personality saved at once (as reading her used to)
+    if (!c.partner) { c.partner = cmGenPartner(cmOvr(c.s)); cmTraitOf(c.partner); ptStartHist(c); }   // no draft answered: a partner without a world player, her personality saved at once (as reading her used to)
     // the opponent was already scouted for this round (sometimes it's one of Lily's rivals)
     var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri], O = cmNextOpp(), base = O.base, riv = O.riv != null ? (c.rivals || []).filter(function (r2) { return r2.id === O.riv; })[0] || null : null;
     var oppN = O.oppN, them = JSON.parse(JSON.stringify(O.them)), pp = E.sub || ptView(c), us = [cmAsPlayer(c, true), cmAsPlayer(pp, false)];
@@ -11013,6 +11022,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmAfterMatch(M, base, riv) { return cmDice(C.cm, function () { cmAfterMatchRun(M, base, riv); }); }
   function cmAfterMatchRun(M, base, riv) {
     var c = CM = C.cm, E = c.ev; if (!E) { renderCM(); return; }
+    var opp0 = E.opp;   // kept for the former-partner line below
     E.opp = null;   // this round's opponent is used up; it stayed scouted while the match was watched, so the screen didn't scout another
     hlAfterMatch(M, base);   // highlights: no randomness, so results are unchanged
     var st = M.us[0].st, win = M.res === 'W', sets = M.sets.map(function (s) { return s[0] + '-' + s[1]; }).join(', '), rd = E.kind === 'dual' ? '' : evRd(E);
@@ -11028,7 +11038,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (E.kind === 'tourney') E.log.push({ rd: rd, res: M.res, sets: sets });
     if (E.wd && E.wd.cur) { E.wd.met.push({ t: E.wd.cur, rd: rd || 'Match', win: win }); E.wd.cur = null; }
     cmNews((win ? 'Won ' : 'Lost ') + sets + ' · ' + E.name + (rd ? ' (' + rd + ')' : '') + ' · ' + st.k + ' kills, ' + st.dig + ' digs, ' + st.ace + ' aces' + (ups.length ? ' · +' + ups.join(', +') : ''));
-    if (!E.sub && c.partner) ptMatch(c);
+    if (!E.sub && c.partner) ptMatch(c, win, E.name);
+    var exO = opp0 && ptExIn(c, opp0.tid); if (exO) cmNews((win ? 'Beat' : 'Lost to') + ' her old partner ' + exO.n.split(' ')[0] + '\'s team.');
     if (riv) { var R2 = (c.rivals || []).filter(function (r) { return r.id === riv.id; })[0]; if (R2) { R2[win ? 'w' : 'l']++; R2.last = { y: c.year, ev: E.name, rd: rd, res: win ? 'W' : 'L', sets: sets }; cmNews('Rivalry: ' + (win ? 'beat ' : 'lost to ') + R2.a + ' and ' + R2.b + '. Head-to-head now ' + R2.w + '-' + R2.l + '.', true); } }
     cmAdvanceEvent(win); cmGoals(); cmAch(); save(); renderCM();
   }
@@ -11049,6 +11060,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (fin === 'champ' || fin === 'final') c.finals = (c.finals || 0) + 1;
     if (E.tier === 'olympics') { c.ach.olympian = c.ach.olympian || c.year; if (fin === 'champ') c.ach.gold = c.year; }
     c.season.best = cmBest(c.season.best, E.finish);
+    if (!E.sub && c.partner) ptEvent(c, fin === 'champ', function (b) { return cmBest(b, E.finish); });
     c.evDone[c.year + '-' + E.w] = E.finish;
     cmWorldFinish(c, E, fin);
     cmNews(E.name + ': ' + E.finish + ' (+' + pts + ' ranking pts' + (E.prize ? ', $' + E.prize.toLocaleString() : '') + ')', fin === 'champ' || E.tier === 'olympics');
@@ -11240,8 +11252,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return false;
   }
   function ptChem(c, d) { var r = c && c.partner; if (r) r.chem = clamp((r.chem || 0) + d, 0, PT_CHEM.max); }
-  // a match together: chemistry; a training week: chemistry (not while Lily is hurt) and her own training
-  function ptMatch(c) { ptChem(c, PT_CHEM.match); }
+  // a training week: chemistry (not while Lily is hurt) and her own training (a match together: ptMatch, below)
   function ptWeek(c) { if (c.partner && !c.inj) ptChem(c, PT_CHEM.week); ptGrow(c); }
   // partners train on the same XP rules Lily does: a skill point costs the same, younger is faster, higher is slower.
   // A rising partner trains like Lily on a normal Balanced week; a steady one a bit less; a peaked one doesn't improve
@@ -11276,6 +11287,69 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // Lily's share of a prize, and her match XP factor, from the partnership
   function ptSplit(c) { return (c.partner && c.partner.split) || 0.5; }
   function ptXpm(c) { return (c.partner && c.partner.xpm) || 1; }
+
+  /* ---- Stage 1 (docs/partners.md): the partnership's history, former partners, requests and the season goal ----
+     c.partner.h   this partnership: { y0, w0 (when it began), w, l (matches together), t (titles), best (best finish),
+                   fw (first win together: event and year), late (1: begun on a save made before the history existed) }
+     c.exes        former partners, newest first (at most 12): { wid, n, y0, y1, w, l, t, best, gm (goals met), gn (goals set) }
+     c.partner.goal  this season's goal: { k (PT_GOALS key), y, o0 (team OVR then), r0 (rank then), t0 (career titles then) }
+     c.partner.gl  goals so far: [{ y, k, ok }]
+     c.partner.rq  her requests: { at (absolute week of the last), n (asked), yes (said yes) } */
+  var PT_GOALS = {
+    dev: { n: 'Develop together', d: 'Get better as a pair: the team\'s average OVR up by 3 by the next partner pick (2 in college, 1 as a pro).' },
+    climb: { n: 'Climb the ranking', d: 'Be ranked at least a fifth higher at the next partner pick than now.' },
+    titles: { n: 'Chase titles', d: 'Win at least one title together before the next partner pick.' }
+  };
+  // her requests take the place of some of the weekly story questions (about 1 week in 8), so the career gets no extra questions:
+  // at least 6 weeks apart, then about half of those questions are hers
+  var PT_RQ = { gap: 6, share: 0.5 };
+  function ptAbsW(c) { return c.year * 52 + c.week; }
+  function ptStartHist(c, late) { var r = c.partner; if (r && !r.h) r.h = { y0: c.year, w0: c.week, w: 0, l: 0, t: 0, best: null, fw: null, late: late ? 1 : 0 }; }
+  // an older save, once: the current partnership's history starts now
+  function ptHistFix(c) { if (!c.partner || c.partner.sub || c.partner.h) return false; ptStartHist(c, true); return true; }
+  // the partnership ends: it joins the former partners
+  function ptEndHist(c) {
+    var r = c.partner; if (!r || !r.h) return;
+    var v = ptView(c), h = r.h, gl = r.gl || [];
+    c.exes = [{ wid: r.wid || 0, n: v.name, y0: h.y0, y1: c.year, w: h.w, l: h.l, t: h.t, best: h.best, gm: gl.filter(function (g) { return g.ok; }).length, gn: gl.length }].concat(c.exes || []).slice(0, 12);
+  }
+  function ptEx(c, wid) { var L = c.exes || []; for (var i = 0; i < L.length; i++) if (wid && L[i].wid === wid) return L[i]; return null; }
+  // a world team ("id-id") with one of her former partners in it: that former partner's entry, or null
+  function ptExIn(c, tid) { if (!tid) return null; var ids = String(tid).split('-'); for (var i = 0; i < ids.length; i++) { var e = ptEx(c, +ids[i]); if (e) return e; } return null; }
+  // a match together: chemistry and the record (first win too); an event together: titles and best finish
+  function ptMatch(c, win, evName) {
+    ptChem(c, PT_CHEM.match);
+    var h = c.partner && c.partner.h; if (!h || win == null) return;
+    h[win ? 'w' : 'l']++; if (win && !h.fw) h.fw = (evName || 'a match') + ', ' + c.year;
+  }
+  function ptEvent(c, champ, best) { var h = c.partner && c.partner.h; if (!h) return; if (champ) h.t++; h.best = best(h.best); }
+  // the season goal
+  function ptTeamOvr(c) { var s = ptSheet(c); return s ? (cmOvr(c.s) + cmOvr(s)) / 2 : cmOvr(c.s); }
+  var PT_DEV = { youth: 3, college: 2, pro: 1 };   // 'develop together': OVR the pair should gain in a season (young players grow faster)
+  function ptGoalSet(c, k, rank) { if (!c.partner || !PT_GOALS[k]) return; c.partner.goal = { k: k, y: c.year, o0: Math.round(ptTeamOvr(c) * 10) / 10, r0: rank, t0: (c.titles || []).length, dn: PT_DEV[c.stage] || 1 }; }
+  // where the goal stands now: { k, ok, now, need } (numbers to show)
+  function ptGoalNow(c, rank) {
+    var g = c.partner && c.partner.goal; if (!g || !PT_GOALS[g.k]) return null;
+    if (g.k === 'dev') { var d = Math.round((ptTeamOvr(c) - g.o0) * 10) / 10; return { k: g.k, ok: d >= (g.dn || 3), now: d, need: g.dn || 3 }; }
+    if (g.k === 'climb') { var tg = Math.max(1, Math.floor(g.r0 * 0.8)); return { k: g.k, ok: rank <= tg, now: rank, need: tg }; }
+    var tt = (c.titles || []).length - g.t0; return { k: g.k, ok: tt >= 1, now: tt, need: 1 };
+  }
+  // the season is over (the next partner pick): the goal is met or missed. Returns the result, or null if none was set.
+  function ptGoalEnd(c, rank) {
+    var G = ptGoalNow(c, rank); if (!G) return null;
+    var r = c.partner; r.gl = (r.gl || []).concat([{ y: r.goal.y, k: G.k, ok: G.ok }]).slice(-12); r.goal = null;
+    if (G.ok) ptChem(c, 6);
+    return G;
+  }
+  // her requests: on a story-question week, due when she has been with Lily for a while and hasn't asked lately (draws one die when due)
+  function ptRqDue(c) {
+    var r = c.partner; if (!r || r.sub || !r.h || c.pending || c.retired || c.inj || (c.ev && !c.ev.done)) return false;
+    var at = r.rq ? r.rq.at : ptAbsW({ year: r.h.y0, week: r.h.w0 });
+    if (ptAbsW(c) - at < PT_RQ.gap) return false;
+    return rnd() < PT_RQ.share;
+  }
+  function ptRqAsked(c) { var r = c.partner; r.rq = { at: ptAbsW(c), n: ((r.rq && r.rq.n) || 0) + 1, yes: (r.rq && r.rq.yes) || 0 }; }
+  function ptRqYes(c) { var r = c.partner; if (r && r.rq) r.rq.yes++; }
   /* ---------- Lily in the player world (src/17): her partner, rivals and opponents are world players ----------
      The world lives in C.cm.world and rolls its own dice; this part only connects Lily's career to it.
      Lily's event gets an entry list when she enters (E.wd: k event key, f teams as player-id pairs, met, cur); her opponents
@@ -11748,8 +11822,34 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     { s: 'pro', w: 'Coach', t: 'Your shoulder is sore. Rest it, or keep swinging?', o: [['Rest it', { e: 15 }, 'Two easy days. It feels better.'], ['Swing through it', { x: { hit: 8 }, inj: [0.25, 2] }, 'Kept swinging.']] },
     { s: 'pro', w: 'Coach', t: 'A youth clinic wants you as a guest coach.', o: [['Coach the kids', { x: { mental: 6 }, m: 1500, e: -4 }, 'The kids were thrilled. Teaching sharpened her too.'], ['Pass', { e: 6 }, 'Rested instead.']] }
   ];
+  // a choice's question: a fixed one from CM_CHOICES, or one made for the moment (her partner's requests, the season goal)
+  function cmChoiceQ(X) { return X ? X.q || CM_CHOICES[X.id] : null; }
+  // her partner's requests (docs/partners.md, 2B): from the team's real state, each with a fair yes and a fair no
+  function cmRequestQ(c) {
+    var v = ptView(c); if (!v || !v.s) return null;
+    var nm = ptFirst(c), L = [], off = cmOffRole(c), weak = ['pass', 'set', 'hit', 'def', 'block'].filter(function (k) { return k !== off; }).sort(function (a2, b2) { return c.s[a2] - c.s[b2]; })[0], P = cmPS(c), role = cmRole(c), myBl = role === 'blocker';
+    var lastL = (c.news || []).slice(0, 6).filter(function (n) { return /^Lost /.test(n.t || ''); }).length;
+    L.push({ k: 1, t: 'Teams keep going after your ' + SKL[weak].toLowerCase() + '. Extra reps after practice this week? I\'ll feed you balls.', o: [['Extra reps', { x: (function () { var x = {}; x[weak] = 12; return x; })(), e: -8, ch: 4, rq: 1 }, nm + ' fed ball after ball. It is starting to click.'], ['Not this week', { e: 6 }, 'Saved the legs for the weekend.']] });
+    if (c.energy < 50) L.push({ k: 2, t: 'I\'m cooked and you look it too. Easy week?', o: [['Take it easy', { e: 14, ch: 3, rq: 1 }, 'An easy week. Both of you feel human again.'], ['Push through', { x: { all: 3 }, e: -6 }, 'Pushed through. Tired, but a little sharper.']] });
+    if (P.blk === 'auto' || P.blk === (myBl ? 'clover' : 'partner')) {
+      var mine = myBl ? v.s.block - c.s.block : c.s.block - v.s.block;
+      if (mine > 2) L.push({ k: 3, t: myBl ? 'Let me take the net for a while. I think I can slow their big hitter down.' : 'Can you take the net for a while? You read their hitters better than I do.', o: [[myBl ? 'Swap: you block' : 'Swap: I block', { blk: myBl ? 'partner' : 'clover', ch: 5, rq: 1 }, 'They swap jobs. Who takes the net is on the Team page.'], ['Keep our jobs', { x: { mental: 4 } }, 'They kept their jobs. Lily explained why.']] });
+    }
+    if (lastL >= 2) L.push({ k: 4, t: 'Those losses are bugging me. Film session tonight?', o: [['Watch film', { x: { mental: 10 }, ch: 4, e: -4, rq: 1 }, 'Film night. They found two patterns to fix.'], ['Let it go', { e: 5 }, 'Let it go and got some sleep.']] });
+    var q = L[Math.floor(rnd() * L.length)];
+    return { w: 'Partner', t: q.t, o: q.o, k: q.k };
+  }
+  // the season goal (docs/partners.md, 2C): asked right after each partner pick
+  function cmGoalQ(c) {
+    var o = Object.keys(PT_GOALS).map(function (k) { return [PT_GOALS[k].n, { goal: k }, 'Goal for the season: ' + PT_GOALS[k].n.toLowerCase() + '.']; });
+    return { w: 'Partner', t: 'New season together. What are we going for?', o: o, k: 9 };
+  }
+  // the season's goal is settled at the next partner pick (met: +6 chemistry, src/30a)
+  function cmGoalDone(c) { var G = ptGoalEnd(c, cmRank()); if (G) cmNews('Season goal ' + (G.ok ? 'met' : 'missed') + ': ' + PT_GOALS[G.k].n.toLowerCase() + '.', G.ok); }
+  function cmGoalAsk(c) { if (c.partner && !c.partner.sub && !c.retired) c.pending = { type: 'choice', id: 909, q: cmGoalQ(c) }; }
   function cmChoiceMaybe() {
     var c = CM; if (c.pending || c.retired || c.inj || (c.ev && !c.ev.done) || rnd() > 0.13) return;
+    if (ptRqDue(c)) { var rq = cmRequestQ(c); if (rq) { ptRqAsked(c); c.pending = { type: 'choice', id: 900 + rq.k, q: rq }; return; } }   // her request instead (src/30a)
     var pool = CM_CHOICES.map(function (q, i) { return i; }).filter(function (i) { var q = CM_CHOICES[i]; return q.s === 'all' || q.s === c.stage; });
     if (c.lastChoice != null) pool = pool.filter(function (i) { return i !== c.lastChoice; });
     if (!pool.length) return;
@@ -11768,6 +11868,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var ups = cmGain(x, 1); if (ups.length) out.push('+' + ups.join(', +'));
     }
     if (fx.ch && c.partner) ptChem(c, fx.ch);
+    if (fx.rq) ptRqYes(c);
+    if (fx.blk) cmPS(c).blk = fx.blk;
+    if (fx.goal) ptGoalSet(c, fx.goal, cmRank());
     if (fx.m) c.money = Math.max(0, (c.money || 0) + fx.m);
     if (fx.inj && rnd() < fx.inj[0]) { c.inj = fx.inj[1]; out.push('It got worse: out ' + c.inj + ' weeks.'); }
     return out;
@@ -11840,9 +11943,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function cmStoryHtml() {
     var c = CM, P = c.pending, A = c.storyAfter;
-    if (A) { var q2 = CM_CHOICES[A.id], o2 = q2 && q2.o[A.i]; if (!o2) return ''; return stHtml({ name: 'Lily', text: o2[0] + '.', note: o2[2], fx: cmFxTxt(o2[1]).split(', ').filter(function (x) { return x && x !== 'nothing much'; }).concat(A.res), opts: '<button type="button" class="btn big gobtn" data-act="storyok">Continue</button>' }); }
+    if (A) { var q2 = cmChoiceQ(A), o2 = q2 && q2.o[A.i]; if (!o2) return ''; return stHtml({ name: 'Lily', text: o2[0] + '.', note: o2[2], fx: cmFxTxt(o2[1]).split(', ').filter(function (x) { return x && x !== 'nothing much'; }).concat(A.res), opts: '<button type="button" class="btn big gobtn" data-act="storyok">Continue</button>' }); }
     if (!P || P.type !== 'choice') return '';
-    var q = CM_CHOICES[P.id]; if (!q) return '';
+    var q = cmChoiceQ(P); if (!q) return '';
     var gr = ST_GREET[q.w] || ['Hey.'];
     return stHtml({ name: ST_NAME[q.w] || q.w, text: gr[P.id % gr.length] + ' ' + q.t, opts: q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + ' stOpt" data-act="choice" data-i="' + i + '"><span>' + esc(o[0]) + '</span><small>' + esc(cmFxTxt(o[1])) + '</small></button>'; }).join('') });
   }
@@ -11855,7 +11958,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return stHtml({ name: ST_NAME[q.w] || q.w, text: gr[P.id % gr.length] + ' ' + q.t, opts: q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + ' stOpt" data-ec="choice" data-i="' + i + '"><span>' + esc(o[0]) + '</span></button>'; }).join('') });
   }
   function cmChoiceHtml(P) {
-    var q = CM_CHOICES[P.id]; if (!q) return '';
+    var q = cmChoiceQ(P); if (!q) return '';
     var col = ({ Coach: '#2E9E5B', Mom: '#D9568A', Dad: '#3E7CC4', Partner: 'var(--up)', Friend: '#8C6BC8' })[q.w] || 'var(--up)';
     return '<section class="panel choicep"><div class="ptitle px">' + icon('chat', 12) + ' QUICK DECISION</div><div class="msg big"><span class="mav px" style="background:' + col + '">' + q.w.charAt(0) + '</span><div class="mbody"><div class="mwho"><b>' + q.w + '</b></div>' + esc(q.t) + '</div></div>' +
       '<div class="row2">' + q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + '" data-act="choice" data-i="' + i + '">' + esc(o[0]) + '</button>'; }).join('') + '</div><div class="mini">' + q.o.map(function (o) { return '<b>' + esc(o[0]) + ':</b> ' + cmFxTxt(o[1]); }).join(' · ') + '</div></section>';
@@ -11863,7 +11966,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmFxTxt(fx) {
     var t = [];
     if (fx.x) Object.keys(fx.x).forEach(function (k) { t.push((k === 'all' ? 'every skill' : k === 'focus' ? 'focus skill' : SKL[k]) + ' +' + fx.x[k] + ' XP'); });
-    if (fx.e) t.push((fx.e > 0 ? '+' : '') + fx.e + ' energy'); if (fx.ch) t.push('+' + fx.ch + ' chemistry'); if (fx.m) t.push('+' + money(fx.m)); if (fx.inj) t.push('injury risk');
+    if (fx.e) t.push((fx.e > 0 ? '+' : '') + fx.e + ' energy'); if (fx.ch) t.push('+' + fx.ch + ' chemistry'); if (fx.m) t.push('+' + money(fx.m)); if (fx.inj) t.push('injury risk'); if (fx.blk) t.push(fx.blk === 'partner' ? 'partner blocks' : 'Lily blocks'); if (fx.goal) t.push(PT_GOALS[fx.goal].d);
     return t.join(', ') || 'nothing much';
   }
 
@@ -12176,6 +12279,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (c.pending && c.pending.type === 'partner' && c.pending.opts && c.pending.opts[0] && !c.pending.opts[0].role && !c.pending.opts[0].keep) c.pending.opts = cmPartnerChoice();   // older offers had no trade-offs
       if (!c.retired && !c.world) cmWorldInit(c);   // older saves get their player world once (rivals and partner join it)
       ptHomeFix(c);   // and her partner moves onto her world player (src/30a)
+      ptHistFix(c);   // and her partnership's history starts (src/30a, Stage 1)
       if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank
       if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
       if (!LOOK_N[c.lk] || (c.stage === 'pro' && c.lk !== 'pro')) c.lk = cmLookGuess(c);   // a pro wears the pro look (older saves kept varsity until season end)
@@ -12455,11 +12559,21 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
 
   /* ---- team: partner, game plan, rivals ---- */
+  // the partnership's story (docs/partners.md, 9C and 2C): together since, record, titles, the season goal, former partners
+  function cmPartnerHist(c) {
+    var r = c.partner, h = r && r.h, o = '', yrs = function (a, b) { return a === b ? '' + a : a + '-' + b; };
+    if (h) o += '<div class="mini">' + (h.late ? 'Counted since ' : 'Together since ') + h.y0 + ' · ' + h.w + '-' + h.l + ' · ' + h.t + ' title' + (h.t === 1 ? '' : 's') + (h.best ? ' · best: ' + esc(h.best) : '') + (h.fw ? ' · first win: ' + esc(h.fw) : '') + '</div>';
+    var G = ptGoalNow(c, cmRank());
+    if (G) { var gd = PT_GOALS[G.k], nw = G.k === 'dev' ? (G.now >= 0 ? '+' : '') + G.now + ' of +' + G.need + ' OVR' : G.k === 'climb' ? 'rank ' + G.now + ', need ' + G.need : G.now + ' of ' + G.need + ' title'; o += '<div class="mini"><span class="tt" tabindex="0"' + tipA(gd.n, gd.d + ' Met: +6 [[chem|chemistry]].') + '>' + icon(G.ok ? 'star' : 'plus', 10) + ' Goal: ' + gd.n + ' · ' + nw + (G.ok ? ' · met' : '') + '</span></div>'; }
+    var X = c.exes || [];
+    if (X.length) o += '<details class="fold"' + (cmFold.exes ? ' open' : '') + ' data-fold="exes"><summary><span class="mini">Former partners (' + X.length + ')</span></summary><div class="box"><table><thead><tr><th>Partner</th><th>Years</th><th>W-L</th><th>Titles</th><th>Best</th><th>Goals</th></tr></thead><tbody>' + X.map(function (e) { return '<tr><td>' + esc(e.n) + '</td><td>' + yrs(e.y0, e.y1) + '</td><td>' + e.w + '-' + e.l + '</td><td>' + e.t + '</td><td>' + esc(e.best || '-') + '</td><td>' + (e.gn ? e.gm + '/' + e.gn : '-') + '</td></tr>'; }).join('') + '</tbody></table></div></details>';
+    return o ? '<div class="phist">' + o + '</div>' : '';
+  }
   function cmTeamScreen() {
     var c = CM, p = ptView(c), rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
     var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' PARTNER</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + esc(p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
       '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
-      (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + '<div class="ebar"><span class="mini tt" tabindex="0"' + tipA('Chemistry', 'See [[chem|chemistry]].') + '>' + icon('heart', 11) + ' Chemistry</span>' + segBar(p.chem || 0, 10, 'var(--pink)') + '<b>' + Math.round(p.chem || 0) + '</b></div>' + cmPartnerPros(p, true) + '</section>' : '';
+      (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + '<div class="ebar"><span class="mini tt" tabindex="0"' + tipA('Chemistry', 'See [[chem|chemistry]].') + '>' + icon('heart', 11) + ' Chemistry</span>' + segBar(p.chem || 0, 10, 'var(--pink)') + '<b>' + Math.round(p.chem || 0) + '</b></div>' + cmPartnerPros(p, true) + cmPartnerHist(c) + '</section>' : '';
     var rivals = rv.length ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + rv.map(function (r) {
       var lead = r.w > r.l ? 'Lily leads' : r.w < r.l ? 'They lead' : r.w + r.l ? 'Dead even' : 'Haven\'t met yet';
       return '<div class="rival"><div class="rsprs">' + sprC(r.la, tok('--opp'), 'idle', 'mid', -1, 2) + sprC(r.lb, tok('--opp'), 'idle', 'mid', -1, 3) + '</div><div class="rinfo"><b>' + esc(r.a) + ' / ' + esc(r.b) + '</b><div class="mini">' + lead + ' · they play up about ' + r.edge + ' against her</div></div><div class="h2h px"><b>' + r.w + '-' + r.l + '</b><span>H2H</span></div></div>';
@@ -12575,9 +12689,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       return;
     }
     else if (a === 'choice') {
-      var P2 = c.pending, q = P2 && CM_CHOICES[P2.id], o = q && q.o[+b.dataset.i]; if (!o) return;
+      var P2 = c.pending, q = cmChoiceQ(P2), o = q && q.o[+b.dataset.i]; if (!o) return;
       c.pending = null; var res = cmApplyFx(o[1]); cmNews(q.w + ': ' + o[2] + (res.length ? ' ' + res.join(' ') : ''));
-      c.storyAfter = { id: P2.id, i: +b.dataset.i, res: res };
+      c.storyAfter = { id: P2.id, i: +b.dataset.i, res: res }; if (P2.q) c.storyAfter.q = P2.q;
     }
     else if (a === 'storyok') c.storyAfter = null;
     else if (a === 'recapok') c.recap = null;
@@ -12594,7 +12708,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (a === 'cont') cmContinue();
     else if (a === 'sub') { cmSubV = b.dataset.v; try { localStorage.setItem('eli-cm-sub', cmSubV); } catch (x) {} }
     else if (a === 'next') cmWeek(false);
-    else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; c.pending = null; if (po.keep) { var up = ptKeep(c), pv = ptView(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; c.partner = cmWorldPartner(c, po); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } }
+    else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; ptEndHist(c); c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
     else if (a === 'recruit') { var o = c.pending.opts[+b.dataset.i]; c.pending = null; c.committed = o; cmNews(o.pro ? 'Lily will turn pro in January.' : 'Lily commits to ' + o.n + '!', true); }
     else if (a === 'retire') cmRetire();
     else if (a === 'abl') { var ak = b.dataset.k; if (abCanLearn(c, ak)) { c.proj = ak; cmNews('Started learning ' + ABIL[ak].n + '.'); } }
@@ -14348,7 +14462,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (cmWeekHeld(CM)) $('cmScreen').querySelectorAll('[data-act="week"],[data-act="toevent"],[data-act="practice"]').forEach(function (b2) { b2.disabled = true; });
     $('cmInbox').innerHTML = ph ? '' : inboxHtml(CM, bubble, 'cm'); if (!ph) inboxSeen(CM);
     tickDraw('cm');
-    var sth = cmBusy ? '' : (CM.recap ? cmRecapHtml() : cmStoryHtml()); $('cmStory').innerHTML = sth; if (CM.recap) sth = ''; if (sth) { var P0 = CM.pending, A0 = CM.storyAfter, wq = A0 ? (CM_CHOICES[A0.id] || {}).w : P0 ? (CM_CHOICES[P0.id] || {}).w : 'Coach'; stStart($('cmStory'), wq, CM.look, A0 ? 1 : 0, 'cm'); }
+    var sth = cmBusy ? '' : (CM.recap ? cmRecapHtml() : cmStoryHtml()); $('cmStory').innerHTML = sth; if (CM.recap) sth = ''; if (sth) { var P0 = CM.pending, A0 = CM.storyAfter, wq = A0 ? (cmChoiceQ(A0) || {}).w : P0 ? (cmChoiceQ(P0) || {}).w : 'Coach'; stStart($('cmStory'), wq, CM.look, A0 ? 1 : 0, 'cm'); }
     sprFlush(); if (cmTab === 'home') { HERO_ID = 'hero'; HERO_EC = false; heroLoop(); } if (cmTab === 'train' && cmSubV === 'hours') stripStart('cm'); if (cmDrill) drillLoop();
   }
 
