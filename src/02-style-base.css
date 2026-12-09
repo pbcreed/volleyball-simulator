@@ -81,6 +81,8 @@ body.bigpic .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); align-con
 .sheetb > .panel > .ptitle:first-child, .sheetb > .scout > .ptitle:first-child { display: none; }
 .sheet.anim { animation: shUp .25s cubic-bezier(.2, .9, .3, 1); }
 @keyframes shUp { from { transform: translate(-50%, 40%); opacity: 0; } } @keyframes shFade { from { opacity: 0; } }
+.sheet.out { animation: shDown .15s ease-in both; } .sheetbg.out { animation: shOut .15s ease-in both; }
+@keyframes shDown { to { transform: translate(-50%, 40%); opacity: 0; } } @keyframes shOut { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheetbg { animation: none; } }
 .scoutmini { display: flex; flex-direction: column; gap: 3px; border: 2px solid var(--line); border-left: 6px solid var(--opp); border-radius: var(--r); padding: 8px 10px; background: var(--panel2); font-size: 13px; }
 .scoutmini .px { font-size: 8px; color: var(--opp); } .scoutmini .row { gap: 8px; margin-top: 4px; } .scoutmini .btn { padding: 6px 10px; font-size: 13px; }

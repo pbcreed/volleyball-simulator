@@ -429,7 +429,7 @@
             digPre = function () {
               var zz = zone(), mix = dv ? 0.85 : 0.55;
               dp = { x: gp.tx + (zz.x - gp.tx) * mix, d: clamp(gp.td + (zz.d - gp.td) * mix, 0.08, 0.92) };
-              if (dv) { gp.tx = gp.x + (dp.x - gp.x) * 0.3; gp.td = gp.d + (dp.d - gp.d) * 0.3; gp.pose = 'ready'; }   // read it, take a step, stay low
+              if (dv) { gp.tx = gp.x + (dp.x - gp.x) * 0.3; gp.td = gp.d + (dp.d - gp.d) * 0.3; gp.pose = 'ready'; gp.slowRead = true; }   // read it, take a step, stay low
               else { gp.tx = dp.x - (gp.side === 0 ? 4 : -4); gp.td = dp.d; gp.pose = 'ready'; }
             };
             if (dv) diveCue = function () { if (!dp) return; var dsg = dp.x > gp.x ? 1 : -1; if (Math.abs(dp.x - gp.x) < 6) dsg = gp.side === 0 ? 1 : -1; gp.tx = dp.x - dsg * 15; gp.td = dp.d; gp.pose = 'dive'; };

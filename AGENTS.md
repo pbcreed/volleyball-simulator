@@ -73,6 +73,7 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `key-rally-predict` | Key rally "what if" predictions: a copy stands where she stands, never touches the real match, repeats exactly, doesn't peek, opponent answers are played | about 60 s |
 | `key-rally-ui` | Key Rallies screen and replay in Simulator doubles, computer and phone | about 50 s |
 | `key-rally-motion` | Key rallies play smoothly frame by frame: no jumps or impossible speeds, held decisions, no camera snaps, teammates never on top of each other, no sliding poses | about 30 s |
+| `match-motion` | Watched matches play smoothly frame by frame: no jumps, runs at real sand speeds, no pose flashes, no sliding passes or sets, no ball skips | about 25 s |
 | `ai-iq` | Volleyball IQ: off is exact, on is repeatable, no manual bonus, no peeking at the hidden shot | about 13 s |
 | `key-rally` | Key rally decisions: copying the AI gives the AI's match, commitment, perception | about 2 s |
 | `spatial` | The hidden spatial model changes no results and obeys physics | about 2 s |

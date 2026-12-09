@@ -86,6 +86,8 @@ body.bigpic .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); align-con
 .sheetb > .panel > .ptitle:first-child, .sheetb > .scout > .ptitle:first-child { display: none; }
 .sheet.anim { animation: shUp .25s cubic-bezier(.2, .9, .3, 1); }
 @keyframes shUp { from { transform: translate(-50%, 40%); opacity: 0; } } @keyframes shFade { from { opacity: 0; } }
+.sheet.out { animation: shDown .15s ease-in both; } .sheetbg.out { animation: shOut .15s ease-in both; }
+@keyframes shDown { to { transform: translate(-50%, 40%); opacity: 0; } } @keyframes shOut { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheetbg { animation: none; } }
 .scoutmini { display: flex; flex-direction: column; gap: 3px; border: 2px solid var(--line); border-left: 6px solid var(--opp); border-radius: var(--r); padding: 8px 10px; background: var(--panel2); font-size: 13px; }
 .scoutmini .px { font-size: 8px; color: var(--opp); } .scoutmini .row { gap: 8px; margin-top: 4px; } .scoutmini .btn { padding: 6px 10px; font-size: 13px; }
@@ -6074,7 +6076,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       else if (pl.lungeT != null && ck - pl.lungeT >= 0 && ck - pl.lungeT < 420 && !air) { pose = 'lunge'; Y += 1; }   // desperate reach on a scramble
       else if (sinceS >= 0 && sinceS < 70) pose = 'set';                                 // ball lands in the hands
       else if (sinceS >= 70 && sinceS < 280) pose = 'setx';                              // and gets pushed out
-      else if (!air && pl.bumpPrepT != null && ck - pl.bumpPrepT >= 0 && ck - pl.bumpPrepT < 600 && !(pl.bumpT >= pl.bumpPrepT)) { pose = 'pass'; Y += 1; }   // platform out early, low under the ball
+      else if (!air && (spd2 < 52 || (pl._ph && pl._ph.p === 'pass')) && pl.bumpPrepT != null && ck - pl.bumpPrepT >= 0 && ck - pl.bumpPrepT < 600 && !(pl.bumpT >= pl.bumpPrepT)) { pose = 'pass'; Y += 1; }   // (not while still running over 3 m/s: the platform comes out once she is there)   // platform out early, low under the ball
       else if (pl.setPrepT != null && ck - pl.setPrepT >= 0 && ck - pl.setPrepT < 700 && !(pl.setT >= pl.setPrepT)) pose = 'set';   // hands up early, under the ball
       else if (!air && sinceL >= 0 && sinceL < 190 && sinceA >= 0 && sinceA < 1600) { pose = 'land'; if (sinceL < 90 && pl.big) Y += 1; }   // two-foot landing after an attack, knees soaking it up
       else if (!air && sinceL >= 0 && sinceL < 130) { Y += 1; if (pose === 'idle' || pose === 'run') pose = 'ready'; }   // soak up the landing
@@ -6086,6 +6088,15 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     if (!air && !moving && play && play.segs && !play.done && (pose === 'idle' || pose === 'ready') && !pl.diveOn) { pose = 'ready'; if (Math.sin(t / 105 + pl.hx * 3) > 0.25) Y -= 1; }
     if (pose === 'idle' && Math.sin(t / 380 + pl.hx) > 0.75) Y -= 1;
+    // Dec 9: no pose flashes. Run, shuffle, ready and idle follow her speed, which sways across their limits, so one of them
+    // holds a tenth of a second before another may take over; and an action pose lingers three pictures before falling back to
+    // one of them, so the next action (plant, then rise) follows without a standing pose flashing in between. Rally time.
+    var softP = pose === 'run' || pose === 'shuffle' || pose === 'ready' || pose === 'idle', ph0 = pl._ph;
+    if (!ph0 || ck < ph0.t) pl._ph = { p: pose, t: ck, seen: ck, soft: softP };
+    else if (ph0.p === pose) ph0.seen = ck;
+    else if (softP && ph0.soft && ck - ph0.t < 110) pose = ph0.p;
+    else if (!ph0.soft && (softP || (ph0.p === 'setx' && pose === 'set')) && !air && !pl.diveOn && ck - ph0.seen < 50) pose = ph0.p;
+    else pl._ph = { p: pose, t: ck, seen: ck, soft: softP };
     var tArg = pose === 'run' || pose === 'shuffle' ? (pl.stride || 0) * 12 : t;
     if (arena.fmt === 6) { cx.save(); cx.globalAlpha = 0.2; cx.transform(1, 0, 0, -1, 0, 2 * Y); player(mqSlot(pl), cx, X, Y, pl.p.look, J, null, pose, f, false, tArg); cx.restore(); }   // glossy indoor floor reflection
     player(mqSlot(pl), cx, X, Y, pl.p.look, J, pl.p.isEli ? tok('--up') : tok('--line'), pose, f, !!pl.p.isEli, tArg, outline);   // legs step with distance covered, not the clock
@@ -7114,7 +7125,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
             digPre = function () {
               var zz = zone(), mix = dv ? 0.85 : 0.55;
               dp = { x: gp.tx + (zz.x - gp.tx) * mix, d: clamp(gp.td + (zz.d - gp.td) * mix, 0.08, 0.92) };
-              if (dv) { gp.tx = gp.x + (dp.x - gp.x) * 0.3; gp.td = gp.d + (dp.d - gp.d) * 0.3; gp.pose = 'ready'; }   // read it, take a step, stay low
+              if (dv) { gp.tx = gp.x + (dp.x - gp.x) * 0.3; gp.td = gp.d + (dp.d - gp.d) * 0.3; gp.pose = 'ready'; gp.slowRead = true; }   // read it, take a step, stay low
               else { gp.tx = dp.x - (gp.side === 0 ? 4 : -4); gp.td = dp.d; gp.pose = 'ready'; }
             };
             if (dv) diveCue = function () { if (!dp) return; var dsg = dp.x > gp.x ? 1 : -1; if (Math.abs(dp.x - gp.x) < 6) dsg = gp.side === 0 ? 1 : -1; gp.tx = dp.x - dsg * 15; gp.td = dp.d; gp.pose = 'dive'; };
@@ -8597,6 +8608,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // freezes only on its big moments (a hero shot's bullet time and impact, a roof block or a big kill's boom, a close line call)
   var KR_PACE = { step: 1.75, replay: 1.25 };
   function krBigNow(ts) { return (LEGEND.heroT && ts - LEGEND.heroT < 600) || (arena.shakeBig && ts - arena.shakeBig < 400); }
+  // Watched matches (Eli, Dec 9: 2B): runs are drawn at real sand speeds, about 6.7 m/s flat out and 7.4 on an all-out chase
+  // (docs/realism.md; the court is 17.25 px a metre), and players read the ball sooner so they still get there. Drawing only.
+  var RUN_PX = 116, CHASE_PX = 128;
   var lastTs = 0;
   function tick(ts, id) {
     if (!play || id !== loopId) return;
@@ -8626,16 +8640,19 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (play && play.tlr) { tlrActor(pl, dt, n, h); return; }   // Key Rallies K3R: the replay places everyone
       // movement: accelerate smoothly toward the spot, cruise, then ease in to a stop (one 2D vector, so diagonals stay even)
       if (!play || !play.swAt) { if (pl.side === 0 && pl.tx > NETX - 3) pl.tx = NETX - 3; else if (pl.side === 1 && pl.tx < NETX + 3) pl.tx = NETX + 3; }
-      var DS = 138, vmx = de < 460 ? 300 : 165, acc = de < 460 ? 2200 : 950;
-      if (de >= 460 && pl.sprint && arena.clock < pl.sprint) { vmx = 230; acc = 1500; }   // all-out chase on a scramble
+      var DS = 138, vmx = de < 460 ? 300 : RUN_PX, acc = de < 460 ? 2200 : 950;
+      if (de >= 460 && pl.sprint && arena.clock < pl.sprint) { vmx = CHASE_PX; acc = 1500; }   // all-out chase on a scramble
       // read, then move: a new spot means a beat of reaction first, then a run paced to get there just before the ball,
       // instead of sprinting the instant the ball leaves the hand and waiting at the spot
       var sg0 = play && play.seg, mvd = pl._ltx == null ? 99 : Math.abs(pl.tx - pl._ltx) + Math.abs(pl.td - pl._ltd) * DS;
       if (sg0 && !(play && play.swAt) && mvd > 10) {
         var rem = Math.max(120, sg0.dur - play.t), quick = pl.diveOn || pl.pose === 'dive' || pl.apr || pl.air || pl.pose === 'serve';
-        if (!(pl.reactUntil && arena.clock < pl.reactUntil)) { var rd0 = pl.p ? clamp(290 - ((pl.p.def || 50) - 50) * 2.2 - ((pl.p.mental || 50) - 50) * 0.6, 150, 360) : 240; pl.reactUntil = quick || pl._ltx == null ? 0 : arena.clock + Math.min(rd0, rem * 0.35); pl._otx = pl._ltx; pl._otd = pl._ltd; }
-        pl.arrBy = quick ? 0 : arena.clock + rem - Math.min(170, rem * 0.2);
+        if (!(pl.reactUntil && arena.clock < pl.reactUntil)) { var rd0 = pl.p ? clamp(290 - ((pl.p.def || 50) - 50) * 2.2 - ((pl.p.mental || 50) - 50) * 0.6, 150, 360) : 240; pl.reactUntil = quick || pl._ltx == null ? 0 : arena.clock + (pl.slowRead ? Math.min(rd0, rem * 0.35) : Math.min(rd0 * 0.5, rem * 0.15)); pl._otx = pl._ltx; pl._otd = pl._ltd; }
+        // a pass or a set is finished before she runs on: the follow-through never slides (Dec 9)
+        var busy = Math.max(pl.bumpT == null ? 0 : pl.bumpT + 300, pl.setT == null ? 0 : pl.setT + 280); if (!quick && pl._ltx != null && busy > arena.clock && busy - arena.clock <= 300) pl.reactUntil = Math.max(pl.reactUntil || 0, busy);
+        pl.arrBy = quick ? 0 : arena.clock + rem - (pl.slowRead ? Math.min(170, rem * 0.2) : Math.min(340, rem * 0.32));   // there early enough to plant before the ball (Eli, Dec 9: 3B)
       }
+      pl.slowRead = false;   // (src/21: a digger about to dive reads the hitter a full beat first; the blocker's jump is timed from where she stands)
       if (!sg0) { pl.reactUntil = 0; pl.arrBy = 0; }
       pl._ltx = pl.tx; pl._ltd = pl.td;
       var reacting = pl.reactUntil && arena.clock < pl.reactUntil && pl._otx != null, ptx = reacting ? pl._otx : pl.tx, ptd = reacting ? pl._otd : pl.td;
@@ -8728,6 +8745,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (s.pre) s.pre();
       if (s.keyStart && !play.keyAction) showKeyAction(s.keyStart);
       play.from = s.from ? s.from() : null; play.to = s.to ? s.to() : null;
+      // the last flight can end a little away from where this touch really is (a diver slides on): the gap is closed over a few
+      // pictures instead of in one (Dec 9). Only inside a rally, and only for small gaps: a serve toss or a new ball starts clean.
+      // And only a ball staying on one side (a dig, a pass, a set): a ball on its way over the net keeps its exact path, which the block is timed to.
+      play.skip = null;
+      if (play.from && play.to && arena.ball && play.si > 1 && (play.from.x - NETX) * (play.to.x - NETX) > 0) { var skx = arena.ball.x - play.from.x, skd = arena.ball.d - play.from.d, skz = arena.ball.z - play.from.z, skm = Math.sqrt(skx * skx + skd * skd * 19044 + skz * skz); if (skm > 5 && skm < 60) play.skip = { x: skx, d: skd, z: skz }; }
       if (play.from) arena.ball = { x: play.from.x, d: play.from.d, z: play.from.z };
       if (!arena.trail) arena.trail = [];
       arena.bs = s.bs || 'normal'; if (arena.bs !== 'hard') arena.trail = []; play.lastDot = -999;
@@ -8743,6 +8765,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       arena.ball = { x: play.from.x + (to.x - play.from.x) * k, d: play.from.d + (to.d - play.from.d) * k, z: Math.max(0, play.from.z + (to.z - play.from.z) * k + (sg.h || 0) * 4 * k * (1 - k)) };
       if (sg.wob && k < 0.97) { var wb = Math.sin(k * Math.PI); arena.ball.x += Math.sin(play.t / 52) * 2.4 * wb; arena.ball.d += Math.cos(play.t / 75) * 0.025 * wb; }   // shanked ball knuckles
       arena.ball.x += windX(sg, k);
+      if (play.skip && play.t < 100) { var skk = 1 - play.t / 100; arena.ball.x += play.skip.x * skk; arena.ball.d += play.skip.d * skk; arena.ball.z = Math.max(0, arena.ball.z + play.skip.z * skk); }
       if (sg.bs === 'float' && k < 0.95) { var wa = Math.sin(k * Math.PI); arena.ball.d += Math.sin(play.t / 34) * 0.04 * wa; arena.ball.z += Math.sin(play.t / 50) * 3.2 * wa; }
       if (sg.bs === 'hard') { arena.trail.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z }); if (arena.trail.length > 10) arena.trail.shift(); }
       else if (sg.bs && sg.bs !== 'normal' && play.t - (play.lastDot || 0) >= 30) { play.lastDot = play.t; arena.path.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: performance.now(), bs: sg.bs }); }
@@ -12018,15 +12041,21 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     g.drawImage(bgCanvas(false), 0, 0); drawCrowd(g, performance.now(), true);
     var me = HERO_EC ? C.eliLook : c ? c.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
     var mate = HERO_EC ? ((C.ec && ecMate(C.ec.partner)) || { look: BASE_LOOK }).look : c && c.partner ? c.partner.look : C.eliLook;
-    var A = { x: 126, y: 90 }, B = { x: 194, y: 88 }, per = 1300, ph = (t % (per * 2)) / per, toB = ph < 1, k = toB ? ph : ph - 1;
-    var from = toB ? A : B, to = toB ? B : A, bx = from.x + (to.x - from.x) * k, by = from.y - 14 - 100 * k * (1 - k);
-    var near = function (side) { return (toB && side === 'A' && k < 0.18) || (!toB && side === 'A' && k > 0.82) || (toB && side === 'B' && k > 0.82) || (!toB && side === 'B' && k < 0.18); };
+    // Dec 9 (Eli: 4B): nobody stands with her arms down. Each waits in a ready stance, takes a small step in under the ball with
+    // her hands up, sets it, follows through, and steps back. Existing poses only.
+    var A = { x: 126, y: 90 }, B = { x: 194, y: 88 }, per = 1300, ph = (t % (per * 2)) / per, toB = ph < 1, k = toB ? ph : ph - 1, STEP = 2;
+    var act = function (c) {   // c: her own clock, 0 when she touches the ball, 2 when it is back
+      var since = c, until = 2 - c, off = until < 0.5 ? 1 - until / 0.5 : since < 0.4 ? 1 - since / 0.4 : 0;
+      return { pose: since < 0.14 ? 'setx' : until < 0.22 ? 'set' : 'ready', off: Math.round(STEP * off), dip: since < 0.07 || until < 0.05 ? 1 : 0 };
+    };
+    var aA = act(ph), aB = act((ph + 1) % 2), ax = A.x + aA.off, bx2 = B.x - aB.off;
+    var fx0 = toB ? A.x + STEP : B.x - STEP, fx1 = toB ? B.x - STEP : A.x + STEP, fy0 = toB ? A.y : B.y, bx = fx0 + (fx1 - fx0) * k, by = fy0 - 14 - 100 * k * (1 - k);
     var sh = function (x, y, w) { g.globalAlpha = 0.22; px(g, x - w / 2, y, w, 2, tok('--line')); g.globalAlpha = 1; };
-    sh(A.x, A.y, 10); sh(B.x, B.y, 10); sh(bx, A.y + (B.y - A.y) * (toB ? k : 1 - k) + 1, 4);
-    player(HERO_EC ? null : 0, g, A.x, A.y, me, tok('--leg'), null, near('A') ? (toB ? 'ready' : 'set') : 'idle', 1, false, t);
-    player(HERO_EC ? null : 1, g, B.x, B.y, mate, tok('--up'), null, near('B') ? (toB ? 'set' : 'ready') : 'idle', -1, false, t);
+    sh(ax, A.y, 10); sh(bx2, B.y, 10); sh(bx, A.y + (B.y - A.y) * (toB ? k : 1 - k) + 1, 4);
+    player(HERO_EC ? null : 0, g, ax, A.y + aA.dip, me, tok('--leg'), null, aA.pose, 1, false, t);
+    player(HERO_EC ? null : 1, g, bx2, B.y + aB.dip, mate, tok('--up'), null, aB.pose, -1, false, t);
     if (HERO_EC) { var L2 = C.fans.lori; sprite(g, 100, 95, L2, tok(SHIRTS[L2.shirt] || '--good'), null, Math.floor(t / 900) % 5 === 0 ? 'block' : 'idle', 1, false, t); }
-    if (c) { var L = C.fans.lori; sprite(g, 94, 95, L, tok(SHIRTS[L.shirt] || '--good'), null, Math.floor(t / 900) % 5 === 0 ? 'block' : 'idle', 1, false, t); if (c.partner) sprite(g, 106, 95, C.eliLook, tok('--leg'), null, 'idle', 1, false, t); }
+    // (Eli, Dec 9: no parents watching in Lily's home scene)
     var BB = ballPal(); px(g, Math.round(bx) - 2, Math.round(by) - 2, 4, 4, BB.m); px(g, Math.round(bx) - 2, Math.round(by) - 2, 2, 1, BB.a); px(g, Math.round(bx), Math.round(by) + 1, 2, 1, BB.b);
     g.setTransform(1, 0, 0, 1, 0, 0);
     heroRAF = requestAnimationFrame(heroLoop);
@@ -12251,7 +12280,16 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var b = e.target.closest('[data-act]'); if (!b || b.closest('#arena')) return;
     var a = b.dataset.act, c = CM = C.cm;
     if (a === 'splashok') return;
-    if (a === 'hub') { sfx('blip', 0.8); cmHub = cmHub === b.dataset.v ? null : b.dataset.v; renderCM(); return; }
+    if (a === 'hub') {
+      sfx('blip', 0.8);
+      // closing: the pop-up slides back down before the screen redraws (Eli, Dec 9: 6B); any other redraw just removes it sooner
+      var shEl = cmHub === b.dataset.v && $('cmScreen').querySelector('.sheet');
+      if (shEl && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        cmHub = null; shEl.classList.remove('anim'); shEl.classList.add('out'); var shBg = $('cmScreen').querySelector('.sheetbg'); if (shBg) { shBg.classList.remove('anim'); shBg.classList.add('out'); }
+        setTimeout(function () { if (!cmHub && shEl.isConnected) renderCM(); }, 150); return;
+      }
+      cmHub = cmHub === b.dataset.v ? null : b.dataset.v; renderCM(); return;
+    }
     if (a === 'tab') { sfx('blip', 0.8); cmTab = b.dataset.v; try { localStorage.setItem('eli-cm-tab', cmTab); } catch (x) {} renderCM(); var top = $('cmRoot').getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top - 60); return; }
     if (a === 'calsel') { cmCalSel = +b.dataset.w; renderCM(); return; }
     if (a === 'new') { cmStart(b.dataset.a ? Object.assign({}, PAST, { asp: b.dataset.a }) : Object.assign({}, PAST)); return; }
@@ -12882,10 +12920,35 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var sh = function (x, w) { g.globalAlpha = 0.22; px(g, Math.round(x - w / 2), Y, w, 2, tok('--line')); g.globalAlpha = 1; };
     var P = function (per) { return (now % per) / per; }, arc = function (x0, y0, x1, y1, h, u) { return { x: x0 + (x1 - x0) * u, y: y0 + (y1 - y0) * u - h * 4 * u * (1 - u) }; };
     var cx = 110, mx = 186, pose = 'ready', jh = 0, f = 1, b = null, mp = 'idle', withMate = true;
-    if (k === 'pass') { var u = P(1700); mp = u < 0.12 ? 'serve' : 'idle'; if (u < 0.55) b = arc(mx - 4, Y - 18, cx + 4, Y - 10, 14, u / 0.55); else b = arc(cx + 4, Y - 10, cx + 22, Y - 26, 16, (u - 0.55) / 0.45); pose = u > 0.47 && u < 0.62 ? 'pass' : u >= 0.62 && u < 0.75 ? 'passx' : 'ready'; }
-    else if (k === 'set') { var u2 = P(1700); if (u2 < 0.5) b = arc(mx - 4, Y - 14, cx + 2, Y - 24, 18, u2 / 0.5); else b = arc(cx + 2, Y - 24, cx + 40, Y - 30, 22, (u2 - 0.5) / 0.5); pose = u2 > 0.38 && u2 < 0.52 ? 'set' : u2 >= 0.52 && u2 < 0.68 ? 'setx' : 'ready'; mp = u2 < 0.1 ? 'pass' : 'idle'; }
-    else if (k === 'hit') { var u3 = P(2100), x3 = cx - 22 + Math.min(1, u3 / 0.5) * 26; cx = x3; pose = u3 < 0.5 ? (Math.floor(u3 * 8) % 2 ? 'astepB' : 'astepA') : u3 < 0.58 ? 'load' : u3 < 0.66 ? 'rise' : u3 < 0.74 ? 'whip' : u3 < 0.8 ? 'swing1' : u3 < 0.88 ? 'swing2' : 'land'; jh = u3 >= 0.58 && u3 < 0.88 ? 10 * Math.sin(Math.PI * (u3 - 0.58) / 0.3) : 0; b = u3 < 0.74 ? arc(mx - 10, Y - 16, cx + 4, Y - 22 - 10, 24, Math.max(0, (u3 - 0.2) / 0.54)) : arc(cx + 4, Y - 32, cx + 90, Y - 2, 0, (u3 - 0.74) / 0.26); mp = 'ready'; }
-    else if (k === 'serve') { var u4 = P(2000); withMate = false; pose = u4 < 0.45 ? 'cock' : u4 < 0.52 ? 'contact' : u4 < 0.7 ? 'swing1' : 'swing2'; b = u4 < 0.5 ? { x: cx + 3, y: Y - 22 - 16 * Math.sin(Math.PI * u4 / 0.5) } : arc(cx + 3, Y - 24, cx + 140, Y - 10, 12, (u4 - 0.5) / 0.5); }
+    // Dec 9 (Eli: 5C): every ball drill is a full loop. The ball always comes back to the partner's hands, and Lily walks
+    // back to her mark, so a drill restarts with no jump. seg(u, a, b) is how far u is through the stretch a..b (0 to 1).
+    var seg = function (u, a, b2) { return clamp((u - a) / (b2 - a), 0, 1); }, hx = mx - 5, hy = Y - 16;   // the partner's hands
+    if (k === 'pass' || k === 'set') {
+      var u = P(2300), st = k === 'set', lx = cx + (st ? 2 : 4), ly = st ? Y - 24 : Y - 10;
+      mp = u < 0.1 ? 'serve' : u > 0.8 && u < 0.9 ? 'set' : 'idle';
+      if (u < 0.08) b = { x: hx, y: hy }; else if (u < 0.45) b = arc(hx, hy, lx, ly, st ? 18 : 14, seg(u, 0.08, 0.45)); else if (u < 0.86) b = arc(lx, ly, hx, hy, st ? 24 : 20, seg(u, 0.45, 0.86)); else b = { x: hx, y: hy };
+      pose = u > 0.36 && u < 0.47 ? (st ? 'set' : 'pass') : u >= 0.47 && u < 0.6 ? (st ? 'setx' : 'passx') : 'ready';
+    }
+    else if (k === 'hit') {
+      var u3 = P(2800), x3 = cx - 22 + 26 * (u3 < 0.82 ? seg(u3, 0.1, 0.48) : 1 - seg(u3, 0.82, 1)); cx = x3;
+      pose = u3 < 0.1 ? 'ready' : u3 < 0.48 ? (Math.floor(u3 * 10.5) % 2 ? 'astepB' : 'astepA') : u3 < 0.54 ? 'load' : u3 < 0.6 ? 'rise' : u3 < 0.66 ? 'whip' : u3 < 0.71 ? 'swing1' : u3 < 0.77 ? 'swing2' : u3 < 0.82 ? 'land' : 'shuffle';
+      jh = u3 >= 0.54 && u3 < 0.77 ? 10 * Math.sin(Math.PI * seg(u3, 0.54, 0.77)) : 0; mp = u3 > 0.18 && u3 < 0.27 ? 'serve' : u3 > 0.84 && u3 < 0.92 ? 'set' : 'ready';
+      var tx3 = 110 + 4 + 4, ty3 = Y - 32;
+      if (u3 < 0.22) b = { x: hx, y: hy }; else if (u3 < 0.66) b = arc(hx, hy, tx3, ty3, 22, seg(u3, 0.22, 0.66)); else if (u3 < 0.75) b = arc(tx3, ty3, mx - 20, Y - 2, 0, seg(u3, 0.66, 0.75)); else if (u3 < 0.88) b = arc(mx - 20, Y - 2, hx, hy, 9, seg(u3, 0.75, 0.88)); else b = { x: hx, y: hy };
+    }
+    else if (k === 'serve') {
+      var u4 = P(3000), sx = cx + 3, sy = Y - 22; mx = 236; hx = mx - 5;
+      pose = u4 < 0.12 ? 'ready' : u4 < 0.42 ? 'cock' : u4 < 0.47 ? 'contact' : u4 < 0.56 ? 'swing1' : u4 < 0.66 ? 'swing2' : 'ready';
+      mp = u4 > 0.58 && u4 < 0.68 ? 'set' : u4 >= 0.68 && u4 < 0.76 ? 'serve' : 'ready';
+      if (u4 < 0.12) b = { x: sx, y: sy }; else if (u4 < 0.42) b = { x: sx, y: sy - 16 * Math.sin(Math.PI * seg(u4, 0.12, 0.42)) }; else if (u4 < 0.62) b = arc(sx, sy, hx, hy, 12, seg(u4, 0.42, 0.62)); else if (u4 < 0.7) b = { x: hx, y: hy }; else if (u4 < 0.96) b = arc(hx, hy, sx, sy, 22, seg(u4, 0.7, 0.96)); else b = { x: sx, y: sy };
+    }
+    else if (k === 'def') {
+      var u6 = P(3000), dvx = 12 * seg(u6, 0.3, 0.6), back = seg(u6, 0.72, 0.94); cx += dvx * (1 - back);
+      mp = u6 > 0.02 && u6 < 0.14 ? 'swing' : u6 > 0.74 && u6 < 0.84 ? 'set' : 'ready';
+      pose = u6 < 0.3 ? 'ready' : u6 < 0.42 ? 'diveF' : u6 < 0.62 ? 'dive' : u6 < 0.72 ? 'kneel' : u6 < 0.94 ? 'shuffle' : 'ready';
+      var dx6 = 110 + 20, dy6 = Y - 4;
+      if (u6 < 0.08) b = { x: hx, y: hy - 8 }; else if (u6 < 0.4) b = arc(hx, hy - 8, dx6, dy6, 4, seg(u6, 0.08, 0.4)); else if (u6 < 0.8) b = arc(dx6, dy6, hx, hy, 24, seg(u6, 0.4, 0.8)); else b = { x: hx, y: hy + (u6 > 0.94 ? -8 * seg(u6, 0.94, 1) : 0) };
+    }
     else if (k === 'block') { var u5 = P(1500); cx = 150; pose = 'block'; jh = u5 < 0.5 ? 12 * Math.sin(Math.PI * u5 / 0.5) : 0; mx = 200; mp = u5 < 0.25 ? 'swing' : 'ready'; }
     else if (k === 'def') { var u6 = P(2200); mp = u6 < 0.15 ? 'swing' : 'ready'; pose = u6 < 0.35 ? 'ready' : u6 < 0.5 ? 'diveF' : u6 < 0.75 ? 'dive' : u6 < 0.88 ? 'kneel' : 'ready'; if (u6 >= 0.35 && u6 < 0.75) cx += (u6 - 0.35) * 30; b = u6 < 0.45 ? arc(mx - 6, Y - 20, cx + 10, Y - 4, 4, u6 / 0.45) : arc(cx + 10, Y - 4, cx + 24, Y - 30, 20, Math.min(1, (u6 - 0.45) / 0.4)); }
     else if (k === 'str') { withMate = false; var u7 = P(1600); pose = u7 < 0.5 ? 'load' : 'rise'; jh = u7 < 0.5 ? -1 : 0; }
