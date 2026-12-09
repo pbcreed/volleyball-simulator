@@ -1177,6 +1177,18 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 #cmNav .guideHi { outline: 3px solid var(--sand, #e0a030); outline-offset: 2px; animation: guidePulse 1.2s ease-in-out infinite; }
 @keyframes guidePulse { 50% { outline-offset: 5px; } }
 @media (prefers-reduced-motion: reduce) { #cmNav .guideHi { animation: none; } }
+
+/* the week, day by day (career clock step 3) */
+.dweek { border: 2px solid var(--line); border-top: 0; background: var(--panel, var(--paper)); padding: 6px 8px; }
+.dstrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.dcell { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 1px; border: 1px solid transparent; border-radius: var(--r); min-width: 0; cursor: default; }
+.dcell b { font-family: var(--f-display); font-size: 8px; }
+.dcell i { font-style: normal; font-size: 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dcell.past { opacity: .5; }
+.dcell.ev i { font-weight: 700; }
+.dcell.now { border-color: var(--line); background: var(--sand); color: var(--line); opacity: 1; }
+.dnow { display: flex; gap: 8px; align-items: baseline; font-size: 12px; margin-top: 5px; min-width: 0; }
+.dnow b { flex: none; } .dnow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* ================= v107: strategy-game layout, cleaner chrome around the pixel art ================= */
 .ptitle .px { font-size: 10px; }
 .bad { color: var(--leg); } .pos { color: var(--good); font-weight: 600; } .neg { color: var(--leg); font-weight: 600; }
@@ -10880,6 +10892,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     camp: { n: 'Sand camp', cost: 10000, wk: 0, d: 'One intense week away: +25 XP to every skill now, -15 energy.' }
   };
   function cmAbsW(c) { return c.year * 52 + c.week; }
+  // days (career clock step 3): c.day is 0 (Monday) to 6 (Sunday). Events are played on Saturday; the week's training and news still land when Sunday ends.
+  var CM_EVDAY = 5, CM_DAYN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], CM_DAYL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  function cmDay(c) { var d = c ? +c.day : 0; return d >= 0 && d <= 6 ? Math.floor(d) : 0; }
+  function cmAbsD(c) { return cmAbsW(c) * 7 + cmDay(c); }
+  // an event Lily can enter is on this week's calendar, on any day of it
+  function cmEvWaits(c) { if (!c || c.retired || c.inj || c.pending || c.ev) return null; var N = cmEventNow(); return N && N.q ? N : null; }
   // the current injury's name, read back from the inbox news it came with (only if that news is recent enough to be this injury)
   function cmInjName(c) {
     var L = c.news || [], now = cmAbsW(c);
@@ -11150,7 +11168,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!c || !c.world) return run();
     var gen = null, r0 = rnd;
     rnd = function () {
-      if (!gen) { var aw = cmAbsW(c), n = c.dk && c.dk.w === aw ? c.dk.n : 0; gen = srng(hashN(c.world.seed + ':' + aw + ':' + n)); c.dk = { w: aw, n: n + 1 }; }
+      if (!gen) { var ad = cmAbsD(c), n = c.dk && c.dk.d === ad ? c.dk.n : 0; gen = srng(hashN(c.world.seed + ':' + ad + ':' + n)); c.dk = { d: ad, n: n + 1 }; }
       return gen();
     };
     try { return run(); } finally { rnd = r0; }
@@ -11190,7 +11208,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     cmFlavor(); cmGoals();
     if (train) cmChoiceMaybe();
     cmWorldWeek(c);
-    c.ev = null; c.week++;
+    c.ev = null; c.week++; c.day = 0;
     if (c.week > 52) cmNewYear();
     if (c.week === CM_BDAY) cmBirthday();
     cmTransitions(); specMaybe(c);
@@ -12464,10 +12482,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var N = cmEventNow();
     if (N && N.q && !c.inj) {
       var rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
-      return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('flag', 12) + ' EVENT THIS WEEK</span><span class="tchip" style="background:var(' + (CM_TIERC[N.tier] || '--sand') + ')">' + (CM_TIERL[N.tier] || '') + '</span></div><div class="mdname px">' + esc(N.name.toUpperCase()) + '</div>' +
+      return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('flag', 12) + (cmDay(c) < CM_EVDAY ? ' EVENT ON SATURDAY' : ' EVENT TODAY') + '</span><span class="tchip" style="background:var(' + (CM_TIERC[N.tier] || '--sand') + ')">' + (CM_TIERL[N.tier] || '') + '</span></div><div class="mdname px">' + esc(N.name.toUpperCase()) + '</div>' +
         '<div class="mini">' + (N.kind === 'dual' ? 'One match, 2 of 3 sets.' : EV_FMT[N.fmt || 'pool'].d(N.rounds.length, N)) + '</div>' + cmVersus(N) +
         (rv.length ? '<div class="rivwatch">' + icon('swords', 12) + ' Rivals in the field: ' + rv.map(function (r) { return esc(r.a + ' / ' + r.b); }).join(', ') + '</div>' : '') +
-        '<div class="row2"><button type="button" class="btn big gobtn" data-act="enter">Enter</button><button type="button" class="btn big ghost" data-act="skip">Skip, train</button></div></section>';
+        '<div class="row2"><button type="button" class="btn big gobtn" data-act="enter"' + (cmDay(c) < CM_EVDAY ? tipA('Enter', 'The event is on Saturday. Entering now skips the days before it.') : '') + '>Enter</button><button type="button" class="btn big ghost" data-act="skip">Skip, train</button></div></section>';
     }
     var nx = cmNextEvent(), I = CM_INT[c.plan.int];
     return '<section class="panel"><div class="ptitle px">' + (c.inj ? 'RECOVERY WEEK' : 'TRAINING WEEK') + '</div>' +
@@ -12476,6 +12494,32 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       '<div class="row2"><button type="button" class="btn big gobtn" data-act="week">' + (c.inj ? 'Rest 1 week' : 'Train 1 week') + '</button><button type="button" class="btn big ghost" data-act="toevent">' + (c.inj ? 'Until healthy' : 'Until next event') + '</button></div>' +
       '<button type="button" class="btn ghost wide" data-act="tab" data-v="train">Change weekly hours</button></section>';
   }
+  /* ---- the week, day by day (career clock step 3, Eli's pick 5B): a marker on today and what Lily does each day.
+     For show: it lays this week's hours out over the days. The gains still arrive together when Sunday ends. ---- */
+  function cmDayPlan(c) {
+    var D = [], i, t = c.tr || {}, N = c.ev && !c.ev.done ? c.ev : cmEvWaits(c), nd = N ? 5 : 6, row = 0;
+    for (i = 0; i < 7; i++) D.push({ l: 'Rest', a: [], ev: '' });
+    if (c.inj) { for (i = 0; i < 6; i++) D[i].l = 'Rehab'; return D; }
+    if (N) { D[5].l = 'Event'; D[5].ev = N.name; }
+    TRK.forEach(function (k) {
+      var h = t[k] || 0; if (k === 'rec' || h <= 0) return;
+      var n = Math.min(nd, Math.ceil(h / 1.5)), j;
+      for (j = 0; j < n; j++) D[(row + Math.floor(j * nd / n)) % nd].a.push([k, h / n]);
+      row++;
+    });
+    if (t.rec > 0) D[6].a.push(['rec', t.rec]);
+    D.forEach(function (d) { if (!d.a.length) return; d.a.sort(function (x, y) { return y[1] - x[1]; }); if (!d.ev) d.l = SKL[d.a[0][0]] || TRL[d.a[0][0]]; });
+    return D;
+  }
+  function cmDayTxt(d) { return d.ev ? d.ev : d.a.length ? d.a.map(function (x) { return (SKL[x[0]] || TRL[x[0]]) + ' ' + Math.round(x[1] * 10) / 10 + ' h'; }).join(' · ') : d.l; }
+  function cmDaysHtml(c) {
+    var D = cmDayPlan(c), now = cmDay(c);
+    return '<div class="dstrip">' + D.map(function (d, i) {
+      return '<span class="dcell' + (i === now ? ' now' : i < now ? ' past' : '') + (d.ev ? ' ev' : '') + '" tabindex="0"' + (i === now ? ' aria-current="date"' : '') + tipA(CM_DAYL[i], cmDayTxt(d) + '\nThis lays the week\'s [[budget|hours]] out over the days. The gains arrive together when Sunday ends.') + '><b>' + CM_DAYN[i] + '</b><i>' + esc(d.l) + '</i></span>';
+    }).join('') + '</div><div class="dnow"><b>' + CM_DAYL[now] + '</b><span>' + esc(cmDayTxt(D[now])) + '</span></div>';
+  }
+  // a day ticked by on the clock: move the marker without rebuilding the screen
+  function cmDaysDraw() { var c = C.cm, el = document.querySelector('#cmScreen [data-dweek]'); if (c && el) el.innerHTML = cmDaysHtml(c); }
   function cmGoalsMini() {
     var c = CM; if (!c.goals) return '';
     return '<section class="panel"><div class="ptitle px">' + icon('flag', 12) + ' SEASON GOALS</div>' + c.goals.list.map(function (g) {
@@ -12498,7 +12542,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var dr = cmHub === 'scout' ? cmScoutHtml(cmNextOpp()) : cmHub === 'plan' && E && !E.done ? cmPlayHtml().replace('<details class="fold"', '<details class="fold" open') : cmHub === 'goals' ? cmGoalsMini() : cmHub === 'msgs' ? '<section class="panel"><div class="ptitle px">' + icon('chat', 12) + ' MESSAGES</div><div class="msgs">' + c.news.slice(0, 6).map(bubble).join('') + '</div><button type="button" class="btn ghost wide" data-act="tab" data-v="career">All messages</button></section>' :
       cmHub === 'rivals' ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + (rv.length ? rv.map(function (r) { var I = r.idn && OPP_ID[r.idn]; return '<div class="rvrow"><b>' + esc(r.a + ' / ' + r.b) + '</b><span>Head-to-head <b>' + r.w + '-' + r.l + '</b>' + (I ? ' · ' + esc(I.n) : '') + '</span>' + (r.last ? '<span class="mini">Last: ' + (r.last.res === 'W' ? 'won ' : 'lost ') + esc(r.last.sets) + ' at ' + esc(r.last.ev) + '</span>' : '<span class="mini">Not met yet</span>') + '</div>'; }).join('') : '<div class="mini">Rivals show up as Lily climbs.</div>') + '</section>' :
       cmHub === 'season' ? '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' THIS SEASON</div><div class="plan"><div><span class="mini">Record</span><b>' + c.season.w + '-' + c.season.l + '</b></div><div><span class="mini">Ranking</span><b>' + esc(cmRankLbl()) + '</b></div><div><span class="mini">Titles</span><b>' + (c.season.titles || 0) + '</b></div><div><span class="mini">Best finish</span><b>' + esc(c.season.best || '-') + '</b></div></div>' + cmRankHtml(c) + '<button type="button" class="btn ghost wide" data-act="tab" data-v="cal">Full calendar</button></section>' : '';
-    return '<div class="hub">' + hubStage('hero', 'Lily and her partner passing on the beach', stageBanner() + ' · ' + cmMon(c.week) + ' ' + c.year, hd[0], hd[1], c.retired ? '' : 'clover') + '<div class="hubact">' + cmWeekPanel() + '</div></div>' +
+    return '<div class="hub">' + hubStage('hero', 'Lily and her partner passing on the beach', stageBanner() + ' · ' + cmMon(c.week) + ' ' + c.year, hd[0], hd[1], c.retired ? '' : 'clover') + '<div class="hubact">' + (c.retired ? '' : '<div class="dweek" data-dweek>' + cmDaysHtml(c) + '</div>') + cmWeekPanel() + '</div></div>' +
       hubTiles(T, cmHub, 'act') + hubSheet(dr, 'act', cmHub, ({ scout: 'Scouting report', plan: 'Roles', goals: 'Season goals', rivals: 'Rivals', season: 'This season', msgs: 'Messages' })[cmHub] || '');
   }
 
@@ -12699,7 +12743,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (a === 'dtap') return;
     else if (a === 'dskip') { cmDrill = null; cancelAnimationFrame(drillRAF); cmWeek(true); }
     else if (a === 'toevent') cmUntil();
-    else if (a === 'enter') { var N = cmEventNow(); if (N) { c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; cmWorldEnter(c, c.ev); cmNews('Entered ' + N.name + (c.ev.cost ? ' (travel ' + money(c.ev.cost) + ')' : '') + '.');
+    else if (a === 'enter') { var N = cmEventNow(); if (N) { if (cmDay(c) < CM_EVDAY) c.day = CM_EVDAY;   // entering early skips to Saturday
+      c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; cmWorldEnter(c, c.ev); cmNews('Entered ' + N.name + (c.ev.cost ? ' (travel ' + money(c.ev.cost) + ')' : '') + '.');
       if (c.partner && c.partner.rel && rnd() < c.partner.rel) { c.ev.sub = cmGenPartner(cmOvr(ptSheet(c)) - 8); cmNews(ptFirst(c) + ' can\'t make it this week, so ' + c.ev.sub.name + ' subs in.', true); } } }
     else if (a === 'skip') c.evDone[c.year + '-' + c.week] = 'Skipped';
     else if (a === 'watch') { cmPlay(true); return; }
@@ -13192,16 +13237,17 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
 
   /* ---- Continue (Football Manager style) ---- */
   // the week can't move on while an event is under way or its result is showing, an event this week waits to be entered or skipped, or a decision waits
-  function cmWeekHeld(c) { return !!(c && !c.retired && (cmNeedsYou(c) || (c.ev && c.ev.done))); }
+  function cmWeekHeld(c) { return !!(c && !c.retired && (cmNeedsYou(c) || cmEvWaits(c) || (c.ev && c.ev.done))); }
   function cmNeedsYou(c) {
     if (!c || c.retired) return '';
     var P = c.pending; if (P) return ({ partner: 'Partner draft', recruit: 'Offer letters', choice: 'A decision', spec: 'Specialization pick', retire: 'Retirement' })[P.type] || 'A decision';
     if (c.ev && !c.ev.done) return 'Match day: ' + c.ev.name;
-    var N = cmEventNow(); if (N && N.q && !c.inj) return 'Event this week: ' + N.name;
+    var N = cmEventNow(); if (N && N.q && !c.inj && cmDay(c) >= CM_EVDAY) return 'Event today: ' + N.name;   // before Saturday the days can still pass
     return '';
   }
   function cmNextStop(c) {
-    var L = [], w = c.week;
+    var L = [], w = c.week, W = cmEvWaits(c);
+    if (W && cmDay(c) < CM_EVDAY) return W.name + ' · Saturday';
     cmEvents().forEach(function (e) { if (e.w > w) L.push([e.w - w, e.name + (e.need ? ' (if she qualifies)' : '')]); });
     if (c.stage === 'youth') L.push([((CM_BDAY - w + 52) % 52) || 52, 'Birthday and partner draft']); else L.push([53 - w, 'New season']);
     if (c.stage === 'college' && w < 22) L.push([22 - w, c.collegeYr >= 3 ? 'Graduation' : 'End of the school year']);
@@ -13217,12 +13263,18 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmStepWeek(c, s0, on) {
     cmWeek(true, null, true);
     if (c.retired || c.pending || (c.ev && !c.ev.done) || cmSpecDue(c)) return 'need';
-    var N = cmEventNow(); if (N && N.q && !c.inj) return 'need';
     if (!!c.inj !== s0.inj && (!on || on.inj)) return 'inj';
     if (s0.e && c.energy < 25 && (!on || on.energy)) return 'energy';
     if (!s0.ab && !c.proj && abReady(c).length && (!on || on.ab)) return 'ab';
     if (on && on.news) { for (var i = 0; i < c.news.length && c.news[i] !== s0.top; i++) if (c.news[i].big) return 'news'; }
     return '';
+  }
+  // One day of Continue or of the clock. Monday to Saturday only the day moves (and Saturday stops for an event she can enter);
+  // when Sunday ends the week is played (cmStepWeek). No rules run on a day yet: those come with the daily steps.
+  function cmStepDay(c, s0, on) {
+    var d = cmDay(c); if (d >= 6) return cmStepWeek(c, s0, on);
+    c.day = d + 1;
+    return c.day >= CM_EVDAY && cmEvWaits(c) ? 'need' : '';
   }
   // where a stop sends the player: something that needs her goes to Home, a new ability to Train > Abilities
   function cmStopTab(c, s0) {
@@ -13234,7 +13286,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (c.ev && c.ev.done) cmWeek(false);
     if (cmNeedsYou(c)) { cmTab = 'home'; return; }
     var s0 = cmStop0(c), n = 0, why = '';
-    while (n++ < 60 && !why) why = cmStepWeek(c, s0);
+    while (n++ < 420 && !why) why = cmStepDay(c, s0);
     cmStopTab(c, s0);
   }
 
@@ -13388,20 +13440,19 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function lookCrestHtml(c, small) { var S = lookSchool(cmSchoolOf(c)); return '<div class="lkCrest"><span class="shield" aria-hidden="true">' + esc(S.ini) + '</span>' + (small ? '' : '<span class="sname">' + esc(S.n) + '</span>') + '</div>'; }
 
 
-  /* ---------- Lily's career clock, step 1 (Eli's picks, Dec 9 2026: 2B, 3B, 6B, 8A) ----------
-     A clock that runs on its own with pause and three speeds. It holds NO game rules: when a week's seven days have ticked by
-     it asks the career for one week of Continue (cmStepWeek, src/34), so a career played on the clock is the career Continue
-     gives. The days are for show until the daily steps are built. Speed only decides WHEN the next week is asked for, never
-     what happens in it. Nothing here is in the save: the speed and the list of stops are kept on this device ('eli-cm-clock'),
-     and the day of the week is forgotten on reload (a career opens on Monday, paused). */
-  var CLK_KEY = 'eli-cm-clock', CLK_MS = [700, 250, 80], CLK_DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  /* ---------- Lily's career clock (Eli's picks, Dec 9 2026: 2B, 3B, 6B, 8A; days since step 3) ----------
+     A clock that runs on its own with pause and three speeds. It holds NO game rules: each tick asks the career for one day
+     of Continue (cmStepDay, src/34), and when Sunday ends for the week (cmStepWeek), so a career played on the clock is the
+     career Continue gives. Speed only decides WHEN the next day is asked for, never what happens in it. The day of the week
+     is in the save (c.day); the speed and the list of stops are kept on this device ('eli-cm-clock'). A career opens paused. */
+  var CLK_KEY = 'eli-cm-clock', CLK_MS = [700, 250, 80];
   var CLK_STOPS = [
     ['inj', 'Injury or recovery', 'Stop when Lily gets hurt, and again when she is cleared to play.'],
     ['ab', 'Ability ready', 'Stop when a new [[ability]] is ready to learn.'],
     ['energy', 'Low energy', 'Stop when her [[energy]] drops under 25.'],
     ['news', 'Big news', 'Stop for headline news, such as a title or a birthday.']
   ];
-  var CLK = { on: false, sp: 2, day: 0, wk: 0, acc: 0, t: 0, held: '', why: '', open: false, down: false, stops: { inj: true, ab: true, energy: true, news: false } };
+  var CLK = { on: false, sp: 2, acc: 0, t: 0, held: '', why: '', open: false, down: false, stops: { inj: true, ab: true, energy: true, news: false } };
   (function () {
     try {
       var o = JSON.parse(localStorage.getItem(CLK_KEY) || 'null'); if (!o) return;
@@ -13423,12 +13474,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (DD || TIPS.sheet.length || ASK.open || WD.tgt || (GUIDE && GUIDE.i >= 0)) return 'A panel is open';
     return '';
   }
-  function clkDayNow(c) { return CLK.wk === cmAbsW(c) ? CLK.day : 0; }
+  function clkDayNow(c) { return cmDay(c); }
   function clkWhyTxt() { var s = CLK_STOPS.filter(function (x) { return x[0] === CLK.why; })[0]; return s ? s[1] : ''; }
-  function clkLabel(c) { return !CLK.on ? 'Paused' : CLK.held ? 'Waiting' : CLK_DAY[clkDayNow(c)]; }
+  function clkLabel(c) { return !CLK.on ? 'Paused' : CLK.held ? 'Waiting' : CM_DAYN[clkDayNow(c)]; }
   function clkTip(c) {
     if (CLK.on && CLK.held) return 'Waiting on: ' + CLK.held + '. The clock carries on by itself after that.';
-    return (CLK.on ? '' : 'Paused' + (CLK.why ? ' for: ' + clkWhyTxt() : '') + '. ') + 'Week ' + c.week + ' of 52, ' + cmMon(c.week) + ' ' + c.year + '. The week\'s training and news arrive when Sunday ends. Space pauses and 1 to 3 set the speed.';
+    return (CLK.on ? '' : 'Paused' + (CLK.why ? ' for: ' + clkWhyTxt() : '') + '. ') + CM_DAYL[cmDay(c)] + ', week ' + c.week + ' of 52, ' + cmMon(c.week) + ' ' + c.year + '. The week\'s training and news arrive when Sunday ends. Space pauses and 1 to 3 set the speed.';
   }
   function clkHtml(c) {
     var d = clkDayNow(c), pips = '';
@@ -13475,11 +13526,17 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var pre = cmSnap(), s0 = cmStop0(c), F = document.activeElement, fa = F && F.closest && F.closest('#cmHud') ? [F.getAttribute('data-act'), F.getAttribute('data-v')] : null;
     CM = c;
     var why = cmStepWeek(c, s0, CLK.stops);
-    CLK.day = 0; CLK.acc = 0; CLK.wk = cmAbsW(c);
+    CLK.acc = 0;
     if (why === 'need') cmTab = 'home';
     else if (why) { CLK.on = false; CLK.why = why; if (why === 'ab') { cmTab = 'train'; cmSubV = 'abil'; } }
     cmAch(); save(CLK.on); renderCM(); cmPost(pre);
     if (fa && fa[0]) { var nb = document.querySelector('#cmHud [data-act="' + fa[0] + '"]' + (fa[1] ? '[data-v="' + fa[1] + '"]' : '')); if (nb) nb.focus(); }
+  }
+  // Monday to Saturday: only the day moves. Saturday waits if there is an event she can enter.
+  function clkDayStep(c) {
+    CM = c;
+    if (cmStepDay(c, cmStop0(c), CLK.stops) === 'need') { cmTab = 'home'; save(true); renderCM(); }
+    else { clkDraw(); cmDaysDraw(); }
   }
   function clkTick() {
     var c = C.cm, now = Date.now(), dt = Math.min(now - CLK.t, 250); CLK.t = now;
@@ -13488,10 +13545,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (CLK.down) return;   // a press is half way down: a redraw now would swallow the click
     var h = clkHeld(c); if (h !== CLK.held) { CLK.held = h; clkDraw(); }
     if (h) return;
-    if (CLK.wk !== cmAbsW(c)) { CLK.wk = cmAbsW(c); CLK.day = 0; CLK.acc = 0; clkDraw(); }
     CLK.acc += dt; var per = CLK_MS[CLK.sp - 1]; if (CLK.acc < per) return;
     CLK.acc = Math.min(CLK.acc - per, per);
-    if (CLK.day < 6) { CLK.day++; clkDraw(); } else clkWeek(c);
+    if (cmDay(c) >= 6) clkWeek(c); else clkDayStep(c);
   }
   setInterval(clkTick, 40);
   document.addEventListener('visibilitychange', function () { if (document.hidden && CLK.on) clkSet(false); });   // a hidden game never plays on by itself
