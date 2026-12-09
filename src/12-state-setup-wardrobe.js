@@ -404,10 +404,10 @@
      they play: three hairs, two tops, two bottoms, and the colors. The picks are stored in the same look fields the classic
      Wardrobe uses, so saves don't change; the classic choices stay in the save and show again with Characters on classic. */
   var WD_MQ = [['hair', 'Hair', ['hair', 'hc']], ['skin', 'Skin', ['sk']], ['top', 'Top', ['top', 'topc', 'team']], ['bottom', 'Bottom', ['slen', 'shorts']]];
-  var WD_MQV = { hair: ['ponytail', 'short', 'long'], top: ['tank', 'sports bra'], slen: ['regular', 'brief'] }, WD_MQN = { 'top:sports bra': 'Pro top', 'slen:regular': 'Shorts', 'slen:brief': 'Pro bottom' };
+  var WD_MQV = { hair: ['ponytail', 'short', 'long'], top: ['tank', 'crop top', 'sports bra'], slen: ['regular', 'compression', 'leggings', 'brief'] }, WD_MQN = { 'top:sports bra': 'Pro top', 'slen:regular': 'Shorts', 'slen:compression': 'Bike shorts', 'slen:brief': 'Pro bottom' };
   function wdMq(T) { return !!T && (T.kind === 'clover' || T.kind === 'partner') && mqOn(); }
   // the mannequin piece a saved value shows as (a classic bun is a ponytail here), so the right chip is lit
-  function wdMqCur(k, v) { return k === 'hair' ? MQ_HAIRSTYLE[v] || 'ponytail' : k === 'top' ? (MQ_PROTOP[v] ? 'sports bra' : 'tank') : k === 'slen' ? (MQ_PROBOTTOM[v] ? 'brief' : 'regular') : v; }
+  function wdMqCur(k, v) { return k === 'hair' ? MQ_HAIRSTYLE[v] || 'ponytail' : k === 'top' ? (MQ_PROTOP[v] ? 'sports bra' : MQ_TOP[v] ? v : 'tank') : k === 'slen' ? (MQ_PROBOTTOM[v] ? 'brief' : MQ_BOTTOM[v] ? v : 'regular') : v; }
   function wdMqColor(k, v, T) {
     if (k === 'sk') return MQ_SKIN[v][0]; if (k === 'hc') return MQ_HAIR[v][1];
     if (k === 'team') return (v === 'auto' ? mqCloth(T.J) : MQ_CLOTH[v])[1];
