@@ -1,5 +1,5 @@
 # Builds the game's mannequin sheet: Lily's approved gray body with ChatGPT's ponytail, tank and shorts layers stacked on top,
-# every frame in the master-atlas layout, and embeds it in src/20-arena-drawing.js (then `npm run build`).
+# every frame in the master-atlas layout, and embeds it in src/19-mannequin-sheet.js (then `npm run build`).
 #   python3 art/mannequin/build-game-sheet.py      (from the repo root; needs Pillow)
 #
 # The approved source layers stay unchanged. The builder positions and orients the hair and maps each layer’s palette
@@ -450,9 +450,9 @@ for level in (9, 8, 7, 6, 5, 4, 3, 2, 1):
   buf = io.BytesIO(); pack.save(buf, 'PNG', compress_level=level); b64 = base64.b64encode(buf.getvalue()).decode()
   if not any(w in b64 for w in ('Olympic', 'NCAA', 'FIVB', 'AVP', 'TruVolley', 'OLYMPIC')): break
 else: raise SystemExit('every way of saving the layers spells a forbidden name')
-G = os.path.join(HERE, '..', '..', 'src', '20-arena-drawing.js'); src = open(G, encoding='utf8').read()   # then run: npm run build
-pat = re.compile(r"(src: 'data:image/png;base64,)[A-Za-z0-9+/=]*(' \}; /\* mannequin sheet)")
-assert len(pat.findall(src)) == 1, 'marker not found in src/20-arena-drawing.js'
+G = os.path.join(HERE, '..', '..', 'src', '19-mannequin-sheet.js'); src = open(G, encoding='utf8').read()   # then run: npm run build
+pat = re.compile(r"(var MQ_SHEET = 'data:image/png;base64,)[A-Za-z0-9+/=]*('; /\* mannequin sheet)")
+assert len(pat.findall(src)) == 1, 'marker not found in src/19-mannequin-sheet.js'
 open(G, 'w', encoding='utf8').write(pat.sub(lambda m: m.group(1) + b64 + m.group(2), src))
-print('Saved art/mannequin/game-sheet.png and game-layers.png (%d live frames, %d layers, %d bytes) and embedded the layers in src/20-arena-drawing.js; now run npm run build' % (len(names), len(LAYERS), len(buf.getvalue())))
+print('Saved art/mannequin/game-sheet.png and game-layers.png (%d live frames, %d layers, %d bytes) and embedded the layers in src/19-mannequin-sheet.js; now run npm run build' % (len(names), len(LAYERS), len(buf.getvalue())))
 
