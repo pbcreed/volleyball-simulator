@@ -91,11 +91,19 @@
     cmAch(); save(CLK.on); renderCM(); cmPost(pre);
     if (fa && fa[0]) { var nb = document.querySelector('#cmHud [data-act="' + fa[0] + '"]' + (fa[1] ? '[data-v="' + fa[1] + '"]' : '')); if (nb) nb.focus(); }
   }
-  // Monday to Saturday: only the day moves. Saturday waits if there is an event she can enter.
+  // the top bar again (energy moves by the day since step 5), keeping the focus on the clock's button
+  function clkHud(c) {
+    var F = document.activeElement, fa = F && F.closest && F.closest('#cmHud') ? [F.getAttribute('data-act'), F.getAttribute('data-v')] : null;
+    $('cmHud').innerHTML = cmHudHtml(); clkDraw();
+    if (fa && fa[0]) { var nb = document.querySelector('#cmHud [data-act="' + fa[0] + '"]' + (fa[1] ? '[data-v="' + fa[1] + '"]' : '')); if (nb) nb.focus(); }
+  }
+  // Monday to Saturday: the day's rules, then the next day. Saturday waits if there is an event she can enter.
   function clkDayStep(c) {
     CM = c;
-    if (cmStepDay(c, cmStop0(c), CLK.stops) === 'need') { cmTab = 'home'; save(true); renderCM(); }
-    else { clkDraw(); cmDaysDraw(); }
+    var why = cmStepDay(c, cmStop0(c), CLK.stops);
+    if (why === 'need') { cmTab = 'home'; save(true); renderCM(); }
+    else if (why) { CLK.on = false; CLK.why = why; save(); renderCM(); }
+    else { clkHud(c); cmDaysDraw(); }
   }
   function clkTick() {
     var c = C.cm, now = Date.now(), dt = Math.min(now - CLK.t, 250); CLK.t = now;

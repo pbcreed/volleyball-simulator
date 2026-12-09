@@ -271,12 +271,15 @@
     if (on && on.news) { for (var i = 0; i < c.news.length && c.news[i] !== s0.top; i++) if (c.news[i].big) return 'news'; }
     return '';
   }
-  // One day of Continue or of the clock. Monday to Saturday only the day moves (and Saturday stops for an event she can enter);
-  // when Sunday ends the week is played (cmStepWeek). No rules run on a day yet: those come with the daily steps.
+  // One day of Continue or of the clock. Monday to Saturday the day's energy and injury rules run (cmDayRules, src/30) and the
+  // day moves on (Saturday stops for an event she can enter); when Sunday ends the week is played (cmStepWeek).
   function cmStepDay(c, s0, on) {
     var d = cmDay(c); if (d >= 6) return cmStepWeek(c, s0, on);
-    c.day = d + 1;
-    return c.day >= CM_EVDAY && cmEvWaits(c) ? 'need' : '';
+    cmDayRules(c, d); c.day = d + 1;   // the day's energy and injury dice (step 5)
+    if (c.day >= CM_EVDAY && cmEvWaits(c)) return 'need';
+    if (!!c.inj !== s0.inj && (!on || on.inj)) return 'inj';
+    if (s0.e && c.energy < 25 && (!on || on.energy)) return 'energy';
+    return '';
   }
   // where a stop sends the player: something that needs her goes to Home, a new ability to Train > Abilities
   function cmStopTab(c, s0) {
