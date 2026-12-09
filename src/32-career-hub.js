@@ -174,32 +174,70 @@
       '<div class="row2"><button type="button" class="btn big gobtn" data-act="week">' + (c.inj ? 'Rest 1 week' : 'Train 1 week') + '</button><button type="button" class="btn big ghost" data-act="toevent">' + (c.inj ? 'Until healthy' : 'Until next event') + '</button></div>' +
       '<button type="button" class="btn ghost wide" data-act="tab" data-v="train">Change weekly hours</button></section>';
   }
-  /* ---- the week, day by day (career clock step 3, Eli's pick 5B): a marker on today and what Lily does each day.
-     For show: it lays this week's hours out over the days. The gains still arrive together when Sunday ends. ---- */
+  /* ---- the week, day by day (career clock steps 3 and 4, Eli's picks 5B and 5C): a marker on today, what Lily does each
+     day, and the player's plan of hard, easy and rest days (c.wk7). The plan only decides WHEN the week's hours happen: every
+     hour from Train > Hours is still trained, and the gains still arrive together when Sunday ends, until the daily rules. ---- */
+  var CM_DK = { hard: [1.6, 'Hard', 'A long, demanding day: more of the week\'s hours go here.'], normal: [1, 'Normal', 'An ordinary training day.'], easy: [0.5, 'Easy', 'A short, light day: fewer of the week\'s hours go here.'], rest: [0, 'Rest', 'No training. [[recovery|Recovery]] hours go on rest days.'] };
+  var CM_DKO = ['hard', 'normal', 'easy', 'rest'];
+  var CM_WKP = [
+    ['steady', 'Steady', 'The same load Monday to Saturday, Sunday off.', ['normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'rest']],
+    ['peaks', 'Hard and easy', 'Two hard days, each followed by an easier one, Sunday off.', ['normal', 'hard', 'easy', 'hard', 'easy', 'normal', 'rest']],
+    ['event', 'Event week', 'Load early in the week and light days before Saturday, the usual shape of a tournament week.', ['hard', 'hard', 'normal', 'easy', 'easy', 'normal', 'rest']]
+  ];
+  function cmWk7(c) {
+    var w = c && c.wk7, ok = w && w.length === 7 && w.every(function (k) { return k in CM_DK; });
+    return ok ? w : CM_WKP[0][3];
+  }
+  function cmWkPre(c) { var w = cmWk7(c); return (CM_WKP.filter(function (p) { return p[3].join() === w.join(); })[0] || [''])[0]; }
   function cmDayPlan(c) {
-    var D = [], i, t = c.tr || {}, N = c.ev && !c.ev.done ? c.ev : cmEvWaits(c), nd = N ? 5 : 6, row = 0;
-    for (i = 0; i < 7; i++) D.push({ l: 'Rest', a: [], ev: '' });
-    if (c.inj) { for (i = 0; i < 6; i++) D[i].l = 'Rehab'; return D; }
-    if (N) { D[5].l = 'Event'; D[5].ev = N.name; }
-    TRK.forEach(function (k) {
-      var h = t[k] || 0; if (k === 'rec' || h <= 0) return;
-      var n = Math.min(nd, Math.ceil(h / 1.5)), j;
-      for (j = 0; j < n; j++) D[(row + Math.floor(j * nd / n)) % nd].a.push([k, h / n]);
-      row++;
+    var D = [], i, t = c.tr || {}, N = c.ev && !c.ev.done ? c.ev : cmEvWaits(c), W = cmWk7(c), on = [], tot = 0, S = [];
+    for (i = 0; i < 7; i++) D.push({ l: CM_DK[W[i]][1], k: W[i], a: [], ev: '', h: 0 });
+    if (c.inj) { for (i = 0; i < 6; i++) { D[i].l = 'Rehab'; D[i].k = 'rehab'; } D[6].k = 'rest'; D[6].l = 'Rest'; return D; }
+    if (N) { D[5].l = 'Event'; D[5].ev = N.name; D[5].k = 'event'; }
+    for (i = 0; i < 7; i++) if (!D[i].ev && CM_DK[W[i]][0] > 0) on.push(i);
+    if (!on.length) for (i = 0; i < 7; i++) if (!D[i].ev) on.push(i);   // a plan of only rest days still trains the hours
+    // the week's hours, cut into sessions of about 1.5 h, biggest first
+    TRK.forEach(function (k) { var h = t[k] || 0; if (k === 'rec' || h <= 0) return; var n = Math.ceil(h / 1.5), j; for (j = 0; j < n; j++) S.push([k, h / n]); tot += h; });
+    S.sort(function (x, y) { return y[1] - x[1]; });
+    var wsum = on.reduce(function (a2, d) { return a2 + (CM_DK[D[d].k] ? CM_DK[D[d].k][0] : 1) || 1; }, 0);
+    // each session goes on the training day furthest below its share of the week (hard days take more), never the same work twice in a day if another day can take it
+    S.forEach(function (s) {
+      var best = -1, bv = -1e9;
+      on.forEach(function (d) {
+        var share = tot * ((CM_DK[D[d].k] ? CM_DK[D[d].k][0] : 1) || 1) / wsum, v = share - D[d].h - (D[d].a.some(function (x) { return x[0] === s[0]; }) ? tot : 0);
+        if (v > bv + 1e-9) { bv = v; best = d; }
+      });
+      var hit = D[best].a.filter(function (x) { return x[0] === s[0]; })[0];
+      if (hit) hit[1] += s[1]; else D[best].a.push([s[0], s[1]]);
+      D[best].h += s[1];
     });
-    if (t.rec > 0) D[6].a.push(['rec', t.rec]);
-    D.forEach(function (d) { if (!d.a.length) return; d.a.sort(function (x, y) { return y[1] - x[1]; }); if (!d.ev) d.l = SKL[d.a[0][0]] || TRL[d.a[0][0]]; });
+    var rd = []; for (i = 0; i < 7; i++) if (!D[i].ev && on.indexOf(i) < 0) rd.push(i);
+    if (t.rec > 0) { if (!rd.length) rd = [6]; rd.forEach(function (d) { D[d].a.push(['rec', t.rec / rd.length]); }); }
+    D.forEach(function (d) { d.a.sort(function (x, y) { return y[1] - x[1]; }); });
     return D;
   }
   function cmDayTxt(d) { return d.ev ? d.ev : d.a.length ? d.a.map(function (x) { return (SKL[x[0]] || TRL[x[0]]) + ' ' + Math.round(x[1] * 10) / 10 + ' h'; }).join(' · ') : d.l; }
   function cmDaysHtml(c) {
     var D = cmDayPlan(c), now = cmDay(c);
     return '<div class="dstrip">' + D.map(function (d, i) {
-      return '<span class="dcell' + (i === now ? ' now' : i < now ? ' past' : '') + (d.ev ? ' ev' : '') + '" tabindex="0"' + (i === now ? ' aria-current="date"' : '') + tipA(CM_DAYL[i], cmDayTxt(d) + '\nThis lays the week\'s [[budget|hours]] out over the days. The gains arrive together when Sunday ends.') + '><b>' + CM_DAYN[i] + '</b><i>' + esc(d.l) + '</i></span>';
+      var top = d.ev ? 'Event' : d.a.length && d.k !== 'rest' ? SKL[d.a[0][0]] || TRL[d.a[0][0]] : d.l;
+      return '<span class="dcell k-' + d.k + (i === now ? ' now' : i < now ? ' past' : '') + (d.ev ? ' ev' : '') + '" tabindex="0"' + (i === now ? ' aria-current="date"' : '') + tipA(CM_DAYL[i] + (d.ev || !CM_DK[d.k] ? '' : ' · ' + CM_DK[d.k][1]), cmDayTxt(d) + '\nThe week\'s [[budget|hours]], laid out by the week plan (Train > Week). The gains arrive together when Sunday ends.') + '><b>' + CM_DAYN[i] + '</b><i>' + esc(top) + '</i></span>';
     }).join('') + '</div><div class="dnow"><b>' + CM_DAYL[now] + '</b><span>' + esc(cmDayTxt(D[now])) + '</span></div>';
   }
   // a day ticked by on the clock: move the marker without rebuilding the screen
   function cmDaysDraw() { var c = C.cm, el = document.querySelector('#cmScreen [data-dweek]'); if (c && el) el.innerHTML = cmDaysHtml(c); }
+  // Train > Week: the plan of hard, easy and rest days (5C)
+  var cmWkFocus = -1;   // the day just changed keeps the keyboard focus after the redraw
+  function cmWeekPlanHtml(c) {
+    var D = cmDayPlan(c), now = cmDay(c), pre = cmWkPre(c);
+    var cols = D.map(function (d, i) {
+      var lock = !!d.ev || !!c.inj, nm = d.ev ? 'Event' : c.inj ? d.l : CM_DK[d.k][1], h = Math.round(d.h * 2) / 2;
+      var tip = (d.ev ? d.ev + ' is on Saturday.' : c.inj ? 'She is injured: the week is rehab.' : CM_DK[d.k][2] + (d.h ? ' About ' + h + ' h.' : '') + ' Click to change: Hard, Normal, Easy, Rest.') + (d.a.length && !d.ev ? '\n' + cmDayTxt(d) : '');
+      return '<button type="button" class="wkd k-' + d.k + (i === now ? ' now' : '') + '" data-act="wkd" data-i="' + i + '"' + (lock ? ' disabled' : '') + tipA(CM_DAYL[i], tip) + '><b>' + CM_DAYN[i] + '</b><span class="wkk">' + esc(nm) + '</span><span class="wkh">' + (d.ev ? '' : d.h ? h + ' h' : '') + '</span><span class="wka">' + (d.ev || c.inj ? '' : d.a.slice(0, 2).map(function (x) { return '<i>' + esc(SKL[x[0]] || TRL[x[0]]) + '</i>'; }).join('')) + '</span></button>';
+    }).join('');
+    return '<section class="panel wkplan"><div class="ptitle">Week plan' + infoChip('Week plan', 'Choose the hard, easy and rest days. Every hour set on Hours is still trained: the plan decides which day it happens. The week\'s gains still arrive together when Sunday ends. See [[budget|hours budget]].') + '<div class="trpre">' + CM_WKP.map(function (p) { return '<button type="button" class="btn ghost" data-act="wkp" data-v="' + p[0] + '" aria-pressed="' + (pre === p[0]) + '"' + tipA(p[1], p[2]) + '>' + p[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="wkgrid">' + cols + '</div></section>';
+  }
   function cmGoalsMini() {
     var c = CM; if (!c.goals) return '';
     return '<section class="panel"><div class="ptitle px">' + icon('flag', 12) + ' SEASON GOALS</div>' + c.goals.list.map(function (g) {
@@ -431,6 +469,10 @@
     else if (a === 'sim') { cmPlay(false); return; }
     else if (a === 'simall') { var g = 0; while (c.ev && !c.ev.done && g++ < 12) cmPlay(false); return; }
     else if (a === 'cont') cmContinue();
+    else if (a === 'wkd') { var W7 = cmWk7(c).slice(), di = +b.dataset.i, nk = CM_DKO[(CM_DKO.indexOf(W7[di]) + 1) % CM_DKO.length]; W7[di] = nk;
+      if (W7.some(function (k2, j2) { return CM_DK[k2][0] > 0 && j2 !== 5; }) || nk !== 'rest') c.wk7 = W7; else { W7[di] = 'hard'; c.wk7 = W7; }   // keep at least one training day besides Saturday
+      cmWkFocus = di; }
+    else if (a === 'wkp') { var WP = CM_WKP.filter(function (p) { return p[0] === b.dataset.v; })[0]; if (WP) c.wk7 = WP[3].slice(); }
     else if (a === 'sub') { cmSubV = b.dataset.v; try { localStorage.setItem('eli-cm-sub', cmSubV); } catch (x) {} }
     else if (a === 'next') cmWeek(false);
     else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; ptEndHist(c); c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }

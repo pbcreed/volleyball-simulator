@@ -85,11 +85,12 @@
   function scrHead(title, tabs) { return '<div class="scrhd"><h1 class="scrT">' + title + '</h1>' + (tabs || '') + '</div>'; }
   function cmTrainScreen() {
     var c = CM; cmBodyFix(c); var rest = trLoad(c.tr || {}) <= 0, PF = cmPracNow(), S = cmShopCfg(c);
-    var subs = [['hours', 'Hours'], ['body', 'Body'], ['abil', 'Abilities', !c.proj && abReady(c).length > 0], ['spec', 'Specialization', cmSpecDue(c)], ['prac', 'Practice', !PF && !c.inj && !rest], ['shop', S.key === 'bud' ? 'Club shop' : S.key === 'nil' ? 'NIL' : 'Shop']];
+    var subs = [['hours', 'Hours'], ['week', 'Week'], ['body', 'Body'], ['abil', 'Abilities', !c.proj && abReady(c).length > 0], ['spec', 'Specialization', cmSpecDue(c)], ['prac', 'Practice', !PF && !c.inj && !rest], ['shop', S.key === 'bud' ? 'Club shop' : S.key === 'nil' ? 'NIL' : 'Shop']];
     if (!subs.some(function (s) { return s[0] === cmSubV; })) cmSubV = 'hours';
     var sub = cmSubV, body;
     if (sub === 'body') body = '<section class="panel"><div class="ptitle">Body' + infoChip('Body', 'Height and [[reach]] come from growth; [[vert|vertical]], [[str|strength]], [[spd|sand speed]] and [[cond|conditioning]] come from the hours. Each tile compares her with a typical player at her level.') + '</div>' + cmBodyHtml(c) + '<div class="row">' + unitsBtn() + '</div></section><section class="panel">' + dsubHtml(c, 'data-act') + '</section>';
     else if (sub === 'abil') body = abPanelHtml(c, 'Lily', 'data-act');
+    else if (sub === 'week') body = cmWeekPlanHtml(c);
     else if (sub === 'spec') body = specPanelHtml(c);
     else if (sub === 'prac') { var SS = CM_SESS[c.plan.focus] || CM_SESS.balanced; body = c.inj || rest ? '<section class="panel"><div class="mini">No practice this week (' + (c.inj ? 'injured' : 'rest week') + ').</div></section>' : PF ? cmPracDoneHtml() : '<section class="panel sess"><div class="ptitle">' + cmMon(c.week) + ' practice · ' + SS[0].charAt(0) + SS[0].slice(1).toLowerCase() + '</div><div class="mini">' + SS[1] + '</div>' + cmGradeHtml(SS[2]) + '<button type="button" class="btn big wide" data-act="practice">' + icon('ball', 14) + ' Watch practice</button></section>'; }
     else if (sub === 'shop') body = cmShopHtml();
