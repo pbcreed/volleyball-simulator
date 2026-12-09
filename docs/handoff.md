@@ -103,10 +103,10 @@ Eli's picks are in `decisions.md` (2026-12-09). The goal is a true daily simulat
 | 6 | The live score box | No |
 
 **Step 1, how it works** (`src/34a-career-clock.js`):
-- The clock holds no rules. `clkTick` (every 40 ms) counts seven days at `CLK_MS` per day (700, 250 or 80 ms), then `clkWeek` asks for one week of Continue: `cmStepWeek(c, s0, on)` in `src/34`, the same function `cmContinue` loops over. So the days are for show, and a career played on the clock is the career Continue plays. Speed decides only when the next week is asked for.
+- The clock holds no rules. `clkTick` (every 40 ms) counts seven days at `CLK_MS` per day (700, 250 or 80 ms), then `clkWeek` asks for one week of Continue: `cmStepWeek(c, s0, on)` in `src/34`, the same function `cmContinue` loops over (since step 3 both go day by day through `cmStepDay`). So a career played on the clock is the career Continue plays. Speed decides only when the next week is asked for.
 - **Waiting** (`clkHeld`): a match, anything `cmNeedsYou` names, an event result, a specialization pick, a message, a drill, an open panel, the main menu or another mode. The clock stays on and carries on by itself when it clears. A press that is half way down also delays the week, because a redraw would swallow the click.
 - **Stops** (`CLK_STOPS`, the player's list): injury or recovery, ability ready, low energy (all on), big news (off). These pause the clock. Continue ignores the list and stops for all but big news, as before.
-- **Nothing is in the save.** Speed and stops live in localStorage `eli-cm-clock`. The day of the week is forgotten on reload: a career opens on Monday, paused. A hidden page pauses the clock.
+- **Only the day is in the save** (step 3). Speed and stops live in localStorage `eli-cm-clock`. A career opens paused. A hidden page pauses the clock.
 - **Saving:** `save(true)` after each clock week writes the device copy at once and the account copy at most every 4 seconds; pausing calls `save()`.
 - Keys on the computer layout: Space runs or pauses, 1 to 3 set the speed. Test: `tests/career-clock.js`.
 
@@ -116,7 +116,14 @@ Eli's picks are in `decisions.md` (2026-12-09). The goal is a true daily simulat
 - A watched match's seed is one draw from these dice, so `cmPlay` saves right after launching it (the count must survive a reload mid-match). Matches keep their own dice (`matchCtx`).
 - Rival ids no longer use the clock (`'r' + week number + ...`).
 - Not covered: starting a career (it draws the world's seed from the page's dice) and the drill mini-game's timing.
-- Days come in step 3: the key then gains the day. Test: `tests/career-dice.js`.
+- Since step 3 the key is the day (`cmAbsD`: week × 7 + day) and the field is `c.dk = { d, n }`; an older `{ w, n }` counts from 0. Test: `tests/career-dice.js`.
+
+**Step 3, days exist** (`cmStepDay` in `src/34`, `cmDay`, `cmEvWaits` in `src/30`):
+- **New save field:** `c.day`, 0 (Monday) to 6 (Sunday). Missing means Monday. Test save: `v115-lily-midweek.json`.
+- Continue and the clock both move one day at a time with `cmStepDay`. Monday to Saturday only the day moves. When Sunday ends the week is played (`cmStepWeek`, then `cmWeek`), which also sets the day back to Monday. No rule runs on a single day yet, so the numbers are the weekly ones; daily rules are step 5.
+- **Events are on Saturday** (`CM_EVDAY`). An event she can enter stops Continue and the clock on Saturday, not Monday. Enter and Skip work all week; entering early skips to Saturday. "Train 1 week" and "Until next event" still finish whole weeks, and stay blocked in a week with an event waiting (`cmWeekHeld`).
+- **Home's week strip** (`cmDayPlan`, `cmDaysHtml` in `src/32`): seven days, a marker on today, and what Lily does each day. It is for show: this week's hours laid out over the days (sessions of about 1.5 hours, recovery on Sunday, the event on Saturday). The clock moves the marker in place (`cmDaysDraw`).
+- The clock's step 1 notes above still hold, except that the day is now saved, so a career opens on the day it was left, paused.
 
 ## Where data lives
 - Career save: localStorage `eli-career` and (on claude.ai only) db doc `career/main`. Without `window.claude` the game saves to localStorage only ("Saved on this device only"), which is what the desktop builds use.

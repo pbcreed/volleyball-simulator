@@ -323,6 +323,12 @@
     camp: { n: 'Sand camp', cost: 10000, wk: 0, d: 'One intense week away: +25 XP to every skill now, -15 energy.' }
   };
   function cmAbsW(c) { return c.year * 52 + c.week; }
+  // days (career clock step 3): c.day is 0 (Monday) to 6 (Sunday). Events are played on Saturday; the week's training and news still land when Sunday ends.
+  var CM_EVDAY = 5, CM_DAYN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], CM_DAYL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  function cmDay(c) { var d = c ? +c.day : 0; return d >= 0 && d <= 6 ? Math.floor(d) : 0; }
+  function cmAbsD(c) { return cmAbsW(c) * 7 + cmDay(c); }
+  // an event Lily can enter is on this week's calendar, on any day of it
+  function cmEvWaits(c) { if (!c || c.retired || c.inj || c.pending || c.ev) return null; var N = cmEventNow(); return N && N.q ? N : null; }
   // the current injury's name, read back from the inbox news it came with (only if that news is recent enough to be this injury)
   function cmInjName(c) {
     var L = c.news || [], now = cmAbsW(c);
@@ -593,7 +599,7 @@
     if (!c || !c.world) return run();
     var gen = null, r0 = rnd;
     rnd = function () {
-      if (!gen) { var aw = cmAbsW(c), n = c.dk && c.dk.w === aw ? c.dk.n : 0; gen = srng(hashN(c.world.seed + ':' + aw + ':' + n)); c.dk = { w: aw, n: n + 1 }; }
+      if (!gen) { var ad = cmAbsD(c), n = c.dk && c.dk.d === ad ? c.dk.n : 0; gen = srng(hashN(c.world.seed + ':' + ad + ':' + n)); c.dk = { d: ad, n: n + 1 }; }
       return gen();
     };
     try { return run(); } finally { rnd = r0; }
@@ -634,7 +640,7 @@
     cmFlavor(); cmGoals();
     if (train) cmChoiceMaybe();
     cmWorldWeek(c);
-    c.ev = null; c.week++;
+    c.ev = null; c.week++; c.day = 0;
     if (c.week > 52) cmNewYear();
     if (c.week === CM_BDAY) cmBirthday();
     cmTransitions(); specMaybe(c);

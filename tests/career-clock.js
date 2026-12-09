@@ -1,6 +1,7 @@
-// The career clock (step 1): it runs by itself with pause and three speeds, waits for anything that needs the player,
+// The career clock: it runs by itself with pause and three speeds, waits for anything that needs the player,
 // plays exactly the career Continue plays (speed changes nothing), obeys the player's list of stops, and keeps
-// nothing in the save. Computer and phone.
+// only the day of the week in the save. Days (step 3): events wait on Saturday, entering early skips to it,
+// Home marks today, and a reload opens on the same day. Computer and phone.
 'use strict';
 const path = require('node:path');
 const { chromium } = require('playwright');
@@ -98,7 +99,7 @@ async function run(browser, lay) {
   check(await sw() === 'true', L + 'low energy stops the clock unless switched off');
   await tap('[data-act="clkstop"][data-k="energy"]');
   check(await sw() === 'false' && await page.evaluate(() => JSON.parse(localStorage.getItem('eli-cm-clock')).stops.energy) === false, L + 'a switch flips and is kept on this device');
-  check(!/clk|"stops"/i.test(await page.evaluate(() => localStorage.getItem('eli-career'))), L + 'nothing about the clock is in the save');
+  check(!/clk|"stops"/i.test(await page.evaluate(() => localStorage.getItem('eli-career'))), L + 'the clock\'s speed and stops are not in the save');
   // the same week, with a stop on and off: an exhausted Lily
   await start(page, 11);
   const stopOf = (on) => ev(page, "(function () { var keep = JSON.stringify(C.cm); RT.seed(5); var c = C.cm; c.pending = null; var s0 = cmStop0(c); s0.e = true; c.energy = 3; var w = cmStepWeek(c, s0, " + on + "); var e = c.energy; C.cm = CM = JSON.parse(keep); return w + ':' + (e < 25); })()");
@@ -106,6 +107,33 @@ async function run(browser, lay) {
   check(await stopOf('{ inj: true, ab: true, energy: true }') === 'energy:true', L + 'so does the clock with that stop on');
   check(await stopOf('{ inj: true, ab: true, energy: false }') === ':true', L + 'and it plays on with that stop off');
   await tap('[data-act="clkstop"][data-k="energy"]');
+
+  // 6b. days: an event waits on Saturday, Home marks today, entering early skips to Saturday, the week button finishes the week
+  await start(page, 11);
+  const toEvent = "(function () { var n = 0, c; while (n++ < 30) { cmContinue(); c = C.cm; if (cmEvWaits(c)) break; c.pending = null; c.storyAfter = null; c.recap = null; } renderCM(); return JSON.stringify([c.day, cmNeedsYou(c), !!cmEvWaits(c)]); })()";
+  const atEv = JSON.parse(await ev(page, toEvent));
+  check(atEv[0] === 5 && /^Event today/.test(atEv[1]) && atEv[2], L + 'Continue stops for an event on Saturday (day ' + atEv[0] + ', ' + atEv[1] + ')');
+  const strip = () => page.evaluate(() => { const S = Array.prototype.filter.call(document.querySelectorAll('[data-dweek]'), (x) => x.offsetParent !== null)[0]; if (!S) return null; const now = S.querySelectorAll('.dcell.now'); return { n: S.querySelectorAll('.dcell').length, now: now.length === 1 ? now[0].querySelector('b').textContent : '', ev: (S.querySelector('.dcell.ev b') || {}).textContent || '', line: S.querySelector('.dnow b').textContent, wide: S.scrollWidth <= S.clientWidth + 1 }; });
+  let st = await strip();
+  check(st && st.n === 7 && st.now === 'Sat' && st.ev === 'Sat' && st.line === 'Saturday' && st.wide, L + 'Home shows the seven days with a marker on today and the event on Saturday ' + JSON.stringify(st));
+  await ev(page, 'C.cm.day = 1; renderCM(); 1'); st = await strip();
+  check(st.now === 'Tue' && await ev(page, "!cmNeedsYou(C.cm) && cmWeekHeld(C.cm)"), L + 'before Saturday the days can pass, but the week cannot be skipped past the event');
+  const wEv = await week(page);
+  await tap('[data-act="clksp"][data-v="3"]'); await tap('[data-act="clkgo"]');
+  check(await waitFor(page, 'C.cm.day === 5 && CLK.on && !!CLK.held', 5000) && await week(page) === wEv, L + 'the clock runs Tuesday to Saturday and waits there for the event');
+  st = await strip(); check(st.now === 'Sat', L + 'and the marker moved with it (' + st.now + ')');
+  await tap('[data-act="clkgo"]');
+  check(await page.evaluate(() => JSON.parse(localStorage.getItem('eli-career')).cm.day) === 5, L + 'pausing saves the day');
+  await ev(page, 'C.cm.day = 2; renderCM(); 1'); await tap('[data-act="enter"]');
+  check(await ev(page, 'C.cm.day === 5 && !!C.cm.ev'), L + 'entering early skips to Saturday');
+  await start(page, 11); await ev(page, 'C.cm.day = 3; renderCM(); 1'); const wT = await week(page); await tap('[data-act="week"]');
+  await ev(page, "if (cmDrill) { cmDrill = null; cancelAnimationFrame(drillRAF); cmWeek(true); renderCM(); } 1");
+  check(await week(page) === wT + 1 && await ev(page, 'C.cm.day') === 0, L + 'Train 1 week finishes the week and the next one opens on Monday');
+  // a reload in the middle of a week opens on the same day
+  await ev(page, 'var c2 = C.cm; c2.pending = null; c2.storyAfter = null; c2.recap = null; c2.day = 3; save(); 1');
+  await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.RT, null, { timeout: 15000 }); await page.waitForTimeout(300);
+  await ev(page, "if (!$('menu').hidden) { mmClose(); } setTab('cm'); renderCM(); 1");
+  check(await ev(page, 'C.cm.day') === 3 && (await strip()).now === 'Thu' && !(await ev(page, 'CLK.on')), L + 'a reload in the middle of a week opens on the same day, paused');
 
   // 7. a reload: same week, paused, speed remembered
   const wEnd = await ev(page, 'renderCM(); save(); C.cm.year * 52 + C.cm.week');
