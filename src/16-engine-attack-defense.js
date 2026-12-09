@@ -99,6 +99,7 @@
     else if (side === 1 && /^p\d$/.test(plan.blocker || '')) { var bpi = +plan.blocker.charAt(1); if (bpi < dps.length) blI = bpi; }
     else if (side === 1 && plan.blocker === 'partner') { var pi = dps.findIndex(function (p) { return !p.isEli; }); if (pi >= 0) blI = pi; }
     else if (side === 0 && plan.opp && plan.opp.blk != null && plan.opp.blk < dps.length) blI = plan.opp.blk;   // their identity decides who blocks
+    var noBlock = side === 1 && plan.blocker === 'none';
     var bestHit = function (arr) { return arr.reduce(function (b, p, i, a2) { return p.hit > a2[b].hit ? i : b; }, 0); };
     // shanked dig or pass that drifts straight over the net
     var hndO = ps.filter(function (q2, i2) { return i2 !== fromI && spk(q2, 'hound'); })[0];
@@ -350,6 +351,7 @@
         // The defense makes its call; it can get lost in transition.
         var autoCall = function () {
           if (over) return 'line';
+          if (noBlock) return 'pull';   // "No one blocks": her team never goes up, both defend
           var pC = krPredPick(manual, 'calls');   // K5: in a prediction of her attack, their call as she reads it
           if (pC) return pC;
           var md = blMode;
@@ -408,7 +410,7 @@
         var pMiss = CALLMISS[call] * (depth > 0 ? 1.8 : 1) * clamp(1.4 - defMental / 100, 0.6, 1.3) * (side === 1 && plan.chem ? 1 - plan.chem / 160 : 1);
         var cam = abM(dps[blI], CALLAB[call]) || 0.5, ldr = Math.max.apply(null, dps.map(function (p2) { return abM(p2, 'leader'); }));
         pMiss *= (1 + (1 - cam) * 0.8) * (1 - 0.25 * ldr); if (!over) abU(dps[blI], CALLAB[call]);
-        var miss = !over && rnd() < pMiss, CS = CALLSET[call], bz = CS[0], dz = CS[1];
+        var miss = !over && !noBlock && rnd() < pMiss, CS = CALLSET[call], bz = CS[0], dz = CS[1];
         if (miss) { if (call === 'pull') { bz = 'line'; dz = 'lineHole'; } else dz = bz === 'line' ? 'lineHole' : 'crossHole'; }   // both end up covering the same side
         // fakes: did the blocker sell it and still get there in time?
         var isFake = call === 'fake3' || call === 'fake4', faked = isFake && rnd() < clamp(0.45 + (eff(dps[blI], 'block', 1 - side, streak) - 50) / 60, 0.2, 0.8) * (0.55 + 0.45 * cam), late = isFake && !faked && rnd() < 0.5;

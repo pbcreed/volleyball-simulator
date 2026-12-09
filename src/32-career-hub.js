@@ -12,23 +12,16 @@
     tg2: ['Serve target: 2nd priority (about 25%)', [['none', 'None (1st priority gets 70%)']].concat([['pass', 'Weakest passer'], ['mental', 'Shakiest head (lowest Mental)'], ['rattled', 'Whoever is rattled right now'], ['weakhit', 'Make their weakest hitter attack'], ['spread', 'Spread it around']])],
     off: ['Team offense', [['balanced', 'Balanced'], ['power', 'Swing hard'], ['place', 'Place shots']]],
     def: ['Block calls', [['read', 'Read the hitter (mostly 1 and 2)'], ['line', 'Mostly 1: block line'], ['angle', 'Mostly 2: block angle'], ['fake3', 'Mostly 3: fake cross, block line'], ['fake4', 'Mostly 4: fake line, block cross'], ['pull', 'Mostly 5: pull']]],
-    blk: ['Who takes the net', [['auto', 'By role: a defender stays back, otherwise the better blocker blocks'], ['clover', 'Lily blocks'], ['partner', 'Partner blocks, Lily defends']]],
+    blk: ['Who takes the net', [['auto', 'By role: a defender stays back, otherwise the better blocker blocks'], ['clover', 'Lily blocks'], ['partner', 'Partner blocks, Lily defends'], ['none', 'No one blocks: both defend']]],
     set: ['Setting', [['auto', 'Hand set good passes, bump the rest'], ['hand', 'Hand set everything'], ['bump', 'Bump set everything']]],
     opt: ['Attack on two', [['sometimes', 'When the pass is tight'], ['often', 'Look for it often'], ['never', 'Never']]],
     to: ['Timeouts', [['auto', 'Stop a 3-point run'], ['early', 'Stop a 2-point run'], ['late', 'Save it for a 4-point run'], ['never', 'Only when I call it']]]
   };
   function cmPlayHtml() {
-    var c = CM, ps = cmPS(c), sel = function (k) { var D = CM_PSOPT[k]; return '<label class="lk"><span>' + D[0] + '</span><select data-cm="ps-' + k + '">' + D[1].map(function (o) { return '<option value="' + o[0] + '"' + (ps[k] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>'; };
+    var c = CM, ps = cmPS(c), D = CM_PSOPT.blk;
     abCareerFix(c, 'Lily');
-    var L = function (key) { return function () { return cmPS(CM)[key]; }; }, S = function (key) { return function (v) { cmPS(CM)[key] = v; save(); }; };
-    priReg('cm-shots', L('shotPri'), S('shotPri'), renderCM); priReg('cm-svs', L('svPri'), S('svPri'), renderCM);
-    priReg('cm-tgs', L('tgs'), S('tgs'), renderCM); priReg('cm-calls', L('calls'), S('calls'), renderCM);
-    var shotIt = ATT.map(function (t) { return [t, ATL[t], !abHas(c, t)]; }), svIt = [['best', 'Her best serve (updates as she learns)']].concat(SVT.map(function (t) { return [t, SVL[t], t !== 'basic' && !abHas(c, t)]; }));
-    var unl = ATT.filter(function (t) { return abHas(c, t); }), off = unl.filter(function (t) { return ps.shotPri.indexOf(t) < 0; });
-    return '<section class="panel"><details class="fold"' + (cmFold.play ? ' open' : '') + ' data-fold="play"><summary><span class="ptitle px">' + icon('gear', 12) + ' PLAYSTYLE AND GAME PLAN</span></summary><div class="mini">How Lily plays every match. ' + PRI_NOTE + ' Shots and serves unlock when she learns them (Train, Abilities).</div>' +
-      '<span class="label">Attacking</span><div class="srgrid">' + sel('style') + priHtml('cm-shots', 'Shot priorities', shotIt, ps.shotPri, { tags: true, foot: 'Style decides swing or shot first; then she leans on this list.' + (off.length ? ' Not on the list (rarely used): ' + off.map(function (t) { return ATL[t]; }).join(', ') + '.' : '') }) + '</div>' +
-      '<span class="label">Serving</span><div class="srgrid">' + sel('smode') + priHtml('cm-svs', 'Serve priorities', svIt, ps.svPri, { share: 0.9, foot: 'The other 10%: any serve she has.' }) + priHtml('cm-tgs', 'Serve targets', TG_ITEMS, ps.tgs, { share: tgShare(ps.tgs.length), foot: 'The other ' + Math.round((1 - tgShare(ps.tgs.length)) * 100) + '%: anywhere.' }) + '</div>' +
-      '<span class="label">Team plan with her partner</span><div class="srgrid">' + sel('off') + sel('blk') + sel('set') + sel('opt') + sel('to') + priHtml('cm-calls', 'Block calls', CALL_ITEMS, ps.calls, { foot: 'Each call is used about 85% of the time it comes up. Calls 3 to 5 need the blocker to have learned them, or they fall back to reading the hitter.' }) + '</div></details></section>';
+    return '<section class="panel"><details class="fold"' + (cmFold.play ? ' open' : '') + ' data-fold="play"><summary><span class="ptitle px">' + icon('gear', 12) + ' ROLES</span></summary><div class="mini">The game picks her shots, serves and calls from what she knows. You choose who blocks.</div>' +
+      '<div class="srgrid"><label class="lk"><span>' + D[0] + '</span><select data-cm="ps-blk">' + D[1].map(function (o) { return '<option value="' + o[0] + '"' + (ps.blk === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div></details></section>';
   }
   /* ---- career UI: a game-style hub (HUD, one screen at a time, bottom nav, toasts, story splashes) ---- */
   var cmTab = 'home', cmCalSel = 0, cmSplashQ = [], heroRAF = 0, SPRQ = [];
@@ -75,7 +68,7 @@
   function segBar(v, n, col) { var on = Math.round(clamp(v, 0, 100) / 100 * n), h = ''; for (var i = 0; i < n; i++) h += '<i' + (i < on ? ' style="background:' + col + '"' : '') + '></i>'; return '<span class="seg8">' + h + '</span>'; }
   function stageBanner() { var c = CM; return c.stage === 'pro' ? 'PRO TOUR' : c.stage === 'college' ? c.school.n.toUpperCase() : cmDiv(c.age) + ' CLUB'; }
   var CM_TIERC = { local: '--sand', regional: '--up', nationals: '--leg', dual: '--good', conference: '--up', ncaa: '--leg', open: '--sand', pro: '--sand', finals: '--leg', olympics: '--opp', futures: '--sand', challenge: '--up', elite: '--leg', worlds: '--opp' };
-  var CM_TIERL = { local: 'Local', regional: 'Regional', nationals: 'National', dual: 'Dual', conference: 'Conference', ncaa: 'NCAA', open: 'Open', pro: 'Tour stop', finals: 'Tour Finals', olympics: 'Olympics', futures: 'Futures', challenge: 'Challenge', elite: 'Elite16', worlds: 'Worlds' };
+  var CM_TIERL = { local: 'Local', regional: 'Regional', nationals: 'National', dual: 'Dual', conference: 'Conference', ncaa: 'Collegiate', open: 'Open', pro: 'Tour stop', finals: 'Tour Finals', olympics: 'Summit Games', futures: 'Futures', challenge: 'Challenge', elite: 'Elite16', worlds: 'Worlds' };
   // who a news item is "from", so the feed reads like messages
   function cmWho(t) {
     var c = CM, pn = c && c.partner ? c.partner.name.split(' ')[0] : 'Partner';
@@ -108,15 +101,21 @@
     g.drawImage(bgCanvas(false), 0, 0); drawCrowd(g, performance.now(), true);
     var me = HERO_EC ? C.eliLook : c ? c.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
     var mate = HERO_EC ? ((C.ec && ecMate(C.ec.partner)) || { look: BASE_LOOK }).look : c && c.partner ? c.partner.look : C.eliLook;
-    var A = { x: 126, y: 90 }, B = { x: 194, y: 88 }, per = 1300, ph = (t % (per * 2)) / per, toB = ph < 1, k = toB ? ph : ph - 1;
-    var from = toB ? A : B, to = toB ? B : A, bx = from.x + (to.x - from.x) * k, by = from.y - 14 - 100 * k * (1 - k);
-    var near = function (side) { return (toB && side === 'A' && k < 0.18) || (!toB && side === 'A' && k > 0.82) || (toB && side === 'B' && k > 0.82) || (!toB && side === 'B' && k < 0.18); };
+    // Dec 9 (Eli: 4B): nobody stands with her arms down. Each waits in a ready stance, takes a small step in under the ball with
+    // her hands up, sets it, follows through, and steps back. Existing poses only.
+    var A = { x: 126, y: 90 }, B = { x: 194, y: 88 }, per = 1300, ph = (t % (per * 2)) / per, toB = ph < 1, k = toB ? ph : ph - 1, STEP = 2;
+    var act = function (c) {   // c: her own clock, 0 when she touches the ball, 2 when it is back
+      var since = c, until = 2 - c, off = until < 0.5 ? 1 - until / 0.5 : since < 0.4 ? 1 - since / 0.4 : 0;
+      return { pose: since < 0.14 ? 'setx' : until < 0.22 ? 'set' : 'ready', off: Math.round(STEP * off), dip: since < 0.07 || until < 0.05 ? 1 : 0 };
+    };
+    var aA = act(ph), aB = act((ph + 1) % 2), ax = A.x + aA.off, bx2 = B.x - aB.off;
+    var fx0 = toB ? A.x + STEP : B.x - STEP, fx1 = toB ? B.x - STEP : A.x + STEP, fy0 = toB ? A.y : B.y, bx = fx0 + (fx1 - fx0) * k, by = fy0 - 14 - 100 * k * (1 - k);
     var sh = function (x, y, w) { g.globalAlpha = 0.22; px(g, x - w / 2, y, w, 2, tok('--line')); g.globalAlpha = 1; };
-    sh(A.x, A.y, 10); sh(B.x, B.y, 10); sh(bx, A.y + (B.y - A.y) * (toB ? k : 1 - k) + 1, 4);
-    player(HERO_EC ? null : 0, g, A.x, A.y, me, tok('--leg'), null, near('A') ? (toB ? 'ready' : 'set') : 'idle', 1, false, t);
-    player(HERO_EC ? null : 1, g, B.x, B.y, mate, tok('--up'), null, near('B') ? (toB ? 'set' : 'ready') : 'idle', -1, false, t);
+    sh(ax, A.y, 10); sh(bx2, B.y, 10); sh(bx, A.y + (B.y - A.y) * (toB ? k : 1 - k) + 1, 4);
+    player(HERO_EC ? null : 0, g, ax, A.y + aA.dip, me, tok('--leg'), null, aA.pose, 1, false, t);
+    player(HERO_EC ? null : 1, g, bx2, B.y + aB.dip, mate, tok('--up'), null, aB.pose, -1, false, t);
     if (HERO_EC) { var L2 = C.fans.lori; sprite(g, 100, 95, L2, tok(SHIRTS[L2.shirt] || '--good'), null, Math.floor(t / 900) % 5 === 0 ? 'block' : 'idle', 1, false, t); }
-    if (c) { var L = C.fans.lori; sprite(g, 94, 95, L, tok(SHIRTS[L.shirt] || '--good'), null, Math.floor(t / 900) % 5 === 0 ? 'block' : 'idle', 1, false, t); if (c.partner) sprite(g, 106, 95, C.eliLook, tok('--leg'), null, 'idle', 1, false, t); }
+    // (Eli, Dec 9: no parents watching in Lily's home scene)
     var BB = ballPal(); px(g, Math.round(bx) - 2, Math.round(by) - 2, 4, 4, BB.m); px(g, Math.round(bx) - 2, Math.round(by) - 2, 2, 1, BB.a); px(g, Math.round(bx), Math.round(by) + 1, 2, 1, BB.b);
     g.setTransform(1, 0, 0, 1, 0, 0);
     heroRAF = requestAnimationFrame(heroLoop);
@@ -146,7 +145,7 @@
     }).join('') + '</div></section>';
     if (P && P.type === 'recruit') return '<section class="panel"><div class="ptitle px">OFFER LETTERS</div><div class="mini">Better programs train her faster and bring stronger partners, but the schedule is tougher. Her pick starts next January.</div><div class="draft">' + P.opts.map(function (o, i) {
       var ini = o.n.split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2);
-      return '<div class="dcard letter"><div class="crest px" style="background:' + (o.pro ? 'var(--sand)' : o.tier === 'Elite' ? 'var(--leg)' : o.tier === 'Strong' ? 'var(--up)' : 'var(--good)') + '">' + (o.pro ? icon('star', 22) : esc(ini)) + '</div><div class="dname">' + esc(o.n) + '</div><span class="rchip px">' + (o.pro ? 'GO PRO' : esc(o.tier.toUpperCase())) + '</span><div class="mini">' + (o.pro ? 'Skip college and go straight to the pro tour.' : 'Training x' + o.tb.toFixed(2) + ' · schedule around ' + (o.base * TVK).toFixed(1) + ' TruVolley') + '</div><button type="button" class="btn big gobtn" data-act="recruit" data-i="' + i + '">' + (o.pro ? 'Turn pro' : 'Commit') + '</button></div>';
+      return '<div class="dcard letter"><div class="crest px" style="background:' + (o.pro ? 'var(--sand)' : o.tier === 'Elite' ? 'var(--leg)' : o.tier === 'Strong' ? 'var(--up)' : 'var(--good)') + '">' + (o.pro ? icon('star', 22) : esc(ini)) + '</div><div class="dname">' + esc(o.n) + '</div><span class="rchip px">' + (o.pro ? 'GO PRO' : esc(o.tier.toUpperCase())) + '</span><div class="mini">' + (o.pro ? 'Skip college and go straight to the pro tour.' : 'Training x' + o.tb.toFixed(2) + ' · schedule around ' + (o.base * TVK).toFixed(1) + ' CourtRating') + '</div><button type="button" class="btn big gobtn" data-act="recruit" data-i="' + i + '">' + (o.pro ? 'Turn pro' : 'Commit') + '</button></div>';
     }).join('') + '</div></section>';
     if (P && P.type === 'retire') return '<section class="panel"><div class="ptitle px">END OF THE ROAD</div><div>Lily is 40. Her body says it\'s time.</div><button type="button" class="btn big gobtn" data-act="retire">Retire</button></section>';
     if (E && !E.done) {
@@ -198,7 +197,7 @@
       cmHub === 'rivals' ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + (rv.length ? rv.map(function (r) { var I = r.idn && OPP_ID[r.idn]; return '<div class="rvrow"><b>' + esc(r.a + ' / ' + r.b) + '</b><span>Head-to-head <b>' + r.w + '-' + r.l + '</b>' + (I ? ' · ' + esc(I.n) : '') + '</span>' + (r.last ? '<span class="mini">Last: ' + (r.last.res === 'W' ? 'won ' : 'lost ') + esc(r.last.sets) + ' at ' + esc(r.last.ev) + '</span>' : '<span class="mini">Not met yet</span>') + '</div>'; }).join('') : '<div class="mini">Rivals show up as Lily climbs.</div>') + '</section>' :
       cmHub === 'season' ? '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' THIS SEASON</div><div class="plan"><div><span class="mini">Record</span><b>' + c.season.w + '-' + c.season.l + '</b></div><div><span class="mini">Ranking</span><b>' + esc(cmRankLbl()) + '</b></div><div><span class="mini">Titles</span><b>' + (c.season.titles || 0) + '</b></div><div><span class="mini">Best finish</span><b>' + esc(c.season.best || '-') + '</b></div></div>' + cmRankHtml(c) + '<button type="button" class="btn ghost wide" data-act="tab" data-v="cal">Full calendar</button></section>' : '';
     return '<div class="hub">' + hubStage('hero', 'Lily and her partner passing on the beach', stageBanner() + ' · ' + cmMon(c.week) + ' ' + c.year, hd[0], hd[1], c.retired ? '' : 'clover') + '<div class="hubact">' + cmWeekPanel() + '</div></div>' +
-      hubTiles(T, cmHub, 'act') + hubSheet(dr, 'act', cmHub, ({ scout: 'Scouting report', plan: 'Game plan', goals: 'Season goals', rivals: 'Rivals', season: 'This season', msgs: 'Messages' })[cmHub] || '');
+      hubTiles(T, cmHub, 'act') + hubSheet(dr, 'act', cmHub, ({ scout: 'Scouting report', plan: 'Roles', goals: 'Season goals', rivals: 'Rivals', season: 'This season', msgs: 'Messages' })[cmHub] || '');
   }
 
   /* ---- train ---- */
@@ -275,12 +274,12 @@
     var c = CM, o = cmOvr(c.s), capAvg = SK.reduce(function (a, k) { return a + c.cap[k]; }, 0) / SK.length, pot = capAvg >= 86 ? 'A+' : capAvg >= 82 ? 'A' : capAvg >= 78 ? 'B' : 'C';
     var tier = function (v) { return v >= 80 ? 't4' : v >= 60 ? 't3' : v >= 40 ? 't2' : 't1'; };
     var bars = '<div class="attr ah"><span>Skill</span><b>Now</b><span>Progress to ceiling</span><b>Cap</b><span>Next</span></div>' + SK.map(function (k) { var pr = Math.min(100, Math.round(c.xp[k] / cmNeed(c.s[k]) * 100)); return '<div class="attr"><span class="an">' + SKL[k] + '</span><b class="av ' + tier(c.s[k]) + '">' + c.s[k] + '</b><span class="cbar"><i style="width:' + c.s[k] + '%"></i><s style="left:' + c.cap[k] + '%"></s></span><b class="ac">' + c.cap[k] + '</b><span class="ax"><i style="width:' + pr + '%"></i></span></div>'; }).join('');
-    var shelf = c.titles.length ? '<div class="shelf">' + c.titles.slice().reverse().map(function (t) { var oly = /Olympic/.test(t.n), fin = /Finals|NCAA|Nationals/.test(t.n); return '<div class="tro' + (oly ? ' oly' : fin ? ' maj' : '') + '">' + icon(oly ? 'medal' : fin ? 'trophy2' : 'trophy', 26) + '<span>' + t.y + '</span><small>' + esc(t.n.replace(/^(12U|14U|16U|18U) /, '').replace('Pro Tour: ', '')) + '</small></div>'; }).join('') + '</div>' : '<div class="mini">No titles yet. The shelf is waiting.</div>';
+    var shelf = c.titles.length ? '<div class="shelf">' + c.titles.slice().reverse().map(function (t) { var oly = /Summit/.test(t.n), fin = /Finals|Collegiate|Nationals/.test(t.n); return '<div class="tro' + (oly ? ' oly' : fin ? ' maj' : '') + '">' + icon(oly ? 'medal' : fin ? 'trophy2' : 'trophy', 26) + '<span>' + t.y + '</span><small>' + esc(t.n.replace(/^(12U|14U|16U|18U) /, '').replace('Pro Tour: ', '')) + '</small></div>'; }).join('') + '</div>' : '<div class="mini">No titles yet. The shelf is waiting.</div>';
     var achv = '<div class="achs">' + CM_ACH.map(function (a) { var on = c.ach['a_' + a[0]], rw = Object.keys(LOCKS).filter(function (q) { return LOCKS[q] === 'cm_' + a[0]; }).map(function (q) { var kv = q.split(':'); return lookName(kv[0], kv[1]); });
       return '<div class="ach' + (on ? ' on' : '') + '"' + tipA(a[1], a[2] + (rw.length ? '\n\nUnlocks in the wardrobe: ' + rw.join(', ') + '.' : '')) + '>' + icon(on ? 'star' : 'plus', 14) + '<b>' + esc(a[1]) + '</b><small>' + (on ? on : esc(a[2])) + '</small>' + (rw.length ? '<small class="achrw">' + icon(on ? 'gear' : 'lock', 9) + ' ' + esc(rw.join(', ')) + '</small>' : '') + '</div>'; }).join('') + '</div>';
     var rows = c.seasons.concat(c.retired ? [] : [{ y: c.year, age: c.age, st: cmStageLbl(), w: c.season.w, l: c.season.l, t: c.season.titles, best: c.season.best || '-', rank: cmRank(), cur: true }]);
     var tbl = '<div class="box"><table><thead><tr><th>Year</th><th>Age</th><th>Level</th><th>W-L</th><th>Titles</th><th>Best</th><th>Rank</th></tr></thead><tbody>' + rows.slice().reverse().map(function (r) { return '<tr' + (r.cur ? ' class="me"' : '') + '><td>' + r.y + '</td><td>' + r.age + '</td><td>' + esc(r.st) + '</td><td>' + r.w + '-' + r.l + '</td><td>' + r.t + '</td><td>' + esc(r.best) + '</td><td>#' + r.rank + '</td></tr>'; }).join('') + '</tbody></table></div>';
-    return '<section class="panel profile"><div class="ptitle px">' + icon('star', 12) + ' PLAYER CARD</div><div class="pcard">' + sprC(c.look, tok('--leg'), 'idle', 'big', 1, 0) + '<div class="pinfo"><div class="dname">Lily</div><span class="rchip px">' + esc(cmIdTxt(c).toUpperCase()) + '</span><div class="mini">Potential ' + pot + ' · est. TruVolley ' + tvOf(o).toFixed(1) + '</div><div class="ovrbig px">' + Math.round(o) + '<small>OVR</small></div></div></div><div class="sgrid attrs">' + bars + '</div>' + (c.stage === 'youth' && !c.retired ? '<label class="lk"><span>Aspiration (dream role)' + infoChip('Aspiration', '+10% XP in its skills (All-around: +3% in everything). No stat jump and no higher ceiling. It can change any time before college.') + '</span><select data-cm="asp">' + Object.keys(CM_ARCH).map(function (k) { return '<option value="' + k + '"' + (c.arch === k ? ' selected' : '') + '>' + CM_ARCH[k].l + '</option>'; }).join('') + '</select></label>' : '') + '</section>' +
+    return '<section class="panel profile"><div class="ptitle px">' + icon('star', 12) + ' PLAYER CARD</div><div class="pcard">' + sprC(c.look, tok('--leg'), 'idle', 'big', 1, 0) + '<div class="pinfo"><div class="dname">Lily</div><span class="rchip px">' + esc(cmIdTxt(c).toUpperCase()) + '</span><div class="mini">Potential ' + pot + ' · est. CourtRating ' + tvOf(o).toFixed(1) + '</div><div class="ovrbig px">' + Math.round(o) + '<small>OVR</small></div></div></div><div class="sgrid attrs">' + bars + '</div>' + (c.stage === 'youth' && !c.retired ? '<label class="lk"><span>Aspiration (dream role)' + infoChip('Aspiration', '+10% XP in its skills (All-around: +3% in everything). No stat jump and no higher ceiling. It can change any time before college.') + '</span><select data-cm="asp">' + Object.keys(CM_ARCH).map(function (k) { return '<option value="' + k + '"' + (c.arch === k ? ' selected' : '') + '>' + CM_ARCH[k].l + '</option>'; }).join('') + '</select></label>' : '') + '</section>' +
       (c.bd ? '<section class="panel"><div class="ptitle px">' + icon('star', 12) + ' BODY</div>' + cmBodyHtml(c) + '</section>' : '') + (c.retired ? '' : specPanelHtml(c)) +
       '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' TROPHY SHELF</div>' + shelf + '<div class="tstats"><div><b class="px">' + c.rec.w + '</b><span>wins</span></div><div><b class="px">' + c.titles.length + '</b><span>titles</span></div><div><b class="px">' + money(c.money) + '</b><span>prize money</span></div></div></section>' + hlCareerHtml() +
       '<section class="panel"><details class="fold"' + (cmFold.ach ? ' open' : '') + ' data-fold="ach"><summary><span class="ptitle px">' + icon('medal', 12) + ' ACHIEVEMENTS ' + Object.keys(c.ach).filter(function (k) { return k.indexOf('a_') === 0; }).length + '/' + CM_ACH.length + '</span></summary>' + achv + '</details></section>' +
@@ -322,7 +321,7 @@
     var splashed = false;
     fresh.reverse().forEach(function (n) {
       if (!n.big) return;
-      if (!splashed && /birthday|: Champion|turns pro|joins the pro|commits|graduates|Freshman|Olympic|Lily retires/.test(n.t)) { cmSplashQ.push(n); splashed = true; }
+      if (!splashed && /birthday|: Champion|turns pro|joins the pro|commits|graduates|Freshman|Summit|Lily retires/.test(n.t)) { cmSplashQ.push(n); splashed = true; }
       else cmToast('<span class="px tl">' + esc(cmWho(n.t)[0].toUpperCase()) + '</span><span>' + esc(n.t) + '</span>', /Goal complete|Achievement/.test(n.t) ? 'gold' : '');
     });
     cmSplashNext();
@@ -330,8 +329,8 @@
   function cmSplashNext() {
     var ov = $('cmOverlay'); if (!ov.hidden || !cmSplashQ.length) return;
     sfx('fanfare');
-    var n = cmSplashQ.shift(), t = n.t, big = /birthday/.test(t) ? 'HAPPY BIRTHDAY!' : /: Champion/.test(t) ? 'CHAMPIONS!' : /Olympic/.test(t) ? 'OLYMPIC GAMES' : /retires/.test(t) ? 'THANK YOU, LILY' : /commits|Freshman/.test(t) ? 'COLLEGE BOUND' : 'TURNING PRO';
-    var ic = /birthday/.test(t) ? 'heart' : /Champion|Olympic/.test(t) ? 'trophy' : 'star', conf = '';
+    var n = cmSplashQ.shift(), t = n.t, big = /birthday/.test(t) ? 'HAPPY BIRTHDAY!' : /: Champion/.test(t) ? 'CHAMPIONS!' : /Summit/.test(t) ? 'SUMMIT GAMES' : /retires/.test(t) ? 'THANK YOU, LILY' : /commits|Freshman/.test(t) ? 'COLLEGE BOUND' : 'TURNING PRO';
+    var ic = /birthday/.test(t) ? 'heart' : /Champion|Summit/.test(t) ? 'trophy' : 'star', conf = '';
     for (var i = 0; i < 24; i++) conf += '<i style="left:' + Math.round(fxR() * 100) + '%;animation-delay:' + (fxR() * 0.8).toFixed(2) + 's;background:' + ['var(--sand)', 'var(--leg)', 'var(--up)', 'var(--good)', 'var(--pink)'][i % 5] + '"></i>';
     ov.innerHTML = '<div class="splash" data-act="splashok"><div class="conf">' + conf + '</div><div class="spi">' + icon(ic, 56) + '</div><div class="px spbig">' + big + '</div><div class="sptxt">' + esc(t) + '</div><button type="button" class="btn big gobtn" data-act="splashok">Continue</button></div>';
     ov.hidden = false;
@@ -341,7 +340,16 @@
     var b = e.target.closest('[data-act]'); if (!b || b.closest('#arena')) return;
     var a = b.dataset.act, c = CM = C.cm;
     if (a === 'splashok') return;
-    if (a === 'hub') { sfx('blip', 0.8); cmHub = cmHub === b.dataset.v ? null : b.dataset.v; renderCM(); return; }
+    if (a === 'hub') {
+      sfx('blip', 0.8);
+      // closing: the pop-up slides back down before the screen redraws (Eli, Dec 9: 6B); any other redraw just removes it sooner
+      var shEl = cmHub === b.dataset.v && $('cmScreen').querySelector('.sheet');
+      if (shEl && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        cmHub = null; shEl.classList.remove('anim'); shEl.classList.add('out'); var shBg = $('cmScreen').querySelector('.sheetbg'); if (shBg) { shBg.classList.remove('anim'); shBg.classList.add('out'); }
+        setTimeout(function () { if (!cmHub && shEl.isConnected) renderCM(); }, 150); return;
+      }
+      cmHub = cmHub === b.dataset.v ? null : b.dataset.v; renderCM(); return;
+    }
     if (a === 'tab') { sfx('blip', 0.8); cmTab = b.dataset.v; try { localStorage.setItem('eli-cm-tab', cmTab); } catch (x) {} renderCM(); var top = $('cmRoot').getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top - 60); return; }
     if (a === 'calsel') { cmCalSel = +b.dataset.w; renderCM(); return; }
     if (a === 'new') { cmStart(b.dataset.a ? Object.assign({}, PAST, { asp: b.dataset.a }) : Object.assign({}, PAST)); return; }

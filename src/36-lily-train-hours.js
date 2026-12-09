@@ -132,7 +132,7 @@
       }).join('');
     };
     var pre = [['bal', 'Balanced', 'Skills first, steady body work.'], ['skill', 'Skill focus', 'Most hours on ' + SKL[weak] + ', the weakest skill that matters for the role.'], ['athl', 'Athletic', 'Strength, jump and sand speed get the big share.'], ['taper', 'Taper', 'Light week, legs fresh for an event: no lifting or plyos.'], ['rest', 'Rest', 'Recovery only.']];
-    if (he && REAL && realAvgHours()) pre.push(['real', 'My real week', 'The average of your last four logged weeks from the Quest Log.']);
+    if (he && REAL && !testerOn() && realAvgHours()) pre.push(['real', 'My real week', 'The average of your last four logged weeks from the Quest Log.']);
     var realC = ro ? '<div class="realc"><b>Real week</b> · uses what you logged: ' + (Math.round(trLoad(t) * 2) / 2) + ' h (' + Object.keys(T.real.n).filter(function (k) { return REAL_MAP[k]; }).map(function (k) { return T.real.n[k] + ' ' + ({ full: 'full-body', court: 'court', mob: 'stretch', vert: 'vertical', rope: 'rope', sleep: 'sleep' })[k]; }).join(', ') + ')' + infoChip('Real week', 'From your Quest Log, synced on request. See [[realweek|real week]]. How logs turn into hours:\n' + Object.keys(REAL_ML).map(function (k) { return '· ' + REAL_ML[k]; }).join('\n')) + '<button type="button" class="btn ghost" ' + at + '="realoff">Use the sliders instead</button></div>' : (he && C.ec.realOn === false && realWeek(o.year, o.week) ? '<div class="realc">Real data exists for this week. <button type="button" class="btn ghost" ' + at + '="realon">Use my real week</button></div>' : '');
     var table = ph ? '<div class="trlist"><div class="trlh"><span>Skills</span><span>Hours · this week</span></div>' + rows(TRS) + '<div class="trlh"><span>Body</span><span></span></div>' + rows(TRB) + '</div>'
       : '<div class="trtw"><table class="trt' + (w === 'cm' ? ' hbt' : '') + '"><thead><tr><th scope="col">Skills</th><th scope="col">' + (w === 'cm' ? 'Half-hours' : 'Hours') + '</th><th scope="col"></th><th scope="col">This week</th><th scope="col">Rating · ceiling</th><th scope="col">To next point</th></tr></thead><tbody>' + rows(TRS) + '</tbody><thead><tr><th scope="col">Body</th><th></th><th></th><th scope="col">This week</th><th scope="col">Now</th><th></th></tr></thead><tbody>' + rows(TRB) + '</tbody></table></div>';
@@ -142,14 +142,14 @@
   }
 
   // each panel renders on its own: one bad saved value can't stop the rest of the game (menu, buttons) from starting
-  function renderAll() { [bareShow, applyScene, simPriRender, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
+  function renderAll() { [bareShow, applyScene, renderEliATK, renderEliSR, renderCard, renderMates, renderOpps, renderRoster, renderEliLook, renderFans, renderCareer, renderTour, renderCM].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('render failed:', f.name, e); } }); }
   renderAll();
   // theme: the game is always light (the light and dark switch was removed on Eli's request, Dec 6 2026)
   document.documentElement.setAttribute('data-theme', 'light');
   var tab = 'sim'; try { tab = localStorage.getItem('eli-career-tab') || 'sim'; } catch (e) {}
   // Bare's Rec Career is hidden and frozen (Eli, Dec 6) until it's rebuilt on Lily's finished systems:
   // it shows only for a save that already has a Bare career, which keeps playing as before. Don't build on ec* code.
-  function bareOn() { return !!C.ec; }
+  function bareOn() { return !!C.ec && !testerOn(); }   // tester view hides it even for a save that has one
   function bareShow() {
     var on = bareOn(), b = document.querySelector('.mmList [data-mm="ec"]');
     if (b) b.hidden = !on; $('tabEC').hidden = !on; $('mmChip').hidden = !on;
@@ -163,7 +163,7 @@
     if (!play || play.done) musPlay('chill');
     $('tabSim').setAttribute('aria-pressed', String(t === 'sim')); $('tabCM').setAttribute('aria-pressed', String(t === 'cm')); $('tabEC').setAttribute('aria-pressed', String(t === 'ec'));
     try { localStorage.setItem('eli-career-tab', t); } catch (e) {}
-    if (t === 'cm') renderCM();
+    if (t === 'cm') { renderCM(); setTimeout(mresMaybe, 0); }   // a career match left mid-way picks up where it was (src/30c)
     if (t === 'ec') renderEC();
     if (t === 'idle') idleEnter(); else idleLeave();
     lookSync();

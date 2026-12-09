@@ -7,6 +7,9 @@
 //     finishes on its old rules.
 //  5. Every older career starts the world ranking at least as high as its old rank (as a share of the table).
 //  6. A save that already has a player world (v112-lily-pro-world.json, a seeded pro career at 24) keeps it as saved.
+//  7. The whole save stays small: under SAVE_MAX_KB after repair. The biggest test save is 129 KB and a played pro career at 40 measured
+//     113 KB on Dec 8 (the world is 75 to 100 KB of it, and tests/world.js holds the world under 100 KB). The save also syncs to the claude.ai account, so growth
+//     should be noticed here, in one place, instead of by a failed sync. Raise the limit only on purpose, in the pull request.
 'use strict';
 const { chromium } = require('playwright');
 const { serve } = require('./lib-career');
@@ -14,6 +17,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const PORT = 8792;
+const SAVE_MAX_KB = 250;   // about twice the biggest test save today (see 7. above)
 const GAME = path.join(__dirname, '..', 'game', 'index.html');
 const FIX = path.join(__dirname, 'fixtures');
 const fails = [];
@@ -44,6 +48,9 @@ async function one(browser, fx) {
   check(st.sv === 2, fx + ': saved with save version 2 after loading');
   if (st.cm) check(Object.keys(st.cm).every((k) => st.cm[k]), fx + ": Lily's career repaired on load " + JSON.stringify(st.cm));
   if (st.ec) check(Object.keys(st.ec).every((k) => st.ec[k]), fx + ": Bare's career repaired on load " + JSON.stringify(st.ec));
+  // the whole save stays small (7.); on failure the biggest parts are named so the cause is easy to find
+  const sz = await page.evaluate(() => { const t = localStorage.getItem('eli-career'), S = JSON.parse(t), parts = []; ['cm', 'ec'].forEach((k) => { if (S[k]) Object.keys(S[k]).forEach((f) => parts.push([k + '.' + f, JSON.stringify(S[k][f]).length])); }); parts.sort((a, b) => b[1] - a[1]); return { len: t.length, top: parts.slice(0, 3).map((x) => x[0] + ' ' + (x[1] / 1024).toFixed(1) + ' KB').join(', ') }; });
+  check(sz.len < SAVE_MAX_KB * 1024, fx + ': the whole save is ' + (sz.len / 1024).toFixed(1) + ' KB (under ' + SAVE_MAX_KB + ' KB; biggest parts: ' + sz.top + ')');
   // drawing screens must not write the save
   const before = await page.evaluate(() => localStorage.getItem('eli-career'));
   await page.evaluate(() => {

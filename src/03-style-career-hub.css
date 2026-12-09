@@ -44,6 +44,7 @@
 .mmL { position: relative; display: flex; flex-direction: column; padding: 4vh 0 0 5vw; z-index: 1; }
 .mmLogo { font-size: clamp(26px, 3vw, 44px); line-height: 1.1; color: #fff; text-shadow: 0 4px 0 var(--leg); letter-spacing: 0.04em; }
 .mmLogo span { display: block; color: var(--sand); text-shadow: 0 4px 0 #7a4a12; }
+body.tester #tabEC, body.tester .mmList [data-mm="ec"], body.tester #mmChip, body.tester .pers, body.tester #syncNote { display: none !important; }
 .mmVer { font-size: 13px; opacity: 0.7; margin: 10px 0 0 4px; letter-spacing: 0.08em; text-transform: uppercase; }
 .mmList { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 12vh; }
 .mmList button { background: none; border: 0; color: #fff; cursor: pointer; font-family: var(--f-body); font-style: italic; font-weight: 700; text-transform: uppercase; padding: 0 8px; text-align: left; transition: transform 0.12s steps(3), color 0.12s; text-shadow: 0 4px 0 rgba(0, 0, 0, 0.45); }
@@ -87,28 +88,6 @@
 .mmBye { text-align: center; align-items: center; }
 .mmBye .mmLogo { color: var(--ink); text-shadow: 0 4px 0 var(--sand); }
 body.bigpic .wrap { max-width: 1280px; }
-/* big picture match: court on the left, scoreboard / controls / play-by-play beside it, all on one screen */
-body.bigpic #arena:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 16px; row-gap: 8px;
-  grid-template-rows: auto auto auto auto auto auto minmax(0, 1fr) auto auto auto;
-  grid-template-areas: "court head" "court gp" "court board" "court env" "court momo" "court mpt" "court feed" "tick feed" "live feed" "res res"; align-items: start; }
-body.bigpic #arena > #live { align-self: start; }
-body.bigpic #arena > #logs { min-height: 260px; }
-body.bigpic #arena > .row { grid-area: head; margin: 0; flex-direction: column; align-items: stretch; gap: 6px; }
-body.bigpic #arena > .row h2 { margin: 0; }
-body.bigpic #spdSeg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-body.bigpic #spdSeg .btn { min-width: 0; padding: 5px 4px; font-size: 12px; }
-body.bigpic #pauseBtn { grid-column: span 2; }
-body.bigpic #pauseBtn[aria-pressed="true"] { background: var(--sand); color: var(--ink); }
-body.bigpic #gpPanel { grid-area: gp; margin: 0; max-height: 40vh; overflow-y: auto; }
-body.bigpic #arena > .board { grid-area: board; margin: 0; }
-body.bigpic #envTxt { grid-area: env; margin: 0; }
-body.bigpic #arena > .momo { grid-area: momo; margin: 0; }
-body.bigpic #court { grid-area: court; width: 100%; max-width: calc((100vh - 150px) * 2); justify-self: center; align-self: start; }
-body.bigpic #ticker { grid-area: tick; margin: 0; }
-body.bigpic #arena > .fxk { grid-area: fxk; margin: 0; }
-body.bigpic #logs { grid-area: feed; align-self: stretch; min-height: 200px; margin: 0; display: flex; flex-direction: column; gap: 6px; }
-body.bigpic #feed, body.bigpic #feed2 { flex: 1; max-height: none; contain: size; overflow-y: auto; min-height: 160px; margin: 0; }
-body.bigpic #live { grid-area: live; } body.bigpic #result { grid-area: res; }
 body.bigpic #cmScreen, body.bigpic #ecScreen { display: block; columns: 2; column-gap: 18px; }
 body.bigpic #cmScreen > *, body.bigpic #ecScreen > * { break-inside: avoid; margin-bottom: 18px; }
 body.bigpic #cmScreen > .alertp, body.bigpic #cmScreen > .draftp, body.bigpic #cmScreen > .matchday, body.bigpic #ecScreen > .alertp, body.bigpic #ecScreen > .matchday, body.bigpic #cmScreen > .choicep, body.bigpic #ecScreen > .choicep { column-span: all; }
@@ -478,3 +457,11 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 .askg .px { font-size: 9px; }
 #fireBtn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 
+#guideBox { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); top: 12px; width: min(420px, calc(100vw - 20px)); background: var(--panel, #fff); color: var(--ink, #222); border: 3px solid var(--line); border-radius: 4px; box-shadow: 0 6px 0 rgba(0,0,0,.25); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+#guideBox[hidden] { display: none !important; }
+#guideBox .gdT { font-size: 13px; }
+#guideBox .gdF { display: flex; align-items: center; gap: 8px; }
+#guideBox .gdF .mini { margin-right: auto; }
+#cmNav .guideHi { outline: 3px solid var(--sand, #e0a030); outline-offset: 2px; animation: guidePulse 1.2s ease-in-out infinite; }
+@keyframes guidePulse { 50% { outline-offset: 5px; } }
+@media (prefers-reduced-motion: reduce) { #cmNav .guideHi { animation: none; } }

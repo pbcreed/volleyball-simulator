@@ -40,7 +40,7 @@
       duals: { from: 8, to: 16, spread: 9, off: -3 },   // weekly duals vs other schools: school base + (w*7 + year) % spread + off
       events: [
         { w: 18, n: 'Conference Championship', add: 3, tier: 'conference', fmt: 'double' },
-        { w: 20, n: 'NCAA Pairs Championship', base: 61, tier: 'ncaa', fmt: 'pool', rounds: 5, need: { wins: 5 } },
+        { w: 20, n: 'Collegiate Pairs Championship', base: 61, tier: 'ncaa', fmt: 'pool', rounds: 5, need: { wins: 5 } },
         { w: 26, n: 'Amateur Open', base: 54, tier: 'open', fmt: 'cap' },
         { w: 30, n: 'Summer Open (Queen of the Beach)', base: 56, tier: 'open', fmt: 'kotb' }
       ]
@@ -310,7 +310,7 @@
   }
 
   /* ---- rankings (decision K2, FIVB style). A result counts for 365 days.
-     Pro and college, like the FIVB: a player's entry points are their best 3 of their last 4 results; a team's entry points
+     Pro and college, like the World Federation: a player's entry points are their best 3 of their last 4 results; a team's entry points
      are its two players' entry points added (entry lists and seeds use these); the ranking table is each team's best 8
      results together. Youth, like USA Volleyball's junior rankings: each player on her own, best 4 results, in her age group.
      Old saves place Lily at her old rank with carried points (W.L.cy: [{ wk, p }]) that count as results until they expire. */
@@ -357,7 +357,7 @@
     // the World Championships' points are the Elite16's times 800/600 (the 1st-place ratio); the Olympics use the same (a game assumption)
     worlds: { n: 'World Championships', main: 48, q: 0, pool: 'rr', adv: 32, prize: 1.5, cost: 2500, top: 'entry', out3: 'r25', outL: 'r33',
       pts: { champ: 800, final: 733, third: 667, fourth: 600, qf: 507, r9: 400, r17: 307, r25: 267, r33: 227 } },
-    olympics: { n: 'Olympic Games', main: 24, q: 0, pool: 'rr', adv: 16, prize: 0, cost: 0, top: 'entry', out3: 'r17', outL: 'r19',
+    olympics: { n: 'Summit Games', main: 24, q: 0, pool: 'rr', adv: 16, prize: 0, cost: 0, top: 'entry', out3: 'r17', outL: 'r19',
       pts: { champ: 800, final: 733, third: 667, fourth: 600, qf: 507, r9: 400, r17: 307, r19: 267 } },
     finals: { n: 'Tour Finals', main: 10, q: 0, pool: 'rr', ps: 5, adv: 4, prize: 2, cost: 0, top: 'table', out3: 'qf', outL: 'r9', pts: { champ: 0, final: 0, third: 0, fourth: 0, qf: 0, r9: 0 } }   // the Finals give no ranking points
   };
@@ -372,7 +372,7 @@
         ev.push({ w: w, tier: t, name: WD_TOUR[t].n + ': ' + L[(i * 5 + y + ti * 3) % L.length] });
       });
     });
-    if (wdCycle(S.olympics, y)) ev.push({ w: S.olympics.w, tier: 'olympics', name: 'Olympic Games' });
+    if (wdCycle(S.olympics, y)) ev.push({ w: S.olympics.w, tier: 'olympics', name: 'Summit Games' });
     if (wdCycle(S.worlds, y)) ev.push({ w: S.worlds.w, tier: 'worlds', name: 'World Championships' });
     ev.push({ w: S.finals.w, tier: 'finals', name: 'Tour Finals' });
     ev.forEach(function (e) { e.key = y + '-' + e.w + '-p'; });

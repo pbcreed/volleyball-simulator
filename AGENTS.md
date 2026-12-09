@@ -9,6 +9,7 @@ Rules for Claude, ChatGPT/Codex and any other assistant. Read this file in full 
 | `docs/handoff.md` | How the game's systems work: data model, balance tables, tuning knobs | Before you change game logic, in the sections your change touches |
 | `docs/world.md` | The player world, world ranking, real pro tour and Lily's calendar | Before you change `src/17-world.js`, `src/30b-lily-world.js`, rankings, events or the tour |
 | `docs/key-rallies.md` | The approved Key Rallies design and plan | Before you touch the match engine, coaching, the Simulator, playback or replays |
+| `docs/key-rallies-systems.md` | How the Key Rallies, match dice, Legend and Volleyball IQ systems work today | Before you change those systems, in the sections your change touches |
 | `docs/realism.md` | Real volleyball numbers with sources, and where today's engine differs | Before you change balance numbers, the match engine's rates or the spatial model's physics |
 | `docs/playing.md` | How to play the game with `npm run play` | You run or change the career playtest |
 | `docs/art-style.md` | The game art's palette, sprite sizes, outline, light, poses and juice | Before you change sprites, layers, court drawing or effects |
@@ -33,7 +34,7 @@ This repo was recreated on December 5, 2026, and its pull request numbers restar
 | `tests/play-career.js` | Plays Lily's whole career through the real screens (`npm run play`, see `docs/playing.md`). |
 | `reports/nightly/` (branch `claude/nightly-playtest` only) | Nightly playtest reports, one file per night. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop test builds. Both load `game/index.html` unchanged. |
-| `.github/workflows/` | `check.yml`: `npm test` and the match-stats balance check (every count must equal the baseline), run side by side, then one `saves` result that needs both, on pull requests, merges to `main` and by hand; a change to `.md` files only passes without the game tests. `desktop.yml`: Windows and Mac builds, by hand only. `docs-upkeep.yml`: merges docs-only pull requests and fixes `.md`-only conflicts. |
+| `.github/workflows/` | `check.yml`: `npm test` (3 pieces, `--shard`) and the match-stats balance check (4 pieces; every count must equal the baseline), all run side by side, then one `saves` result that needs both, on pull requests, merges to `main` and by hand; a change to `.md` files only passes without the game tests. `desktop.yml`: Windows and Mac builds, by hand only. `docs-upkeep.yml`: merges docs-only pull requests and fixes `.md`-only conflicts. |
 | `tools/docs-upkeep/` | The conflict fixer. Try it with `DRY_RUN=1 bash tools/docs-upkeep/fix-doc-conflicts.sh <branch>`. |
 | `tools/build.js`, `tools/split.js` | `npm run build` joins `src/` into `game/index.html`. `npm run split` copies a direct edit of `game/index.html` back into `src/`. |
 | `tools/code-map.js` | `npm run map -- <word>` lists sections and functions with their `src/` part and line number. Use it to find code instead of reading whole parts. |
@@ -54,7 +55,7 @@ The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) r
    - `**Needs from Eli:** a playtest: <what to try and what to look for>`
 5. **Update only the docs your change makes wrong,** in the same pull request, and only in their one home:
    - a decision Eli made → `docs/decisions.md`
-   - a changed system, number or data shape → `docs/handoff.md`
+   - a changed system, number or data shape → `docs/handoff.md` (or `docs/key-rallies-systems.md` for Key Rallies, match dice, Legend and IQ)
    - findings or ideas → `docs/suggestions.md` (author, date, version, evidence, and whether you saw it in play or read it in the source). Get Eli's approval before implementing one.
 
    Don't edit roadmap statuses in a pull request (unless Eli asked you to add a new item): the nightly run, or a Claude session in the Project when Eli asks, updates them from what merged. Don't touch docs that are still accurate. Every extra edit to a shared doc is a likely merge conflict.
@@ -71,19 +72,25 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `block-timing` | The blocker's jump peaks as the ball arrives (replays rallies in real time) | about 110 s |
 | `key-rally-predict` | Key rally "what if" predictions: a copy stands where she stands, never touches the real match, repeats exactly, doesn't peek, opponent answers are played | about 60 s |
 | `key-rally-ui` | Key Rallies screen and replay in Simulator doubles, computer and phone | about 50 s |
+| `key-rally-motion` | Key rallies play smoothly frame by frame: no jumps or impossible speeds, held decisions, no camera snaps, teammates never on top of each other, no sliding poses | about 30 s |
+| `match-motion` | Watched matches play smoothly frame by frame: no jumps, runs at real sand speeds, no pose flashes, no sliding passes or sets, no ball skips | about 25 s |
 | `ai-iq` | Volleyball IQ: off is exact, on is repeatable, no manual bonus, no peeking at the hidden shot | about 13 s |
 | `key-rally` | Key rally decisions: copying the AI gives the AI's match, commitment, perception | about 2 s |
 | `spatial` | The hidden spatial model changes no results and obeys physics | about 2 s |
 | `match-dice` | Each match uses only its own seeded dice; screens never draw game dice | about 1 s |
 | `engine` | The match engine (`src/10` to `src/16`) plays seeded matches in plain Node, no browser: identical to the balance baseline, and it never touches the page, storage or screen code | about 15 s |
 | `world` | The player world (`src/17`) in plain Node: repeatable, real-looking ages and careers, the results formula agrees with the engine, upsets match the real tour, stays small | about 2 s |
+| `match-resume` | A watched career match closed and reopened at any point is the same match, on computer and phone; a replay that misses its checkpoint is finished by Lily; bad match saves are dropped | about 45 s |
+| `career-key-rally` | Take rally in Lily's watched career matches: three uses, XP, the Off setting, closed and reopened mid key rally is the same match and career, on computer and phone | about 15 s |
 | `save-safety` | The "not saved" warning, and the newer copy wins between this device and the claude.ai account | about 10 s |
 | `save-migrate` | Every old save is repaired once on load (an old save gets its player world), gets the save version, and opening a screen never changes it | about 15 s |
 | `no-duplicates` | No function is declared twice in the same scope (only the last copy would run) | under 1 s |
 | `build-current` | `game/index.html` is exactly the `src/` parts joined | under 1 s |
 | `art-palette` | The art palette is one list (game and Aseprite copy), and every character color and ramp is on it | under 1 s |
+| `first-guide` | The first-five-minutes guide shows on a new career, skips by button or Escape, never returns, and stays out of the save | about 8 s |
+| `playtest-prep` | No real brand names in game text, old saves get the new names, tester view hides personal features and changes no save, build number and feedback report | about 6 s |
 
-The whole suite takes about 6 minutes. In a cloud session the pinned Playwright may not find the preinstalled browser: link it under the folder name it expects and set `PLAYWRIGHT_BROWSERS_PATH` (for example `mkdir -p /tmp/pwb/chromium-1140/chrome-linux && ln -sf /opt/pw-browsers/chromium-*/chrome-linux64/* /tmp/pwb/chromium-1140/chrome-linux/`, then `PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb npm test`). Don't commit the changes `npm install` makes to `package-lock.json`.
+The whole suite takes about 7 minutes. In a cloud session the pinned Playwright may not find the preinstalled browser: link it under the folder name it expects and set `PLAYWRIGHT_BROWSERS_PATH` (for example `mkdir -p /tmp/pwb/chromium-1140/chrome-linux && ln -sf /opt/pw-browsers/chromium-*/chrome-linux64/* /tmp/pwb/chromium-1140/chrome-linux/`, then `PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb npm test`). Don't commit the changes `npm install` makes to `package-lock.json`.
 
 | When | Run |
 |---|---|

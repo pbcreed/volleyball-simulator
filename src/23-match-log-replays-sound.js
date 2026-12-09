@@ -61,10 +61,6 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest('.ftab'); if (!t) return;
     var k = t.dataset.ft;
-    if (k === 'plan') {   // shortcut: opens (or closes) the existing Game plan panel, which stays where Key Rallies expects it
-      var gb = $('gpBtn'); if (gb && !gb.hidden) { gb.click(); t.setAttribute('aria-pressed', String(!$('gpPanel').hidden)); if (!$('gpPanel').hidden) $('gpPanel').scrollIntoView({ block: 'nearest' }); }
-      return;
-    }
     document.querySelectorAll('.ftab').forEach(function (b) { b.setAttribute('aria-selected', String(b === t)); });
     $('feed').hidden = k !== 'feed'; $('feed2').hidden = k !== 'feed2'; $('feed3').hidden = k !== 'feed3'; $('fkey').hidden = k !== 'feed2';
     $('logs').dataset.ft = k; var f = $(k); f.scrollTop = f.scrollHeight;
@@ -93,7 +89,13 @@
     if (play.swAt) { play.swAt = 0; arena.flip = !arena.flip; }
     if (play.tlr) { play.tlr = null; play.keyAction = null; play.keyContact = null; $('krSkip').hidden = true; }   // a key rally replay in progress ends with the rest
     var M = play.M;
-    for (var i = play.ri; i < M.rallies.length; i++) {
+    logRallies(M, play.ri, M.rallies.length);
+    play.ri = M.rallies.length; play.segs = null; play.seg = null;
+    mresCheckpoint(); finish(); updTO();
+  }
+  // the logs, morale and side switches of rallies a to b, without playing them (Skip, and a resumed career match)
+  function logRallies(M, a, b) {
+    for (var i = a; i < b; i++) {
       var r = M.rallies[i];
       if (r.mor) setMorale(r.mor.tm);
       if (r.set !== play.lastSet) { play.lastSet = r.set; addFeed('<div class="setline">Set ' + (r.set + 1) + '</div>'); }
@@ -101,8 +103,6 @@
       addRallyLogs(r, i, M);
       if (r.sw) { addFeed('<div class="setline">' + (r.tto ? 'Technical timeout at 21 points, then switch sides' : 'Switch sides') + '</div>'); arena.flip = !arena.flip; if (!play.replay) seenShow(M, i + 1); }
     }
-    play.ri = M.rallies.length; play.segs = null; play.seg = null;
-    finish(); updTO();
   }
   var current = null;
   function envText(e) { if (!e || !e.beach) return 'Indoor: no wind, no sun.'; if (e.venue === 'gym') return 'Indoor sand gym: no wind, no sun, a loud crowd under the lights · Switch sides every 7 points.'; return (e.tod === 'night' ? 'Night under the lights · ' : e.tod === 'sunset' ? 'Sunset · ' : '') + (e.wx === 'hot' ? 'Hot: legs get heavy, tired players fade · ' : e.wx === 'drizzle' ? 'Drizzle: slick ball, more bump sets · ' : e.wx === 'overcast' ? 'Overcast · ' : '') + 'Wind: ' + ['calm', 'breezy', 'windy'][e.str] + (e.str ? (e.wind > 0 ? ' →' : ' ←') : '') + (e.sun ? ' · Sun in the eyes of whoever is on the left side' : '') + ' · Switch sides every 7 points.'; }
@@ -110,7 +110,7 @@
   function toLeft() { if (!play || play.done || !play.ri || play.kr || krHeld()) return 0; var st = play.M.rallies[play.ri - 1].state; return st ? 1 - st.to[0] : 0; }
   function fireSpec() { var c = C.cm; if (!current || !current.cm || !c || (c.specMode || 'auto') !== 'manual' || !c.spec) return null; var k = Object.keys(c.spec).filter(function (q) { return SPEC[q] && !SPEC[q].pas; })[0]; return k ? SPEC[k] : null; }
   function fireLeft() { if (!play || play.done || !play.ri) return 0; var st = play.M.rallies[play.ri - 1].state; return st && st.fset !== st.s && !(st.fire > 0) ? 1 : 0; }
-  function liveFire() { var M = play.M, k = play.ri; if (!k || !fireLeft()) return; var M2 = seededSim(M.us, M.them, current.fmt, current.plan, current.len, resimSeed(M, k, 'fire'), { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k), fire: true }); M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line; current.res = M.res; current.sets = M.sets; current.line = M.line; var F = fireSpec(); try { addFeed('<div class="setline">' + esc(F ? F.ab : 'Ability') + ' fired: 8 rallies</div>'); } catch (x) {} }
+  function liveFire() { var k = play.ri; if (!k || !fireLeft()) return; liveResim(k, 'fire'); var F = fireSpec(); try { addFeed('<div class="setline">' + esc(F ? F.ab : 'Ability') + ' fired: 8 rallies</div>'); } catch (x) {} }
   function updTO() { var fb = $('fireBtn'), FS = fireSpec(); if (fb) { fb.hidden = !FS; if (FS) { var fl = fireLeft(); fb.disabled = !fl || !!(play && play.fireReq); var fst = play && play.ri ? play.M.rallies[play.ri - 1].state : null; fb.textContent = play && play.fireReq ? 'Firing…' : 'Fire ' + FS.ab + (fl || !fst ? '' : fst.fire > 0 ? ' (on)' : ' (used this set)'); } } krBtnUpd(); var b2 = $('toBtn'); if (!b2) return; var n = toLeft(); b2.disabled = !n || !!(play && play.toReq); b2.textContent = play && play.toReq ? 'Timeout called' : 'Timeout' + (n ? ' (1 left)' : ''); }
   /* ---- dropdowns: every select gets an animated menu (a bottom sheet on phones); the real select stays underneath, so forms, labels and saved values work as before ---- */
   var DD = null;
@@ -261,52 +261,10 @@
     R.set(L); R.after();
   });
   var PRI_NOTE = 'Priorities run top to bottom: the first gets about half the time, the second about a quarter, and so on. Use the arrows to reorder.';
-  function simPri() { if (!C.simPri) C.simPri = { tgs: ['pass', 'mental'], calls: ['read'] }; return C.simPri; }
-  function simPriRender() {
-    var P = simPri();
-    priReg('sim-tgs', function () { return simPri().tgs; }, function (L) { simPri().tgs = L; save(); }, simPriRender);
-    priReg('sim-calls', function () { return simPri().calls; }, function (L) { simPri().calls = L; save(); }, simPriRender);
-    $('planTgsBox').innerHTML = priHtml('sim-tgs', 'Serve targets', TG_ITEMS, P.tgs, { share: tgShare(P.tgs.length), foot: 'The other ' + Math.round((1 - tgShare(P.tgs.length)) * 100) + '%: anywhere.' });
-    $('planCallsBox').innerHTML = priHtml('sim-calls', 'Block calls', CALL_ITEMS, P.calls, { foot: 'Each call is used about 85% of the time it comes up; the blocker reads the hitter the rest. Calls 3 to 5 need the blocker to have learned them.' });
-  }
-  // change tactics mid-match: everything from the next point on is replayed with the new plan
-  var GP_KEYS = [['serve', 'smode'], ['off', 'off'], ['setStyle', 'set'], ['opt', 'opt'], ['to', 'to']];
-  function gpNorm(pl) { if (pl.blocker === 'eli') pl.blocker = 'p0'; else if (pl.blocker === 'partner') pl.blocker = play && play.M ? 'p' + Math.max(0, play.M.us.findIndex(function (p) { return !p.isEli; })) : 'p1'; return pl; }
-  function gpRender() {
-    if (!current || !current.plan || !play) return;
-    var pl = gpNorm(current.plan), us = play.M.us;
-    var sel = function (key, opts) { return '<label class="lk"><span>' + opts[0] + '</span><select data-gp="' + key + '">' + opts[1].map(function (o) { return '<option value="' + o[0] + '"' + (pl[key] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>'; };
-    var tg = planTgs(pl).slice(), cl = planCalls(pl).slice();
-    priReg('gp-tgs', function () { return planTgs(current.plan).slice(); }, function (L) { current.plan.tgs = L; }, gpApplied);
-    priReg('gp-calls', function () { return planCalls(current.plan).slice(); }, function (L) { current.plan.calls = L; }, gpApplied);
-    $('gpPanel').innerHTML = '<div class="mini">Changes kick in from the next point.' + (play.gpMsg ? ' <b>' + esc(play.gpMsg) + '</b>' : '') + '</div><div class="srgrid">' +
-      GP_KEYS.map(function (k) { return sel(k[0], CM_PSOPT[k[1]]); }).join('') +
-      sel('blocker', ['Who takes the net', [['best', 'Better blocker takes the net']].concat(us.map(function (p, i) { return ['p' + i, (p.name || 'Bare') + ' takes the net']; }))]) +
-      priHtml('gp-tgs', 'Serve targets', TG_ITEMS, tg, { share: tgShare(tg.length) }) + priHtml('gp-calls', 'Block calls', CALL_ITEMS, cl) + '</div>';
-  }
-  function liveReplan() {
-    var M = play.M, k = play.ri; if (!k) return false;
-    var M2 = seededSim(M.us, M.them, current.fmt, current.plan, current.len, resimSeed(M, k, 'plan:' + JSON.stringify(current.plan)), { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k) });
-    M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
-    current.res = M.res; current.sets = M.sets; current.line = M.line;
-    if (current.onPlan) current.onPlan(current.plan);
-    return true;
-  }
-  function gpApplied() {
-    if (!play || play.done) { gpRender(); return; }
-    play.planReq = true;
-    if (!play.segs && play.ri && !play.kr && !krHeld()) { play.planReq = false; liveReplan(); }
-    play.gpMsg = 'New plan in.'; gpRender(); addFeed('<div class="setline">Game plan changed</div>');
-  }
-  $('gpPanel').addEventListener('change', function (e) {
-    var k = e.target.dataset.gp; if (!k || !play || play.done) return;
-    current.plan[k] = e.target.value; gpApplied();
-  });
+  var GP_KEYS = [['serve', 'smode'], ['off', 'off'], ['setStyle', 'set'], ['opt', 'opt'], ['to', 'to']];   // Bare's frozen plan screen still uses these
   function liveTimeout() {
-    var M = play.M, k = play.ri; if (!k || toLeft() < 1) return;
-    var M2 = seededSim(M.us, M.them, current.fmt, current.plan, current.len, resimSeed(M, k, 'timeout'), { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k), forceTO: true });
-    M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
-    current.res = M.res; current.sets = M.sets; current.line = M.line;
+    var k = play.ri; if (!k || toLeft() < 1) return;
+    liveResim(k, 'timeout');
   }
   function sumSt(ps) { var t = { k: 0, ae: 0, att: 0, ace: 0, se: 0, blk: 0, dig: 0, ast: 0, sre: 0, rec: 0, sa: 0, sg: 0, bhe: 0, sva: 0, pr: 0, prn: 0, nf: 0, oht: 0, gd: 0 }; ps.forEach(function (p) { Object.keys(t).forEach(function (k) { t[k] += p.st[k]; }); }); return t; }
   function hitPct(s) { if (!s.att) return '.000'; var v = (s.k - s.ae) / s.att; return (v < 0 ? '-' : '') + Math.abs(v).toFixed(3).replace(/^0/, ''); }
@@ -672,7 +630,7 @@
       (function () { var E = (M.us.filter(function (p) { return p.isEli; })[0] || M.us[0]).st; return [['Kills', E.k], ['Hit%', hitPct(E)], ['Aces', E.ace], ['Blocks', E.blk], ['Digs', E.dig], ['Assists', E.ast], ['Good sets', setPct(E)], ['Handling calls', E.bhe], ['Serve misses', E.se], ['Serves in', servePct(E)], ['Hit errors', E.ae], ['SR errors', E.sre], ['Pass rating', passRt(E)], ['Great digs', E.gd || 0], ['Net faults', E.nf || 0], ['Open-hand tips', E.oht || 0]]; })()
         .map(function (x) { var d = { Kills: STD.K, 'Hit%': STD['Hit%'], Aces: STD.Ace, Blocks: STD.Blk, Digs: STD.Dig, Assists: STD.Ast, 'Good sets': STD['Set%'], 'Handling calls': STD.BHE, 'Serve misses': STD.SE, 'Serves in': STD['Srv%'], 'Hit errors': STD.E, 'SR errors': STD.SRE, 'Pass rating': STD.PR, 'Net faults': STD.NF }[x[0]]; return '<div' + (d ? tipA(x[0], d) : '') + '><b class="num">' + x[1] + '</b>' + x[0] + '</div>'; }).join('') + '</div>' +
       '<span class="label">Momentum</span><div class="line">' + [['Pick-me-ups (us)', L.lifts || 0], ['Pick-me-ups (them)', L.oppLifts || 0], ['Times you got rattled', L.rattled || 0]].map(function (x) { return '<div><b class="num">' + x[1] + '</b>' + x[0] + '</div>'; }).join('') + '</div>' +
-      '<div class="anbar"><button type="button" class="btn big wide" id="anBtn" aria-expanded="false" data-tiph="Analysis and replays" data-tip="Break down every serve, pass, set, hit, block and dig, see what worked, and replay any play in slow motion. You can also tap any point in the play-by-play.">Analysis and replays</button></div><div id="anBox" hidden></div>' +
+      '<div class="anbar"><button type="button" class="btn big wide" id="anBtn" aria-expanded="false">Analysis and replays</button></div><div id="anBox" hidden></div>' +
       abProgHtml(M) +
       '<details class="lmore"><summary>More analysis: block calls, how the points were won, the beach triangle</summary>' + callTable(L) +
       '<span class="label">How the points were won</span>' + pointsTable(M) +
@@ -731,13 +689,13 @@
     }
     var oppTV = Math.round(them.reduce(function (s2, p2) { return s2 + p2.tv; }, 0) / fmt * 10) / 10;
     var simIdn = fmt === 2 && !fromRoster ? pickIdn(oppTV, true) : null; if (simIdn) applyIdn(them, simIdn, false);
-    var plan = { opp: idnPlan(simIdn, them), venue: $('planVenue').value, serve: $('planServe').value, tgs: simPri().tgs.slice(), calls: simPri().calls.slice(), off: $('planOff').value, blocker: $('planBlock').value, setStyle: $('planSet').value, opt: $('planOpt').value, to: $('planTO').value };
+    var plan = autoPlan({ opp: idnPlan(simIdn, them), venue: $('planVenue').value, blocker: $('planBlock').value }, us, them);
     if (fmt === 2 && $('planIQ').value === 'classic') plan.iq = false;   // the old AI, for comparison (volleyball IQ is the default in doubles: see matchDriver)
     var len = setup.len || 'best3';
     var M = seededSim(us, them, fmt, plan, len);
     var teamTV = tvOf(us.reduce(function (s, p) { return s + ovrOf(p); }, 0) / us.length);
     current = { date: today(), fmt: fmt, ev: setup.ev, oppTV: oppTV, opp: fromRoster ? them.map(function (p) { return p.name; }).join(' + ') : String($('oppName').value || names.join(' & ') || '').slice(0, 40), mates: mates.map(function (m) { return m.name; }), team: us.map(function (p) { return p.name; }), eli: us.some(function (p) { return p.isEli; }), usLabel: us.map(function (p) { return p.name; }).join(' + '),
-      res: M.res, sets: M.sets, line: M.line, teamTV: Math.round(teamTV * 10) / 10, plan: plan, onPlan: function (pl) { $('planServe').value = pl.serve; simPri().tgs = planTgs(pl).slice(); simPri().calls = planCalls(pl).slice(); simPriRender(); $('planOff').value = pl.off; $('planSet').value = pl.setStyle; $('planOpt').value = pl.opt; $('planTO').value = pl.to; if ($('planBlock').querySelector('option[value="' + pl.blocker + '"]')) $('planBlock').value = pl.blocker; }, len: setup.len || 'best3', stage: tourSt ? tourSt.k : null };
+      res: M.res, sets: M.sets, line: M.line, teamTV: Math.round(teamTV * 10) / 10, plan: plan, len: setup.len || 'best3', stage: tourSt ? tourSt.k : null };
     if (tourSt && !current.opp) current.opp = tourSt.l + ' opponent';
     if (tourSt) renderTour();
     $('arena').hidden = false;
@@ -752,12 +710,11 @@
   $('spdSeg').addEventListener('click', function (e) {
     if (e.target.id === 'pauseBtn') { setPause(!paused); return; }
     if (e.target.id === 'skip') { setPause(false); skipToEnd(); return; }
-    if (e.target.id === 'fireBtn') { if (fireLeft() && play && !play.done) { play.fireReq = true; if (!play.segs) { play.fireReq = false; liveFire(); } updTO(); } return; }
+    if (e.target.id === 'fireBtn') { if (fireLeft() && play && !play.done) { play.fireReq = true; if (!play.segs) { play.fireReq = false; liveFire(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'krSkip') { tlrSkip(); return; }
     if (e.target.id === 'krBtn') { if (play && play.krReq && !play.kr) play.krReq = false; else if (krCan()) play.krReq = true; krBtnUpd(); return; }
-    if (e.target.id === 'toBtn') { if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); } return; }
+    if (e.target.id === 'toBtn') { if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'musBtn2') { musToggle(); return; }
-    if (e.target.id === 'gpBtn') { var gp = $('gpPanel'), open = gp.hidden; gp.hidden = !open; e.target.setAttribute('aria-expanded', String(open)); if (open) gpRender(); return; }
     if (e.target.id === 'sndBtn') { SND.on = !SND.on; e.target.setAttribute('aria-pressed', String(SND.on)); try { localStorage.setItem('eli-sound', SND.on ? '1' : '0'); } catch (x) {} if (!SND.on) ambStop(); else if (play && !play.done) ambStart(arena.env && arena.env.beach, arena.env && arena.env.str); return; }
     if (e.target.id === 'tagBtn') { showTags = !showTags; e.target.setAttribute('aria-pressed', String(showTags)); try { localStorage.setItem('eli-career-tags', showTags ? '1' : '0'); } catch (x) {} $('ticker').hidden = !showTags; return; }
     var b = e.target.closest('[data-s]'); if (!b) return;
@@ -769,58 +726,120 @@
 
   /* ---------- stadium view: the match takes the whole screen, everything else opens as a panel ---------- */
   var ST = { on: false, dr: null };
-  function stPref() { try { return localStorage.getItem('eli-stadium') === '1'; } catch (e) { return false; } }
-  function stSetPref(v) { try { localStorage.setItem('eli-stadium', v ? '1' : '0'); } catch (e) {} }
+  // Stadium is the only match view (Eli, Dec 8): the old 'eli-stadium' setting is no longer read
   function stDrawer(k) {
     var A = $('arena'); ST.dr = ST.dr === k ? null : k;
-    if (k === 'plan' || (ST.dr !== 'plan' && !$('gpPanel').hidden)) { var gp = $('gpPanel'), open = ST.dr === 'plan'; gp.hidden = !open; $('gpBtn').setAttribute('aria-expanded', String(open)); if (open) gpRender(); }
     var fx = A.querySelector('.fxk'); if (fx) fx.open = ST.dr === 'trail';
     if (ST.dr === 'log' || ST.dr === 'xp') { var lg = $('logs'); lg.scrollTop = 0; }
     if (ST.dr === 'stats') $('live').open = true;
     if (ST.dr) A.setAttribute('data-dr', ST.dr); else A.removeAttribute('data-dr');
     $('stDock').querySelectorAll('[data-dr]').forEach(function (b) { if (b.dataset.dr !== 'exit') b.setAttribute('aria-pressed', String(ST.dr === b.dataset.dr)); });
-    stFit();
+    stUi(true); stFit();
   }
+  var ST_KR_SKY = 0.08;   // the share of the court picture's height (sky) above the screen during a key rally on a wide screen
+  var ST_KR_NEED = 0.85;   // how far down the court picture the sand a key rally marks reaches: the near sideline (0.81) and the shot areas past it
   function stFit() {
     var A = $('arena'), cv = $('court');
     if (!ST.on || A.hidden) { cv.style.width = ''; cv.style.height = ''; return; }
-    var used = 0; Array.prototype.forEach.call(A.children, function (el) { if (el === cv || el.hidden || getComputedStyle(el).position === 'fixed' || getComputedStyle(el).display === 'none') return; used += el.getBoundingClientRect().height; });
-    var cs = getComputedStyle(A), gap = parseFloat(cs.rowGap) || 0, vis = Array.prototype.filter.call(A.children, function (el) { return !el.hidden && getComputedStyle(el).display !== 'none' && getComputedStyle(el).position !== 'fixed'; }).length;
+    // only what takes room in the column counts: the key rally overlay (#krOver, absolute) is the court's own size, and
+    // counting it shrank the court a little more on every refit, down to a small box in a dark screen (Eli, Dec 9)
+    var inFlow = function (el) { var st = getComputedStyle(el); return !el.hidden && st.display !== 'none' && st.position !== 'fixed' && st.position !== 'absolute'; };
+    var used = 0; Array.prototype.forEach.call(A.children, function (el) { if (el !== cv && inFlow(el)) used += el.getBoundingClientRect().height; });
+    var cs = getComputedStyle(A), gap = parseFloat(cs.rowGap) || 0, vis = Array.prototype.filter.call(A.children, inFlow).length;
     var availH = A.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used - gap * Math.max(0, vis - 1) - 6;
     var availW = A.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), wide = innerWidth > 640;
-    var krOn = !$('krPanel').hidden, side = ST.dr === 'plan' || krOn ? Math.min(680, innerWidth * 0.56) : Math.min(420, innerWidth * 0.46), resOn = !$('result').hidden;
-    if ((ST.dr || resOn || krOn) && wide) availW -= side + 14;   // the side panel sits next to the court, not on top of it
-    A.classList.toggle('stside', !!(ST.dr || resOn || krOn) && wide); A.classList.toggle('stplan', ST.dr === 'plan' || (krOn && wide));
-    var w = Math.max(200, Math.min(availW, availH * 2)); cv.style.width = Math.floor(w) + 'px'; cv.style.height = Math.floor(w / 2) + 'px';
+    var krOn = !$('krPanel').hidden, side = ST.dr === 'plan' ? Math.min(680, innerWidth * 0.56) : Math.min(420, innerWidth * 0.46), resOn = !$('result').hidden;
+    if ((ST.dr || resOn) && wide) availW -= side + 14;   // the side panel sits next to the court, not on top of it
+    A.classList.toggle('stside', !!(ST.dr || resOn) && wide); A.classList.toggle('stplan', ST.dr === 'plan');
+    // a key rally on a wide screen (Eli, Dec 8, 1B): the court stays full size under a bar along the bottom, and sits higher,
+    // the top of its sky off the screen, so the bar covers less sand
+    var sky = krOn && wide ? ST_KR_SKY : 0;
+    var w = Math.max(200, Math.min(availW, availH * 2 / (1 - sky)));
+    var size = function () { cv.style.width = Math.floor(w) + 'px'; cv.style.height = Math.floor(w / 2) + 'px'; cv.style.marginTop = sky ? -Math.round(w / 2 * sky) + 'px' : ''; };
+    size();
+    // ...but never so big that the bar covers the near side of the court (Eli, Dec 8: "when you are hitting, it is impossible
+    // to see all the options because the ui covers it", on shorter screens): the court shrinks until the sand it marks clears
+    // the bar (it refits when the bar's rows change)
+    if (sky) {
+      var base = cv.getBoundingClientRect().top + Math.round(w / 2 * sky), barT = $('krPanel').getBoundingClientRect().top;
+      var fitW = barT > base ? 2 * (barT - 6 - base) / (ST_KR_NEED - sky) : w;
+      if (fitW < w) { w = Math.max(200, fitW); size(); }
+    }
+    // where the court sits: the score bug, the play-by-play line and the hint float over its corners
+    var cr = cv.getBoundingClientRect(), bd = A.querySelector('.board');
+    A.style.setProperty('--cvL', Math.round(cr.left) + 'px'); A.style.setProperty('--cvT', Math.max(0, Math.round(cr.top)) + 'px');
+    A.style.setProperty('--cvW', Math.round(cr.width) + 'px'); A.style.setProperty('--cvBot', Math.max(0, Math.round(innerHeight - cr.bottom)) + 'px');
+    if (bd) A.style.setProperty('--stBoardH', Math.round(bd.getBoundingClientRect().height) + 'px');
+    var mo = A.querySelector('.momo'), ev = $('envTxt'), it = innerWidth > 640 && mo ? mo.getBoundingClientRect().bottom + 4 : 10;
+    A.style.setProperty('--stInfoTop', Math.round(it) + 'px'); if (ev) A.style.setProperty('--stEnvH', Math.round(ev.getBoundingClientRect().height + 4) + 'px');
+    var hb = $('hlBot'); A.style.setProperty('--stBotBar', (hb ? Math.round(hb.getBoundingClientRect().height) + 8 : 0) + 'px');   // a highlight replay's own bottom bar stays clear
     // phones held upright: the space under the court is where the bottom panel goes
-    var dk = $('stDock').getBoundingClientRect(), free = Math.floor(dk.top - cv.getBoundingClientRect().bottom - 16);
-    A.style.setProperty('--stFree', Math.max(free, Math.round(innerHeight * 0.4)) + 'px');
-    A.style.setProperty('--stDock', Math.round(Math.min(dk.bottom + 8, innerHeight * 0.6)) + 'px');
+    A.style.setProperty('--stFree', Math.max(120, Math.floor(innerHeight - cr.bottom - 24)) + 'px');
+    A.style.setProperty('--stDock', Math.round(Math.min(cr.bottom + 8, innerHeight * 0.6)) + 'px');
   }
-  function stSet(on) {
-    ST.on = !!on; var A = $('arena');
-    A.classList.toggle('stadium', ST.on); document.body.classList.toggle('stadium-on', ST.on && !A.hidden);
-    $('stBtn').setAttribute('aria-pressed', String(ST.on)); $('stBtn').textContent = ST.on ? 'Exit stadium' : 'Stadium';
-    if (play && play.done) $('live').hidden = !ST.on;
-    if (!ST.on) { if (ST.dr) stDrawer(ST.dr); A.removeAttribute('data-dr'); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} }
-    else { try { if (!document.fullscreenElement && A.requestFullscreen && !matchMedia('(pointer: coarse)').matches) { var pr = A.requestFullscreen(); if (pr && pr.catch) pr.catch(function () {}); } } catch (e) {} }
+  /* clean screen: the controls come up on a mouse move, a key or a tap, and fade 3 s later unless something needs them */
+  var STUI = { t: 0, hover: false, eat: false, last: 0, hint: 0 };
+  function stKeep() { var wide = innerWidth > 640; return paused || (wide && (!!ST.dr || !$('krPanel').hidden || !$('result').hidden)) || !play || play.done; }
+  function stUi(on) {
+    var A = $('arena'); clearTimeout(STUI.t);
+    if (innerWidth <= 640 && (!$('krPanel').hidden || !$('result').hidden)) on = false;   // phones: a Key Rally or the result needs the space under the court
+    if (!ST.on || !on) { A.classList.toggle('stui', false); return; }
+    A.classList.add('stui'); STUI.t = setTimeout(stUiIdle, 3000); stSheet();
+  }
+  function stSheet() {   // phones: the score and morale sit on top of the commands sheet, not over the small court
+    var A = $('arena'), rw = A.querySelector('.row'), mo = A.querySelector('.momo'); if (!rw || !mo || innerWidth > 640) return;
+    A.style.setProperty('--stRowTop', Math.round(rw.getBoundingClientRect().top) + 'px'); A.style.setProperty('--stMomoH', Math.round(mo.getBoundingClientRect().height) + 'px');
+  }
+  function stUiIdle() {
+    if (!ST.on) return;
+    if (stKeep() || STUI.hover) { STUI.t = setTimeout(stUiIdle, 1200); return; }
+    $('arena').classList.remove('stui');
+    if (STUI.hint) { STUI.hint = 0; var h = $('stHint'); if (h) { h.hidden = false; setTimeout(function () { h.hidden = true; }, 4500); } }
+  }
+  function stHintPrep() {
+    var n = 0; try { n = +localStorage.getItem('eli-st-hint') || 0; } catch (e) {}
+    if (n >= 3) return; try { localStorage.setItem('eli-st-hint', String(n + 1)); } catch (e) {}
+    var h = $('stHint'); if (!h) { h = document.createElement('div'); h.id = 'stHint'; h.className = 'sthint'; h.setAttribute('aria-hidden', 'true'); $('arena').appendChild(h); }
+    h.textContent = matchMedia('(pointer: coarse)').matches ? 'Tap the court for controls' : 'Move the mouse or press Space for controls'; h.hidden = true; STUI.hint = 1;
+  }
+  function stSet() {
+    ST.on = true; var A = $('arena');
+    A.classList.add('stadium'); document.body.classList.toggle('stadium-on', !A.hidden);
+    if (play && play.done) $('live').hidden = false;
+    try { if (!document.fullscreenElement && A.requestFullscreen && !matchMedia('(pointer: coarse)').matches) { var pr = A.requestFullscreen(); if (pr && pr.catch) pr.catch(function () {}); } } catch (e) {}
     var xb = $('stDock').querySelector('[data-dr="xp"]'); if (xb) xb.disabled = $('xpBar').hidden;
-    if (ST.on && !ST.dr && innerHeight > innerWidth * 1.3) stDrawer('log');   // upright phone: open the log in the empty space under the court
+    if (!ST.dr && innerHeight > innerWidth * 1.3) stDrawer('log');   // upright phone: open the log in the empty space under the court
+    stHintPrep(); stUi(true);
     requestAnimationFrame(stFit);
   }
-  $('stBtn').addEventListener('click', function () { var v = !ST.on; stSetPref(v); stSet(v); });
-  $('stDock').addEventListener('click', function (e) { var b = e.target.closest('[data-dr]'); if (!b) return; if (b.dataset.dr === 'exit') { stSetPref(false); stSet(false); return; } stDrawer(b.dataset.dr); });
-  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || !ST.on) return; if (ST.dr) stDrawer(ST.dr); else { stSetPref(false); stSet(false); } });
+  (function () {
+    var A = $('arena'), ctl = '#spdSeg .btn, #stDock .btn';
+    A.addEventListener('mousemove', function () { if (!ST.on) return; var n = Date.now(); if (n - STUI.last < 150) return; STUI.last = n; stUi(true); });
+    A.addEventListener('pointerover', function (e) { STUI.hover = !!(e.target.closest && e.target.closest(ctl + ', .board, .momo')); });
+    A.addEventListener('focusin', function () { if (ST.on) stUi(true); });
+    // a finger can't hover: the first tap on a faded control only brings the controls up, and a tap on the court shows or hides them
+    A.addEventListener('pointerdown', function (e) {
+      if (!ST.on || e.pointerType === 'mouse') return;
+      var up = A.classList.contains('stui');
+      if (!up && e.target.closest(ctl)) { STUI.eat = true; stUi(true); return; }
+      if (e.target === $('court')) { if (up && !stKeep()) stUi(false); else stUi(true); }
+    }, true);
+    A.addEventListener('click', function (e) { if (!STUI.eat) return; STUI.eat = false; e.preventDefault(); e.stopPropagation(); }, true);
+    document.addEventListener('keydown', function (e) { if (ST.on && !A.hidden && e.key !== 'Escape') stUi(true); });
+    new MutationObserver(function () { if (ST.on) stUi(true); }).observe($('krPanel'), { attributes: true, attributeFilter: ['hidden'] });
+  })();
+  $('stDock').addEventListener('click', function (e) { var b = e.target.closest('[data-dr]'); if (b) stDrawer(b.dataset.dr); });
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && ST.on && !$('arena').hidden) requestAnimationFrame(stFit); });
   window.addEventListener('resize', function () { if (ST.on) stFit(); });
-  // follow the arena: a match that opens uses the remembered view; a closed match gives the page back
-  new MutationObserver(function () { var A = $('arena'); if (A.hidden) { document.body.classList.remove('stadium-on'); if (ST.dr) stDrawer(ST.dr); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} } else stSet(stPref()); }).observe($('arena'), { attributes: true, attributeFilter: ['hidden'] });
+  // follow the arena: a match that opens fills the screen; a closed match gives the page back
+  new MutationObserver(function () { var A = $('arena'); if (A.hidden) { document.body.classList.remove('stadium-on'); if (ST.dr) stDrawer(ST.dr); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} } else stSet(); }).observe($('arena'), { attributes: true, attributeFilter: ['hidden'] });
   new MutationObserver(function () { var xb = $('stDock').querySelector('[data-dr="xp"]'); if (xb) xb.disabled = $('xpBar').hidden; if (ST.on) requestAnimationFrame(stFit); }).observe($('xpBar'), { attributes: true, attributeFilter: ['hidden'] });
-  new MutationObserver(function () { if (ST.on) requestAnimationFrame(stFit); }).observe($('result'), { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(function () { if (ST.on) { stUi(true); requestAnimationFrame(stFit); } }).observe($('result'), { attributes: true, attributeFilter: ['hidden'] });
   document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; var sh = document.querySelector('.sheet:not([hidden]) .sheeth .btn'); if (sh && sh.offsetParent) sh.click(); });
   function setPause(on) {
     paused = !!on && !!play && !play.done; var b = $('pauseBtn');
     b.setAttribute('aria-pressed', String(paused)); b.textContent = paused ? 'Resume' : 'Pause';
+    if (ST.on) stUi(true);
     if (MUS.gain && SND.ctx && MUS.cur && TRACKS[MUS.cur]) { try { MUS.gain.gain.setTargetAtTime(TRACKS[MUS.cur].vol * (paused ? 0.3 : 1), SND.ctx.currentTime, 0.15); } catch (x) {} }
   }
   document.addEventListener('keydown', function (e) {

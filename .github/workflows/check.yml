@@ -15,8 +15,8 @@ concurrency:
   group: save-check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  # The game tests and the balance check run side by side (Eli, 2026-12-07), so results come back in about
-  # the time of the slower one instead of both added up. "saves" is the one result branch protection and
+  # The game tests (3 pieces) and the balance check (4 pieces) all run side by side (Eli, 2026-12-07 and 12-08),
+  # so results come back in about the time of the slowest piece instead of everything added up. "saves" is the one result branch protection and
   # docs-upkeep wait for: it passes only if both halves passed, or if the change touches .md files only.
   scope:
     # Draft pull requests are skipped until they're marked ready for review.
@@ -50,8 +50,12 @@ jobs:
     needs: scope
     if: needs.scope.outputs.docs != 'true'
     runs-on: ubuntu-latest
-    # npm test takes about 15 min on GitHub.
     timeout-minutes: 30
+    # The checks are split into 3 pieces balanced by run time (tests/run.js --shard); every check runs in exactly one.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -73,12 +77,17 @@ jobs:
       - name: Install the browser's system packages (cache hit)
         if: steps.pw-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      - run: npm test
+      - run: npm test -- --shard ${{ matrix.shard }}/3
   balance:
     needs: scope
     if: needs.scope.outputs.docs != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # The match cells are split into 4 pieces (run.js --shard); together they cover every cell in the baseline.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -104,7 +113,7 @@ jobs:
       # count to match reports/match-stats/baseline.json. A change meant to move the match numbers rewrites the
       # baseline in the same pull request (npm run stats -- --write) and says why.
       - name: Match numbers unchanged (balance check)
-        run: npm run stats -- --compare reports/match-stats/baseline.json --strict
+        run: npm run stats -- --compare reports/match-stats/baseline.json --strict --shard ${{ matrix.shard }}/4
   saves:
     needs: [scope, tests, balance]
     # always(): a skipped or failed half must turn this red, never leave it skipped (a skipped required check

@@ -12,7 +12,7 @@
     if (CM.retired) { $('cmNav').innerHTML = ''; $('cmInbox').innerHTML = ''; $('cmScreen').innerHTML = cmRetiredHtml(); sprFlush(); heroLoop(); return; }
     if (cmTab === 'inbox' && !ph) cmTab = 'home';
     var T = { home: cmHomeHtml, train: cmTrainScreen, cal: cmCalScreen, team: cmTeamScreen, career: cmCareerScreen, inbox: cmInboxScreen }[cmTab] || cmHomeHtml;
-    $('cmScreen').innerHTML = T(); $('cmNav').innerHTML = cmNavHtml(); scrAnim('cm', cmTab, cmTab === 'train' ? cmSubV : '');
+    $('cmScreen').innerHTML = T(); $('cmNav').innerHTML = cmNavHtml(); guideRefresh(); scrAnim('cm', cmTab, cmTab === 'train' ? cmSubV : '');
     if (cmWeekHeld(CM)) $('cmScreen').querySelectorAll('[data-act="week"],[data-act="toevent"],[data-act="practice"]').forEach(function (b2) { b2.disabled = true; });
     $('cmInbox').innerHTML = ph ? '' : inboxHtml(CM, bubble, 'cm'); if (!ph) inboxSeen(CM);
     tickDraw('cm');
@@ -145,14 +145,41 @@
     var tg = function (id, on, lbl) { return '<div class="orow2"><span>' + lbl + '</span><button type="button" class="btn ghost" data-mmo="' + id + '" aria-pressed="' + on + '">' + (on ? 'On' : 'Off') + '</button></div>'; };
     return '<div class="ptitle px">OPTIONS</div>' + tg('music', MUS.on, 'Music') + tg('sound', SND.on, 'Sound effects') +
       '<div class="orow2"><span>Look' + infoChip('Look', 'Lily\'s career only. Follow Lily\'s stage: a beach club in youth, varsity in her school\'s colors in college, a TV broadcast as a pro. The look changes at the end of a season. Or pick one look to keep.') + '</span><button type="button" class="btn ghost" data-mmo="look">' + esc(lookPrefTxt()) + '</button></div>' +
+      '<div class="orow2"><span>Key rallies' + infoChip('Key rallies', 'Lily\'s career only. Take rally: in a match you watch, play up to ' + KR_USES + ' rallies a match yourself, from before the serve to the point. A rally that never comes to her doesn\'t count. Off: her matches always play on their own. Saved on this device.') + '</span><button type="button" class="btn ghost" data-mmo="kr">' + esc(KR_PREF_L[krPref()]) + '</button></div>' +
       '<div class="orow2"><span>Court, scene and player looks</span><button type="button" class="btn ghost" data-mmo="vis">Visuals</button></div>' +
       '<div class="orow2"><span>Save file' + infoChip('Save file', 'Export writes every career, the Simulator roster, match history, unlocks, Lily\'s highlights and Coach\'s Corner to a .json file you keep. Import loads a save file and replaces what is on this device. Use it to back up, or to move careers between the web game and the downloadable game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn ghost" data-mmo="export">Export</button><button type="button" class="btn ghost" data-mmo="import">Import</button></span></div>' +
+      '<div class="orow2"><span>Feedback' + infoChip('Feedback', 'Copies a short report (the build, your screen size and any page errors, never your save) to paste into a message to the person who sent you this game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap">' + (FEEDBACK_URL ? '<a class="btn" href="' + esc(FEEDBACK_URL) + '" target="_blank" rel="noopener">Send feedback</a>' : '') + '<button type="button" class="btn ghost" data-mmo="fb">Copy report</button></span></div>' +
+      (IO.fb ? '<textarea readonly rows="6" style="width:100%" aria-label="Feedback report">' + esc(IO.fb) + '</textarea>' : '') +
+      (TESTER_BUILD ? '' : tg('tester', testerOn(), 'Tester view' + infoChip('Tester view', 'Hides Bare\'s rec career and the Quest Log and postgame notes, so the game shows what a tester sees. Your saves are not changed. Turn it off to bring everything back.'))) +
+      '<div class="mini">' + esc(GAME_BUILD) + '</div>' +
       (IO.pend ? '<div class="orow2"><span>' + esc(IO.pendTxt) + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn" data-mmo="impgo">Replace</button><button type="button" class="btn ghost" data-mmo="impno">Cancel</button></span></div>' : '') +
       (IO.msg ? '<div class="mini" id="ioMsg" aria-live="polite">' + esc(IO.msg) + (IO.copy ? ' <button type="button" class="btn ghost" data-mmo="copy">Copy save instead</button>' : '') + '</div>' : '') +
       '<button type="button" class="btn big" data-mmo="close">Back</button>';
   }
+  /* ---------- tester view and feedback (Dec 8, 2026) ----------
+     Tester view hides what belongs to Eli's own life: Bare's rec career, the Quest Log / postgame notes and the "My real week" plan.
+     It only hides screens. Saves are never touched, and turning it off brings everything back. ---- */
+window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message || e).slice(0, 160)); if (ERR_LOG.length > 5) ERR_LOG.shift(); });
+  function testerApply() {
+    var on = testerOn();
+    document.body.classList.toggle('tester', on);
+    bareShow();
+    if (on && tab === 'ec') setTab('cm');
+    var v = document.querySelector('.mmVer'); if (v) v.textContent = 'pixel beach volleyball \u00b7 ' + GAME_BUILD;
+    if (on && mmCur === 'ec') mmCur = 'cm';
+  }
+  function feedbackText() {
+    var c = C.cm, s = ['Volley Career feedback report', 'Build: ' + GAME_BUILD, 'Layout: ' + (bigOn() ? 'computer' : 'phone') + ', screen ' + innerWidth + 'x' + innerHeight,
+      'Browser: ' + String(navigator.userAgent).slice(0, 140), c ? 'Lily: age ' + c.age + ', ' + (c.stage || '') + ', year ' + c.year + ' week ' + c.week : 'Lily: no career yet',
+      'Page errors: ' + (ERR_LOG.length ? ERR_LOG.join(' | ') : 'none'), '', 'What happened (please add):'];
+    return s.join('\n');
+  }
+  function feedbackCopy() {
+    var t = feedbackText(), done = function (ok) { IO.msg = ok ? 'Report copied. Paste it into your message, then add what happened.' : 'Could not copy. Select the text in the box below and copy it.'; IO.fb = ok ? '' : t; ioRedraw(); };
+    try { navigator.clipboard.writeText(t).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
+  }
   /* ---------- save file export / import ---------- */
-  var IO = { msg: '', pend: null, pendTxt: '', copy: false };
+  var IO = { msg: '', pend: null, pendTxt: '', copy: false, fb: '' };
   var SAVE_APP = 'eli-volley-career', SAVE_FMT = 1, GAME_VER = 107;
   function ioPack() { return JSON.stringify({ app: SAVE_APP, format: SAVE_FMT, game: GAME_VER, exported: new Date().toISOString(), career: C, highlights: HL }, null, 1); }
   function ioRedraw() { if ($('mmOpt') && !$('mmOpt').hidden) $('mmOpt').innerHTML = mmOptHtml(); }
@@ -242,8 +269,11 @@
       if (k === 'music') musToggle();
       else if (k === 'sound') $('sndBtn').click();
       else if (k === 'look') { cmLookPref = LOOK_PREF[(LOOK_PREF.indexOf(cmLookPref) + 1) % LOOK_PREF.length]; try { localStorage.setItem('eli-look', cmLookPref); } catch (x) {} if (C.cm) renderCM(); }
+      else if (k === 'kr') { try { localStorage.setItem(KR_PREF_KEY, KR_PREFS[(KR_PREFS.indexOf(krPref()) + 1) % KR_PREFS.length]); } catch (x) {} krBtnUpd(); }
       else if (k === 'vis') { mmClose(); if ($('visPanel').hidden) $('visBtn').click(); return; }
-      else if (k === 'close') { $('mmOpt').hidden = true; IO.msg = ''; IO.pend = null; return; }
+      else if (k === 'close') { $('mmOpt').hidden = true; IO.msg = ''; IO.fb = ''; IO.pend = null; return; }
+      else if (k === 'fb') { feedbackCopy(); return; }
+      else if (k === 'tester') { try { localStorage.setItem(TESTER_KEY, testerOn() ? '0' : '1'); } catch (x) {} testerApply(); mmShowcase(mmCur); }
       else if (k === 'export') { ioExport(); return; }
       else if (k === 'copy') { ioCopy(); return; }
       else if (k === 'import') { IO.msg = ''; ioImport(); return; }
@@ -290,12 +320,13 @@
     if (WD.tgt) { closeWardrobe(); return done(); }
     var hs = Array.prototype.filter.call(document.querySelectorAll('.sheet .sheeth .btn:not(.unitb)'), function (b) { return vis(b) && !b.closest('#askSheet'); })[0];
     if (hs) { hs.click(); return done(); }
-    if (ST.on) { if (ST.dr) stDrawer(ST.dr); else { stSetPref(false); stSet(false); } return done(); }
+    if (ST.on && ST.dr && !$('arena').hidden) { stDrawer(ST.dr); return done(); }
   }, true);
   $('menuBtn').addEventListener('click', mmOpen);
   function applyBig() { document.body.classList.toggle('bigpic', bigOn()); }
   if (BIG.addEventListener) BIG.addEventListener('change', applyBig);
   applyBig();
+  testerApply();
   mmOpen();   // every device starts at the main menu; it's the only way to switch modes
   try { migrateAndSave(); } catch (e) {}   // older saves are repaired once, here (Lily's body numbers too: the sheet that confirms them waits for her career)
   setStatus('Saved on this device only');
@@ -318,14 +349,14 @@
           try { askMaybe(); } catch (x) {}
         }, function () { ref = null; ASK_DB = false; setStatus('Saved on this device only'); });
         db.doc('reallife/latest').onSnapshot(function (snap) {
-          if (!snap.exists) return;
+          if (!snap.exists || testerOn()) return;
           REAL = realBuild(snap.data());
           if (REAL && REAL.wt && C.eliBody) C.eliBody.wt = REAL.wt;
           if (C.ec) ecBodyFix(C.ec);   // weigh-ins reach Bare's career body too
           try { renderEliBody(); } catch (x) {} if (tab === 'ec') renderEC();
         }, function () {});
         db.doc('stats/eli').onSnapshot(function (snap) {
-          if (!snap.exists) return;
+          if (!snap.exists || testerOn()) return;
           var d = snap.data();
           SK.forEach(function (k) { if (isFinite(+d[k])) eli[k] = clamp(Math.round(+d[k]), 1, 99); });
           eliMeta = { games: d.games || 0, syncedAt: d.syncedAt || '' };

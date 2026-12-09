@@ -14,8 +14,8 @@
     if (arena.fmt === 6) return;
     for (var i = 0; i < n; i++) {
       if (arena.parts.length > 900) arena.parts.shift();
-      var big = rnd() < 0.3;
-      arena.parts.push({ x: x + rr(-3, 3), d: d + rr(-0.014, 0.014), z: 0.5, vx: (rr(-1, 1) * 45 + (dir || 0) * 55) * power, vd: rr(-0.3, 0.3) * power, vz: rr(25, 85) * power, life: rr(0.4, 0.9), max: 0.9, dark: rnd() < 0.4, big: big });
+      var big = fxR() < 0.3;
+      arena.parts.push({ x: x + rr(-3, 3), d: d + rr(-0.014, 0.014), z: 0.5, vx: (rr(-1, 1) * 45 + (dir || 0) * 55) * power, vd: rr(-0.3, 0.3) * power, vz: rr(25, 85) * power, life: rr(0.4, 0.9), max: 0.9, dark: fxR() < 0.4, big: big });
     }
   }
   function stepParts(dts) {
@@ -33,17 +33,17 @@
       pl.stepT = (pl.stepT || 0) + dt;
       if (pl.stepT > (diving ? 30 : 95)) {
         pl.stepT = 0;
-        pressSand(pl.x + rr(-1, 1), pl.d + rr(-0.006, 0.006), diving ? 'skid' : 'step', rnd());
+        pressSand(pl.x + rr(-1, 1), pl.d + rr(-0.006, 0.006), diving ? 'skid' : 'step', fxR());
         var fast = spd > 120, sprint = spd > FX.sprint;
         emitSand(pl.x, pl.d, diving ? 7 : sprint ? FX.sandSprint : fast ? FX.sandStepFast : FX.sandStep, diving ? 1 : sprint ? 0.95 : fast ? 0.8 : 0.6, -Math.sign(pl.vx || 0) * (sprint ? 0.9 : 0.6));   // every step kicks sand back; a sprint throws a puff behind (J4)
       }
     }
     if (pl.air) pl.peakJ = Math.max(pl.peakJ || 0, pl.jh || 0);
-    if (pl.wasAir && !pl.air) { var bigJ = (pl.peakJ || 0) > FX.bigJump; emitSand(pl.x, pl.d, bigJ ? FX.sandLandBig : FX.sandLand, bigJ ? 1.15 : 0.95); pressSand(pl.x, pl.d, 'land', rnd()); pl.peakJ = 0; }   // landing dust, bigger after a big jump (J3)
-    if (pl.air && !pl.wasAir) { emitSand(pl.x, pl.d, FX.sandTakeoff, 0.8); pressSand(pl.x, pl.d, 'step', rnd()); }
+    if (pl.wasAir && !pl.air) { var bigJ = (pl.peakJ || 0) > FX.bigJump; emitSand(pl.x, pl.d, bigJ ? FX.sandLandBig : FX.sandLand, bigJ ? 1.15 : 0.95); pressSand(pl.x, pl.d, 'land', fxR()); pl.peakJ = 0; }   // landing dust, bigger after a big jump (J3)
+    if (pl.air && !pl.wasAir) { emitSand(pl.x, pl.d, FX.sandTakeoff, 0.8); pressSand(pl.x, pl.d, 'step', fxR()); }
     if (pl.diveOn) pl.dove = true;
     if (pl.diveOn && de3 < 90 && !pl.divePush) { pl.divePush = true; emitSand(pl.x, pl.d, 12, 0.9, -Math.sign(pl.vx || 0)); }
-    if (pl.diveOn && de3 >= 430 && !pl.diveLanded) { pl.diveLanded = true; emitSand(pl.x, pl.d, 34, 1.5, Math.sign(pl.vx || 0)); emitSand(pl.x, pl.d, 14, 0.5); pressSand(pl.x, pl.d, 'dive', (pl.side === 0 ? 0.7 : 0.2) + rnd() * 0.2); if (speed < 8) sfx('dive'); }
+    if (pl.diveOn && de3 >= 430 && !pl.diveLanded) { pl.diveLanded = true; emitSand(pl.x, pl.d, 34, 1.5, Math.sign(pl.vx || 0)); emitSand(pl.x, pl.d, 14, 0.5); pressSand(pl.x, pl.d, 'dive', (pl.side === 0 ? 0.7 : 0.2) + fxR() * 0.2); if (speed < 8) sfx('dive'); }
     pl.wasAir = pl.air; pl.lastPose = pl.pose;
   }
   var lead = function (h) { return Math.sqrt(2 * h / GRAV) * 1000; };
@@ -111,6 +111,24 @@
       if (q.z < 0) { q.z = 0; q.vz *= -0.3; q.vx *= 0.5; q.vd *= 0.5; }
       q.life -= dts; return q.life > 0;
     });
+  }
+  // the stuff scales with who's playing (block skill, a soft swing, the hitter's power): 3 a roof, 2 a solid block, 1 off the hands.
+  // Normal playback and the key rally replay both use these, so a block looks the same in both (Eli, Dec 8, 3A)
+  function stuffTier(stP, ae, ap) { var bpw = clamp((((stP.p && stP.p.block) || 40) - 22) / 50, 0, 1) * (ae && ae.soft ? 0.55 : 1) * (0.7 + 0.3 * powOf(ap)); return bpw >= 0.62 ? 3 : bpw >= 0.35 ? 2 : 1; }
+  function stuffFx(stT) {
+    var b = arena.ball, nw = performance.now(); if (!b) return;
+    if (stT === 3) { arena.hitstop = nw + FX.stopKill; arena.shakeBig = nw; arena.pops.push({ x: b.x, d: b.d, z: b.z, t0: nw, big: true }); arena.impact = { x: b.x, d: b.d, z: b.z, t0: nw, big: true }; sparks(b, 22, ['--ball', '--sand', '--fx-hard'], 1.4); }
+    else if (stT === 2) { arena.hitstop = nw + FX.stopKillMid; arena.shake = nw; arena.pops.push({ x: b.x, d: b.d, z: b.z, t0: nw, big: false }); sparks(b, 9, ['--ball', '--sand'], 1); }
+    else sparks(b, 3, ['--ball'], 0.5);
+  }
+  // a ball coming down on the sand at the end of a flight: dust, a mark, and for a hard-driven kill the shake (impact) or the
+  // big one (boom). sg carries the flight's flags (dust, small, bs, impact, boom, boomA), from a playback segment or the replay
+  function landFx(sg) {
+    var b = arena.ball;
+    if (sg.dust && b && b.z < 2) { pressSand(b.x, b.d, 'ball', fxR()); emitSand(b.x, b.d, sg.small ? 12 : sg.bs === 'hard' ? 40 : 22, sg.small ? 0.7 : sg.bs === 'hard' ? 1.45 : 0.95); if (speed < 8) sfx('sand', sg.small ? 0.6 : 1); }
+    if (sg.dust && b) arena.dust = { x: b.x, d: b.d, t: 0, big: !!sg.impact };
+    if (sg.impact) arena.shake = performance.now();
+    if (sg.boom && b) { var nB2 = performance.now(); arena.shakeBig = nB2; arena.hitstop = nB2 + FX.stopBoom; (arena.rings = arena.rings || []).push({ x: b.x, d: b.d, t0: nB2, big: true }); emitSand(b.x, b.d, 46, 2.1); emitSand(b.x, b.d, 20, 0.7); pressSand(b.x, b.d, 'dive', fxR()); if (speed < 8) sfx('boom', sg.boomA || 1); }
   }
   function digFx(pl, res) {
     var b = arena.ball ? { x: arena.ball.x, d: arena.ball.d, z: arena.ball.z } : { x: pl.x, d: pl.d, z: 8 }, spec = pl.p.def >= 55, now = performance.now();
@@ -411,7 +429,7 @@
             digPre = function () {
               var zz = zone(), mix = dv ? 0.85 : 0.55;
               dp = { x: gp.tx + (zz.x - gp.tx) * mix, d: clamp(gp.td + (zz.d - gp.td) * mix, 0.08, 0.92) };
-              if (dv) { gp.tx = gp.x + (dp.x - gp.x) * 0.3; gp.td = gp.d + (dp.d - gp.d) * 0.3; gp.pose = 'ready'; }   // read it, take a step, stay low
+              if (dv) { gp.tx = gp.x + (dp.x - gp.x) * 0.3; gp.td = gp.d + (dp.d - gp.d) * 0.3; gp.pose = 'ready'; gp.slowRead = true; }   // read it, take a step, stay low
               else { gp.tx = dp.x - (gp.side === 0 ? 4 : -4); gp.td = dp.d; gp.pose = 'ready'; }
             };
             if (dv) diveCue = function () { if (!dp) return; var dsg = dp.x > gp.x ? 1 : -1; if (Math.abs(dp.x - gp.x) < 6) dsg = gp.side === 0 ? 1 : -1; gp.tx = dp.x - dsg * 15; gp.td = dp.d; gp.pose = 'dive'; };
@@ -429,7 +447,7 @@
           roll: { dur: 980, h: 48, bs: 'roll', tag: 'ROLL' }, highline: { dur: 900, h: 42, bs: 'roll', tag: 'HIGH LINE' },
           cut: { dur: 480, h: 10, bs: 'cut', tag: 'CUT' }, poke: { dur: 520, h: 14, bs: 'tip', tag: 'POKE' }
         })[D];
-        if (e.soft && !free) ST = { dur: 560 + Math.round((1 - powOf(ap)) * 140), h: 16 + Math.round((1 - powOf(ap)) * 8), bs: 'normal', tag: 'SWING' };   // soft swing: loopy and slow, no streak or shake
+        if (e.soft && !free) { var sk = { cross: [1, 1, 'SOFT CROSS'], line: [0.82, 0.75, 'SOFT LINE'], middle: [1.15, 1.3, 'SOFT SEAM'] }[D] || [1, 1, 'SWING']; ST = { dur: Math.round((560 + Math.round((1 - powOf(ap)) * 140)) * sk[0]), h: Math.round((16 + Math.round((1 - powOf(ap)) * 8)) * sk[1]), bs: 'normal', tag: sk[2] }; }   // soft swing keeps its direction: cross = the base loop, line = flatter and quicker, seam = higher and slower   // soft swing: loopy and slow, no streak or shake
         var pfA = powOf(ap), bigA = ST.bs === 'hard' && !e.soft && (pfA >= 0.62 || abM(ap.p, 'heavy') > 0);
         if (ST.bs === 'hard') ST.dur = Math.round(ST.dur * (1.45 - 0.75 * pfA) * (abM(ap.p, 'heavy') > 0 ? 0.88 : 1));   // a 12U swing floats over; a pro swing is a blur
         else if (D === 'poke' && !free) ST.dur = Math.round(ST.dur * (1.2 - 0.3 * pfA));
@@ -466,12 +484,10 @@
         }
         if (res.a === 'kill' && res.tch) segs.push({ dur: 420, h: 14, from: bnow, to: function () { return { x: arena.ball.x + dir * rr(6, 22), d: clamp(arena.ball.d + rr(-0.18, 0.18), -0.1, 1.1), z: 0 }; }, dust: true, pre: function () { sparks(arena.ball, 8, ['--ball', '--sand'], 0.8); if (speed < 8) sfx('dig', 0.7); } });   // fingertips: it squirts off and dies
         if (res.a === 'block' && !res.cover) {   // the stuff scales with who's playing: a kid's block is the ball bouncing off hands; a pro roof gets the full treatment
-          var stP = P(1 - e.s, res.i), stS = null, bpw = clamp((((stP.p && stP.p.block) || 40) - 22) / 50, 0, 1) * (e.soft ? 0.55 : 1) * (0.7 + 0.3 * powOf(ap)), stT = bpw >= 0.62 ? 3 : bpw >= 0.35 ? 2 : 1;
+          var stP = P(1 - e.s, res.i), stS = null, stT = stuffTier(stP, e, ap);
           segs.push({ dur: stT === 3 ? 190 : stT === 2 ? 260 : 380, h: stT === 3 ? 0 : stT === 2 ? 3 : 9, bs: stT === 3 ? 'hard' : 'normal', from: bnow, to: function () { return stS; }, boom: stT === 3, boomA: 1.25, lg: stT >= 2 ? { k: 'stuff', big: stT === 3 } : null, impact: stT >= 2, dust: true,
             pre: function () { var nw = performance.now(); stS = { x: NETX - dir * rr(stT === 1 ? 4 : 8, stT === 1 ? 14 : 22), d: clamp(arena.ball.d + rr(-0.12, 0.12), 0.06, 0.94), z: 0 };
-              if (stT === 3) { arena.hitstop = nw + FX.stopKill; arena.shakeBig = nw; arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: true }); arena.impact = { x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: true }; sparks(arena.ball, 22, ['--ball', '--sand', '--fx-hard'], 1.4); }
-              else if (stT === 2) { arena.hitstop = nw + FX.stopKillMid; arena.shake = nw; arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw, big: false }); sparks(arena.ball, 9, ['--ball', '--sand'], 1); }
-              else sparks(arena.ball, 3, ['--ball'], 0.5);
+              stuffFx(stT);
               if (speed < 8) sfx(stT === 3 ? 'stuff' : 'block', stT === 3 ? 1.2 : stT === 2 ? 1 : 0.7);
               if (stT >= 2) { stP.ritual = { pose: 'flex', from: arena.clock + 260, until: arena.clock + (stT === 3 ? 1500 : 900) }; say(stP, stT === 3 ? fxOne(['ROOF!', 'Not today!', 'Denied!', 'Get that outta here!', 'Nope!']) : fxOne(['Got it!', 'Yes!', 'Block!'])); }
               else if (fxR() < 0.4) say(stP, fxOne(['Got it!', 'Yes!']));
@@ -527,7 +543,12 @@
   }
   function boardFaces(M) {
     [['usFaces', M.us, tok('--leg'), 1], ['themFaces', M.them, tok('--opp'), -1]].forEach(function (q) {
-      var el = $(q[0]); if (!el) return; el.innerHTML = ''; (q[1] || []).slice(0, 2).forEach(function (p) { el.appendChild(faceCanvas(p, q[2], q[3])); });
+      var el = $(q[0]); if (!el) return; el.innerHTML = ''; (q[1] || []).slice(0, 2).forEach(function (p) {
+        // the tip sits on a wrapper so the match screen can mark it with an "i" (a canvas can't carry one)
+        var c = faceCanvas(p, q[2], q[3]), w = document.createElement('span'); w.className = 'fw';
+        if (c.hasAttribute('data-tip')) { w.setAttribute('data-tip', c.getAttribute('data-tip')); c.removeAttribute('data-tip'); }
+        w.appendChild(c); el.appendChild(w);
+      });
       if ((q[1] || []).length > 2) { var mo = document.createElement('span'); mo.className = 'fmore'; mo.textContent = '+' + (q[1].length - 2); el.appendChild(mo); }
     });
   }

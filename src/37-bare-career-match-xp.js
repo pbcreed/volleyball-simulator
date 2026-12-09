@@ -50,7 +50,9 @@
   /* ---- match XP, rally by rally: the same steps run live in the log and for real after the match ---- */
   var XPF = {
     cm: { lin: function (st) { return { serve: st.sva * 0.8 + st.ace * 3 + st.se, pass: st.rec * 1.1 + st.sre * 2.5, set: st.sa * 0.9 + st.sg * 0.8 + st.bhe * 2, hit: st.att * 0.8 + st.k * 2.5 + st.ae * 1.2, block: st.blk * 5 + (st.nf || 0) * 2, def: st.dig * 1.6 + (st.gd || 0) * 3, mental: 0 }; },
-      bonus: function (M, st) { var close = M.sets.filter(function (q) { return Math.abs(q[0] - q[1]) <= 3; }).length; return { pass: (st.prn ? st.pr / st.prn : 0) * 3, block: 3, mental: 5 + (M.res === 'W' ? 3 : 0) + close * 3 + (M.line.rattled || 0) * 2 }; } },
+      bonus: function (M, st) { var close = M.sets.filter(function (q) { return Math.abs(q[0] - q[1]) <= 3; }).length, b = { pass: (st.prn ? st.pr / st.prn : 0) * 3, block: 3, mental: 5 + (M.res === 'W' ? 3 : 0) + close * 3 + (M.line.rattled || 0) * 2 };
+        M.rallies.forEach(function (r) { if (r.krx) Object.keys(r.krx).forEach(function (k) { b[k] = (b[k] || 0) + r.krx[k]; }); });   // key rallies she played (src/22, krXpMark)
+        return b; } },
     ec: { lin: function (st) { return { hit: (st.k * 1.2 + st.att * 0.15 + st.ae * 0.6) / 2, def: (st.dig * 1.4 + (st.gd || 0) * 2) / 2, serve: (st.ace * 3 + st.se * 0.6) / 2, block: (st.blk * 3 + (st.nf || 0)) / 2, set: (st.ast * 0.8 + st.bhe) / 2, pass: (st.rec * 0.25 + st.sre * 1.5) / 2, mental: 0 }; },
       bonus: function (M) { return { serve: 1, set: 0.5, pass: 0.5, mental: ((M.res === 'W' ? 6 : 3) + (M.line.rattled || 0) * 2) / 2 }; } }
   };
@@ -281,7 +283,7 @@
   function ecStart() {
     var b = C.eliBody || eliBodyDefault();
     return '<section class="panel plaque"><div class="ptitle px">' + icon('star', 12) + " BARE'S CAREER</div>" + sprC(C.eliLook, tok('--up'), 'idle', 'big') +
-      '<div>Start with a player rating (OVR  ' + Math.round(ovrOf(eli)) + ', about ' + tvOf(ovrOf(eli)).toFixed(1) + ' TruVolley) and adjustable body measurements, then climb the rec ladder: B, BB, A, AA, Open. Each week, split time between the beach, family and work. Weeks you log in the Quest Log play out as they happened once Claude syncs them.</div>' +
+      '<div>Start with a player rating (OVR  ' + Math.round(ovrOf(eli)) + ', about ' + tvOf(ovrOf(eli)).toFixed(1) + ' CourtRating) and adjustable body measurements, then climb the rec ladder: B, BB, A, AA, Open. Each week, split time between the beach, family and work. Weeks you log in the Quest Log play out as they happened once Claude syncs them.</div>' +
       bodyHtml(b, { net: NETS.m, ref: { tv: tvOf(ovrOf(eli)) } }) + '<div class="row"><button type="button" class="btn ghost" id="eliBodyEdit">Edit measurements</button>' + unitsBtn() + '</div>' +
       '<label class="lk"><span>Bare\'s age</span><input type="number" id="ecAge" min="18" max="60" value="30" inputmode="numeric"></label>' +
       '<button type="button" class="btn big gobtn wide" data-ec="new">Start career</button></section>';

@@ -13,14 +13,14 @@ Finished history moved out of `docs/key-rallies.md` so each task reads less. Not
 - Claude's lean: **C**.
 - **Eli's choice (December 5): C.** Anchored now; revisit after K4.
 
-**K2 as built (December 5).** Her six decision points, perception and commitment work as the plan says (details: `handoff.md`, "Key rally decisions"). Choices Claude made that Eli should see:
+**K2 as built (December 5).** Her six decision points, perception and commitment work as the plan says (details: `key-rallies-systems.md`, "Key rally decisions"). Choices Claude made that Eli should see:
 - *Aim inside a shot's area doesn't change the odds yet.* The ball lands where she aims, but making the spot count needs a rule for aiming close to the lines (more errors). Without one, aiming at the corners would be a free manual bonus. Options: A keep it as it is until K4 (Claude's lean); B add line-error risk and the same reach rule as positioning now; C let the AI aim too (K4, "partner and opponent intelligence").
   - **Eli's choice (December 5): A.** Keep it until K4.
 - *Perception numbers* (how blurred a reading is by skill and disguise) are a first guess; the K3 playtest is the place to judge them.
 - *The adjust decision* only comes up when she sees the block commit, with the same chance the AI hitter has, so it can be rare (46 times in 10 matches in the test).
 - *Positions that change the odds:* receiving and defending (and the block's hands), as in K1. Serve target, set and shot choices change the odds through today's tables, exactly as the AI's choices do.
 
-**K3 as built (December 5).** A watched Simulator doubles match (Automatic coaching) has a **Take rally** button (details: `handoff.md`, "Key rally screen"). Choices Claude made that Eli should see:
+**K3 as built (December 5).** A watched Simulator doubles match (Automatic coaching) has a **Take rally** button (details: `key-rallies-systems.md`, "Key rally screen"). Choices Claude made that Eli should see:
 - *Who she is in the Simulator:* Eli when he's on the team, otherwise the first player listed (the same player the live stats follow).
 - *Taking a rally re-simulates the rest of the match* from that rally on new dice, the way a timeout or a game-plan change already does. The first rally of a match keeps the match's own dice (nothing has been played yet).
 - *A decided key rally is held* until it has played: it can't be taken again, and no timeout or game-plan change can simulate over it (commitment).
@@ -45,7 +45,7 @@ Finished history moved out of `docs/key-rallies.md` so each task reads less. Not
   - fixed on the way: her block or dig spot was judged from a perfect set's contact point, so on a tight set or an attack on two a moved blocker could cover line and angle at once.
 - **Found in the playtest fix:** players always attack from their own side (`spHitPt`), so after blocking on the far side she runs up to about 4 m along the net to hit. In real beach volleyball a blocker usually attacks from about where she blocked. Positions only today (anchored), but it matters for K4 and for Q1. Logged in `docs/suggestions.md`.
 
-**K3R as built (December 5).** Once her key rally is decided, the match view plays it from the recording (details: `handoff.md`, "Key rally replay"). Choices Claude made that Eli should see:
+**K3R as built (December 5).** Once her key rally is decided, the match view plays it from the recording (details: `key-rallies-systems.md`, "Key rally replay"). Choices Claude made that Eli should see:
 - *It replaces the usual animation* of that rally rather than playing after it, so the rally is shown once, as it really happened in the spatial model.
 - *A lead-in* walks everyone to their recorded spots at a jog before the toss (0.8 to 2.6 s), since the last rally left them elsewhere.
 - *Normal speed at most*, even when the match plays at 2×, 4× or 8×. **Skip replay** ends it at once.
@@ -110,7 +110,7 @@ Finished history moved out of `docs/key-rallies.md` so each task reads less. Not
 - **K4b:** deception (new fakes) and communication (seam calls).
 - **K4c (next):** Eli's choices: IQ for every match, "They adjust" removed, and the re-tune toward `realism.md`, with before and after numbers. A balance change, so Eli merges it.
 
-**K4a as built (December 5).** Choice 1 A and Choice 2 D (off by default; the Simulator's Decisions setting and `--iq` turn it on). Details: `handoff.md`, "Volleyball IQ". Measured with it on (stats harness, 300 matches in each of 108 cells, against the committed baseline; with it off, all 50,400 matches are identical):
+**K4a as built (December 5).** Choice 1 A and Choice 2 D (off by default; the Simulator's Decisions setting and `--iq` turn it on). Details: `key-rallies-systems.md`, "Volleyball IQ". Measured with it on (stats harness, 300 matches in each of 108 cells, against the committed baseline; with it off, all 50,400 matches are identical):
 - *The whole grid:* 291 of 2,484 rates moved beyond the noise (about 7 would by chance).
 - *Fewer stuff blocks,* the biggest change: in 50 of 108 cells, by 1.6 points on average. Women at 24: 6.9% of attacks → 4.9%; at 30: 5.4% → 3.8%; men at 24: 6.4% → 4.7%.
 - *A few more hitting errors* (23 cells, +0.6 points; women at 24: 8.0% → 8.8%): hitters go for the open shot more often.
@@ -126,7 +126,7 @@ Finished history moved out of `docs/key-rallies.md` so each task reads less. Not
 - *Fairness:* nobody starts a move within their reaction time after a serve or attack (4,784 checks); with the shot actually hit swapped, every block call and defender spot stays the same (239 of 239; a planted cheat changes 107 of them).
 - *Known gaps:* deception and seam calls are K4b; partner traits and opponent identities still act only through today's rules; the AI's spots stay within a metre of the usual ones (the career character can go further; the AI is never given more room than her).
 
-**K4c as built (December 6).** Eli's K4 choices, in #26. Volleyball IQ plays every doubles match (careers, the opponents' own matches, the Simulator), on the spatial model; the Simulator's Decisions setting keeps "Classic (old)" to compare, and the stats harness takes `--classic`. "They adjust" (the team-level adjustment, its feed message and the "Their adjustment" pause) is removed for every AI. Details: `handoff.md`, "Volleyball IQ". Measured (stats harness, 300 matches in each of 108 cells, against the K4a-era baseline; the new baseline is committed):
+**K4c as built (December 6).** Eli's K4 choices, in #26. Volleyball IQ plays every doubles match (careers, the opponents' own matches, the Simulator), on the spatial model; the Simulator's Decisions setting keeps "Classic (old)" to compare, and the stats harness takes `--classic`. "They adjust" (the team-level adjustment, its feed message and the "Their adjustment" pause) is removed for every AI. Details: `key-rallies-systems.md`, "Volleyball IQ". Measured (stats harness, 300 matches in each of 108 cells, against the K4a-era baseline; the new baseline is committed):
 - *Removing "They adjust" alone* (`--classic`): 27 of 2,484 rates moved beyond the noise (about 7 would by chance), mostly youth side-out and match wins; for example, women at 12, even teams, short matches: match wins 38.6% → 47.1%.
 - *The whole of K4c:* 302 of 2,484 rates moved. Stuff blocks fell 1.2 to 1.5 points (blocked % in 55 cells); side-out for player 1's team rose about 2 points (24 cells); aces fell about 0.9 (20 cells); perfect passes rose about 1.5 (17 cells); attack errors rose about 0.5 (13 cells); rallies got slightly longer; the overall kill rate barely moved.
 - *Pro examples:* women at 24: blocked 7.0% → 5.2%, stuffs per team per set 1.67 → 1.29, digs 9.5 → 10.1; women at 30: blocked 5.4% → 4.0%, attack errors 6.7% → 7.4%, digs 12.5 → 13.3; men at 24: blocked 6.4% → 5.1%.
@@ -136,7 +136,7 @@ Finished history moved out of `docs/key-rallies.md` so each task reads less. Not
 - *Next:* Eli's choices of December 6: a "what we've seen" scouting note at the player's timeouts and side switches (its own pull request), and a minimal re-tune that corrects only what volleyball IQ moved away from real volleyball (mainly digs), holding side-out; gap 2 stays its own decision.
 
 
-**"What we've seen" as built (December 6, #54).** The player's scouting note at her own timeouts and side switches. Details: `handoff.md`, "Volleyball IQ". No result changes.
+**"What we've seen" as built (December 6, #54).** The player's scouting note at her own timeouts and side switches. Details: `key-rallies-systems.md`, "Volleyball IQ". No result changes.
 
 **Minimal re-tune as built (December 6, option A).** Only what volleyball IQ moved away from real volleyball, holding side-out; gap 2 stays open.
 - *What IQ moved away:* digs. Measured on the even, typical-level cells (300 matches each, classic → IQ): pro women at 24 9.8 → 10.1 digs a set, at 30 12.9 → 13.3, men at 24 10.7 → 10.8, at 30 13.0 → 13.5 (real pros: 6 to 8). The other IQ changes moved toward the real game (fewer stuffs, slightly more kills) or stayed in the real range (aces, attack errors).
@@ -145,7 +145,7 @@ Finished history moved out of `docs/key-rallies.md` so each task reads less. Not
 - *Measured* (full grid, 108 cells, against the K4c baseline): 20 of 2,484 rates moved beyond the noise (about 7 would by chance). Pro women at 24: digs 10.1 → 9.6 a set, kill % 45.1 → 45.8, side-out 63.0 → 63.7; at 30: digs 13.3 → 13.0, kill % 41.0 → 41.8, side-out 61.6 → 62.0. Averaged over each age group, side-out moved −0.4 to +0.3 points (held, within the noise) and digs fell 0.1 to 0.4 a set at 16 and up; youth at 12 and 14 barely moved (their IQ is low).
 - *Seeded careers* (24 seeds, 12 to 30, `main` → this change): overall at 22 57.45 → 57.05 (±0.4); at 30 67.33 → 66.95 (±0.3); win % from 12 to 30 27.8 → 26.5 (±1.5); no career got stuck. No change beyond the noise.
 
-**K4b as built (December 7).** Smarter defense and deception, Eli's choices 1A to 7A, 8B and 9B (one pull request). Systems: `handoff.md`, "Volleyball IQ". All of it is volleyball IQ only; classic plays exactly as before, and a key-rally player who copies the AI still gets the AI's match.
+**K4b as built (December 7).** Smarter defense and deception, Eli's choices 1A to 7A, 8B and 9B (one pull request). Systems: `key-rallies-systems.md`, "Volleyball IQ". All of it is volleyball IQ only; classic plays exactly as before, and a key-rally player who copies the AI still gets the AI's match.
 - *Her spot now matters* (adult women, 16 matches, `tests/key-rally.js`): defending far from the system's spot raises the opponents' kill rate 44.9% → 60.1% with volleyball IQ (it was about +1 point before). A blocker who leaves the net: kills 41.2% → 68.4% on her blocking turns (hitters see the open net).
 - *Seam balls:* a missed call (both or neither) happens on about 0.5% of attacks in youth and 0.04% at the pro levels. Her call works: calling "mine" she took 15 of 15 called balls, "yours" her partner took 18 of 18.
 - *Hesitation:* pro women hesitate on about 11% of attacks, with the same kill rate as other attacks off good sets (47.1% against 47.4%): a trade, not a free bonus. Youth almost never hesitate (lower IQ).

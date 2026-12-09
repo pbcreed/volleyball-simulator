@@ -13,6 +13,13 @@
   var SK = ['serve', 'pass', 'set', 'hit', 'block', 'def', 'mental'];
   var SKL = { serve: 'Serve', pass: 'Pass', set: 'Set', hit: 'Hit', block: 'Block', def: 'Defense', mental: 'Mental' };
   var DEFAULT_ELI = { serve: 50, pass: 32, set: 51, hit: 30, block: 40, def: 52, mental: 34 };
+  /* ---- playtest build (Dec 8, 2026): version, tester view, feedback. One place for all three. ---- */
+  var GAME_BUILD = 'Playtest 0.1 \u00b7 Dec 8 2026';   // shown on the main menu and in Options; bump it for each build you send out
+  var FEEDBACK_URL = '';   // a page testers can open to leave feedback (an itch.io page, a form). Empty: testers copy a report instead.
+  var TESTER_BUILD = false;   // `npm run build:tester` makes a copy of the game with this true: personal features gone, no switch
+  var TESTER_KEY = 'volley-tester';   // this device only (never in a save): '1' = tester view on
+  function testerOn() { if (TESTER_BUILD) return true; try { return localStorage.getItem(TESTER_KEY) === '1'; } catch (e) { return false; } }
+  var ERR_LOG = [];   // the last few page errors, copied into the feedback report
   var SVT = ['basic', 'sky', 'float', 'jumpfloat', 'topspin'];
   var SVL = { basic: 'Basic', sky: 'Skyball', float: 'Float', jumpfloat: 'Jump float', topspin: 'Jump topspin' };
   /* ---------- abilities: skill level says when you CAN learn it; learning it and match reps make it reliable ---------- */
@@ -164,12 +171,20 @@
   var TIPS = { el: null, tgt: null, timer: 0, lp: 0, ate: false };
   // phone layout and touch screens explain on tap or press-and-hold; hover and focus never pop the full-screen sheet
   // (a tap also fires a mouseover, which used to open it over the button just tapped)
-  document.addEventListener('mouseover', function (e) { if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t === TIPS.tgt) return; clearTimeout(TIPS.timer); if (!t) { tipHide(); return; } TIPS.timer = setTimeout(function () { tipShow(t); }, (TIPS.tgt || Date.now() - (TIPS.lastHide || 0) < 400) ? TIP_NEXT : TIP_WAIT); });   // a calm pause before the first tip, a shorter one between neighbours (Eli, Dec 7: never at once)
+  // a calm pause before the first tip, a shorter one between neighbours (Eli, Dec 7: never at once); in the match a longer
+  // one, with a sand line filling under what the pointer rests on (Eli, Dec 8: 1B), and only where tipOk allows (src/34)
+  document.addEventListener('mouseover', function (e) {
+    if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t && (t === TIPS.tgt || t === TIPS.pend)) return;   // (a null t must still cancel a waiting tip: null === null had kept it going)
+    clearTimeout(TIPS.timer); TIPS.pend = null; tipCharge(null); if (!t || !tipOk(t, 'hover')) { tipHide(); return; }
+    var nx = TIPS.tgt || Date.now() - (TIPS.lastHide || 0) < 400, z = tipZone(t), w = z ? (nx ? TIPM.next : TIPM.wait) : (nx ? TIP_NEXT : TIP_WAIT);
+    if (z) tipCharge(t, w);
+    TIPS.pend = t; TIPS.timer = setTimeout(function () { TIPS.pend = null; tipCharge(null); if (t.isConnected && t.matches(':hover')) tipShow(t); }, w);   // only if the pointer is still on it
+  });
   document.addEventListener('focusin', function (e) { if (tipSheetMode()) return; var t = e.target.closest && e.target.closest('[data-tip]'); if (t && e.target.matches(':focus-visible')) tipShow(t); });
   document.addEventListener('focusout', tipHide);
   document.addEventListener('scroll', tipHide, true);
   document.addEventListener('pointerdown', function (e) {
-    if (e.pointerType !== 'touch') { clearTimeout(TIPS.timer); if (TIPS.tgt && !e.target.closest('.tipbox')) { tipCloseFrom(0); TIPS.tgt = null; TIPS.lastHide = Date.now(); } return; }   // pressing anything closes the tip so it never covers the click
+    if (e.pointerType !== 'touch') { clearTimeout(TIPS.timer); TIPS.pend = null; tipCharge(null); if (TIPS.tgt && !e.target.closest('.tipbox')) { tipCloseFrom(0); TIPS.tgt = null; TIPS.lastHide = Date.now(); } return; }   // pressing anything closes the tip so it never covers the click
     var t = e.target.closest('[data-tip]'); tipHide(); TIPS.ate = false; if (!t) return;
     TIPS.lp = setTimeout(function () { TIPS.ate = true; tipShow(t); }, 450);   // press and hold to read a tooltip on a phone
   });

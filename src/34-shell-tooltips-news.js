@@ -12,7 +12,7 @@
     energy: { l: 'Energy', d: 'How fresh she is, 0 to 100. Training costs energy, [[recovery]] gives some back. Low energy means less XP (x0.45 when drained, up to x1.1 fresh), worse play in matches, and three times the [[injury]] risk under 25.' },
     injury: { l: 'injury risk', d: 'The chance of getting hurt this week. Jumping work (plyos, blocking, hitting, sand) loads the knees; hitting and serving load the shoulder. It climbs steeply past the [[budget|hours budget]], when [[energy]] is under 25 and during growth spurts. [[recovery|Recovery]] lowers it.' },
     recovery: { l: 'Recovery', d: 'Sleep, mobility and easy days. Each hour (up to 3) cuts injury risk by 10% and gives back about 2.5 [[energy]]. In your Quest Log, sleep and mobility sessions count here.' },
-    budget: { l: 'hours budget', d: 'How many hours a week she realistically has: about 8 in youth club, 12 in high school club, 20 in college (the NCAA in-season limit), 25 as a pro. For Bare it depends on the week plan, plus 25% in summer. Going over is allowed but drains [[energy]] and raises [[injury]] risk steeply.' },
+    budget: { l: 'hours budget', d: 'How many hours a week she realistically has: about 8 in youth club, 12 in high school club, 20 in college (the college in-season limit), 25 as a pro. For Bare it depends on the week plan, plus 25% in summer. Going over is allowed but drains [[energy]] and raises [[injury]] risk steeply.' },
     load: { l: 'training load', d: 'Weighted hours: plyos count 1.6, blocking and hitting 0.9, serving 0.6, strength 0.5, sand speed and conditioning 0.4, defense 0.3, passing and setting 0.15. Compared with half the [[budget|hours budget]].' },
     xp: { l: 'XP', d: 'Skill experience. A skill point costs 24 + 2.6 x its level. The first hours in a skill each week count most, and a week only absorbs so much in total. XP is then scaled by [[energy]], age, distance from the [[ceiling]] and the [[practice|practice grade]].' },
     ceiling: { l: 'ceiling', d: 'The highest a skill can realistically go (the red tick). Growth slows as a skill gets close to it. A [[spec|specialization]] raises the ceiling of its skills by 4 per tier.' },
@@ -20,9 +20,9 @@
     spec: { l: 'specialization', d: 'An identity picked at 16, in college and as a pro. Each tier gives +20%/+28%/+36% XP in its skills, +4 [[ceiling]] per tier and a unique [[ability]] that gets stronger (x1, x1.5, x1.9).' },
     ability: { l: 'ability', d: 'A learned move: a serve, a shot, a block call or a special trick. New ones are shaky at first and get reliable with match reps.' },
     ovr: { l: 'OVR', d: 'Overall rating: the average of the seven skills (serve, pass, set, hit, block, defense, mental).' },
-    tv: { l: 'TruVolley', d: 'A real-world style level rating (about 0 to 13). Rec B players sit around 3 to 4, Open players 6 to 7, top pros 10+.' },
+    tv: { l: 'CourtRating', d: 'A real-world style level rating (about 0 to 13). Rec B players sit around 3 to 4, Open players 6 to 7, top pros 10+.' },
     chem: { l: 'chemistry', d: 'How well the pair works together, 0 to 100. It builds every week and every match together. Higher chemistry means fewer block-call mix-ups and better morale.' },
-    rank: { l: 'ranking points', d: 'Points from event finishes, scaled by how big the event is. A result counts for 365 days. Pro and college rank teams like the FIVB: a team\'s best 8 results together; entry lists and seeds add each player\'s best 3 of their last 4. Youth ranks each player on her own: her best 4 results in her age group.' },
+    rank: { l: 'ranking points', d: 'Points from event finishes, scaled by how big the event is. A result counts for 365 days. Pro and college rank teams like the World Federation: a team\'s best 8 results together; entry lists and seeds add each player\'s best 3 of their last 4. Youth ranks each player on her own: her best 4 results in her age group.' },
     reach: { l: 'reach', d: 'Standing reach: about 1.33 x height. Add the vertical to get the touch, and compare it with the net to see how far above it she can hit and block.' },
     vert: { l: 'vertical', d: 'Jump height on a hard court. Sand takes about 15% off. Plyos and strength raise it toward a personal limit; heavy leg work right before an event lowers it that week.' },
     cond: { l: 'conditioning', d: 'Engine. Higher conditioning makes training hours cheaper in [[energy]] and slows fatigue late in long rallies and third sets.' },
@@ -53,9 +53,11 @@
     else { x = clamp(r.left + r.width / 2 - w / 2, 8, vw - w - 8); y = r.bottom + 12; if (y + hh > vh - 8) y = Math.max(8, r.top - hh - 12); }
     e.style.left = x + 'px'; e.style.top = y + 'px';
   }
-  function tipShow(t) {
+  function tipShow(t, ask) {
     var s = t && t.getAttribute('data-tip'); if (!s) return;
     var h = t.getAttribute('data-tiph');
+    if (tipZone(t) && (!tipOk(t, ask ? 'ask' : 'hover') || (tipSheetMode() && !TIPM.ex))) return;   // match screen rules (below)
+    tipSeen(t);
     if (tipSheetMode()) { sheetOpen(h, s, true); return; }
     tipCloseFrom(1); var e = tipLevel(0);
     e.innerHTML = (h ? '<b>' + esc(h) + '</b>' : '') + glRich(s); e.classList.remove('lock'); e.hidden = false; TIPS.tgt = t;
@@ -70,7 +72,7 @@
   }
   function tipCloseFrom(i) { for (var k = i; k < TIPS.stack.length; k++) TIPS.stack[k].hidden = true; }
   function tipHovered() { return TIPS.stack.some(function (e) { return !e.hidden && e.matches(':hover'); }) || (TIPS.tgt && TIPS.tgt.isConnected && TIPS.tgt.matches(':hover')); }
-  function tipHide() { clearTimeout(TIPS.timer); clearTimeout(TIPS.hideT); var lk = TIPS.stack[0] && TIPS.stack[0].classList.contains('lock'); TIPS.hideT = setTimeout(function () { if (tipHovered()) return; clearTimeout(TIPS.lockT); tipCloseFrom(0); TIPS.tgt = null; TIPS.lastHide = Date.now(); }, lk ? 260 : 40); }   // unlocked: gone almost at once
+  function tipHide() { clearTimeout(TIPS.timer); TIPS.pend = null; tipCharge(null); clearTimeout(TIPS.hideT); var lk = TIPS.stack[0] && TIPS.stack[0].classList.contains('lock'); TIPS.hideT = setTimeout(function () { if (tipHovered()) return; clearTimeout(TIPS.lockT); tipCloseFrom(0); TIPS.tgt = null; TIPS.lastHide = Date.now(); }, lk ? 260 : 40); }   // unlocked: gone almost at once
   function tipCloseAll() { clearTimeout(TIPS.timer); tipCloseFrom(0); TIPS.tgt = null; sheetClose(); }
   document.addEventListener('mouseover', function (e) {
     var g = e.target.closest && e.target.closest('.tipbox .gl'); clearTimeout(TIPS.glT);
@@ -84,8 +86,9 @@
   document.addEventListener('click', function (e) {
     if (!tipSheetMode()) return;
     var t = e.target.closest && e.target.closest('[data-tip]'); if (!t || e.target.closest('#tipSheet')) return;
+    if (tipZone(t) && (!TIPM.ex || !tipOk(t, 'ask'))) return;   // in the match a tap explains only in "?" mode
     if (e.target.closest('button, a, input, select, label, summary, [data-act], [data-ec]') && !t.matches('.infoc, .tt, .bchip')) return;
-    e.preventDefault(); e.stopPropagation(); sheetOpen(t.getAttribute('data-tiph'), t.getAttribute('data-tip'), true);
+    e.preventDefault(); e.stopPropagation(); tipSeen(t); sheetOpen(t.getAttribute('data-tiph'), t.getAttribute('data-tip'), true);
   }, true);
   function sheetEl() { var s = $('tipSheet'); if (!s) { s = document.createElement('div'); s.id = 'tipSheet'; s.hidden = true; s.innerHTML = '<div class="tsBack" data-ts="close"></div><section class="tsCard" role="dialog" aria-modal="true"></section>'; document.body.appendChild(s); } var host = document.fullscreenElement || document.body; if (s.parentNode !== host) host.appendChild(s); return s; }
   function sheetOpen(h, s, reset) { if (reset) TIPS.sheet = []; TIPS.sheet.push({ h: h || '', s: s }); sheetDraw(); }
@@ -104,6 +107,65 @@
     var G = GLOSS[g.dataset.g]; if (!G) return; e.preventDefault();
     if (g.closest('#tipSheet')) sheetOpen(G.l.charAt(0).toUpperCase() + G.l.slice(1), G.d, false); else tipOpenGl(g);
   });
+
+  /* ---- match screen tooltips (Eli, Dec 8: picks 1B, 2B, 3D, 4B, 5A, 5B, 5C, 6C) ----
+     Only inside the match (#arena, Key Rallies included); the rest of the game keeps the tips above unchanged.
+     - no tooltips while the ball is in play (paused, a key rally decision and the results screen still explain)
+     - buttons never explain themselves: their words say what they do
+     - a small "i" marks what explains itself; a sand line fills under it while its tip is on the way (longer wait)
+     - "learn once" tips (data-tipo) stop opening on hover after TIPM.seen looks; a click (a tap in "?" mode) still opens them.
+       The count is kept on this device only (localStorage 'eli-tipseen'), never in the save.
+     - phone: taps explain only in "?" mode, which also outlines everything that explains itself */
+  var TIPM = { wait: 1200, next: 700, seen: 3, key: 'eli-tipseen', n: null, ex: false, live: null };
+  function tipZone(t) { return !!(t && t.closest && t.closest('#arena')); }
+  function tipLive() { return !!(play && !play.done && !paused && !(play.kr && play.kr.d)); }   // the ball is in play (a key rally's step clips too)
+  function tipSeenN() { if (!TIPM.n) { try { TIPM.n = JSON.parse(localStorage.getItem(TIPM.key) || '{}') || {}; } catch (e) { TIPM.n = {}; } } return TIPM.n; }
+  function tipFaded(t) { var k = t.getAttribute('data-tipo'); return !!k && (tipSeenN()[k] || 0) >= TIPM.seen; }
+  function tipSeen(t) {
+    var k = t.getAttribute('data-tipo'), n = tipSeenN(); if (!k || (n[k] || 0) >= TIPM.seen) return;
+    n[k] = (n[k] || 0) + 1; try { localStorage.setItem(TIPM.key, JSON.stringify(n)); } catch (e) {}
+    if (n[k] >= TIPM.seen) tipFadeCss();
+  }
+  function tipFadeCss() {   // a faded tip loses its "i"
+    var s = $('tipFadeCss'), n = tipSeenN(), ks = Object.keys(n).filter(function (k) { return n[k] >= TIPM.seen; });
+    if (!s) { s = document.createElement('style'); s.id = 'tipFadeCss'; document.head.appendChild(s); }
+    s.textContent = ks.length ? ks.map(function (k) { return '#arena [data-tipo="' + k.replace(/["\\]/g, '') + '"]::after'; }).join(',') + '{display:none}' : '';
+  }
+  // may this element's tip open? how: 'hover' (the pointer rests on it, or keyboard focus) or 'ask' (a click, a tap in "?" mode)
+  function tipOk(t, how) {
+    if (!tipZone(t)) return true;
+    if (tipLive() || t.closest('button')) return false;
+    return how === 'ask' || !tipFaded(t);
+  }
+  function tipCharge(t, ms) {
+    var c = $('tipCharge'); if (!c) { c = document.createElement('div'); c.id = 'tipCharge'; c.setAttribute('aria-hidden', 'true'); c.innerHTML = '<i></i>'; }
+    var host = document.fullscreenElement || document.body; if (c.parentNode !== host) host.appendChild(c);
+    if (!t) { c.hidden = true; return; }
+    var r = t.getBoundingClientRect(), i = c.firstChild;
+    c.style.left = r.left + 'px'; c.style.top = (r.bottom + 1) + 'px'; c.style.width = Math.max(12, r.width) + 'px'; c.hidden = false;
+    i.style.transition = 'none'; i.style.width = '0'; void i.offsetWidth; i.style.transition = 'width ' + ms + 'ms linear'; i.style.width = '100%';
+  }
+  // the match screen's state for the "i" marks and "?" mode, checked a few times a second while a match is on screen
+  function tipArenaTick() {
+    var A = $('arena'); if (!A || A.hidden) return;
+    var live = tipLive(); if (live === TIPM.live) return; TIPM.live = live;
+    A.classList.toggle('tiplive', live);
+    if (live && TIPM.ex) tipExplain(false);
+  }
+  setInterval(tipArenaTick, 200);
+  function tipExplain(on) {
+    TIPM.ex = !!on; var A = $('arena'); if (A) A.classList.toggle('tipex', TIPM.ex);
+    Array.prototype.forEach.call(document.querySelectorAll('.tipQ'), function (b) { b.setAttribute('aria-pressed', String(TIPM.ex)); });
+    if (!TIPM.ex) sheetClose();
+  }
+  document.addEventListener('click', function (e) {
+    var q = e.target.closest && e.target.closest('.tipQ'); if (q) { e.preventDefault(); tipExplain(!TIPM.ex); return; }
+    if (tipSheetMode()) return;
+    // computer: a click on something that explains itself (not a button) opens its tip at once, faded "learn once" tips too
+    var t = e.target.closest && e.target.closest('#arena [data-tip]'); if (!t || !tipOk(t, 'ask')) return;
+    clearTimeout(TIPS.timer); TIPS.pend = null; tipCharge(null); tipShow(t, true);
+  });
+  tipFadeCss();
 
   /* ---- breakdown tooltips (Paradox style: every number says where it comes from) ---- */
   function riskParts(o, t, ctx) {
@@ -279,10 +341,35 @@
     var sh = function (x, w) { g.globalAlpha = 0.22; px(g, Math.round(x - w / 2), Y, w, 2, tok('--line')); g.globalAlpha = 1; };
     var P = function (per) { return (now % per) / per; }, arc = function (x0, y0, x1, y1, h, u) { return { x: x0 + (x1 - x0) * u, y: y0 + (y1 - y0) * u - h * 4 * u * (1 - u) }; };
     var cx = 110, mx = 186, pose = 'ready', jh = 0, f = 1, b = null, mp = 'idle', withMate = true;
-    if (k === 'pass') { var u = P(1700); mp = u < 0.12 ? 'serve' : 'idle'; if (u < 0.55) b = arc(mx - 4, Y - 18, cx + 4, Y - 10, 14, u / 0.55); else b = arc(cx + 4, Y - 10, cx + 22, Y - 26, 16, (u - 0.55) / 0.45); pose = u > 0.47 && u < 0.62 ? 'pass' : u >= 0.62 && u < 0.75 ? 'passx' : 'ready'; }
-    else if (k === 'set') { var u2 = P(1700); if (u2 < 0.5) b = arc(mx - 4, Y - 14, cx + 2, Y - 24, 18, u2 / 0.5); else b = arc(cx + 2, Y - 24, cx + 40, Y - 30, 22, (u2 - 0.5) / 0.5); pose = u2 > 0.38 && u2 < 0.52 ? 'set' : u2 >= 0.52 && u2 < 0.68 ? 'setx' : 'ready'; mp = u2 < 0.1 ? 'pass' : 'idle'; }
-    else if (k === 'hit') { var u3 = P(2100), x3 = cx - 22 + Math.min(1, u3 / 0.5) * 26; cx = x3; pose = u3 < 0.5 ? (Math.floor(u3 * 8) % 2 ? 'astepB' : 'astepA') : u3 < 0.58 ? 'load' : u3 < 0.66 ? 'rise' : u3 < 0.74 ? 'whip' : u3 < 0.8 ? 'swing1' : u3 < 0.88 ? 'swing2' : 'land'; jh = u3 >= 0.58 && u3 < 0.88 ? 10 * Math.sin(Math.PI * (u3 - 0.58) / 0.3) : 0; b = u3 < 0.74 ? arc(mx - 10, Y - 16, cx + 4, Y - 22 - 10, 24, Math.max(0, (u3 - 0.2) / 0.54)) : arc(cx + 4, Y - 32, cx + 90, Y - 2, 0, (u3 - 0.74) / 0.26); mp = 'ready'; }
-    else if (k === 'serve') { var u4 = P(2000); withMate = false; pose = u4 < 0.45 ? 'cock' : u4 < 0.52 ? 'contact' : u4 < 0.7 ? 'swing1' : 'swing2'; b = u4 < 0.5 ? { x: cx + 3, y: Y - 22 - 16 * Math.sin(Math.PI * u4 / 0.5) } : arc(cx + 3, Y - 24, cx + 140, Y - 10, 12, (u4 - 0.5) / 0.5); }
+    // Dec 9 (Eli: 5C): every ball drill is a full loop. The ball always comes back to the partner's hands, and Lily walks
+    // back to her mark, so a drill restarts with no jump. seg(u, a, b) is how far u is through the stretch a..b (0 to 1).
+    var seg = function (u, a, b2) { return clamp((u - a) / (b2 - a), 0, 1); }, hx = mx - 5, hy = Y - 16;   // the partner's hands
+    if (k === 'pass' || k === 'set') {
+      var u = P(2300), st = k === 'set', lx = cx + (st ? 2 : 4), ly = st ? Y - 24 : Y - 10;
+      mp = u < 0.1 ? 'serve' : u > 0.8 && u < 0.9 ? 'set' : 'idle';
+      if (u < 0.08) b = { x: hx, y: hy }; else if (u < 0.45) b = arc(hx, hy, lx, ly, st ? 18 : 14, seg(u, 0.08, 0.45)); else if (u < 0.86) b = arc(lx, ly, hx, hy, st ? 24 : 20, seg(u, 0.45, 0.86)); else b = { x: hx, y: hy };
+      pose = u > 0.36 && u < 0.47 ? (st ? 'set' : 'pass') : u >= 0.47 && u < 0.6 ? (st ? 'setx' : 'passx') : 'ready';
+    }
+    else if (k === 'hit') {
+      var u3 = P(2800), x3 = cx - 22 + 26 * (u3 < 0.82 ? seg(u3, 0.1, 0.48) : 1 - seg(u3, 0.82, 1)); cx = x3;
+      pose = u3 < 0.1 ? 'ready' : u3 < 0.48 ? (Math.floor(u3 * 10.5) % 2 ? 'astepB' : 'astepA') : u3 < 0.54 ? 'load' : u3 < 0.6 ? 'rise' : u3 < 0.66 ? 'whip' : u3 < 0.71 ? 'swing1' : u3 < 0.77 ? 'swing2' : u3 < 0.82 ? 'land' : 'shuffle';
+      jh = u3 >= 0.54 && u3 < 0.77 ? 10 * Math.sin(Math.PI * seg(u3, 0.54, 0.77)) : 0; mp = u3 > 0.18 && u3 < 0.27 ? 'serve' : u3 > 0.84 && u3 < 0.92 ? 'set' : 'ready';
+      var tx3 = 110 + 4 + 4, ty3 = Y - 32;
+      if (u3 < 0.22) b = { x: hx, y: hy }; else if (u3 < 0.66) b = arc(hx, hy, tx3, ty3, 22, seg(u3, 0.22, 0.66)); else if (u3 < 0.75) b = arc(tx3, ty3, mx - 20, Y - 2, 0, seg(u3, 0.66, 0.75)); else if (u3 < 0.88) b = arc(mx - 20, Y - 2, hx, hy, 9, seg(u3, 0.75, 0.88)); else b = { x: hx, y: hy };
+    }
+    else if (k === 'serve') {
+      var u4 = P(3000), sx = cx + 3, sy = Y - 22; mx = 236; hx = mx - 5;
+      pose = u4 < 0.12 ? 'ready' : u4 < 0.42 ? 'cock' : u4 < 0.47 ? 'contact' : u4 < 0.56 ? 'swing1' : u4 < 0.66 ? 'swing2' : 'ready';
+      mp = u4 > 0.58 && u4 < 0.68 ? 'set' : u4 >= 0.68 && u4 < 0.76 ? 'serve' : 'ready';
+      if (u4 < 0.12) b = { x: sx, y: sy }; else if (u4 < 0.42) b = { x: sx, y: sy - 16 * Math.sin(Math.PI * seg(u4, 0.12, 0.42)) }; else if (u4 < 0.62) b = arc(sx, sy, hx, hy, 12, seg(u4, 0.42, 0.62)); else if (u4 < 0.7) b = { x: hx, y: hy }; else if (u4 < 0.96) b = arc(hx, hy, sx, sy, 22, seg(u4, 0.7, 0.96)); else b = { x: sx, y: sy };
+    }
+    else if (k === 'def') {
+      var u6 = P(3000), dvx = 12 * seg(u6, 0.3, 0.6), back = seg(u6, 0.72, 0.94); cx += dvx * (1 - back);
+      mp = u6 > 0.02 && u6 < 0.14 ? 'swing' : u6 > 0.74 && u6 < 0.84 ? 'set' : 'ready';
+      pose = u6 < 0.3 ? 'ready' : u6 < 0.42 ? 'diveF' : u6 < 0.62 ? 'dive' : u6 < 0.72 ? 'kneel' : u6 < 0.94 ? 'shuffle' : 'ready';
+      var dx6 = 110 + 20, dy6 = Y - 4;
+      if (u6 < 0.08) b = { x: hx, y: hy - 8 }; else if (u6 < 0.4) b = arc(hx, hy - 8, dx6, dy6, 4, seg(u6, 0.08, 0.4)); else if (u6 < 0.8) b = arc(dx6, dy6, hx, hy, 24, seg(u6, 0.4, 0.8)); else b = { x: hx, y: hy + (u6 > 0.94 ? -8 * seg(u6, 0.94, 1) : 0) };
+    }
     else if (k === 'block') { var u5 = P(1500); cx = 150; pose = 'block'; jh = u5 < 0.5 ? 12 * Math.sin(Math.PI * u5 / 0.5) : 0; mx = 200; mp = u5 < 0.25 ? 'swing' : 'ready'; }
     else if (k === 'def') { var u6 = P(2200); mp = u6 < 0.15 ? 'swing' : 'ready'; pose = u6 < 0.35 ? 'ready' : u6 < 0.5 ? 'diveF' : u6 < 0.75 ? 'dive' : u6 < 0.88 ? 'kneel' : 'ready'; if (u6 >= 0.35 && u6 < 0.75) cx += (u6 - 0.35) * 30; b = u6 < 0.45 ? arc(mx - 6, Y - 20, cx + 10, Y - 4, 4, u6 / 0.45) : arc(cx + 10, Y - 4, cx + 24, Y - 30, 20, Math.min(1, (u6 - 0.45) / 0.4)); }
     else if (k === 'str') { withMate = false; var u7 = P(1600); pose = u7 < 0.5 ? 'load' : 'rise'; jh = u7 < 0.5 ? -1 : 0; }

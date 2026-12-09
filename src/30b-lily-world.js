@@ -153,7 +153,7 @@
     if (!c.world || c.retired) return '';
     var m = cmMe(c), T = m.T, show = T.filter(function (e) { return e.rk <= 5 || Math.abs(e.rk - m.rk) <= 1; }), last = 0, h = '';
     show.forEach(function (e) { if (e.rk > last + 1) h += '<div class="rkrow gap">…</div>'; last = e.rk; h += '<div class="rkrow' + (e.me ? ' me' : '') + '"><span>' + e.rk + '</span><b>' + esc(e.n) + '</b><span>' + e.pts + '</span></div>'; });
-    var how = c.stage === 'youth' ? 'Youth, like USA Volleyball: each player on her own, her best 4 results in the last 365 days, in her age group.' : 'Like the FIVB: a result counts for 365 days. The table is each team\'s best 8 results together, so a new partnership starts from what the two have won together. Entry lists and seeds use each player\'s best 3 of their last 4 results, added for the pair.';
+    var how = c.stage === 'youth' ? 'Youth, like USA Volleyball: each player on her own, her best 4 results in the last 365 days, in her age group.' : 'Like the World Federation: a result counts for 365 days. The table is each team\'s best 8 results together, so a new partnership starts from what the two have won together. Entry lists and seeds use each player\'s best 3 of their last 4 results, added for the pair.';
     return '<div class="rktab"><div class="ptitle px">' + icon('trophy', 10) + ' ' + esc(c.stage === 'pro' ? 'WORLD RANKING' : c.stage === 'college' ? 'COLLEGE RANKING' : cmDiv(cmAgeAtEvent(c)) + ' RANKING') + infoChip('Ranking', how) + '</div>' + h + '</div>';
   }
   function cmAgeAtEvent(c) { return c.week >= CM_BDAY ? c.age : c.age + 1; }

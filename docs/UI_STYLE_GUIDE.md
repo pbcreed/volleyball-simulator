@@ -47,12 +47,13 @@ Calendar: "Coming up" now sits in the calendar panel (right column on a computer
 Checked college and pro on Calendar, Team, Train: the new layouts hold in both (pro screenshots in `docs/screenshots/ui-lab/` not stored; see thread). Fixed in college: the "26 / 25 h" total touched the chips under it (it did on main too). Abilities: category rows are now a tight banded list with a fold arrow. Practice tab is already compact and unchanged.
 
 ## Experiment 1h: match screen
-The controls were 14 same-looking buttons in one block (about 200px on a computer, and on a phone they pushed the court off the screen). They are now three rows: speed (Pause, ½x to 8x, Skip), actions (Timeout, Take rally, Game plan, Stadium) and switches (Callouts, Sound, Music, shown as a small box that fills green when on). Same on phone, which brings the court back into view. Stadium mode keeps its own bar. Scoreboard corners squared. Only CSS and two empty spacer spans changed; play, sprites and sound untouched.
+The controls were 14 same-looking buttons in one block (about 200px on a computer, and on a phone they pushed the court off the screen). They are now three rows: speed (Pause, ½x to 8x, Skip), actions (Timeout, Take rally, Game plan, Stadium) and switches (Callouts, Sound, Music, shown as a small box that fills green when on). Same on phone, which brings the court back into view. Stadium mode keeps its own bar. Scoreboard corners squared. Only CSS and two empty spacer spans changed; play, sprites and sound untouched. (Replaced on Dec 8 by the Stadium clean screen below.)
 
 ## Experiment 1i: match screen, all 12 ideas
 Ideas from the "Match screen: UI ideas" doc, all built on this branch (display only, no result changes). Before: `docs/screenshots/ui-lab/match-desk-before.png`. After: `match-desk-after.png`, `match-phone-after.png`, `match-desk-end-after.png`.
 - Scoreboard shows who is serving and each team's timeout dot; morale bars say Low/Even/High with a number and a tooltip.
-- A small score bug sits on the court's top-left corner (HTML on top of the canvas, hidden in Stadium view).
+- A small score bug sits on the court's top-left corner (HTML on top of the canvas).
+- Stadium view (the only match view since Dec 8) is a clean screen: the court, the score bug and the play-by-play line while it plays. The board, morale and every control float over the scene as the main menu's italic words and come up on a mouse move, a key or a tap (`stUi` in `src/23`), fading after 3 s unless the game is paused or a panel, Key Rally or result is open. The classic view is gone; the old `eli-stadium` setting is no longer read.
 - A point strip shows every point as a green or red square, grouped by set.
 - The caption under the court is a lower-third bar with the serving team's color on its left edge.
 - Highlights and Play-by-play use the body font (pixel font only for set headers). Play-by-play rows lead with the score and a mark: up triangle for your point, down triangle for theirs.

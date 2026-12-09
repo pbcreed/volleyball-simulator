@@ -7,6 +7,17 @@ const fs = require('node:fs');
 const { GAME, parts, joined } = require('./source');
 
 const out = joined();
+
+// --tester: a copy for invited testers at dist/volley-tester.html. Personal features are gone and there is no switch; game/index.html is not touched.
+if (process.argv.includes('--tester')) {
+  const flag = 'var TESTER_BUILD = false;';
+  if (out.split(flag).length !== 2) { console.error('Expected exactly one "' + flag + '" in the source.'); process.exit(1); }
+  const dir = require('node:path').join(require('node:path').dirname(GAME), '..', 'dist');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(require('node:path').join(dir, 'volley-tester.html'), out.replace(flag, 'var TESTER_BUILD = true;'));
+  console.log('Wrote dist/volley-tester.html (tester build).');
+  process.exit(0);
+}
 const now = fs.existsSync(GAME) ? fs.readFileSync(GAME, 'utf8') : null;
 
 if (process.argv.includes('--check')) {
