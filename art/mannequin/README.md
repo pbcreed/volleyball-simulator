@@ -25,6 +25,8 @@ One body, dressed per player (Eli, 2026-12-09). The game stacks body, top, botto
 | Pro bottom | The shorts cut to a brief (`PRO_BOTTOM_KEEP`). On `block` and `jump` it sits 1 px higher, at the hips (`PRO_BOTTOM_UP`, Eli). |
 | Short hair | The ponytail without its tail and scrunchie. |
 | Long hair | Short hair plus a fall of loose hair down the back (`LONG_FALL`). |
+| Crop top | The tank cut at the midriff (`CROP_KEEP`). |
+| Leggings, bike shorts | The shorts' colors carried down each leg: to the ankle, or 2 px below the shorts (`BIKE_DOWN`). The builder finds the legs on the body (`legs_of`): skin is shared out between the shorts' leg openings and the tank's arm openings, with the outline as a wall, so an arm in front of a leg stays bare. Feet stay bare (`FOOT`). |
 | Chin shadow | One row of the dark skin shade on the neck, right under the chin, so the head and neck don't read as one shape (`chin_shadow`, Eli). Shading only: no pixel of the body moves. Upright frames take the row where the skin narrows into the neck; the swings take idle-1's row turned with the head; the two dives have none. |
 
 Which pieces and colors a player wears comes from her saved look (`mqLook` in `src/20-arena-drawing.js`; `docs/handoff.md`). Nobody under 18 wears the pro top or pro bottom.

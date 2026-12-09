@@ -247,6 +247,53 @@ def chin_shadow(f, n):
   else:
     y = top + 5; w = [x for x in run(y, cx) if abs(x - cx) <= 3][:6]
   for x in w: f.putpixel((x, y), SKIN_DARK + (255,))
+# ---- More outfits (Eli, 2026-12-09): a crop top, leggings and bike shorts.
+#   crop top: the tank cut at the midriff (between the tank and the pro top)
+#   leggings: the shorts' colors carried down each leg to the ankle; bike shorts: the same, stopping a few pixels below the shorts
+# The legs are found on the body itself, never drawn: skin is shared out between the leg openings of the shorts and the arm openings
+# of the tank, step by step through the skin, with the outline as a wall (so an arm in front of a leg stays an arm), and the
+# last pixels of each leg (the foot) stay bare. Only the shading of the body's own pixels changes; its outline stays as approved.
+CROP_KEEP = 1.6       # crop top: sheet pixels kept along the body line, from the middle of the tank (pro top: PRO_TOP_KEEP)
+BIKE_DOWN = 2         # bike shorts: how far down the leg they reach below the shorts, in steps through the skin
+LEG_OPEN = 2         # skin touching the shorts this close to their lower edge starts a leg (higher up, a hand at the hip doesn't)
+FOOT = 1.5            # leggings stop this far above the end of each leg (the foot stays bare)
+LEG_NOT = {'kneel': (0, 0, 48, 32)}   # boxes (x0, y0, x1, y1) never taken for a leg: on kneel the near arm rests on the shorts' edge
+N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
+def legs_of(n):
+  from collections import deque
+  b = cell(M, n); bo = occ(b); ol = {p for p in bo if b.getpixel(p)[:3] == OLC}
+  tk, sh = occ(cell(T, n)), occ(cell(S, n)); sk = bo - ol - tk - sh
+  wall = lambda p: p in ol or p not in bo
+  neck = {p for p in sk if (wall((p[0] - 1, p[1])) and wall((p[0] + 1, p[1]))) or (wall((p[0], p[1] - 1)) and wall((p[0], p[1] + 1)))}   # one pixel between two walls: a part ends here
+  ct, cs = centroid(cell(T, n)), centroid(cell(S, n)); ax = (cs[0] - ct[0], cs[1] - ct[1]); L = (ax[0] ** 2 + ax[1] ** 2) ** 0.5 or 1; ax = (ax[0] / L, ax[1] / L)
+  along = lambda p: (p[0] - cs[0]) * ax[0] + (p[1] - cs[1]) * ax[1]   # how far down the body line, from the middle of the shorts
+  far = max(along(p) for p in sh)
+  lab = {}; step = {}; q = deque()
+  for p in sk:
+    if any((p[0] + d[0], p[1] + d[1]) in tk for d in N4): lab[p] = 'a'; step[p] = 0; q.append(p)
+    elif any((p[0] + d[0], p[1] + d[1]) in sh for d in N4) and along(p) >= far - LEG_OPEN: lab[p] = 'l'; step[p] = 0; q.append(p)
+  while q:
+    p = q.popleft()
+    if p in neck: continue
+    for d in N4:
+      r = (p[0] + d[0], p[1] + d[1])
+      if r in sk and r not in lab: lab[r] = lab[p]; step[r] = step[p] + 1; q.append(r)
+  bx = LEG_NOT.get(n); legs = {p for p, v in lab.items() if v == 'l' and not (bx and bx[0] <= p[0] < bx[2] and bx[1] <= p[1] < bx[3])}; out = set(); seen = set()
+  for p0 in legs:   # each leg on its own: its foot is its last pixels down the body line
+    if p0 in seen: continue
+    c = set(); st = [p0]; seen.add(p0)
+    while st:
+      x = st.pop(); c.add(x)
+      for d in N4:
+        r = (x[0] + d[0], x[1] + d[1])
+        if r in legs and r not in seen: seen.add(r); st.append(r)
+    m = max(along(p) for p in c); out |= {p for p in c if along(p) <= m - FOOT}
+  return out, {p for p in out if step[p] < BIKE_DOWN}
+LEG_KEY = {hx('#ffc18d'): KEY['shorts'][hx('#46516e')], hx('#e59a69'): KEY['shorts'][hx('#303957')], hx('#ac6949'): KEY['shorts'][hx('#303957')]}
+def leg_wear(sh, n, bike):
+  sh = sh.copy(); sb = skin_body(n); full, short = legs_of(n)
+  for p in (short if bike else full): sh.putpixel(p, LEG_KEY[sb.getpixel(p)[:3]] + (255,))
+  return sh
 def skin_body(n):
   f = cell(M, n).copy(); px = f.load()
   for y in range(48):
@@ -259,6 +306,8 @@ def clothes(n, top='tank', bottom='short'):   # the top and bottom layers of one
   b = cell(M, n); tk, sh = cell(T, n), cell(S, n); ct, cs = centroid(tk), centroid(sh)
   if n in TANK_REFIT: t2 = tk.copy(); tank_refit(t2, b, tk); tk = t2
   if top == 'pro': tk = cut_along(tk, ct, cs, PRO_TOP_KEEP)
+  if top == 'crop': tk = cut_along(tk, ct, cs, CROP_KEEP)
+  if bottom in ('legging', 'bike'): sh = leg_wear(sh, n, bottom == 'bike')
   if bottom == 'pro':
     sh = cut_along(sh, cs, (2 * cs[0] - ct[0], 2 * cs[1] - ct[1]), PRO_BOTTOM_KEEP)
     if n in PRO_BOTTOM_UP:
@@ -293,31 +342,32 @@ def dressed(n, hair_style='ponytail', top='tank', bottom='short'):
 out = Image.new('RGBA', (384, 384))
 for n in names: f = J['frames'][n]; out.alpha_composite(dressed(n), (f['x'], f['y']))
 out.save('game-sheet.png', optimize=True)
-# What the game loads: eight layers side by side, each in the atlas layout (4 across, 2 down), stacked by the game per player:
-#   body, bottom (shorts, pro), top (tank, pro), hair (ponytail, short, long).
+# What the game loads: eleven layers, each in the atlas layout (4 across, 3 down), stacked by the game per player:
+#   body, bottom (shorts, pro, legging, bike), top (tank, pro, crop), hair (ponytail, short, long), in the order of LAYERS.
 # A hair layer holds the hair and the few skin pixels of an arm drawn back over it; it is clear where the body shows through the hair.
-LAYERS = ['body', 'bottom:short', 'bottom:pro', 'top:tank', 'top:pro', 'hair:ponytail', 'hair:short', 'hair:long']
+LAYERS = ['body', 'bottom:short', 'bottom:pro', 'top:tank', 'top:pro', 'hair:ponytail', 'hair:short', 'hair:long', 'top:crop', 'bottom:legging', 'bottom:bike']
+TOPS, BOTTOMS = ('tank', 'pro', 'crop'), ('short', 'pro', 'legging', 'bike')
 def layer(n, L):
   if L == 'body': return skin_body(n)
   kind, style = L.split(':')
   if kind == 'top': return clothes(n, top=style)[0]
   if kind == 'bottom': return clothes(n, bottom=style)[1]
   o = Image.new('RGBA', (48, 48))   # whatever the hair changes, under any clothes (a hair outline pixel can match the tank's outline under it)
-  for t in ('tank', 'pro'):
-    for bt in ('short', 'pro'):
+  for t in TOPS:
+    for bt in BOTTOMS:
       a, c = dressed(n, None, t, bt), dressed(n, style, t, bt)
       for y in range(48):
         for x in range(48):
           if c.getpixel((x, y)) != a.getpixel((x, y)): assert not o.getpixel((x, y))[3] or o.getpixel((x, y)) == c.getpixel((x, y)), (n, L, x, y); o.putpixel((x, y), c.getpixel((x, y)))
   return o
-pack = Image.new('RGBA', (384 * 4, 384 * 2)); CELLS = {}
+pack = Image.new('RGBA', (384 * 4, 384 * 3)); CELLS = {}
 for i, L in enumerate(LAYERS):
   for n in names:
     f = J['frames'][n]; CELLS[L, n] = layer(n, L); pack.alpha_composite(CELLS[L, n], (i % 4 * 384 + f['x'], i // 4 * 384 + f['y']))
 # every look the game can stack must equal the same look built in one piece here
 for h in ('ponytail', 'short', 'long'):
-  for t in ('tank', 'pro'):
-    for bt in ('short', 'pro'):
+  for t in TOPS:
+    for bt in BOTTOMS:
       for n in names:
         st = CELLS['body', n].copy()
         for L in ('top:' + t, 'bottom:' + bt, 'hair:' + h): st.alpha_composite(CELLS[L, n])
