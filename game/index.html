@@ -8003,6 +8003,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     endRally();
   }
   function tlrSkip() { if (play && play.tlr) { play.keyContact = null; arena.hitstop = 0; tlrEnd(); } }
+  /* ---------- Key rally panel: the choices, the court markers and how she picks (computer and phone) ---------- */
   function krHide() {
     KRV.hold = null; krOverOff();
     var b = $('krPanel'); KRV.drag = false; if (!b || b.hidden) return;

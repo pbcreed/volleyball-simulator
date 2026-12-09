@@ -34,7 +34,7 @@ Eli's picks 6A and 7B (`docs/decisions.md`, 2026-12-08). Code: `src/30c-match-sa
 
 ## Key rallies in the career (Key Rallies K8, second step, Dec 8)
 
-Eli's picks 1D, 2C, 3A, 5B and 9A to 13D (`docs/decisions.md`, 2026-12-08). Code: the "Key rally screen" block in `src/22-key-rally-screen-replay.js`, `krFrom`/`krReplay` after `krMatch` in `src/15-engine-iq-point.js`, and `src/30c-match-save.js`. Test: `tests/career-key-rally.js`.
+Eli's picks 1D, 2C, 3A, 5B and 9A to 13D (`docs/decisions.md`, 2026-12-08). Code: the "Key rally screen" block in `src/22-key-rally-1-steps.js`, `krFrom`/`krReplay` after `krMatch` in `src/15-engine-iq-point.js`, and `src/30c-match-save.js`. Test: `tests/career-key-rally.js`.
 - **Where:** Lily's watched career matches (`krCareer`: a career match, not automatic, setting not Off), as well as Simulator doubles. Bare's frozen career has none. The screen and flow are the Simulator's (8A).
 - **Budget (9A):** `KR_USES` (3) per match. A use counts when the key rally actually happened (`r.kr > 0` on the rally); a rally that never came to her (an ace, an error before her first touch) costs nothing. The button reads `Take rally · N` (`krLeft`).
 - **Setting (11B):** Options > Key rallies, `Take rally` (default) or `Off`, kept on the device in localStorage `eli-kr` (`krPref`), not in the career save. The third choice (Take rally and openings) comes with openings, which aren't built (13D).
