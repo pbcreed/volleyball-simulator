@@ -168,9 +168,9 @@ def cut_along(im, origin, toward, keep):   # keeps the pixels whose distance fro
     if ((x - origin[0]) * dx + (y - origin[1]) * dy) / d <= keep: out.putpixel((x, y), im.getpixel((x, y)))
   return out
 PRO_TOP_KEEP, PRO_BOTTOM_KEEP = 0.4, 0.6   # in sheet pixels along the body line, from the middle of the tank / of the shorts
-# Eli (Dec 9): on block and jump the brief sat 3 to 4 px low. Those bodies' legs part higher than their shorts layer sits, so the
+# Eli (Dec 9): on block and jump the brief sat low; 3 px up was too much, 1 px up is right. Those bodies' legs part higher than their shorts layer sits, so the
 # brief moves up to the hips there. It only ever covers body pixels, and a body outline pixel stays an outline pixel.
-PRO_BOTTOM_UP = {'block': 3, 'jump': 3}
+PRO_BOTTOM_UP = {'block': 1, 'jump': 1}
 def moved_up(im, b, up):
   out = Image.new('RGBA', (48, 48))
   for (x, y) in occ(im):

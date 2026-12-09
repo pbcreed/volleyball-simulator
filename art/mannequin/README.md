@@ -22,7 +22,7 @@ One body, dressed per player (Eli, 2026-12-09). The game stacks body, top, botto
 |---|---|
 | Tank, shorts, ponytail | The approved layers, unchanged. |
 | Pro top | The tank cut off below the chest (`PRO_TOP_KEEP`). |
-| Pro bottom | The shorts cut to a brief (`PRO_BOTTOM_KEEP`). On `block` and `jump` it sits 3 px higher, at the hips (`PRO_BOTTOM_UP`, Eli). |
+| Pro bottom | The shorts cut to a brief (`PRO_BOTTOM_KEEP`). On `block` and `jump` it sits 1 px higher, at the hips (`PRO_BOTTOM_UP`, Eli). |
 | Short hair | The ponytail without its tail and scrunchie. |
 | Long hair | Short hair plus a fall of loose hair down the back (`LONG_FALL`). |
 
