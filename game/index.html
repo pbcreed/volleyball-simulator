@@ -10869,10 +10869,16 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     startPlayback(M); if (keep) mresBegin(keep, M);
     if (!o.noScroll) (matchMedia('(max-height: 500px) and (orientation: landscape)').matches ? document.querySelector('#arena .board') : $('arena')).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
+  // The next opponent is drawn when a screen first shows it, which doesn't write the save. Its own dice, seeded from
+  // the career and the match, make a reload draw the same team (game dice would give a new one, and a rival's style).
   function cmNextOpp() {
     var c = CM = C.cm, E = c && c.ev; if (!E || E.done) return null;
     var key = E.name + ':' + (E.kind === 'dual' ? 'm' : E.ri) + (E.fmt ? '.' + E.log.length : '');
     if (E.opp && E.opp.key === key) return E.opp;
+    var r0 = rnd; rnd = srng(hashN(JSON.stringify(c.cap || c.s) + ':' + c.year + ':' + c.week + ':' + key));
+    try { return cmNextOppDraw(c, E, key); } finally { rnd = r0; }
+  }
+  function cmNextOppDraw(c, E, key) {
     if (E.fmt === 'kotb') E.sub = cmGenPartner(E.base);   // King/Queen of the Beach: a new random partner every game
     var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri];
     var X = E.td && c.world ? cmTourOpp(c, E) : E.wd && c.world ? cmWorldOpp(c, E, rd) : null;
