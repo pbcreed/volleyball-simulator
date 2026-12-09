@@ -477,3 +477,20 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 .dcell.now { border-color: var(--line); background: var(--sand); color: var(--line); opacity: 1; }
 .dnow { display: flex; gap: 8px; align-items: baseline; font-size: 12px; margin-top: 5px; min-width: 0; }
 .dnow b { flex: none; } .dnow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the week plan (career clock step 4) */
+.dcell.k-hard i { font-weight: 700; } .dcell.k-rest i, .dcell.k-rehab i { opacity: .7; }
+.wkgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.wkd { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; padding: 6px 4px; border: 2px solid var(--line); border-radius: var(--r); background: var(--panel2); color: var(--ink); font: inherit; font-size: 12px; text-align: center; cursor: pointer; }
+.wkd b { font-family: var(--f-display); font-size: 9px; }
+.wkd .wkk { font-weight: 700; } .wkd .wkh { font-size: 11px; min-height: 1.2em; } .wkd .wka { font-size: 10.5px; line-height: 1.25; opacity: .8; min-height: 2.5em; overflow: hidden; overflow-wrap: anywhere; }
+.wkd.k-hard { background: var(--sand); } .wkd.k-easy { background: var(--panel); } .wkd.k-rest { background: transparent; border-style: dashed; } .wkd.k-event { background: var(--leg); color: var(--panel); }
+.wkd.now { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--line); }
+.wkd:disabled { cursor: default; }
+.wkplan > .ptitle { flex-wrap: wrap; row-gap: 8px; } .wkplan .trpre { margin-left: auto; } .wkplan .trpre .btn { font-size: 12.5px; padding: 4px 10px; min-height: 32px; }
+/* phone: one row per day, so names and work fit */
+:root[data-lay="phone"] .wkplan .trpre { margin-left: 0; width: 100%; }
+:root[data-lay="phone"] .wkgrid { grid-template-columns: 1fr; gap: 3px; }
+:root[data-lay="phone"] .wkd { display: grid; grid-template-columns: 34px 62px 44px minmax(0, 1fr); align-items: center; text-align: left; gap: 6px; padding: 6px 8px; min-height: 40px; }
+:root[data-lay="phone"] .wkd .wka { min-height: 0; white-space: nowrap; text-overflow: ellipsis; } :root[data-lay="phone"] .wkd .wka i { display: inline; } :root[data-lay="phone"] .wkd .wka i + i::before { content: ", "; }
+.wkd .wka i { display: block; font-style: normal; }

@@ -125,6 +125,12 @@ Eli's picks are in `decisions.md` (2026-12-09). The goal is a true daily simulat
 - **Home's week strip** (`cmDayPlan`, `cmDaysHtml` in `src/32`): seven days, a marker on today, and what Lily does each day. It is for show: this week's hours laid out over the days (sessions of about 1.5 hours, recovery on Sunday, the event on Saturday). The clock moves the marker in place (`cmDaysDraw`).
 - The clock's step 1 notes above still hold, except that the day is now saved, so a career opens on the day it was left, paused.
 
+**Step 4, the week plan** (Train > Week; `CM_DK`, `CM_WKP`, `cmWk7`, `cmDayPlan`, `cmWeekPlanHtml` in `src/32`):
+- **New save field:** `c.wk7`, seven day kinds, Monday first: `hard`, `normal`, `easy` or `rest`. Missing or broken means Steady (Monday to Saturday normal, Sunday rest). Test save: `v116-lily-week-plan.json`.
+- Presets: Steady, Hard and easy, Event week. A click on a day cycles Hard, Normal, Easy, Rest; a plan always keeps one training day besides Saturday.
+- `cmDayPlan` cuts the week's hours (Train > Hours) into sessions of about 1.5 h and puts each on the training day furthest below its share of the week. Shares by kind: hard 1.6, normal 1, easy 0.5, rest 0. Recovery hours go on rest days. An event takes Saturday. Every hour is placed, so the week's total is unchanged.
+- **The plan changes no numbers yet**: the weekly rules still read `c.tr` once when Sunday ends. The check `career-clock` plays the same career with two plans and requires them to be identical. Making hard, easy and rest days matter (fatigue, injury risk, tapering) is step 5 and goes through the re-tune.
+
 ## Where data lives
 - Career save: localStorage `eli-career` and (on claude.ai only) db doc `career/main`. Without `window.claude` the game saves to localStorage only ("Saved on this device only"), which is what the desktop builds use.
 - **`savedAt`** (Dec 6, audit R2): every `save()` stamps `C.savedAt` (ms). When `career/main` first arrives, the copy with the newer `savedAt` wins; the device copy is judged by the value it had at page load (`bootAt`), so repair saves during start-up don't make it look newer. A newer device copy is written up to the account. With no `savedAt` on either side the account wins, as before. Highlights docs still take the account copy.
