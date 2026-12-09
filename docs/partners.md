@@ -72,5 +72,11 @@ Each stage is one pull request and is done when its checks pass.
 
 - On the Team page, unless she has peaked: **Ask her to work on:** one of the seven skills. She says yes 45% + chemistry/200 of the time, +15 points with a team coach (`ptFocusOdds`, 10% to 95%). After a no, Lily waits 4 weeks to ask again.
 - A yes lasts 8 weeks: her weekly XP in that skill is doubled and the others are 0.8x (`ptGrow`), so she improves where Lily asked rather than faster overall. Saved: `c.partner.fo = {k, until}`, `c.partner.foNo` (the week of the last no).
-- Shared hours (7B) build on the career clock's week planner (`c.wk7`, Train > Week).
+
+## 9. Stage 4 part: training days with her partner (7B, built 2026-12-09)
+
+- On Train > Week, under the day plan: **With <partner>** and a button for each day, plus **Auto**. A day can be shared when it has passing, setting, hitting, defense or blocking hours (not the event or a rest day). Her own schedule caps the shared days: 2 a week in youth, 3 as a pro, 4 in college (same team). `ptShareCap`, `ptShareDays` in src/30a.
+- On a shared day those five skills give 1.1x XP; alone, 0.85x (so with her is about 30% faster than alone; set so the Auto default grows Lily about as fast as before, see docs/realism.md 6b). Serving, mental and body work are unchanged (Eli's answer to 7B: both a weekly cap and faster together-skills only). The rate for a skill is mixed by how many of its hours fall on shared days (`ptShareX`); `cmXpM` in src/30 combines it with specializations for the week and for the Train preview.
+- Auto (the default, `c.wkP` null) picks the days with the most together-skill hours. The player's own pick is saved as `c.wkP` (7 true/false). No partner, or a stand-in, changes nothing. The Home week strip marks shared days with a dot.
+- Real-volleyball note and sources: docs/realism.md section 6b.
 
