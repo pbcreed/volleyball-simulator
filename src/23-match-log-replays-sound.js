@@ -741,8 +741,11 @@
   function stFit() {
     var A = $('arena'), cv = $('court');
     if (!ST.on || A.hidden) { cv.style.width = ''; cv.style.height = ''; return; }
-    var used = 0; Array.prototype.forEach.call(A.children, function (el) { if (el === cv || el.hidden || getComputedStyle(el).position === 'fixed' || getComputedStyle(el).display === 'none') return; used += el.getBoundingClientRect().height; });
-    var cs = getComputedStyle(A), gap = parseFloat(cs.rowGap) || 0, vis = Array.prototype.filter.call(A.children, function (el) { return !el.hidden && getComputedStyle(el).display !== 'none' && getComputedStyle(el).position !== 'fixed'; }).length;
+    // only what takes room in the column counts: the key rally overlay (#krOver, absolute) is the court's own size, and
+    // counting it shrank the court a little more on every refit, down to a small box in a dark screen (Eli, Dec 9)
+    var inFlow = function (el) { var st = getComputedStyle(el); return !el.hidden && st.display !== 'none' && st.position !== 'fixed' && st.position !== 'absolute'; };
+    var used = 0; Array.prototype.forEach.call(A.children, function (el) { if (el !== cv && inFlow(el)) used += el.getBoundingClientRect().height; });
+    var cs = getComputedStyle(A), gap = parseFloat(cs.rowGap) || 0, vis = Array.prototype.filter.call(A.children, inFlow).length;
     var availH = A.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used - gap * Math.max(0, vis - 1) - 6;
     var availW = A.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), wide = innerWidth > 640;
     var krOn = !$('krPanel').hidden, side = ST.dr === 'plan' ? Math.min(680, innerWidth * 0.56) : Math.min(420, innerWidth * 0.46), resOn = !$('result').hidden;

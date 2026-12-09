@@ -41,6 +41,9 @@ const instrumented = instrument(html, `
       return { over: !o.hidden && ro.width > 0, top: $('krCourt').getBoundingClientRect().width > 0, onCourt: krOnCourt(), err: err,
         fit: Math.max(Math.abs(ro.left - rc.left - c.clientLeft), Math.abs(ro.top - rc.top - c.clientTop), Math.abs(ro.width - c.clientWidth), Math.abs(ro.height - c.clientHeight)) };
     },
+    // the court keeps its size however often it is refitted (Eli, Dec 9: the overlay was counted as taking room, so every
+    // refit during a key rally shrank the court further, down to a small box in a dark screen)
+    refit: function () { var c = $('court'), w0 = c.getBoundingClientRect().width; for (var i = 0; i < 4; i++) stFit(); return { w0: w0, w: c.getBoundingClientRect().width, vw: innerWidth }; },
     aimOf: function (id) { var A = play.kr.d.aims[id]; return { u: A.u, v: A.v, r: A.r }; },
     // nothing on the decision tells the screen what the AI would choose
     // What if (Eli, Dec 8): the pool, the ghost and her read as ranges; an unmoved defender stays where she stands (6A)
@@ -159,6 +162,8 @@ async function decide(page, touch, label, step) {
     assert(w.over && !w.top, 'on the computer the decision is drawn on the match view, with no overhead court');
     assert(w.fit < 1.5, `the overlay sits exactly on the match view (off by ${w.fit} px)`);
     assert(w.err < 1e-6, `a point on the sand maps back from the screen (off by ${w.err} m)`);
+    const rf = await page.evaluate(() => window.krTest.refit());
+    assert(Math.abs(rf.w - rf.w0) < 1, `the court keeps its size when refitted during a key rally (${rf.w0} -> ${rf.w} px)`);
     await page.locator('#court').scrollIntoViewIfNeeded();
   } else {
     assert(!w.over && w.top, 'on the phone the decision is drawn on the overhead court');
