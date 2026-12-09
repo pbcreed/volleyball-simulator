@@ -164,3 +164,13 @@
 :root[data-lay="phone"] .plant th:last-child, :root[data-lay="phone"] .plant td.mini { display: none; }
 :root[data-lay="phone"] .plant th, :root[data-lay="phone"] .plant td { padding: 6px 5px; }
 
+/* the live score box (career clock step 6) */
+#liveBox { position: fixed; right: 16px; bottom: 16px; z-index: 45; width: 290px; background: var(--panel); border: 2px solid var(--line); border-radius: var(--r); box-shadow: 0 4px 0 var(--line); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+#liveBox[hidden] { display: none; }
+#liveBox .lbt { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; } #liveBox .lbl { font-family: var(--f-display); font-size: 9px; color: var(--leg); } #liveBox .lbe { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
+#liveBox .lbs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; } #liveBox .lbs b { font-family: var(--f-display); font-size: 16px; }
+#liveBox .lbn { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #liveBox .lbn:last-child { text-align: right; }
+#liveBox .lbx { font-size: 11px; opacity: .8; text-align: center; }
+#liveBox .lbb { display: grid; grid-template-columns: 1fr auto; gap: 6px; } #liveBox .lbb .btn { padding: 6px 10px; min-height: 34px; }
+:root[data-lay="phone"] #liveBox { left: 8px; right: 8px; width: auto; bottom: 82px; }
+:root[data-lay="phone"] #cmRoot.boxon #cmScreen { padding-bottom: 150px; }
