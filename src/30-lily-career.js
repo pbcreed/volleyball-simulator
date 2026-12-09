@@ -433,6 +433,7 @@
     else if (soft && dsubOf(soft, 'dg') <= us[0].hit - 8) tip2 = soft.name.split(' ')[0] + " has soft hands on hard balls (Digs " + dsubOf(soft, 'dg') + '). Swing hard at her.';
     if (tip2) tip += ' ' + tip2;
     var fmN = cmFormNow(); if (fmN) tip += ' Practice grade ' + fmN + ': ' + CM_FORMT[fmN];
+    if (ptCoach(c) && us.length > 1 && !(c.ev && c.ev.sub)) { var wp = us[0].pass <= us[1].pass ? 0 : 1, wn = wp ? us[1].name : 'Lily', sn = wp ? 'Lily' : us[1].name; tip += ' Team coach: they will serve ' + wn + ' (Pass ' + us[wp].pass + '). ' + wn + ' sets her feet early and passes to the middle; ' + sn + ' takes more court.'; }
     var RV = O.riv != null ? (c.rivals || []).filter(function (r2) { return r2.id === O.riv; })[0] : null, rvH = '';
     if (RV) { var lead = RV.w - RV.l, tt = cmTrash(RV);
       rvH = '<div class="rvbox"><span class="px rvt">RIVALS</span> Head-to-head <b>' + RV.w + '-' + RV.l + '</b>' + (RV.last ? '. Last time: ' + (RV.last.res === 'W' ? 'Lily won' : 'they won') + ' ' + esc(RV.last.sets) + ' at ' + esc(RV.last.ev) + (RV.last.rd && RV.last.rd !== 'Match' ? ' (' + esc(RV.last.rd.toLowerCase()) + ')' : '') + ' in ' + RV.last.y + '.' : '. First meeting.') + '<div class="rvq">' + esc(RV.a.split(' ')[0]) + ': "' + esc(tt) + '"</div></div>'; }
@@ -505,6 +506,7 @@
     E.done = true; E.finish = FL[fin]; E.pts = pts; E.prize = 0;
     if (E.td) { E.prize = cmTourPrize(c, E, fin); c.money += E.prize; }
     else if (c.stage === 'pro' && E.tier !== 'olympics') { var PR = { champ: 30000, final: 18000, kob2: 14000, semi: 10000, kob3: 8000, qf: 6000, pool: 2000, early: 2000, kob4: 2000 }; E.prize = Math.round((PR[fin] || 0) * (E.tier === 'finals' ? 2 : 1) * ptSplit(c) / 0.5); c.money += E.prize; }
+    var fee = ptCoachFee(c, E.prize); if (fee) { c.money -= fee; E.prize -= fee; E.fee = fee; }   // the team coach's share (Stage 4)
     if (fin === 'champ') { c.titles.push({ y: c.year, n: E.name }); c.season.titles++; }
     if (fin === 'champ' || fin === 'final') c.finals = (c.finals || 0) + 1;
     if (E.tier === 'olympics') { c.ach.olympian = c.ach.olympian || c.year; if (fin === 'champ') c.ach.gold = c.year; }

@@ -328,6 +328,7 @@
     var r = c.partner, h = r && r.h, o = '', yrs = function (a, b) { return a === b ? '' + a : a + '-' + b; };
     if (h) o += '<div class="mini">' + (h.late ? 'Counted since ' : 'Together since ') + h.y0 + ' · ' + h.w + '-' + h.l + ' · ' + h.t + ' title' + (h.t === 1 ? '' : 's') + (h.best ? ' · best: ' + esc(h.best) : '') + (h.fw ? ' · first win: ' + esc(h.fw) : '') + '</div>';
     if (r && r.lv) { var lt = PT_LEAVE_T[r.lv.why] || PT_LEAVE_T.chem, wk = cmPickIn(c); o += '<div class="mini warnl">' + icon('plus', 10) + ' ' + (r.lv.st === 'go' ? 'Leaving at the next partner pick' : 'Thinking about leaving: ' + lt[1]) + ' · ' + wk + ' week' + (wk === 1 ? '' : 's') + ' to go</div>'; }
+    if (r && !r.sub && c.stage === 'pro') o += '<div class="mini tcoach"><span class="tt" tabindex="0"' + tipA('Team coach', 'A coach for both of them, paid with ' + Math.round(PT_COACH.fee * 100) + '% of Lily\'s prize money. [[chem|Chemistry]] grows ' + Math.round((PT_COACH.chem - 1) * 100) + '% faster, a scouting note before every match, and a better chance she stays after a talk about leaving.') + '>' + icon('team', 10) + ' Team coach: ' + (r.tc ? 'since ' + r.tc.y : 'none') + '</span> <button type="button" class="btn ' + (r.tc ? 'ghost' : '') + '" data-act="tcoach">' + (r.tc ? 'Let her go' : 'Hire (' + Math.round(PT_COACH.fee * 100) + '% of prize money)') + '</button></div>';
     var G = ptGoalNow(c, cmRank());
     if (G) { var gd = PT_GOALS[G.k], nw = G.k === 'dev' ? (G.now >= 0 ? '+' : '') + G.now + ' of +' + G.need + ' OVR' : G.k === 'climb' ? 'rank ' + G.now + ', need ' + G.need : G.now + ' of ' + G.need + ' title'; o += '<div class="mini"><span class="tt" tabindex="0"' + tipA(gd.n, gd.d + ' Met: +6 [[chem|chemistry]].') + '>' + icon(G.ok ? 'star' : 'plus', 10) + ' Goal: ' + gd.n + ' · ' + nw + (G.ok ? ' · met' : '') + '</span></div>'; }
     var X = c.exes || [];
@@ -460,6 +461,7 @@
     }
     else if (a === 'storyok') c.storyAfter = null;
     else if (a === 'recapok') c.recap = null;
+    else if (a === 'tcoach') { var tcn = ptFirst(c); if (ptCoach(c)) { ptCoachSet(c, false); cmNews('Lily and ' + tcn + ' let their team coach go.'); } else if (c.stage === 'pro') { ptCoachSet(c, true); cmNews('Lily and ' + tcn + ' hire a team coach. She takes ' + Math.round(PT_COACH.fee * 100) + '% of Lily\'s prize money.', true); } }
     else if (a === 'buy') { var SC2 = cmShopCfg(c), SK2 = SC2.items[b.dataset.k]; if (SK2 && SC2.bal >= SK2.cost && !cmPerk(b.dataset.k)) { c[SC2.key] = (c[SC2.key] || 0) - SK2.cost; if (SK2.wk) { c.perk = c.perk || {}; c.perk[b.dataset.k] = cmAbsW(c) + SK2.wk; cmNews('Hired: ' + SK2.n + ' for ' + SK2.wk + ' weeks (' + money(SK2.cost) + ').', true); } else { var xa = {}; SK.forEach(function (k2) { xa[k2] = 25; }); var u2 = cmGain(xa, 1); c.energy = clamp(c.energy - 15, 0, 100); cmNews(SK2.n + ': +25 XP to every skill' + (u2.length ? ' (+' + u2.join(', +') + ')' : '') + '.', true); } } }
     else if (a === 'dtap') return;
     else if (a === 'dskip') { cmDrill = null; cancelAnimationFrame(drillRAF); cmWeek(true); }
@@ -480,7 +482,7 @@
     else if (a === 'next') cmWeek(false);
     else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; if (!po || po.no) return;
       if (po.ask) { if (rnd() >= po.ask.p) { po.no = 1; cmNews(po.name + ' said no' + (po.ask.p < 0.35 ? ': she was a long shot.' : '. Lily can ask someone else.')); save(); renderCM(); return; } cmNews(po.name + ' said yes!', true); delete po.ask; }
-      c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); ptNewSeason(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; ptEndHist(c); c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
+      c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); ptNewSeason(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; if (ptCoach(c)) cmNews('The team coach stays with ' + ptFirst(c) + '.'); ptEndHist(c); c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
     else if (a === 'recruit') { var o = c.pending.opts[+b.dataset.i]; c.pending = null; c.committed = o; cmNews(o.pro ? 'Lily will turn pro in January.' : 'Lily commits to ' + o.n + '!', true); }
     else if (a === 'retire') cmRetire();
     else if (a === 'abl') { var ak = b.dataset.k; if (abCanLearn(c, ak)) { c.proj = ak; cmNews('Started learning ' + ABIL[ak].n + '.'); } }

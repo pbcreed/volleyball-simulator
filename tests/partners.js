@@ -10,6 +10,7 @@
 //     her training follows the same XP rule as before Stage 0, dice for dice.
 //  7. No other part of the game reads who she is straight from c.partner (it would miss the world player).
 //  8. Stage 1: the partnership's record and former partners, the season goal, and her requests (when they come, what they cost).
+// 10. Stage 4 part: the team coach (share of prize money, faster chemistry gains only, help after a talk).
 //  9. Stage 2: she may leave only after a warning 4 to 8 weeks before the pick, for a real reason; asking odds are sensible.
 // Run: node tests/partners.js   (under 1 s)
 'use strict';
@@ -36,7 +37,7 @@ const HELPERS = `
 `;
 function load() {
   const ctx = vm.createContext({});
-  const names = ['ptHome', 'ptView', 'ptSheet', 'ptFirst', 'ptMove', 'ptDrop', 'ptHomeFix', 'ptChem', 'ptMatch', 'ptWeek', 'ptGrow', 'ptKeep', 'ptAge', 'ptOverFix', 'ptSplit', 'ptXpm', 'cmTraitOf', 'cmFit', 'ptStartHist', 'ptHistFix', 'ptEndHist', 'ptEx', 'ptExIn', 'ptEvent', 'ptGoalSet', 'ptGoalNow', 'ptGoalEnd', 'ptRqDue', 'ptRqAsked', 'ptRqYes', 'PT_RQ', 'PT_GOALS', 'ptLeaveWhy', 'ptLeaveDue', 'ptLeaveRoll', 'ptLeaving', 'ptLeaveStay', 'ptNewSeason', 'ptAskOdds', 'PT_LEAVE', 'PT_ASK', 'PT_NEEDS', 'PT_CHEM', 'CM_PGROW', 'wdNew', 'wdById', 'wdAdd', 'wdLilyPair', 'wdLilyRelease', 'reseed', 'rnd', 'oneOf', 'SK', 'clamp', 'cmOvr', 'cmNeed', 'cmAgeMult'];
+  const names = ['ptHome', 'ptView', 'ptSheet', 'ptFirst', 'ptMove', 'ptDrop', 'ptHomeFix', 'ptChem', 'ptMatch', 'ptWeek', 'ptGrow', 'ptKeep', 'ptAge', 'ptOverFix', 'ptSplit', 'ptXpm', 'cmTraitOf', 'cmFit', 'ptStartHist', 'ptHistFix', 'ptEndHist', 'ptEx', 'ptExIn', 'ptEvent', 'ptGoalSet', 'ptGoalNow', 'ptGoalEnd', 'ptRqDue', 'ptRqAsked', 'ptRqYes', 'PT_RQ', 'PT_GOALS', 'ptLeaveWhy', 'ptLeaveDue', 'ptLeaveRoll', 'ptLeaving', 'ptLeaveStay', 'ptNewSeason', 'ptAskOdds', 'PT_LEAVE', 'PT_ASK', 'ptCoach', 'ptCoachSet', 'ptCoachFee', 'PT_COACH', 'PT_NEEDS', 'PT_CHEM', 'CM_PGROW', 'wdNew', 'wdById', 'wdAdd', 'wdLilyPair', 'wdLilyRelease', 'reseed', 'rnd', 'oneOf', 'SK', 'clamp', 'cmOvr', 'cmNeed', 'cmAgeMult'];
   vm.runInContext('(function () {' + HELPERS + src('17-world.js') + '\n' + src('30a-partner.js') + '\nthis.api = {' + names.map((n) => n + ': ' + n).join(', ') + '};\n}).call(this);', ctx, { filename: 'partners' });
   return ctx.api;
 }
@@ -178,6 +179,17 @@ for (const growth of ['rising', 'steady', 'peaked']) {
   check(o(3, 0.5, 'good', 3) < o(3, 0.5, 'good', 0), 'a settled partner of her own makes her less likely');
   const all = []; for (let d = -3; d <= 12; d++) for (const fr of [0, 0.5, 1]) all.push(o(d, fr, 'poor', 5), o(d, fr, 'great', 0));
   check(all.every((p) => p >= A.PT_ASK.lo && p <= A.PT_ASK.hi), 'odds always between ' + A.PT_ASK.lo + ' and ' + A.PT_ASK.hi + ' above that');
+}
+// 10. the team coach
+{
+  const c = oldCareer(11); c.year = 2050; c.week = 20; A.ptHomeFix(c); c.partner.chem = 40;
+  check(!A.ptCoach(c) && A.ptCoachFee(c, 10000) === 0, 'no coach: no fee');
+  A.ptCoachSet(c, true); check(A.ptCoach(c) && c.partner.tc.y === 2050, 'hired: saved on the partnership (she goes when the partnership ends)');
+  check(A.ptCoachFee(c, 10000) === 10000 * A.PT_COACH.fee && A.ptCoachFee(c, 0) === 0, 'her fee is ' + Math.round(A.PT_COACH.fee * 100) + '% of Lily\'s prize, nothing when there is none');
+  A.ptChem(c, 2); check(Math.abs(c.partner.chem - (40 + 2 * A.PT_COACH.chem)) < 1e-9, 'chemistry gains are ' + A.PT_COACH.chem + 'x');
+  A.ptChem(c, -4); check(Math.abs(c.partner.chem - (40 + 2 * A.PT_COACH.chem - 4)) < 1e-9, 'chemistry losses are not changed');
+  c.partner.chem = 50; const s1 = A.ptLeaveStay(c); A.ptCoachSet(c, false); const s0 = A.ptLeaveStay(c);
+  check(Math.abs(s1 - s0 - A.PT_COACH.talk) < 1e-9 && !A.ptCoach(c), 'after a talk about leaving she stays ' + Math.round(A.PT_COACH.talk * 100) + ' points more often with a coach; letting the coach go ends it');
 }
 // 7. who she is is read only through src/30a
 {

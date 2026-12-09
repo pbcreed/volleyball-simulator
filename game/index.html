@@ -1779,7 +1779,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .ebar { grid-row: 3; align-self: start; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .pc { grid-row: 4 / span 2; }
 /* Partner Stage 1: the partnership's record, goal and former partners run under both columns */
-.phist .warnl { color: var(--leg); font-weight: 700; } .draftp .askp { margin: 6px 0 2px; } .draftp .askp b { color: var(--ink); }
+.phist .warnl { color: var(--leg); font-weight: 700; } .phist .tcoach { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; } .draftp .askp { margin: 6px 0 2px; } .draftp .askp b { color: var(--ink); }
 .phist { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; } .phist .box { max-height: 220px; overflow: auto; } .phist .box td:first-child, .phist .box th:first-child { text-align: left; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .phist { grid-column: 1 / -1; }
 :root[data-lay="phone"] .phist .box th, :root[data-lay="phone"] .phist .box td { padding: 4px 3px; font-size: 11px; } :root[data-lay="phone"] .phist .box tr > :nth-child(6) { display: none; }
@@ -11063,6 +11063,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (soft && dsubOf(soft, 'dg') <= us[0].hit - 8) tip2 = soft.name.split(' ')[0] + " has soft hands on hard balls (Digs " + dsubOf(soft, 'dg') + '). Swing hard at her.';
     if (tip2) tip += ' ' + tip2;
     var fmN = cmFormNow(); if (fmN) tip += ' Practice grade ' + fmN + ': ' + CM_FORMT[fmN];
+    if (ptCoach(c) && us.length > 1 && !(c.ev && c.ev.sub)) { var wp = us[0].pass <= us[1].pass ? 0 : 1, wn = wp ? us[1].name : 'Lily', sn = wp ? 'Lily' : us[1].name; tip += ' Team coach: they will serve ' + wn + ' (Pass ' + us[wp].pass + '). ' + wn + ' sets her feet early and passes to the middle; ' + sn + ' takes more court.'; }
     var RV = O.riv != null ? (c.rivals || []).filter(function (r2) { return r2.id === O.riv; })[0] : null, rvH = '';
     if (RV) { var lead = RV.w - RV.l, tt = cmTrash(RV);
       rvH = '<div class="rvbox"><span class="px rvt">RIVALS</span> Head-to-head <b>' + RV.w + '-' + RV.l + '</b>' + (RV.last ? '. Last time: ' + (RV.last.res === 'W' ? 'Lily won' : 'they won') + ' ' + esc(RV.last.sets) + ' at ' + esc(RV.last.ev) + (RV.last.rd && RV.last.rd !== 'Match' ? ' (' + esc(RV.last.rd.toLowerCase()) + ')' : '') + ' in ' + RV.last.y + '.' : '. First meeting.') + '<div class="rvq">' + esc(RV.a.split(' ')[0]) + ': "' + esc(tt) + '"</div></div>'; }
@@ -11135,6 +11136,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     E.done = true; E.finish = FL[fin]; E.pts = pts; E.prize = 0;
     if (E.td) { E.prize = cmTourPrize(c, E, fin); c.money += E.prize; }
     else if (c.stage === 'pro' && E.tier !== 'olympics') { var PR = { champ: 30000, final: 18000, kob2: 14000, semi: 10000, kob3: 8000, qf: 6000, pool: 2000, early: 2000, kob4: 2000 }; E.prize = Math.round((PR[fin] || 0) * (E.tier === 'finals' ? 2 : 1) * ptSplit(c) / 0.5); c.money += E.prize; }
+    var fee = ptCoachFee(c, E.prize); if (fee) { c.money -= fee; E.prize -= fee; E.fee = fee; }   // the team coach's share (Stage 4)
     if (fin === 'champ') { c.titles.push({ y: c.year, n: E.name }); c.season.titles++; }
     if (fin === 'champ' || fin === 'final') c.finals = (c.finals || 0) + 1;
     if (E.tier === 'olympics') { c.ach.olympian = c.ach.olympian || c.year; if (fin === 'champ') c.ach.gold = c.year; }
@@ -11331,7 +11333,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!r.trait && r.name) { cmTraitOf(r); return true; }   // no world player: she keeps everything, and her personality is saved now
     return false;
   }
-  function ptChem(c, d) { var r = c && c.partner; if (r) r.chem = clamp((r.chem || 0) + d, 0, PT_CHEM.max); }
+  function ptChem(c, d) { var r = c && c.partner; if (r) r.chem = clamp((r.chem || 0) + (d > 0 && r.tc ? d * PT_COACH.chem : d), 0, PT_CHEM.max); }   // a team coach speeds up gains (Stage 4)
   // a training week: chemistry (not while Lily is hurt) and her own training (a match together: ptMatch, below)
   function ptWeek(c) { if (c.partner && !c.inj) ptChem(c, PT_CHEM.week); ptGrow(c); }
   // partners train on the same XP rules Lily does: a skill point costs the same, younger is faster, higher is slower.
@@ -11455,7 +11457,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function ptLeaveRoll(c, why) { if (!why.length || rnd() >= Math.min(PT_LEAVE.cap, PT_LEAVE.each * why.length)) return false; c.partner.lv = { why: why[0], st: 'warn', y: c.year }; return true; }
   // at the pick: does she go? 'go' = Lily wished her well; otherwise she stays if her reason is gone, and after a talk
   // she may stay anyway (draws one die then)
-  function ptLeaveStay(c) { return PT_LEAVE.talk0 + (c.partner.chem || 0) / PT_LEAVE.talkC; }
+  function ptLeaveStay(c) { return PT_LEAVE.talk0 + (c.partner.chem || 0) / PT_LEAVE.talkC + (c.partner.tc ? PT_COACH.talk : 0); }   // a team coach helps settle it
   function ptLeaving(c, lilyOvr) {
     var r = c.partner, lv = r && r.lv; if (!lv) return false; if (lv.st === 'go') return true;
     if (ptLeaveWhy(c, lilyOvr).indexOf(lv.why) < 0) return false;
@@ -11474,6 +11476,14 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     p -= mt; if (mt) why.push('-' + Math.round(mt * 100) + '% she has a partner');
     return { p: Math.round(Math.max(PT_ASK.lo, Math.min(PT_ASK.hi, p)) * 100) / 100, why: why };
   }
+
+  /* ---- Stage 4 part (docs/partners.md, 8C): a shared team coach, pros only. She takes a share of Lily's prize money;
+     chemistry grows faster, she writes a scouting note before each match, and she helps settle a talk about leaving. ---- */
+  var PT_COACH = { fee: 0.1, chem: 1.5, talk: 0.15 };
+  function ptCoach(c) { return !!(c && c.partner && !c.partner.sub && c.partner.tc); }
+  function ptCoachSet(c, on) { var r = c.partner; if (!r || r.sub) return; r.tc = on ? { y: c.year, w: c.week } : null; }
+  // the coach's share of a prize (Lily's share, after the partner split)
+  function ptCoachFee(c, prize) { return ptCoach(c) && prize > 0 ? Math.round(prize * PT_COACH.fee) : 0; }
   /* ---------- Lily in the player world (src/17): her partner, rivals and opponents are world players ----------
      The world lives in C.cm.world and rolls its own dice; this part only connects Lily's career to it.
      Lily's event gets an entry list when she enters (E.wd: k event key, f teams as player-id pairs, met, cur); her opponents
@@ -12766,6 +12776,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var r = c.partner, h = r && r.h, o = '', yrs = function (a, b) { return a === b ? '' + a : a + '-' + b; };
     if (h) o += '<div class="mini">' + (h.late ? 'Counted since ' : 'Together since ') + h.y0 + ' · ' + h.w + '-' + h.l + ' · ' + h.t + ' title' + (h.t === 1 ? '' : 's') + (h.best ? ' · best: ' + esc(h.best) : '') + (h.fw ? ' · first win: ' + esc(h.fw) : '') + '</div>';
     if (r && r.lv) { var lt = PT_LEAVE_T[r.lv.why] || PT_LEAVE_T.chem, wk = cmPickIn(c); o += '<div class="mini warnl">' + icon('plus', 10) + ' ' + (r.lv.st === 'go' ? 'Leaving at the next partner pick' : 'Thinking about leaving: ' + lt[1]) + ' · ' + wk + ' week' + (wk === 1 ? '' : 's') + ' to go</div>'; }
+    if (r && !r.sub && c.stage === 'pro') o += '<div class="mini tcoach"><span class="tt" tabindex="0"' + tipA('Team coach', 'A coach for both of them, paid with ' + Math.round(PT_COACH.fee * 100) + '% of Lily\'s prize money. [[chem|Chemistry]] grows ' + Math.round((PT_COACH.chem - 1) * 100) + '% faster, a scouting note before every match, and a better chance she stays after a talk about leaving.') + '>' + icon('team', 10) + ' Team coach: ' + (r.tc ? 'since ' + r.tc.y : 'none') + '</span> <button type="button" class="btn ' + (r.tc ? 'ghost' : '') + '" data-act="tcoach">' + (r.tc ? 'Let her go' : 'Hire (' + Math.round(PT_COACH.fee * 100) + '% of prize money)') + '</button></div>';
     var G = ptGoalNow(c, cmRank());
     if (G) { var gd = PT_GOALS[G.k], nw = G.k === 'dev' ? (G.now >= 0 ? '+' : '') + G.now + ' of +' + G.need + ' OVR' : G.k === 'climb' ? 'rank ' + G.now + ', need ' + G.need : G.now + ' of ' + G.need + ' title'; o += '<div class="mini"><span class="tt" tabindex="0"' + tipA(gd.n, gd.d + ' Met: +6 [[chem|chemistry]].') + '>' + icon(G.ok ? 'star' : 'plus', 10) + ' Goal: ' + gd.n + ' · ' + nw + (G.ok ? ' · met' : '') + '</span></div>'; }
     var X = c.exes || [];
@@ -12898,6 +12909,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     else if (a === 'storyok') c.storyAfter = null;
     else if (a === 'recapok') c.recap = null;
+    else if (a === 'tcoach') { var tcn = ptFirst(c); if (ptCoach(c)) { ptCoachSet(c, false); cmNews('Lily and ' + tcn + ' let their team coach go.'); } else if (c.stage === 'pro') { ptCoachSet(c, true); cmNews('Lily and ' + tcn + ' hire a team coach. She takes ' + Math.round(PT_COACH.fee * 100) + '% of Lily\'s prize money.', true); } }
     else if (a === 'buy') { var SC2 = cmShopCfg(c), SK2 = SC2.items[b.dataset.k]; if (SK2 && SC2.bal >= SK2.cost && !cmPerk(b.dataset.k)) { c[SC2.key] = (c[SC2.key] || 0) - SK2.cost; if (SK2.wk) { c.perk = c.perk || {}; c.perk[b.dataset.k] = cmAbsW(c) + SK2.wk; cmNews('Hired: ' + SK2.n + ' for ' + SK2.wk + ' weeks (' + money(SK2.cost) + ').', true); } else { var xa = {}; SK.forEach(function (k2) { xa[k2] = 25; }); var u2 = cmGain(xa, 1); c.energy = clamp(c.energy - 15, 0, 100); cmNews(SK2.n + ': +25 XP to every skill' + (u2.length ? ' (+' + u2.join(', +') + ')' : '') + '.', true); } } }
     else if (a === 'dtap') return;
     else if (a === 'dskip') { cmDrill = null; cancelAnimationFrame(drillRAF); cmWeek(true); }
@@ -12918,7 +12930,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (a === 'next') cmWeek(false);
     else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; if (!po || po.no) return;
       if (po.ask) { if (rnd() >= po.ask.p) { po.no = 1; cmNews(po.name + ' said no' + (po.ask.p < 0.35 ? ': she was a long shot.' : '. Lily can ask someone else.')); save(); renderCM(); return; } cmNews(po.name + ' said yes!', true); delete po.ask; }
-      c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); ptNewSeason(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; ptEndHist(c); c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
+      c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); ptNewSeason(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; if (ptCoach(c)) cmNews('The team coach stays with ' + ptFirst(c) + '.'); ptEndHist(c); c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
     else if (a === 'recruit') { var o = c.pending.opts[+b.dataset.i]; c.pending = null; c.committed = o; cmNews(o.pro ? 'Lily will turn pro in January.' : 'Lily commits to ' + o.n + '!', true); }
     else if (a === 'retire') cmRetire();
     else if (a === 'abl') { var ak = b.dataset.k; if (abCanLearn(c, ak)) { c.proj = ak; cmNews('Started learning ' + ABIL[ak].n + '.'); } }

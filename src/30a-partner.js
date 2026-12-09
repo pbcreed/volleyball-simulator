@@ -54,7 +54,7 @@
     if (!r.trait && r.name) { cmTraitOf(r); return true; }   // no world player: she keeps everything, and her personality is saved now
     return false;
   }
-  function ptChem(c, d) { var r = c && c.partner; if (r) r.chem = clamp((r.chem || 0) + d, 0, PT_CHEM.max); }
+  function ptChem(c, d) { var r = c && c.partner; if (r) r.chem = clamp((r.chem || 0) + (d > 0 && r.tc ? d * PT_COACH.chem : d), 0, PT_CHEM.max); }   // a team coach speeds up gains (Stage 4)
   // a training week: chemistry (not while Lily is hurt) and her own training (a match together: ptMatch, below)
   function ptWeek(c) { if (c.partner && !c.inj) ptChem(c, PT_CHEM.week); ptGrow(c); }
   // partners train on the same XP rules Lily does: a skill point costs the same, younger is faster, higher is slower.
@@ -178,7 +178,7 @@
   function ptLeaveRoll(c, why) { if (!why.length || rnd() >= Math.min(PT_LEAVE.cap, PT_LEAVE.each * why.length)) return false; c.partner.lv = { why: why[0], st: 'warn', y: c.year }; return true; }
   // at the pick: does she go? 'go' = Lily wished her well; otherwise she stays if her reason is gone, and after a talk
   // she may stay anyway (draws one die then)
-  function ptLeaveStay(c) { return PT_LEAVE.talk0 + (c.partner.chem || 0) / PT_LEAVE.talkC; }
+  function ptLeaveStay(c) { return PT_LEAVE.talk0 + (c.partner.chem || 0) / PT_LEAVE.talkC + (c.partner.tc ? PT_COACH.talk : 0); }   // a team coach helps settle it
   function ptLeaving(c, lilyOvr) {
     var r = c.partner, lv = r && r.lv; if (!lv) return false; if (lv.st === 'go') return true;
     if (ptLeaveWhy(c, lilyOvr).indexOf(lv.why) < 0) return false;
@@ -197,3 +197,11 @@
     p -= mt; if (mt) why.push('-' + Math.round(mt * 100) + '% she has a partner');
     return { p: Math.round(Math.max(PT_ASK.lo, Math.min(PT_ASK.hi, p)) * 100) / 100, why: why };
   }
+
+  /* ---- Stage 4 part (docs/partners.md, 8C): a shared team coach, pros only. She takes a share of Lily's prize money;
+     chemistry grows faster, she writes a scouting note before each match, and she helps settle a talk about leaving. ---- */
+  var PT_COACH = { fee: 0.1, chem: 1.5, talk: 0.15 };
+  function ptCoach(c) { return !!(c && c.partner && !c.partner.sub && c.partner.tc); }
+  function ptCoachSet(c, on) { var r = c.partner; if (!r || r.sub) return; r.tc = on ? { y: c.year, w: c.week } : null; }
+  // the coach's share of a prize (Lily's share, after the partner split)
+  function ptCoachFee(c, prize) { return ptCoach(c) && prize > 0 ? Math.round(prize * PT_COACH.fee) : 0; }
