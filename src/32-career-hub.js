@@ -257,11 +257,21 @@
   }
 
   /* ---- team: partner, game plan, rivals ---- */
+  // the partnership's story (docs/partners.md, 9C and 2C): together since, record, titles, the season goal, former partners
+  function cmPartnerHist(c) {
+    var r = c.partner, h = r && r.h, o = '', yrs = function (a, b) { return a === b ? '' + a : a + '-' + b; };
+    if (h) o += '<div class="mini">' + (h.late ? 'Counted since ' : 'Together since ') + h.y0 + ' · ' + h.w + '-' + h.l + ' · ' + h.t + ' title' + (h.t === 1 ? '' : 's') + (h.best ? ' · best: ' + esc(h.best) : '') + (h.fw ? ' · first win: ' + esc(h.fw) : '') + '</div>';
+    var G = ptGoalNow(c, cmRank());
+    if (G) { var gd = PT_GOALS[G.k], nw = G.k === 'dev' ? (G.now >= 0 ? '+' : '') + G.now + ' of +' + G.need + ' OVR' : G.k === 'climb' ? 'rank ' + G.now + ', need ' + G.need : G.now + ' of ' + G.need + ' title'; o += '<div class="mini"><span class="tt" tabindex="0"' + tipA(gd.n, gd.d + ' Met: +6 [[chem|chemistry]].') + '>' + icon(G.ok ? 'star' : 'plus', 10) + ' Goal: ' + gd.n + ' · ' + nw + (G.ok ? ' · met' : '') + '</span></div>'; }
+    var X = c.exes || [];
+    if (X.length) o += '<details class="fold"' + (cmFold.exes ? ' open' : '') + ' data-fold="exes"><summary><span class="mini">Former partners (' + X.length + ')</span></summary><div class="box"><table><thead><tr><th>Partner</th><th>Years</th><th>W-L</th><th>Titles</th><th>Best</th><th>Goals</th></tr></thead><tbody>' + X.map(function (e) { return '<tr><td>' + esc(e.n) + '</td><td>' + yrs(e.y0, e.y1) + '</td><td>' + e.w + '-' + e.l + '</td><td>' + e.t + '</td><td>' + esc(e.best || '-') + '</td><td>' + (e.gn ? e.gm + '/' + e.gn : '-') + '</td></tr>'; }).join('') + '</tbody></table></div></details>';
+    return o ? '<div class="phist">' + o + '</div>' : '';
+  }
   function cmTeamScreen() {
     var c = CM, p = ptView(c), rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
     var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' PARTNER</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + esc(p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
       '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
-      (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + '<div class="ebar"><span class="mini tt" tabindex="0"' + tipA('Chemistry', 'See [[chem|chemistry]].') + '>' + icon('heart', 11) + ' Chemistry</span>' + segBar(p.chem || 0, 10, 'var(--pink)') + '<b>' + Math.round(p.chem || 0) + '</b></div>' + cmPartnerPros(p, true) + '</section>' : '';
+      (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + '<div class="ebar"><span class="mini tt" tabindex="0"' + tipA('Chemistry', 'See [[chem|chemistry]].') + '>' + icon('heart', 11) + ' Chemistry</span>' + segBar(p.chem || 0, 10, 'var(--pink)') + '<b>' + Math.round(p.chem || 0) + '</b></div>' + cmPartnerPros(p, true) + cmPartnerHist(c) + '</section>' : '';
     var rivals = rv.length ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + rv.map(function (r) {
       var lead = r.w > r.l ? 'Lily leads' : r.w < r.l ? 'They lead' : r.w + r.l ? 'Dead even' : 'Haven\'t met yet';
       return '<div class="rival"><div class="rsprs">' + sprC(r.la, tok('--opp'), 'idle', 'mid', -1, 2) + sprC(r.lb, tok('--opp'), 'idle', 'mid', -1, 3) + '</div><div class="rinfo"><b>' + esc(r.a) + ' / ' + esc(r.b) + '</b><div class="mini">' + lead + ' · they play up about ' + r.edge + ' against her</div></div><div class="h2h px"><b>' + r.w + '-' + r.l + '</b><span>H2H</span></div></div>';
@@ -376,9 +386,9 @@
       return;
     }
     else if (a === 'choice') {
-      var P2 = c.pending, q = P2 && CM_CHOICES[P2.id], o = q && q.o[+b.dataset.i]; if (!o) return;
+      var P2 = c.pending, q = cmChoiceQ(P2), o = q && q.o[+b.dataset.i]; if (!o) return;
       c.pending = null; var res = cmApplyFx(o[1]); cmNews(q.w + ': ' + o[2] + (res.length ? ' ' + res.join(' ') : ''));
-      c.storyAfter = { id: P2.id, i: +b.dataset.i, res: res };
+      c.storyAfter = { id: P2.id, i: +b.dataset.i, res: res }; if (P2.q) c.storyAfter.q = P2.q;
     }
     else if (a === 'storyok') c.storyAfter = null;
     else if (a === 'recapok') c.recap = null;
@@ -395,7 +405,7 @@
     else if (a === 'cont') cmContinue();
     else if (a === 'sub') { cmSubV = b.dataset.v; try { localStorage.setItem('eli-cm-sub', cmSubV); } catch (x) {} }
     else if (a === 'next') cmWeek(false);
-    else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; c.pending = null; if (po.keep) { var up = ptKeep(c), pv = ptView(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; c.partner = cmWorldPartner(c, po); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } }
+    else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; ptEndHist(c); c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
     else if (a === 'recruit') { var o = c.pending.opts[+b.dataset.i]; c.pending = null; c.committed = o; cmNews(o.pro ? 'Lily will turn pro in January.' : 'Lily commits to ' + o.n + '!', true); }
     else if (a === 'retire') cmRetire();
     else if (a === 'abl') { var ak = b.dataset.k; if (abCanLearn(c, ak)) { c.proj = ak; cmNews('Started learning ' + ABIL[ak].n + '.'); } }

@@ -68,8 +68,34 @@
     { s: 'pro', w: 'Coach', t: 'Your shoulder is sore. Rest it, or keep swinging?', o: [['Rest it', { e: 15 }, 'Two easy days. It feels better.'], ['Swing through it', { x: { hit: 8 }, inj: [0.25, 2] }, 'Kept swinging.']] },
     { s: 'pro', w: 'Coach', t: 'A youth clinic wants you as a guest coach.', o: [['Coach the kids', { x: { mental: 6 }, m: 1500, e: -4 }, 'The kids were thrilled. Teaching sharpened her too.'], ['Pass', { e: 6 }, 'Rested instead.']] }
   ];
+  // a choice's question: a fixed one from CM_CHOICES, or one made for the moment (her partner's requests, the season goal)
+  function cmChoiceQ(X) { return X ? X.q || CM_CHOICES[X.id] : null; }
+  // her partner's requests (docs/partners.md, 2B): from the team's real state, each with a fair yes and a fair no
+  function cmRequestQ(c) {
+    var v = ptView(c); if (!v || !v.s) return null;
+    var nm = ptFirst(c), L = [], off = cmOffRole(c), weak = ['pass', 'set', 'hit', 'def', 'block'].filter(function (k) { return k !== off; }).sort(function (a2, b2) { return c.s[a2] - c.s[b2]; })[0], P = cmPS(c), role = cmRole(c), myBl = role === 'blocker';
+    var lastL = (c.news || []).slice(0, 6).filter(function (n) { return /^Lost /.test(n.t || ''); }).length;
+    L.push({ k: 1, t: 'Teams keep going after your ' + SKL[weak].toLowerCase() + '. Extra reps after practice this week? I\'ll feed you balls.', o: [['Extra reps', { x: (function () { var x = {}; x[weak] = 12; return x; })(), e: -8, ch: 4, rq: 1 }, nm + ' fed ball after ball. It is starting to click.'], ['Not this week', { e: 6 }, 'Saved the legs for the weekend.']] });
+    if (c.energy < 50) L.push({ k: 2, t: 'I\'m cooked and you look it too. Easy week?', o: [['Take it easy', { e: 14, ch: 3, rq: 1 }, 'An easy week. Both of you feel human again.'], ['Push through', { x: { all: 3 }, e: -6 }, 'Pushed through. Tired, but a little sharper.']] });
+    if (P.blk === 'auto' || P.blk === (myBl ? 'clover' : 'partner')) {
+      var mine = myBl ? v.s.block - c.s.block : c.s.block - v.s.block;
+      if (mine > 2) L.push({ k: 3, t: myBl ? 'Let me take the net for a while. I think I can slow their big hitter down.' : 'Can you take the net for a while? You read their hitters better than I do.', o: [[myBl ? 'Swap: you block' : 'Swap: I block', { blk: myBl ? 'partner' : 'clover', ch: 5, rq: 1 }, 'They swap jobs. Who takes the net is on the Team page.'], ['Keep our jobs', { x: { mental: 4 } }, 'They kept their jobs. Lily explained why.']] });
+    }
+    if (lastL >= 2) L.push({ k: 4, t: 'Those losses are bugging me. Film session tonight?', o: [['Watch film', { x: { mental: 10 }, ch: 4, e: -4, rq: 1 }, 'Film night. They found two patterns to fix.'], ['Let it go', { e: 5 }, 'Let it go and got some sleep.']] });
+    var q = L[Math.floor(rnd() * L.length)];
+    return { w: 'Partner', t: q.t, o: q.o, k: q.k };
+  }
+  // the season goal (docs/partners.md, 2C): asked right after each partner pick
+  function cmGoalQ(c) {
+    var o = Object.keys(PT_GOALS).map(function (k) { return [PT_GOALS[k].n, { goal: k }, 'Goal for the season: ' + PT_GOALS[k].n.toLowerCase() + '.']; });
+    return { w: 'Partner', t: 'New season together. What are we going for?', o: o, k: 9 };
+  }
+  // the season's goal is settled at the next partner pick (met: +6 chemistry, src/30a)
+  function cmGoalDone(c) { var G = ptGoalEnd(c, cmRank()); if (G) cmNews('Season goal ' + (G.ok ? 'met' : 'missed') + ': ' + PT_GOALS[G.k].n.toLowerCase() + '.', G.ok); }
+  function cmGoalAsk(c) { if (c.partner && !c.partner.sub && !c.retired) c.pending = { type: 'choice', id: 909, q: cmGoalQ(c) }; }
   function cmChoiceMaybe() {
     var c = CM; if (c.pending || c.retired || c.inj || (c.ev && !c.ev.done) || rnd() > 0.13) return;
+    if (ptRqDue(c)) { var rq = cmRequestQ(c); if (rq) { ptRqAsked(c); c.pending = { type: 'choice', id: 900 + rq.k, q: rq }; return; } }   // her request instead (src/30a)
     var pool = CM_CHOICES.map(function (q, i) { return i; }).filter(function (i) { var q = CM_CHOICES[i]; return q.s === 'all' || q.s === c.stage; });
     if (c.lastChoice != null) pool = pool.filter(function (i) { return i !== c.lastChoice; });
     if (!pool.length) return;
@@ -88,6 +114,9 @@
       var ups = cmGain(x, 1); if (ups.length) out.push('+' + ups.join(', +'));
     }
     if (fx.ch && c.partner) ptChem(c, fx.ch);
+    if (fx.rq) ptRqYes(c);
+    if (fx.blk) cmPS(c).blk = fx.blk;
+    if (fx.goal) ptGoalSet(c, fx.goal, cmRank());
     if (fx.m) c.money = Math.max(0, (c.money || 0) + fx.m);
     if (fx.inj && rnd() < fx.inj[0]) { c.inj = fx.inj[1]; out.push('It got worse: out ' + c.inj + ' weeks.'); }
     return out;
@@ -160,9 +189,9 @@
   }
   function cmStoryHtml() {
     var c = CM, P = c.pending, A = c.storyAfter;
-    if (A) { var q2 = CM_CHOICES[A.id], o2 = q2 && q2.o[A.i]; if (!o2) return ''; return stHtml({ name: 'Lily', text: o2[0] + '.', note: o2[2], fx: cmFxTxt(o2[1]).split(', ').filter(function (x) { return x && x !== 'nothing much'; }).concat(A.res), opts: '<button type="button" class="btn big gobtn" data-act="storyok">Continue</button>' }); }
+    if (A) { var q2 = cmChoiceQ(A), o2 = q2 && q2.o[A.i]; if (!o2) return ''; return stHtml({ name: 'Lily', text: o2[0] + '.', note: o2[2], fx: cmFxTxt(o2[1]).split(', ').filter(function (x) { return x && x !== 'nothing much'; }).concat(A.res), opts: '<button type="button" class="btn big gobtn" data-act="storyok">Continue</button>' }); }
     if (!P || P.type !== 'choice') return '';
-    var q = CM_CHOICES[P.id]; if (!q) return '';
+    var q = cmChoiceQ(P); if (!q) return '';
     var gr = ST_GREET[q.w] || ['Hey.'];
     return stHtml({ name: ST_NAME[q.w] || q.w, text: gr[P.id % gr.length] + ' ' + q.t, opts: q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + ' stOpt" data-act="choice" data-i="' + i + '"><span>' + esc(o[0]) + '</span><small>' + esc(cmFxTxt(o[1])) + '</small></button>'; }).join('') });
   }
@@ -175,7 +204,7 @@
     return stHtml({ name: ST_NAME[q.w] || q.w, text: gr[P.id % gr.length] + ' ' + q.t, opts: q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + ' stOpt" data-ec="choice" data-i="' + i + '"><span>' + esc(o[0]) + '</span></button>'; }).join('') });
   }
   function cmChoiceHtml(P) {
-    var q = CM_CHOICES[P.id]; if (!q) return '';
+    var q = cmChoiceQ(P); if (!q) return '';
     var col = ({ Coach: '#2E9E5B', Mom: '#D9568A', Dad: '#3E7CC4', Partner: 'var(--up)', Friend: '#8C6BC8' })[q.w] || 'var(--up)';
     return '<section class="panel choicep"><div class="ptitle px">' + icon('chat', 12) + ' QUICK DECISION</div><div class="msg big"><span class="mav px" style="background:' + col + '">' + q.w.charAt(0) + '</span><div class="mbody"><div class="mwho"><b>' + q.w + '</b></div>' + esc(q.t) + '</div></div>' +
       '<div class="row2">' + q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + '" data-act="choice" data-i="' + i + '">' + esc(o[0]) + '</button>'; }).join('') + '</div><div class="mini">' + q.o.map(function (o) { return '<b>' + esc(o[0]) + ':</b> ' + cmFxTxt(o[1]); }).join(' · ') + '</div></section>';
@@ -183,7 +212,7 @@
   function cmFxTxt(fx) {
     var t = [];
     if (fx.x) Object.keys(fx.x).forEach(function (k) { t.push((k === 'all' ? 'every skill' : k === 'focus' ? 'focus skill' : SKL[k]) + ' +' + fx.x[k] + ' XP'); });
-    if (fx.e) t.push((fx.e > 0 ? '+' : '') + fx.e + ' energy'); if (fx.ch) t.push('+' + fx.ch + ' chemistry'); if (fx.m) t.push('+' + money(fx.m)); if (fx.inj) t.push('injury risk');
+    if (fx.e) t.push((fx.e > 0 ? '+' : '') + fx.e + ' energy'); if (fx.ch) t.push('+' + fx.ch + ' chemistry'); if (fx.m) t.push('+' + money(fx.m)); if (fx.inj) t.push('injury risk'); if (fx.blk) t.push(fx.blk === 'partner' ? 'partner blocks' : 'Lily blocks'); if (fx.goal) t.push(PT_GOALS[fx.goal].d);
     return t.join(', ') || 'nothing much';
   }
 
@@ -496,6 +525,7 @@
       if (c.pending && c.pending.type === 'partner' && c.pending.opts && c.pending.opts[0] && !c.pending.opts[0].role && !c.pending.opts[0].keep) c.pending.opts = cmPartnerChoice();   // older offers had no trade-offs
       if (!c.retired && !c.world) cmWorldInit(c);   // older saves get their player world once (rivals and partner join it)
       ptHomeFix(c);   // and her partner moves onto her world player (src/30a)
+      ptHistFix(c);   // and her partnership's history starts (src/30a, Stage 1)
       if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank
       if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
       if (!LOOK_N[c.lk] || (c.stage === 'pro' && c.lk !== 'pro')) c.lk = cmLookGuess(c);   // a pro wears the pro look (older saves kept varsity until season end)

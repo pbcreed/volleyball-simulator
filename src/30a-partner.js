@@ -55,8 +55,7 @@
     return false;
   }
   function ptChem(c, d) { var r = c && c.partner; if (r) r.chem = clamp((r.chem || 0) + d, 0, PT_CHEM.max); }
-  // a match together: chemistry; a training week: chemistry (not while Lily is hurt) and her own training
-  function ptMatch(c) { ptChem(c, PT_CHEM.match); }
+  // a training week: chemistry (not while Lily is hurt) and her own training (a match together: ptMatch, below)
   function ptWeek(c) { if (c.partner && !c.inj) ptChem(c, PT_CHEM.week); ptGrow(c); }
   // partners train on the same XP rules Lily does: a skill point costs the same, younger is faster, higher is slower.
   // A rising partner trains like Lily on a normal Balanced week; a steady one a bit less; a peaked one doesn't improve
@@ -91,3 +90,66 @@
   // Lily's share of a prize, and her match XP factor, from the partnership
   function ptSplit(c) { return (c.partner && c.partner.split) || 0.5; }
   function ptXpm(c) { return (c.partner && c.partner.xpm) || 1; }
+
+  /* ---- Stage 1 (docs/partners.md): the partnership's history, former partners, requests and the season goal ----
+     c.partner.h   this partnership: { y0, w0 (when it began), w, l (matches together), t (titles), best (best finish),
+                   fw (first win together: event and year), late (1: begun on a save made before the history existed) }
+     c.exes        former partners, newest first (at most 12): { wid, n, y0, y1, w, l, t, best, gm (goals met), gn (goals set) }
+     c.partner.goal  this season's goal: { k (PT_GOALS key), y, o0 (team OVR then), r0 (rank then), t0 (career titles then) }
+     c.partner.gl  goals so far: [{ y, k, ok }]
+     c.partner.rq  her requests: { at (absolute week of the last), n (asked), yes (said yes) } */
+  var PT_GOALS = {
+    dev: { n: 'Develop together', d: 'Get better as a pair: the team\'s average OVR up by 3 by the next partner pick (2 in college, 1 as a pro).' },
+    climb: { n: 'Climb the ranking', d: 'Be ranked at least a fifth higher at the next partner pick than now.' },
+    titles: { n: 'Chase titles', d: 'Win at least one title together before the next partner pick.' }
+  };
+  // her requests take the place of some of the weekly story questions (about 1 week in 8), so the career gets no extra questions:
+  // at least 6 weeks apart, then about half of those questions are hers
+  var PT_RQ = { gap: 6, share: 0.5 };
+  function ptAbsW(c) { return c.year * 52 + c.week; }
+  function ptStartHist(c, late) { var r = c.partner; if (r && !r.h) r.h = { y0: c.year, w0: c.week, w: 0, l: 0, t: 0, best: null, fw: null, late: late ? 1 : 0 }; }
+  // an older save, once: the current partnership's history starts now
+  function ptHistFix(c) { if (!c.partner || c.partner.sub || c.partner.h) return false; ptStartHist(c, true); return true; }
+  // the partnership ends: it joins the former partners
+  function ptEndHist(c) {
+    var r = c.partner; if (!r || !r.h) return;
+    var v = ptView(c), h = r.h, gl = r.gl || [];
+    c.exes = [{ wid: r.wid || 0, n: v.name, y0: h.y0, y1: c.year, w: h.w, l: h.l, t: h.t, best: h.best, gm: gl.filter(function (g) { return g.ok; }).length, gn: gl.length }].concat(c.exes || []).slice(0, 12);
+  }
+  function ptEx(c, wid) { var L = c.exes || []; for (var i = 0; i < L.length; i++) if (wid && L[i].wid === wid) return L[i]; return null; }
+  // a world team ("id-id") with one of her former partners in it: that former partner's entry, or null
+  function ptExIn(c, tid) { if (!tid) return null; var ids = String(tid).split('-'); for (var i = 0; i < ids.length; i++) { var e = ptEx(c, +ids[i]); if (e) return e; } return null; }
+  // a match together: chemistry and the record (first win too); an event together: titles and best finish
+  function ptMatch(c, win, evName) {
+    ptChem(c, PT_CHEM.match);
+    var h = c.partner && c.partner.h; if (!h || win == null) return;
+    h[win ? 'w' : 'l']++; if (win && !h.fw) h.fw = (evName || 'a match') + ', ' + c.year;
+  }
+  function ptEvent(c, champ, best) { var h = c.partner && c.partner.h; if (!h) return; if (champ) h.t++; h.best = best(h.best); }
+  // the season goal
+  function ptTeamOvr(c) { var s = ptSheet(c); return s ? (cmOvr(c.s) + cmOvr(s)) / 2 : cmOvr(c.s); }
+  var PT_DEV = { youth: 3, college: 2, pro: 1 };   // 'develop together': OVR the pair should gain in a season (young players grow faster)
+  function ptGoalSet(c, k, rank) { if (!c.partner || !PT_GOALS[k]) return; c.partner.goal = { k: k, y: c.year, o0: Math.round(ptTeamOvr(c) * 10) / 10, r0: rank, t0: (c.titles || []).length, dn: PT_DEV[c.stage] || 1 }; }
+  // where the goal stands now: { k, ok, now, need } (numbers to show)
+  function ptGoalNow(c, rank) {
+    var g = c.partner && c.partner.goal; if (!g || !PT_GOALS[g.k]) return null;
+    if (g.k === 'dev') { var d = Math.round((ptTeamOvr(c) - g.o0) * 10) / 10; return { k: g.k, ok: d >= (g.dn || 3), now: d, need: g.dn || 3 }; }
+    if (g.k === 'climb') { var tg = Math.max(1, Math.floor(g.r0 * 0.8)); return { k: g.k, ok: rank <= tg, now: rank, need: tg }; }
+    var tt = (c.titles || []).length - g.t0; return { k: g.k, ok: tt >= 1, now: tt, need: 1 };
+  }
+  // the season is over (the next partner pick): the goal is met or missed. Returns the result, or null if none was set.
+  function ptGoalEnd(c, rank) {
+    var G = ptGoalNow(c, rank); if (!G) return null;
+    var r = c.partner; r.gl = (r.gl || []).concat([{ y: r.goal.y, k: G.k, ok: G.ok }]).slice(-12); r.goal = null;
+    if (G.ok) ptChem(c, 6);
+    return G;
+  }
+  // her requests: on a story-question week, due when she has been with Lily for a while and hasn't asked lately (draws one die when due)
+  function ptRqDue(c) {
+    var r = c.partner; if (!r || r.sub || !r.h || c.pending || c.retired || c.inj || (c.ev && !c.ev.done)) return false;
+    var at = r.rq ? r.rq.at : ptAbsW({ year: r.h.y0, week: r.h.w0 });
+    if (ptAbsW(c) - at < PT_RQ.gap) return false;
+    return rnd() < PT_RQ.share;
+  }
+  function ptRqAsked(c) { var r = c.partner; r.rq = { at: ptAbsW(c), n: ((r.rq && r.rq.n) || 0) + 1, yes: (r.rq && r.rq.yes) || 0 }; }
+  function ptRqYes(c) { var r = c.partner; if (r && r.rq) r.rq.yes++; }

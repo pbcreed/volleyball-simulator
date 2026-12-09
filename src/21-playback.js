@@ -5,7 +5,11 @@
   var CALLN = { line: 1, angle: 2, fake3: 3, fake4: 4, pull: 5 }, CALLS2 = { line: 'block line', angle: 'block angle', fake3: 'fake cross, block line', fake4: 'fake line, block cross', pull: 'pull' };
   var tkT = 0;
   function sayPlay(t) { var el = $('tkPlay'); el.textContent = t; el.classList.remove('fade'); clearTimeout(tkT); tkT = setTimeout(function () { el.classList.add('fade'); }, 1800); }
-  function sayCall(t, warn) { var el = $('tkCall'); el.textContent = t; el.className = warn ? 'warn' : ''; }
+  // the right-hand ticker; card: a block call's number, shown as the little card she flashes behind her back
+  function sayCall(t, warn, card) {
+    var el = $('tkCall'); el.textContent = t; el.className = warn ? 'warn' : '';
+    if (card) { var k = document.createElement('b'); k.className = 'sigc'; k.textContent = card; el.insertBefore(k, el.firstChild); }
+  }
   var pName = function (pl) { return pl.p.name || 'Bare'; };
   function hand(pl) { return { x: pl.x + (pl.side === 0 ? 4 : -4), d: pl.d, z: (pl.jh || 0) + 11 }; }
   var GRAV = 700;
@@ -181,7 +185,7 @@
       if (call) {
         var bp = sides[s][bi], nowS = performance.now(); bp.sig = { n: CALLN[call], t0: nowS };
         if (atk.miss && others[0]) { others[0].qAt = nowS + 250; others[0].dragAt = nowS + 250; bp.dragAt = nowS + 250; }
-        sayCall(pName(bp) + ' signals ' + CALLN[call] + ' · ' + CALLS2[call] + (atk.miss ? ' · mix-up!' : ''), !!atk.miss);
+        sayCall(pName(bp) + ': ' + CALLS2[call] + (atk.miss ? ' · mix-up!' : ''), !!atk.miss, CALLN[call]);
       }
       // remember where the real block goes so the fake can slide there late
       if (atk) atk._realD = clamp(bz === 'line' ? lineD : bz === 'angle' ? angD : hd, 0.1, 0.9);
