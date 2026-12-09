@@ -55,16 +55,16 @@ None of these exist in today's engine. K1 needs them for flight times and for wh
 ## 4. Match rates (the yardstick)
 Engine columns: even teams at pro tour (age 24, tv 8.25) and elite pro (age 30, tv 9.5), women unless noted. From the match-stats baseline with volleyball IQ in every doubles match, after Key Rallies K4b and its realism re-tune (gap 2, option B; December 7).
 
-**December 9, waiting for the weekly re-tune.** Graded digs (decision 2026-12-09, `key-rallies-systems.md`, "Dig placement") moved these numbers, and the re-tune is batched weekly. For even teams in the new baseline, women at 24 and then 30: side-out went from 64.8 and 65.1 to 63.1 and 63.4 (real 61). First-attack kills went from 54.2 and 54.4 to 49.5 and 49.6. Hitting efficiency went from .374 and .400 to .325 and .354 (real .38 to .41). Digs per set went from 7.9 and 9.0 to 9.9 and 11.0 (real 6.1 to 7.8). Youth levels moved the most: at 12U, efficiency went from .144 to .011 and digs per set from 5.4 to 9.6, because their shots are slow and defenders get there early. The tables below still show the December 7 numbers.
+**December 9 weekly re-tune.** Graded digs (decision 2026-12-09, `key-rallies-systems.md`, "Dig placement") had moved these numbers: pro efficiency fell to .325 and .354, digs per set rose to 9.9 and 11.0, and youth moved the most (12U efficiency .144 to .011), because every defender, a 12-year-old included, got the full benefit of a good spot. The re-tune makes that benefit grow with the defender's ball control (none below a dig skill of 20, all of it from 80) and gives back the pro kill rate through `GAP2` (dig 0.22 above 45, was 0.2 above 55). Women at 24 and 30 now: side-out 64.7 and 65.0, kills 50.4 and 50.9% of attacks, efficiency .369 and .398, digs per set 8.2 and 9.1, stuffs 1.06 and 0.82. 12U is back where it was (efficiency .143, digs 5.5); 14U to college sit a little more defensive than before graded digs (efficiency .198, .218 and .294, against .222, .249 and .319). The tables below show the new numbers.
 
 | Measure | Real (elite) | Grade | Engine 24 | Engine 30 | Verdict |
 |---|---|---|---:|---:|---|
-| Side-out (receiving team wins the point) | Women 61% of points in side-out, 39% in break point | A | 64.8% | 65.1% | **About 4 points high** (was 2 to 3 before K4b; see gap 2; the Dec 8 serve receive change moved it 0.1 to 0.3 down) |
+| Side-out (receiving team wins the point) | Women 61% of points in side-out, 39% in break point | A | 64.7% | 65.0% | **About 4 points high** (was 2 to 3 before K4b; see gap 2; the Dec 8 serve receive change moved it 0.1 to 0.3 down) |
 | Side-out, men | No verified number found | — | 64.4% | 65.4% | Unknown |
-| Receiving team scores on its first attack | Women 53%, men 56% of side-out chances | B (second-hand citation of a 965-match study) | 48.7% | 49.3% | **About 4 points low** (was 8 to 11 before K4b) |
-| Attack success, all attacks | Set winners 55.6%, losers 50.0% (elite women) | B | 51.3% | 50.8% | ✓ for the losers' figure; the dataset's 50–51% (section 4b) matches |
-| Aces | Men 4.7% (9,096 serves) and 5.1% (2003 event); about 7% in a mixed sample | A | 6.5% | 6.1% | ✓ (no women's number found) |
-| Serve errors | Men 12.1% and 7.7%; about 13% in a mixed sample. Jump serves miss 12% vs standing 4.2% (men). | A | 9.9% | 8.3% | ✓ |
+| Receiving team scores on its first attack | Women 53%, men 56% of side-out chances | B (second-hand citation of a 965-match study) | 48.3% | 49.2% | **About 4 points low** (was 8 to 11 before K4b) |
+| Attack success, all attacks | Set winners 55.6%, losers 50.0% (elite women) | B | 50.4% | 50.9% | ✓ for the losers' figure; the dataset's 50–51% (section 4b) matches |
+| Aces | Men 4.7% (9,096 serves) and 5.1% (2003 event); about 7% in a mixed sample | A | 6.1% | 6.0% | ✓ (no women's number found) |
+| Serve errors | Men 12.1% and 7.7%; about 13% in a mixed sample. Jump serves miss 12% vs standing 4.2% (men). | A | 9.9% | 8.8% | ✓ |
 | Block use, women | Block on 47.7% of attacks, fake block (pull) 41.6%, no block 10.6% (Swiss elite and sub-elite players, 2015) | A | Not measured | — | A target for K1–K2's defender choices |
 | Rallies per two-set match | Men 80 ± 13 (all World Tour matches 2000–10). The same study found two-set matches 10 rallies shorter for men in 2006–10 than in 2000–05, so the recent figure is likely nearer 75. | A | 74 (men 74) | 73 | Probably ✓ (gap 1) |
 | Three-set matches between even teams | About 40% | B | 39% | 39% | ✓ (the engine's "even" teams vary a little) |
@@ -78,7 +78,7 @@ Two independent sources (first-attack scoring and overall attack success) say th
 
 ### Youth and recreational play
 - **Real:** I found no published beach numbers for 12U–16U or for rec leagues. Junior studies (U19, U21) found mixed results and small samples.
-- **Engine:** at 12U, aces are 10.5%, serve errors 10.7% and side-out 54.3%. The attack kills 38% of the time, and 42% of sets are won by 8 or more points. By 16U the engine is close to adult rates (aces 5.8%, side-out 60.8%).
+- **Engine:** at 12U, aces are 10.6%, serve errors 10.6% and side-out 55.0%. The attack kills 39% of the time, and 42% of sets are won by 8 or more points. By 16U the engine is close to adult rates (aces 5.8%, side-out 60.8%).
 - **Eli's own experience is the best reference here** (question 4).
 
 ## 4b. The match dataset (FIVB and AVP, 2000–2019), grade A
@@ -87,14 +87,14 @@ Counted from the TidyTuesday file (a script that prints totals only, no names). 
 | Measure | AVP women (men) | FIVB women (men) | Engine 24 | Engine 30 | Verdict |
 |---|---:|---:|---:|---:|---|
 | Matches with full statistics | 6,519 (6,519) | 628 (646) | 300 | 300 | |
-| Kill % of all attacks | 50.3 (53.3) | 51.2 (53.8) | 51.3 | 50.8 | ✓ since K4b (was 45.8 and 41.8) |
+| Kill % of all attacks | 50.3 (53.3) | 51.2 (53.8) | 50.4 | 50.9 | ✓ since K4b (was 45.8 and 41.8) |
 | Kill %, match winners / losers | 55.5 / 45.1 | 57.1 / 45.6 | | | The B source (55.6 / 50.0, set winners) agrees for winners |
-| Attack errors incl. blocked | 12.4 (15.5) | 10.1 (12.5) | 13.4 | 11.0 | A little high at 24 |
-| Hitting efficiency (kills − errors) / attacks | .378 (.378) | .411 (.413) | .379 | .398 | ✓ since K4b (was .318 and .306) |
+| Attack errors incl. blocked | 12.4 (15.5) | 10.1 (12.5) | 13.5 | 11.1 | A little high at 24 |
+| Hitting efficiency (kills − errors) / attacks | .378 (.378) | .411 (.413) | .369 | .398 | ✓ since K4b (was .318 and .306) |
 | Aces per serve | 5.9% (4.3%) | 6.9% (4.3%) | 6.1% | 6.0% | ✓ (the missing women's number) |
-| Serve errors per serve | 9.3% (9.7%) | 11.5% (11.1%) | 9.9% | 8.3% | ✓ |
-| Stuff blocks per team per set | 0.87 (1.53) | 0.96 (1.54) | 1.07 | 0.82 | ✓ since K4b (was 1.31 and 1.08) |
-| Digs per team per set | 7.8 (5.9) | 6.1 (4.8) | 7.9 | 9.2 | ✓ at 24, still high at 30 (was 9.6 and 13.0) |
+| Serve errors per serve | 9.3% (9.7%) | 11.5% (11.1%) | 9.9% | 8.8% | ✓ |
+| Stuff blocks per team per set | 0.87 (1.53) | 0.96 (1.54) | 1.06 | 0.82 | ✓ since K4b (was 1.31 and 1.08) |
+| Digs per team per set | 7.8 (5.9) | 6.1 (4.8) | 8.2 | 9.1 | ✓ at 24, still high at 30 (was 9.6 and 13.0) |
 | Attacks per point played | 1.32 (1.22) | 1.23 (1.17) | | | |
 
 All matches with a score (AVP 11,230 women and 13,768 men; FIVB 24,810 women and 25,798 men):
