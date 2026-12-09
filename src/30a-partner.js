@@ -110,6 +110,8 @@
   function ptStartHist(c, late) { var r = c.partner; if (r && !r.h) r.h = { y0: c.year, w0: c.week, w: 0, l: 0, t: 0, best: null, fw: null, late: late ? 1 : 0 }; }
   // an older save, once: the current partnership's history starts now
   function ptHistFix(c) { if (!c.partner || c.partner.sub || c.partner.h) return false; ptStartHist(c, true); return true; }
+  // a new season together (a kept partner at the pick): its record starts again (sw/sl, used by ptLeaveWhy)
+  function ptNewSeason(c) { var h = c.partner && c.partner.h; if (h) { h.sw = 0; h.sl = 0; } }
   // the partnership ends: it joins the former partners
   function ptEndHist(c) {
     var r = c.partner; if (!r || !r.h) return;
@@ -123,7 +125,7 @@
   function ptMatch(c, win, evName) {
     ptChem(c, PT_CHEM.match);
     var h = c.partner && c.partner.h; if (!h || win == null) return;
-    h[win ? 'w' : 'l']++; if (win && !h.fw) h.fw = (evName || 'a match') + ', ' + c.year;
+    h[win ? 'w' : 'l']++; h[win ? 'sw' : 'sl'] = (h[win ? 'sw' : 'sl'] || 0) + 1; if (win && !h.fw) h.fw = (evName || 'a match') + ', ' + c.year;
   }
   function ptEvent(c, champ, best) { var h = c.partner && c.partner.h; if (!h) return; if (champ) h.t++; h.best = best(h.best); }
   // the season goal
@@ -153,3 +155,45 @@
   }
   function ptRqAsked(c) { var r = c.partner; r.rq = { at: ptAbsW(c), n: ((r.rq && r.rq.n) || 0) + 1, yes: (r.rq && r.rq.yes) || 0 }; }
   function ptRqYes(c) { var r = c.partner; if (r && r.rq) r.rq.yes++; }
+
+  /* ---- Stage 2 (docs/partners.md, 3B and 4C): she can leave at season end, and in college and the pros Lily asks anyone ---- */
+  // Leaving: at most once a season, 4 to 8 weeks before the next partner pick, when she is well ahead of Lily, the season
+  // is going badly or chemistry is low. Each reason adds to the chance she raises it; the warning always comes first.
+  // After 'Talk it through' she stays if her reason is gone by the pick, and otherwise still might: talk0 + chemistry / talkC.
+  var PT_LEAVE = { ahead: 6, winp: 0.3, minM: 10, chem: 25, each: 0.35, cap: 0.8, wMin: 4, wMax: 8, talk0: 0.25, talkC: 200 };
+  // her reasons now, most important first ('ahead', 'results', 'chem'); results = their record together since the last pick
+  function ptLeaveWhy(c, lilyOvr) {
+    var r = c.partner, s = ptSheet(c), L = []; if (!r || r.sub || !r.h) return L;
+    if (s && cmOvr(s) - lilyOvr >= PT_LEAVE.ahead) L.push('ahead');
+    var w = r.h.sw || 0, n = w + (r.h.sl || 0); if (n >= PT_LEAVE.minM && w / n < PT_LEAVE.winp) L.push('results');
+    if ((r.chem || 0) < PT_LEAVE.chem) L.push('chem');
+    return L;
+  }
+  // the weekly check: true once per pick when it's time to look (wk = weeks to the next pick). Marks the pick as checked.
+  function ptLeaveDue(c, wk) {
+    var r = c.partner; if (!r || r.sub || !r.h || r.lv || c.pending || wk < PT_LEAVE.wMin || wk > PT_LEAVE.wMax) return false;
+    var at = ptAbsW(c) + wk; if (r.lvAt === at) return false; r.lvAt = at; return true;
+  }
+  // she raises it (draws one die when she has a reason): the warning, saved on the partnership until the pick
+  function ptLeaveRoll(c, why) { if (!why.length || rnd() >= Math.min(PT_LEAVE.cap, PT_LEAVE.each * why.length)) return false; c.partner.lv = { why: why[0], st: 'warn', y: c.year }; return true; }
+  // at the pick: does she go? 'go' = Lily wished her well; otherwise she stays if her reason is gone, and after a talk
+  // she may stay anyway (draws one die then)
+  function ptLeaveStay(c) { return PT_LEAVE.talk0 + (c.partner.chem || 0) / PT_LEAVE.talkC; }
+  function ptLeaving(c, lilyOvr) {
+    var r = c.partner, lv = r && r.lv; if (!lv) return false; if (lv.st === 'go') return true;
+    if (ptLeaveWhy(c, lilyOvr).indexOf(lv.why) < 0) return false;
+    return !(lv.st === 'talk' && rnd() < ptLeaveStay(c));
+  }
+  // Asking: how likely a player is to say yes. d = her OVR minus Lily's, fr = Lily's ranking (0 top, 1 bottom),
+  // fit from cmFit, mate = their own partnership (0 none, 1 new, 2+ settled). A player 4 or more below Lily always says yes,
+  // so Lily is never left without a partner.
+  var PT_ASK = { base: 0.65, rank: 0.5, gap: 0.06, fit: 0.1, mate: 0.06, mateMax: 0.18, sure: -4, lo: 0.05, hi: 0.97 };
+  function ptAskOdds(d, fr, fit, mate) {
+    if (d <= PT_ASK.sure) return { p: 1, why: ['She is rated below Lily: she always says yes'] };
+    var p = PT_ASK.base, why = [], rk = PT_ASK.rank * (0.5 - fr), mt = Math.min(PT_ASK.mateMax, PT_ASK.mate * (mate || 0)), fa = fit === 'great' ? PT_ASK.fit : fit === 'poor' ? -PT_ASK.fit : 0;
+    p += rk; why.push((rk >= 0 ? '+' : '') + Math.round(rk * 100) + '% Lily\'s ranking');
+    p -= PT_ASK.gap * d; if (d) why.push((d > 0 ? '-' : '+') + Math.round(Math.abs(PT_ASK.gap * d) * 100) + '% she is ' + Math.abs(Math.round(d)) + ' OVR ' + (d > 0 ? 'above' : 'below') + ' Lily');
+    p += fa; if (fa) why.push((fa > 0 ? '+' : '') + Math.round(fa * 100) + '% ' + fit + ' fit');
+    p -= mt; if (mt) why.push('-' + Math.round(mt * 100) + '% she has a partner');
+    return { p: Math.round(Math.max(PT_ASK.lo, Math.min(PT_ASK.hi, p)) * 100) / 100, why: why };
+  }

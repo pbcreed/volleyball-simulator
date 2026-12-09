@@ -136,12 +136,14 @@
     var c = CM, P = c.pending, E = c.ev;
     if (P && P.type === 'spec') return specPickHtml(c);
     if (P && P.type === 'choice') return cmChoiceHtml(P);
-    if (P && P.type === 'partner') return '<section class="panel draftp"><div class="ptitle px">PARTNER DRAFT</div><div class="mini">Lily is OVR ' + Math.round(cmOvr(c.s)) + '. Partners come from her level and up, so even the project can be ahead of her. Pick who Lily plays with this season. Every option has a catch. Swipe for more.</div><div class="draft">' + P.opts.map(function (o, i) {
+    var ask = P && P.type === 'partner' && P.opts.some(function (o) { return o.ask || o.no; });
+    if (P && P.type === 'partner') return '<section class="panel draftp"><div class="ptitle px">' + (ask ? 'FIND A PARTNER' : 'PARTNER DRAFT') + '</div><div class="mini">Lily is OVR ' + Math.round(cmOvr(c.s)) + '. ' + (ask ? 'Ask any of these players. Each answers from Lily\'s ranking, the fit and her own partner; a no means ask someone else.' : 'Partners come from her level and up, so even the project can be ahead of her. Pick who Lily plays with this season. Every option has a catch.') + ' Swipe for more.</div><div class="draft">' + P.opts.map(function (o, i) {
       var p = o.keep ? ptView(c) : o, role = o.keep ? 'Stay together' : CM_ROLEL[o.role] || 'Partner';
       return '<div class="dcard' + (o.role === 'star' ? ' star' : '') + '"><div class="dtop">' + sprC(p.look, tok('--up'), 'idle', 'big') + '<div><div class="dname">' + esc(p.name) + '</div><span class="rchip px">' + esc(role.toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
         '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
         (o.keep ? '<ul class="pc"><li class="pro">+ Keeps their chemistry (' + Math.round(p.chem || 0) + '/100)</li>' + (cmOvr(c.s) > cmOvr(p.s) ? '<li class="pro">+ Trains up over the offseason</li>' : '') + '</ul>' : '') + cmPartnerPros(p) +
-        '<button type="button" class="btn big gobtn" data-act="partner" data-i="' + i + '">' + (o.keep ? 'Stay together' : 'Partner up') + '</button></div>';
+        (o.ask ? '<div class="mini askp tt" tabindex="0"' + tipA('Will she say yes?', o.ask.why.join('\n')) + '>Says yes: <b>' + Math.round(o.ask.p * 100) + '%</b></div>' : '') +
+        '<button type="button" class="btn big ' + (o.no ? 'ghost' : 'gobtn') + '" data-act="partner" data-i="' + i + '"' + (o.no ? ' disabled' : '') + '>' + (o.keep ? 'Stay together' : o.no ? 'Said no' : o.ask ? 'Ask her' : 'Partner up') + '</button></div>';
     }).join('') + '</div></section>';
     if (P && P.type === 'recruit') return '<section class="panel"><div class="ptitle px">OFFER LETTERS</div><div class="mini">Better programs train her faster and bring stronger partners, but the schedule is tougher. Her pick starts next January.</div><div class="draft">' + P.opts.map(function (o, i) {
       var ini = o.n.split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2);
@@ -261,6 +263,7 @@
   function cmPartnerHist(c) {
     var r = c.partner, h = r && r.h, o = '', yrs = function (a, b) { return a === b ? '' + a : a + '-' + b; };
     if (h) o += '<div class="mini">' + (h.late ? 'Counted since ' : 'Together since ') + h.y0 + ' · ' + h.w + '-' + h.l + ' · ' + h.t + ' title' + (h.t === 1 ? '' : 's') + (h.best ? ' · best: ' + esc(h.best) : '') + (h.fw ? ' · first win: ' + esc(h.fw) : '') + '</div>';
+    if (r && r.lv) { var lt = PT_LEAVE_T[r.lv.why] || PT_LEAVE_T.chem, wk = cmPickIn(c); o += '<div class="mini warnl">' + icon('plus', 10) + ' ' + (r.lv.st === 'go' ? 'Leaving at the next partner pick' : 'Thinking about leaving: ' + lt[1]) + ' · ' + wk + ' week' + (wk === 1 ? '' : 's') + ' to go</div>'; }
     var G = ptGoalNow(c, cmRank());
     if (G) { var gd = PT_GOALS[G.k], nw = G.k === 'dev' ? (G.now >= 0 ? '+' : '') + G.now + ' of +' + G.need + ' OVR' : G.k === 'climb' ? 'rank ' + G.now + ', need ' + G.need : G.now + ' of ' + G.need + ' title'; o += '<div class="mini"><span class="tt" tabindex="0"' + tipA(gd.n, gd.d + ' Met: +6 [[chem|chemistry]].') + '>' + icon(G.ok ? 'star' : 'plus', 10) + ' Goal: ' + gd.n + ' · ' + nw + (G.ok ? ' · met' : '') + '</span></div>'; }
     var X = c.exes || [];
@@ -406,7 +409,9 @@
     else if (a === 'cont') cmContinue();
     else if (a === 'sub') { cmSubV = b.dataset.v; try { localStorage.setItem('eli-cm-sub', cmSubV); } catch (x) {} }
     else if (a === 'next') cmWeek(false);
-    else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; ptEndHist(c); c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
+    else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; if (!po || po.no) return;
+      if (po.ask) { if (rnd() >= po.ask.p) { po.no = 1; cmNews(po.name + ' said no' + (po.ask.p < 0.35 ? ': she was a long shot.' : '. Lily can ask someone else.')); save(); renderCM(); return; } cmNews(po.name + ' said yes!', true); delete po.ask; }
+      c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); ptNewSeason(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; ptEndHist(c); c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
     else if (a === 'recruit') { var o = c.pending.opts[+b.dataset.i]; c.pending = null; c.committed = o; cmNews(o.pro ? 'Lily will turn pro in January.' : 'Lily commits to ' + o.n + '!', true); }
     else if (a === 'retire') cmRetire();
     else if (a === 'abl') { var ak = b.dataset.k; if (abCanLearn(c, ak)) { c.proj = ak; cmNews('Started learning ' + ABIL[ak].n + '.'); } }
