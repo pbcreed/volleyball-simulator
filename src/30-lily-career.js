@@ -614,6 +614,41 @@
   }
   // one week passes
   function cmWeek(train, mult, quiet, G) { return cmDice(CM, function () { cmWeekRun(train, mult, quiet, G); }); }
+  // this week's hours, with the automatic taper the week before an event
+  function cmWkT(c) {
+    var NX = cmNextEvent(), t = c.tr;
+    if (c.trTaper && NX && NX.inW === 1) { t = Object.assign({}, t, { str: 0, plyo: 0, rec: Math.max(c.tr.rec || 0, 1.5) }); TRS.forEach(function (k) { t[k] = Math.round((c.tr[k] || 0) * 0.6 * 2) / 2; }); }
+    return t;
+  }
+  function cmInjure(c, R) {
+    var kn = R.knee >= R.shoulder; c.inj = kn ? 1 + Math.floor(rnd() * 4) : 1 + Math.floor(rnd() * 3); c.injN = (c.injN || 0) + 1;
+    cmNews('Injury: ' + oneOf(kn ? ['sore knee (jumper\'s knee)', 'heel pain from all the jumping', 'rolled an ankle', 'strained a hamstring'] : ['tweaked a shoulder', 'sore hitting shoulder', 'jammed a finger', 'tight back']) + '. Out ' + c.inj + ' week' + (c.inj > 1 ? 's' : '') + '.' + (R.over > 0 ? ' The extra hours caught up with her.' : ''), true);
+  }
+  /* ---- step 5 (Eli's pick 1C, first half): energy and injuries by day ----
+     When a training day ends, it costs energy for its share of the week's hours and refills a seventh of the week's rest,
+     and the injury dice roll for that day. A day's risk is its share of the week's risk, raised for a long day (square root
+     of its hours against an even six-day week), by 1.3 after another hard day, and tripled while her energy is under 25.
+     A Steady week lands where the weekly rule did. Skill and body gains still come when Sunday ends (cmWeekRun), with the
+     energy she started the week on, and only for the hours trained before an injury. No rule runs in an event week, a rest
+     week or while she is injured. c.wd holds this week's progress: { w: week, e0: energy on Monday, m: days done (bits),
+     hd: hours done, inj: day she got hurt or -1 }; it is cleared when the week ends. */
+  var CM_B2B = 1.3;
+  function cmWdOf(c) { if (!c.wd || c.wd.w !== cmAbsW(c)) c.wd = { w: cmAbsW(c), e0: c.energy, m: 0, hd: 0, inj: -1 }; return c.wd; }
+  function cmDayRules(c, d) {
+    if (c.retired || c.inj || c.ev || cmEvWaits(c) || trLoad(c.tr) <= 0) return;
+    var W = cmWdOf(c); if (W.m & (1 << d)) return;
+    W.m |= 1 << d;
+    cmDice(c, function () {
+      var D = cmDayPlan(c), tot = 0, i; for (i = 0; i < 7; i++) tot += D[i].h;
+      var t = cmWkT(c), A = cmAsp(c), R = trCalc(c, t, { B: trBudgetCM(c), age: c.age, energy: 70, asp: A.asp, aspF: A.aspF, spx: specXpM(c), riskM: cmPerk('physio') ? 0.4 : 1, base: 20 });
+      var sh = tot > 0 ? D[d].h / tot : 0;
+      c.energy = clamp(c.energy + 20 / 7 - R.cost * sh, 0, 100);
+      if (sh <= 0) return;
+      var p = R.risk * sh * Math.sqrt(D[d].h / (tot / 6)) * (d > 0 && D[d].k === 'hard' && D[d - 1].k === 'hard' ? CM_B2B : 1) * (c.energy < 25 ? 3 : 1);
+      W.hd += D[d].h;
+      if (rnd() < p) { W.inj = d; cmInjure(c, R); }
+    });
+  }
   function cmWeekRun(train, mult, quiet, G) {
     var c = CM; if (c.retired) return; c.storyAfter = null; cmBodyFix(c); cmGrow(c);
     if (train && !c.inj && trLoad(c.tr) > 0 && c.partner && mult == null) {
@@ -623,32 +658,36 @@
     }
     if (G && !quiet) cmNews(cmPracticeNote(G.S, G) + ' Counts for the rest of ' + cmMon(c.week) + '.');
     if (G && G.g) c.form = { g: G.g, mult: G.mult, mi: cmMonIdx(c), sc: G.sc, n: G.S ? G.S[0] : '' };
-    if (c.inj > 0) { c.inj--; c.energy = clamp(c.energy + 25, 0, 100); bodyWeek(c.bd, { rec: 2 }, c.age); if (!c.inj) cmNews('Cleared to play again.'); }
+    // the days not played one by one yet (Train 1 week, Until next event, or Sunday itself) get their daily rules now, in order
+    if (train) { var dNow = c.day; for (var dd = cmDay(c); dd < 7; dd++) { c.day = dd; cmDayRules(c, dd); } c.day = dNow; }
+    var WD = c.wd && c.wd.w === cmAbsW(c) && c.wd.m ? c.wd : null, hurt = !!(WD && WD.inj >= 0);
+    if (c.inj > 0 && !hurt) { c.inj--; c.energy = clamp(c.energy + 25, 0, 100); bodyWeek(c.bd, { rec: 2 }, c.age); if (!c.inj) cmNews('Cleared to play again.'); }
     else if (train) {
-      c._wk = { xp: {}, s0: Object.assign({}, c.s), e0: c.energy, pj: c.proj, pp: c.proj ? (c.prog[c.proj] || 0) : 0 };
-      var B = trBudgetCM(c), NX = cmNextEvent(), t = c.tr;
-      if (c.trTaper && NX && NX.inW === 1) { t = Object.assign({}, t, { str: 0, plyo: 0, rec: Math.max(c.tr.rec || 0, 1.5) }); TRS.forEach(function (k) { t[k] = Math.round((c.tr[k] || 0) * 0.6 * 2) / 2; }); }
+      var e0 = WD ? WD.e0 : c.energy;
+      c._wk = { xp: {}, s0: Object.assign({}, c.s), e0: e0, pj: c.proj, pp: c.proj ? (c.prog[c.proj] || 0) : 0 };
+      var B = trBudgetCM(c), t = cmWkT(c);
+      if (hurt) { var Th = trLoad(c.tr), fr = Th > 0 ? clamp(WD.hd / Th, 0, 1) : 0, tf = {}; TRK.forEach(function (k) { tf[k] = (t[k] || 0) * fr; }); t = tf; }   // hurt mid-week: only the hours she trained count
       var f = trTop(t); c.plan.focus = trTop(c.tr); c.plan.int = trInt(c.tr, B);
-      var A = cmAsp(c), R = trCalc(c, t, { B: B, age: c.age, energy: c.energy, asp: A.asp, aspF: A.aspF, spx: cmXpM(c), riskM: cmPerk('physio') ? 0.4 : 1, base: 20 });
-      var ups = cmGain(R.x, clamp(c.energy / 70, 0.45, 1.1) * (mult || 1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1));
+      var A = cmAsp(c), R = trCalc(c, t, { B: B, age: c.age, energy: e0, asp: A.asp, aspF: A.aspF, spx: cmXpM(c), riskM: cmPerk('physio') ? 0.4 : 1, base: 20 });
+      var ups = cmGain(R.x, clamp(e0 / 70, 0.45, 1.1) * (mult || 1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1));
       var bdd = bodyWeek(c.bd, t, c.age);
       abCareerFix(c, 'Lily'); abWeek(c, f === 'def' || (t.def || 0) >= B * 0.2 ? 'def' : 'balanced', clamp(R.sh / B, 0, 1.4) * 0.75 * (mult || 1) * (cmPerk('coach') ? 1.5 : 1), 'Lily', cmNews, cmAbToast, t);
       abAnnounce(c, 'Lily', cmNews, function (ks) { try { cmToast('<span class="px tl">READY TO LEARN</span><span class="up">' + ks.map(function (k) { return ABIL[k].n; }).join(', ') + '</span>', 'lvl'); } catch (x) {} });
-      c.energy = clamp(c.energy + R.dE, 0, 100);
+      if (!WD) c.energy = clamp(c.energy + R.dE, 0, 100);   // with daily rules the days already spent and refilled it
       var W0 = c._wk, PF2 = cmPracNow() || (G && G.g ? { g: G.g, mult: G.mult } : null);
       c.lastWk = { y: c.year, w: c.week, xp: W0.xp, s0: W0.s0, e0: W0.e0, e1: c.energy, int: c.plan.int, focus: f, g: PF2 ? PF2.g : null, mult: mult || 1, watched: !!(G && !quiet && G.S && G.fresh),
         pj: W0.pj, pa: W0.pp, pb: W0.pj ? (c.prog[W0.pj] != null ? c.prog[W0.pj] : ABIL[W0.pj].wk) : 0, learned: W0.pj && !c.proj && c.ab[W0.pj] > 0, hrs: Math.round(R.L * 2) / 2, B: B, risk: R.risk, bd: bdd, taper: t !== c.tr };
       c._wk = null;
       if (ups.length) cmNews('Training: +' + ups.join(', +'));
       if (cmPerk('physio')) c.energy = clamp(c.energy + 6, 0, 100);
-      if (rnd() < R.risk) { var kn = R.knee >= R.shoulder; c.inj = kn ? 1 + Math.floor(rnd() * 4) : 1 + Math.floor(rnd() * 3); c.injN = (c.injN || 0) + 1; cmNews('Injury: ' + oneOf(kn ? ['sore knee (jumper\'s knee)', 'heel pain from all the jumping', 'rolled an ankle', 'strained a hamstring'] : ['tweaked a shoulder', 'sore hitting shoulder', 'jammed a finger', 'tight back']) + '. Out ' + c.inj + ' week' + (c.inj > 1 ? 's' : '') + '.' + (R.over > 0 ? ' The extra hours caught up with her.' : ''), true); }
+      if (!WD && rnd() < R.risk) cmInjure(c, R);
     } else { c.energy = clamp(c.energy + 12, 0, 100); bodyWeek(c.bd, c.ev && c.ev.log && c.ev.log.length ? { hit: 1, block: 0.6, def: 0.8, pass: 0.6, serve: 0.4, set: 0.5, sand: 0.5 } : {}, c.age); }
     ptWeek(c);   // her partner: chemistry and training (src/30a)
     if (train && ptLeaveDue(c, cmPickIn(c)) && ptLeaveRoll(c, ptLeaveWhy(c, cmOvr(c.s)))) cmLeaveAsk(c);   // she may want to move on (3B)
     cmFlavor(); cmGoals();
     if (train) cmChoiceMaybe();
     cmWorldWeek(c);
-    c.ev = null; c.week++; c.day = 0;
+    c.ev = null; c.wd = null; c.week++; c.day = 0;
     if (c.week > 52) cmNewYear();
     if (c.week === CM_BDAY) cmBirthday();
     cmTransitions(); specMaybe(c);
