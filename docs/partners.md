@@ -67,5 +67,10 @@ Each stage is one pull request and is done when its checks pass.
 - **Cost:** 10% of Lily's prize money from every event, after the partner split (`ptCoachFee`, taken in `cmFinishEvent`; `E.fee`).
 - **What she does:** chemistry gains are 1.5x (losses unchanged); a scouting note before every match naming which of the two the opponents will serve, with the passing advice; after a talk about leaving, the partner stays 15 points more often.
 - **Seeded careers** (6, 12 to 30, coach hired with every pro partner vs never): ages 23 to 30 win 31.1% / 35.4%, OVR at 30 68.4 / 69.1, money at 30 $33K / $31K (positive in all 6).
-- The rest of Stage 4 (shared hours 7B, asking her to train 7C) builds on the career clock's week planner, after it merges.
+
+## 8. Stage 4 part: asking her to work on a skill (7C, built 2026-12-09)
+
+- On the Team page, unless she has peaked: **Ask her to work on:** one of the seven skills. She says yes 45% + chemistry/200 of the time, +15 points with a team coach (`ptFocusOdds`, 10% to 95%). After a no, Lily waits 4 weeks to ask again.
+- A yes lasts 8 weeks: her weekly XP in that skill is doubled and the others are 0.8x (`ptGrow`), so she improves where Lily asked rather than faster overall. Saved: `c.partner.fo = {k, until}`, `c.partner.foNo` (the week of the last no).
+- Shared hours (7B) build on the career clock's week planner (`c.wk7`, Train > Week).
 
