@@ -169,7 +169,6 @@
     return { name: cmName(), arch: arch, s: s, g: 'f', bd: pbd, look: Object.assign({}, BASE_LOOK, { body: pbd.build, hair: oneOf(['long', 'ponytail', 'ponytail', 'braids', 'bun', 'curly']), hc: LOOKS.hc[1 + Math.floor(rnd() * 4)], sk: rp('sk'), top: oneOf(['tank', 'sports bra', 'crop top']), slen: oneOf(['short', 'regular', 'compression']), shorts: rp('shorts'), head: oneOf(['none', 'visor', 'headband', 'none']), headc: rp('headc'), glasses: rnd() < 0.25 ? 'sunglasses' : 'none' }) };
   }
   // three kinds of partner, each a real trade-off: the star, the grinder, the project
-  function cmFit(a, b) { if (a === b && a !== 'allround') return 'poor'; if ((a === 'defender' && b === 'blocker') || (a === 'blocker' && b === 'defender')) return 'great'; return 'good'; }
   function cmPartnerOffers() {
     var c = CM, fr = cmRankFrac(), bonus = (c.stage === 'pro' ? (fr <= 0.05 ? 4 : fr <= 0.15 ? 2 : 0) : (fr <= 0.04 ? 4 : fr <= 0.12 ? 2 : 0)) + (c.stage === 'college' && c.school ? c.school.pb : 0), o = cmOvr(c.s), arches = Object.keys(CM_PARCH);
     var comp = c.arch === 'defender' ? 'blocker' : c.arch === 'blocker' ? 'defender' : oneOf(arches.filter(function (a) { return a !== c.arch; }));
@@ -193,34 +192,11 @@
     if (c.stage === 'pro') { var sp = o.split || 0.5; L.push([sp > 0.5 ? '+' : sp < 0.5 ? '-' : '=', 'Lily keeps ' + Math.round(sp * 100) + '% of prize money']); }
     return '<ul class="pc">' + L.map(function (x) { return '<li class="' + (x[0] === '+' ? 'pro' : x[0] === '-' ? 'con' : 'neu') + '">' + (x[0] === '=' ? '·' : x[0]) + ' ' + esc(x[1]) + '</li>'; }).join('') + '</ul>';
   }
-  // partners grow about as fast as a player their age who trains, and stop pulling away once they're clearly better than Lily
-  // partners train on the same XP rules Lily does: a skill point costs the same, younger is faster, higher is slower.
-  // A rising partner trains like Lily on a normal Balanced week; a steady one a bit less; a peaked one doesn't improve.
-  var CM_PGROW = { rising: 6.6, steady: 4.6, peaked: 0 };
-  var CM_TRAITS = {
-    fiery: { n: 'Fiery', d: 'Gets louder when they fall behind and can fire the team up.' },
-    steady: { n: 'Steady', d: 'Calm voice. Errors bother Lily less.' },
-    nervous: { n: 'Nervous', d: 'Plays tight on set and match points.' },
-    hype: { n: 'Hype', d: 'Celebrates everything: runs snowball, but so do losing streaks.' },
-    critic: { n: 'Critic', d: 'Demanding. Lily\'s errors sting more, but she trains harder (+8% XP).' }
-  };
-  function cmTraitOf(p) { if (!p.trait) { var ks = Object.keys(CM_TRAITS); p.trait = ks[hashN(p.name || 'x') % ks.length]; } return p.trait; }
-  function cmPartnerGrow() {
-    var p = CM.partner; if (!p) return; var g = p.growth || 'steady', base = CM_PGROW[g] != null ? CM_PGROW[g] : 4.6;
-    if (!p.xp) p.xp = {};
-    if (!base) { if (rnd() < 0.08) { var kd = oneOf(SK); p.s[kd] = Math.max(5, p.s[kd] - 1); } return; }
-    if (cmOvr(p.s) - cmOvr(CM.s) >= (g === 'rising' ? 5 : 3)) return;   // already clearly better than Lily: they coast
-    var sch = CM.stage === 'college' && CM.school ? CM.school.tb : 1;
-    SK.forEach(function (k) {
-      p.xp[k] = (p.xp[k] || 0) + base * cmAgeMult(CM.age) * clamp((86 - p.s[k]) / 18, 0.08, 1) * sch;
-      while (p.xp[k] >= cmNeed(p.s[k]) && p.s[k] < 95) { p.xp[k] -= cmNeed(p.s[k]); p.s[k]++; }
-    });
-  }
-  // older saves: rising partners used to gain ~10 OVR a year and leave Lily far behind
+  // older saves: rising partners used to gain ~10 OVR a year and leave Lily far behind (ptOverFix in src/30a)
   function cmPartnerFix(c) {
-    if (c.pfix || !c.partner || !c.partner.s) { c.pfix = 1; return; }
-    c.pfix = 1; var gap = cmOvr(c.partner.s) - cmOvr(c.s);
-    if (gap > 12) { var cut = Math.round(gap - 8); SK.forEach(function (k) { c.partner.s[k] = clamp(c.partner.s[k] - cut, 5, 95); }); cmNews('Rebalance: partners were improving far too fast (a bug, not anything you did). ' + c.partner.name.split(' ')[0] + "'s ratings were brought back to about 8 OVR above Lily's.", true); }
+    if (c.pfix || !c.partner || !ptSheet(c)) { c.pfix = 1; return; }
+    c.pfix = 1; var cut = ptOverFix(c);
+    if (cut) cmNews('Rebalance: partners were improving far too fast (a bug, not anything you did). ' + ptFirst(c) + "'s ratings were brought back to about 8 OVR above Lily's.", true);
   }
   function cmOffers() {
     var fr = cmRankFrac(), o = cmOvr(CM.s) + (fr <= 0.08 ? 4 : fr <= 0.2 ? 2 : 0), out = [];   // top 8% / 20% of her age group
@@ -341,7 +317,7 @@
     var L = d < -1 ? ['Same result as last time?', "You're not ready for us.", 'We own this matchup.', 'Bring your partner some water, they look tired already.'] : d > 1 ? ["Not this time. We've been watching film.", 'Enjoy it while it lasts.', 'Every streak ends.', "We've been waiting for this one."] : R.w + R.l === 0 ? ['So you\'re the one everyone talks about.', 'Heard a lot about you. We\'ll see.', 'Hope you brought your A game.'] : ["This one's ours.", 'Tiebreaker. Let\'s go.', 'Back and forth. Today it ends.'];
     return L[h % L.length];
   }
-  function cmMatchMul(base) { var c = CM, E = c.ev; return cmXpMul(base) * 0.6 * (E && E.sub ? 1 : (c.partner && c.partner.xpm) || 1); }
+  function cmMatchMul(base) { var c = CM, E = c.ev; return cmXpMul(base) * 0.6 * (E && E.sub ? 1 : ptXpm(c)); }
   function cmXpMul(base) { return clamp(1 + (base - cmOvr(CM.s)) / 14, 0.45, 2.2); }
   function cmAbNote(k, th) { cmNews(th >= 1 ? 'Lily has mastered the ' + ABIL[k].n.toLowerCase() + '.' : ABIL[k].n + ' is getting reliable (' + Math.round(th * 100) + '%).', th >= 1); }
   function cmAbToast(k) { try { cmToast('<span class="px tl">NEW ABILITY</span><span class="up">' + ABIL[k].n + '</span>', 'lvl'); } catch (x) {} }
@@ -388,7 +364,7 @@
   }
   function cmScoutHtml(O) {
     if (!O) return '';
-    var c = CM = C.cm, pp = (c.ev && c.ev.sub) || c.partner, us = [cmAsPlayer(c, true)].concat(pp ? [cmAsPlayer(pp, false)] : []);
+    var c = CM = C.cm, pp = (c.ev && c.ev.sub) || ptView(c), us = [cmAsPlayer(c, true)].concat(pp ? [cmAsPlayer(pp, false)] : []);
     var avg = function (arr) { return arr.reduce(function (a, p) { return a + SK.reduce(function (b, k) { return b + p[k]; }, 0) / SK.length; }, 0) / arr.length; };
     var mine = avg(us), theirs = avg(O.them), gap = theirs - mine;
     var tip = '', lines = O.them.map(function (p) {
@@ -418,10 +394,10 @@
   }
   function cmPlay(watch) {
     var c = CM = C.cm, E = c.ev; if (!E || E.done) return;
-    if (!c.partner) c.partner = cmGenPartner(cmOvr(c.s));
+    if (!c.partner) { c.partner = cmGenPartner(cmOvr(c.s)); cmTraitOf(c.partner); }   // no draft answered: a partner without a world player, her personality saved at once (as reading her used to)
     // the opponent was already scouted for this round (sometimes it's one of Lily's rivals)
     var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri], O = cmNextOpp(), base = O.base, riv = O.riv != null ? (c.rivals || []).filter(function (r2) { return r2.id === O.riv; })[0] || null : null;
-    var oppN = O.oppN, them = JSON.parse(JSON.stringify(O.them)), pp = E.sub || c.partner, us = [cmAsPlayer(c, true), cmAsPlayer(pp, false)];
+    var oppN = O.oppN, them = JSON.parse(JSON.stringify(O.them)), pp = E.sub || ptView(c), us = [cmAsPlayer(c, true), cmAsPlayer(pp, false)];
     if (E.wd) E.wd.cur = O.tid || null;
     hlNewMatch();   // (the round's opponent, E.opp, is used up when the result comes in: cmAfterMatch)
     var chem = E.sub ? 0 : Math.round(pp.chem || 0);
@@ -461,7 +437,7 @@
     if (E.kind === 'tourney') E.log.push({ rd: rd, res: M.res, sets: sets });
     if (E.wd && E.wd.cur) { E.wd.met.push({ t: E.wd.cur, rd: rd || 'Match', win: win }); E.wd.cur = null; }
     cmNews((win ? 'Won ' : 'Lost ') + sets + ' · ' + E.name + (rd ? ' (' + rd + ')' : '') + ' · ' + st.k + ' kills, ' + st.dig + ' digs, ' + st.ace + ' aces' + (ups.length ? ' · +' + ups.join(', +') : ''));
-    if (!E.sub && c.partner) c.partner.chem = Math.min(100, (c.partner.chem || 0) + 3);
+    if (!E.sub && c.partner) ptMatch(c);
     if (riv) { var R2 = (c.rivals || []).filter(function (r) { return r.id === riv.id; })[0]; if (R2) { R2[win ? 'w' : 'l']++; R2.last = { y: c.year, ev: E.name, rd: rd, res: win ? 'W' : 'L', sets: sets }; cmNews('Rivalry: ' + (win ? 'beat ' : 'lost to ') + R2.a + ' and ' + R2.b + '. Head-to-head now ' + R2.w + '-' + R2.l + '.', true); } }
     cmAdvanceEvent(win); cmGoals(); cmAch(); save(); renderCM();
   }
@@ -477,7 +453,7 @@
     if (fin === 'champ' && c.stage === 'youth') c.bud = (c.bud == null ? 300 : c.bud) + 50; else if (fin === 'champ' && c.stage === 'college') c.nil = (c.nil || 0) + 400;
     E.done = true; E.finish = FL[fin]; E.pts = pts; E.prize = 0;
     if (E.td) { E.prize = cmTourPrize(c, E, fin); c.money += E.prize; }
-    else if (c.stage === 'pro' && E.tier !== 'olympics') { var PR = { champ: 30000, final: 18000, kob2: 14000, semi: 10000, kob3: 8000, qf: 6000, pool: 2000, early: 2000, kob4: 2000 }; E.prize = Math.round((PR[fin] || 0) * (E.tier === 'finals' ? 2 : 1) * ((c.partner && c.partner.split) || 0.5) / 0.5); c.money += E.prize; }
+    else if (c.stage === 'pro' && E.tier !== 'olympics') { var PR = { champ: 30000, final: 18000, kob2: 14000, semi: 10000, kob3: 8000, qf: 6000, pool: 2000, early: 2000, kob4: 2000 }; E.prize = Math.round((PR[fin] || 0) * (E.tier === 'finals' ? 2 : 1) * ptSplit(c) / 0.5); c.money += E.prize; }
     if (fin === 'champ') { c.titles.push({ y: c.year, n: E.name }); c.season.titles++; }
     if (fin === 'champ' || fin === 'final') c.finals = (c.finals || 0) + 1;
     if (E.tier === 'olympics') { c.ach.olympian = c.ach.olympian || c.year; if (fin === 'champ') c.ach.gold = c.year; }
@@ -518,14 +494,14 @@
     var c = CM; c.age++;
     cmNews('Happy ' + cmOrd(c.age) + ' birthday, Lily!', true);
     if (c.age >= 31) { ['hit', 'block', 'def'].forEach(function (k) { c.s[k] = Math.max(1, c.s[k] - (1 + Math.floor(rnd() * 2))); }); c.s.mental = Math.min(99, c.s.mental + 1); cmNews('A step slower at the net and on defense, but smarter than ever.'); }
-    if (c.age >= 31 && c.partner && c.partner.s) ['hit', 'block', 'def'].forEach(function (k) { c.partner.s[k] = Math.max(1, c.partner.s[k] - (1 + Math.floor(rnd() * 2))); });   // her partner ages too
+    ptAge(c);   // her partner ages too
     if (c.stage === 'youth') { c.pending = { type: 'partner', opts: cmPartnerChoice() }; cmNews('New club season: time to pick a ' + cmDiv(c.age) + ' partner.'); cmNewGoals(); }
     if (c.age >= 40) c.pending = { type: 'retire' };
   }
   function cmNewYear() {
     var c = CM, s = c.season;
     var y0 = c.yr0 || { s: c.s, ab: Object.keys(c.ab || {}), rank: cmRank(), ovr: cmOvr(c.s) };
-    c.recap = { y: c.year, age: c.age, st: cmStageLbl(), w: s.w, l: s.l, t: s.titles, best: s.best || '-', bw: s.bw || null, s0: y0.s, s1: Object.assign({}, c.s), ab: Object.keys(c.ab || {}).filter(function (k) { return y0.ab.indexOf(k) < 0; }), rank0: y0.rank, rank1: cmRank(), chem: c.partner ? Math.round(c.partner.chem || 0) : 0, pn: c.partner ? c.partner.name : '' };
+    c.recap = { y: c.year, age: c.age, st: cmStageLbl(), w: s.w, l: s.l, t: s.titles, best: s.best || '-', bw: s.bw || null, s0: y0.s, s1: Object.assign({}, c.s), ab: Object.keys(c.ab || {}).filter(function (k) { return y0.ab.indexOf(k) < 0; }), rank0: y0.rank, rank1: cmRank(), chem: c.partner ? Math.round(c.partner.chem || 0) : 0, pn: c.partner ? ptView(c).name : '' };
     c.seasons.push({ y: c.year, age: c.age, st: c.stage === 'college' && c.collegeYr ? c.school.n + ' \u00b7 Year ' + c.collegeYr : cmStageLbl(), w: s.w, l: s.l, t: s.titles, best: s.best || '-', rank: cmRank(), lk: cmLookStage(c) });
     c.year++; c.week = 1; c.pts = Math.round(c.pts * 0.4);
     if (c.world) wdSeason(c.world, c.year); c.season = { w: 0, l: 0, titles: 0, best: '' };
@@ -607,8 +583,8 @@
       if (cmPerk('physio')) c.energy = clamp(c.energy + 6, 0, 100);
       if (rnd() < R.risk) { var kn = R.knee >= R.shoulder; c.inj = kn ? 1 + Math.floor(rnd() * 4) : 1 + Math.floor(rnd() * 3); c.injN = (c.injN || 0) + 1; cmNews('Injury: ' + oneOf(kn ? ['sore knee (jumper\'s knee)', 'heel pain from all the jumping', 'rolled an ankle', 'strained a hamstring'] : ['tweaked a shoulder', 'sore hitting shoulder', 'jammed a finger', 'tight back']) + '. Out ' + c.inj + ' week' + (c.inj > 1 ? 's' : '') + '.' + (R.over > 0 ? ' The extra hours caught up with her.' : ''), true); }
     } else { c.energy = clamp(c.energy + 12, 0, 100); bodyWeek(c.bd, c.ev && c.ev.log && c.ev.log.length ? { hit: 1, block: 0.6, def: 0.8, pass: 0.6, serve: 0.4, set: 0.5, sand: 0.5 } : {}, c.age); }
-    if (c.partner && !c.inj) c.partner.chem = Math.min(100, (c.partner.chem || 0) + 0.4);
-    cmPartnerGrow(); cmFlavor(); cmGoals();
+    ptWeek(c);   // her partner: chemistry and training (src/30a)
+    cmFlavor(); cmGoals();
     if (train) cmChoiceMaybe();
     cmWorldWeek(c);
     c.ev = null; c.week++;

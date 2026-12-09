@@ -1,6 +1,6 @@
 # Partner system
 
-**Status:** the design is **approved** (Eli, 2026-12-09, his picks from the options page https://claude.ai/artifact/NXCkSdrN78obDECeiCZqTX). **Nothing is built yet.** It is built in the stages in section 3, one pull request per stage, each on Eli's go.
+**Status:** the design is **approved** (Eli, 2026-12-09, his picks from the options page https://claude.ai/artifact/NXCkSdrN78obDECeiCZqTX). It is built in the stages in section 3, one pull request per stage, each on Eli's go. **Stage 0 is built** (`src/30a-partner.js`, checked by `tests/partners.js`): read the partner with `ptView(c)`, change her with the `pt*` functions there.
 **For Lily only.** Bare's Rec Career is frozen.
 
 Read this before you change partner code, chemistry, the partner draft or the Team screen. How partners work today: `docs/handoff.md` and `docs/world.md`.

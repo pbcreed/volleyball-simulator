@@ -394,7 +394,7 @@
   function wdTarget(kind, id) {
     if (kind === 'eli') return { kind: kind, title: 'Bare', look: C.eliLook, J: tok('--leg'), isEli: true, done: function () { if ($('pv-eli')) drawEliPreview(); } };
     if (kind === 'clover' && CM) return { kind: kind, title: 'Lily', look: CM.look, J: tok('--leg'), done: function () { renderCM(); } };
-    if (kind === 'partner' && CM && CM.partner) return { kind: kind, title: String(CM.partner.name || 'Partner').split(' ')[0], look: CM.partner.look, J: teamJ(CM.look, tok('--leg')), done: function () { renderCM(); } };
+    if (kind === 'partner' && CM && CM.partner) return { kind: kind, title: ptFirst(CM), look: ptView(CM).look, J: teamJ(CM.look, tok('--leg')), done: function () { renderCM(); } };
     if (kind === 'lori') return { kind: kind, title: 'Prez and Lily', look: C.fans.lori, J: tok(SHIRTS[C.fans.lori.shirt] || '--good'), lori: true, done: function () { if ($('fansGrid')) renderFans(); if (arena) drawScene(); } };
     var m = C.roster.filter(function (x) { return x.id === id; })[0];
     if (m) return { kind: 'mate', id: id, title: m.name, look: m.look, J: tok('--leg'), done: function () { drawPreview(m); } };
@@ -404,7 +404,7 @@
      they play: three hairs, two tops, two bottoms, and the colors. The picks are stored in the same look fields the classic
      Wardrobe uses, so saves don't change; the classic choices stay in the save and show again with Characters on classic. */
   var WD_MQ = [['hair', 'Hair', ['hair', 'hc']], ['skin', 'Skin', ['sk']], ['top', 'Top', ['top', 'topc', 'team']], ['bottom', 'Bottom', ['slen', 'shorts']]];
-  var WD_MQV = { hair: ['ponytail', 'short', 'long'], top: ['tank', 'crop top', 'sports bra'], slen: ['regular', 'compression', 'leggings', 'brief'] }, WD_MQN = { 'top:sports bra': 'Pro top', 'slen:regular': 'Shorts', 'slen:compression': 'Bike shorts', 'slen:brief': 'Pro bottom' };
+  var WD_MQV = { hair: ['ponytail', 'short', 'long'], top: ['tank', 'crop top', 'long sleeve', 'sports bra'], slen: ['regular', 'compression', 'leggings', 'brief'] }, WD_MQN = { 'top:sports bra': 'Pro top', 'top:long sleeve': 'Sun shirt', 'slen:regular': 'Shorts', 'slen:compression': 'Bike shorts', 'slen:brief': 'Pro bottom' };
   function wdMq(T) { return !!T && (T.kind === 'clover' || T.kind === 'partner') && mqOn(); }
   // the mannequin piece a saved value shows as (a classic bun is a ponytail here), so the right chip is lit
   function wdMqCur(k, v) { return k === 'hair' ? MQ_HAIRSTYLE[v] || 'ponytail' : k === 'top' ? (MQ_PROTOP[v] ? 'sports bra' : MQ_TOP[v] ? v : 'tank') : k === 'slen' ? (MQ_PROBOTTOM[v] ? 'brief' : MQ_BOTTOM[v] ? v : 'regular') : v; }
@@ -450,7 +450,7 @@
       return '<div class="wgrp"><div class="label">' + lbl + '</div><div class="wchips">' + chips + '</div></div>';
     }).join('');
     return '<div class="wdbg" data-wdx="1"></div><div class="wdcard" role="dialog" aria-modal="true" aria-label="Wardrobe: ' + esc(T.title) + '">' +
-      '<div class="wdhead"><div><span class="px">WARDROBE</span><b>' + esc(T.title) + '</b></div>' + (mq && CM && CM.partner ? '<div class="wdwho">' + [['clover', 'Lily'], ['partner', String(CM.partner.name || 'Partner').split(' ')[0]]].map(function (w) { return '<button type="button" class="btn ghost' + (T.kind === w[0] ? ' on' : '') + '" data-wwho="' + w[0] + '">' + esc(w[1]) + '</button>'; }).join('') + '</div>' : '') + '<span class="mini"' + tipA('Unlocks', 'Many emblems, hair colors and accessories unlock through achievements in Lily\'s Career and Bare\'s Rec Career. The Simulator never unlocks anything.') + '>' + icon('star', 10) + ' ' + nU + ' / ' + Object.keys(UNL).length + ' unlocks</span><button type="button" class="btn" data-wdx="1">Done</button></div>' +
+      '<div class="wdhead"><div><span class="px">WARDROBE</span><b>' + esc(T.title) + '</b></div>' + (mq && CM && CM.partner ? '<div class="wdwho">' + [['clover', 'Lily'], ['partner', ptFirst(CM)]].map(function (w) { return '<button type="button" class="btn ghost' + (T.kind === w[0] ? ' on' : '') + '" data-wwho="' + w[0] + '">' + esc(w[1]) + '</button>'; }).join('') + '</div>' : '') + '<span class="mini"' + tipA('Unlocks', 'Many emblems, hair colors and accessories unlock through achievements in Lily\'s Career and Bare\'s Rec Career. The Simulator never unlocks anything.') + '>' + icon('star', 10) + ' ' + nU + ' / ' + Object.keys(UNL).length + ' unlocks</span><button type="button" class="btn" data-wdx="1">Done</button></div>' +
       '<div class="wdbody"><div class="wdstage"><canvas id="wdBig" width="160" height="280" aria-label="Preview of ' + esc(T.title) + '"></canvas><div class="wdpose">' +
       WD_POSES.map(function (q) { return '<button type="button" class="btn ghost' + (WD.pose === q[0] ? ' on' : '') + '" data-wpose="' + q[0] + '">' + q[1] + '</button>'; }).join('') + '<button type="button" class="btn ghost" data-wturn="1">Turn</button></div></div>' +
       '<div class="wdopts"><div class="wdtabs" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" class="wtab" aria-selected="' + (t[0] === WD.tab) + '" data-wtab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div class="wdlist">' + groups + '</div></div></div></div>';

@@ -1,0 +1,132 @@
+// Lily's partner rules on their own (src/30a-partner.js), in plain Node: no browser, no page.
+//  1. The part loads and runs with only the world (src/17) and the shared helpers it names in PT_NEEDS.
+//  2. One home (docs/partners.md, Stage 0): an older save's partner moves onto her world player once. Who she is
+//     (name, look, archetype, skill sheet and its XP, body) lives there; the career keeps only the partnership.
+//     Reading her gives exactly what the old save held, and a second repair changes nothing.
+//  3. A partner with no world player keeps everything where it was (only her personality is saved).
+//  4. Reading her never changes the save, except through her own skill sheet and look (training, the Wardrobe).
+//  5. Leaving Lily: her sheet, XP and body go; her name and look stay with the world player.
+//  6. The weekly rules are unchanged: chemistry +0.4 a week (not while Lily is hurt) and +3 a match, up to 100;
+//     her training follows the same XP rule as before Stage 0, dice for dice.
+//  7. No other part of the game reads who she is straight from c.partner (it would miss the world player).
+// Run: node tests/partners.js   (under 1 s)
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.join(__dirname, '..');
+const fails = [];
+const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.push(msg); console.log('  FAIL ' + msg); } };
+const src = (f) => fs.readFileSync(path.join(root, 'src', f), 'utf8');
+
+// the shared helpers the part may use (PT_NEEDS), as the game defines them (src/10, src/30); dice are seeded here
+const HELPERS = `
+  var SK = ['serve', 'pass', 'set', 'hit', 'block', 'def', 'mental'];
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  var __a = 12345; function rnd() { __a |= 0; __a = __a + 0x6D2B79F5 | 0; var t = Math.imul(__a ^ __a >>> 15, 1 | __a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+  function reseed(s) { __a = s; }
+  function oneOf(a) { return a[Math.floor(rnd() * a.length)]; }
+  ${src('10-core-abilities-tooltips.js').match(/function hashN\(t\) \{[^\n]*\}/)[0]}
+  ${src('30-lily-career.js').match(/function cmOvr\(s\) \{[^\n]*\}/)[0]}
+  ${src('30-lily-career.js').match(/function cmNeed\(v\) \{[^\n]*\}/)[0]}
+  ${src('30-lily-career.js').match(/function cmAgeMult\(a\) \{[^\n]*\}/)[0]}
+`;
+function load() {
+  const ctx = vm.createContext({});
+  const names = ['ptHome', 'ptView', 'ptSheet', 'ptFirst', 'ptMove', 'ptDrop', 'ptHomeFix', 'ptChem', 'ptMatch', 'ptWeek', 'ptGrow', 'ptKeep', 'ptAge', 'ptOverFix', 'ptSplit', 'ptXpm', 'cmTraitOf', 'cmFit', 'PT_NEEDS', 'PT_CHEM', 'CM_PGROW', 'wdNew', 'wdById', 'wdAdd', 'wdLilyPair', 'wdLilyRelease', 'reseed', 'rnd', 'oneOf', 'SK', 'clamp', 'cmOvr', 'cmNeed', 'cmAgeMult'];
+  vm.runInContext('(function () {' + HELPERS + src('17-world.js') + '\n' + src('30a-partner.js') + '\nthis.api = {' + names.map((n) => n + ': ' + n).join(', ') + '};\n}).call(this);', ctx, { filename: 'partners' });
+  return ctx.api;
+}
+let A;
+try { A = load(); check(true, 'src/30a-partner.js loads in plain Node with the world and its named helpers'); } catch (e) { check(false, 'loads in plain Node: ' + e.message); process.exit(1); }
+check(JSON.stringify(A.PT_NEEDS) === JSON.stringify(['SK', 'clamp', 'rnd', 'oneOf', 'hashN', 'cmOvr', 'cmNeed', 'cmAgeMult']), 'PT_NEEDS names exactly the helpers this check provides');
+
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const SELF = ['name', 'look', 's', 'xp', 'bd', 'g', 'arch'];
+const DEAL = ['role', 'growth', 'xpm', 'rel', 'split', 'trait', 'chem', 'wid'];
+// a career with a world and an older-shape partner, as saves before Stage 0 hold it
+function oldCareer(seed) {
+  A.reseed(seed);
+  const W = A.wdNew(seed, 2044), p = A.wdAdd(W, 2044 - 26, 60, 'p', null); p.n = 'Ava Carter';
+  A.wdLilyPair(W, p.i);
+  const s = {}; A.SK.forEach((k, i) => { s[k] = 55 + i; });
+  return { age: 26, stage: 'pro', s: { serve: 60, pass: 60, set: 60, hit: 60, block: 60, def: 60, mental: 60 }, world: W,
+    partner: { name: 'Ava Carter', arch: 'setter', s, g: 'f', bd: { h: 180, build: 'athletic' }, look: { hair: 'bun', hc: '#331100', body: 'athletic' }, xp: { serve: 3.5 },
+      role: 'star', growth: 'rising', xpm: 0.8, rel: 0.12, split: 0.4, trait: 'critic', chem: 41.2, wid: p.i } };
+}
+
+// 2. one home
+{
+  const c = oldCareer(1), before = clone(c.partner);
+  check(A.ptHomeFix(c) === true, 'an older save\'s partner is repaired once');
+  const wp = A.wdById(c.world, before.wid);
+  check(Object.keys(c.partner).sort().join() === DEAL.filter((k) => before[k] != null).sort().join(), 'the career keeps only the partnership (' + Object.keys(c.partner).sort().join(', ') + ')');
+  check(wp.n === before.name && JSON.stringify(wp.lk) === JSON.stringify(before.look) && wp.s && wp.xp && wp.bd && wp.g === 'f', 'her world player holds her name, look, skill sheet, XP and body');
+  const v = A.ptView(c), same = SELF.concat(DEAL).every((k) => JSON.stringify(v[k]) === JSON.stringify(before[k]));
+  check(same, 'reading her gives exactly what the old save held');
+  const snap = JSON.stringify(c);
+  check(A.ptHomeFix(c) === false && JSON.stringify(c) === snap, 'a second repair changes nothing');
+  check(A.ptFirst(c) === 'Ava' && A.ptSheet(c) === wp.s, 'her first name and skill sheet are read from the world player');
+}
+// 3. no world player
+{
+  const c = oldCareer(2); delete c.world; delete c.partner.trait; const before = clone(c.partner);
+  check(A.ptHomeFix(c) === true && c.partner.trait === A.cmTraitOf({ name: before.name }), 'with no world, only her personality is saved');
+  delete c.partner.trait; check(JSON.stringify(c.partner) === JSON.stringify(before), 'with no world, everything else stays in c.partner');
+  c.partner.trait = 'steady';
+  check(A.ptHomeFix(c) === false, 'and a second repair changes nothing');
+  const v = A.ptView(c); check(SELF.every((k) => JSON.stringify(v[k]) === JSON.stringify(before[k])), 'reading her gives what c.partner holds');
+}
+// 4. reading never changes the save
+{
+  const c = oldCareer(3); A.ptHomeFix(c); const snap = JSON.stringify(c);
+  const v = A.ptView(c); v.chem = 99; v.name = 'Someone Else'; v.role = 'grinder';
+  check(JSON.stringify(c) === snap, 'changing what ptView returned changes nothing saved');
+  v.s.serve += 1; v.look.hair = 'curly';
+  check(A.wdById(c.world, c.partner.wid).s.serve === v.s.serve && A.wdById(c.world, c.partner.wid).lk.hair === 'curly', 'her skill sheet and look are her own objects (training and the Wardrobe reach her)');
+}
+// 5. leaving Lily
+{
+  const c = oldCareer(4); A.ptHomeFix(c); const wp = A.ptHome(c), n = wp.n, lk = clone(wp.lk);
+  A.wdLilyRelease(c.world, wp.i, A.cmOvr(wp.s)); A.ptDrop(wp);
+  check(!wp.s && !wp.xp && !wp.bd && !wp.g && wp.n === n && JSON.stringify(wp.lk) === JSON.stringify(lk) && wp.m !== 'L', 'leaving: sheet, XP and body go, name and look stay, she is back in the pool');
+  check(A.ptHome(c) === null && A.ptSheet(c) === undefined, 'a partnership whose player left has no home to read');
+}
+// 6. weekly rules, dice for dice against the rule as it was before Stage 0 (src/30 cmPartnerGrow, Dec 9)
+function oldGrow(CM, p) {
+  const g = p.growth || 'steady', base = A.CM_PGROW[g] != null ? A.CM_PGROW[g] : 4.6;
+  if (!p.xp) p.xp = {};
+  if (!base) { if (A.rnd() < 0.08) { const kd = A.oneOf(A.SK); p.s[kd] = Math.max(5, p.s[kd] - 1); } return; }
+  if (A.cmOvr(p.s) - A.cmOvr(CM.s) >= (g === 'rising' ? 5 : 3)) return;
+  const sch = CM.stage === 'college' && CM.school ? CM.school.tb : 1;
+  A.SK.forEach((k) => { p.xp[k] = (p.xp[k] || 0) + base * A.cmAgeMult(CM.age) * A.clamp((86 - p.s[k]) / 18, 0.08, 1) * sch; while (p.xp[k] >= A.cmNeed(p.s[k]) && p.s[k] < 95) { p.xp[k] -= A.cmNeed(p.s[k]); p.s[k]++; } });
+}
+for (const growth of ['rising', 'steady', 'peaked']) {
+  const o = oldCareer(5); o.partner.growth = growth; o.age = 15; o.stage = 'youth'; o.s = Object.fromEntries(A.SK.map((k) => [k, 70]));
+  const n = clone(o); n.world = o.world; A.ptHomeFix(n);
+  A.reseed(77); const ref = clone(o.partner); for (let w = 0; w < 60; w++) { oldGrow(o, ref); ref.chem = Math.min(100, (ref.chem || 0) + 0.4); }
+  A.reseed(77); for (let w = 0; w < 60; w++) A.ptWeek(n);
+  const v = A.ptView(n);
+  check(JSON.stringify(v.s) === JSON.stringify(ref.s) && JSON.stringify(v.xp) === JSON.stringify(ref.xp) && Math.abs(v.chem - ref.chem) < 1e-9, growth + ' partner: 60 weeks of training and chemistry match the rule before Stage 0');
+}
+{
+  const c = oldCareer(6); A.ptHomeFix(c); c.partner.chem = 99; c.inj = 2; A.ptWeek(c);
+  check(c.partner.chem === 99, 'no chemistry from a week while Lily is hurt');
+  c.inj = 0; A.ptMatch(c); check(c.partner.chem === 100, 'a match together adds 3, up to 100');
+  check(A.ptSplit(c) === 0.4 && A.ptXpm(c) === 0.8 && A.ptSplit({}) === 0.5 && A.ptXpm({}) === 1, 'prize split and match XP come from the partnership (defaults 50% and 1)');
+}
+// 7. who she is is read only through src/30a
+{
+  const allowed = { '30a-partner.js': 1, '37-bare-career-match-xp.js': 1 };   // Bare's frozen career has its own partners
+  const bad = [];
+  fs.readdirSync(path.join(root, 'src')).filter((f) => f.endsWith('.js') && !allowed[f]).forEach((f) => {
+    src(f).split('\n').forEach((line, i) => {
+      if (/\bpartner\.(name|look|s|arch|xp|bd)\b/.test(line) && !/before Stage 0/.test(line)) bad.push(f + ':' + (i + 1));
+    });
+  });
+  check(bad.length === 0, 'no other part reads her name, look, sheet, archetype, XP or body from c.partner' + (bad.length ? ': ' + bad.join(', ') : ''));
+}
+
+console.log(fails.length ? '\n' + fails.length + ' FAILED' : '\nAll partner checks passed.');
+process.exit(fails.length ? 1 : 0);

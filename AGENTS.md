@@ -81,6 +81,7 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `match-dice` | Each match uses only its own seeded dice; screens never draw game dice | about 1 s |
 | `engine` | The match engine (`src/10` to `src/16`) plays seeded matches in plain Node, no browser: identical to the balance baseline, and it never touches the page, storage or screen code | about 15 s |
 | `world` | The player world (`src/17`) in plain Node: repeatable, real-looking ages and careers, the results formula agrees with the engine, upsets match the real tour, stays small | about 2 s |
+| `partners` | Lily's partner rules (`src/30a`) in plain Node: one home on the world player, old saves repaired once, reading never changes the save, weekly rules unchanged, no other part reads who she is from `c.partner` | under 1 s |
 | `match-resume` | A watched career match closed and reopened at any point is the same match, on computer and phone; a replay that misses its checkpoint is finished by Lily; bad match saves are dropped | about 45 s |
 | `career-key-rally` | Take rally in Lily's watched career matches: three uses, XP, the Off setting, closed and reopened mid key rally is the same match and career, on computer and phone | about 15 s |
 | `save-safety` | The "not saved" warning, and the newer copy wins between this device and the claude.ai account | about 10 s |
@@ -89,6 +90,7 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `build-current` | `game/index.html` is exactly the `src/` parts joined | under 1 s |
 | `art-palette` | The art palette is one list (game and Aseprite copy), and every character color and ramp is on it | under 1 s |
 | `first-guide` | The first-five-minutes guide shows on a new career, skips by button or Escape, never returns, and stays out of the save | about 8 s |
+| `wardrobe` | The Wardrobe dresses the match players: picks are what plays and survive a reload, the pro top and bottom are locked and never drawn under 18, all 48 looks stack from the sheet's layers, classic characters keep the classic Wardrobe | about 6 s |
 | `career-clock` | The career clock: paused on open, days tick at the chosen speed, waits for what needs the player, plays exactly the career Continue plays, the list of stops, nothing in the save, computer and phone | about 12 s |
 | `career-dice` | Fixed career dice: the same career and presses give the same weeks whatever the page's own dice do, reloads and tab presses change nothing, two careers don't share dice, computer and phone | about 14 s |
 | `wardrobe` | The Wardrobe dresses the match players: picks are what plays and survive a reload, the pro top and bottom are locked and never drawn under 18, all 12 looks stack from the sheet's layers, classic characters keep the classic Wardrobe | about 6 s |
