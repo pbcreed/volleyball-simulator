@@ -285,7 +285,8 @@
   var KR_XP = 1;
   function krSkillOf(d) { return d.kind === 'receive' ? 'pass' : d.kind === 'serve' ? 'serve' : d.kind === 'set' ? 'set' : d.kind === 'defend' ? (d.info && d.info.role === 'block' ? 'block' : 'def') : 'hit'; }
   function krXpSk(hist) { return (hist || []).map(function (h) { return h.sk; }).filter(function (k) { return SK.indexOf(k) >= 0; }); }
-  function krXpMark(r, sk) { if (!sk || !sk.length) return; var x = {}; sk.forEach(function (k) { x[k] = Math.round(((x[k] || 0) + KR_XP / sk.length) * 1000) / 1000; }); r.krx = x; }
+  // the shares are rounded to 0.001 and the last skill takes what's left, so three picks still add up to the full KR_XP (not 0.999)
+  function krXpMark(r, sk) { if (!sk || !sk.length) return; var n = {}, x = {}, left = KR_XP; sk.forEach(function (k) { n[k] = (n[k] || 0) + 1; }); var ks = Object.keys(n); ks.forEach(function (k, i) { x[k] = Math.round((i === ks.length - 1 ? left : KR_XP * n[k] / sk.length) * 1000) / 1000; left -= x[k]; }); r.krx = x; }
   function krHandBack() {
     var K = play && play.kr, d; if (!K) return;
     while ((d = K.drv.decision()) && K.drv.M.rallies.length === K.k) K.drv.commit(d, {});

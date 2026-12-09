@@ -34,7 +34,7 @@ const ACT = `(function () {
   setPause(true);
   mresSkipTo(1); mresCheckpoint(); save();
   var k = 2; mresSkipTo(k); mresCheckpoint();
-  while (!toLeft() && k < 30) { mresSkipTo(++k); mresCheckpoint(); }
+  while (!toLeft() && k < play.M.rallies.length - 6) { mresSkipTo(++k); mresCheckpoint(); }
   $('toBtn').click();
   mresSkipTo(k + 3); mresCheckpoint(); liveFire();
   mresSkipTo(k + 5); mresCheckpoint();

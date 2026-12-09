@@ -132,7 +132,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     // holes), defending far from the system's spot must cost clearly more kills (before K4b it cost none).
     var tally = function (pickFn, seed0, iqOn) {
       var o = { serves: 0, bad: 0, att: 0, kills: 0 };
-      for (var i = 0; i < 16; i++) {
+      for (var i = 0; i < 48; i++) {
         var tt = teams(500 + i, 8.25, 'f', null), drv6 = krMatch(tt.us, tt.them, 2, plan(null, 'f', iqOn ? null : { iq: false }), 'best3', seed0 + i, null, 0), M6 = play(drv6, pickFn);
         M6.rallies.forEach(function (rl) {
           var e0 = rl.ev[0], e1 = rl.ev[1] || {};

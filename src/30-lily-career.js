@@ -270,12 +270,13 @@
     return P;
   }
   function cmServes(v, ps, ab) {
-    var can = SVT.filter(function (t) { return t === 'basic' || (ab ? ab[t] > 0 : ABIL[t].lv <= v); });
+    var can = SVT.filter(function (t) { return t === 'basic' || (ab ? ab[t] > 0 : abTry(ABIL[t]) <= v); });
     var pri = ps && ps.svPri ? ps.svPri.map(function (t) { return t === 'best' ? can[can.length - 1] : t; }).filter(function (t, i, a) { return can.indexOf(t) >= 0 && a.indexOf(t) === i; }) : [];
-    return { can: can, pref: pri[0] || (ps && ps.serve && can.indexOf(ps.serve) >= 0 ? ps.serve : can[can.length - 1]), weak: [], side: 'none', pri: pri };
+    var st = ab ? can : can.filter(function (t) { return t === 'basic' || ABIL[t].lv <= v; });   // others lead with their newest steady serve and try the shaky one now and then
+    return { can: can, pref: pri[0] || (ps && ps.serve && can.indexOf(ps.serve) >= 0 ? ps.serve : (st.length ? st : can)[(st.length ? st : can).length - 1]), weak: [], side: 'none', pri: pri };
   }
   function cmShots(v, style, ps, ab) {
-    var unl = ATT.filter(function (t) { return ABIL[t].base || (ab ? ab[t] > 0 : ABIL[t].lv <= v); }), can = unl;
+    var unl = ATT.filter(function (t) { return ABIL[t].base || (ab ? ab[t] > 0 : abTry(ABIL[t]) <= v); }), can = unl;
     if (ps && ps.shotPri) { var pri = ps.shotPri.filter(function (t) { return can.indexOf(t) >= 0; }); return { can: can, fav: pri[0] || (can.indexOf('cross') >= 0 ? 'cross' : can[0]), style: style, pri: pri }; }
     return { can: can, fav: ps && can.indexOf(ps.fav) >= 0 ? ps.fav : can.indexOf('cross') >= 0 ? 'cross' : can[0], style: style };
   }
@@ -284,6 +285,7 @@
     SK.forEach(function (k) { p[k] = clamp(Math.round(src.s[k] * f), 1, 99); });
     var ps = me ? cmPSDefault() : null;   // no playstyle to set: the game picks her shots and serves from what she knows
     if (me) { abCareerFix(CM, 'Lily'); p.ab = CM.ab; p.abRef = CM.ab; p.ds = CM.ds; p.abNote = cmAbNote; }
+    var ag0 = me ? CM.age : src.age; if (ag0 != null) p.age = ag0;
     var fm = cmFormNow(); if (fm) p.mor0 = (CM_FORM[fm] || 0) * (me ? 1 : 0.6);
     p.sr = cmServes(src.s.serve, ps, me ? CM.ab : null); p.atk = cmShots(src.s.hit, me ? ps.style : src.arch === 'blocker' ? 'power' : src.arch === 'setter' ? 'placement' : 'balanced', ps, me ? CM.ab : null);
     return p;
@@ -575,7 +577,7 @@
       var A = cmAsp(c), R = trCalc(c, t, { B: B, age: c.age, energy: c.energy, asp: A.asp, aspF: A.aspF, spx: specXpM(c), riskM: cmPerk('physio') ? 0.4 : 1, base: 20 });
       var ups = cmGain(R.x, clamp(c.energy / 70, 0.45, 1.1) * (mult || 1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1));
       var bdd = bodyWeek(c.bd, t, c.age);
-      abCareerFix(c, 'Lily'); abWeek(c, f === 'def' || (t.def || 0) >= B * 0.2 ? 'def' : 'balanced', clamp(R.sh / B, 0, 1.4) * 0.75 * (mult || 1) * (cmPerk('coach') ? 1.5 : 1), 'Lily', cmNews, cmAbToast);
+      abCareerFix(c, 'Lily'); abWeek(c, f === 'def' || (t.def || 0) >= B * 0.2 ? 'def' : 'balanced', clamp(R.sh / B, 0, 1.4) * 0.75 * (mult || 1) * (cmPerk('coach') ? 1.5 : 1), 'Lily', cmNews, cmAbToast, t);
       abAnnounce(c, 'Lily', cmNews, function (ks) { try { cmToast('<span class="px tl">READY TO LEARN</span><span class="up">' + ks.map(function (k) { return ABIL[k].n; }).join(', ') + '</span>', 'lvl'); } catch (x) {} });
       c.energy = clamp(c.energy + R.dE, 0, 100);
       var W0 = c._wk, PF2 = cmPracNow() || (G && G.g ? { g: G.g, mult: G.mult } : null);

@@ -128,6 +128,15 @@ Eli's picks are in `decisions.md` (2026-12-09). The goal is a true daily simulat
 - **Rec**: logged real weeks play out as Eli actually lived them. Hours over budget cost family and work. Game ratings give temporary form nudges. League night is Wednesday.
 - **Other**: an ask-once sheet confirms Eli's and Lily's body numbers. Opponents have gender, bodies and team colors. Idle Tour is hidden.
 
+## Abilities: try early, steady slowly (Dec 9)
+Code: `src/10` (`ABIL`, `abTry`, `abFrac`, `abCap`, `abRate`, `abGate`, `autoAb`, `abLearn`, `abWeek`, `abDayDraw`, `abDayApply`), the serve pick `serveSafe` in `src/15`, `cmServes` in `src/30`. Decision: `docs/decisions.md`, 2026-12-09.
+- **Levels.** Each ability has its steady level `lv`. Techniques also have a try level `tl` (float 12, sky 24, zone 30, jump float 38, topspin 50, hand 18, jump set 42, line 18, pokey 30, high line 34, cut 44, block 3 32, block 4 38). Jump float and jump set need age 14, topspin age 14 and a sand jump of 30 cm (`ag`, `sj`). Abilities without `tl` work as before.
+- **Below `lv`:** with `f` = (skill − tl) / (lv − tl), reliability can't pass `0.4 + 0.6 f` and each rep counts `0.25 + 0.75 f`. Values already above the ceiling are kept, not lowered (old saves, 8A). No new save fields.
+- **Reps:** match uses as before (max 8 a match, practice matches half). Lily's training week also adds `min(3, hours on the skill) × 0.5` use-equivalents (`abWeek`'s `hrs`). Bare passes no hours.
+- **Made-up players** (`autoAb`): steady 0.6–1 as before; tried early `0.3 + 0.3 f`. They lead with their newest steady serve and shot (`abPrep`, `cmServes`) and try a shaky one on the 15% random serve pick.
+- **Day form (3C):** at match start, one draw per player per technique below `lv` and under 100% (`S.day`, saved in the match state so a resume plays the same day): reliability ± up to 35% of what's missing.
+- **Shaky serve:** besides the old error and ace terms, the pass gets `+5 × (1 − m)`. **Serve pick (6C):** a serve under 75% is swapped for the hardest serve at 75%+ when the point is tight and late (`PRESS.on`) or the server's team trails by 3+.
+
 ## Specialization tiers
 Picking the same spec again (up to III): ability strength ×1 / ×1.5 / ×1.9, XP in its skills +20% / +28% / +36%, skill ceiling +4 / +8 / +12. Picks need the spec's value at 41 / 51 / 63 (one pick at 16, one in college, one as a pro). Win-rate effects of tiers II and III have not been measured yet.
 
