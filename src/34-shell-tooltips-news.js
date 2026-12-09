@@ -229,7 +229,7 @@
   function inboxSeen(o) { if (o && o.nid && o.seenId !== o.nid) { o.seenId = o.nid; save(); } }
   function contBtn(m, nd, ns) {
     var at = m === 'cm' ? 'data-act' : 'data-ec';
-    return '<button type="button" class="contb' + (nd ? ' need' : '') + '" ' + at + '="cont"' + tipA('Continue', nd ? 'Something needs you first: ' + nd + '. Continue takes you to it.' : 'Advances week by week and stops at: ' + ns + '. It also stops sooner if a decision, an injury, a new [[ability]] or low [[energy]] comes up.') + '><span>' + (nd ? 'Go to it' : 'Continue') + ' &#9656;</span><small>' + esc(nd ? 'Needs you: ' + nd : 'Stops at: ' + ns) + '</small></button>';
+    return '<button type="button" class="contb' + (nd ? ' need' : '') + '" ' + at + '="cont"' + tipA('Continue', nd ? 'Something needs you first: ' + nd + '. Continue takes you to it.' : 'Skips ahead week by week and stops at: ' + ns + '. It also stops sooner if a decision, an injury, a new [[ability]] or low [[energy]] comes up.') + '><span>' + (nd ? 'Go to it' : 'Continue') + ' &#9656;</span><small>' + esc(nd ? 'Needs you: ' + nd : 'Stops at: ' + ns) + '</small></button>';
   }
   function wlItem(t, sub, at, v, cls) { return '<button type="button" class="wli' + (cls ? ' ' + cls : '') + '" ' + at + '="tab" data-v="' + v + '"><b>' + t + '</b><span>' + sub + '</span></button>'; }
 
@@ -258,19 +258,31 @@
     return x ? x[1] + ' · ' + x[0] + ' wk' + (x[0] > 1 ? 's' : '') : 'Next week';
   }
   function cmSpecDue(c) { return specOwed(c) > 0 && !(c.specLater && cmAbsW(c) < c.specLater); }
+  // One week of Continue: plays it, then says why time should stop ('' = keep going). s0 is how things stood before
+  // (cmStop0). on: which optional stops count (null = all of them, as Continue does; the clock in src/34a passes the player's list).
+  function cmStop0(c) { return { inj: !!c.inj, ab: !c.proj && abReady(c).length > 0, e: c.energy >= 25, top: c.news[0] }; }
+  function cmStepWeek(c, s0, on) {
+    cmWeek(true, null, true);
+    if (c.retired || c.pending || (c.ev && !c.ev.done) || cmSpecDue(c)) return 'need';
+    var N = cmEventNow(); if (N && N.q && !c.inj) return 'need';
+    if (!!c.inj !== s0.inj && (!on || on.inj)) return 'inj';
+    if (s0.e && c.energy < 25 && (!on || on.energy)) return 'energy';
+    if (!s0.ab && !c.proj && abReady(c).length && (!on || on.ab)) return 'ab';
+    if (on && on.news) { for (var i = 0; i < c.news.length && c.news[i] !== s0.top; i++) if (c.news[i].big) return 'news'; }
+    return '';
+  }
+  // where a stop sends the player: something that needs her goes to Home, a new ability to Train > Abilities
+  function cmStopTab(c, s0) {
+    if (cmNeedsYou(c) || cmSpecDue(c)) cmTab = 'home';
+    else if (!s0.ab && !c.proj && abReady(c).length) { cmTab = 'train'; cmSubV = 'abil'; }
+  }
   function cmContinue() {
     var c = CM = C.cm; if (!c || c.retired || cmBusy) return;
     if (c.ev && c.ev.done) cmWeek(false);
     if (cmNeedsYou(c)) { cmTab = 'home'; return; }
-    var inj0 = !!c.inj, ab0 = !c.proj && abReady(c).length > 0, e0 = c.energy >= 25, n = 0;
-    while (n++ < 60) {
-      cmWeek(true, null, true);
-      if (c.retired || c.pending || (c.ev && !c.ev.done) || !!c.inj !== inj0 || cmSpecDue(c) || (e0 && c.energy < 25)) break;
-      var N = cmEventNow(); if (N && N.q && !c.inj) break;
-      if (!ab0 && !c.proj && abReady(c).length) break;
-    }
-    if (cmNeedsYou(c) || cmSpecDue(c)) cmTab = 'home';
-    else if (!ab0 && !c.proj && abReady(c).length) { cmTab = 'train'; cmSubV = 'abil'; }
+    var s0 = cmStop0(c), n = 0, why = '';
+    while (n++ < 60 && !why) why = cmStepWeek(c, s0);
+    cmStopTab(c, s0);
   }
 
   /* ---- Lily: top bar, nav and watch list ---- */
@@ -288,9 +300,9 @@
     var lk = cmLook(c);
     if (LAY() === 'phone') {
       var all = 'OVR ' + Math.round(o) + ' · ' + cmRankLbl() + '\nRecord ' + c.rec.w + '-' + c.rec.l + ' (this season ' + c.season.w + '-' + c.season.l + ')\n[[energy|Energy]] ' + E + (c.inj ? ' · injured, out ' + c.inj + ' wk' : ' · healthy') + '\n' + S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '\nWeek ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year;
-      return '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + contBtn('cm', nd, ns) + '</div>');
+      return '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + clkHtml(c) + contBtn('cm', nd, ns) + '</div>');
     }
-    return '<div class="bbar">' + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : contBtn('cm', nd, ns)) + '</div>';
+    return '<div class="bbar">' + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : clkHtml(c) + contBtn('cm', nd, ns)) + '</div>';
   }
   function cmWatch(c) {
     var L = [], at = 'data-act', nd = cmNeedsYou(c);
