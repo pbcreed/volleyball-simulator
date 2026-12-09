@@ -115,7 +115,7 @@
     player(HERO_EC ? null : 0, g, ax, A.y + aA.dip, me, tok('--leg'), null, aA.pose, 1, false, t);
     player(HERO_EC ? null : 1, g, bx2, B.y + aB.dip, mate, tok('--up'), null, aB.pose, -1, false, t);
     if (HERO_EC) { var L2 = C.fans.lori; sprite(g, 100, 95, L2, tok(SHIRTS[L2.shirt] || '--good'), null, Math.floor(t / 900) % 5 === 0 ? 'block' : 'idle', 1, false, t); }
-    if (c) { var L = C.fans.lori; sprite(g, 94, 95, L, tok(SHIRTS[L.shirt] || '--good'), null, Math.floor(t / 900) % 5 === 0 ? 'block' : 'idle', 1, false, t); if (c.partner) sprite(g, 106, 95, C.eliLook, tok('--leg'), null, 'idle', 1, false, t); }
+    // (Eli, Dec 9: no parents watching in Lily's home scene)
     var BB = ballPal(); px(g, Math.round(bx) - 2, Math.round(by) - 2, 4, 4, BB.m); px(g, Math.round(bx) - 2, Math.round(by) - 2, 2, 1, BB.a); px(g, Math.round(bx), Math.round(by) + 1, 2, 1, BB.b);
     g.setTransform(1, 0, 0, 1, 0, 0);
     heroRAF = requestAnimationFrame(heroLoop);
