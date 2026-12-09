@@ -10999,6 +10999,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (watch) {
       cmBusy = true; renderCM();
       launchMatch(cmWatchOpts({ base: base, riv: riv ? riv.id : null, tid: O.tid || null, mult: cmMatchMul(base), crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, len: len, plan: plan, usLabel: 'Lily + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name }));
+      save();   // the match's seed was a draw from the career's fixed dice: keep the count (c.dk), so a reload mid-match plays on with the same dice
     } else cmAfterMatch(simMatch(us, them, 2, plan, len), base, riv);
   }
   // The launch options of a watched match of Lily's. L is plain data (the match's recipe, saved by src/30c so a reload
@@ -11009,7 +11010,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       onDone: function (M) { mresClear(); cmBusy = false; var pre = cmSnap(); cmAfterMatch(M, L.base, riv); cmPost(pre); } });
   }
   // XP from what she actually did in the match
-  function cmAfterMatch(M, base, riv) {
+  function cmAfterMatch(M, base, riv) { return cmDice(C.cm, function () { cmAfterMatchRun(M, base, riv); }); }
+  function cmAfterMatchRun(M, base, riv) {
     var c = CM = C.cm, E = c.ev; if (!E) { renderCM(); return; }
     E.opp = null;   // this round's opponent is used up; it stayed scouted while the match was watched, so the screen didn't scout another
     hlAfterMatch(M, base);   // highlights: no randomness, so results are unchanged
@@ -11125,8 +11127,25 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (c.stage === 'college' && c.week === 22) { c.collegeYr++; if (c.collegeYr >= 4) { c.stage = 'pro'; c.lk = 'pro'; c.pts = 0; cmNews('Lily graduates from ' + c.school.n + ' and turns pro!', true); c.pending = { type: 'partner', opts: cmPartnerChoice() }; cmRivals(); cmNewGoals(); } }
     if (c.stage === 'pro' && c.week === 10 && !c.pending) c.pending = { type: 'partner', opts: cmPartnerChoice() };
   }
+  /* ---- fixed dice (Eli, 2026-12-09, pick 7B) ----
+     Everything that happens to a career between matches draws from dice that depend only on the career so far: the world's
+     seed, the week, and how many dice-drawing steps this week has already had (c.dk). So a reload can't re-roll an injury, a
+     career played fast or slow is the same career, and a bug can be played again.
+     A step (a week, a press, a match result) gets its dice at its first draw and takes the week's next number then, so a step
+     that draws nothing (opening a tab) doesn't count, and a week is the same week whether a press or the clock asked for it.
+     Matches keep their own dice (matchCtx, src/13); a watched match's seed is one draw from here. */
+  function cmDice(c, run) {
+    if (!c || !c.world) return run();
+    var gen = null, r0 = rnd;
+    rnd = function () {
+      if (!gen) { var aw = cmAbsW(c), n = c.dk && c.dk.w === aw ? c.dk.n : 0; gen = srng(hashN(c.world.seed + ':' + aw + ':' + n)); c.dk = { w: aw, n: n + 1 }; }
+      return gen();
+    };
+    try { return run(); } finally { rnd = r0; }
+  }
   // one week passes
-  function cmWeek(train, mult, quiet, G) {
+  function cmWeek(train, mult, quiet, G) { return cmDice(CM, function () { cmWeekRun(train, mult, quiet, G); }); }
+  function cmWeekRun(train, mult, quiet, G) {
     var c = CM; if (c.retired) return; c.storyAfter = null; cmBodyFix(c); cmGrow(c);
     if (train && !c.inj && trLoad(c.tr) > 0 && c.partner && mult == null) {
       var PF = cmPracNow();
@@ -11332,7 +11351,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     T.sort(function (a, b) { return Math.abs(a.o - tgt) - Math.abs(b.o - tgt); });
     var t = T[Math.floor(wdR(W) * Math.min(3, T.length))];
     t.p.forEach(function (p) { p.k = 1; p.rv = 1; });
-    return { id: 'r' + Date.now().toString(36) + t.id, a: t.p[0].n, b: t.p[1].n, la: cmWdLook(t.p[0]), lb: cmWdLook(t.p[1]), pa: t.p[0].i, pb: t.p[1].i, edge: edge, w: 0, l: 0, stage: c.stage };
+    return { id: 'r' + cmAbsW(c).toString(36) + t.id, a: t.p[0].n, b: t.p[1].n, la: cmWdLook(t.p[0]), lb: cmWdLook(t.p[1]), pa: t.p[0].i, pb: t.p[1].i, edge: edge, w: 0, l: 0, stage: c.stage };
   }
   function cmRivalOf(c, t) { var a = t.p[0].i, b = t.p[1].i; return (c.rivals || []).filter(function (r) { return r.stage === c.stage && ((r.pa === a && r.pb === b) || (r.pa === b && r.pb === a)); })[0] || null; }
 
@@ -11861,12 +11880,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (c.world) {   // rivals are real teams in the player world; old rivals who moved up to her level keep the rivalry
       var W = c.world, keep = old && rnd() < 0.6 && old.pa && cmTeamOf(W, [old.pa, old.pb]);
       W.P.forEach(function (p) { delete p.rv; });   // last stage's rivalries are over
-      if (keep && keep.p[0].m === keep.p[1].i && wdLvl(keep.p[0], W.y) === cmLvl(c)) { keep.p.forEach(function (p) { p.rv = 1; }); var mw = JSON.parse(JSON.stringify(old)); mw.id = 'r' + Date.now().toString(36) + 'm'; mw.stage = c.stage; c.rivals.push(mw); n = 1; cmNews('Old rivals ' + mw.a + ' and ' + mw.b + ' have moved up too. The rivalry continues.', true); }
+      if (keep && keep.p[0].m === keep.p[1].i && wdLvl(keep.p[0], W.y) === cmLvl(c)) { keep.p.forEach(function (p) { p.rv = 1; }); var mw = JSON.parse(JSON.stringify(old)); mw.id = 'r' + cmAbsW(c).toString(36) + 'm'; mw.stage = c.stage; c.rivals.push(mw); n = 1; cmNews('Old rivals ' + mw.a + ' and ' + mw.b + ' have moved up too. The rivalry continues.', true); }
       for (var wi = 0; wi < n; wi++) { var R = cmWorldRival(c); if (R) { R.id += wi; c.rivals.push(R); } }
       return;
     }
-    if (old && rnd() < 0.6) { var mv = JSON.parse(JSON.stringify(old)); mv.id = 'r' + Date.now().toString(36) + 'm'; mv.stage = c.stage; mv.w = old.w; mv.l = old.l; c.rivals.push(mv); n = 1; cmNews('Old rivals ' + mv.a + ' and ' + mv.b + ' have moved up too. The rivalry continues.', true); }
-    for (var i = 0; i < n; i++) { var a = oneOf(CM_LAST), b = oneOf(CM_LAST.filter(function (x) { return x !== a; })); c.rivals.push({ id: 'r' + Date.now().toString(36) + i, a: a, b: b, la: cmRandLook(), lb: cmRandLook(), edge: 2 + Math.floor(rnd() * 4), w: 0, l: 0, stage: c.stage }); }
+    if (old && rnd() < 0.6) { var mv = JSON.parse(JSON.stringify(old)); mv.id = 'r' + cmAbsW(c).toString(36) + 'm'; mv.stage = c.stage; mv.w = old.w; mv.l = old.l; c.rivals.push(mv); n = 1; cmNews('Old rivals ' + mv.a + ' and ' + mv.b + ' have moved up too. The rivalry continues.', true); }
+    for (var i = 0; i < n; i++) { var a = oneOf(CM_LAST), b = oneOf(CM_LAST.filter(function (x) { return x !== a; })); c.rivals.push({ id: 'r' + cmAbsW(c).toString(36) + i, a: a, b: b, la: cmRandLook(), lb: cmRandLook(), edge: 2 + Math.floor(rnd() * 4), w: 0, l: 0, stage: c.stage }); }
   }
   // ---- season goals
   function cmNewGoals() {
@@ -12515,7 +12534,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     ov.hidden = false;
   }
   $('cmOverlay').addEventListener('click', function (e) { if (!e.target.closest('[data-act="splashok"]')) return; $('cmOverlay').hidden = true; $('cmOverlay').innerHTML = ''; cmSplashNext(); });
-  function cmClick(e) {
+  function cmClick(e) { return cmDice(C.cm, function () { return cmClickRun(e); }); }   // a press draws the career's fixed dice (src/30)
+  function cmClickRun(e) {
     var b = e.target.closest('[data-act]'); if (!b || b.closest('#arena')) return;
     var a = b.dataset.act, c = CM = C.cm;
     if (a === 'splashok') return;

@@ -3,6 +3,13 @@
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
 
+## A second career started without reloading the page plays differently · December 9, 2026
+**Author:** Claude (career clock, fixed dice) · **Status:** waiting on Eli · **Version:** `main` at 9f3a58a, and the fixed-dice pull request
+- **Seen in a test, not in play:** start a career with seeded dice and press the same buttons 60 times; reload the page and do it again: the two careers are identical. Do it twice **without** reloading in between and other players' event results differ from about week 48 on, and Lily's own results after that. Same on `main` before fixed dice.
+- **Not found yet:** which leftover the first career leaves behind. It is not the rival ids (now fixed) and not the game's dice (`rnd` is never drawn outside the fixed dice in that run).
+- **Why it matters:** a player who starts a new career from the menu gets a valid career, but not a repeatable one, so a bug report from such a career can't be replayed. `tests/career-dice.js` opens a fresh page for each career because of it.
+- **Suggested:** find the leftover and clear it in `cmStart`, then let the check start two careers on one page.
+
 ## A player who never opens Train wins about a third of her matches · December 9, 2026
 **Author:** Claude (weekly re-tune) · **Status:** decided (A, keep), Dec 9 · **Version:** `main` at the re-tune pull request
 - **Seen in play (nightly playtests, the `setonce` strategy: Balanced at 12, never opens Train or Abilities again):** 30%, 15%, 44% and 32% wins in four careers (Dec 4 to Dec 9), 0 to 4 titles, against 56% to 73% for players who re-plan. She keeps about 6 hours a week while the budget grows to 8 (youth), 12 (high school), 20 (college) and 25 (pro), and learns no abilities.
