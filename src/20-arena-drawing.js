@@ -440,10 +440,11 @@
       var sinceSw = ck - (pl.swingT == null ? -1e9 : pl.swingT), sinceB = ck - (pl.bumpT == null ? -1e9 : pl.bumpT), sinceS = ck - (pl.setT == null ? -1e9 : pl.setT), sinceL = ck - (pl.landT == null ? -1e9 : pl.landT);
       var sinceA = ck - (pl.atkT == null ? -1e9 : pl.atkT), sinceLd = ck - (pl.loadT == null ? -1e9 : pl.loadT), hitNow = lead(pl.atkJ || 16) + 10, swk = pl.swK || 'hard';
       // every attack has its own body: the full whip, the lazy kid swing, the knuckle jab, the wrist roll, the cut across the body
-      var swEnd = swk === 'poke' ? 260 : swk === 'roll' ? 280 : swk === 'cut' ? 280 : swk === 'soft' ? 340 : pl.big ? 360 : 300;
+      var swEnd = swk === 'under' ? 340 : swk === 'poke' ? 260 : swk === 'roll' ? 280 : swk === 'cut' ? 280 : swk === 'soft' ? 340 : pl.big ? 360 : 300;
       if (pl.drawT != null && ck - pl.drawT >= 0 && ck - pl.drawT < 700 && !(pl.swingT >= pl.drawT) && pose !== 'block') pose = air && pl.big ? 'bow' : 'cock';   // serve: arm drawn back, waiting on the toss
       else if (sinceSw >= 0 && sinceSw < swEnd && pose !== 'block' && swk !== 'none') {
-        if (swk === 'poke') pose = 'poke';
+        if (swk === 'under') pose = sinceSw < 90 ? 'pass' : 'passx';   // underhand serve (basic, skyball): arms swing through low, then follow up toward the target; no run-up, no jump (Dec 9)
+        else if (swk === 'poke') pose = 'poke';
         else if (swk === 'roll') pose = sinceSw < 70 ? 'contact' : 'rollh';
         else if (swk === 'cut') pose = sinceSw < 50 ? 'contact' : 'cutp';
         else if (swk === 'soft') pose = sinceSw < 100 ? 'contact' : sinceSw < 220 ? 'swing1' : 'swing2';

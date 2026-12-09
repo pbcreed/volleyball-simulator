@@ -393,7 +393,7 @@
         cue(a.t - TLR.toss, function () { pl.pose = 'ready'; });
         if (dr) cue(a.t - dr / 1000, function () { pl.drawT = arena.clock; pl.big = ty === 'topspin'; });
         if (sj) cue(a.t - lead(sj) / 1000, function () { pl.jump = sj; pl.pose = 'serve'; });
-        cue(a.t, function () { pl.swingT = arena.clock; touch('serve', 1, ({ basic: 'lob', sky: 'lob', topspin: 'hard' })[ty] || 'float')(); });
+        cue(a.t, function () { pl.swingT = arena.clock; pl.swK = SWK_SERVE[ty] || 'none'; if (!sj) pl.pose = 'ready'; touch('serve', 1, ({ basic: 'lob', sky: 'lob', topspin: 'hard' })[ty] || 'float')(); });
         cue(a.t + 0.5, function () { if (pl.pose === 'serve') pl.pose = 'ready'; });   // landed: she runs in as herself, not in the serve pose (Dec 8)
       } else if (a.a === 'pass' || a.a === 'dig' || a.a === 'beat') {
         cue(tlrPrep(tl, a, 0.4), function () { pl.bumpPrepT = arena.clock; });
