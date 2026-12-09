@@ -203,6 +203,11 @@ K1 needs physical numbers that today's engine doesn't have. They are hidden, and
 | Attack speeds | Hard spike: women 70–90, men 85–105 km/h. Shots (cut, poke, roll) 25–50. Scaled by power. | C |
 | Rally clock check | Women's rallies should average about 7 s and men's 8–10 s at elite level | A |
 
+## 6b. Training with a partner (December 9)
+- **What the game does:** passing, setting, hitting, defense and blocking hours give 1.1x XP on a day Lily trains with her partner and 0.85x alone; serving, mental and body work are the same either way. Her partner's schedule allows 2 days a week in youth, 4 in college and 3 as a pro (`PT_SH`, `docs/partners.md` section 9).
+- **Real:** game-like practice with other players builds the team skills better than isolated drills in studies of youth volleyball (U-17 boys, game-based against drill-based training), and coaching bodies recommend it (USA Volleyball, "game-like training"). Grade C for the size: I found the direction, not a number. The two rates are set so that the default (Auto days) grows Lily about as fast as before (12 seeded careers to 30: OVR at 22 56.1 / 55.8, at 30 69.1 / 68.8, wins 30.7% / 31.9%); a first try at 1.2x / 0.9x added about 1 OVR and 5 win points, too much without a source.
+- **Open:** the days a week are a guess from how youth clubs, college programs and pro teams usually practice; no source.
+
 ## 7. Questions for Eli
 Answered December 5:
 - **Gap 1 (level gaps):** keep (A).
@@ -233,3 +238,4 @@ Searched December 5, 2026. Links are to the pages the searches returned.
 - Junior performance: [PMC10402994](https://pmc.ncbi.nlm.nih.gov/articles/PMC10402994/), [U19, U21 and senior men](https://www.researchgate.net/publication/315723983_Performance_differences_between_winning_and_losing_under-19_under-21_and_senior_teams_in_men's_beach_volleyball).
 - Rules: [FIVB official rules page](https://www.fivb.com/beach-volleyball/the-game/official-rules-of-the-games/), [USA Volleyball quick guide](https://usavolleyball.org/wp-content/uploads/2020/12/QuickGuide-v26.1.pdf), [AAU beach rules](https://image.aausports.org/handbooks/volleyball/BEACHRULES.pdf).
 - Match dataset: TidyTuesday 2020-05-19, `vb_matches.csv` (76,756 FIVB and AVP matches, 2000–2019), [readme](https://github.com/rfordatascience/tidytuesday/blob/main/data/2020/2020-05-19/readme.md). Downloaded December 5, 2026 with Eli's permission; section 4b uses totals only.
+- Training with others (searched December 9, 2026): [Game-based versus drill-based training, U-17 male volleyball players](https://library.kab.ac.ug/Record/doaj-art-b10022e71b354f3bb7638d1ef076cfa3/Description), [USA Volleyball CAP article, game-like training](https://usavolleyball.org/resource/cap-article-game-like-training/).

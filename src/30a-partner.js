@@ -223,3 +223,31 @@
     if (yes) { r.fo = { k: k, until: ptAbsW(c) + PT_FOCUS.wk }; r.foNo = null; } else r.foNo = ptAbsW(c);
     return yes;
   }
+
+  /* ---- Stage 4 part (docs/partners.md, 7B): training days with her partner. Skills that need a second player (pass, set, hit,
+     defense, block) grow faster on a day Lily trains with her partner than on a day she trains them alone; serving, the mental
+     side and body work are the same either way. The partner's own schedule caps the shared days a week (a youth partner has her
+     own club and school, a college partner is on the same team most days, a pro partner splits her time). c.wkP holds the days
+     the player chose (7 true/false); null means auto: the training days with the most together-skill hours, up to the cap. ---- */
+  var PT_SH = { solo: 0.85, on: 1.1, cap: { youth: 2, college: 4, pro: 3 }, sk: ['pass', 'set', 'hit', 'def', 'block'] };
+  function ptShareCap(c) { var r = c.partner; return r && !r.sub ? PT_SH.cap[c.stage] || 0 : 0; }
+  function ptShareTog(D, i) { return D[i].a.reduce(function (s, x) { return s + (PT_SH.sk.indexOf(x[0]) >= 0 ? x[1] : 0); }, 0); }
+  // the days she trains with her partner this week (true/false for each of the 7), given the week's day plan D (cmDayPlan)
+  function ptShareDays(c, D) {
+    var cap = ptShareCap(c), out = [false, false, false, false, false, false, false], i, n = 0, W = c.wkP, can = [];
+    if (!cap || !D) return out;
+    for (i = 0; i < 7; i++) if (D[i] && !D[i].ev && ptShareTog(D, i) > 0) can.push(i);
+    if (W && W.length === 7) { can.forEach(function (d) { if (W[d] && n < cap) { out[d] = true; n++; } }); return out; }
+    can.sort(function (x, y) { return ptShareTog(D, y) - ptShareTog(D, x) || x - y; }).slice(0, cap).forEach(function (d) { out[d] = true; });
+    return out;
+  }
+  // XP multipliers for the week (only the together-skills appear): for each, solo on its hours alone and the shared rate on its hours with her
+  function ptShareX(c, D) {
+    var o = {}, S = ptShareDays(c, D);
+    if (!ptShareCap(c)) return o;   // no partner (or a stand-in): nothing changes
+    PT_SH.sk.forEach(function (k) {
+      var on = 0, all = 0; (D || []).forEach(function (d, i) { d.a.forEach(function (x) { if (x[0] === k) { all += x[1]; if (S[i]) on += x[1]; } }); });
+      o[k] = all > 0 ? PT_SH.solo + (PT_SH.on - PT_SH.solo) * on / all : 1;
+    });
+    return o;
+  }

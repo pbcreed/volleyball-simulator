@@ -473,6 +473,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 .dcell b { font-family: var(--f-display); font-size: 8px; }
 .dcell i { font-style: normal; font-size: 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dcell.past { opacity: .5; }
+.dcell.pt b::after { content: ""; display: inline-block; width: 4px; height: 4px; margin-left: 2px; vertical-align: middle; background: var(--good); }
 .dcell.ev i { font-weight: 700; }
 .dcell.now { border-color: var(--line); background: var(--sand); color: var(--line); opacity: 1; }
 .dnow { display: flex; gap: 8px; align-items: baseline; font-size: 12px; margin-top: 5px; min-width: 0; }
@@ -487,10 +488,14 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 .wkd.k-hard { background: var(--sand); } .wkd.k-easy { background: var(--panel); } .wkd.k-rest { background: transparent; border-style: dashed; } .wkd.k-event { background: var(--leg); color: var(--panel); }
 .wkd.now { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--line); }
 .wkd:disabled { cursor: default; }
+.wkpt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; } .wkptd { display: flex; gap: 4px; flex: 1; min-width: 0; }
+.wkpb { flex: 1; min-width: 0; padding: 3px 0; border: 2px solid var(--line); border-radius: var(--r); background: transparent; color: var(--ink); font: inherit; font-size: 11px; cursor: pointer; }
+.wkpb.on { background: var(--good); border-color: var(--good); color: #0b1a12; font-weight: 700; } .wkpb:disabled { opacity: .45; cursor: default; } .wkpa { padding: 3px 8px; font-size: 11px; }
 .wkplan > .ptitle { flex-wrap: wrap; row-gap: 8px; } .wkplan .trpre { margin-left: auto; } .wkplan .trpre .btn { font-size: 12.5px; padding: 4px 10px; min-height: 32px; }
 /* phone: one row per day, so names and work fit */
 :root[data-lay="phone"] .wkplan .trpre { margin-left: 0; width: 100%; }
 :root[data-lay="phone"] .wkgrid { grid-template-columns: 1fr; gap: 3px; }
+:root[data-lay="phone"] .wkptd { flex: 1 1 100%; } :root[data-lay="phone"] .wkpb { padding: 6px 0; }
 :root[data-lay="phone"] .wkd { display: grid; grid-template-columns: 34px 62px 44px minmax(0, 1fr); align-items: center; text-align: left; gap: 6px; padding: 6px 8px; min-height: 40px; }
 :root[data-lay="phone"] .wkd .wka { min-height: 0; white-space: nowrap; text-overflow: ellipsis; } :root[data-lay="phone"] .wkd .wka i { display: inline; } :root[data-lay="phone"] .wkd .wka i + i::before { content: ", "; }
 .wkd .wka i { display: block; font-style: normal; }
