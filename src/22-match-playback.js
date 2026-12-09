@@ -169,7 +169,10 @@
       if (s.snd && speed < 8) { sfx(s.snd, s.sndA); if (s.snd === 'spike' || s.snd === 'shot') { play.nAtk = (play.nAtk || 0) + 1; if (play.nAtk >= 3) sfx('build', Math.min(1.6, 0.6 + 0.25 * (play.nAtk - 3)) * (SND.crowd || 1)); } }
     }
     var sg = play.seg; play.t += dt;
-    if (sg.track && sg.to && play.to) { var nt = sg.to(); play.to = nt; }   // the ball meets the blocker's hands wherever they end up
+    if (sg.track && sg.to && play.to) {   // the ball meets the blocker's (or a diver's) hands wherever they end up
+      var nt = sg.to(), ef = Math.min(1, dt / 60);   // Dec 9: eased over about 60 ms, so a target that jumps (a dive starting) doesn't make the ball skip
+      play.to = { x: play.to.x + (nt.x - play.to.x) * ef, d: play.to.d + (nt.d - play.to.d) * ef, z: play.to.z + (nt.z - play.to.z) * ef };
+    }
     var k = Math.min(1, play.t / sg.dur);
     if (play.from && play.to) {
       var to = play.to;

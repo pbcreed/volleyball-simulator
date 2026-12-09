@@ -6076,8 +6076,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       else if (pl.lungeT != null && ck - pl.lungeT >= 0 && ck - pl.lungeT < 420 && !air) { pose = 'lunge'; Y += 1; }   // desperate reach on a scramble
       else if (sinceS >= 0 && sinceS < 70) pose = 'set';                                 // ball lands in the hands
       else if (sinceS >= 70 && sinceS < 280) pose = 'setx';                              // and gets pushed out
-      else if (!air && (spd2 < 52 || (pl._ph && pl._ph.p === 'pass')) && pl.bumpPrepT != null && ck - pl.bumpPrepT >= 0 && ck - pl.bumpPrepT < 600 && !(pl.bumpT >= pl.bumpPrepT)) { pose = 'pass'; Y += 1; }   // (not while still running over 3 m/s: the platform comes out once she is there)   // platform out early, low under the ball
-      else if (pl.setPrepT != null && ck - pl.setPrepT >= 0 && ck - pl.setPrepT < 700 && !(pl.setT >= pl.setPrepT)) pose = 'set';   // hands up early, under the ball
+      else if (!air && (spd2 < 52 || (pl._ph && pl._ph.p === 'pass' && spd2 < 70)) && pl.bumpPrepT != null && ck - pl.bumpPrepT >= 0 && ck - pl.bumpPrepT < 600 && !(pl.bumpT >= pl.bumpPrepT)) { pose = 'pass'; Y += 1; }   // (not while still running over 3 m/s: the platform comes out once she is there; Dec 9: a held platform drops if she speeds up past 4 m/s)   // platform out early, low under the ball
+      else if ((spd2 < 52 || (pl._ph && pl._ph.p === 'set' && spd2 < 70)) && pl.setPrepT != null && ck - pl.setPrepT >= 0 && ck - pl.setPrepT < 700 && !(pl.setT >= pl.setPrepT)) pose = 'set';   // hands up early, under the ball (Dec 9: like the platform, not while still running over 3 m/s)
       else if (!air && sinceL >= 0 && sinceL < 190 && sinceA >= 0 && sinceA < 1600) { pose = 'land'; if (sinceL < 90 && pl.big) Y += 1; }   // two-foot landing after an attack, knees soaking it up
       else if (!air && sinceL >= 0 && sinceL < 130) { Y += 1; if (pose === 'idle' || pose === 'run') pose = 'ready'; }   // soak up the landing
       if (pose === 'run' && Math.floor((pl.stride || 0) * 12 / 90) % 2 === 1) Y -= 1;    // bob on the passing steps
@@ -8758,7 +8758,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (s.snd && speed < 8) { sfx(s.snd, s.sndA); if (s.snd === 'spike' || s.snd === 'shot') { play.nAtk = (play.nAtk || 0) + 1; if (play.nAtk >= 3) sfx('build', Math.min(1.6, 0.6 + 0.25 * (play.nAtk - 3)) * (SND.crowd || 1)); } }
     }
     var sg = play.seg; play.t += dt;
-    if (sg.track && sg.to && play.to) { var nt = sg.to(); play.to = nt; }   // the ball meets the blocker's hands wherever they end up
+    if (sg.track && sg.to && play.to) {   // the ball meets the blocker's (or a diver's) hands wherever they end up
+      var nt = sg.to(), ef = Math.min(1, dt / 60);   // Dec 9: eased over about 60 ms, so a target that jumps (a dive starting) doesn't make the ball skip
+      play.to = { x: play.to.x + (nt.x - play.to.x) * ef, d: play.to.d + (nt.d - play.to.d) * ef, z: play.to.z + (nt.z - play.to.z) * ef };
+    }
     var k = Math.min(1, play.t / sg.dur);
     if (play.from && play.to) {
       var to = play.to;
