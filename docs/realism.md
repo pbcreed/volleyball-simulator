@@ -55,6 +55,8 @@ None of these exist in today's engine. K1 needs them for flight times and for wh
 ## 4. Match rates (the yardstick)
 Engine columns: even teams at pro tour (age 24, tv 8.25) and elite pro (age 30, tv 9.5), women unless noted. From the match-stats baseline with volleyball IQ in every doubles match, after Key Rallies K4b and its realism re-tune (gap 2, option B; December 7).
 
+**December 9, waiting for the weekly re-tune.** Graded digs (decision 2026-12-09, `key-rallies-systems.md`, "Dig placement") moved these numbers, and the re-tune is batched weekly. For even teams in the new baseline, women at 24 and then 30: side-out went from 64.8 and 65.1 to 63.1 and 63.4 (real 61). First-attack kills went from 54.2 and 54.4 to 49.5 and 49.6. Hitting efficiency went from .374 and .400 to .325 and .354 (real .38 to .41). Digs per set went from 7.9 and 9.0 to 9.9 and 11.0 (real 6.1 to 7.8). Youth levels moved the most: at 12U, efficiency went from .144 to .011 and digs per set from 5.4 to 9.6, because their shots are slow and defenders get there early. The tables below still show the December 7 numbers.
+
 | Measure | Real (elite) | Grade | Engine 24 | Engine 30 | Verdict |
 |---|---|---|---:|---:|---|
 | Side-out (receiving team wins the point) | Women 61% of points in side-out, 39% in break point | A | 64.8% | 65.1% | **About 4 points high** (was 2 to 3 before K4b; see gap 2; the Dec 8 serve receive change moved it 0.1 to 0.3 down) |

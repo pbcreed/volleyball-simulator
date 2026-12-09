@@ -3637,6 +3637,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var w = spDigWho(sp, T, side, hitI, blI, bz, dz, dir, hard, soft, sq), w0 = spDigWho({ plan: sp.plan, at: {} }, T, side, hitI, blI, bz, dz, dir, hard, soft, sq);
     w.b0 = w0.best; w.d = spGain(w.best, 6, 14) - spGain(w0.best, 6, 14); return w;
   }
+  // Dig placement (Eli, Dec 9, choice 1B): on time is not the same as a perfect spot. On a ball the digger gets to, the
+  // hitter's kill chance is cut by up to SP_DIGQ.cut as her time to spare grows to SP_DIGQ.hard seconds (a hard-driven
+  // ball: squarely in its path) or SP_DIGQ.soft (a shot: there early). Barely in time changes nothing. For every player.
+  // Real: elite women keep about 90% of forearm digs up and 64% of diving digs (Beijing 2008, docs/realism.md).
+  var SP_DIGQ = { cut: 0.6, hard: 0.25, soft: 0.6 };
+  function spDigQ(s, hard) { return s > 0 ? SP_DIGQ.cut * clamp(s / (hard ? SP_DIGQ.hard : SP_DIGQ.soft), 0, 1) : 0; }
   function spGain(s, up, dn) { return s >= 0 ? up * (1 - Math.exp(-s / 0.25)) : -dn * (1 - Math.exp(s / 0.3)); }
   // serve zones (receiving team frame) for receiver i
   function spZonePt(cs, zone, i, wside) {
@@ -5030,7 +5036,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         if (spA && spA.b !== 1) pBlk *= spA.b;
         var blAway = spA ? spAway(ev.sp, 1 - side, blI) : false;
         hitter._ld = [dir, ldd[0]];
-        var pKill = sig((a - dig) / 10 - 0.5) * (shot === 'shot' ? 0.9 : 1);
+        var digQ = digWho && digI === digWho.i && !seamRes ? 1 - spDigQ(digWho.s[digI], hardB) : 1;   // Dec 9 (1B): a well-placed digger
+        var pKill = sig((a - dig) / 10 - 0.5) * (shot === 'shot' ? 0.9 : 1) * digQ;
         var r = rnd(), pre = sq === 'option' ? 'Option off a tight pass: ' : sq === 'tight' ? 'Tight set, ' : sq === 'off' ? 'Set off the net, ' : '';
         ev.push({ a: 'attack', s: side, i: hitI, shot: shot, soft: soft, dir: dir, bi: blI, over: !!over, call: call, adj: adjusted, miss: miss, faked: faked, late: late, opt: sq === 'option', hes: hes || undefined, optFake: optFake || undefined, optLate: optLate || undefined });
         var attackEvent = ev[ev.length - 1];
@@ -5104,7 +5111,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
           if (shift) {
             dig = coveredDig(shift[dir]);
             CQ.d = shift[dir];
-            pKill = sig((a - dig) / 10 - 0.5) * (shot === 'shot' ? 0.9 : 1);
+            pKill = sig((a - dig) / 10 - 0.5) * (shot === 'shot' ? 0.9 : 1) * digQ;
           }
           if (r < pErr + pBlk + pKill) {
             if (cs) cs.kill++;
@@ -6069,8 +6076,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       else if (pl.lungeT != null && ck - pl.lungeT >= 0 && ck - pl.lungeT < 420 && !air) { pose = 'lunge'; Y += 1; }   // desperate reach on a scramble
       else if (sinceS >= 0 && sinceS < 70) pose = 'set';                                 // ball lands in the hands
       else if (sinceS >= 70 && sinceS < 280) pose = 'setx';                              // and gets pushed out
-      else if (!air && (spd2 < 52 || (pl._ph && pl._ph.p === 'pass')) && pl.bumpPrepT != null && ck - pl.bumpPrepT >= 0 && ck - pl.bumpPrepT < 600 && !(pl.bumpT >= pl.bumpPrepT)) { pose = 'pass'; Y += 1; }   // (not while still running over 3 m/s: the platform comes out once she is there)   // platform out early, low under the ball
-      else if (pl.setPrepT != null && ck - pl.setPrepT >= 0 && ck - pl.setPrepT < 700 && !(pl.setT >= pl.setPrepT)) pose = 'set';   // hands up early, under the ball
+      else if (!air && (spd2 < 52 || (pl._ph && pl._ph.p === 'pass' && spd2 < 70)) && pl.bumpPrepT != null && ck - pl.bumpPrepT >= 0 && ck - pl.bumpPrepT < 600 && !(pl.bumpT >= pl.bumpPrepT)) { pose = 'pass'; Y += 1; }   // (not while still running over 3 m/s: the platform comes out once she is there; Dec 9: a held platform drops if she speeds up past 4 m/s)   // platform out early, low under the ball
+      else if ((spd2 < 52 || (pl._ph && pl._ph.p === 'set' && spd2 < 70)) && pl.setPrepT != null && ck - pl.setPrepT >= 0 && ck - pl.setPrepT < 700 && !(pl.setT >= pl.setPrepT)) pose = 'set';   // hands up early, under the ball (Dec 9: like the platform, not while still running over 3 m/s)
       else if (!air && sinceL >= 0 && sinceL < 190 && sinceA >= 0 && sinceA < 1600) { pose = 'land'; if (sinceL < 90 && pl.big) Y += 1; }   // two-foot landing after an attack, knees soaking it up
       else if (!air && sinceL >= 0 && sinceL < 130) { Y += 1; if (pose === 'idle' || pose === 'run') pose = 'ready'; }   // soak up the landing
       if (pose === 'run' && Math.floor((pl.stride || 0) * 12 / 90) % 2 === 1) Y -= 1;    // bob on the passing steps
@@ -8751,7 +8758,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (s.snd && speed < 8) { sfx(s.snd, s.sndA); if (s.snd === 'spike' || s.snd === 'shot') { play.nAtk = (play.nAtk || 0) + 1; if (play.nAtk >= 3) sfx('build', Math.min(1.6, 0.6 + 0.25 * (play.nAtk - 3)) * (SND.crowd || 1)); } }
     }
     var sg = play.seg; play.t += dt;
-    if (sg.track && sg.to && play.to) { var nt = sg.to(); play.to = nt; }   // the ball meets the blocker's hands wherever they end up
+    if (sg.track && sg.to && play.to) {   // the ball meets the blocker's (or a diver's) hands wherever they end up
+      var nt = sg.to(), ef = Math.min(1, dt / 60);   // Dec 9: eased over about 60 ms, so a target that jumps (a dive starting) doesn't make the ball skip
+      play.to = { x: play.to.x + (nt.x - play.to.x) * ef, d: play.to.d + (nt.d - play.to.d) * ef, z: play.to.z + (nt.z - play.to.z) * ef };
+    }
     var k = Math.min(1, play.t / sg.dur);
     if (play.from && play.to) {
       var to = play.to;
