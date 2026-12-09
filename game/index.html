@@ -10980,7 +10980,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function cmPlay(watch) {
     var c = CM = C.cm, E = c.ev; if (!E || E.done) return;
-    if (!c.partner) c.partner = cmGenPartner(cmOvr(c.s));
+    if (!c.partner) { c.partner = cmGenPartner(cmOvr(c.s)); cmTraitOf(c.partner); }   // no draft answered: a partner without a world player, her personality saved at once (as reading her used to)
     // the opponent was already scouted for this round (sometimes it's one of Lily's rivals)
     var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri], O = cmNextOpp(), base = O.base, riv = O.riv != null ? (c.rivals || []).filter(function (r2) { return r2.id === O.riv; })[0] || null : null;
     var oppN = O.oppN, them = JSON.parse(JSON.stringify(O.them)), pp = E.sub || ptView(c), us = [cmAsPlayer(c, true), cmAsPlayer(pp, false)];
