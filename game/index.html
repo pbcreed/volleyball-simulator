@@ -2041,34 +2041,36 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var ERR_LOG = [];   // the last few page errors, copied into the feedback report
   var SVT = ['basic', 'sky', 'float', 'jumpfloat', 'topspin'];
   var SVL = { basic: 'Basic', sky: 'Skyball', float: 'Float', jumpfloat: 'Jump float', topspin: 'Jump topspin' };
-  /* ---------- abilities: skill level says when you CAN learn it; learning it and match reps make it reliable ---------- */
+  /* ---------- abilities: skill level says when you CAN learn it; learning it and match reps make it reliable ----------
+     Techniques (Eli, Dec 9, picks 1B 2C 3B 3C 4C 5C 6C 7B 8A) can be tried early: tl = the try level, lv = the steady level.
+     Below lv a technique learns slower (abRate) and stops at a ceiling (abCap) that rises with the skill. ag / sj = age and sand-jump gates. */
   var DSUB = ['rd', 'dg', 'ef'], DSL = { rd: 'Reading', dg: 'Digging', ef: 'Effort' };
   var ABC = { hit: 'Hitting', serve: 'Serving', set: 'Setting', block: 'Blocking', mental: 'Mental', def: 'Defense' };
   var ABIL = {
     cross: { c: 'hit', sk: 'hit', lv: 0, base: 1, n: 'Cross swing' },
     roll: { c: 'hit', sk: 'hit', lv: 0, base: 1, n: 'Roll shot' },
     middle: { c: 'hit', sk: 'hit', lv: 14, wk: 1, n: 'Seam swing', d: 'Swing between the two defenders.' },
-    line: { c: 'hit', sk: 'hit', lv: 28, wk: 2, n: 'Line swing', d: 'Straight down the sideline. Scores more, misses more.' },
-    poke: { c: 'hit', sk: 'hit', lv: 40, wk: 3, n: 'Pokey / cobra', d: 'Knuckles or rigid fingers over the block. Sloppy ones get whistled as an open-hand tip.' },
-    highline: { c: 'hit', sk: 'hit', lv: 46, wk: 3, n: 'High line shot', d: 'Loft it deep down the line over the defender.' },
+    line: { c: 'hit', sk: 'hit', lv: 28, tl: 18, wk: 2, n: 'Line swing', d: 'Straight down the sideline. Scores more, misses more.' },
+    poke: { c: 'hit', sk: 'hit', lv: 40, tl: 30, wk: 3, n: 'Pokey / cobra', d: 'Knuckles or rigid fingers over the block. Sloppy ones get whistled as an open-hand tip.' },
+    highline: { c: 'hit', sk: 'hit', lv: 46, tl: 34, wk: 3, n: 'High line shot', d: 'Loft it deep down the line over the defender.' },
     vision: { c: 'hit', sk: 'hit', lv: 50, wk: 3, n: 'Read the block', d: 'See the block (or the fake) in the air and hit around it.' },
     tool: { c: 'hit', sk: 'hit', lv: 54, wk: 3, n: 'Tool the block', d: "Wipe it off the blocker's hands on purpose." },
-    cut: { c: 'hit', sk: 'hit', lv: 58, wk: 4, n: 'Cut shot', d: 'Sharp angle just over the net. A weapon, but easy to miss.' },
+    cut: { c: 'hit', sk: 'hit', lv: 58, tl: 44, wk: 4, n: 'Cut shot', d: 'Sharp angle just over the net. A weapon, but easy to miss.' },
     heavy: { c: 'hit', sk: 'hit', lv: 70, wk: 5, n: 'Heavy arm', d: 'Pro power. Balls come off the arm too hard for weak diggers to control.' },
-    float: { c: 'serve', sk: 'serve', lv: 20, wk: 2, n: 'Float serve', d: 'No spin, so it dances. The bread-and-butter beach serve.' },
-    sky: { c: 'serve', sk: 'serve', lv: 34, wk: 2, n: 'Skyball', d: 'Straight up into the sun and wind. Ugly to pass, risky to serve.' },
-    zone: { c: 'serve', sk: 'serve', lv: 42, wk: 3, n: 'Zone serving', d: 'Hit the seam, the line or the deep corner on purpose.' },
-    jumpfloat: { c: 'serve', sk: 'serve', lv: 52, wk: 4, n: 'Jump float', d: 'A float from higher and faster.' },
-    topspin: { c: 'serve', sk: 'serve', lv: 68, wk: 5, n: 'Jump topspin', d: 'The heater. Aces and misses both go up.' },
-    hand: { c: 'set', sk: 'set', lv: 32, wk: 3, n: 'Hand setting', d: 'Cleaner sets, but sand refs whistle doubles and lifts.' },
+    float: { c: 'serve', sk: 'serve', lv: 20, tl: 12, wk: 2, n: 'Float serve', d: 'No spin, so it dances. The bread-and-butter beach serve.' },
+    sky: { c: 'serve', sk: 'serve', lv: 34, tl: 24, wk: 2, n: 'Skyball', d: 'Straight up into the sun and wind. Ugly to pass, risky to serve.' },
+    zone: { c: 'serve', sk: 'serve', lv: 42, tl: 30, wk: 3, n: 'Zone serving', d: 'Hit the seam, the line or the deep corner on purpose.' },
+    jumpfloat: { c: 'serve', sk: 'serve', lv: 52, tl: 38, ag: 14, wk: 4, n: 'Jump float', d: 'A float from higher and faster.' },
+    topspin: { c: 'serve', sk: 'serve', lv: 68, tl: 50, ag: 14, sj: 30, wk: 5, n: 'Jump topspin', d: 'The heater. Aces and misses both go up.' },
+    hand: { c: 'set', sk: 'set', lv: 32, tl: 18, wk: 3, n: 'Hand setting', d: 'Cleaner sets, but sand refs whistle doubles and lifts.' },
     opt: { c: 'set', sk: 'set', lv: 44, wk: 3, n: 'Option on two', d: 'Attack a tight pass on the second contact.' },
-    jset: { c: 'set', sk: 'set', lv: 54, wk: 3, n: 'Jump set', d: 'Save passes that drift tight to the net.' },
+    jset: { c: 'set', sk: 'set', lv: 54, tl: 42, ag: 14, wk: 3, n: 'Jump set', d: 'Save passes that drift tight to the net.' },
     bset: { c: 'set', sk: 'set', lv: 62, wk: 4, n: 'Set out of trouble', d: 'Turn a shanked pass into something hittable.' },
     line1: { c: 'block', sk: 'block', lv: 0, base: 1, n: 'Block 1 (line)' },
     angle2: { c: 'block', sk: 'block', lv: 0, base: 1, n: 'Block 2 (angle)' },
     pull: { c: 'block', sk: 'block', lv: 20, wk: 2, n: 'Pull (5)', d: 'Drop off the net and defend instead of blocking.' },
-    fake3: { c: 'block', sk: 'block', lv: 42, wk: 3, n: 'Block 3 (fake cross)', d: 'Show angle, then slide and take line.' },
-    fake4: { c: 'block', sk: 'block', lv: 50, wk: 3, n: 'Block 4 (fake line)', d: 'Show line, then take the angle.' },
+    fake3: { c: 'block', sk: 'block', lv: 42, tl: 32, wk: 3, n: 'Block 3 (fake cross)', d: 'Show angle, then slide and take line.' },
+    fake4: { c: 'block', sk: 'block', lv: 50, tl: 38, wk: 3, n: 'Block 4 (fake line)', d: 'Show line, then take the angle.' },
     seal: { c: 'block', sk: 'block', lv: 64, wk: 4, n: 'Seal the net', d: 'Big hands over the tape. More stuffs.' },
     reset: { c: 'mental', sk: 'mental', lv: 35, wk: 2, n: 'Short memory', d: 'Errors sting less. Next ball.' },
     leader: { c: 'mental', sk: 'mental', lv: 50, wk: 3, n: 'Floor general', d: 'Picks the team up and keeps the calls clean.' },
@@ -2091,7 +2093,13 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return clamp(Math.round(d + (o[k] - m) * 0.8), 1, 99);
   }
   function abSk(p, sk) { return DSL[sk] ? dsubOf(p, sk) : (p[sk] || 0); }
-  function autoAb(p) { var o = {}; ABK.forEach(function (k) { var A = ABIL[k]; if (A.base) { o[k] = 1; return; } var v = abSk(p, A.sk); if (v >= A.lv) o[k] = clamp(0.6 + (v - A.lv) / 20, 0.6, 1); }); return o; }
+  function abTry(A) { return A.tl != null ? A.tl : A.lv; }
+  function abFrac(A, v) { return A.tl == null || v >= A.lv ? 1 : clamp((v - A.tl) / (A.lv - A.tl), 0, 1); }   // 0 at the try level, 1 at the steady level
+  function abCap(A, v) { return 0.4 + 0.6 * abFrac(A, v); }    // the most reliable it can get at this skill
+  function abRate(A, v) { return 0.25 + 0.75 * abFrac(A, v); }  // how much each rep counts
+  function abGate(A, age, bd) { if (A.ag && age != null && age < A.ag) return 'age'; if (A.sj && bd && bodyStats(bd).sj < A.sj) return 'jump'; return ''; }
+  // players the game makes up: steady techniques 60-100% reliable; tried-early ones 30-60%, by how close the skill is to steady
+  function autoAb(p) { var o = {}; ABK.forEach(function (k) { var A = ABIL[k]; if (A.base) { o[k] = 1; return; } if (abGate(A, p.age, p.bd)) return; var v = abSk(p, A.sk); if (v >= A.lv) o[k] = clamp(0.6 + (v - A.lv) / 20, 0.6, 1); else if (v >= abTry(A)) o[k] = Math.round((0.3 + 0.3 * abFrac(A, v)) * 100) / 100; }); return o; }
   function abFull(p) { if (!p.ab) return autoAb(p); var o = {}; ABK.forEach(function (k) { if (ABIL[k].base) o[k] = 1; else if (p.ab[k] > 0) o[k] = p.ab[k]; }); return o; }
   function abM(p, k) { return p._ab ? (p._ab[k] || 0) : 1; }
   function abU(p, k) { if (p._use) p._use[k] = (p._use[k] || 0) + 1; }
@@ -2101,11 +2109,21 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var A = p.atk || DEF_ATK, can = A.can.filter(function (t) { return p._ab[t] > 0; });
     if (!can.length) can = ['cross', 'roll'];
     var apri = (A.pri || []).filter(function (t) { return can.indexOf(t) >= 0; });
-    p._atk = { can: can, fav: apri[0] || (can.indexOf(A.fav) >= 0 ? A.fav : can[0]), style: A.style, pri: apri };
+    var made = !p.ab, steady = function (t) { return !made || t === 'basic' || p._ab[t] >= 0.6; };   // made-up players lead with what they do reliably and try the rest now and then
+    var fav0 = can.indexOf(A.fav) >= 0 ? A.fav : can[0]; if (!steady(fav0)) fav0 = can.filter(steady)[0] || fav0;
+    p._atk = { can: can, fav: apri[0] || fav0, style: A.style, pri: apri };
     var S2 = p.sr || DEF_SR, sc = S2.can.filter(function (t) { return t === 'basic' || p._ab[t] > 0; });
     if (!sc.length) sc = ['basic'];
     var spr = (S2.pri || []).filter(function (t) { return sc.indexOf(t) >= 0; });
-    p._sr = { can: sc, pref: spr[0] || (sc.indexOf(S2.pref) >= 0 ? S2.pref : sc[sc.length - 1]), weak: S2.weak || [], side: S2.side || 'none', pri: spr };
+    var pref0 = sc.indexOf(S2.pref) >= 0 ? S2.pref : sc[sc.length - 1]; if (!steady(pref0)) { var ss = sc.filter(steady); pref0 = ss.length ? ss[ss.length - 1] : pref0; }
+    p._sr = { can: sc, pref: spr[0] || pref0, weak: S2.weak || [], side: S2.side || 'none', pri: spr };
+  }
+  // 3C (Eli, Dec 9): a technique below its steady level has good and bad days. One draw per player per such technique, at match start
+  function abDayDraw(ps) {
+    var d = {}; ps.forEach(function (p, i) { Object.keys(p._ab || {}).sort().forEach(function (k) { var A = ABIL[k], m = p._ab[k]; if (A && A.tl != null && m > 0 && m < 1 && abSk(p, A.sk) < A.lv) { (d[i] = d[i] || {})[k] = Math.round((rnd() * 2 - 1) * 100) / 100; } }); }); return d;
+  }
+  function abDayApply(ps, d) {
+    if (!d) return; ps.forEach(function (p, i) { var o = d[i]; if (!o || !p._ab) return; Object.keys(o).forEach(function (k) { var m = p._ab[k]; if (m > 0 && m < 1) p._ab[k] = clamp(m + o[k] * 0.35 * (1 - m), 0.05, 1); }); });
   }
   // reps in matches make a new ability reliable (practice counts half)
   function abLearn(ps, plan) {
@@ -2113,7 +2131,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (!p.abRef || p._learned) return; p._learned = true; p._gain = []; p._prog = []; p._abBase = {}; p._noted = p._noted || {};
       Object.keys(p._use || {}).forEach(function (k) {
         var m = p.abRef[k]; if (!(m > 0) || m >= 1) return;
-        var n = Math.min(8, p._use[k]), m2 = Math.min(1, m + n * 0.02 * (1.1 - m) * (plan && plan.drill ? 0.5 : 1));
+        var A = ABIL[k], v = A ? abSk(p, A.sk) : 99, cap = A ? abCap(A, v) : 1; if (m >= cap) return;   // below the steady level: slower, and only up to the ceiling (an older, higher value is kept)
+        var n = Math.min(8, p._use[k]), m2 = Math.min(cap, m + n * 0.02 * (1.1 - m) * (plan && plan.drill ? 0.5 : 1) * (A ? abRate(A, v) : 1));
         if (m2 - m >= 0.005) p._prog.push({ k: k, a: m, b: m2, n: p._use[k] });
         [0.5, 0.75, 1].forEach(function (th) { if (m < th && m2 >= th) p._gain.push({ k: k, th: th }); });
         p._abBase[k] = m; p.abRef[k] = Math.round(m2 * 1000) / 1000;
@@ -2135,18 +2154,24 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (c.proj === undefined) c.proj = null;
     if (!c.demph) c.demph = 'bal';
   }
-  function abReady(c) { return ABK.filter(function (k) { var A = ABIL[k]; return !A.base && !(c.ab[k] > 0) && c.proj !== k && abSkOf(c, A.sk) >= A.lv; }); }
+  function abReady(c) { return ABK.filter(function (k) { var A = ABIL[k]; return !A.base && !(c.ab[k] > 0) && c.proj !== k && abSkOf(c, A.sk) >= abTry(A) && !abGate(A, c.age, c.bd); }); }
   // tell the player once when a skill crosses an ability's threshold
   function abAnnounce(c, who, news, toast) {
     if (!c.abSeen) { c.abSeen = {}; abReady(c).forEach(function (k) { c.abSeen[k] = 1; }); return; }
     var nw = abReady(c).filter(function (k) { return !c.abSeen[k]; });
-    nw.forEach(function (k) { c.abSeen[k] = 1; news('New ability ready to learn: ' + ABIL[k].n + ', unlocked at ' + (DSL[ABIL[k].sk] || SKL[ABIL[k].sk]) + ' ' + ABIL[k].lv + '. Pick it on the ' + (who === 'Bare' ? 'Week' : 'Train') + ' screen.', true); });
+    nw.forEach(function (k) { c.abSeen[k] = 1; news('New ability ready to learn: ' + ABIL[k].n + ', unlocked at ' + (DSL[ABIL[k].sk] || SKL[ABIL[k].sk]) + ' ' + abTry(ABIL[k]) + (abTry(ABIL[k]) < ABIL[k].lv ? ' (shaky until ' + ABIL[k].lv + ')' : '') + '. Pick it on the ' + (who === 'Bare' ? 'Week' : 'Train') + ' screen.', true); });
     if (nw.length && toast) toast(nw);
   }
   function abSkOf(c, sk) { return DSL[sk] ? clamp(Math.round(c.s.def + (c.ds[sk] || 0)), 1, 99) : c.s[sk]; }
   function abHas(c, t) { return !!(ABIL[t] && (ABIL[t].base || (c.ab && c.ab[t] > 0))); }
   // one training week: defense emphasis reshapes the mix, and the current project gets closer
-  function abWeek(c, focus, intF, who, news, toast) {
+  // hrs (Lily): this week's training hours by skill. Hours on a skill are reps for the abilities she has in it (5C: less than match reps)
+  function abWeek(c, focus, intF, who, news, toast, hrs) {
+    if (hrs && intF > 0) Object.keys(c.ab).forEach(function (k) {
+      var A = ABIL[k], m = c.ab[k]; if (!A || A.base || !(m > 0) || m >= 1) return;
+      var h = hrs[DSL[A.sk] ? 'def' : A.sk] || 0, v = abSkOf(c, A.sk), cap = abCap(A, v); if (!(h > 0) || m >= cap) return;
+      c.ab[k] = Math.round(Math.min(cap, m + Math.min(3, h) * 0.5 * 0.02 * (1.1 - m) * abRate(A, v) * Math.min(1.3, intF)) * 1000) / 1000;
+    });
     if (c.demph && c.demph !== 'bal' && (focus === 'def' || focus === 'balanced') && intF > 0) {
       var sh = (focus === 'def' ? 0.8 : 0.3) * Math.min(1.3, intF);
       DSUB.forEach(function (k) { c.ds[k] = clamp(c.ds[k] + (k === c.demph ? sh : -sh / 2), -20, 20); });
@@ -2159,16 +2184,17 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function abPanelHtml(c, who, attr) {
     var cur = c.proj && ABIL[c.proj], pg = cur ? (c.prog[c.proj] || 0) : 0;
     var head = cur ? '<div class="abproj"><span class="mini">Learning now</span><b>' + cur.n + '</b><span class="xpt2"><i style="width:' + Math.min(100, Math.round(pg / cur.wk * 100)) + '%"></i></span><span class="mini">' + Math.round(pg / cur.wk * 100) + '% learned' + infoChip(cur.n, cur.d + '\n\nA normal training week adds about ' + Math.round(70 / cur.wk) + '%. Rest weeks and injuries pause it; hard weeks speed it up.') + '</span></div>'
-      : '<div class="abproj idle"><b>Nothing in the works.</b><span class="mini">' + (abReady(c).length ? abReady(c).length + ' ready to learn now: ' + abReady(c).map(function (k) { return ABIL[k].n; }).join(', ') + '. ' : 'Nothing is unlocked yet; raise a skill to open one up. ') + infoChip('Abilities', 'Training weeks teach an ability; match reps make it reliable. A new one misses a lot at first.') + '</span></div>';
+      : '<div class="abproj idle"><b>Nothing in the works.</b><span class="mini">' + (abReady(c).length ? abReady(c).length + ' ready to learn now: ' + abReady(c).map(function (k) { return ABIL[k].n; }).join(', ') + '. ' : 'Nothing is unlocked yet; raise a skill to open one up. ') + infoChip('Abilities', 'Training weeks teach an ability; match reps make it reliable, and training hours on its skill help a little. A new one misses a lot at first.\n\nTechniques can be tried before the skill is steady. Until then they learn slower, can\'t get past a ceiling set by the skill, and come and go from match to match.') + '</span></div>';
     var cats = Object.keys(ABC).map(function (cat) {
       var ks = ABK.filter(function (k) { return ABIL[k].c === cat && !ABIL[k].base; }), have = ks.filter(function (k) { return c.ab[k] > 0; }).length;
       var rows = ks.map(function (k) {
-        var A = ABIL[k], m = c.ab[k] || 0, sv = abSkOf(c, A.sk), skn = DSL[A.sk] || SKL[A.sk], st;
-        if (m > 0) st = '<span class="abst ok">' + (m >= 1 ? 'Mastered' : Math.round(m * 100) + '% reliable') + '</span><span class="xpt2"><i style="width:' + Math.round(m * 100) + '%"></i></span>';
+        var A = ABIL[k], m = c.ab[k] || 0, sv = abSkOf(c, A.sk), skn = DSL[A.sk] || SKL[A.sk], st, tl = abTry(A), gt = abGate(A, c.age, c.bd), cap = abCap(A, sv);
+        if (m > 0) st = '<span class="abst ok">' + (m >= 1 ? 'Mastered' : Math.round(m * 100) + '% reliable') + '</span><span class="xpt2"><i style="width:' + Math.round(m * 100) + '%"></i></span>' + (m < 1 && cap < 1 ? '<span class="mini">max ' + Math.round(cap * 100) + '% until ' + skn + ' ' + A.lv + '</span>' : '');
         else if (c.proj === k) st = '<span class="abst on">Learning</span>';
-        else if (sv >= A.lv) st = '<button type="button" class="btn ghost abgo" ' + attr + '="abl" data-k="' + k + '">' + ((c.prog[k] || 0) > 0 ? 'Resume' : 'Learn') + ' · ' + Math.ceil(A.wk / 0.7) + ' wk</button>';
-        else st = '<span class="abst lock">Needs ' + skn + ' ' + A.lv + '</span><span class="mini">now ' + sv + '</span>';
-        return '<div class="abrow' + (m > 0 ? ' have' : sv < A.lv ? ' lock' : '') + '"><div><b class="tt" tabindex="0"' + tipA(A.n, A.d) + '>' + A.n + '</b></div><div class="abr">' + st + '</div></div>';
+        else if (sv >= tl && !gt) st = '<button type="button" class="btn ghost abgo" ' + attr + '="abl" data-k="' + k + '">' + ((c.prog[k] || 0) > 0 ? 'Resume' : 'Learn') + ' · ' + Math.ceil(A.wk / 0.7) + ' wk</button>' + (sv < A.lv ? '<span class="mini">shaky until ' + skn + ' ' + A.lv + '</span>' : '');
+        else if (sv >= tl) st = '<span class="abst lock">' + (gt === 'age' ? 'Needs age ' + A.ag : 'Needs a higher jump') + '</span>';
+        else st = '<span class="abst lock">Needs ' + skn + ' ' + tl + '</span><span class="mini">now ' + sv + '</span>';
+        return '<div class="abrow' + (m > 0 ? ' have' : sv < tl || gt ? ' lock' : '') + '"><div><b class="tt" tabindex="0"' + tipA(A.n, A.d + (A.tl != null ? '\n\nTry it at ' + skn + ' ' + A.tl + '; steady at ' + A.lv + '.' + (A.ag ? ' Age ' + A.ag + ' or older' + (A.sj ? ', with enough jump.' : '.') : '') : '')) + '>' + A.n + '</b></div><div class="abr">' + st + '</div></div>';
       }).join('');
       return '<details class="abcat" data-abfold="' + cat + '"' + (abFold[cat] ? ' open' : '') + '><summary><span>' + ABC[cat] + '</span><span class="mini">' + have + ' of ' + ks.length + '</span></summary>' + rows + '</details>';
     }).join('');
@@ -3264,7 +3290,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       else Object.assign(p.look, { hair: oneOf(['short', 'buzz', 'curly', 'fade', 'spiky', 'mohawk', 'short', 'long']), top: rnd() < 0.08 ? 'shirtless' : oneOf(['tank', 'tank', 'muscle tank', 'tee']), face: rnd() < 0.3 ? oneOf(['stubble', 'beard', 'goatee', 'mustache']) : 'none' });
       if (p.look.top === 'shirtless') p.look.tcw = 'shorts';
       if (opt.spec) oppSpec(p, tv);
-      p.tv = tv; ps.push(p);
+      p.tv = tv; if (opt.age != null) p.age = opt.age; ps.push(p);
     }
     return ps;
   }
@@ -3323,8 +3349,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       S = { s: 0, sc: [0, 0], won: [0, 0], sets: [], srv: rnd() < 0.5 ? 0 : 1, rot: [0, 0], streak: [0, 0], to: [0, 0], flip: false, env: newEnv(fmt, plan.venue),
         line: { aces: 0, serr: 0, kills: 0, aerr: 0, blocks: 0, digs: 0, srerr: 0, sets: 0, bhe: 0, lifts: 0, rattled: 0, oppLifts: 0, netf: 0, tips: 0, tos: 0 } };
       rallies = [];
+      S.day = abDayDraw(ALL);   // 3C: a technique that isn't steady yet comes and goes; today's swing, kept in the state so a resume plays the same day
+
     }
-    ENV = S.env; BIGV = clamp(+plan.big || 0, 0, 1); bodyPrepAll(us, them, plan);
+    ENV = S.env; BIGV = clamp(+plan.big || 0, 0, 1); bodyPrepAll(us, them, plan); abDayApply(ALL, S.day);
     if (from && from.fire) { S.fire = 8; S.fset = S.s; }
     var snap = function (p) { return Object.assign({}, p.st); };
     var prev = [us.map(snap), them.map(snap)], forceTO = !!(from && from.forceTO), TOT = { early: 2, auto: 3, late: 4, never: 99 };
@@ -3372,7 +3400,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       }
       var spT = -1, mpT = false;
       for (var q2 = 0; q2 < 2; q2++) if (sc[q2] >= goal - 1 && sc[q2] > sc[1 - q2]) { spT = q2; mpT = S.won[q2] === need - 1; }
-      PRESS = { on: spT >= 0 || (sc[0] >= goal - 3 && sc[1] >= goal - 3 && Math.abs(sc[0] - sc[1]) <= 1) };
+      PRESS = { on: spT >= 0 || (sc[0] >= goal - 3 && sc[1] >= goal - 3 && Math.abs(sc[0] - sc[1]) <= 1), sc: sc.slice() };
       if (PRESS.on) us.concat(them).forEach(function (p) { if (abM(p, 'clutch')) abU(p, 'clutch'); });
       if (plan.autoFire && S.fset !== S.s && (S.streak[1] >= 3 || S.sc[0] + S.sc[1] >= (S.s === 2 ? 14 : 26)) && us.some(function (q3) { return q3._spm === 'manual' && q3.spec && Object.keys(q3.spec).some(function (k3) { return SPEC[k3] && !SPEC[k3].pas; }); })) { S.fire = 8; S.fset = S.s; }
       FATN = rallies.length; SPM.on = (S.fire || 0) > 0;
@@ -4386,6 +4414,13 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       return ZW;
     }
     // the server's serve types, as a mix (her tendencies: what the receivers read)
+    // 6C (Eli, Dec 9): a serve that isn't reliable yet (under 75%) is tried early and when ahead; tight and late, or chasing by 3+, the server goes back to her steadiest one
+    function serveSafe(st) {
+      if (st === 'basic' || abM(server, st) >= 0.75) return st;
+      var d = PRESS.sc ? PRESS.sc[sv] - PRESS.sc[1 - sv] : 0; if (!PRESS.on && d > -3) return st;
+      var safe = SR.can.filter(function (t) { return t === 'basic' || abM(server, t) >= 0.75; });   // can runs from simplest to hardest: take the hardest steady one
+      return safe.length ? safe[safe.length - 1] : st;
+    }
     function serveTypes() {
       var ty = {}, n = SR.can.length;
       if (spri.length) { SR.can.forEach(function (t) { ty[t] = 0.1 / n; }); spri.forEach(function (t, k) { ty[t] += 0.9 * priShare(spri.length, k); }); }
@@ -4434,6 +4469,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       else if (mode === 'tough') stype = SR.can[SR.can.length - 1];
       else if (mode === 'safe') stype = SR.can[0];
       else stype = rnd() < 0.85 || SR.can.length === 1 ? SR.pref : SR.can[Math.floor(rnd() * SR.can.length)];
+      if (!chosenServe && !pT) stype = serveSafe(stype);
       var SQ = SVQ[stype], rsr = function (p) { return p.sr || DEF_SR; };
       var passFor = function (p) { return p.pass - (rsr(p).weak.indexOf(stype) >= 0 ? 6 : 0) - (rsr(p).side !== 'none' ? 3 : 0); };
       var weakest = function () { return B.ps.reduce(function (b, p, i, a) { return passFor(p) < passFor(a[b]) ? i : b; }, 0); };
@@ -4501,7 +4537,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       return finishServe(krS ? krZone : chosenZone);
 
       function serveOdds(zone) {
-        var ZQ = { body: { e: 0.85, a: 0.8, p: 0 }, deep: { e: 1.3, a: 1.1, p: 2 }, short: { e: 1.25, a: 0.7, p: 1 }, seam: { e: 1, a: 1.35, p: 2 }, line: { e: 1.35, a: 1.15, p: 2 } }[zone], receive = psv - ZQ.p;
+        var ZQ = { body: { e: 0.85, a: 0.8, p: 0 }, deep: { e: 1.3, a: 1.1, p: 2 }, short: { e: 1.25, a: 0.7, p: 1 }, seam: { e: 1, a: 1.35, p: 2 }, line: { e: 1.35, a: 1.15, p: 2 } }[zone], receive = psv - ZQ.p + (1 - stm) * 5;   // 3B: a shaky serve that goes in is often a hopeful one, easier to pass
         if (ev.sp) { var spR = spRecvAdj(ev.sp, T, 1 - sv, ri, zone, stype, wside); if (spR) receive += spR; }
         var pErr = 0.085 * Math.exp((50 - svv) / 22) * agg[0] * SQ.err * (SQ.g ? Math.exp(Math.max(0, SQ.g - svv) / 20) : 1), pAce = 0.0135 * Math.exp((sp2 - receive) / 22) * agg[1] * SQ.ace, pShank = 0.012 * Math.exp((sp2 - receive) / 20) + 0.04 * Math.exp((35 - receive) / 12);
         var wsS = spk(server, 'wind'), wsR = spk(rcv, 'wind'), pE0 = pErr, pA0 = pAce, pS0 = pShank;
@@ -7622,7 +7658,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var KR_XP = 1;
   function krSkillOf(d) { return d.kind === 'receive' ? 'pass' : d.kind === 'serve' ? 'serve' : d.kind === 'set' ? 'set' : d.kind === 'defend' ? (d.info && d.info.role === 'block' ? 'block' : 'def') : 'hit'; }
   function krXpSk(hist) { return (hist || []).map(function (h) { return h.sk; }).filter(function (k) { return SK.indexOf(k) >= 0; }); }
-  function krXpMark(r, sk) { if (!sk || !sk.length) return; var x = {}; sk.forEach(function (k) { x[k] = Math.round(((x[k] || 0) + KR_XP / sk.length) * 1000) / 1000; }); r.krx = x; }
+  // the shares are rounded to 0.001 and the last skill takes what's left, so three picks still add up to the full KR_XP (not 0.999)
+  function krXpMark(r, sk) { if (!sk || !sk.length) return; var n = {}, x = {}, left = KR_XP; sk.forEach(function (k) { n[k] = (n[k] || 0) + 1; }); var ks = Object.keys(n); ks.forEach(function (k, i) { x[k] = Math.round((i === ks.length - 1 ? left : KR_XP * n[k] / sk.length) * 1000) / 1000; left -= x[k]; }); r.krx = x; }
   function krHandBack() {
     var K = play && play.kr, d; if (!K) return;
     while ((d = K.drv.decision()) && K.drv.M.rallies.length === K.k) K.drv.commit(d, {});
@@ -10785,12 +10822,13 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return P;
   }
   function cmServes(v, ps, ab) {
-    var can = SVT.filter(function (t) { return t === 'basic' || (ab ? ab[t] > 0 : ABIL[t].lv <= v); });
+    var can = SVT.filter(function (t) { return t === 'basic' || (ab ? ab[t] > 0 : abTry(ABIL[t]) <= v); });
     var pri = ps && ps.svPri ? ps.svPri.map(function (t) { return t === 'best' ? can[can.length - 1] : t; }).filter(function (t, i, a) { return can.indexOf(t) >= 0 && a.indexOf(t) === i; }) : [];
-    return { can: can, pref: pri[0] || (ps && ps.serve && can.indexOf(ps.serve) >= 0 ? ps.serve : can[can.length - 1]), weak: [], side: 'none', pri: pri };
+    var st = ab ? can : can.filter(function (t) { return t === 'basic' || ABIL[t].lv <= v; });   // others lead with their newest steady serve and try the shaky one now and then
+    return { can: can, pref: pri[0] || (ps && ps.serve && can.indexOf(ps.serve) >= 0 ? ps.serve : (st.length ? st : can)[(st.length ? st : can).length - 1]), weak: [], side: 'none', pri: pri };
   }
   function cmShots(v, style, ps, ab) {
-    var unl = ATT.filter(function (t) { return ABIL[t].base || (ab ? ab[t] > 0 : ABIL[t].lv <= v); }), can = unl;
+    var unl = ATT.filter(function (t) { return ABIL[t].base || (ab ? ab[t] > 0 : abTry(ABIL[t]) <= v); }), can = unl;
     if (ps && ps.shotPri) { var pri = ps.shotPri.filter(function (t) { return can.indexOf(t) >= 0; }); return { can: can, fav: pri[0] || (can.indexOf('cross') >= 0 ? 'cross' : can[0]), style: style, pri: pri }; }
     return { can: can, fav: ps && can.indexOf(ps.fav) >= 0 ? ps.fav : can.indexOf('cross') >= 0 ? 'cross' : can[0], style: style };
   }
@@ -10799,6 +10837,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     SK.forEach(function (k) { p[k] = clamp(Math.round(src.s[k] * f), 1, 99); });
     var ps = me ? cmPSDefault() : null;   // no playstyle to set: the game picks her shots and serves from what she knows
     if (me) { abCareerFix(CM, 'Lily'); p.ab = CM.ab; p.abRef = CM.ab; p.ds = CM.ds; p.abNote = cmAbNote; }
+    var ag0 = me ? CM.age : src.age; if (ag0 != null) p.age = ag0;
     var fm = cmFormNow(); if (fm) p.mor0 = (CM_FORM[fm] || 0) * (me ? 1 : 0.6);
     p.sr = cmServes(src.s.serve, ps, me ? CM.ab : null); p.atk = cmShots(src.s.hit, me ? ps.style : src.arch === 'blocker' ? 'power' : src.arch === 'setter' ? 'placement' : 'balanced', ps, me ? CM.ab : null);
     return p;
@@ -11090,7 +11129,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var A = cmAsp(c), R = trCalc(c, t, { B: B, age: c.age, energy: c.energy, asp: A.asp, aspF: A.aspF, spx: specXpM(c), riskM: cmPerk('physio') ? 0.4 : 1, base: 20 });
       var ups = cmGain(R.x, clamp(c.energy / 70, 0.45, 1.1) * (mult || 1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1));
       var bdd = bodyWeek(c.bd, t, c.age);
-      abCareerFix(c, 'Lily'); abWeek(c, f === 'def' || (t.def || 0) >= B * 0.2 ? 'def' : 'balanced', clamp(R.sh / B, 0, 1.4) * 0.75 * (mult || 1) * (cmPerk('coach') ? 1.5 : 1), 'Lily', cmNews, cmAbToast);
+      abCareerFix(c, 'Lily'); abWeek(c, f === 'def' || (t.def || 0) >= B * 0.2 ? 'def' : 'balanced', clamp(R.sh / B, 0, 1.4) * 0.75 * (mult || 1) * (cmPerk('coach') ? 1.5 : 1), 'Lily', cmNews, cmAbToast, t);
       abAnnounce(c, 'Lily', cmNews, function (ks) { try { cmToast('<span class="px tl">READY TO LEARN</span><span class="up">' + ks.map(function (k) { return ABIL[k].n; }).join(', ') + '</span>', 'lvl'); } catch (x) {} });
       c.energy = clamp(c.energy + R.dE, 0, 100);
       var W0 = c._wk, PF2 = cmPracNow() || (G && G.g ? { g: G.g, mult: G.mult } : null);

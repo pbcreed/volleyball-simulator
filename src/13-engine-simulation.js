@@ -26,7 +26,7 @@
       else Object.assign(p.look, { hair: oneOf(['short', 'buzz', 'curly', 'fade', 'spiky', 'mohawk', 'short', 'long']), top: rnd() < 0.08 ? 'shirtless' : oneOf(['tank', 'tank', 'muscle tank', 'tee']), face: rnd() < 0.3 ? oneOf(['stubble', 'beard', 'goatee', 'mustache']) : 'none' });
       if (p.look.top === 'shirtless') p.look.tcw = 'shorts';
       if (opt.spec) oppSpec(p, tv);
-      p.tv = tv; ps.push(p);
+      p.tv = tv; if (opt.age != null) p.age = opt.age; ps.push(p);
     }
     return ps;
   }
@@ -85,8 +85,10 @@
       S = { s: 0, sc: [0, 0], won: [0, 0], sets: [], srv: rnd() < 0.5 ? 0 : 1, rot: [0, 0], streak: [0, 0], to: [0, 0], flip: false, env: newEnv(fmt, plan.venue),
         line: { aces: 0, serr: 0, kills: 0, aerr: 0, blocks: 0, digs: 0, srerr: 0, sets: 0, bhe: 0, lifts: 0, rattled: 0, oppLifts: 0, netf: 0, tips: 0, tos: 0 } };
       rallies = [];
+      S.day = abDayDraw(ALL);   // 3C: a technique that isn't steady yet comes and goes; today's swing, kept in the state so a resume plays the same day
+
     }
-    ENV = S.env; BIGV = clamp(+plan.big || 0, 0, 1); bodyPrepAll(us, them, plan);
+    ENV = S.env; BIGV = clamp(+plan.big || 0, 0, 1); bodyPrepAll(us, them, plan); abDayApply(ALL, S.day);
     if (from && from.fire) { S.fire = 8; S.fset = S.s; }
     var snap = function (p) { return Object.assign({}, p.st); };
     var prev = [us.map(snap), them.map(snap)], forceTO = !!(from && from.forceTO), TOT = { early: 2, auto: 3, late: 4, never: 99 };
@@ -134,7 +136,7 @@
       }
       var spT = -1, mpT = false;
       for (var q2 = 0; q2 < 2; q2++) if (sc[q2] >= goal - 1 && sc[q2] > sc[1 - q2]) { spT = q2; mpT = S.won[q2] === need - 1; }
-      PRESS = { on: spT >= 0 || (sc[0] >= goal - 3 && sc[1] >= goal - 3 && Math.abs(sc[0] - sc[1]) <= 1) };
+      PRESS = { on: spT >= 0 || (sc[0] >= goal - 3 && sc[1] >= goal - 3 && Math.abs(sc[0] - sc[1]) <= 1), sc: sc.slice() };
       if (PRESS.on) us.concat(them).forEach(function (p) { if (abM(p, 'clutch')) abU(p, 'clutch'); });
       if (plan.autoFire && S.fset !== S.s && (S.streak[1] >= 3 || S.sc[0] + S.sc[1] >= (S.s === 2 ? 14 : 26)) && us.some(function (q3) { return q3._spm === 'manual' && q3.spec && Object.keys(q3.spec).some(function (k3) { return SPEC[k3] && !SPEC[k3].pas; }); })) { S.fire = 8; S.fset = S.s; }
       FATN = rallies.length; SPM.on = (S.fire || 0) > 0;
