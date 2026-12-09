@@ -3686,8 +3686,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // hitter's kill chance is cut by up to SP_DIGQ.cut as her time to spare grows to SP_DIGQ.hard seconds (a hard-driven
   // ball: squarely in its path) or SP_DIGQ.soft (a shot: there early). Barely in time changes nothing. For every player.
   // Real: elite women keep about 90% of forearm digs up and 64% of diving digs (Beijing 2008, docs/realism.md).
-  var SP_DIGQ = { cut: 0.6, hard: 0.25, soft: 0.6 };
-  function spDigQ(s, hard) { return s > 0 ? SP_DIGQ.cut * clamp(s / (hard ? SP_DIGQ.hard : SP_DIGQ.soft), 0, 1) : 0; }
+  // Weekly re-tune (Dec 9): a good spot only pays off as far as she can control the ball. The cut grows with her dig
+  // skill for the ball (ctl, the same blend of Reading, Digging and Effort as her dig) from SP_DIGQ.ctl0 (none) to
+  // SP_DIGQ.ctl1 (all of it), so a 12-year-old standing right there still shanks it and a pro gets the whole cut.
+  var SP_DIGQ = { cut: 0.6, hard: 0.25, soft: 0.6, ctl0: 20, ctl1: 80 };
+  function spDigQ(s, hard, ctl) { return s > 0 ? SP_DIGQ.cut * clamp(s / (hard ? SP_DIGQ.hard : SP_DIGQ.soft), 0, 1) * clamp((ctl - SP_DIGQ.ctl0) / (SP_DIGQ.ctl1 - SP_DIGQ.ctl0), 0, 1) : 0; }
   function spGain(s, up, dn) { return s >= 0 ? up * (1 - Math.exp(-s / 0.25)) : -dn * (1 - Math.exp(s / 0.3)); }
   // serve zones (receiving team frame) for receiver i
   function spZonePt(cs, zone, i, wside) {
@@ -4172,7 +4175,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // with fewer stuff blocks and digs (docs/realism.md 4b). On the volleyball IQ engine only: a defender's skill above
   // GAP2.dig0 adds less to her dig (GAP2.dig of each point is taken back), and a blocker's stuffs shrink toward GAP2.blk
   // as her Block rises from GAP2.blk0 to GAP2.blk0 + 20. Youth numbers have no reference (gap 4), so they barely move.
-  var GAP2 = { dig: 0.2, dig0: 55, blk: 0.8, blk0: 45 };
+  // Weekly re-tune (Dec 9): dig 0.2 -> 0.22 and dig0 55 -> 45, giving back the pro kill rate that graded digs took.
+  var GAP2 = { dig: 0.22, dig0: 45, blk: 0.8, blk0: 45 };
   function realDig(plan, raw) { return iqOn(plan) ? GAP2.dig * Math.max(0, raw - GAP2.dig0) : 0; }
   function realBlk(plan, bs) { return iqOn(plan) ? 1 - (1 - GAP2.blk) * clamp((bs - GAP2.blk0) / 20, 0, 1) : 1; }
   var SEAM = { gap: 0.15, reach: -0.4, base: 0.84, both: 10, none: 35 };
@@ -5081,7 +5085,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         if (spA && spA.b !== 1) pBlk *= spA.b;
         var blAway = spA ? spAway(ev.sp, 1 - side, blI) : false;
         hitter._ld = [dir, ldd[0]];
-        var digQ = digWho && digI === digWho.i && !seamRes ? 1 - spDigQ(digWho.s[digI], hardB) : 1;   // Dec 9 (1B): a well-placed digger
+        var digQ = digWho && digI === digWho.i && !seamRes ? 1 - spDigQ(digWho.s[digI], hardB, dRaw) : 1;   // Dec 9 (1B): a well-placed digger, as far as she controls the ball
         var pKill = sig((a - dig) / 10 - 0.5) * (shot === 'shot' ? 0.9 : 1) * digQ;
         var r = rnd(), pre = sq === 'option' ? 'Option off a tight pass: ' : sq === 'tight' ? 'Tight set, ' : sq === 'off' ? 'Set off the net, ' : '';
         ev.push({ a: 'attack', s: side, i: hitI, shot: shot, soft: soft, dir: dir, bi: blI, over: !!over, call: call, adj: adjusted, miss: miss, faked: faked, late: late, opt: sq === 'option', hes: hes || undefined, optFake: optFake || undefined, optLate: optLate || undefined });

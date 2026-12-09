@@ -17,7 +17,8 @@
   // with fewer stuff blocks and digs (docs/realism.md 4b). On the volleyball IQ engine only: a defender's skill above
   // GAP2.dig0 adds less to her dig (GAP2.dig of each point is taken back), and a blocker's stuffs shrink toward GAP2.blk
   // as her Block rises from GAP2.blk0 to GAP2.blk0 + 20. Youth numbers have no reference (gap 4), so they barely move.
-  var GAP2 = { dig: 0.2, dig0: 55, blk: 0.8, blk0: 45 };
+  // Weekly re-tune (Dec 9): dig 0.2 -> 0.22 and dig0 55 -> 45, giving back the pro kill rate that graded digs took.
+  var GAP2 = { dig: 0.22, dig0: 45, blk: 0.8, blk0: 45 };
   function realDig(plan, raw) { return iqOn(plan) ? GAP2.dig * Math.max(0, raw - GAP2.dig0) : 0; }
   function realBlk(plan, bs) { return iqOn(plan) ? 1 - (1 - GAP2.blk) * clamp((bs - GAP2.blk0) / 20, 0, 1) : 1; }
   var SEAM = { gap: 0.15, reach: -0.4, base: 0.84, both: 10, none: 35 };
