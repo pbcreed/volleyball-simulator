@@ -8,7 +8,7 @@
 # (hair's lightest shade, the scrunchie, the shorts stripe), so every pixel says which layer and shade it came from.
 #
 # Stacking rules (from the Lily audit, tools/stack-layers.py on the pilot branch):
-#   body (gray shades -> skin), then shorts, then tank, then ponytail (cell and offset per frame from layers/hair/offsets.json);
+#   body (gray shades -> skin), then tank, then shorts, then ponytail (cell and offset per frame from layers/hair/offsets.json);
 #   where the ponytail covers the NEAR arm (light gray shades), that arm is drawn back over the hair;
 #   idle-2..4 and stand wear idle-1's clothes, so the idle loop doesn't flicker (their torsos are pixel-identical to idle-1's).
 #   Retired frames (master-atlas.json "retired") stay empty.
@@ -152,16 +152,126 @@ def tank_refit(f, b, t):
       if not tp[3] or tp[:3] == OLC:
         f.putpixel((x, y), (TANK_DARK if b.getpixel((x, y))[:3] == hx('#535363') else TANK_MID) + (255,))
       x += 1
-def dressed(n):
-  b = cell(M, n); f = b.copy(); px = f.load()
+# ---- More to wear (Eli, 2026-12-09): a pro top, a pro bottom, short hair and long hair. All four are made from the approved
+# tank, shorts and ponytail layers, so they sit on every pose without new drawing and never touch the body outline.
+#   pro top: the tank cut off below the chest (a sports top; the bare waist is the body underneath)
+#   pro bottom: the shorts cut to a brief (no leg)
+#   short hair: the ponytail layer without the tail and scrunchie (the cap of hair on the head)
+#   long hair: short hair plus a fall of loose hair down the back
+def centroid(im):
+  ps = [(x, y) for (x, y) in occ(im) if im.getpixel((x, y))[:3] != OLC]
+  return (sum(x for x, _ in ps) / len(ps), sum(y for _, y in ps) / len(ps)) if ps else None
+def cut_along(im, origin, toward, keep):   # keeps the pixels whose distance from origin along the body line (origin -> toward) is under keep
+  if not origin or not toward: return im
+  dx, dy = toward[0] - origin[0], toward[1] - origin[1]; d = (dx * dx + dy * dy) ** 0.5 or 1; out = Image.new('RGBA', (48, 48))
+  for (x, y) in occ(im):
+    if ((x - origin[0]) * dx + (y - origin[1]) * dy) / d <= keep: out.putpixel((x, y), im.getpixel((x, y)))
+  return out
+PRO_TOP_KEEP, PRO_BOTTOM_KEEP = 0.4, 0.6   # in sheet pixels along the body line, from the middle of the tank / of the shorts
+# Eli (Dec 9): on block and jump the brief sat low; 3 px up was too much, 1 px up is right. Those bodies' legs part higher than their shorts layer sits, so the
+# brief moves up to the hips there. It only ever covers body pixels, and a body outline pixel stays an outline pixel.
+PRO_BOTTOM_UP = {'block': 1, 'jump': 1}
+def moved_up(im, b, up):
+  out = Image.new('RGBA', (48, 48))
+  for (x, y) in occ(im):
+    if y - up >= 0 and b.getpixel((x, y - up))[3]: out.putpixel((x, y - up), (OLC if b.getpixel((x, y - up))[:3] == OLC else im.getpixel((x, y))[:3]) + (255,))
+  return out
+HAIR_MID, HAIR_DK, HAIR_LT, HAIR_DKST, SCRUNCHIE = hx('#814a36'), hx('#57332d'), hx('#ac6948'), hx('#38232b'), hx('#d8463a')
+HEADCAP = {p for p in IDLEHEAD if p[1] <= 16}
+def short_hair(h, ci):
+  out = Image.new('RGBA', (48, 48)); px = h.load()
+  if ci == 0: keep = {(x, y) for (x, y) in occ(h) if any((x + a, y + c) in HEADCAP for a in (-1, 0, 1) for c in (-1, 0, 1)) and x >= 19}
+  else:   # the two looking-up cells: the cap is the big piece, the tail is the thin loose one on the left
+    xs = sorted(x for x, _ in occ(h)); gap = max(range(1, len(xs)), key=lambda i: xs[i] - xs[i - 1]); keep = {p for p in occ(h) if p[0] >= xs[gap]}
+  for p in keep: out.putpixel(p, (HAIR_MID if px[p][:3] == SCRUNCHIE else px[p][:3]) + (255,))
+  for (x, y) in keep:   # close the cut edge with the outline
+    if px[x, y][:3] != OLC and any((x + a, y + c) not in keep and (ci != 0 or (x + a, y + c) not in HEADCAP) for a, c in ((-1, 0), (1, 0), (0, -1), (0, 1))): out.putpixel((x, y), OLC + (255,))
+  return out
+# the fall of loose hair for the side view (cell 0), as rows of (first x, shades): # outline, d dark, m mid, l light
+LONG_FALL = {14: (17, '#dm'), 15: (17, '#dml'), 16: (17, '#dmm'), 17: (17, '#dml'), 18: (17, '#dmm'), 19: (16, '#ddml'), 20: (16, '#dmm#'), 21: (16, '#dmm#'), 22: (16, '#ddm#'), 23: (17, '#dm#'), 24: (17, '###')}
+FALL_C = {'#': OLC, 'd': HAIR_DK, 'm': HAIR_MID, 'l': HAIR_LT}
+def long_hair(h, ci):
+  out = short_hair(h, ci)
+  if ci == 0:
+    for y, (x0, row) in LONG_FALL.items():
+      for i, c in enumerate(row):
+        if not out.getpixel((x0 + i, y))[3] or out.getpixel((x0 + i, y))[:3] == OLC: out.putpixel((x0 + i, y), FALL_C[c] + (255,))
+  else:   # looking up: the tail piece stays, one pixel wider, without the scrunchie
+    px = h.load(); cap = occ(out)
+    for (x, y) in occ(h) - cap:
+      out.putpixel((x, y), (HAIR_MID if px[x, y][:3] == SCRUNCHIE else px[x, y][:3]) + (255,))
+      if px[x, y][:3] != OLC and x + 1 < 48 and not px[x + 1, y][3]: out.putpixel((x + 1, y), HAIR_DK + (255,))
+  return out
+HAIRS = {'ponytail': lambda h, ci: h, 'short': short_hair, 'long': long_hair}
+# Chin shadow (Eli, 2026-12-09: the neck and the body blended into one). The row of neck right under the chin takes the dark
+# skin shade. Shading only: the outline and every body pixel's place stay as approved, and the atlas file itself is unchanged.
+# The row is found on idle-1 and follows the head to each frame the way the hair does (its offset, and its tilt on the swings).
+CHIN_ROW = 18
+CHIN = [(x, CHIN_ROW) for x in range(48) if cell(M, 'idle-1').getpixel((x, CHIN_ROW))[3] and cell(M, 'idle-1').getpixel((x, CHIN_ROW))[:3] != OLC]
+CHIN_SKIP = {'dive-flight', 'dive-sand'}   # lying flat: the neck runs sideways, so a row under the chin would land on the arm
+CHIN_MOVE = {}          # frame -> (dx, dy): where the hair's offset isn't exactly the neck's
+SKIN_DARK = SK[hx('#535363')]
+def chin_shadow(f, n):
+  if n in CHIN_SKIP or HAIR[n][0] != 0: return
+  b = cell(M, n); o = HAIR[n][1]; mv = CHIN_MOVE.get(n, (0, 0))
+  def skin(x, y): return 0 <= x < 48 and 0 <= y < 48 and b.getpixel((x, y))[3] and b.getpixel((x, y))[:3] in SK
+  def run(y, cx):
+    # the stretch of skin on row y around column cx, between two outline (or empty) pixels
+    for c in (cx, cx - 1, cx + 1, cx - 2, cx + 2):
+      if skin(c, y): break
+    else: return []
+    l = c; r = c
+    while skin(l - 1, y): l -= 1
+    while skin(r + 1, y): r += 1
+    return list(range(l, r + 1))
+  cx = 26 + o[0] + mv[0]; top = 13 + o[1] + mv[1]
+  if n in SWING_HAIR_TILT:
+    # Swings: the head is turned, so the row is turned with it, and only the 4 middle pixels are shaded (a raised arm touches the neck).
+    import math
+    t = math.radians(SWING_HAIR_TILT[n])
+    pts = []
+    for (x, y) in CHIN[1:5]:
+      dx, dy = x - 26, y - 13
+      pts.append((int(round(26 + dx * math.cos(t) + dy * math.sin(t))) + o[0] + mv[0], int(round(13 - dx * math.sin(t) + dy * math.cos(t))) + o[1] + mv[1]))
+    for side in (pts[2:], pts[1::-1]):   # out from the middle; stop at the first pixel that isn't neck
+      for p in side:
+        if not skin(*p) or (p[1] > 0 and not skin(p[0], p[1] - 1) and b.getpixel((p[0], p[1] - 1))[:3] != OLC): break
+        f.putpixel(p, SKIN_DARK + (255,))
+    return
+  # Upright: go down from the head's middle to the first row where the skin narrows to the neck (6 px or less).
+  # Only rows within a pixel of where idle-1's chin is, so an arm or chest lower down is never taken for the neck.
+  # No narrowing found (an arm touches the neck): idle-1's chin row, at most 6 px around the middle.
+  for y in range(top + 4, top + 7):
+    w = run(y, cx)
+    if w and len(w) <= 6 and len(run(y - 1, cx)) >= 7: break
+  else:
+    y = top + 5; w = [x for x in run(y, cx) if abs(x - cx) <= 3][:6]
+  for x in w: f.putpixel((x, y), SKIN_DARK + (255,))
+def skin_body(n):
+  f = cell(M, n).copy(); px = f.load()
   for y in range(48):
     for x in range(48):
       p = px[x, y]
       if p[3] > 128 and p[:3] in SK: px[x, y] = SK[p[:3]] + (255,)
-  f.alpha_composite(cell(S, n)); f.alpha_composite(cell(T, n))
-  if n in TANK_REFIT: tank_refit(f, b, cell(T, n))
+  chin_shadow(f, n)
+  return f
+def clothes(n, top='tank', bottom='short'):   # the top and bottom layers of one frame, as worn
+  b = cell(M, n); tk, sh = cell(T, n), cell(S, n); ct, cs = centroid(tk), centroid(sh)
+  if n in TANK_REFIT: t2 = tk.copy(); tank_refit(t2, b, tk); tk = t2
+  if top == 'pro': tk = cut_along(tk, ct, cs, PRO_TOP_KEEP)
+  if bottom == 'pro':
+    sh = cut_along(sh, cs, (2 * cs[0] - ct[0], 2 * cs[1] - ct[1]), PRO_BOTTOM_KEEP)
+    if n in PRO_BOTTOM_UP:
+      sh = moved_up(sh, b, PRO_BOTTOM_UP[n]); top_y = min(y for _, y in occ(sh)); sb = skin_body(n)
+      for (x, y) in occ(cell(T, n)):   # a tank's hem would hang below the moved brief: from the brief's waist down the layer shows the body instead
+        if y >= top_y and not sh.getpixel((x, y))[3]: sh.putpixel((x, y), sb.getpixel((x, y)))
+  return tk, sh
+def dressed(n, hair_style='ponytail', top='tank', bottom='short'):
+  b = cell(M, n); f = skin_body(n); tk, sh = clothes(n, top, bottom)
+  f.alpha_composite(tk); f.alpha_composite(sh)   # the two never share a pixel, except where the brief is moved up: there it sits over the tank's hem
+  if hair_style is None: return f
   ci, o = HAIR[n]
-  hair = HK.crop((ci * 48, 0, ci * 48 + 48, 48))
+  hair = HAIRS[hair_style](HK.crop((ci * 48, 0, ci * 48 + 48, 48)), ci)
   if n in SWING_HAIR_TILT:
     hair = hair.rotate(SWING_HAIR_TILT[n], resample=Image.Resampling.NEAREST, center=(26, 13))
   before_hair = f.copy() if n in SWING_ARM_OVER_HAIR or n in SET_ARM_OVER_HAIR or n in HAIR_FACE_CLEAR else None
@@ -179,13 +289,49 @@ def dressed(n):
   if n in HAIR_FACE_CLEAR:
     hair_face_clear(f, before_hair, b, o)
   return f
+# The default look (ponytail, tank, shorts), as one picture for people to look at.
 out = Image.new('RGBA', (384, 384))
 for n in names: f = J['frames'][n]; out.alpha_composite(dressed(n), (f['x'], f['y']))
 out.save('game-sheet.png', optimize=True)
-buf = io.BytesIO(); out.save(buf, 'PNG', optimize=True); b64 = base64.b64encode(buf.getvalue()).decode()
+# What the game loads: eight layers side by side, each in the atlas layout (4 across, 2 down), stacked by the game per player:
+#   body, bottom (shorts, pro), top (tank, pro), hair (ponytail, short, long).
+# A hair layer holds the hair and the few skin pixels of an arm drawn back over it; it is clear where the body shows through the hair.
+LAYERS = ['body', 'bottom:short', 'bottom:pro', 'top:tank', 'top:pro', 'hair:ponytail', 'hair:short', 'hair:long']
+def layer(n, L):
+  if L == 'body': return skin_body(n)
+  kind, style = L.split(':')
+  if kind == 'top': return clothes(n, top=style)[0]
+  if kind == 'bottom': return clothes(n, bottom=style)[1]
+  o = Image.new('RGBA', (48, 48))   # whatever the hair changes, under any clothes (a hair outline pixel can match the tank's outline under it)
+  for t in ('tank', 'pro'):
+    for bt in ('short', 'pro'):
+      a, c = dressed(n, None, t, bt), dressed(n, style, t, bt)
+      for y in range(48):
+        for x in range(48):
+          if c.getpixel((x, y)) != a.getpixel((x, y)): assert not o.getpixel((x, y))[3] or o.getpixel((x, y)) == c.getpixel((x, y)), (n, L, x, y); o.putpixel((x, y), c.getpixel((x, y)))
+  return o
+pack = Image.new('RGBA', (384 * 4, 384 * 2)); CELLS = {}
+for i, L in enumerate(LAYERS):
+  for n in names:
+    f = J['frames'][n]; CELLS[L, n] = layer(n, L); pack.alpha_composite(CELLS[L, n], (i % 4 * 384 + f['x'], i // 4 * 384 + f['y']))
+# every look the game can stack must equal the same look built in one piece here
+for h in ('ponytail', 'short', 'long'):
+  for t in ('tank', 'pro'):
+    for bt in ('short', 'pro'):
+      for n in names:
+        st = CELLS['body', n].copy()
+        for L in ('top:' + t, 'bottom:' + bt, 'hair:' + h): st.alpha_composite(CELLS[L, n])
+        assert st.tobytes() == dressed(n, h, t, bt).tobytes(), ('layers do not stack to the look', n, h, t, bt)
+pack.save('game-layers.png', optimize=True)
+# The picture is embedded as letters, and by chance those can spell a real organization's name, which tests/playtest-prep.js
+# forbids anywhere in the game's text: save it another way until they don't.
+for level in (9, 8, 7, 6, 5, 4, 3, 2, 1):
+  buf = io.BytesIO(); pack.save(buf, 'PNG', compress_level=level); b64 = base64.b64encode(buf.getvalue()).decode()
+  if not any(w in b64 for w in ('Olympic', 'NCAA', 'FIVB', 'AVP', 'TruVolley', 'OLYMPIC')): break
+else: raise SystemExit('every way of saving the layers spells a forbidden name')
 G = os.path.join(HERE, '..', '..', 'src', '20-arena-drawing.js'); src = open(G, encoding='utf8').read()   # then run: npm run build
 pat = re.compile(r"(src: 'data:image/png;base64,)[A-Za-z0-9+/=]*(' \}; /\* mannequin sheet)")
 assert len(pat.findall(src)) == 1, 'marker not found in src/20-arena-drawing.js'
 open(G, 'w', encoding='utf8').write(pat.sub(lambda m: m.group(1) + b64 + m.group(2), src))
-print('Saved art/mannequin/game-sheet.png (%d live frames, %d bytes) and embedded it in src/20-arena-drawing.js; now run npm run build' % (len(names), len(buf.getvalue())))
+print('Saved art/mannequin/game-sheet.png and game-layers.png (%d live frames, %d layers, %d bytes) and embedded the layers in src/20-arena-drawing.js; now run npm run build' % (len(names), len(LAYERS), len(buf.getvalue())))
 

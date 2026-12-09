@@ -11,7 +11,7 @@ const { spawn } = require('node:child_process');
 const path = require('node:path');
 
 // Longest first, so the slow ones start early.
-const ALL = ['block-timing', 'save-reload', 'highlights', 'stage-looks', 'match-dice', 'spatial', 'key-rally', 'key-rally-predict', 'key-rally-ui', 'key-rally-motion', 'match-motion', 'ai-iq', 'engine', 'world', 'save-safety', 'no-duplicates', 'save-migrate', 'build-current', 'art-palette', 'playtest-prep', 'first-guide', 'match-resume', 'career-key-rally'];
+const ALL = ['block-timing', 'save-reload', 'highlights', 'stage-looks', 'match-dice', 'spatial', 'key-rally', 'key-rally-predict', 'key-rally-ui', 'key-rally-motion', 'match-motion', 'ai-iq', 'engine', 'world', 'save-safety', 'no-duplicates', 'save-migrate', 'build-current', 'art-palette', 'playtest-prep', 'first-guide', 'match-resume', 'career-key-rally', 'wardrobe'];
 // --shard I/N runs piece I of N (1-based). Pieces are balanced by rough run time (seconds, 2-core
 // machine) with a fixed rule, so every check lands in exactly one piece. Used by GitHub's save check.
 const WEIGHT = { 'block-timing': 110, 'highlights': 60, 'stage-looks': 60, 'key-rally-predict': 60, 'key-rally-ui': 50, 'key-rally-motion': 30, 'match-motion': 25, 'save-reload': 25, 'match-resume': 45, 'career-key-rally': 15, 'engine': 15, 'save-migrate': 15, 'ai-iq': 13, 'save-safety': 10, 'playtest-prep': 6 };
