@@ -92,6 +92,17 @@
   }
   // the season's goal is settled at the next partner pick (met: +6 chemistry, src/30a)
   function cmGoalDone(c) { var G = ptGoalEnd(c, cmRank()); if (G) cmNews('Season goal ' + (G.ok ? 'met' : 'missed') + ': ' + PT_GOALS[G.k].n.toLowerCase() + '.', G.ok); }
+  // she wants to move on (docs/partners.md, 3B): the warning, weeks before the pick, and Lily's answer
+  var PT_LEAVE_T = {
+    ahead: ['I want to test myself against the very best next season, and I\'m not sure we\'re on the same level right now.', 'she is well ahead of Lily'],
+    results: ['This season isn\'t working. I wonder if we\'d both do better with someone else next year.', 'the season is going badly'],
+    chem: ['Honestly? We\'re not clicking. I\'m thinking about trying someone new next season.', 'their chemistry is low']
+  };
+  function cmLeaveAsk(c) {
+    var T = PT_LEAVE_T[c.partner.lv.why] || PT_LEAVE_T.chem;
+    cmNews(ptFirst(c) + ' is thinking about leaving at the next partner pick: ' + T[1] + '.', true);
+    c.pending = { type: 'choice', id: 920, q: { w: 'Partner', k: 20, t: T[0], o: [['Talk it through', { ch: 6, lv: 'talk' }, 'They talk it out. She decides at the next partner pick.'], ['Wish her well', { lv: 'go' }, 'No hard feelings. She plays out the season, then moves on.']] } };
+  }
   function cmGoalAsk(c) { if (c.partner && !c.partner.sub && !c.retired) c.pending = { type: 'choice', id: 909, q: cmGoalQ(c) }; }
   function cmChoiceMaybe() {
     var c = CM; if (c.pending || c.retired || c.inj || (c.ev && !c.ev.done) || rnd() > 0.13) return;
@@ -117,6 +128,7 @@
     if (fx.rq) ptRqYes(c);
     if (fx.blk) cmPS(c).blk = fx.blk;
     if (fx.goal) ptGoalSet(c, fx.goal, cmRank());
+    if (fx.lv && c.partner && c.partner.lv) c.partner.lv.st = fx.lv;
     if (fx.m) c.money = Math.max(0, (c.money || 0) + fx.m);
     if (fx.inj && rnd() < fx.inj[0]) { c.inj = fx.inj[1]; out.push('It got worse: out ' + c.inj + ' weeks.'); }
     return out;
@@ -212,7 +224,7 @@
   function cmFxTxt(fx) {
     var t = [];
     if (fx.x) Object.keys(fx.x).forEach(function (k) { t.push((k === 'all' ? 'every skill' : k === 'focus' ? 'focus skill' : SKL[k]) + ' +' + fx.x[k] + ' XP'); });
-    if (fx.e) t.push((fx.e > 0 ? '+' : '') + fx.e + ' energy'); if (fx.ch) t.push('+' + fx.ch + ' chemistry'); if (fx.m) t.push('+' + money(fx.m)); if (fx.inj) t.push('injury risk'); if (fx.blk) t.push(fx.blk === 'partner' ? 'partner blocks' : 'Lily blocks'); if (fx.goal) t.push(PT_GOALS[fx.goal].d);
+    if (fx.e) t.push((fx.e > 0 ? '+' : '') + fx.e + ' energy'); if (fx.ch) t.push('+' + fx.ch + ' chemistry'); if (fx.m) t.push('+' + money(fx.m)); if (fx.inj) t.push('injury risk'); if (fx.blk) t.push(fx.blk === 'partner' ? 'partner blocks' : 'Lily blocks'); if (fx.goal) t.push(PT_GOALS[fx.goal].d); if (fx.lv) t.push(fx.lv === 'go' ? 'she leaves at the next partner pick' : 'she stays if things change by then, and might anyway (better chemistry helps)');
     return t.join(', ') || 'nothing much';
   }
 

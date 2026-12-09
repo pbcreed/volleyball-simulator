@@ -256,6 +256,7 @@
 :root[data-lay="desk"] .panel:has(> .sk7) > .ebar { grid-row: 3; align-self: start; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .pc { grid-row: 4 / span 2; }
 /* Partner Stage 1: the partnership's record, goal and former partners run under both columns */
+.phist .warnl { color: var(--leg); font-weight: 700; } .draftp .askp { margin: 6px 0 2px; } .draftp .askp b { color: var(--ink); }
 .phist { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; } .phist .box { max-height: 220px; overflow: auto; } .phist .box td:first-child, .phist .box th:first-child { text-align: left; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .phist { grid-column: 1 / -1; }
 :root[data-lay="phone"] .phist .box th, :root[data-lay="phone"] .phist .box td { padding: 4px 3px; font-size: 11px; } :root[data-lay="phone"] .phist .box tr > :nth-child(6) { display: none; }

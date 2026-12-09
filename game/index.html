@@ -1779,6 +1779,7 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .ebar { grid-row: 3; align-self: start; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .pc { grid-row: 4 / span 2; }
 /* Partner Stage 1: the partnership's record, goal and former partners run under both columns */
+.phist .warnl { color: var(--leg); font-weight: 700; } .draftp .askp { margin: 6px 0 2px; } .draftp .askp b { color: var(--ink); }
 .phist { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; } .phist .box { max-height: 220px; overflow: auto; } .phist .box td:first-child, .phist .box th:first-child { text-align: left; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .phist { grid-column: 1 / -1; }
 :root[data-lay="phone"] .phist .box th, :root[data-lay="phone"] .phist .box td { padding: 4px 3px; font-size: 11px; } :root[data-lay="phone"] .phist .box tr > :nth-child(6) { display: none; }
@@ -10807,12 +10808,55 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var skip = {}; if (c.partner && c.partner.wid) skip[c.partner.wid] = 1;
     return [star, grind, proj].map(function (o2) { return cmWorldOffer(c, o2, skip); });   // real players from the world
   }
-  function cmPartnerChoice() { var o = cmPartnerOffers(); if (CM.partner && !CM.partner.sub) o.push({ keep: true }); return o; }
+  // college and the pros (docs/partners.md, 4C): Lily asks any player at her level. Six real players from the world, from
+  // well above her to a little below; each answers from her ranking, the fit and their own partner (ptAskOdds, src/30a).
+  // The terms follow the gap: above her plays like the star, near her the grinder, below her the project; growth follows age.
+  var CM_ASK_GAPS = [6, 4, 2, 0, -2, -5];
+  function cmTerms(role) {
+    return role === 'star' ? { role: 'star', xpm: 0.8, rel: rnd() < 0.5 ? 0.25 : 0.12, split: 0.4 } : role === 'project' ? { role: 'project', xpm: 1.25, rel: rnd() < 0.3 ? 0.15 : 0, split: 0.6 } : { role: 'grinder', xpm: 1, rel: 0, split: 0.5 };
+  }
+  function cmAskList(c) {
+    var W = c.world, o = cmOvr(c.s), pb = c.stage === 'college' && c.school ? c.school.pb : 0, arches = Object.keys(CM_PARCH), fr = cmRankFrac();
+    if (!W) return cmPartnerOffers();
+    var lvl = cmLvl(c), sc = c.stage === 'college' && c.school ? cmSchIdx(c.school.n) : null, skip = {}; if (c.partner && c.partner.wid) skip[c.partner.wid] = 1;
+    var L = [];
+    CM_ASK_GAPS.forEach(function (g) {
+      var p = wdNear(W, lvl, W.y, o + g + pb, sc, skip) || (sc != null ? wdNear(W, lvl, W.y, o + g + pb, null, skip) : null); if (!p) return; skip[p.i] = 1;
+      var arch = WD_ARCH[p.a] || oneOf(arches), off = cmGenPartner(p.o, arch), d0 = p.o - cmOvr(off.s);
+      SK.forEach(function (k) { off.s[k] = clamp(Math.round(off.s[k] + d0), 5, 95); });
+      off.name = p.n; off.look = Object.assign({}, cmWdLook(p), { body: off.look.body }); off.wid = p.i; off.arch = arch;
+      var d = cmOvr(off.s) - o, age = W.y - p.by;
+      Object.assign(off, cmTerms(d >= 3 ? 'star' : d <= -3 ? 'project' : 'grinder'), { growth: age <= 23 ? 'rising' : age >= 29 ? 'peaked' : 'steady' });
+      off.ask = ptAskOdds(d, fr, cmFit(c.arch, arch), typeof p.m === 'number' && p.m ? p.k || 1 : 0);
+      L.push(off);
+    });
+    if (L.length && !L.some(function (x) { return x.ask.p >= 1; })) L[L.length - 1].ask = { p: 1, why: ['The last one on the list always says yes'] };
+    return L;
+  }
+  // the partner pick: the draft in youth, asking in college and the pros. She can only be kept if she isn't leaving (3B).
+  function cmPartnerChoice() {
+    var c = CM, o = c.stage === 'youth' ? cmPartnerOffers() : cmAskList(c), r = c.partner;
+    if (r && !r.sub) {
+      if (ptLeaving(c, cmOvr(c.s))) { var nm = ptView(c).name; r.lv = null; cmNews(nm + ' moves on to find a new partner. Time for Lily to find someone new.', true); return o; }
+      if (r.lv) { cmNews(ptFirst(c) + ' decides to stay together.', true); r.lv = null; }
+      o.push({ keep: true });
+    }
+    return o;
+  }
+  // weeks until the next partner pick: youth at her birthday (or January when she has committed), college each January
+  // (or at graduation), the pros at week 10
+  function cmPickIn(c) {
+    if (c.stage === 'youth') { var w = (CM_BDAY - c.week + 52) % 52 || 52; return c.committed ? Math.min(w, 53 - c.week) : w; }
+    if (c.stage === 'college') return c.collegeYr === 3 && c.week < 22 ? 22 - c.week : 53 - c.week;
+    return (10 - c.week + 52) % 52 || 52;
+  }
   var CM_ROLEL = { star: 'The star', grinder: 'The grinder', project: 'The project' };
   function cmPartnerPros(o, noTrait) {
     var c = CM, fit = cmFit(c.arch, o.arch), L = [], g = o.growth || 'steady', xm = o.xpm || 1;
-    if (o.role === 'star') L.push(['+', 'Best player available right now']);
-    if (o.role === 'project') L.push(['-', 'Lowest rated of these three offers']);
+    if (!o.ask && !o.no) {   // the three-card draft (youth); asking (college, pros) shows each player's own odds instead
+      if (o.role === 'star') L.push(['+', 'Best player available right now']);
+      if (o.role === 'project') L.push(['-', 'Lowest rated of these three offers']);
+    }
     var tr = noTrait ? null : CM_TRAITS[cmTraitOf(o)]; if (tr) L.push([o.trait === 'nervous' ? '-' : o.trait === 'steady' || o.trait === 'fiery' ? '+' : '=', 'Personality: ' + tr.n + '. ' + tr.d]);
     L.push(fit === 'great' ? ['+', 'Great fit: their roles complement Lily. Better communication and morale'] : fit === 'poor' ? ['-', 'Poor fit: both want the same job. More mix-ups, worse morale'] : ['=', 'Good fit with Lily']);
     L.push(g === 'rising' ? ['+', 'Rising: improves about as fast as Lily on a normal Balanced week'] : g === 'peaked' ? ['-', 'Peaked: won\'t improve, may slip'] : ['=', 'Steady: improves a bit slower than Lily on a normal week']);
@@ -11261,6 +11305,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (!WD && rnd() < R.risk) cmInjure(c, R);
     } else { c.energy = clamp(c.energy + 12, 0, 100); bodyWeek(c.bd, c.ev && c.ev.log && c.ev.log.length ? { hit: 1, block: 0.6, def: 0.8, pass: 0.6, serve: 0.4, set: 0.5, sand: 0.5 } : {}, c.age); }
     ptWeek(c);   // her partner: chemistry and training (src/30a)
+    if (train && ptLeaveDue(c, cmPickIn(c)) && ptLeaveRoll(c, ptLeaveWhy(c, cmOvr(c.s)))) cmLeaveAsk(c);   // she may want to move on (3B)
     cmFlavor(); cmGoals();
     if (train) cmChoiceMaybe();
     cmWorldWeek(c);
@@ -11381,6 +11426,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function ptStartHist(c, late) { var r = c.partner; if (r && !r.h) r.h = { y0: c.year, w0: c.week, w: 0, l: 0, t: 0, best: null, fw: null, late: late ? 1 : 0 }; }
   // an older save, once: the current partnership's history starts now
   function ptHistFix(c) { if (!c.partner || c.partner.sub || c.partner.h) return false; ptStartHist(c, true); return true; }
+  // a new season together (a kept partner at the pick): its record starts again (sw/sl, used by ptLeaveWhy)
+  function ptNewSeason(c) { var h = c.partner && c.partner.h; if (h) { h.sw = 0; h.sl = 0; } }
   // the partnership ends: it joins the former partners
   function ptEndHist(c) {
     var r = c.partner; if (!r || !r.h) return;
@@ -11394,7 +11441,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function ptMatch(c, win, evName) {
     ptChem(c, PT_CHEM.match);
     var h = c.partner && c.partner.h; if (!h || win == null) return;
-    h[win ? 'w' : 'l']++; if (win && !h.fw) h.fw = (evName || 'a match') + ', ' + c.year;
+    h[win ? 'w' : 'l']++; h[win ? 'sw' : 'sl'] = (h[win ? 'sw' : 'sl'] || 0) + 1; if (win && !h.fw) h.fw = (evName || 'a match') + ', ' + c.year;
   }
   function ptEvent(c, champ, best) { var h = c.partner && c.partner.h; if (!h) return; if (champ) h.t++; h.best = best(h.best); }
   // the season goal
@@ -11424,6 +11471,48 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function ptRqAsked(c) { var r = c.partner; r.rq = { at: ptAbsW(c), n: ((r.rq && r.rq.n) || 0) + 1, yes: (r.rq && r.rq.yes) || 0 }; }
   function ptRqYes(c) { var r = c.partner; if (r && r.rq) r.rq.yes++; }
+
+  /* ---- Stage 2 (docs/partners.md, 3B and 4C): she can leave at season end, and in college and the pros Lily asks anyone ---- */
+  // Leaving: at most once a season, 4 to 8 weeks before the next partner pick, when she is well ahead of Lily, the season
+  // is going badly or chemistry is low. Each reason adds to the chance she raises it; the warning always comes first.
+  // After 'Talk it through' she stays if her reason is gone by the pick, and otherwise still might: talk0 + chemistry / talkC.
+  var PT_LEAVE = { ahead: 6, winp: 0.3, minM: 10, chem: 25, each: 0.35, cap: 0.8, wMin: 4, wMax: 8, talk0: 0.25, talkC: 200 };
+  // her reasons now, most important first ('ahead', 'results', 'chem'); results = their record together since the last pick
+  function ptLeaveWhy(c, lilyOvr) {
+    var r = c.partner, s = ptSheet(c), L = []; if (!r || r.sub || !r.h) return L;
+    if (s && cmOvr(s) - lilyOvr >= PT_LEAVE.ahead) L.push('ahead');
+    var w = r.h.sw || 0, n = w + (r.h.sl || 0); if (n >= PT_LEAVE.minM && w / n < PT_LEAVE.winp) L.push('results');
+    if ((r.chem || 0) < PT_LEAVE.chem) L.push('chem');
+    return L;
+  }
+  // the weekly check: true once per pick when it's time to look (wk = weeks to the next pick). Marks the pick as checked.
+  function ptLeaveDue(c, wk) {
+    var r = c.partner; if (!r || r.sub || !r.h || r.lv || c.pending || wk < PT_LEAVE.wMin || wk > PT_LEAVE.wMax) return false;
+    var at = ptAbsW(c) + wk; if (r.lvAt === at) return false; r.lvAt = at; return true;
+  }
+  // she raises it (draws one die when she has a reason): the warning, saved on the partnership until the pick
+  function ptLeaveRoll(c, why) { if (!why.length || rnd() >= Math.min(PT_LEAVE.cap, PT_LEAVE.each * why.length)) return false; c.partner.lv = { why: why[0], st: 'warn', y: c.year }; return true; }
+  // at the pick: does she go? 'go' = Lily wished her well; otherwise she stays if her reason is gone, and after a talk
+  // she may stay anyway (draws one die then)
+  function ptLeaveStay(c) { return PT_LEAVE.talk0 + (c.partner.chem || 0) / PT_LEAVE.talkC; }
+  function ptLeaving(c, lilyOvr) {
+    var r = c.partner, lv = r && r.lv; if (!lv) return false; if (lv.st === 'go') return true;
+    if (ptLeaveWhy(c, lilyOvr).indexOf(lv.why) < 0) return false;
+    return !(lv.st === 'talk' && rnd() < ptLeaveStay(c));
+  }
+  // Asking: how likely a player is to say yes. d = her OVR minus Lily's, fr = Lily's ranking (0 top, 1 bottom),
+  // fit from cmFit, mate = their own partnership (0 none, 1 new, 2+ settled). A player 4 or more below Lily always says yes,
+  // so Lily is never left without a partner.
+  var PT_ASK = { base: 0.65, rank: 0.5, gap: 0.06, fit: 0.1, mate: 0.06, mateMax: 0.18, sure: -4, lo: 0.05, hi: 0.97 };
+  function ptAskOdds(d, fr, fit, mate) {
+    if (d <= PT_ASK.sure) return { p: 1, why: ['She is rated below Lily: she always says yes'] };
+    var p = PT_ASK.base, why = [], rk = PT_ASK.rank * (0.5 - fr), mt = Math.min(PT_ASK.mateMax, PT_ASK.mate * (mate || 0)), fa = fit === 'great' ? PT_ASK.fit : fit === 'poor' ? -PT_ASK.fit : 0;
+    p += rk; why.push((rk >= 0 ? '+' : '') + Math.round(rk * 100) + '% Lily\'s ranking');
+    p -= PT_ASK.gap * d; if (d) why.push((d > 0 ? '-' : '+') + Math.round(Math.abs(PT_ASK.gap * d) * 100) + '% she is ' + Math.abs(Math.round(d)) + ' OVR ' + (d > 0 ? 'above' : 'below') + ' Lily');
+    p += fa; if (fa) why.push((fa > 0 ? '+' : '') + Math.round(fa * 100) + '% ' + fit + ' fit');
+    p -= mt; if (mt) why.push('-' + Math.round(mt * 100) + '% she has a partner');
+    return { p: Math.round(Math.max(PT_ASK.lo, Math.min(PT_ASK.hi, p)) * 100) / 100, why: why };
+  }
   /* ---------- Lily in the player world (src/17): her partner, rivals and opponents are world players ----------
      The world lives in C.cm.world and rolls its own dice; this part only connects Lily's career to it.
      Lily's event gets an entry list when she enters (E.wd: k event key, f teams as player-id pairs, met, cur); her opponents
@@ -11920,6 +12009,17 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   // the season's goal is settled at the next partner pick (met: +6 chemistry, src/30a)
   function cmGoalDone(c) { var G = ptGoalEnd(c, cmRank()); if (G) cmNews('Season goal ' + (G.ok ? 'met' : 'missed') + ': ' + PT_GOALS[G.k].n.toLowerCase() + '.', G.ok); }
+  // she wants to move on (docs/partners.md, 3B): the warning, weeks before the pick, and Lily's answer
+  var PT_LEAVE_T = {
+    ahead: ['I want to test myself against the very best next season, and I\'m not sure we\'re on the same level right now.', 'she is well ahead of Lily'],
+    results: ['This season isn\'t working. I wonder if we\'d both do better with someone else next year.', 'the season is going badly'],
+    chem: ['Honestly? We\'re not clicking. I\'m thinking about trying someone new next season.', 'their chemistry is low']
+  };
+  function cmLeaveAsk(c) {
+    var T = PT_LEAVE_T[c.partner.lv.why] || PT_LEAVE_T.chem;
+    cmNews(ptFirst(c) + ' is thinking about leaving at the next partner pick: ' + T[1] + '.', true);
+    c.pending = { type: 'choice', id: 920, q: { w: 'Partner', k: 20, t: T[0], o: [['Talk it through', { ch: 6, lv: 'talk' }, 'They talk it out. She decides at the next partner pick.'], ['Wish her well', { lv: 'go' }, 'No hard feelings. She plays out the season, then moves on.']] } };
+  }
   function cmGoalAsk(c) { if (c.partner && !c.partner.sub && !c.retired) c.pending = { type: 'choice', id: 909, q: cmGoalQ(c) }; }
   function cmChoiceMaybe() {
     var c = CM; if (c.pending || c.retired || c.inj || (c.ev && !c.ev.done) || rnd() > 0.13) return;
@@ -11945,6 +12045,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (fx.rq) ptRqYes(c);
     if (fx.blk) cmPS(c).blk = fx.blk;
     if (fx.goal) ptGoalSet(c, fx.goal, cmRank());
+    if (fx.lv && c.partner && c.partner.lv) c.partner.lv.st = fx.lv;
     if (fx.m) c.money = Math.max(0, (c.money || 0) + fx.m);
     if (fx.inj && rnd() < fx.inj[0]) { c.inj = fx.inj[1]; out.push('It got worse: out ' + c.inj + ' weeks.'); }
     return out;
@@ -12040,7 +12141,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmFxTxt(fx) {
     var t = [];
     if (fx.x) Object.keys(fx.x).forEach(function (k) { t.push((k === 'all' ? 'every skill' : k === 'focus' ? 'focus skill' : SKL[k]) + ' +' + fx.x[k] + ' XP'); });
-    if (fx.e) t.push((fx.e > 0 ? '+' : '') + fx.e + ' energy'); if (fx.ch) t.push('+' + fx.ch + ' chemistry'); if (fx.m) t.push('+' + money(fx.m)); if (fx.inj) t.push('injury risk'); if (fx.blk) t.push(fx.blk === 'partner' ? 'partner blocks' : 'Lily blocks'); if (fx.goal) t.push(PT_GOALS[fx.goal].d);
+    if (fx.e) t.push((fx.e > 0 ? '+' : '') + fx.e + ' energy'); if (fx.ch) t.push('+' + fx.ch + ' chemistry'); if (fx.m) t.push('+' + money(fx.m)); if (fx.inj) t.push('injury risk'); if (fx.blk) t.push(fx.blk === 'partner' ? 'partner blocks' : 'Lily blocks'); if (fx.goal) t.push(PT_GOALS[fx.goal].d); if (fx.lv) t.push(fx.lv === 'go' ? 'she leaves at the next partner pick' : 'she stays if things change by then, and might anyway (better chemistry helps)');
     return t.join(', ') || 'nothing much';
   }
 
@@ -12512,12 +12613,14 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var c = CM, P = c.pending, E = c.ev;
     if (P && P.type === 'spec') return specPickHtml(c);
     if (P && P.type === 'choice') return cmChoiceHtml(P);
-    if (P && P.type === 'partner') return '<section class="panel draftp"><div class="ptitle px">PARTNER DRAFT</div><div class="mini">Lily is OVR ' + Math.round(cmOvr(c.s)) + '. Partners come from her level and up, so even the project can be ahead of her. Pick who Lily plays with this season. Every option has a catch. Swipe for more.</div><div class="draft">' + P.opts.map(function (o, i) {
+    var ask = P && P.type === 'partner' && P.opts.some(function (o) { return o.ask || o.no; });
+    if (P && P.type === 'partner') return '<section class="panel draftp"><div class="ptitle px">' + (ask ? 'FIND A PARTNER' : 'PARTNER DRAFT') + '</div><div class="mini">Lily is OVR ' + Math.round(cmOvr(c.s)) + '. ' + (ask ? 'Ask any of these players. Each answers from Lily\'s ranking, the fit and her own partner; a no means ask someone else.' : 'Partners come from her level and up, so even the project can be ahead of her. Pick who Lily plays with this season. Every option has a catch.') + ' Swipe for more.</div><div class="draft">' + P.opts.map(function (o, i) {
       var p = o.keep ? ptView(c) : o, role = o.keep ? 'Stay together' : CM_ROLEL[o.role] || 'Partner';
       return '<div class="dcard' + (o.role === 'star' ? ' star' : '') + '"><div class="dtop">' + sprC(p.look, tok('--up'), 'idle', 'big') + '<div><div class="dname">' + esc(p.name) + '</div><span class="rchip px">' + esc(role.toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
         '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
         (o.keep ? '<ul class="pc"><li class="pro">+ Keeps their chemistry (' + Math.round(p.chem || 0) + '/100)</li>' + (cmOvr(c.s) > cmOvr(p.s) ? '<li class="pro">+ Trains up over the offseason</li>' : '') + '</ul>' : '') + cmPartnerPros(p) +
-        '<button type="button" class="btn big gobtn" data-act="partner" data-i="' + i + '">' + (o.keep ? 'Stay together' : 'Partner up') + '</button></div>';
+        (o.ask ? '<div class="mini askp tt" tabindex="0"' + tipA('Will she say yes?', o.ask.why.join('\n')) + '>Says yes: <b>' + Math.round(o.ask.p * 100) + '%</b></div>' : '') +
+        '<button type="button" class="btn big ' + (o.no ? 'ghost' : 'gobtn') + '" data-act="partner" data-i="' + i + '"' + (o.no ? ' disabled' : '') + '>' + (o.keep ? 'Stay together' : o.no ? 'Said no' : o.ask ? 'Ask her' : 'Partner up') + '</button></div>';
     }).join('') + '</div></section>';
     if (P && P.type === 'recruit') return '<section class="panel"><div class="ptitle px">OFFER LETTERS</div><div class="mini">Better programs train her faster and bring stronger partners, but the schedule is tougher. Her pick starts next January.</div><div class="draft">' + P.opts.map(function (o, i) {
       var ini = o.n.split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2);
@@ -12701,6 +12804,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmPartnerHist(c) {
     var r = c.partner, h = r && r.h, o = '', yrs = function (a, b) { return a === b ? '' + a : a + '-' + b; };
     if (h) o += '<div class="mini">' + (h.late ? 'Counted since ' : 'Together since ') + h.y0 + ' · ' + h.w + '-' + h.l + ' · ' + h.t + ' title' + (h.t === 1 ? '' : 's') + (h.best ? ' · best: ' + esc(h.best) : '') + (h.fw ? ' · first win: ' + esc(h.fw) : '') + '</div>';
+    if (r && r.lv) { var lt = PT_LEAVE_T[r.lv.why] || PT_LEAVE_T.chem, wk = cmPickIn(c); o += '<div class="mini warnl">' + icon('plus', 10) + ' ' + (r.lv.st === 'go' ? 'Leaving at the next partner pick' : 'Thinking about leaving: ' + lt[1]) + ' · ' + wk + ' week' + (wk === 1 ? '' : 's') + ' to go</div>'; }
     var G = ptGoalNow(c, cmRank());
     if (G) { var gd = PT_GOALS[G.k], nw = G.k === 'dev' ? (G.now >= 0 ? '+' : '') + G.now + ' of +' + G.need + ' OVR' : G.k === 'climb' ? 'rank ' + G.now + ', need ' + G.need : G.now + ' of ' + G.need + ' title'; o += '<div class="mini"><span class="tt" tabindex="0"' + tipA(gd.n, gd.d + ' Met: +6 [[chem|chemistry]].') + '>' + icon(G.ok ? 'star' : 'plus', 10) + ' Goal: ' + gd.n + ' · ' + nw + (G.ok ? ' · met' : '') + '</span></div>'; }
     var X = c.exes || [];
@@ -12851,7 +12955,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (a === 'wkp') { var WP = CM_WKP.filter(function (p) { return p[0] === b.dataset.v; })[0]; if (WP) c.wk7 = WP[3].slice(); }
     else if (a === 'sub') { cmSubV = b.dataset.v; try { localStorage.setItem('eli-cm-sub', cmSubV); } catch (x) {} }
     else if (a === 'next') cmWeek(false);
-    else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; ptEndHist(c); c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
+    else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; if (!po || po.no) return;
+      if (po.ask) { if (rnd() >= po.ask.p) { po.no = 1; cmNews(po.name + ' said no' + (po.ask.p < 0.35 ? ': she was a long shot.' : '. Lily can ask someone else.')); save(); renderCM(); return; } cmNews(po.name + ' said yes!', true); delete po.ask; }
+      c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); ptNewSeason(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; ptEndHist(c); c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
     else if (a === 'recruit') { var o = c.pending.opts[+b.dataset.i]; c.pending = null; c.committed = o; cmNews(o.pro ? 'Lily will turn pro in January.' : 'Lily commits to ' + o.n + '!', true); }
     else if (a === 'retire') cmRetire();
     else if (a === 'abl') { var ak = b.dataset.k; if (abCanLearn(c, ak)) { c.proj = ak; cmNews('Started learning ' + ABIL[ak].n + '.'); } }

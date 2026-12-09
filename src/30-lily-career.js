@@ -178,12 +178,55 @@
     var skip = {}; if (c.partner && c.partner.wid) skip[c.partner.wid] = 1;
     return [star, grind, proj].map(function (o2) { return cmWorldOffer(c, o2, skip); });   // real players from the world
   }
-  function cmPartnerChoice() { var o = cmPartnerOffers(); if (CM.partner && !CM.partner.sub) o.push({ keep: true }); return o; }
+  // college and the pros (docs/partners.md, 4C): Lily asks any player at her level. Six real players from the world, from
+  // well above her to a little below; each answers from her ranking, the fit and their own partner (ptAskOdds, src/30a).
+  // The terms follow the gap: above her plays like the star, near her the grinder, below her the project; growth follows age.
+  var CM_ASK_GAPS = [6, 4, 2, 0, -2, -5];
+  function cmTerms(role) {
+    return role === 'star' ? { role: 'star', xpm: 0.8, rel: rnd() < 0.5 ? 0.25 : 0.12, split: 0.4 } : role === 'project' ? { role: 'project', xpm: 1.25, rel: rnd() < 0.3 ? 0.15 : 0, split: 0.6 } : { role: 'grinder', xpm: 1, rel: 0, split: 0.5 };
+  }
+  function cmAskList(c) {
+    var W = c.world, o = cmOvr(c.s), pb = c.stage === 'college' && c.school ? c.school.pb : 0, arches = Object.keys(CM_PARCH), fr = cmRankFrac();
+    if (!W) return cmPartnerOffers();
+    var lvl = cmLvl(c), sc = c.stage === 'college' && c.school ? cmSchIdx(c.school.n) : null, skip = {}; if (c.partner && c.partner.wid) skip[c.partner.wid] = 1;
+    var L = [];
+    CM_ASK_GAPS.forEach(function (g) {
+      var p = wdNear(W, lvl, W.y, o + g + pb, sc, skip) || (sc != null ? wdNear(W, lvl, W.y, o + g + pb, null, skip) : null); if (!p) return; skip[p.i] = 1;
+      var arch = WD_ARCH[p.a] || oneOf(arches), off = cmGenPartner(p.o, arch), d0 = p.o - cmOvr(off.s);
+      SK.forEach(function (k) { off.s[k] = clamp(Math.round(off.s[k] + d0), 5, 95); });
+      off.name = p.n; off.look = Object.assign({}, cmWdLook(p), { body: off.look.body }); off.wid = p.i; off.arch = arch;
+      var d = cmOvr(off.s) - o, age = W.y - p.by;
+      Object.assign(off, cmTerms(d >= 3 ? 'star' : d <= -3 ? 'project' : 'grinder'), { growth: age <= 23 ? 'rising' : age >= 29 ? 'peaked' : 'steady' });
+      off.ask = ptAskOdds(d, fr, cmFit(c.arch, arch), typeof p.m === 'number' && p.m ? p.k || 1 : 0);
+      L.push(off);
+    });
+    if (L.length && !L.some(function (x) { return x.ask.p >= 1; })) L[L.length - 1].ask = { p: 1, why: ['The last one on the list always says yes'] };
+    return L;
+  }
+  // the partner pick: the draft in youth, asking in college and the pros. She can only be kept if she isn't leaving (3B).
+  function cmPartnerChoice() {
+    var c = CM, o = c.stage === 'youth' ? cmPartnerOffers() : cmAskList(c), r = c.partner;
+    if (r && !r.sub) {
+      if (ptLeaving(c, cmOvr(c.s))) { var nm = ptView(c).name; r.lv = null; cmNews(nm + ' moves on to find a new partner. Time for Lily to find someone new.', true); return o; }
+      if (r.lv) { cmNews(ptFirst(c) + ' decides to stay together.', true); r.lv = null; }
+      o.push({ keep: true });
+    }
+    return o;
+  }
+  // weeks until the next partner pick: youth at her birthday (or January when she has committed), college each January
+  // (or at graduation), the pros at week 10
+  function cmPickIn(c) {
+    if (c.stage === 'youth') { var w = (CM_BDAY - c.week + 52) % 52 || 52; return c.committed ? Math.min(w, 53 - c.week) : w; }
+    if (c.stage === 'college') return c.collegeYr === 3 && c.week < 22 ? 22 - c.week : 53 - c.week;
+    return (10 - c.week + 52) % 52 || 52;
+  }
   var CM_ROLEL = { star: 'The star', grinder: 'The grinder', project: 'The project' };
   function cmPartnerPros(o, noTrait) {
     var c = CM, fit = cmFit(c.arch, o.arch), L = [], g = o.growth || 'steady', xm = o.xpm || 1;
-    if (o.role === 'star') L.push(['+', 'Best player available right now']);
-    if (o.role === 'project') L.push(['-', 'Lowest rated of these three offers']);
+    if (!o.ask && !o.no) {   // the three-card draft (youth); asking (college, pros) shows each player's own odds instead
+      if (o.role === 'star') L.push(['+', 'Best player available right now']);
+      if (o.role === 'project') L.push(['-', 'Lowest rated of these three offers']);
+    }
     var tr = noTrait ? null : CM_TRAITS[cmTraitOf(o)]; if (tr) L.push([o.trait === 'nervous' ? '-' : o.trait === 'steady' || o.trait === 'fiery' ? '+' : '=', 'Personality: ' + tr.n + '. ' + tr.d]);
     L.push(fit === 'great' ? ['+', 'Great fit: their roles complement Lily. Better communication and morale'] : fit === 'poor' ? ['-', 'Poor fit: both want the same job. More mix-ups, worse morale'] : ['=', 'Good fit with Lily']);
     L.push(g === 'rising' ? ['+', 'Rising: improves about as fast as Lily on a normal Balanced week'] : g === 'peaked' ? ['-', 'Peaked: won\'t improve, may slip'] : ['=', 'Steady: improves a bit slower than Lily on a normal week']);
@@ -632,6 +675,7 @@
       if (!WD && rnd() < R.risk) cmInjure(c, R);
     } else { c.energy = clamp(c.energy + 12, 0, 100); bodyWeek(c.bd, c.ev && c.ev.log && c.ev.log.length ? { hit: 1, block: 0.6, def: 0.8, pass: 0.6, serve: 0.4, set: 0.5, sand: 0.5 } : {}, c.age); }
     ptWeek(c);   // her partner: chemistry and training (src/30a)
+    if (train && ptLeaveDue(c, cmPickIn(c)) && ptLeaveRoll(c, ptLeaveWhy(c, cmOvr(c.s)))) cmLeaveAsk(c);   // she may want to move on (3B)
     cmFlavor(); cmGoals();
     if (train) cmChoiceMaybe();
     cmWorldWeek(c);

@@ -10,6 +10,7 @@
 //     her training follows the same XP rule as before Stage 0, dice for dice.
 //  7. No other part of the game reads who she is straight from c.partner (it would miss the world player).
 //  8. Stage 1: the partnership's record and former partners, the season goal, and her requests (when they come, what they cost).
+//  9. Stage 2: she may leave only after a warning 4 to 8 weeks before the pick, for a real reason; asking odds are sensible.
 // Run: node tests/partners.js   (under 1 s)
 'use strict';
 const fs = require('node:fs');
@@ -35,7 +36,7 @@ const HELPERS = `
 `;
 function load() {
   const ctx = vm.createContext({});
-  const names = ['ptHome', 'ptView', 'ptSheet', 'ptFirst', 'ptMove', 'ptDrop', 'ptHomeFix', 'ptChem', 'ptMatch', 'ptWeek', 'ptGrow', 'ptKeep', 'ptAge', 'ptOverFix', 'ptSplit', 'ptXpm', 'cmTraitOf', 'cmFit', 'ptStartHist', 'ptHistFix', 'ptEndHist', 'ptEx', 'ptExIn', 'ptEvent', 'ptGoalSet', 'ptGoalNow', 'ptGoalEnd', 'ptRqDue', 'ptRqAsked', 'ptRqYes', 'PT_RQ', 'PT_GOALS', 'PT_NEEDS', 'PT_CHEM', 'CM_PGROW', 'wdNew', 'wdById', 'wdAdd', 'wdLilyPair', 'wdLilyRelease', 'reseed', 'rnd', 'oneOf', 'SK', 'clamp', 'cmOvr', 'cmNeed', 'cmAgeMult'];
+  const names = ['ptHome', 'ptView', 'ptSheet', 'ptFirst', 'ptMove', 'ptDrop', 'ptHomeFix', 'ptChem', 'ptMatch', 'ptWeek', 'ptGrow', 'ptKeep', 'ptAge', 'ptOverFix', 'ptSplit', 'ptXpm', 'cmTraitOf', 'cmFit', 'ptStartHist', 'ptHistFix', 'ptEndHist', 'ptEx', 'ptExIn', 'ptEvent', 'ptGoalSet', 'ptGoalNow', 'ptGoalEnd', 'ptRqDue', 'ptRqAsked', 'ptRqYes', 'PT_RQ', 'PT_GOALS', 'ptLeaveWhy', 'ptLeaveDue', 'ptLeaveRoll', 'ptLeaving', 'ptLeaveStay', 'ptNewSeason', 'ptAskOdds', 'PT_LEAVE', 'PT_ASK', 'PT_NEEDS', 'PT_CHEM', 'CM_PGROW', 'wdNew', 'wdById', 'wdAdd', 'wdLilyPair', 'wdLilyRelease', 'reseed', 'rnd', 'oneOf', 'SK', 'clamp', 'cmOvr', 'cmNeed', 'cmAgeMult'];
   vm.runInContext('(function () {' + HELPERS + src('17-world.js') + '\n' + src('30a-partner.js') + '\nthis.api = {' + names.map((n) => n + ': ' + n).join(', ') + '};\n}).call(this);', ctx, { filename: 'partners' });
   return ctx.api;
 }
@@ -145,6 +146,38 @@ for (const growth of ['rising', 'steady', 'peaked']) {
   A.ptRqAsked(c); A.ptRqYes(c); check(c.partner.rq.n === 1 && c.partner.rq.yes === 1 && !A.ptRqDue(c), 'after a request she waits again');
   c.week = 30; c.pending = { type: 'choice' }; check(!A.ptRqDue(c), 'never while another question is waiting');
   c.pending = null; c.ev = { done: false }; check(!A.ptRqDue(c), 'never during an event');
+}
+// 9. Stage 2: leaving and asking
+{
+  const c = oldCareer(10); c.year = 2040; c.week = 10; A.ptHomeFix(c); A.ptStartHist(c); c.partner.chem = 60;
+  const lo = A.cmOvr(A.ptSheet(c));
+  check(A.ptLeaveWhy(c, lo).length === 0, 'no reason to leave: level, results and chemistry all fine');
+  check(A.ptLeaveWhy(c, lo - 6)[0] === 'ahead', 'she is ' + A.PT_LEAVE.ahead + ' OVR ahead of Lily: a reason');
+  c.partner.h.sw = 2; c.partner.h.sl = 7; check(A.ptLeaveWhy(c, lo).length === 0, 'too few matches to judge results');
+  c.partner.h.sl = 8; check(A.ptLeaveWhy(c, lo)[0] === 'results', 'under ' + Math.round(A.PT_LEAVE.winp * 100) + '% wins over ' + A.PT_LEAVE.minM + '+ matches since the pick: a reason');
+  A.ptNewSeason(c); check(A.ptLeaveWhy(c, lo).length === 0, 'a kept partner starts the new season with a clean record');
+  c.partner.chem = 20; check(A.ptLeaveWhy(c, lo)[0] === 'chem', 'low chemistry: a reason');
+  check(!A.ptLeaveDue(c, 3) && !A.ptLeaveDue(c, 9), 'never checked with fewer than ' + A.PT_LEAVE.wMin + ' or more than ' + A.PT_LEAVE.wMax + ' weeks to the pick (the warning always comes 4+ weeks ahead)');
+  check(A.ptLeaveDue(c, 6) && (c.week++, !A.ptLeaveDue(c, 5)), 'checked once per pick (a week later the same pick is not checked again)');
+  check(A.ptLeaving(c, lo) === false, 'without a warning she never leaves');
+  A.reseed(4); let warned = 0; for (let i = 0; i < 4000; i++) { c.partner.lv = null; if (A.ptLeaveRoll(c, ['chem'])) warned++; }
+  check(Math.abs(warned / 4000 - A.PT_LEAVE.each) < 0.03, 'one reason: she raises it about ' + Math.round(A.PT_LEAVE.each * 100) + '% of the time (measured ' + Math.round(warned / 40) + '%)');
+  check(!A.ptLeaveRoll(c, []), 'no reason: no warning');
+  c.partner.lv = { why: 'chem', st: 'go' }; c.partner.chem = 90; check(A.ptLeaving(c, lo), 'Wish her well: she leaves even if things got better');
+  c.partner.lv = { why: 'chem', st: 'warn' }; check(!A.ptLeaving(c, lo), 'her reason is gone by the pick: she stays');
+  c.partner.chem = 20; c.partner.lv = { why: 'chem', st: 'warn' }; check(A.ptLeaving(c, lo), 'no answer and her reason holds: she leaves');
+  A.reseed(5); let stay = 0; for (let i = 0; i < 4000; i++) { c.partner.lv = { why: 'chem', st: 'talk' }; if (!A.ptLeaving(c, lo)) stay++; }
+  check(Math.abs(stay / 4000 - A.ptLeaveStay(c)) < 0.03, 'after a talk she may stay anyway: ' + Math.round(A.ptLeaveStay(c) * 100) + '% at chemistry 20 (measured ' + Math.round(stay / 40) + '%)');
+}
+{
+  const o = (d, fr, fit, mate) => A.ptAskOdds(d, fr, fit, mate).p;
+  check(o(-4, 0.9, 'poor', 3) === 1 && o(-6, 1, 'good', 0) === 1, 'a player 4+ below Lily always says yes (Lily is never left without a partner)');
+  check(o(8, 0.5, 'good', 0) < o(2, 0.5, 'good', 0) && o(2, 0.5, 'good', 0) < o(0, 0.5, 'good', 0), 'the further above Lily, the less likely');
+  check(o(3, 0.05, 'good', 0) > o(3, 0.6, 'good', 0), 'a higher ranking helps');
+  check(o(3, 0.5, 'great', 0) > o(3, 0.5, 'good', 0) && o(3, 0.5, 'good', 0) > o(3, 0.5, 'poor', 0), 'a better fit helps');
+  check(o(3, 0.5, 'good', 3) < o(3, 0.5, 'good', 0), 'a settled partner of her own makes her less likely');
+  const all = []; for (let d = -3; d <= 12; d++) for (const fr of [0, 0.5, 1]) all.push(o(d, fr, 'poor', 5), o(d, fr, 'great', 0));
+  check(all.every((p) => p >= A.PT_ASK.lo && p <= A.PT_ASK.hi), 'odds always between ' + A.PT_ASK.lo + ' and ' + A.PT_ASK.hi + ' above that');
 }
 // 7. who she is is read only through src/30a
 {
