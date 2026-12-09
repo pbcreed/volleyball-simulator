@@ -454,10 +454,12 @@
     var fb = (E.sub ? 0 : ({ great: 4, poor: -4 })[cmFit(c.arch, pp.arch)] || 0) + Math.floor(chem / 25);   // fit and chemistry: communication and morale
     if (fb) us.forEach(function (p) { p.mental = clamp(p.mental + fb, 1, 99); p.set = clamp(p.set + Math.round(fb * 0.75), 1, 99); p.pass = clamp(p.pass + Math.round(fb * 0.5), 1, 99); });
     var len = evLen(E), stk = evStakes(E); rd = evRd(E);
-    var ps = cmPS(c), plan = autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: !watch, big: stk.big, opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, blocker: ps.blk === 'none' ? 'none' : ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' }, us, them);
+    var ps = cmPS(c), plan = autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: watch !== true, big: stk.big, opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, blocker: ps.blk === 'none' ? 'none' : ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' }, us, them);
+    var L = { base: base, riv: riv ? riv.id : null, tid: O.tid || null, mult: cmMatchMul(base), crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, len: len, plan: plan, usLabel: 'Lily + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name };   // the match's recipe: what a watched match, or the clock's live box (src/34a), plays
+    if (watch === 'box') { cmBoxStart(L); return; }
     if (watch) {
       cmBusy = true; renderCM();
-      launchMatch(cmWatchOpts({ base: base, riv: riv ? riv.id : null, tid: O.tid || null, mult: cmMatchMul(base), crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, len: len, plan: plan, usLabel: 'Lily + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name }));
+      launchMatch(cmWatchOpts(L));
       save();   // the match's seed was a draw from the career's fixed dice: keep the count (c.dk), so a reload mid-match plays on with the same dice
     } else cmAfterMatch(simMatch(us, them, 2, plan, len), base, riv);
   }

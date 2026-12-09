@@ -139,6 +139,13 @@ Eli's picks are in `decisions.md` (2026-12-09). The goal is a true daily simulat
 - Continue and the clock now stop mid-week for an injury or low energy (the clock's own Stops list still applies).
 - **New save field:** `c.wd = { w: week number, e0, m: days done (bits), hd: hours done, inj: day hurt or −1 }`, only during a week, cleared when it ends. A save without it starts the week fresh.
 
+**Step 6, the live score box** (`cmBoxStart`, `clkBoxTick`, `cmBoxEnd`, `cmBoxWatch`, `boxDraw` in `src/34a`; `cmPlay(c, 'box')` in `src/30`):
+- With the clock running and Lily's next match due, the clock plays the match in a small box (bottom right; above the tabs on the phone) instead of stopping. `cmPlay` builds the match's recipe once (`L`), so the box, a watched match and a simulated one start from the same teams, plan and seed. The box simulates the whole match up front (`seededSim`, like `launchMatch`) and shows one rally per `BOX_MS` (1.5, 0.7 or 0.25 s by speed).
+- Lily's abilities fire by themselves in the box (`autoFire`), as in a simulated match.
+- **Watch from here** saves the box's rally into the watched-match record and opens it through `mresMaybe`, the reload path, so the arena opens at the same rally and score. **Skip** and the match ending count the result through the watched match's `onDone`. Either way it is the same match and the same career.
+- Pausing the clock pauses the box. The match record (`eli-career-match`) is written each rally, so closing the game mid-box reopens the full match where the box was. A box whose career closed or whose event ended another way is dropped (`boxStale`).
+- Continue still stops at a match ("Match day"). No new save field. Test: `tests/career-live-box.js`.
+
 ## Where data lives
 - Career save: localStorage `eli-career` and (on claude.ai only) db doc `career/main`. Without `window.claude` the game saves to localStorage only ("Saved on this device only"), which is what the desktop builds use.
 - **`savedAt`** (Dec 6, audit R2): every `save()` stamps `C.savedAt` (ms). When `career/main` first arrives, the copy with the newer `savedAt` wins; the device copy is judged by the value it had at page load (`bootAt`), so repair saves during start-up don't make it look newer. A newer device copy is written up to the account. With no `savedAt` on either side the account wins, as before. Highlights docs still take the account copy.

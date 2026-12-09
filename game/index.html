@@ -1377,6 +1377,16 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 :root[data-lay="phone"] .plant th:last-child, :root[data-lay="phone"] .plant td.mini { display: none; }
 :root[data-lay="phone"] .plant th, :root[data-lay="phone"] .plant td { padding: 6px 5px; }
 
+/* the live score box (career clock step 6) */
+#liveBox { position: fixed; right: 16px; bottom: 16px; z-index: 45; width: 290px; background: var(--panel); border: 2px solid var(--line); border-radius: var(--r); box-shadow: 0 4px 0 var(--line); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+#liveBox[hidden] { display: none; }
+#liveBox .lbt { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; } #liveBox .lbl { font-family: var(--f-display); font-size: 9px; color: var(--leg); } #liveBox .lbe { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
+#liveBox .lbs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; } #liveBox .lbs b { font-family: var(--f-display); font-size: 16px; }
+#liveBox .lbn { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #liveBox .lbn:last-child { text-align: right; }
+#liveBox .lbx { font-size: 11px; opacity: .8; text-align: center; }
+#liveBox .lbb { display: grid; grid-template-columns: 1fr auto; gap: 6px; } #liveBox .lbb .btn { padding: 6px 10px; min-height: 34px; }
+:root[data-lay="phone"] #liveBox { left: 8px; right: 8px; width: auto; bottom: 82px; }
+:root[data-lay="phone"] #cmRoot.boxon #cmScreen { padding-bottom: 150px; }
 /* ================= Lily's career: stage looks (data-look on #cmRoot) =================
    One layout, three skins. The career root carries data-look="youth|college|pro"; the chrome children carry .lkS.
    Each look sets only colors (the game's palette variables, so every panel, chip and button follows) and its header bands.
@@ -11090,10 +11100,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var fb = (E.sub ? 0 : ({ great: 4, poor: -4 })[cmFit(c.arch, pp.arch)] || 0) + Math.floor(chem / 25);   // fit and chemistry: communication and morale
     if (fb) us.forEach(function (p) { p.mental = clamp(p.mental + fb, 1, 99); p.set = clamp(p.set + Math.round(fb * 0.75), 1, 99); p.pass = clamp(p.pass + Math.round(fb * 0.5), 1, 99); });
     var len = evLen(E), stk = evStakes(E); rd = evRd(E);
-    var ps = cmPS(c), plan = autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: !watch, big: stk.big, opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, blocker: ps.blk === 'none' ? 'none' : ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' }, us, them);
+    var ps = cmPS(c), plan = autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: watch !== true, big: stk.big, opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, blocker: ps.blk === 'none' ? 'none' : ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' }, us, them);
+    var L = { base: base, riv: riv ? riv.id : null, tid: O.tid || null, mult: cmMatchMul(base), crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, len: len, plan: plan, usLabel: 'Lily + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name };   // the match's recipe: what a watched match, or the clock's live box (src/34a), plays
+    if (watch === 'box') { cmBoxStart(L); return; }
     if (watch) {
       cmBusy = true; renderCM();
-      launchMatch(cmWatchOpts({ base: base, riv: riv ? riv.id : null, tid: O.tid || null, mult: cmMatchMul(base), crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, len: len, plan: plan, usLabel: 'Lily + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name }));
+      launchMatch(cmWatchOpts(L));
       save();   // the match's seed was a draw from the career's fixed dice: keep the count (c.dk), so a reload mid-match plays on with the same dice
     } else cmAfterMatch(simMatch(us, them, 2, plan, len), base, riv);
   }
@@ -12700,7 +12712,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('ball', 12) + ' MATCH DAY</span><span class="tchip" style="background:var(' + (CM_TIERC[E.tier] || '--sand') + ')">' + (CM_TIERL[E.tier] || '') + '</span></div><div class="mdname px">' + esc(E.name.toUpperCase()) + '</div>' + (E.kind === 'dual' ? '' : cmSteps(E)) +
         '<div class="mini">Next: <b>' + rd + '</b> · ' + LENS[evLen(E)].l + (E.sub ? ' · ' + esc(E.sub.name) + (E.fmt === 'kotb' ? ' is her partner this game' : ' is subbing in') : '') + '</div>' +
         (function () { var O0 = cmNextOpp(), I0 = O0 && O0.idn && OPP_ID[O0.idn]; return stakesHtml(evStakes(E), cmFinTxt(E)) + '<div class="scoutmini"><span class="px">NEXT</span><b>' + esc(O0.oppN) + '</b><span>' + (I0 ? esc(I0.n) + '. ' + esc(I0.d) : 'No clear team identity.') + '</span><div class="row"><button type="button" class="btn ghost" data-act="hub" data-v="scout">Scouting report</button><button type="button" class="btn ghost" data-act="hub" data-v="plan">Game plan</button></div></div>'; })() +
-        '<div class="row2"><button type="button" class="btn big gobtn" data-act="watch">' + icon('ball', 14) + ' Watch</button><button type="button" class="btn big ghost" data-act="sim">Sim match</button></div>' + (E.kind === 'dual' ? '' : '<button type="button" class="btn ghost wide" data-act="simall">Sim the rest of the event</button>') + '</section>';
+        '<div class="row2"><button type="button" class="btn big gobtn" data-act="watch">' + icon('ball', 14) + (BOX ? ' Watch from here' : ' Watch') + '</button><button type="button" class="btn big ghost" data-act="sim">' + (BOX ? 'Skip to result' : 'Sim match') + '</button></div>' + (E.kind === 'dual' ? '' : '<button type="button" class="btn ghost wide" data-act="simall">Sim the rest of the event</button>') + '</section>';
     }
     if (E && E.done) {
       var good = E.finish === 'Champion' || E.finish === 'Won the dual';
@@ -13032,9 +13044,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; cmWorldEnter(c, c.ev); cmNews('Entered ' + N.name + (c.ev.cost ? ' (travel ' + money(c.ev.cost) + ')' : '') + '.');
       if (c.partner && c.partner.rel && rnd() < c.partner.rel) { c.ev.sub = cmGenPartner(cmOvr(ptSheet(c)) - 8); cmNews(ptFirst(c) + ' can\'t make it this week, so ' + c.ev.sub.name + ' subs in.', true); } } }
     else if (a === 'skip') c.evDone[c.year + '-' + c.week] = 'Skipped';
-    else if (a === 'watch') { cmPlay(true); return; }
-    else if (a === 'sim') { cmPlay(false); return; }
-    else if (a === 'simall') { var g = 0; while (c.ev && !c.ev.done && g++ < 12) cmPlay(false); return; }
+    else if (a === 'watch') { if (BOX) cmBoxWatch(); else cmPlay(true); return; }   // with the live box on, Watch joins its match (src/34a)
+    else if (a === 'sim') { if (BOX) cmBoxEnd(); else cmPlay(false); return; }
+    else if (a === 'simall') { if (BOX) cmBoxEnd(); var g = 0; while (c.ev && !c.ev.done && g++ < 12) cmPlay(false); return; }
     else if (a === 'cont') cmContinue();
     else if (a === 'wkd') { var W7 = cmWk7(c).slice(), di = +b.dataset.i, nk = CM_DKO[(CM_DKO.indexOf(W7[di]) + 1) % CM_DKO.length]; W7[di] = nk;
       if (W7.some(function (k2, j2) { return CM_DK[k2][0] > 0 && j2 !== 5; }) || nk !== 'rest') c.wk7 = W7; else { W7[di] = 'hard'; c.wk7 = W7; }   // keep at least one training day besides Saturday
@@ -13760,7 +13772,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function clkHeld(c) {
     if (!c || c.retired) return 'No career';
     if (cmBusy) return 'A match is on';
-    var nd = cmNeedsYou(c); if (nd) return nd;
+    var nd = cmNeedsYou(c); if (nd && !(c.ev && !c.ev.done && !c.pending)) return nd;   // a match day isn't a wait: the live box plays it (below)
     if (c.ev && c.ev.done) return 'Event result';
     if (cmSpecDue(c)) return 'Specialization pick';
     if (c.storyAfter || c.recap) return 'A message';
@@ -13771,7 +13783,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function clkDayNow(c) { return cmDay(c); }
   function clkWhyTxt() { var s = CLK_STOPS.filter(function (x) { return x[0] === CLK.why; })[0]; return s ? s[1] : ''; }
-  function clkLabel(c) { return !CLK.on ? 'Paused' : CLK.held ? 'Waiting' : CM_DAYN[clkDayNow(c)]; }
+  function clkLabel(c) { return !CLK.on ? 'Paused' : CLK.held ? 'Waiting' : BOX ? 'Match' : CM_DAYN[clkDayNow(c)]; }
   function clkTip(c) {
     if (CLK.on && CLK.held) return 'Waiting on: ' + CLK.held + '. The clock carries on by itself after that.';
     return (CLK.on ? '' : 'Paused' + (CLK.why ? ' for: ' + clkWhyTxt() : '') + '. ') + CM_DAYL[cmDay(c)] + ', week ' + c.week + ' of 52, ' + cmMon(c.week) + ' ' + c.year + '. The week\'s training and news arrive when Sunday ends. Space pauses and 1 to 3 set the speed.';
@@ -13807,7 +13819,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (on === CLK.on) return;
     CLK.on = on; CLK.t = Date.now(); CLK.acc = 0; CLK.held = on ? clkHeld(c) : '';
     if (on) CLK.why = ''; else if (c) save();   // pausing writes the account copy now (6B)
-    clkDraw();
+    clkDraw(); if (BOX) boxDraw();
   }
   function clkAct(a, b) {
     if (a === 'clkgo') clkSet(!CLK.on);
@@ -13847,7 +13859,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!c || c.retired) { CLK.on = false; return; }
     if (CLK.down) return;   // a press is half way down: a redraw now would swallow the click
     var h = clkHeld(c); if (h !== CLK.held) { CLK.held = h; clkDraw(); }
-    if (h) return;
+    if (h) { if (BOX) boxDraw(); return; }
+    if (c.ev && !c.ev.done) { clkBoxTick(c, dt); return; }
     CLK.acc += dt; var per = CLK_MS[CLK.sp - 1]; if (CLK.acc < per) return;
     CLK.acc = Math.min(CLK.acc - per, per);
     if (cmDay(c) >= 6) clkWeek(c); else clkDayStep(c);
@@ -13864,6 +13877,69 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (k === ' ') { e.preventDefault(); clkSet(!CLK.on); }
     else if (k === '1' || k === '2' || k === '3') { CLK.sp = +k; CLK.acc = 0; clkKeep(); clkDraw(); }
   });
+
+  /* ---------- the live score box (career clock step 6, Eli's pick 4C) ----------
+     While the clock runs through a match day, Lily's match plays in a small box: the score moves rally by rally, and
+     "Watch from here" opens the full match at that rally. The box's match IS the watched match: the same recipe as Watch
+     (cmPlay's L, with abilities firing on their own, as nobody is coaching) and a seed from the career's fixed dice. It is
+     simulated once when the box starts, kept as the watched-match save (src/30c) with a checkpoint after every rally,
+     and joined through the same resume path a reload uses (mresMaybe). Left alone, it ends with the result counted as a
+     watched match's would be. Pausing the clock pauses the box. Closing the game mid-box reopens the match where it was. */
+  var BOX = null, BOX_MS = [1500, 700, 250];
+  function cmBoxStart(L) {
+    var o = cmWatchOpts(L), keep = mresSnap(o), M = seededSim(o.us, o.them, o.fmt, o.plan, o.len);
+    mresBegin(keep, M); MRES.plan = mresClone(o.plan);
+    BOX = { M: M, o: o, k: 0, acc: 0, end: 0, c: C.cm };
+    save(); renderCM();
+  }
+  // a box whose career was closed, or whose event ended another way, is dropped (its saved match record decides what reopens)
+  function boxStale() { if (BOX && (BOX.c !== C.cm || !C.cm.ev || C.cm.ev.done)) BOX = null; }
+  function boxSave() { if (!BOX || !MRES || MRES_M !== BOX.M) return; MRES.k = BOX.k; MRES.cp = mresCp(BOX.k ? BOX.M.rallies[BOX.k - 1] : null); mresWrite(); }
+  // the match is over (or skipped to its end): the result counts as a watched match's
+  function cmBoxEnd() {
+    var B = BOX; if (!B) return; BOX = null; boxDraw();
+    CM = C.cm; B.o.onDone(B.M);
+    cmAch(); save(); renderCM();
+  }
+  // into the full match, at the rally the box has reached
+  function cmBoxWatch() {
+    var B = BOX; if (!B) return;
+    boxSave(); BOX = null; MRES = null; MRES_M = null; boxDraw();
+    mresMaybe();
+    if (!cmBusy) { BOX = B; cmBoxEnd(); }   // couldn't open it here: count the result instead
+  }
+  function boxHtml() {
+    var B = BOX, M = B.M, k = B.k, r = k ? M.rallies[k - 1] : null, o = B.o;
+    var sc = r ? r.score : [0, 0], set = r ? r.set : 0, done = M.sets.filter(function (s, i) { return i < set; }).map(function (s) { return s[0] + '-' + s[1]; });
+    var fin = k >= M.rallies.length, last = M.sets[M.sets.length - 1];
+    if (fin) { sc = last; done = M.sets.slice(0, -1).map(function (s) { return s[0] + '-' + s[1]; }); }
+    return '<div class="lbt"><span class="lbl">' + (fin ? (M.res === 'W' ? 'WON' : 'LOST') : CLK.on ? 'LIVE' : 'PAUSED') + '</span><span class="lbe">' + esc(o.evName || '') + '</span></div>' +
+      '<div class="lbs"><span class="lbn">' + esc(o.usLabel) + '</span><b>' + sc[0] + ' - ' + sc[1] + '</b><span class="lbn">' + esc(o.themLabel.replace(/ \(.*\)$/, '')) + '</span></div>' +
+      '<div class="lbx">Set ' + (fin ? M.sets.length : set + 1) + (done.length ? ' · ' + done.join(', ') : '') + '</div>' +
+      (fin ? '' : '<div class="lbb"><button type="button" class="btn big gobtn" data-act="boxwatch"' + tipA('Watch from here', 'Open the full match at this rally. Until then Lily plays it on her own, and her abilities fire by themselves.') + '>Watch from here</button><button type="button" class="btn ghost" data-act="boxend"' + tipA('Skip to result', 'Play the rest of this match at once. It is the same match either way.') + '>Skip</button></div>');
+  }
+  function boxDraw() {
+    var el = $('liveBox'); if (!el) { el = document.createElement('div'); el.id = 'liveBox'; el.setAttribute('role', 'status'); el.setAttribute('aria-label', 'Live match'); $('cmRoot').appendChild(el); }
+    boxStale(); var on = !!BOX && tab === 'cm' && !cmBusy && $('menu').hidden;
+    el.hidden = !on; $('cmRoot').classList.toggle('boxon', on); if (!on) return;
+    var F = document.activeElement, fa = F && el.contains(F) ? F.getAttribute('data-act') : null;
+    el.innerHTML = boxHtml();
+    if (fa) { var nb = el.querySelector('[data-act="' + fa + '"]'); if (nb) nb.focus(); }
+  }
+  // one clock tick on a match day
+  function clkBoxTick(c, dt) {
+    boxStale();
+    if (!BOX) { CM = c; cmDice(c, function () { cmPlay('box'); }); return; }
+    var M = BOX.M;
+    if (BOX.k >= M.rallies.length) { BOX.end += dt; if (BOX.end > 1500) cmBoxEnd(); return; }
+    BOX.acc += dt; var per = BOX_MS[CLK.sp - 1]; if (BOX.acc < per) return;
+    BOX.acc = Math.min(BOX.acc - per, per); BOX.k++; boxSave(); boxDraw();
+  }
+  $('cmRoot').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#liveBox [data-act]'); if (!b) return;
+    e.stopPropagation();
+    if (b.dataset.act === 'boxwatch') cmBoxWatch(); else if (b.dataset.act === 'boxend') cmBoxEnd();
+  }, true);
   /* ---------- highlights (P5): Lily's best rallies per era, and Coach's Corner ----------
      Saved under their own storage keys (eli-hl-*), never inside eli-career, so the weekly save stays small.
      A highlight keeps the rally itself (its contact events), the four players' looks and names, the venue,
@@ -14824,6 +14900,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     tickDraw('cm');
     var sth = cmBusy ? '' : (CM.recap ? cmRecapHtml() : cmStoryHtml()); $('cmStory').innerHTML = sth; if (CM.recap) sth = ''; if (sth) { var P0 = CM.pending, A0 = CM.storyAfter, wq = A0 ? (cmChoiceQ(A0) || {}).w : P0 ? (cmChoiceQ(P0) || {}).w : 'Coach'; stStart($('cmStory'), wq, CM.look, A0 ? 1 : 0, 'cm'); }
     if (cmWkFocus >= 0) { var wf = $('cmScreen').querySelector('[data-act="wkd"][data-i="' + cmWkFocus + '"]'); cmWkFocus = -1; if (wf) wf.focus(); }
+    boxDraw();
     sprFlush(); if (cmTab === 'home') { HERO_ID = 'hero'; HERO_EC = false; heroLoop(); } if (cmTab === 'train' && cmSubV === 'hours') stripStart('cm'); if (cmDrill) drillLoop();
   }
 

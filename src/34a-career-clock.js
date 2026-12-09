@@ -24,7 +24,7 @@
   function clkHeld(c) {
     if (!c || c.retired) return 'No career';
     if (cmBusy) return 'A match is on';
-    var nd = cmNeedsYou(c); if (nd) return nd;
+    var nd = cmNeedsYou(c); if (nd && !(c.ev && !c.ev.done && !c.pending)) return nd;   // a match day isn't a wait: the live box plays it (below)
     if (c.ev && c.ev.done) return 'Event result';
     if (cmSpecDue(c)) return 'Specialization pick';
     if (c.storyAfter || c.recap) return 'A message';
@@ -35,7 +35,7 @@
   }
   function clkDayNow(c) { return cmDay(c); }
   function clkWhyTxt() { var s = CLK_STOPS.filter(function (x) { return x[0] === CLK.why; })[0]; return s ? s[1] : ''; }
-  function clkLabel(c) { return !CLK.on ? 'Paused' : CLK.held ? 'Waiting' : CM_DAYN[clkDayNow(c)]; }
+  function clkLabel(c) { return !CLK.on ? 'Paused' : CLK.held ? 'Waiting' : BOX ? 'Match' : CM_DAYN[clkDayNow(c)]; }
   function clkTip(c) {
     if (CLK.on && CLK.held) return 'Waiting on: ' + CLK.held + '. The clock carries on by itself after that.';
     return (CLK.on ? '' : 'Paused' + (CLK.why ? ' for: ' + clkWhyTxt() : '') + '. ') + CM_DAYL[cmDay(c)] + ', week ' + c.week + ' of 52, ' + cmMon(c.week) + ' ' + c.year + '. The week\'s training and news arrive when Sunday ends. Space pauses and 1 to 3 set the speed.';
@@ -71,7 +71,7 @@
     if (on === CLK.on) return;
     CLK.on = on; CLK.t = Date.now(); CLK.acc = 0; CLK.held = on ? clkHeld(c) : '';
     if (on) CLK.why = ''; else if (c) save();   // pausing writes the account copy now (6B)
-    clkDraw();
+    clkDraw(); if (BOX) boxDraw();
   }
   function clkAct(a, b) {
     if (a === 'clkgo') clkSet(!CLK.on);
@@ -111,7 +111,8 @@
     if (!c || c.retired) { CLK.on = false; return; }
     if (CLK.down) return;   // a press is half way down: a redraw now would swallow the click
     var h = clkHeld(c); if (h !== CLK.held) { CLK.held = h; clkDraw(); }
-    if (h) return;
+    if (h) { if (BOX) boxDraw(); return; }
+    if (c.ev && !c.ev.done) { clkBoxTick(c, dt); return; }
     CLK.acc += dt; var per = CLK_MS[CLK.sp - 1]; if (CLK.acc < per) return;
     CLK.acc = Math.min(CLK.acc - per, per);
     if (cmDay(c) >= 6) clkWeek(c); else clkDayStep(c);
@@ -128,3 +129,66 @@
     if (k === ' ') { e.preventDefault(); clkSet(!CLK.on); }
     else if (k === '1' || k === '2' || k === '3') { CLK.sp = +k; CLK.acc = 0; clkKeep(); clkDraw(); }
   });
+
+  /* ---------- the live score box (career clock step 6, Eli's pick 4C) ----------
+     While the clock runs through a match day, Lily's match plays in a small box: the score moves rally by rally, and
+     "Watch from here" opens the full match at that rally. The box's match IS the watched match: the same recipe as Watch
+     (cmPlay's L, with abilities firing on their own, as nobody is coaching) and a seed from the career's fixed dice. It is
+     simulated once when the box starts, kept as the watched-match save (src/30c) with a checkpoint after every rally,
+     and joined through the same resume path a reload uses (mresMaybe). Left alone, it ends with the result counted as a
+     watched match's would be. Pausing the clock pauses the box. Closing the game mid-box reopens the match where it was. */
+  var BOX = null, BOX_MS = [1500, 700, 250];
+  function cmBoxStart(L) {
+    var o = cmWatchOpts(L), keep = mresSnap(o), M = seededSim(o.us, o.them, o.fmt, o.plan, o.len);
+    mresBegin(keep, M); MRES.plan = mresClone(o.plan);
+    BOX = { M: M, o: o, k: 0, acc: 0, end: 0, c: C.cm };
+    save(); renderCM();
+  }
+  // a box whose career was closed, or whose event ended another way, is dropped (its saved match record decides what reopens)
+  function boxStale() { if (BOX && (BOX.c !== C.cm || !C.cm.ev || C.cm.ev.done)) BOX = null; }
+  function boxSave() { if (!BOX || !MRES || MRES_M !== BOX.M) return; MRES.k = BOX.k; MRES.cp = mresCp(BOX.k ? BOX.M.rallies[BOX.k - 1] : null); mresWrite(); }
+  // the match is over (or skipped to its end): the result counts as a watched match's
+  function cmBoxEnd() {
+    var B = BOX; if (!B) return; BOX = null; boxDraw();
+    CM = C.cm; B.o.onDone(B.M);
+    cmAch(); save(); renderCM();
+  }
+  // into the full match, at the rally the box has reached
+  function cmBoxWatch() {
+    var B = BOX; if (!B) return;
+    boxSave(); BOX = null; MRES = null; MRES_M = null; boxDraw();
+    mresMaybe();
+    if (!cmBusy) { BOX = B; cmBoxEnd(); }   // couldn't open it here: count the result instead
+  }
+  function boxHtml() {
+    var B = BOX, M = B.M, k = B.k, r = k ? M.rallies[k - 1] : null, o = B.o;
+    var sc = r ? r.score : [0, 0], set = r ? r.set : 0, done = M.sets.filter(function (s, i) { return i < set; }).map(function (s) { return s[0] + '-' + s[1]; });
+    var fin = k >= M.rallies.length, last = M.sets[M.sets.length - 1];
+    if (fin) { sc = last; done = M.sets.slice(0, -1).map(function (s) { return s[0] + '-' + s[1]; }); }
+    return '<div class="lbt"><span class="lbl">' + (fin ? (M.res === 'W' ? 'WON' : 'LOST') : CLK.on ? 'LIVE' : 'PAUSED') + '</span><span class="lbe">' + esc(o.evName || '') + '</span></div>' +
+      '<div class="lbs"><span class="lbn">' + esc(o.usLabel) + '</span><b>' + sc[0] + ' - ' + sc[1] + '</b><span class="lbn">' + esc(o.themLabel.replace(/ \(.*\)$/, '')) + '</span></div>' +
+      '<div class="lbx">Set ' + (fin ? M.sets.length : set + 1) + (done.length ? ' · ' + done.join(', ') : '') + '</div>' +
+      (fin ? '' : '<div class="lbb"><button type="button" class="btn big gobtn" data-act="boxwatch"' + tipA('Watch from here', 'Open the full match at this rally. Until then Lily plays it on her own, and her abilities fire by themselves.') + '>Watch from here</button><button type="button" class="btn ghost" data-act="boxend"' + tipA('Skip to result', 'Play the rest of this match at once. It is the same match either way.') + '>Skip</button></div>');
+  }
+  function boxDraw() {
+    var el = $('liveBox'); if (!el) { el = document.createElement('div'); el.id = 'liveBox'; el.setAttribute('role', 'status'); el.setAttribute('aria-label', 'Live match'); $('cmRoot').appendChild(el); }
+    boxStale(); var on = !!BOX && tab === 'cm' && !cmBusy && $('menu').hidden;
+    el.hidden = !on; $('cmRoot').classList.toggle('boxon', on); if (!on) return;
+    var F = document.activeElement, fa = F && el.contains(F) ? F.getAttribute('data-act') : null;
+    el.innerHTML = boxHtml();
+    if (fa) { var nb = el.querySelector('[data-act="' + fa + '"]'); if (nb) nb.focus(); }
+  }
+  // one clock tick on a match day
+  function clkBoxTick(c, dt) {
+    boxStale();
+    if (!BOX) { CM = c; cmDice(c, function () { cmPlay('box'); }); return; }
+    var M = BOX.M;
+    if (BOX.k >= M.rallies.length) { BOX.end += dt; if (BOX.end > 1500) cmBoxEnd(); return; }
+    BOX.acc += dt; var per = BOX_MS[CLK.sp - 1]; if (BOX.acc < per) return;
+    BOX.acc = Math.min(BOX.acc - per, per); BOX.k++; boxSave(); boxDraw();
+  }
+  $('cmRoot').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#liveBox [data-act]'); if (!b) return;
+    e.stopPropagation();
+    if (b.dataset.act === 'boxwatch') cmBoxWatch(); else if (b.dataset.act === 'boxend') cmBoxEnd();
+  }, true);
