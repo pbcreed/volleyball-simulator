@@ -162,10 +162,10 @@
     var N = cmEventNow();
     if (N && N.q && !c.inj) {
       var rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
-      return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('flag', 12) + ' EVENT THIS WEEK</span><span class="tchip" style="background:var(' + (CM_TIERC[N.tier] || '--sand') + ')">' + (CM_TIERL[N.tier] || '') + '</span></div><div class="mdname px">' + esc(N.name.toUpperCase()) + '</div>' +
+      return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('flag', 12) + (cmDay(c) < CM_EVDAY ? ' EVENT ON SATURDAY' : ' EVENT TODAY') + '</span><span class="tchip" style="background:var(' + (CM_TIERC[N.tier] || '--sand') + ')">' + (CM_TIERL[N.tier] || '') + '</span></div><div class="mdname px">' + esc(N.name.toUpperCase()) + '</div>' +
         '<div class="mini">' + (N.kind === 'dual' ? 'One match, 2 of 3 sets.' : EV_FMT[N.fmt || 'pool'].d(N.rounds.length, N)) + '</div>' + cmVersus(N) +
         (rv.length ? '<div class="rivwatch">' + icon('swords', 12) + ' Rivals in the field: ' + rv.map(function (r) { return esc(r.a + ' / ' + r.b); }).join(', ') + '</div>' : '') +
-        '<div class="row2"><button type="button" class="btn big gobtn" data-act="enter">Enter</button><button type="button" class="btn big ghost" data-act="skip">Skip, train</button></div></section>';
+        '<div class="row2"><button type="button" class="btn big gobtn" data-act="enter"' + (cmDay(c) < CM_EVDAY ? tipA('Enter', 'The event is on Saturday. Entering now skips the days before it.') : '') + '>Enter</button><button type="button" class="btn big ghost" data-act="skip">Skip, train</button></div></section>';
     }
     var nx = cmNextEvent(), I = CM_INT[c.plan.int];
     return '<section class="panel"><div class="ptitle px">' + (c.inj ? 'RECOVERY WEEK' : 'TRAINING WEEK') + '</div>' +
@@ -174,6 +174,32 @@
       '<div class="row2"><button type="button" class="btn big gobtn" data-act="week">' + (c.inj ? 'Rest 1 week' : 'Train 1 week') + '</button><button type="button" class="btn big ghost" data-act="toevent">' + (c.inj ? 'Until healthy' : 'Until next event') + '</button></div>' +
       '<button type="button" class="btn ghost wide" data-act="tab" data-v="train">Change weekly hours</button></section>';
   }
+  /* ---- the week, day by day (career clock step 3, Eli's pick 5B): a marker on today and what Lily does each day.
+     For show: it lays this week's hours out over the days. The gains still arrive together when Sunday ends. ---- */
+  function cmDayPlan(c) {
+    var D = [], i, t = c.tr || {}, N = c.ev && !c.ev.done ? c.ev : cmEvWaits(c), nd = N ? 5 : 6, row = 0;
+    for (i = 0; i < 7; i++) D.push({ l: 'Rest', a: [], ev: '' });
+    if (c.inj) { for (i = 0; i < 6; i++) D[i].l = 'Rehab'; return D; }
+    if (N) { D[5].l = 'Event'; D[5].ev = N.name; }
+    TRK.forEach(function (k) {
+      var h = t[k] || 0; if (k === 'rec' || h <= 0) return;
+      var n = Math.min(nd, Math.ceil(h / 1.5)), j;
+      for (j = 0; j < n; j++) D[(row + Math.floor(j * nd / n)) % nd].a.push([k, h / n]);
+      row++;
+    });
+    if (t.rec > 0) D[6].a.push(['rec', t.rec]);
+    D.forEach(function (d) { if (!d.a.length) return; d.a.sort(function (x, y) { return y[1] - x[1]; }); if (!d.ev) d.l = SKL[d.a[0][0]] || TRL[d.a[0][0]]; });
+    return D;
+  }
+  function cmDayTxt(d) { return d.ev ? d.ev : d.a.length ? d.a.map(function (x) { return (SKL[x[0]] || TRL[x[0]]) + ' ' + Math.round(x[1] * 10) / 10 + ' h'; }).join(' · ') : d.l; }
+  function cmDaysHtml(c) {
+    var D = cmDayPlan(c), now = cmDay(c);
+    return '<div class="dstrip">' + D.map(function (d, i) {
+      return '<span class="dcell' + (i === now ? ' now' : i < now ? ' past' : '') + (d.ev ? ' ev' : '') + '" tabindex="0"' + (i === now ? ' aria-current="date"' : '') + tipA(CM_DAYL[i], cmDayTxt(d) + '\nThis lays the week\'s [[budget|hours]] out over the days. The gains arrive together when Sunday ends.') + '><b>' + CM_DAYN[i] + '</b><i>' + esc(d.l) + '</i></span>';
+    }).join('') + '</div><div class="dnow"><b>' + CM_DAYL[now] + '</b><span>' + esc(cmDayTxt(D[now])) + '</span></div>';
+  }
+  // a day ticked by on the clock: move the marker without rebuilding the screen
+  function cmDaysDraw() { var c = C.cm, el = document.querySelector('#cmScreen [data-dweek]'); if (c && el) el.innerHTML = cmDaysHtml(c); }
   function cmGoalsMini() {
     var c = CM; if (!c.goals) return '';
     return '<section class="panel"><div class="ptitle px">' + icon('flag', 12) + ' SEASON GOALS</div>' + c.goals.list.map(function (g) {
@@ -196,7 +222,7 @@
     var dr = cmHub === 'scout' ? cmScoutHtml(cmNextOpp()) : cmHub === 'plan' && E && !E.done ? cmPlayHtml().replace('<details class="fold"', '<details class="fold" open') : cmHub === 'goals' ? cmGoalsMini() : cmHub === 'msgs' ? '<section class="panel"><div class="ptitle px">' + icon('chat', 12) + ' MESSAGES</div><div class="msgs">' + c.news.slice(0, 6).map(bubble).join('') + '</div><button type="button" class="btn ghost wide" data-act="tab" data-v="career">All messages</button></section>' :
       cmHub === 'rivals' ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + (rv.length ? rv.map(function (r) { var I = r.idn && OPP_ID[r.idn]; return '<div class="rvrow"><b>' + esc(r.a + ' / ' + r.b) + '</b><span>Head-to-head <b>' + r.w + '-' + r.l + '</b>' + (I ? ' · ' + esc(I.n) : '') + '</span>' + (r.last ? '<span class="mini">Last: ' + (r.last.res === 'W' ? 'won ' : 'lost ') + esc(r.last.sets) + ' at ' + esc(r.last.ev) + '</span>' : '<span class="mini">Not met yet</span>') + '</div>'; }).join('') : '<div class="mini">Rivals show up as Lily climbs.</div>') + '</section>' :
       cmHub === 'season' ? '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' THIS SEASON</div><div class="plan"><div><span class="mini">Record</span><b>' + c.season.w + '-' + c.season.l + '</b></div><div><span class="mini">Ranking</span><b>' + esc(cmRankLbl()) + '</b></div><div><span class="mini">Titles</span><b>' + (c.season.titles || 0) + '</b></div><div><span class="mini">Best finish</span><b>' + esc(c.season.best || '-') + '</b></div></div>' + cmRankHtml(c) + '<button type="button" class="btn ghost wide" data-act="tab" data-v="cal">Full calendar</button></section>' : '';
-    return '<div class="hub">' + hubStage('hero', 'Lily and her partner passing on the beach', stageBanner() + ' · ' + cmMon(c.week) + ' ' + c.year, hd[0], hd[1], c.retired ? '' : 'clover') + '<div class="hubact">' + cmWeekPanel() + '</div></div>' +
+    return '<div class="hub">' + hubStage('hero', 'Lily and her partner passing on the beach', stageBanner() + ' · ' + cmMon(c.week) + ' ' + c.year, hd[0], hd[1], c.retired ? '' : 'clover') + '<div class="hubact">' + (c.retired ? '' : '<div class="dweek" data-dweek>' + cmDaysHtml(c) + '</div>') + cmWeekPanel() + '</div></div>' +
       hubTiles(T, cmHub, 'act') + hubSheet(dr, 'act', cmHub, ({ scout: 'Scouting report', plan: 'Roles', goals: 'Season goals', rivals: 'Rivals', season: 'This season', msgs: 'Messages' })[cmHub] || '');
   }
 
@@ -387,7 +413,8 @@
     else if (a === 'dtap') return;
     else if (a === 'dskip') { cmDrill = null; cancelAnimationFrame(drillRAF); cmWeek(true); }
     else if (a === 'toevent') cmUntil();
-    else if (a === 'enter') { var N = cmEventNow(); if (N) { c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; cmWorldEnter(c, c.ev); cmNews('Entered ' + N.name + (c.ev.cost ? ' (travel ' + money(c.ev.cost) + ')' : '') + '.');
+    else if (a === 'enter') { var N = cmEventNow(); if (N) { if (cmDay(c) < CM_EVDAY) c.day = CM_EVDAY;   // entering early skips to Saturday
+      c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; cmWorldEnter(c, c.ev); cmNews('Entered ' + N.name + (c.ev.cost ? ' (travel ' + money(c.ev.cost) + ')' : '') + '.');
       if (c.partner && c.partner.rel && rnd() < c.partner.rel) { c.ev.sub = cmGenPartner(cmOvr(ptSheet(c)) - 8); cmNews(ptFirst(c) + ' can\'t make it this week, so ' + c.ev.sub.name + ' subs in.', true); } } }
     else if (a === 'skip') c.evDone[c.year + '-' + c.week] = 'Skipped';
     else if (a === 'watch') { cmPlay(true); return; }

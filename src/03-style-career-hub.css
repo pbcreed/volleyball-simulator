@@ -465,3 +465,15 @@ main:not([data-tab="ec"]) #ecRoot { display: none !important; }
 #cmNav .guideHi { outline: 3px solid var(--sand, #e0a030); outline-offset: 2px; animation: guidePulse 1.2s ease-in-out infinite; }
 @keyframes guidePulse { 50% { outline-offset: 5px; } }
 @media (prefers-reduced-motion: reduce) { #cmNav .guideHi { animation: none; } }
+
+/* the week, day by day (career clock step 3) */
+.dweek { border: 2px solid var(--line); border-top: 0; background: var(--panel, var(--paper)); padding: 6px 8px; }
+.dstrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.dcell { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 1px; border: 1px solid transparent; border-radius: var(--r); min-width: 0; cursor: default; }
+.dcell b { font-family: var(--f-display); font-size: 8px; }
+.dcell i { font-style: normal; font-size: 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dcell.past { opacity: .5; }
+.dcell.ev i { font-weight: 700; }
+.dcell.now { border-color: var(--line); background: var(--sand); color: var(--line); opacity: 1; }
+.dnow { display: flex; gap: 8px; align-items: baseline; font-size: 12px; margin-top: 5px; min-width: 0; }
+.dnow b { flex: none; } .dnow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -239,16 +239,17 @@
 
   /* ---- Continue (Football Manager style) ---- */
   // the week can't move on while an event is under way or its result is showing, an event this week waits to be entered or skipped, or a decision waits
-  function cmWeekHeld(c) { return !!(c && !c.retired && (cmNeedsYou(c) || (c.ev && c.ev.done))); }
+  function cmWeekHeld(c) { return !!(c && !c.retired && (cmNeedsYou(c) || cmEvWaits(c) || (c.ev && c.ev.done))); }
   function cmNeedsYou(c) {
     if (!c || c.retired) return '';
     var P = c.pending; if (P) return ({ partner: 'Partner draft', recruit: 'Offer letters', choice: 'A decision', spec: 'Specialization pick', retire: 'Retirement' })[P.type] || 'A decision';
     if (c.ev && !c.ev.done) return 'Match day: ' + c.ev.name;
-    var N = cmEventNow(); if (N && N.q && !c.inj) return 'Event this week: ' + N.name;
+    var N = cmEventNow(); if (N && N.q && !c.inj && cmDay(c) >= CM_EVDAY) return 'Event today: ' + N.name;   // before Saturday the days can still pass
     return '';
   }
   function cmNextStop(c) {
-    var L = [], w = c.week;
+    var L = [], w = c.week, W = cmEvWaits(c);
+    if (W && cmDay(c) < CM_EVDAY) return W.name + ' · Saturday';
     cmEvents().forEach(function (e) { if (e.w > w) L.push([e.w - w, e.name + (e.need ? ' (if she qualifies)' : '')]); });
     if (c.stage === 'youth') L.push([((CM_BDAY - w + 52) % 52) || 52, 'Birthday and partner draft']); else L.push([53 - w, 'New season']);
     if (c.stage === 'college' && w < 22) L.push([22 - w, c.collegeYr >= 3 ? 'Graduation' : 'End of the school year']);
@@ -264,12 +265,18 @@
   function cmStepWeek(c, s0, on) {
     cmWeek(true, null, true);
     if (c.retired || c.pending || (c.ev && !c.ev.done) || cmSpecDue(c)) return 'need';
-    var N = cmEventNow(); if (N && N.q && !c.inj) return 'need';
     if (!!c.inj !== s0.inj && (!on || on.inj)) return 'inj';
     if (s0.e && c.energy < 25 && (!on || on.energy)) return 'energy';
     if (!s0.ab && !c.proj && abReady(c).length && (!on || on.ab)) return 'ab';
     if (on && on.news) { for (var i = 0; i < c.news.length && c.news[i] !== s0.top; i++) if (c.news[i].big) return 'news'; }
     return '';
+  }
+  // One day of Continue or of the clock. Monday to Saturday only the day moves (and Saturday stops for an event she can enter);
+  // when Sunday ends the week is played (cmStepWeek). No rules run on a day yet: those come with the daily steps.
+  function cmStepDay(c, s0, on) {
+    var d = cmDay(c); if (d >= 6) return cmStepWeek(c, s0, on);
+    c.day = d + 1;
+    return c.day >= CM_EVDAY && cmEvWaits(c) ? 'need' : '';
   }
   // where a stop sends the player: something that needs her goes to Home, a new ability to Train > Abilities
   function cmStopTab(c, s0) {
@@ -281,7 +288,7 @@
     if (c.ev && c.ev.done) cmWeek(false);
     if (cmNeedsYou(c)) { cmTab = 'home'; return; }
     var s0 = cmStop0(c), n = 0, why = '';
-    while (n++ < 60 && !why) why = cmStepWeek(c, s0);
+    while (n++ < 420 && !why) why = cmStepDay(c, s0);
     cmStopTab(c, s0);
   }
 

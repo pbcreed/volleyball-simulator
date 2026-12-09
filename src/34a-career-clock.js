@@ -1,18 +1,17 @@
 
-  /* ---------- Lily's career clock, step 1 (Eli's picks, Dec 9 2026: 2B, 3B, 6B, 8A) ----------
-     A clock that runs on its own with pause and three speeds. It holds NO game rules: when a week's seven days have ticked by
-     it asks the career for one week of Continue (cmStepWeek, src/34), so a career played on the clock is the career Continue
-     gives. The days are for show until the daily steps are built. Speed only decides WHEN the next week is asked for, never
-     what happens in it. Nothing here is in the save: the speed and the list of stops are kept on this device ('eli-cm-clock'),
-     and the day of the week is forgotten on reload (a career opens on Monday, paused). */
-  var CLK_KEY = 'eli-cm-clock', CLK_MS = [700, 250, 80], CLK_DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  /* ---------- Lily's career clock (Eli's picks, Dec 9 2026: 2B, 3B, 6B, 8A; days since step 3) ----------
+     A clock that runs on its own with pause and three speeds. It holds NO game rules: each tick asks the career for one day
+     of Continue (cmStepDay, src/34), and when Sunday ends for the week (cmStepWeek), so a career played on the clock is the
+     career Continue gives. Speed only decides WHEN the next day is asked for, never what happens in it. The day of the week
+     is in the save (c.day); the speed and the list of stops are kept on this device ('eli-cm-clock'). A career opens paused. */
+  var CLK_KEY = 'eli-cm-clock', CLK_MS = [700, 250, 80];
   var CLK_STOPS = [
     ['inj', 'Injury or recovery', 'Stop when Lily gets hurt, and again when she is cleared to play.'],
     ['ab', 'Ability ready', 'Stop when a new [[ability]] is ready to learn.'],
     ['energy', 'Low energy', 'Stop when her [[energy]] drops under 25.'],
     ['news', 'Big news', 'Stop for headline news, such as a title or a birthday.']
   ];
-  var CLK = { on: false, sp: 2, day: 0, wk: 0, acc: 0, t: 0, held: '', why: '', open: false, down: false, stops: { inj: true, ab: true, energy: true, news: false } };
+  var CLK = { on: false, sp: 2, acc: 0, t: 0, held: '', why: '', open: false, down: false, stops: { inj: true, ab: true, energy: true, news: false } };
   (function () {
     try {
       var o = JSON.parse(localStorage.getItem(CLK_KEY) || 'null'); if (!o) return;
@@ -34,12 +33,12 @@
     if (DD || TIPS.sheet.length || ASK.open || WD.tgt || (GUIDE && GUIDE.i >= 0)) return 'A panel is open';
     return '';
   }
-  function clkDayNow(c) { return CLK.wk === cmAbsW(c) ? CLK.day : 0; }
+  function clkDayNow(c) { return cmDay(c); }
   function clkWhyTxt() { var s = CLK_STOPS.filter(function (x) { return x[0] === CLK.why; })[0]; return s ? s[1] : ''; }
-  function clkLabel(c) { return !CLK.on ? 'Paused' : CLK.held ? 'Waiting' : CLK_DAY[clkDayNow(c)]; }
+  function clkLabel(c) { return !CLK.on ? 'Paused' : CLK.held ? 'Waiting' : CM_DAYN[clkDayNow(c)]; }
   function clkTip(c) {
     if (CLK.on && CLK.held) return 'Waiting on: ' + CLK.held + '. The clock carries on by itself after that.';
-    return (CLK.on ? '' : 'Paused' + (CLK.why ? ' for: ' + clkWhyTxt() : '') + '. ') + 'Week ' + c.week + ' of 52, ' + cmMon(c.week) + ' ' + c.year + '. The week\'s training and news arrive when Sunday ends. Space pauses and 1 to 3 set the speed.';
+    return (CLK.on ? '' : 'Paused' + (CLK.why ? ' for: ' + clkWhyTxt() : '') + '. ') + CM_DAYL[cmDay(c)] + ', week ' + c.week + ' of 52, ' + cmMon(c.week) + ' ' + c.year + '. The week\'s training and news arrive when Sunday ends. Space pauses and 1 to 3 set the speed.';
   }
   function clkHtml(c) {
     var d = clkDayNow(c), pips = '';
@@ -86,11 +85,17 @@
     var pre = cmSnap(), s0 = cmStop0(c), F = document.activeElement, fa = F && F.closest && F.closest('#cmHud') ? [F.getAttribute('data-act'), F.getAttribute('data-v')] : null;
     CM = c;
     var why = cmStepWeek(c, s0, CLK.stops);
-    CLK.day = 0; CLK.acc = 0; CLK.wk = cmAbsW(c);
+    CLK.acc = 0;
     if (why === 'need') cmTab = 'home';
     else if (why) { CLK.on = false; CLK.why = why; if (why === 'ab') { cmTab = 'train'; cmSubV = 'abil'; } }
     cmAch(); save(CLK.on); renderCM(); cmPost(pre);
     if (fa && fa[0]) { var nb = document.querySelector('#cmHud [data-act="' + fa[0] + '"]' + (fa[1] ? '[data-v="' + fa[1] + '"]' : '')); if (nb) nb.focus(); }
+  }
+  // Monday to Saturday: only the day moves. Saturday waits if there is an event she can enter.
+  function clkDayStep(c) {
+    CM = c;
+    if (cmStepDay(c, cmStop0(c), CLK.stops) === 'need') { cmTab = 'home'; save(true); renderCM(); }
+    else { clkDraw(); cmDaysDraw(); }
   }
   function clkTick() {
     var c = C.cm, now = Date.now(), dt = Math.min(now - CLK.t, 250); CLK.t = now;
@@ -99,10 +104,9 @@
     if (CLK.down) return;   // a press is half way down: a redraw now would swallow the click
     var h = clkHeld(c); if (h !== CLK.held) { CLK.held = h; clkDraw(); }
     if (h) return;
-    if (CLK.wk !== cmAbsW(c)) { CLK.wk = cmAbsW(c); CLK.day = 0; CLK.acc = 0; clkDraw(); }
     CLK.acc += dt; var per = CLK_MS[CLK.sp - 1]; if (CLK.acc < per) return;
     CLK.acc = Math.min(CLK.acc - per, per);
-    if (CLK.day < 6) { CLK.day++; clkDraw(); } else clkWeek(c);
+    if (cmDay(c) >= 6) clkWeek(c); else clkDayStep(c);
   }
   setInterval(clkTick, 40);
   document.addEventListener('visibilitychange', function () { if (document.hidden && CLK.on) clkSet(false); });   // a hidden game never plays on by itself
