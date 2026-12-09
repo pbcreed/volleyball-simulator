@@ -515,7 +515,7 @@
         if (spA && spA.b !== 1) pBlk *= spA.b;
         var blAway = spA ? spAway(ev.sp, 1 - side, blI) : false;
         hitter._ld = [dir, ldd[0]];
-        var digQ = digWho && digI === digWho.i && !seamRes ? 1 - spDigQ(digWho.s[digI], hardB) : 1;   // Dec 9 (1B): a well-placed digger
+        var digQ = digWho && digI === digWho.i && !seamRes ? 1 - spDigQ(digWho.s[digI], hardB, dRaw) : 1;   // Dec 9 (1B): a well-placed digger, as far as she controls the ball
         var pKill = sig((a - dig) / 10 - 0.5) * (shot === 'shot' ? 0.9 : 1) * digQ;
         var r = rnd(), pre = sq === 'option' ? 'Option off a tight pass: ' : sq === 'tight' ? 'Tight set, ' : sq === 'off' ? 'Set off the net, ' : '';
         ev.push({ a: 'attack', s: side, i: hitI, shot: shot, soft: soft, dir: dir, bi: blI, over: !!over, call: call, adj: adjusted, miss: miss, faked: faked, late: late, opt: sq === 'option', hes: hes || undefined, optFake: optFake || undefined, optLate: optLate || undefined });
