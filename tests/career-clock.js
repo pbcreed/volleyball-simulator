@@ -100,7 +100,8 @@ async function run(browser, lay) {
   check(await sw() === 'false' && await page.evaluate(() => JSON.parse(localStorage.getItem('eli-cm-clock')).stops.energy) === false, L + 'a switch flips and is kept on this device');
   check(!/clk|"stops"/i.test(await page.evaluate(() => localStorage.getItem('eli-career'))), L + 'nothing about the clock is in the save');
   // the same week, with a stop on and off: an exhausted Lily
-  const stopOf = (on) => ev(page, "(function () { var keep = JSON.stringify(C.cm); RT.seed(5); var c = C.cm; c.pending = null; c.energy = 26; c.tr.rec = 0; var s0 = cmStop0(c); s0.e = true; c.energy = 3; var w = cmStepWeek(c, s0, " + on + "); var e = c.energy; C.cm = CM = JSON.parse(keep); return w + ':' + (e < 25); })()");
+  await start(page, 11);
+  const stopOf = (on) => ev(page, "(function () { var keep = JSON.stringify(C.cm); RT.seed(5); var c = C.cm; c.pending = null; var s0 = cmStop0(c); s0.e = true; c.energy = 3; var w = cmStepWeek(c, s0, " + on + "); var e = c.energy; C.cm = CM = JSON.parse(keep); return w + ':' + (e < 25); })()");
   check(await stopOf('null') === 'energy:true', L + 'Continue stops for low energy');
   check(await stopOf('{ inj: true, ab: true, energy: true }') === 'energy:true', L + 'so does the clock with that stop on');
   check(await stopOf('{ inj: true, ab: true, energy: false }') === ':true', L + 'and it plays on with that stop off');
