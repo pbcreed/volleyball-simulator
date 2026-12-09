@@ -101,13 +101,19 @@
     g.drawImage(bgCanvas(false), 0, 0); drawCrowd(g, performance.now(), true);
     var me = HERO_EC ? C.eliLook : c ? c.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
     var mate = HERO_EC ? ((C.ec && ecMate(C.ec.partner)) || { look: BASE_LOOK }).look : c && c.partner ? c.partner.look : C.eliLook;
-    var A = { x: 126, y: 90 }, B = { x: 194, y: 88 }, per = 1300, ph = (t % (per * 2)) / per, toB = ph < 1, k = toB ? ph : ph - 1;
-    var from = toB ? A : B, to = toB ? B : A, bx = from.x + (to.x - from.x) * k, by = from.y - 14 - 100 * k * (1 - k);
-    var near = function (side) { return (toB && side === 'A' && k < 0.18) || (!toB && side === 'A' && k > 0.82) || (toB && side === 'B' && k > 0.82) || (!toB && side === 'B' && k < 0.18); };
+    // Dec 9 (Eli: 4B): nobody stands with her arms down. Each waits in a ready stance, takes a small step in under the ball with
+    // her hands up, sets it, follows through, and steps back. Existing poses only.
+    var A = { x: 126, y: 90 }, B = { x: 194, y: 88 }, per = 1300, ph = (t % (per * 2)) / per, toB = ph < 1, k = toB ? ph : ph - 1, STEP = 2;
+    var act = function (c) {   // c: her own clock, 0 when she touches the ball, 2 when it is back
+      var since = c, until = 2 - c, off = until < 0.5 ? 1 - until / 0.5 : since < 0.4 ? 1 - since / 0.4 : 0;
+      return { pose: since < 0.14 ? 'setx' : until < 0.22 ? 'set' : 'ready', off: Math.round(STEP * off), dip: since < 0.07 || until < 0.05 ? 1 : 0 };
+    };
+    var aA = act(ph), aB = act((ph + 1) % 2), ax = A.x + aA.off, bx2 = B.x - aB.off;
+    var fx0 = toB ? A.x + STEP : B.x - STEP, fx1 = toB ? B.x - STEP : A.x + STEP, fy0 = toB ? A.y : B.y, bx = fx0 + (fx1 - fx0) * k, by = fy0 - 14 - 100 * k * (1 - k);
     var sh = function (x, y, w) { g.globalAlpha = 0.22; px(g, x - w / 2, y, w, 2, tok('--line')); g.globalAlpha = 1; };
-    sh(A.x, A.y, 10); sh(B.x, B.y, 10); sh(bx, A.y + (B.y - A.y) * (toB ? k : 1 - k) + 1, 4);
-    player(HERO_EC ? null : 0, g, A.x, A.y, me, tok('--leg'), null, near('A') ? (toB ? 'ready' : 'set') : 'idle', 1, false, t);
-    player(HERO_EC ? null : 1, g, B.x, B.y, mate, tok('--up'), null, near('B') ? (toB ? 'set' : 'ready') : 'idle', -1, false, t);
+    sh(ax, A.y, 10); sh(bx2, B.y, 10); sh(bx, A.y + (B.y - A.y) * (toB ? k : 1 - k) + 1, 4);
+    player(HERO_EC ? null : 0, g, ax, A.y + aA.dip, me, tok('--leg'), null, aA.pose, 1, false, t);
+    player(HERO_EC ? null : 1, g, bx2, B.y + aB.dip, mate, tok('--up'), null, aB.pose, -1, false, t);
     if (HERO_EC) { var L2 = C.fans.lori; sprite(g, 100, 95, L2, tok(SHIRTS[L2.shirt] || '--good'), null, Math.floor(t / 900) % 5 === 0 ? 'block' : 'idle', 1, false, t); }
     if (c) { var L = C.fans.lori; sprite(g, 94, 95, L, tok(SHIRTS[L.shirt] || '--good'), null, Math.floor(t / 900) % 5 === 0 ? 'block' : 'idle', 1, false, t); if (c.partner) sprite(g, 106, 95, C.eliLook, tok('--leg'), null, 'idle', 1, false, t); }
     var BB = ballPal(); px(g, Math.round(bx) - 2, Math.round(by) - 2, 4, 4, BB.m); px(g, Math.round(bx) - 2, Math.round(by) - 2, 2, 1, BB.a); px(g, Math.round(bx), Math.round(by) + 1, 2, 1, BB.b);
@@ -334,7 +340,16 @@
     var b = e.target.closest('[data-act]'); if (!b || b.closest('#arena')) return;
     var a = b.dataset.act, c = CM = C.cm;
     if (a === 'splashok') return;
-    if (a === 'hub') { sfx('blip', 0.8); cmHub = cmHub === b.dataset.v ? null : b.dataset.v; renderCM(); return; }
+    if (a === 'hub') {
+      sfx('blip', 0.8);
+      // closing: the pop-up slides back down before the screen redraws (Eli, Dec 9: 6B); any other redraw just removes it sooner
+      var shEl = cmHub === b.dataset.v && $('cmScreen').querySelector('.sheet');
+      if (shEl && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        cmHub = null; shEl.classList.remove('anim'); shEl.classList.add('out'); var shBg = $('cmScreen').querySelector('.sheetbg'); if (shBg) { shBg.classList.remove('anim'); shBg.classList.add('out'); }
+        setTimeout(function () { if (!cmHub && shEl.isConnected) renderCM(); }, 150); return;
+      }
+      cmHub = cmHub === b.dataset.v ? null : b.dataset.v; renderCM(); return;
+    }
     if (a === 'tab') { sfx('blip', 0.8); cmTab = b.dataset.v; try { localStorage.setItem('eli-cm-tab', cmTab); } catch (x) {} renderCM(); var top = $('cmRoot').getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top - 60); return; }
     if (a === 'calsel') { cmCalSel = +b.dataset.w; renderCM(); return; }
     if (a === 'new') { cmStart(b.dataset.a ? Object.assign({}, PAST, { asp: b.dataset.a }) : Object.assign({}, PAST)); return; }

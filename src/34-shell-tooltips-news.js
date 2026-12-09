@@ -341,10 +341,35 @@
     var sh = function (x, w) { g.globalAlpha = 0.22; px(g, Math.round(x - w / 2), Y, w, 2, tok('--line')); g.globalAlpha = 1; };
     var P = function (per) { return (now % per) / per; }, arc = function (x0, y0, x1, y1, h, u) { return { x: x0 + (x1 - x0) * u, y: y0 + (y1 - y0) * u - h * 4 * u * (1 - u) }; };
     var cx = 110, mx = 186, pose = 'ready', jh = 0, f = 1, b = null, mp = 'idle', withMate = true;
-    if (k === 'pass') { var u = P(1700); mp = u < 0.12 ? 'serve' : 'idle'; if (u < 0.55) b = arc(mx - 4, Y - 18, cx + 4, Y - 10, 14, u / 0.55); else b = arc(cx + 4, Y - 10, cx + 22, Y - 26, 16, (u - 0.55) / 0.45); pose = u > 0.47 && u < 0.62 ? 'pass' : u >= 0.62 && u < 0.75 ? 'passx' : 'ready'; }
-    else if (k === 'set') { var u2 = P(1700); if (u2 < 0.5) b = arc(mx - 4, Y - 14, cx + 2, Y - 24, 18, u2 / 0.5); else b = arc(cx + 2, Y - 24, cx + 40, Y - 30, 22, (u2 - 0.5) / 0.5); pose = u2 > 0.38 && u2 < 0.52 ? 'set' : u2 >= 0.52 && u2 < 0.68 ? 'setx' : 'ready'; mp = u2 < 0.1 ? 'pass' : 'idle'; }
-    else if (k === 'hit') { var u3 = P(2100), x3 = cx - 22 + Math.min(1, u3 / 0.5) * 26; cx = x3; pose = u3 < 0.5 ? (Math.floor(u3 * 8) % 2 ? 'astepB' : 'astepA') : u3 < 0.58 ? 'load' : u3 < 0.66 ? 'rise' : u3 < 0.74 ? 'whip' : u3 < 0.8 ? 'swing1' : u3 < 0.88 ? 'swing2' : 'land'; jh = u3 >= 0.58 && u3 < 0.88 ? 10 * Math.sin(Math.PI * (u3 - 0.58) / 0.3) : 0; b = u3 < 0.74 ? arc(mx - 10, Y - 16, cx + 4, Y - 22 - 10, 24, Math.max(0, (u3 - 0.2) / 0.54)) : arc(cx + 4, Y - 32, cx + 90, Y - 2, 0, (u3 - 0.74) / 0.26); mp = 'ready'; }
-    else if (k === 'serve') { var u4 = P(2000); withMate = false; pose = u4 < 0.45 ? 'cock' : u4 < 0.52 ? 'contact' : u4 < 0.7 ? 'swing1' : 'swing2'; b = u4 < 0.5 ? { x: cx + 3, y: Y - 22 - 16 * Math.sin(Math.PI * u4 / 0.5) } : arc(cx + 3, Y - 24, cx + 140, Y - 10, 12, (u4 - 0.5) / 0.5); }
+    // Dec 9 (Eli: 5C): every ball drill is a full loop. The ball always comes back to the partner's hands, and Lily walks
+    // back to her mark, so a drill restarts with no jump. seg(u, a, b) is how far u is through the stretch a..b (0 to 1).
+    var seg = function (u, a, b2) { return clamp((u - a) / (b2 - a), 0, 1); }, hx = mx - 5, hy = Y - 16;   // the partner's hands
+    if (k === 'pass' || k === 'set') {
+      var u = P(2300), st = k === 'set', lx = cx + (st ? 2 : 4), ly = st ? Y - 24 : Y - 10;
+      mp = u < 0.1 ? 'serve' : u > 0.8 && u < 0.9 ? 'set' : 'idle';
+      if (u < 0.08) b = { x: hx, y: hy }; else if (u < 0.45) b = arc(hx, hy, lx, ly, st ? 18 : 14, seg(u, 0.08, 0.45)); else if (u < 0.86) b = arc(lx, ly, hx, hy, st ? 24 : 20, seg(u, 0.45, 0.86)); else b = { x: hx, y: hy };
+      pose = u > 0.36 && u < 0.47 ? (st ? 'set' : 'pass') : u >= 0.47 && u < 0.6 ? (st ? 'setx' : 'passx') : 'ready';
+    }
+    else if (k === 'hit') {
+      var u3 = P(2800), x3 = cx - 22 + 26 * (u3 < 0.82 ? seg(u3, 0.1, 0.48) : 1 - seg(u3, 0.82, 1)); cx = x3;
+      pose = u3 < 0.1 ? 'ready' : u3 < 0.48 ? (Math.floor(u3 * 10.5) % 2 ? 'astepB' : 'astepA') : u3 < 0.54 ? 'load' : u3 < 0.6 ? 'rise' : u3 < 0.66 ? 'whip' : u3 < 0.71 ? 'swing1' : u3 < 0.77 ? 'swing2' : u3 < 0.82 ? 'land' : 'shuffle';
+      jh = u3 >= 0.54 && u3 < 0.77 ? 10 * Math.sin(Math.PI * seg(u3, 0.54, 0.77)) : 0; mp = u3 > 0.18 && u3 < 0.27 ? 'serve' : u3 > 0.84 && u3 < 0.92 ? 'set' : 'ready';
+      var tx3 = 110 + 4 + 4, ty3 = Y - 32;
+      if (u3 < 0.22) b = { x: hx, y: hy }; else if (u3 < 0.66) b = arc(hx, hy, tx3, ty3, 22, seg(u3, 0.22, 0.66)); else if (u3 < 0.75) b = arc(tx3, ty3, mx - 20, Y - 2, 0, seg(u3, 0.66, 0.75)); else if (u3 < 0.88) b = arc(mx - 20, Y - 2, hx, hy, 9, seg(u3, 0.75, 0.88)); else b = { x: hx, y: hy };
+    }
+    else if (k === 'serve') {
+      var u4 = P(3000), sx = cx + 3, sy = Y - 22; mx = 236; hx = mx - 5;
+      pose = u4 < 0.12 ? 'ready' : u4 < 0.42 ? 'cock' : u4 < 0.47 ? 'contact' : u4 < 0.56 ? 'swing1' : u4 < 0.66 ? 'swing2' : 'ready';
+      mp = u4 > 0.58 && u4 < 0.68 ? 'set' : u4 >= 0.68 && u4 < 0.76 ? 'serve' : 'ready';
+      if (u4 < 0.12) b = { x: sx, y: sy }; else if (u4 < 0.42) b = { x: sx, y: sy - 16 * Math.sin(Math.PI * seg(u4, 0.12, 0.42)) }; else if (u4 < 0.62) b = arc(sx, sy, hx, hy, 12, seg(u4, 0.42, 0.62)); else if (u4 < 0.7) b = { x: hx, y: hy }; else if (u4 < 0.96) b = arc(hx, hy, sx, sy, 22, seg(u4, 0.7, 0.96)); else b = { x: sx, y: sy };
+    }
+    else if (k === 'def') {
+      var u6 = P(3000), dvx = 12 * seg(u6, 0.3, 0.6), back = seg(u6, 0.72, 0.94); cx += dvx * (1 - back);
+      mp = u6 > 0.02 && u6 < 0.14 ? 'swing' : u6 > 0.74 && u6 < 0.84 ? 'set' : 'ready';
+      pose = u6 < 0.3 ? 'ready' : u6 < 0.42 ? 'diveF' : u6 < 0.62 ? 'dive' : u6 < 0.72 ? 'kneel' : u6 < 0.94 ? 'shuffle' : 'ready';
+      var dx6 = 110 + 20, dy6 = Y - 4;
+      if (u6 < 0.08) b = { x: hx, y: hy - 8 }; else if (u6 < 0.4) b = arc(hx, hy - 8, dx6, dy6, 4, seg(u6, 0.08, 0.4)); else if (u6 < 0.8) b = arc(dx6, dy6, hx, hy, 24, seg(u6, 0.4, 0.8)); else b = { x: hx, y: hy + (u6 > 0.94 ? -8 * seg(u6, 0.94, 1) : 0) };
+    }
     else if (k === 'block') { var u5 = P(1500); cx = 150; pose = 'block'; jh = u5 < 0.5 ? 12 * Math.sin(Math.PI * u5 / 0.5) : 0; mx = 200; mp = u5 < 0.25 ? 'swing' : 'ready'; }
     else if (k === 'def') { var u6 = P(2200); mp = u6 < 0.15 ? 'swing' : 'ready'; pose = u6 < 0.35 ? 'ready' : u6 < 0.5 ? 'diveF' : u6 < 0.75 ? 'dive' : u6 < 0.88 ? 'kneel' : 'ready'; if (u6 >= 0.35 && u6 < 0.75) cx += (u6 - 0.35) * 30; b = u6 < 0.45 ? arc(mx - 6, Y - 20, cx + 10, Y - 4, 4, u6 / 0.45) : arc(cx + 10, Y - 4, cx + 24, Y - 30, 20, Math.min(1, (u6 - 0.45) / 0.4)); }
     else if (k === 'str') { withMate = false; var u7 = P(1600); pose = u7 < 0.5 ? 'load' : 'rise'; jh = u7 < 0.5 ? -1 : 0; }
