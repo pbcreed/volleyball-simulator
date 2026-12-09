@@ -606,6 +606,12 @@
     };
     try { return run(); } finally { rnd = r0; }
   }
+  // the week's XP multipliers by skill: specializations, then days with her partner (src/30a, ptShareX; days from cmDayPlan)
+  function cmXpM(c) {
+    var o = specXpM(c), P = ptShareX(c, cmDayPlan(c));
+    Object.keys(P).forEach(function (k) { o[k] = (o[k] || 1) * P[k]; });
+    return o;
+  }
   // one week passes
   function cmWeek(train, mult, quiet, G) { return cmDice(CM, function () { cmWeekRun(train, mult, quiet, G); }); }
   function cmWeekRun(train, mult, quiet, G) {
@@ -623,7 +629,7 @@
       var B = trBudgetCM(c), NX = cmNextEvent(), t = c.tr;
       if (c.trTaper && NX && NX.inW === 1) { t = Object.assign({}, t, { str: 0, plyo: 0, rec: Math.max(c.tr.rec || 0, 1.5) }); TRS.forEach(function (k) { t[k] = Math.round((c.tr[k] || 0) * 0.6 * 2) / 2; }); }
       var f = trTop(t); c.plan.focus = trTop(c.tr); c.plan.int = trInt(c.tr, B);
-      var A = cmAsp(c), R = trCalc(c, t, { B: B, age: c.age, energy: c.energy, asp: A.asp, aspF: A.aspF, spx: specXpM(c), riskM: cmPerk('physio') ? 0.4 : 1, base: 20 });
+      var A = cmAsp(c), R = trCalc(c, t, { B: B, age: c.age, energy: c.energy, asp: A.asp, aspF: A.aspF, spx: cmXpM(c), riskM: cmPerk('physio') ? 0.4 : 1, base: 20 });
       var ups = cmGain(R.x, clamp(c.energy / 70, 0.45, 1.1) * (mult || 1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1));
       var bdd = bodyWeek(c.bd, t, c.age);
       abCareerFix(c, 'Lily'); abWeek(c, f === 'def' || (t.def || 0) >= B * 0.2 ? 'def' : 'balanced', clamp(R.sh / B, 0, 1.4) * 0.75 * (mult || 1) * (cmPerk('coach') ? 1.5 : 1), 'Lily', cmNews, cmAbToast, t);

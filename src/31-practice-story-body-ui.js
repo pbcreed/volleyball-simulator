@@ -340,7 +340,7 @@
     if (w === 'cm') {
       var c = C.cm, B = trBudgetCM(c), A = cmAsp(c), sch = c.stage === 'college' && c.school ? c.school.tb : 1, PF = cmPracNow();
       var em = clamp(c.energy / 70, 0.45, 1.1) * (PF ? PF.mult : 1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1);
-      return { o: c, t: c.tr, ctx: { B: B, age: c.age, energy: c.energy, asp: A.asp, aspF: A.aspF, spx: specXpM(c), riskM: cmPerk('physio') ? 0.4 : 1, base: 20 }, xpOf: function (k, x) { return x * em * cmAgeMult(c.age) * clamp((c.cap[k] - c.s[k]) / 18, 0.08, 1) * sch; } };
+      return { o: c, t: c.tr, ctx: { B: B, age: c.age, energy: c.energy, asp: A.asp, aspF: A.aspF, spx: cmXpM(c), riskM: cmPerk('physio') ? 0.4 : 1, base: 20 }, xpOf: function (k, x) { return x * em * cmAgeMult(c.age) * clamp((c.cap[k] - c.s[k]) / 18, 0.08, 1) * sch; } };
     }
     var e = C.ec, RW = ecRealOn(e) ? realWeek(e.year, e.week) : null, t = RW ? RW.tr : e.tr, B2 = RW ? Math.max(ecBudget(e), trLoad(t)) : ecBudget(e);
     var em2 = clamp(e.energy / 70, 0.5, 1.1) * (ecStress() ? 0.8 : e.fam >= 50 && e.work >= 50 ? 1.08 : 1);
