@@ -36,6 +36,7 @@ async function run(browser, lay) {
   check(await chip('top', 'sports bra') === 'lock', L + 'under 18 the pro top is locked');
   await pick('top', 'sports bra');
   check(await ev('CM.look.top') === 'tank', L + 'a locked pro top can\'t be picked');
+  check(await chip('top', 'crop top') === 'open', L + 'under 18 the crop top is open');
   await pick('team', 'teal'); await pick('topc', 'white');
   check(await ev('mqLook(CM.look, tok("--leg")).c.slice(8, 11).join()') === await ev('MQ_CLOTH.white.join()'), L + 'the top color she picks is the top color she plays in');
   await pick('topc', 'team');
@@ -45,7 +46,9 @@ async function run(browser, lay) {
   await pick('shorts', 'red');
   check(await ev('mqLook(CM.look, tok("--leg")).c.slice(12, 14).join()') === await ev('MQ_CLOTH.red.slice(1).join()'), L + 'the bottom color she picks is the one she plays in');
   check(await ev('(function () { var l = Object.assign({}, CM.look, { top: "sports bra", slen: "brief" }), s = mqLook(l, tok("--leg")); return s.top + "/" + s.bottom; })()') === 'tank/short', L + 'under 18 a pro top or bottom in a look is still drawn as tank and shorts');
-  check(await ev('(function () { var l = Object.assign({}, BASE_LOOK, { hair: "bob", top: "crop top", slen: "short" }), s = mqLook(l, tok("--opp")); return s.hair + "/" + s.top + "/" + s.bottom; })()') === 'short/tank/short', L + 'a young opponent\'s saved look is drawn in tank and shorts');
+  check(await ev('(function () { var l = Object.assign({}, BASE_LOOK, { hair: "bob", top: "crop top", slen: "short" }), s = mqLook(l, tok("--opp")); return s.hair + "/" + s.top + "/" + s.bottom; })()') === 'short/crop/short', L + 'a young opponent\'s saved look keeps its crop top but not the pro bottom');
+  check(await chip('slen', 'leggings') === 'open' && await chip('slen', 'compression') === 'open', L + 'under 18 leggings and bike shorts are open');
+  check(await ev('(function () { var a = mqLook(Object.assign({}, CM.look, { top: "crop top", slen: "leggings" }), tok("--leg")), b = mqLook(Object.assign({}, CM.look, { slen: "compression" }), tok("--leg")); return a.top + "/" + a.bottom + "/" + b.bottom; })()') === 'crop/legging/bike', L + 'under 18 she plays in the crop top, leggings and bike shorts');
   await press('#wardrobe [data-wdx].btn');
 
   // the same career at 20: the pro kit is a free choice
@@ -54,9 +57,9 @@ async function run(browser, lay) {
   check(await chip('top', 'sports bra') === 'open', L + 'from 18 the pro top can be picked');
   await pick('top', 'sports bra'); await press('#wardrobe [data-wtab="bottom"]'); await pick('slen', 'brief');
   check(await chip('slen', 'brief') === 'on' && await ev('(function () { var s = mqLook(CM.look, tok("--leg")); return s.hair + "/" + s.top + "/" + s.bottom; })()') === 'long/pro/pro', L + 'she plays in long hair, the pro top and the pro bottom');
-  check(await ev('(function () { var l = Object.assign({}, BASE_LOOK, { hair: "bun", top: "crop top", slen: "compression" }), s = mqLook(l, tok("--opp")); return s.hair + "/" + s.top + "/" + s.bottom; })()') === 'ponytail/pro/pro', L + 'an adult opponent\'s saved look maps onto the pieces');
+  check(await ev('(function () { var l = Object.assign({}, BASE_LOOK, { hair: "bun", top: "crop top", slen: "compression" }), s = mqLook(l, tok("--opp")); return s.hair + "/" + s.top + "/" + s.bottom; })()') === 'ponytail/crop/bike', L + 'an adult opponent\'s saved look maps onto the pieces');
   // every look stacks from the layers into a full sheet
-  check(await ev('(function () { var n = 0; ["ponytail", "short", "long"].forEach(function (h) { ["tank", "sports bra"].forEach(function (t) { ["regular", "brief"].forEach(function (b) { var c = mqSheet(mqLook(Object.assign({}, BASE_LOOK, { hair: h, top: t, slen: b }), "#e43b44")); if (c && c.width === 384 && c.getContext("2d").getImageData(24, 20, 1, 1).data[3]) n++; }); }); }); return n; })()') === 12, L + 'all 12 looks stack from the sheet\'s layers');
+  check(await ev('(function () { var n = 0; ["ponytail", "short", "long"].forEach(function (h) { ["tank", "crop top", "sports bra"].forEach(function (t) { ["regular", "compression", "leggings", "brief"].forEach(function (b) { var c = mqSheet(mqLook(Object.assign({}, BASE_LOOK, { hair: h, top: t, slen: b }), "#e43b44")); if (c && c.width === 384 && c.getContext("2d").getImageData(24, 20, 1, 1).data[3]) n++; }); }); }); return n; })()') === 36, L + 'all 36 looks stack from the sheet\'s layers');
   await press('#wardrobe [data-wdx].btn');
   // the picks are ordinary look fields: they survive the save and a reload
   await ev('save()'); await page.reload(); await page.waitForFunction(() => window.RT, null, { timeout: 15000 }); await page.waitForTimeout(300);
