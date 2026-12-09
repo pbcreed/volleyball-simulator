@@ -102,7 +102,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     out.dist = dist;
 
     // 4 and 5. no peeking at a defend decision, and opponent answers
-    var peek = { n: 0, truth: 0, read: 0 }, force = { def: 0, defHit: 0, atk: 0, atkHit: 0 }, likely = { n: 0, again: true, full: 0, top: 0 };
+    var peek = { n: 0, truth: 0, read: 0 }, force = { def: 0, defHit: 0, free: 0, freeHit: 0, atk: 0, atkHit: 0 }, likely = { n: 0, again: true, full: 0, top: 0 };
     cases.forEach(function (c, ci) {
       for (var k = 2; k < 40; k += 3) {
         var S = setup(c, k, (ci + k) % 2);
@@ -122,6 +122,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
             if (truth && !aE.adj) { peek.n++; peek.truth += dirs.filter(function (x) { return x === truth; }).length / dirs.length; peek.read += d.see.shots[truth] || 0; }
             var fs = Object.keys(d.see.shots)[0], pf = krPredict(S.src, S.drv.kr.log, d, ch, { n: 8, force: { shots: fs } });
             force.def += pf.runs.length; force.defHit += pf.runs.filter(function (run) { var a = run.ev.filter(function (e) { return e.a === 'attack'; })[0]; return a && a.dir === fs; }).length;
+            pf.runs.forEach(function (run) { var a = run.ev.filter(function (e) { return e.a === 'attack'; })[0]; if (a && !a.adj) { force.free++; if (a.dir === fs) force.freeHit++; } });
           }
           if (d.kind === 'attack' && d.see && d.see.calls) {
             var fc = Object.keys(d.see.calls)[0], pa = krPredict(S.src, S.drv.kr.log, d, ch, { n: 8, force: { calls: fc } });
@@ -163,7 +164,9 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.dist.again, 'asking the same what-if again gives the same copies');
   const pt = r.peek.truth / r.peek.n, pr = r.peek.read / r.peek.n;
   check(r.peek.n > 20 && Math.abs(pt - pr) < 0.06, 'no peeking: at ' + r.peek.n + ' defend decisions the copies use the true shot ' + (pt * 100).toFixed(1) + '% of the time, her read gives it ' + (pr * 100).toFixed(1) + '%');
-  check(r.force.def > 40 && r.force.defHit / r.force.def > 0.75, 'opponent answers: their shot set by the what-if is the one hit in ' + r.force.defHit + ' of ' + r.force.def + ' copies (the hitter can still change it after reading the block)');
+  // every copy where the hitter didn't change her mind after reading the block hits the shot the what-if set; changing it
+  // stays the exception (since Dec 9 opponents also carry shaky early shots, so they have a little more to switch to)
+  check(r.force.def > 40 && r.force.free === r.force.freeHit && r.force.free / r.force.def > 2 / 3, 'opponent answers: their shot set by the what-if is the one hit in all ' + r.force.freeHit + ' copies where the hitter kept it; she changed it after reading the block in ' + (r.force.def - r.force.free) + ' of ' + r.force.def);
   check(r.force.atk > 20, 'opponent answers on her attack ran ' + r.force.atk + ' copies');
   check(r.likely.n > 20 && r.likely.again, 'the ghost: the same pick always gives the same likeliest play (' + r.likely.n + ' defend decisions)');
   check(r.likely.full === r.likely.n, 'the ghost plays to the end of the point (' + r.likely.full + ' of ' + r.likely.n + ')');
