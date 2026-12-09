@@ -3,6 +3,13 @@
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
 
+## A player who never opens Train wins about a third of her matches · December 9, 2026
+**Author:** Claude (weekly re-tune) · **Status:** decided (A, keep), Dec 9 · **Version:** `main` at the re-tune pull request
+- **Seen in play (nightly playtests, the `setonce` strategy: Balanced at 12, never opens Train or Abilities again):** 30%, 15%, 44% and 32% wins in four careers (Dec 4 to Dec 9), 0 to 4 titles, against 56% to 73% for players who re-plan. She keeps about 6 hours a week while the budget grows to 8 (youth), 12 (high school), 20 (college) and 25 (pro), and learns no abilities.
+- **Matches the designed balance:** the seeded table in `handoff.md` already gives "half the hours" 30% wins. Real players who train a quarter as much as their peers fall behind, so a losing record is realistic; whether a whole career near one win in three is too harsh is a design question.
+- **Not a match-engine problem:** the re-tune moved the default-plan seeded careers (24 seeds, 12 to 30) from 41.5% to 37.5% wins, back near the 39.3% before graded digs.
+- **Options:** A: keep. B: a training review when she moves up a level (roadmap D1), a nudge only. C: a plan she never touched grows with the budget (team practice). D: matches teach more, for everyone (a balance change).
+
 ## Close "out" balls land where real rules would call them in · December 7, 2026
 **Author:** Claude · **Status:** waiting on Eli · **Version:** branch `claude/project-thread-08h7fw` (K7)
 - **Read in the source (`src/14`, attack errors with `close`):** the spatial model puts a close out ball's center 4 to 20 cm outside the line (8.04 to 8.2 m, or 4.03 to 4.2 m). Under the FIVB rules the line is part of the court and a ball is in if any part touches it. A beach ball's radius is about 10.5 cm, so a center up to about 13 to 15 cm outside the middle of the line (lines are 5 to 8 cm wide) still touches it. Most of these balls would be called in on a real court.
