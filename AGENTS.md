@@ -10,6 +10,7 @@ Rules for Claude, ChatGPT/Codex and any other assistant. Read this file in full 
 | `docs/world.md` | The player world, world ranking, real pro tour and Lily's calendar | Before you change `src/17-world.js`, `src/30b-lily-world.js`, rankings, events or the tour |
 | `docs/key-rallies.md` | The approved Key Rallies design and plan | Before you touch the match engine, coaching, the Simulator, playback or replays |
 | `docs/key-rallies-systems.md` | How the Key Rallies, match dice, Legend and Volleyball IQ systems work today | Before you change those systems, in the sections your change touches |
+| `docs/partners.md` | The approved partner system design and its build stages | Before you change partner code, chemistry, the partner draft or the Team screen |
 | `docs/realism.md` | Real volleyball numbers with sources, and where today's engine differs | Before you change balance numbers, the match engine's rates or the spatial model's physics |
 | `docs/playing.md` | How to play the game with `npm run play` | You run or change the career playtest |
 | `docs/art-style.md` | The game art's palette, sprite sizes, outline, light, poses and juice | Before you change sprites, layers, court drawing or effects |
