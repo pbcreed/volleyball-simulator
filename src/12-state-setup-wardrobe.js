@@ -3,7 +3,7 @@
   var C = { unl: {}, roster: JSON.parse(JSON.stringify(DEFAULT_ROSTER)), matches: [], eliLook: Object.assign({}, ELI_LOOK), fans: cleanFans(null), eliSR: cleanSR(null, ELI_SR), eliATK: cleanATK(null), tour: null, tourHist: [], cm: null, scene: {} };
   C.roster.forEach(function (m) { m.sr = cleanSR(m.sr); m.atk = cleanATK(m.atk); m.g = guessG(m); });
   var setup = { fmt: 2, ev: 'League', mates: ['eli', 'tavren'], opps: [], len: 'best3', oppSrc: 'rand', oppMates: [], usSrc: 'mine', rollA: null };
-  var ref = null, pending = 0, saveT = null, writing = Promise.resolve();
+  var ref = null, pending = 0, saveT = null, saveLz = 0, writing = Promise.resolve();
   try { var ls = localStorage.getItem('eli-career'); if (ls) C = cleanC(JSON.parse(ls)); } catch (e) {}
   // when this device's copy was last saved, as loaded: saves made while the page starts up (repairs) must not make it look newer
   var bootAt = +C.savedAt > 0 ? +C.savedAt : 0, synced = false;
@@ -96,12 +96,15 @@
     try { if (text == null) localStorage.removeItem(key); else localStorage.setItem(key, text); saveWarn(key, true); return true; }
     catch (e) { saveWarn(key, false); return false; }
   }
-  function save() {
+  // lazy (the running career clock, src/34a): the device copy is written now, the account copy at most once every 4 seconds
+  function save(lazy) {
     C.savedAt = Date.now();   // which copy is newer when the device and the account disagree (claude.ai)
     var ok = lsPut('eli-career', JSON.stringify(C));
     if (!ref) { setStatus(ok ? 'Saved on this device only' : 'Could not save on this device'); return; }
+    var wait = 400; if (lazy) { saveLz = saveLz || C.savedAt; wait = Math.max(400, saveLz + 4000 - C.savedAt); } else saveLz = 0;
     setStatus('Saving...'); pending++; clearTimeout(saveT);
     saveT = setTimeout(function () {
+      saveLz = 0;
       var snap = JSON.parse(JSON.stringify(C));
       writing = writing.then(function () { return ref.set(snap); })
         .then(function () { setStatus('Saved'); })
