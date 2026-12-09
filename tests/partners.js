@@ -9,6 +9,7 @@
 //  6. The weekly rules are unchanged: chemistry +0.4 a week (not while Lily is hurt) and +3 a match, up to 100;
 //     her training follows the same XP rule as before Stage 0, dice for dice.
 //  7. No other part of the game reads who she is straight from c.partner (it would miss the world player).
+//  8. Stage 1: the partnership's record and former partners, the season goal, and her requests (when they come, what they cost).
 // Run: node tests/partners.js   (under 1 s)
 'use strict';
 const fs = require('node:fs');
@@ -34,7 +35,7 @@ const HELPERS = `
 `;
 function load() {
   const ctx = vm.createContext({});
-  const names = ['ptHome', 'ptView', 'ptSheet', 'ptFirst', 'ptMove', 'ptDrop', 'ptHomeFix', 'ptChem', 'ptMatch', 'ptWeek', 'ptGrow', 'ptKeep', 'ptAge', 'ptOverFix', 'ptSplit', 'ptXpm', 'cmTraitOf', 'cmFit', 'PT_NEEDS', 'PT_CHEM', 'CM_PGROW', 'wdNew', 'wdById', 'wdAdd', 'wdLilyPair', 'wdLilyRelease', 'reseed', 'rnd', 'oneOf', 'SK', 'clamp', 'cmOvr', 'cmNeed', 'cmAgeMult'];
+  const names = ['ptHome', 'ptView', 'ptSheet', 'ptFirst', 'ptMove', 'ptDrop', 'ptHomeFix', 'ptChem', 'ptMatch', 'ptWeek', 'ptGrow', 'ptKeep', 'ptAge', 'ptOverFix', 'ptSplit', 'ptXpm', 'cmTraitOf', 'cmFit', 'ptStartHist', 'ptHistFix', 'ptEndHist', 'ptEx', 'ptExIn', 'ptEvent', 'ptGoalSet', 'ptGoalNow', 'ptGoalEnd', 'ptRqDue', 'ptRqAsked', 'ptRqYes', 'PT_RQ', 'PT_GOALS', 'PT_NEEDS', 'PT_CHEM', 'CM_PGROW', 'wdNew', 'wdById', 'wdAdd', 'wdLilyPair', 'wdLilyRelease', 'reseed', 'rnd', 'oneOf', 'SK', 'clamp', 'cmOvr', 'cmNeed', 'cmAgeMult'];
   vm.runInContext('(function () {' + HELPERS + src('17-world.js') + '\n' + src('30a-partner.js') + '\nthis.api = {' + names.map((n) => n + ': ' + n).join(', ') + '};\n}).call(this);', ctx, { filename: 'partners' });
   return ctx.api;
 }
@@ -115,6 +116,35 @@ for (const growth of ['rising', 'steady', 'peaked']) {
   check(c.partner.chem === 99, 'no chemistry from a week while Lily is hurt');
   c.inj = 0; A.ptMatch(c); check(c.partner.chem === 100, 'a match together adds 3, up to 100');
   check(A.ptSplit(c) === 0.4 && A.ptXpm(c) === 0.8 && A.ptSplit({}) === 0.5 && A.ptXpm({}) === 1, 'prize split and match XP come from the partnership (defaults 50% and 1)');
+}
+// 8. Stage 1: history, former partners, the season goal, her requests
+{
+  const c = oldCareer(8); c.year = 2040; c.week = 10; c.titles = []; A.ptHomeFix(c);
+  check(A.ptHistFix(c) === true && c.partner.h.late === 1 && A.ptHistFix(c) === false, 'an older save starts the record once, marked as counted from now');
+  A.ptMatch(c, true, 'Open A'); A.ptMatch(c, false, 'Open A'); A.ptMatch(c, true, 'Open B');
+  A.ptEvent(c, true, (b) => b || 'Champion'); c.titles.push({ y: 2040, n: 'Open B' });
+  const h = c.partner.h;
+  check(h.w === 2 && h.l === 1 && h.t === 1 && h.fw === 'Open A, 2040' && h.best === 'Champion', 'matches and events together fill the record: wins, losses, titles, first win, best finish');
+  const chem0 = c.partner.chem; A.ptMatch(c); check(c.partner.chem === Math.min(100, chem0 + 3) && h.w === 2, 'a match with no result (older callers) still adds chemistry only');
+  c.stage = 'college'; A.ptGoalSet(c, 'dev', 40); check(c.partner.goal.dn === 2 && A.ptGoalNow(c, 40).need === 2, 'develop together: the pair should gain 2 OVR in college (3 in youth, 1 as a pro)');
+  A.ptGoalSet(c, 'titles', 40); c.titles.push({ y: 2040, n: 'Open C' });
+  const G = A.ptGoalNow(c, 40); check(G.ok && G.now === 1, 'the titles goal counts titles won since it was set');
+  A.ptGoalSet(c, 'climb', 40); check(A.ptGoalNow(c, 33).need === 32 && !A.ptGoalNow(c, 33).ok && A.ptGoalNow(c, 32).ok, 'climb: ranked at least a fifth higher (40 needs 32)');
+  const ch1 = c.partner.chem; const E = A.ptGoalEnd(c, 30);
+  check(E.ok && c.partner.goal === null && c.partner.gl.length === 1 && c.partner.chem === Math.min(100, ch1 + 6) && A.ptGoalEnd(c, 30) === null, 'a goal is settled once at the next pick; a met goal adds 6 chemistry');
+  A.ptEndHist(c); const ex = c.exes[0];
+  check(ex.wid === c.partner.wid && ex.w === 2 && ex.t === 1 && ex.gm === 1 && ex.gn === 1, 'when the partnership ends it joins the former partners with its record and goals');
+  check(A.ptExIn(c, '999-' + ex.wid) === ex && A.ptExIn(c, '998-999') === null && A.ptExIn(c, null) === null, 'a world team holding a former partner is found by its team id');
+}
+{
+  const c = oldCareer(9); c.year = 2040; c.week = 10; A.ptHomeFix(c); A.ptStartHist(c);
+  let asked = 0; c.week = 15; A.reseed(3); for (let i = 0; i < 50; i++) asked += A.ptRqDue(c) ? 1 : 0;
+  check(asked === 0, 'no request in her first ' + A.PT_RQ.gap + ' weeks together');
+  c.week = 16; A.reseed(3); let n = 0; for (let i = 0; i < 2000; i++) n += A.ptRqDue(c) ? 1 : 0;
+  check(Math.abs(n / 2000 - A.PT_RQ.share) < 0.03, 'once due, about ' + Math.round(A.PT_RQ.share * 100) + '% of story questions are hers (measured ' + Math.round(n / 20) + '%)');
+  A.ptRqAsked(c); A.ptRqYes(c); check(c.partner.rq.n === 1 && c.partner.rq.yes === 1 && !A.ptRqDue(c), 'after a request she waits again');
+  c.week = 30; c.pending = { type: 'choice' }; check(!A.ptRqDue(c), 'never while another question is waiting');
+  c.pending = null; c.ev = { done: false }; check(!A.ptRqDue(c), 'never during an event');
 }
 // 7. who she is is read only through src/30a
 {

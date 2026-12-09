@@ -1,6 +1,6 @@
 # Partner system
 
-**Status:** the design is **approved** (Eli, 2026-12-09, his picks from the options page https://claude.ai/artifact/NXCkSdrN78obDECeiCZqTX). It is built in the stages in section 3, one pull request per stage, each on Eli's go. **Stage 0 is built** (`src/30a-partner.js`, checked by `tests/partners.js`): read the partner with `ptView(c)`, change her with the `pt*` functions there.
+**Status:** the design is **approved** (Eli, 2026-12-09, his picks from the options page https://claude.ai/artifact/NXCkSdrN78obDECeiCZqTX). It is built in the stages in section 3, one pull request per stage, each on Eli's go. **Stages 0 and 1 are built** (`src/30a-partner.js`, checked by `tests/partners.js`): read the partner with `ptView(c)`, change her with the `pt*` functions there. What Stage 1 saves and how it works: section 5.
 **For Lily only.** Bare's Rec Career is frozen.
 
 Read this before you change partner code, chemistry, the partner draft or the Team screen. How partners work today: `docs/handoff.md` and `docs/world.md`.
@@ -47,3 +47,11 @@ Each stage is one pull request and is done when its checks pass.
 1. **Events rework** covers both the talk scenes with choices (Coach, Partner, family) and tournaments. It gets its own options round, after these stages.
 2. **Shared hours** use both limits: a weekly cap set by the partner's own schedule, and the speed-up applies only to skills the two do together (passing, setting, hitting off her set, defense behind her block). Serving and body work stay solo.
 3. **The three-card draft stays in youth**, where clubs pair players up. "Ask anyone" (4C) is for college and pro.
+
+## 5. Stage 1 as built (2026-12-09)
+
+- **History (9C).** `c.partner.h` = `{y0, w0, w, l, t, best, fw, late}`: since when, wins, losses, titles, best finish and first win together (`late: 1` = an older save, counted from the day it loaded). `ptMatch` and `ptEvent` fill it; Sub matches don't count. When Lily picks someone new, `ptEndHist` adds `{wid, n, y0, y1, w, l, t, best, gm, gn}` to `c.exes` (newest first, at most 12; `gm`/`gn` = goals met / set). Facing a former partner's team adds a news line.
+- **Season goal (2C).** Asked right after every partner pick (new or kept): Develop together (team average OVR +3 in youth, +2 in college, +1 as a pro), Climb the ranking (a fifth higher), Chase titles (one title). Saved as `c.partner.goal`; settled at the next pick into `c.partner.gl` (last 12). Met: +6 chemistry.
+- **Requests (2B).** On a week that already rolls a story question (about 1 in 8), and at least 6 weeks after her last request (or the start), half the time the question is hers instead: extra reps on Lily's weakest together-skill, an easy week when energy is low, swapping who blocks, or film after two recent losses. So the career gets no extra questions. Each has a fair no. Saved as `c.partner.rq` = `{at, n, yes}`; the open question itself sits in `c.pending.q` (and `c.storyAfter.q`), read through `cmChoiceQ`.
+- **Signal cards (6B).** The blocker already flashes a little number card behind her back. The match ticker now shows the same card next to the call in words. Display only.
+

@@ -531,6 +531,7 @@ body.wd-on { overflow: hidden; }
 .ticker span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .25s ease; }
 .ticker #tkCall { text-align: right; }
 .ticker .warn { color: var(--leg); font-weight: 700; }
+.ticker .sigc { display: inline-block; min-width: 11px; margin-right: 5px; padding: 0 2px; border: 2px solid var(--line); background: var(--sand); color: var(--line); font-family: var(--f-display); font-size: 9px; line-height: 12px; text-align: center; vertical-align: 1px; }
 .ticker .fade { opacity: .35; }
 .fxkey { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--mute); }
 .fxkey span { display: inline-flex; align-items: center; gap: 5px; }
