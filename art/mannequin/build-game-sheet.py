@@ -58,7 +58,7 @@ LIGHT = {hx('#a4a4b0'), hx('#d4d4dc')}; DARK = {hx('#535363'), hx('#74747f')}
 IDLEHEAD = {p for p in occ(cell(M, 'idle-1')) if p[1] <= 19}
 def paste(dst, src, o):
   h = Image.new('RGBA', (48, 48)); h.paste(src.crop((max(0, -o[0]), max(0, -o[1]), 48, 48)), (max(0, o[0]), max(0, o[1]))); dst.alpha_composite(h)
-def near_over_hair(f, b, ci, o, hair):
+def near_over_hair(f, b, ci, o, hair, under=None):   # under: the dressed body before the hair (a sleeve stays a sleeve)
   bo = occ(b); hp = {(x + o[0], y + o[1]) for (x, y) in occ(hair)}
   head = {(x + o[0], y + o[1]) for (x, y) in IDLEHEAD} if ci == 0 else {p for p in bo if p[1] <= max(y for _, y in hp)}
   hid = {p for p in hp if p in bo and p not in head and 0 <= p[0] < 48 and 0 <= p[1] < 48}; fill = {p for p in hid if b.getpixel(p)[:3] != OLC}; seen = set(); px = f.load()
@@ -75,7 +75,8 @@ def near_over_hair(f, b, ci, o, hair):
     if lt <= dk: continue
     ring = {(q[0] + a, q[1] + c) for q in comp for a in (-1, 0, 1) for c in (-1, 0, 1)}
     for q in comp + [r for r in ring if r in hid and b.getpixel(r)[:3] == OLC]:
-      v = b.getpixel(q)[:3]; px[q] = SK.get(v, v) + (255,)
+      v = b.getpixel(q)[:3]; u = under.getpixel(q) if under is not None else None
+      px[q] = u if u is not None and u[3] and u[:3] not in SK.values() and u[:3] != OLC and q in SLEEVE_AT else SK.get(v, v) + (255,)
   return f
 # Eli's hand-drawn setting frames (2026-12-04): the forearms cross the head in front of the hair.
 # Inclusive x-ranges per row, traced against Eli's frames, outlines included; only pixels the hair covered are restored.
@@ -288,10 +289,78 @@ def legs_of(n):
         r = (x[0] + d[0], x[1] + d[1])
         if r in legs and r not in seen: seen.add(r); st.append(r)
     m = max(along(p) for p in c); out |= {p for p in c if along(p) <= m - FOOT}
-  return out, {p for p in out if step[p] < BIKE_DOWN}
+  return out, {p for p in out if step[p] < BIKE_DOWN}, legs   # leggings, bike shorts, and the whole legs with the feet
+# Sun shirt (Eli, 2026-12-09): the top's colors carried down each arm to the wrist, on the arms the builder finds on the body.
+# The head is the master head placed like the hair, cut to the part joined to its middle (an arm raised beside the head has its own
+# outline, so it is not head); the traced arm spans above are always arm; skin is shared out between the tank's arm openings and the
+# legs (legs_of); skin cut off from both is a raised arm. The hand (its last HAND px from the shoulders) and anything below the shorts stay bare.
+HAND = 2.5
+ARM_NOT = {'lunge': (24, 32, 34, 40), 'shuffle-3': (14, 32, 24, 40)}   # boxes never taken for an arm: on these a foot touches the arm
+SLEEVE_AT = set()
+def head_px(n):
+  import math
+  ci, o = HAIR[n]
+  if ci != 0: h = HK.crop((ci * 48, 0, ci * 48 + 48, 48)); return {(x + o[0], y + o[1]) for (x, y) in occ(h)}
+  t = math.radians(SWING_HAIR_TILT.get(n, 0)); out = set()
+  for (x, y) in IDLEHEAD:
+    dx, dy = x - 26, y - 13
+    out.add((int(round(26 + dx * math.cos(t) + dy * math.sin(t))) + o[0], int(round(13 - dx * math.sin(t) + dy * math.cos(t))) + o[1]))
+  return out
+ARMS = {}
+def arms_of(n):
+  if n in ARMS: return ARMS[n]
+  from collections import deque
+  b = cell(M, n); bo = occ(b); ol = {p for p in bo if b.getpixel(p)[:3] == OLC}
+  tk, sh = occ(cell(T, n)), occ(cell(S, n)); sk = bo - ol - tk - sh
+  forced = {(x, y) for sp in (SWING_ARM_OVER_HAIR, SET_ARM_OVER_HAIR) if n in sp for y, (a, c) in sp[n].items() for x in range(a, c + 1) if (x, y) in sk}
+  legs = legs_of(n)[2]
+  wall = lambda p: p in ol or p not in bo
+  neck = {p for p in sk if (wall((p[0] - 1, p[1])) and wall((p[0] + 1, p[1]))) or (wall((p[0], p[1] - 1)) and wall((p[0], p[1] + 1)))}
+  H0 = (head_px(n) & sk) - forced; ci, o = HAIR[n]; c0 = (26 + o[0], 11 + o[1]) if ci == 0 else None
+  if c0 in H0:
+    H = {c0}; st = [c0]
+    while st:
+      x = st.pop()
+      for d in N4:
+        r = (x[0] + d[0], x[1] + d[1])
+        if r in H0 and r not in H: H.add(r); st.append(r)
+  else: H = H0
+  lab = {p: 'h' for p in H}; q = deque()   # the head is fixed: it hands nothing on
+  for p in legs: lab[p] = 'l'; q.append(p)
+  for p in sk:
+    if p not in lab and (p in forced or any((p[0] + d[0], p[1] + d[1]) in tk for d in N4)): lab[p] = 'a'; q.append(p)
+  while q:
+    p = q.popleft()
+    if p in neck and lab[p] != 'a': continue
+    for d in N4:
+      r = (p[0] + d[0], p[1] + d[1])
+      if r in sk and r not in lab: lab[r] = lab[p]; q.append(r)
+  arms = {p for p, v in lab.items() if v == 'a'} | (sk - set(lab))
+  ct, cs = centroid(cell(T, n)), centroid(cell(S, n)); ax = (cs[0] - ct[0], cs[1] - ct[1]); L = (ax[0] ** 2 + ax[1] ** 2) ** 0.5 or 1
+  along = lambda p: ((p[0] - cs[0]) * ax[0] + (p[1] - cs[1]) * ax[1]) / L; far = max(along(p) for p in sh)
+  nk = (ct[0] - ax[0] / 2, ct[1] - ax[1] / 2)   # the shoulders: up the body line from the middle of the tank
+  bx = ARM_NOT.get(n); seen = set(); out = set()
+  for p0 in arms:
+    if p0 in seen: continue
+    c = set(); st = [p0]; seen.add(p0)
+    while st:
+      x = st.pop(); c.add(x)
+      for d in N4:
+        r = (x[0] + d[0], x[1] + d[1])
+        if r in arms and r not in seen: seen.add(r); st.append(r)
+    c = {p for p in c if along(p) <= far and not (bx and bx[0] <= p[0] < bx[2] and bx[1] <= p[1] < bx[3])}
+    if not c: continue
+    r = lambda p: ((p[0] - nk[0]) ** 2 + (p[1] - nk[1]) ** 2) ** 0.5; m = max(r(p) for p in c)
+    out |= {p for p in c if r(p) <= m - HAND}
+  ARMS[n] = out; return out
+ARM_KEY = {hx('#ffc18d'): KEY['top'][hx('#f46a55')], hx('#e59a69'): KEY['top'][hx('#d8463b')], hx('#ac6949'): KEY['top'][hx('#8e3039')]}
+def sleeve_wear(tk, n):
+  tk = tk.copy(); sb = skin_body(n)
+  for p in arms_of(n): tk.putpixel(p, ARM_KEY[sb.getpixel(p)[:3]] + (255,))
+  return tk
 LEG_KEY = {hx('#ffc18d'): KEY['shorts'][hx('#46516e')], hx('#e59a69'): KEY['shorts'][hx('#303957')], hx('#ac6949'): KEY['shorts'][hx('#303957')]}
 def leg_wear(sh, n, bike):
-  sh = sh.copy(); sb = skin_body(n); full, short = legs_of(n)
+  sh = sh.copy(); sb = skin_body(n); full, short, _ = legs_of(n)
   for p in (short if bike else full): sh.putpixel(p, LEG_KEY[sb.getpixel(p)[:3]] + (255,))
   return sh
 def skin_body(n):
@@ -307,6 +376,7 @@ def clothes(n, top='tank', bottom='short'):   # the top and bottom layers of one
   if n in TANK_REFIT: t2 = tk.copy(); tank_refit(t2, b, tk); tk = t2
   if top == 'pro': tk = cut_along(tk, ct, cs, PRO_TOP_KEEP)
   if top == 'crop': tk = cut_along(tk, ct, cs, CROP_KEEP)
+  if top == 'sleeve': tk = sleeve_wear(tk, n)
   if bottom in ('legging', 'bike'): sh = leg_wear(sh, n, bottom == 'bike')
   if bottom == 'pro':
     sh = cut_along(sh, cs, (2 * cs[0] - ct[0], 2 * cs[1] - ct[1]), PRO_BOTTOM_KEEP)
@@ -323,10 +393,11 @@ def dressed(n, hair_style='ponytail', top='tank', bottom='short'):
   hair = HAIRS[hair_style](HK.crop((ci * 48, 0, ci * 48 + 48, 48)), ci)
   if n in SWING_HAIR_TILT:
     hair = hair.rotate(SWING_HAIR_TILT[n], resample=Image.Resampling.NEAREST, center=(26, 13))
-  before_hair = f.copy() if n in SWING_ARM_OVER_HAIR or n in SET_ARM_OVER_HAIR or n in HAIR_FACE_CLEAR else None
+  before_hair = f.copy()
   ho = (o[0] + HAIR_NUDGE.get(n, (0, 0))[0], o[1] + HAIR_NUDGE.get(n, (0, 0))[1])
   paste(f, hair, ho)
-  f = near_over_hair(f, b, ci, ho, hair)
+  SLEEVE_AT.clear(); SLEEVE_AT.update(arms_of(n) if top == 'sleeve' else ())
+  f = near_over_hair(f, b, ci, ho, hair, before_hair)
   if n in SWING_ARM_OVER_HAIR:
     swing_arm_over_hair(f, before_hair, hair, ho, n)
     if n == 'serve':
@@ -342,11 +413,11 @@ def dressed(n, hair_style='ponytail', top='tank', bottom='short'):
 out = Image.new('RGBA', (384, 384))
 for n in names: f = J['frames'][n]; out.alpha_composite(dressed(n), (f['x'], f['y']))
 out.save('game-sheet.png', optimize=True)
-# What the game loads: eleven layers, each in the atlas layout (4 across, 3 down), stacked by the game per player:
-#   body, bottom (shorts, pro, legging, bike), top (tank, pro, crop), hair (ponytail, short, long), in the order of LAYERS.
+# What the game loads: twelve layers, each in the atlas layout (4 across, 3 down), stacked by the game per player:
+#   body, bottom (shorts, pro, legging, bike), top (tank, pro, crop, sleeve), hair (ponytail, short, long), in the order of LAYERS.
 # A hair layer holds the hair and the few skin pixels of an arm drawn back over it; it is clear where the body shows through the hair.
-LAYERS = ['body', 'bottom:short', 'bottom:pro', 'top:tank', 'top:pro', 'hair:ponytail', 'hair:short', 'hair:long', 'top:crop', 'bottom:legging', 'bottom:bike']
-TOPS, BOTTOMS = ('tank', 'pro', 'crop'), ('short', 'pro', 'legging', 'bike')
+LAYERS = ['body', 'bottom:short', 'bottom:pro', 'top:tank', 'top:pro', 'hair:ponytail', 'hair:short', 'hair:long', 'top:crop', 'bottom:legging', 'bottom:bike', 'top:sleeve']
+TOPS, BOTTOMS = ('tank', 'pro', 'crop', 'sleeve'), ('short', 'pro', 'legging', 'bike')
 def layer(n, L):
   if L == 'body': return skin_body(n)
   kind, style = L.split(':')
