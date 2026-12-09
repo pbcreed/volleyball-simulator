@@ -152,16 +152,62 @@ def tank_refit(f, b, t):
       if not tp[3] or tp[:3] == OLC:
         f.putpixel((x, y), (TANK_DARK if b.getpixel((x, y))[:3] == hx('#535363') else TANK_MID) + (255,))
       x += 1
-def dressed(n):
+# ---- More to wear (Eli, 2026-12-09): a pro top, a pro bottom, short hair and long hair. All four are made from the approved
+# tank, shorts and ponytail layers, so they sit on every pose without new drawing and never touch the body outline.
+#   pro top: the tank cut off below the chest (a sports top; the bare waist is the body underneath)
+#   pro bottom: the shorts cut to a brief (no leg)
+#   short hair: the ponytail layer without the tail and scrunchie (the cap of hair on the head)
+#   long hair: short hair plus a fall of loose hair down the back
+def centroid(im):
+  ps = [(x, y) for (x, y) in occ(im) if im.getpixel((x, y))[:3] != OLC]
+  return (sum(x for x, _ in ps) / len(ps), sum(y for _, y in ps) / len(ps)) if ps else None
+def cut_along(im, origin, toward, keep):   # keeps the pixels whose distance from origin along the body line (origin -> toward) is under keep
+  if not origin or not toward: return im
+  dx, dy = toward[0] - origin[0], toward[1] - origin[1]; d = (dx * dx + dy * dy) ** 0.5 or 1; out = Image.new('RGBA', (48, 48))
+  for (x, y) in occ(im):
+    if ((x - origin[0]) * dx + (y - origin[1]) * dy) / d <= keep: out.putpixel((x, y), im.getpixel((x, y)))
+  return out
+PRO_TOP_KEEP, PRO_BOTTOM_KEEP = 0.4, 0.6   # in sheet pixels along the body line, from the middle of the tank / of the shorts
+HAIR_MID, HAIR_DK, HAIR_LT, HAIR_DKST, SCRUNCHIE = hx('#814a36'), hx('#57332d'), hx('#ac6948'), hx('#38232b'), hx('#d8463a')
+HEADCAP = {p for p in IDLEHEAD if p[1] <= 16}
+def short_hair(h, ci):
+  out = Image.new('RGBA', (48, 48)); px = h.load()
+  if ci == 0: keep = {(x, y) for (x, y) in occ(h) if any((x + a, y + c) in HEADCAP for a in (-1, 0, 1) for c in (-1, 0, 1)) and x >= 19}
+  else:   # the two looking-up cells: the cap is the big piece, the tail is the thin loose one on the left
+    xs = sorted(x for x, _ in occ(h)); gap = max(range(1, len(xs)), key=lambda i: xs[i] - xs[i - 1]); keep = {p for p in occ(h) if p[0] >= xs[gap]}
+  for p in keep: out.putpixel(p, (HAIR_MID if px[p][:3] == SCRUNCHIE else px[p][:3]) + (255,))
+  for (x, y) in keep:   # close the cut edge with the outline
+    if px[x, y][:3] != OLC and any((x + a, y + c) not in keep and (ci != 0 or (x + a, y + c) not in HEADCAP) for a, c in ((-1, 0), (1, 0), (0, -1), (0, 1))): out.putpixel((x, y), OLC + (255,))
+  return out
+# the fall of loose hair for the side view (cell 0), as rows of (first x, shades): # outline, d dark, m mid, l light
+LONG_FALL = {14: (17, '#dm'), 15: (17, '#dml'), 16: (17, '#dmm'), 17: (17, '#dml'), 18: (17, '#dmm'), 19: (16, '#ddml'), 20: (16, '#dmm#'), 21: (16, '#dmm#'), 22: (16, '#ddm#'), 23: (17, '#dm#'), 24: (17, '###')}
+FALL_C = {'#': OLC, 'd': HAIR_DK, 'm': HAIR_MID, 'l': HAIR_LT}
+def long_hair(h, ci):
+  out = short_hair(h, ci)
+  if ci == 0:
+    for y, (x0, row) in LONG_FALL.items():
+      for i, c in enumerate(row):
+        if not out.getpixel((x0 + i, y))[3] or out.getpixel((x0 + i, y))[:3] == OLC: out.putpixel((x0 + i, y), FALL_C[c] + (255,))
+  else:   # looking up: the tail piece stays, one pixel wider, without the scrunchie
+    px = h.load(); cap = occ(out)
+    for (x, y) in occ(h) - cap:
+      out.putpixel((x, y), (HAIR_MID if px[x, y][:3] == SCRUNCHIE else px[x, y][:3]) + (255,))
+      if px[x, y][:3] != OLC and x + 1 < 48 and not px[x + 1, y][3]: out.putpixel((x + 1, y), HAIR_DK + (255,))
+  return out
+HAIRS = {'ponytail': lambda h, ci: h, 'short': short_hair, 'long': long_hair}
+def dressed(n, hair_style='ponytail', top='tank', bottom='short'):
   b = cell(M, n); f = b.copy(); px = f.load()
   for y in range(48):
     for x in range(48):
       p = px[x, y]
       if p[3] > 128 and p[:3] in SK: px[x, y] = SK[p[:3]] + (255,)
-  f.alpha_composite(cell(S, n)); f.alpha_composite(cell(T, n))
-  if n in TANK_REFIT: tank_refit(f, b, cell(T, n))
+  tk, sh = cell(T, n), cell(S, n); ct, cs = centroid(tk), centroid(sh)
+  if n in TANK_REFIT: t2 = tk.copy(); tank_refit(t2, b, tk); tk = t2
+  if top == 'pro': tk = cut_along(tk, ct, cs, PRO_TOP_KEEP)
+  if bottom == 'pro': sh = cut_along(sh, cs, (2 * cs[0] - ct[0], 2 * cs[1] - ct[1]), PRO_BOTTOM_KEEP)
+  f.alpha_composite(sh); f.alpha_composite(tk)
   ci, o = HAIR[n]
-  hair = HK.crop((ci * 48, 0, ci * 48 + 48, 48))
+  hair = HAIRS[hair_style](HK.crop((ci * 48, 0, ci * 48 + 48, 48)), ci)
   if n in SWING_HAIR_TILT:
     hair = hair.rotate(SWING_HAIR_TILT[n], resample=Image.Resampling.NEAREST, center=(26, 13))
   before_hair = f.copy() if n in SWING_ARM_OVER_HAIR or n in SET_ARM_OVER_HAIR or n in HAIR_FACE_CLEAR else None
