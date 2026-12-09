@@ -8,7 +8,7 @@
   // the right-hand ticker; card: a block call's number, shown as the little card she flashes behind her back
   function sayCall(t, warn, card) {
     var el = $('tkCall'); el.textContent = t; el.className = warn ? 'warn' : '';
-    if (card) { var k = document.createElement('b'); k.className = 'sigc'; k.textContent = card; el.insertBefore(k, el.firstChild); }
+    if (card) { var k = document.createElement('b'); k.className = 'sigc tt'; k.textContent = card; k.setAttribute('data-tiph', 'Block call'); k.setAttribute('data-tip', 'The blocker flashes a card behind her back before the serve: 1 line, 2 angle, 3 fake cross, 4 fake line, 5 pull. A missed call shows as a mix-up in the feed.'); el.insertBefore(k, el.firstChild); }
   }
   var pName = function (pl) { return pl.p.name || 'Bare'; };
   function hand(pl) { return { x: pl.x + (pl.side === 0 ? 4 : -4), d: pl.d, z: (pl.jh || 0) + 11 }; }
