@@ -19,6 +19,9 @@
   // freezes only on its big moments (a hero shot's bullet time and impact, a roof block or a big kill's boom, a close line call)
   var KR_PACE = { step: 1.75, replay: 1.25 };
   function krBigNow(ts) { return (LEGEND.heroT && ts - LEGEND.heroT < 600) || (arena.shakeBig && ts - arena.shakeBig < 400); }
+  // Watched matches (Eli, Dec 9: 2B): runs are drawn at real sand speeds, about 6.7 m/s flat out and 7.4 on an all-out chase
+  // (docs/realism.md; the court is 17.25 px a metre), and players read the ball sooner so they still get there. Drawing only.
+  var RUN_PX = 116, CHASE_PX = 128;
   var lastTs = 0;
   function tick(ts, id) {
     if (!play || id !== loopId) return;
@@ -48,16 +51,19 @@
       if (play && play.tlr) { tlrActor(pl, dt, n, h); return; }   // Key Rallies K3R: the replay places everyone
       // movement: accelerate smoothly toward the spot, cruise, then ease in to a stop (one 2D vector, so diagonals stay even)
       if (!play || !play.swAt) { if (pl.side === 0 && pl.tx > NETX - 3) pl.tx = NETX - 3; else if (pl.side === 1 && pl.tx < NETX + 3) pl.tx = NETX + 3; }
-      var DS = 138, vmx = de < 460 ? 300 : 165, acc = de < 460 ? 2200 : 950;
-      if (de >= 460 && pl.sprint && arena.clock < pl.sprint) { vmx = 230; acc = 1500; }   // all-out chase on a scramble
+      var DS = 138, vmx = de < 460 ? 300 : RUN_PX, acc = de < 460 ? 2200 : 950;
+      if (de >= 460 && pl.sprint && arena.clock < pl.sprint) { vmx = CHASE_PX; acc = 1500; }   // all-out chase on a scramble
       // read, then move: a new spot means a beat of reaction first, then a run paced to get there just before the ball,
       // instead of sprinting the instant the ball leaves the hand and waiting at the spot
       var sg0 = play && play.seg, mvd = pl._ltx == null ? 99 : Math.abs(pl.tx - pl._ltx) + Math.abs(pl.td - pl._ltd) * DS;
       if (sg0 && !(play && play.swAt) && mvd > 10) {
         var rem = Math.max(120, sg0.dur - play.t), quick = pl.diveOn || pl.pose === 'dive' || pl.apr || pl.air || pl.pose === 'serve';
-        if (!(pl.reactUntil && arena.clock < pl.reactUntil)) { var rd0 = pl.p ? clamp(290 - ((pl.p.def || 50) - 50) * 2.2 - ((pl.p.mental || 50) - 50) * 0.6, 150, 360) : 240; pl.reactUntil = quick || pl._ltx == null ? 0 : arena.clock + Math.min(rd0, rem * 0.35); pl._otx = pl._ltx; pl._otd = pl._ltd; }
-        pl.arrBy = quick ? 0 : arena.clock + rem - Math.min(170, rem * 0.2);
+        if (!(pl.reactUntil && arena.clock < pl.reactUntil)) { var rd0 = pl.p ? clamp(290 - ((pl.p.def || 50) - 50) * 2.2 - ((pl.p.mental || 50) - 50) * 0.6, 150, 360) : 240; pl.reactUntil = quick || pl._ltx == null ? 0 : arena.clock + (pl.slowRead ? Math.min(rd0, rem * 0.35) : Math.min(rd0 * 0.5, rem * 0.15)); pl._otx = pl._ltx; pl._otd = pl._ltd; }
+        // a pass or a set is finished before she runs on: the follow-through never slides (Dec 9)
+        var busy = Math.max(pl.bumpT == null ? 0 : pl.bumpT + 300, pl.setT == null ? 0 : pl.setT + 280); if (!quick && pl._ltx != null && busy > arena.clock && busy - arena.clock <= 300) pl.reactUntil = Math.max(pl.reactUntil || 0, busy);
+        pl.arrBy = quick ? 0 : arena.clock + rem - (pl.slowRead ? Math.min(170, rem * 0.2) : Math.min(340, rem * 0.32));   // there early enough to plant before the ball (Eli, Dec 9: 3B)
       }
+      pl.slowRead = false;   // (src/21: a digger about to dive reads the hitter a full beat first; the blocker's jump is timed from where she stands)
       if (!sg0) { pl.reactUntil = 0; pl.arrBy = 0; }
       pl._ltx = pl.tx; pl._ltd = pl.td;
       var reacting = pl.reactUntil && arena.clock < pl.reactUntil && pl._otx != null, ptx = reacting ? pl._otx : pl.tx, ptd = reacting ? pl._otd : pl.td;
@@ -150,6 +156,11 @@
       if (s.pre) s.pre();
       if (s.keyStart && !play.keyAction) showKeyAction(s.keyStart);
       play.from = s.from ? s.from() : null; play.to = s.to ? s.to() : null;
+      // the last flight can end a little away from where this touch really is (a diver slides on): the gap is closed over a few
+      // pictures instead of in one (Dec 9). Only inside a rally, and only for small gaps: a serve toss or a new ball starts clean.
+      // And only a ball staying on one side (a dig, a pass, a set): a ball on its way over the net keeps its exact path, which the block is timed to.
+      play.skip = null;
+      if (play.from && play.to && arena.ball && play.si > 1 && (play.from.x - NETX) * (play.to.x - NETX) > 0) { var skx = arena.ball.x - play.from.x, skd = arena.ball.d - play.from.d, skz = arena.ball.z - play.from.z, skm = Math.sqrt(skx * skx + skd * skd * 19044 + skz * skz); if (skm > 5 && skm < 60) play.skip = { x: skx, d: skd, z: skz }; }
       if (play.from) arena.ball = { x: play.from.x, d: play.from.d, z: play.from.z };
       if (!arena.trail) arena.trail = [];
       arena.bs = s.bs || 'normal'; if (arena.bs !== 'hard') arena.trail = []; play.lastDot = -999;
@@ -165,6 +176,7 @@
       arena.ball = { x: play.from.x + (to.x - play.from.x) * k, d: play.from.d + (to.d - play.from.d) * k, z: Math.max(0, play.from.z + (to.z - play.from.z) * k + (sg.h || 0) * 4 * k * (1 - k)) };
       if (sg.wob && k < 0.97) { var wb = Math.sin(k * Math.PI); arena.ball.x += Math.sin(play.t / 52) * 2.4 * wb; arena.ball.d += Math.cos(play.t / 75) * 0.025 * wb; }   // shanked ball knuckles
       arena.ball.x += windX(sg, k);
+      if (play.skip && play.t < 100) { var skk = 1 - play.t / 100; arena.ball.x += play.skip.x * skk; arena.ball.d += play.skip.d * skk; arena.ball.z = Math.max(0, arena.ball.z + play.skip.z * skk); }
       if (sg.bs === 'float' && k < 0.95) { var wa = Math.sin(k * Math.PI); arena.ball.d += Math.sin(play.t / 34) * 0.04 * wa; arena.ball.z += Math.sin(play.t / 50) * 3.2 * wa; }
       if (sg.bs === 'hard') { arena.trail.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z }); if (arena.trail.length > 10) arena.trail.shift(); }
       else if (sg.bs && sg.bs !== 'normal' && play.t - (play.lastDot || 0) >= 30) { play.lastDot = play.t; arena.path.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: performance.now(), bs: sg.bs }); }
