@@ -55,7 +55,7 @@ The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) r
    - `**Needs from Eli:** a decision: <the question, with the options>`
    - `**Needs from Eli:** a playtest: <what to try and what to look for>`
 5. **Update only the docs your change makes wrong,** in the same pull request, and only in their one home:
-   - a decision Eli made → `docs/decisions.md`
+   - a decision Eli made → a **Decisions** heading in the pull request description, one line each (date, decision, Eli). Don't edit `docs/decisions.md`: the nightly run copies the day's merged **Decisions** into it.
    - a changed system, number or data shape → `docs/handoff.md` (or `docs/key-rallies-systems.md` for Key Rallies, match dice, Legend and IQ)
    - findings or ideas → `docs/suggestions.md` (author, date, version, evidence, and whether you saw it in play or read it in the source). Get Eli's approval before implementing one.
 
@@ -122,7 +122,7 @@ Reuse statistical baselines that already passed (in `docs/handoff.md` and `docs/
   - touch a decision on the "waiting on Eli" list.
 
   A reasonable fix that fits an approved item counts. **Art fixes** (stray pixels, colors, alignment on approved frames) count too, if they follow **Rules for the art**. New poses and new art wait for Eli.
-- **Claude's nightly run** applies these rules to open pull requests, updates roadmap statuses from what merged that day, lists what it merged under **While you were away** at the top of `docs/roadmap.md` (replacing the previous one), and sends Eli a short morning digest of what was merged and what's waiting on him.
+- **Claude's nightly run** applies these rules to open pull requests, updates roadmap statuses from what merged that day, copies the **Decisions** sections of that day's merged pull requests into `docs/decisions.md` (log lines, and moves settled open questions), lists what it merged under **While you were away** at the top of `docs/roadmap.md` (replacing the previous one), and sends Eli a short morning digest of what was merged and what's waiting on him.
 - **Everything else: Eli merges.**
 
 ## Nightly playtest

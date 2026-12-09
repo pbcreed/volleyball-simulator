@@ -1,7 +1,7 @@
 # Decisions
 
 Eli makes every decision. Read this before you propose or brainstorm anything. Settled decisions don't get reopened without Eli.
-When Eli decides something, add a line to the **Decision log** in the same pull request. If it settles an open question, move that question to **Settled**.
+When Eli decides something, list it under a **Decisions** heading in the pull request description, not here. Each night the nightly run copies the day's merged **Decisions** into the **Decision log** below (and moves any open question they settle to **Settled**), in one docs-only pull request.
 
 ## Settled
 - Strategy-game UI (option B) with a "living layer"; separate phone layout; Football Manager-style Continue (being replaced by a clock: see the 2026-12-04 decision); nested tooltips; inbox plus a one-line ticker (no pop-ups).
