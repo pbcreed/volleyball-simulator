@@ -110,6 +110,14 @@ Eli's picks are in `decisions.md` (2026-12-09). The goal is a true daily simulat
 - **Saving:** `save(true)` after each clock week writes the device copy at once and the account copy at most every 4 seconds; pausing calls `save()`.
 - Keys on the computer layout: Space runs or pauses, 1 to 3 set the speed. Test: `tests/career-clock.js`.
 
+**Step 2, fixed dice** (`cmDice` in `src/30-lily-career.js`):
+- A week (`cmWeek`), a press on Lily's career screens (`cmClick`) and a match result (`cmAfterMatch`) each run inside `cmDice(c, run)`. Inside it `rnd` is a stream seeded from the world's seed (`c.world.seed`), the week and `c.dk.n`, the number of dice-drawing steps the week has already had. The stream is made at the step's first draw, which is also when it takes its number, so a step that draws nothing changes nothing, and a week is the same week whether Continue or the clock asked for it.
+- **New save field:** `c.dk = { w: week number, n: steps drawn this week }`. A save without it counts from 0. Test save: `v114-lily-fixed-dice.json`.
+- A watched match's seed is one draw from these dice, so `cmPlay` saves right after launching it (the count must survive a reload mid-match). Matches keep their own dice (`matchCtx`).
+- Rival ids no longer use the clock (`'r' + week number + ...`).
+- Not covered: starting a career (it draws the world's seed from the page's dice) and the drill mini-game's timing.
+- Days come in step 3: the key then gains the day. Test: `tests/career-dice.js`.
+
 ## Where data lives
 - Career save: localStorage `eli-career` and (on claude.ai only) db doc `career/main`. Without `window.claude` the game saves to localStorage only ("Saved on this device only"), which is what the desktop builds use.
 - **`savedAt`** (Dec 6, audit R2): every `save()` stamps `C.savedAt` (ms). When `career/main` first arrives, the copy with the newer `savedAt` wins; the device copy is judged by the value it had at page load (`bootAt`), so repair saves during start-up don't make it look newer. A newer device copy is written up to the account. With no `savedAt` on either side the account wins, as before. Highlights docs still take the account copy.

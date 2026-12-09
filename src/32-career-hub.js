@@ -336,7 +336,8 @@
     ov.hidden = false;
   }
   $('cmOverlay').addEventListener('click', function (e) { if (!e.target.closest('[data-act="splashok"]')) return; $('cmOverlay').hidden = true; $('cmOverlay').innerHTML = ''; cmSplashNext(); });
-  function cmClick(e) {
+  function cmClick(e) { return cmDice(C.cm, function () { return cmClickRun(e); }); }   // a press draws the career's fixed dice (src/30)
+  function cmClickRun(e) {
     var b = e.target.closest('[data-act]'); if (!b || b.closest('#arena')) return;
     var a = b.dataset.act, c = CM = C.cm;
     if (a === 'splashok') return;

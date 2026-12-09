@@ -432,6 +432,7 @@
     if (watch) {
       cmBusy = true; renderCM();
       launchMatch(cmWatchOpts({ base: base, riv: riv ? riv.id : null, tid: O.tid || null, mult: cmMatchMul(base), crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, len: len, plan: plan, usLabel: 'Lily + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name }));
+      save();   // the match's seed was a draw from the career's fixed dice: keep the count (c.dk), so a reload mid-match plays on with the same dice
     } else cmAfterMatch(simMatch(us, them, 2, plan, len), base, riv);
   }
   // The launch options of a watched match of Lily's. L is plain data (the match's recipe, saved by src/30c so a reload
@@ -442,7 +443,8 @@
       onDone: function (M) { mresClear(); cmBusy = false; var pre = cmSnap(); cmAfterMatch(M, L.base, riv); cmPost(pre); } });
   }
   // XP from what she actually did in the match
-  function cmAfterMatch(M, base, riv) {
+  function cmAfterMatch(M, base, riv) { return cmDice(C.cm, function () { cmAfterMatchRun(M, base, riv); }); }
+  function cmAfterMatchRun(M, base, riv) {
     var c = CM = C.cm, E = c.ev; if (!E) { renderCM(); return; }
     E.opp = null;   // this round's opponent is used up; it stayed scouted while the match was watched, so the screen didn't scout another
     hlAfterMatch(M, base);   // highlights: no randomness, so results are unchanged
@@ -558,8 +560,25 @@
     if (c.stage === 'college' && c.week === 22) { c.collegeYr++; if (c.collegeYr >= 4) { c.stage = 'pro'; c.lk = 'pro'; c.pts = 0; cmNews('Lily graduates from ' + c.school.n + ' and turns pro!', true); c.pending = { type: 'partner', opts: cmPartnerChoice() }; cmRivals(); cmNewGoals(); } }
     if (c.stage === 'pro' && c.week === 10 && !c.pending) c.pending = { type: 'partner', opts: cmPartnerChoice() };
   }
+  /* ---- fixed dice (Eli, 2026-12-09, pick 7B) ----
+     Everything that happens to a career between matches draws from dice that depend only on the career so far: the world's
+     seed, the week, and how many dice-drawing steps this week has already had (c.dk). So a reload can't re-roll an injury, a
+     career played fast or slow is the same career, and a bug can be played again.
+     A step (a week, a press, a match result) gets its dice at its first draw and takes the week's next number then, so a step
+     that draws nothing (opening a tab) doesn't count, and a week is the same week whether a press or the clock asked for it.
+     Matches keep their own dice (matchCtx, src/13); a watched match's seed is one draw from here. */
+  function cmDice(c, run) {
+    if (!c || !c.world) return run();
+    var gen = null, r0 = rnd;
+    rnd = function () {
+      if (!gen) { var aw = cmAbsW(c), n = c.dk && c.dk.w === aw ? c.dk.n : 0; gen = srng(hashN(c.world.seed + ':' + aw + ':' + n)); c.dk = { w: aw, n: n + 1 }; }
+      return gen();
+    };
+    try { return run(); } finally { rnd = r0; }
+  }
   // one week passes
-  function cmWeek(train, mult, quiet, G) {
+  function cmWeek(train, mult, quiet, G) { return cmDice(CM, function () { cmWeekRun(train, mult, quiet, G); }); }
+  function cmWeekRun(train, mult, quiet, G) {
     var c = CM; if (c.retired) return; c.storyAfter = null; cmBodyFix(c); cmGrow(c);
     if (train && !c.inj && trLoad(c.tr) > 0 && c.partner && mult == null) {
       var PF = cmPracNow();
