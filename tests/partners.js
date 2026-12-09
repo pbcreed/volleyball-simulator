@@ -10,6 +10,7 @@
 //     her training follows the same XP rule as before Stage 0, dice for dice.
 //  7. No other part of the game reads who she is straight from c.partner (it would miss the world player).
 //  8. Stage 1: the partnership's record and former partners, the season goal, and her requests (when they come, what they cost).
+// 11. Stage 4 part: asking her to work on a skill (odds, waiting after a no, twice the XP there, a little less elsewhere).
 // 10. Stage 4 part: the team coach (share of prize money, faster chemistry gains only, help after a talk).
 //  9. Stage 2: she may leave only after a warning 4 to 8 weeks before the pick, for a real reason; asking odds are sensible.
 // Run: node tests/partners.js   (under 1 s)
@@ -37,7 +38,7 @@ const HELPERS = `
 `;
 function load() {
   const ctx = vm.createContext({});
-  const names = ['ptHome', 'ptView', 'ptSheet', 'ptFirst', 'ptMove', 'ptDrop', 'ptHomeFix', 'ptChem', 'ptMatch', 'ptWeek', 'ptGrow', 'ptKeep', 'ptAge', 'ptOverFix', 'ptSplit', 'ptXpm', 'cmTraitOf', 'cmFit', 'ptStartHist', 'ptHistFix', 'ptEndHist', 'ptEx', 'ptExIn', 'ptEvent', 'ptGoalSet', 'ptGoalNow', 'ptGoalEnd', 'ptRqDue', 'ptRqAsked', 'ptRqYes', 'PT_RQ', 'PT_GOALS', 'ptLeaveWhy', 'ptLeaveDue', 'ptLeaveRoll', 'ptLeaving', 'ptLeaveStay', 'ptNewSeason', 'ptAskOdds', 'PT_LEAVE', 'PT_ASK', 'ptCoach', 'ptCoachSet', 'ptCoachFee', 'PT_COACH', 'PT_NEEDS', 'PT_CHEM', 'CM_PGROW', 'wdNew', 'wdById', 'wdAdd', 'wdLilyPair', 'wdLilyRelease', 'reseed', 'rnd', 'oneOf', 'SK', 'clamp', 'cmOvr', 'cmNeed', 'cmAgeMult'];
+  const names = ['ptHome', 'ptView', 'ptSheet', 'ptFirst', 'ptMove', 'ptDrop', 'ptHomeFix', 'ptChem', 'ptMatch', 'ptWeek', 'ptGrow', 'ptKeep', 'ptAge', 'ptOverFix', 'ptSplit', 'ptXpm', 'cmTraitOf', 'cmFit', 'ptStartHist', 'ptHistFix', 'ptEndHist', 'ptEx', 'ptExIn', 'ptEvent', 'ptGoalSet', 'ptGoalNow', 'ptGoalEnd', 'ptRqDue', 'ptRqAsked', 'ptRqYes', 'PT_RQ', 'PT_GOALS', 'ptLeaveWhy', 'ptLeaveDue', 'ptLeaveRoll', 'ptLeaving', 'ptLeaveStay', 'ptNewSeason', 'ptAskOdds', 'PT_LEAVE', 'PT_ASK', 'ptCoach', 'ptCoachSet', 'ptCoachFee', 'PT_COACH', 'ptFocus', 'ptFocusLeft', 'ptFocusOdds', 'ptFocusWait', 'ptFocusCan', 'ptFocusAsk', 'PT_FOCUS', 'PT_NEEDS', 'PT_CHEM', 'CM_PGROW', 'wdNew', 'wdById', 'wdAdd', 'wdLilyPair', 'wdLilyRelease', 'reseed', 'rnd', 'oneOf', 'SK', 'clamp', 'cmOvr', 'cmNeed', 'cmAgeMult'];
   vm.runInContext('(function () {' + HELPERS + src('17-world.js') + '\n' + src('30a-partner.js') + '\nthis.api = {' + names.map((n) => n + ': ' + n).join(', ') + '};\n}).call(this);', ctx, { filename: 'partners' });
   return ctx.api;
 }
@@ -190,6 +191,26 @@ for (const growth of ['rising', 'steady', 'peaked']) {
   A.ptChem(c, -4); check(Math.abs(c.partner.chem - (40 + 2 * A.PT_COACH.chem - 4)) < 1e-9, 'chemistry losses are not changed');
   c.partner.chem = 50; const s1 = A.ptLeaveStay(c); A.ptCoachSet(c, false); const s0 = A.ptLeaveStay(c);
   check(Math.abs(s1 - s0 - A.PT_COACH.talk) < 1e-9 && !A.ptCoach(c), 'after a talk about leaving she stays ' + Math.round(A.PT_COACH.talk * 100) + ' points more often with a coach; letting the coach go ends it');
+}
+// 11. asking her to work on a skill
+{
+  const mk0 = () => { const c = oldCareer(12); c.year = 2050; c.week = 20; c.age = 20; c.stage = 'college'; A.ptHomeFix(c); c.partner.growth = 'rising'; c.partner.chem = 40; c.s = Object.fromEntries(A.SK.map((k) => [k, 70])); A.ptView(c).s && Object.keys(A.ptView(c).s).forEach((k) => { A.ptSheet(c)[k] = 50; }); return c; };
+  const base = mk0(), mk = () => clone(base);   // one world, copied (making a world is the slow part)
+  const c = mk();
+  check(A.ptFocusCan(c) && Math.abs(A.ptFocusOdds(c) - (A.PT_FOCUS.p0 + 40 / A.PT_FOCUS.pc)) < 1e-9, 'she can be asked; odds ' + Math.round(A.ptFocusOdds(c) * 100) + '% at chemistry 40');
+  c.partner.tc = { y: 2050 }; check(Math.abs(A.ptFocusOdds(c) - (A.PT_FOCUS.p0 + 40 / A.PT_FOCUS.pc + A.PT_FOCUS.coach)) < 1e-9, 'a team coach makes a yes more likely'); c.partner.tc = null;
+  let yes = 0, n = 1000; const C3 = []; for (let i = 0; i < n; i++) C3.push(mk()); A.reseed(21); C3.forEach((d) => { if (A.ptFocusAsk(d, 'pass')) yes++; });   // oldCareer reseeds, so make them all first
+  check(Math.abs(yes / n - A.ptFocusOdds(c)) < 0.045, 'she says yes at those odds (measured ' + Math.round(yes / n * 100) + '%)');
+  // a no: wait, then ask again
+  const E3 = []; for (let i = 0; i < 20; i++) { const e = mk(); e.partner.chem = 0; E3.push(e); } A.reseed(1); let said = true; for (let i = 0; i < 20 && said; i++) { const e = E3[i]; said = A.ptFocusAsk(e, 'pass'); if (!said) { check(!A.ptFocusCan(e) && A.ptFocusWait(e) === A.PT_FOCUS.wait, 'after a no Lily waits ' + A.PT_FOCUS.wait + ' weeks'); e.week += A.PT_FOCUS.wait; check(A.ptFocusCan(e), 'then she can ask again'); } }
+  // a yes: twice the XP in that skill, less in the others, for PT_FOCUS.wk weeks
+  const a = mk(), b = mk(); a.partner.fo = { k: 'set', until: 2050 * 52 + 20 + A.PT_FOCUS.wk };
+  A.reseed(9); A.ptWeek(a); A.reseed(9); A.ptWeek(b);
+  const xa = A.ptView(a).xp, xb = A.ptView(b).xp;
+  check(Math.abs(xa.set - xb.set * A.PT_FOCUS.on) < 1e-9 && Math.abs(xa.pass - xb.pass * A.PT_FOCUS.off) < 1e-9, 'a focus week: ' + A.PT_FOCUS.on + 'x XP in that skill, ' + A.PT_FOCUS.off + 'x in the others');
+  check(!A.ptFocusCan(a) && A.ptFocusLeft(a) === A.PT_FOCUS.wk, 'while she works on it, Lily can\'t ask for another');
+  a.week += A.PT_FOCUS.wk; check(A.ptFocus(a) === null && A.ptFocusCan(a), 'after ' + A.PT_FOCUS.wk + ' weeks it ends');
+  const p = mk(); p.partner.growth = 'peaked'; check(!A.ptFocusCan(p) && !A.ptFocusAsk(p, 'set'), 'a peaked partner no longer improves: nothing to ask');
 }
 // 7. who she is is read only through src/30a
 {

@@ -65,9 +65,9 @@
     var p = ptHome(c), own = p || c.partner; if (!own.xp) own.xp = {}; var xp = own.xp;
     if (!base) { if (rnd() < 0.08) { var kd = oneOf(SK); s[kd] = Math.max(5, s[kd] - 1); } return; }
     if (cmOvr(s) - cmOvr(c.s) >= (g === 'rising' ? 5 : 3)) return;
-    var sch = c.stage === 'college' && c.school ? c.school.tb : 1;
+    var sch = c.stage === 'college' && c.school ? c.school.tb : 1, fk = ptFocus(c);   // fk: the skill Lily asked her to work on (7C, below)
     SK.forEach(function (k) {
-      xp[k] = (xp[k] || 0) + base * cmAgeMult(c.age) * clamp((86 - s[k]) / 18, 0.08, 1) * sch;
+      xp[k] = (xp[k] || 0) + base * cmAgeMult(c.age) * clamp((86 - s[k]) / 18, 0.08, 1) * sch * (fk ? (k === fk ? PT_FOCUS.on : PT_FOCUS.off) : 1);
       while (xp[k] >= cmNeed(s[k]) && s[k] < 95) { xp[k] -= cmNeed(s[k]); s[k]++; }
     });
   }
@@ -205,3 +205,21 @@
   function ptCoachSet(c, on) { var r = c.partner; if (!r || r.sub) return; r.tc = on ? { y: c.year, w: c.week } : null; }
   // the coach's share of a prize (Lily's share, after the partner split)
   function ptCoachFee(c, prize) { return ptCoach(c) && prize > 0 ? Math.round(prize * PT_COACH.fee) : 0; }
+
+  /* ---- Stage 4 part (docs/partners.md, 7C): Lily asks her partner to work on one skill for a block of weeks. She may say no
+     (more likely yes with better chemistry or a team coach). A yes doubles her XP in that skill and trims the others a little,
+     so she improves where Lily asked rather than faster overall. A peaked partner no longer improves, so there is nothing to ask. ---- */
+  var PT_FOCUS = { wk: 8, on: 2, off: 0.8, wait: 4, p0: 0.45, pc: 200, coach: 0.15, lo: 0.1, hi: 0.95 };
+  function ptFocus(c) { var f = c.partner && c.partner.fo; return f && f.until > ptAbsW(c) ? f.k : null; }
+  function ptFocusLeft(c) { var f = c.partner && c.partner.fo; return f ? Math.max(0, f.until - ptAbsW(c)) : 0; }
+  function ptFocusOdds(c) { var r = c.partner; return r ? Math.max(PT_FOCUS.lo, Math.min(PT_FOCUS.hi, PT_FOCUS.p0 + (r.chem || 0) / PT_FOCUS.pc + (r.tc ? PT_FOCUS.coach : 0))) : 0; }
+  // weeks until Lily can ask again after a no (0 = she can ask)
+  function ptFocusWait(c) { var r = c.partner; return r && r.foNo != null ? Math.max(0, PT_FOCUS.wait - (ptAbsW(c) - r.foNo)) : 0; }
+  function ptFocusCan(c) { var v = ptView(c); return !!(v && !c.partner.sub && v.growth !== 'peaked' && !ptFocus(c) && !ptFocusWait(c)); }
+  // ask (draws one die): true = yes
+  function ptFocusAsk(c, k) {
+    if (!ptFocusCan(c) || SK.indexOf(k) < 0) return false;
+    var r = c.partner, yes = rnd() < ptFocusOdds(c);
+    if (yes) { r.fo = { k: k, until: ptAbsW(c) + PT_FOCUS.wk }; r.foNo = null; } else r.foNo = ptAbsW(c);
+    return yes;
+  }
