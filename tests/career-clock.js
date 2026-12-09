@@ -1,7 +1,8 @@
 // The career clock: it runs by itself with pause and three speeds, waits for anything that needs the player,
 // plays exactly the career Continue plays (speed changes nothing), obeys the player's list of stops, and keeps
 // only the day of the week in the save. Days (step 3): events wait on Saturday, entering early skips to it,
-// Home marks today, and a reload opens on the same day. Computer and phone.
+// Home marks today, and a reload opens on the same day. The week plan (step 4): Train > Week sets hard, easy and
+// rest days, every hour is still trained, the plan is saved, and it changes nothing else in the career. Computer and phone.
 'use strict';
 const path = require('node:path');
 const { chromium } = require('playwright');
@@ -129,11 +130,30 @@ async function run(browser, lay) {
   await start(page, 11); await ev(page, 'C.cm.day = 3; renderCM(); 1'); const wT = await week(page); await tap('[data-act="week"]');
   await ev(page, "if (cmDrill) { cmDrill = null; cancelAnimationFrame(drillRAF); cmWeek(true); renderCM(); } 1");
   check(await week(page) === wT + 1 && await ev(page, 'C.cm.day') === 0, L + 'Train 1 week finishes the week and the next one opens on Monday');
+  // 6c. the week plan (step 4)
+  await start(page, 11); await ev(page, "cmTab = 'train'; cmSubV = 'week'; renderCM(); 1");
+  const plan = () => ev(page, "(function () { var D = cmDayPlan(C.cm), h = 0, r = 0; D.forEach(function (d) { d.a.forEach(function (x) { if (x[0] === 'rec') r += x[1]; else h += x[1]; }); }); return JSON.stringify({ k: D.map(function (d) { return d.k; }).join(), h: Math.round(h * 100) / 100, r: Math.round(r * 100) / 100, want: trLoad(C.cm.tr), rec: C.cm.tr.rec || 0, rest: D.filter(function (d) { return d.k === 'rest' && d.a.some(function (x) { return x[0] !== 'rec'; }); }).length }); })()").then(JSON.parse);
+  check(await page.evaluate(() => Array.prototype.filter.call(document.querySelectorAll('[data-act="wkd"]'), (x) => x.offsetParent !== null).length) === 7, L + 'Train > Week shows seven days');
+  await tap('[data-act="wkp"][data-v="peaks"]'); let P = await plan();
+  check(P.k === 'normal,hard,easy,hard,easy,normal,rest' && await ev(page, "C.cm.wk7.join()") === P.k, L + 'a preset sets the plan (' + P.k + ')');
+  check(Math.abs(P.h - P.want) < 0.01 && Math.abs(P.r - P.rec) < 0.01 && P.rest === 0, L + 'every hour from Hours is still trained, none on a rest day (' + P.h + ' of ' + P.want + ' h)');
+  const dayH = await ev(page, "JSON.stringify(cmDayPlan(C.cm).map(function (d) { return Math.round(d.h * 10) / 10; }))").then(JSON.parse);
+  check(dayH[1] > dayH[0] && dayH[0] > dayH[2] && dayH[6] === 0, L + 'hard days get more hours than normal ones, easy days fewer (' + dayH.join(' ') + ')');
+  await tap('[data-act="wkd"][data-i="1"]');
+  check(await ev(page, "C.cm.wk7[1]") === 'normal' && await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-i')) === '1', L + 'clicking a day changes it and keeps the focus there');
+  await ev(page, "C.cm.wk7 = ['easy', 'rest', 'rest', 'rest', 'rest', 'rest', 'rest']; renderCM(); 1"); await tap('[data-act="wkd"][data-i="0"]');
+  check(await ev(page, "C.cm.wk7.some(function (k) { return k !== 'rest'; })"), L + 'a plan always keeps a training day');
+  P = await plan(); check(Math.abs(P.h - P.want) < 0.01, L + 'and the hours are all still there (' + P.h + ' h)');
+  // the plan changes when she trains, not what she gains: the same career with two plans
+  const career = async (wk) => { await start(page, 11); await ev(page, 'C.cm.wk7 = ' + JSON.stringify(wk) + '; 1'); const out = []; for (let i = 0; i < 3; i++) { await ev(page, 'cmContinue(); renderCM(); 1'); out.push(await ev(page, "JSON.stringify(C.cm, function (k, v) { return k === 'id' || k === 'nid' || k === 'seenId' || k === 'wk7' ? undefined : v; })")); await answer(page); } return out; };
+  const cA = await career(['normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'rest']), cB = await career(['hard', 'rest', 'easy', 'hard', 'rest', 'easy', 'normal']);
+  check(cA.every((x, i) => x === cB[i]), L + 'two different week plans give exactly the same career (the daily rules come later)');
   // a reload in the middle of a week opens on the same day
-  await ev(page, 'var c2 = C.cm; c2.pending = null; c2.storyAfter = null; c2.recap = null; c2.day = 3; save(); 1');
+  await ev(page, "var c2 = C.cm; c2.pending = null; c2.storyAfter = null; c2.recap = null; c2.day = 3; c2.wk7 = ['hard', 'hard', 'normal', 'easy', 'easy', 'normal', 'rest']; save(); 1");
   await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.RT, null, { timeout: 15000 }); await page.waitForTimeout(300);
   await ev(page, "if (!$('menu').hidden) { mmClose(); } setTab('cm'); renderCM(); 1");
   check(await ev(page, 'C.cm.day') === 3 && (await strip()).now === 'Thu' && !(await ev(page, 'CLK.on')), L + 'a reload in the middle of a week opens on the same day, paused');
+  check(await ev(page, "C.cm.wk7.join()") === 'hard,hard,normal,easy,easy,normal,rest', L + 'and with the same week plan');
 
   // 7. a reload: same week, paused, speed remembered
   const wEnd = await ev(page, 'renderCM(); save(); C.cm.year * 52 + C.cm.week');
