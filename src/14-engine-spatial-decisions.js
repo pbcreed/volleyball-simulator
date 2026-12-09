@@ -110,6 +110,12 @@
     var w = spDigWho(sp, T, side, hitI, blI, bz, dz, dir, hard, soft, sq), w0 = spDigWho({ plan: sp.plan, at: {} }, T, side, hitI, blI, bz, dz, dir, hard, soft, sq);
     w.b0 = w0.best; w.d = spGain(w.best, 6, 14) - spGain(w0.best, 6, 14); return w;
   }
+  // Dig placement (Eli, Dec 9, choice 1B): on time is not the same as a perfect spot. On a ball the digger gets to, the
+  // hitter's kill chance is cut by up to SP_DIGQ.cut as her time to spare grows to SP_DIGQ.hard seconds (a hard-driven
+  // ball: squarely in its path) or SP_DIGQ.soft (a shot: there early). Barely in time changes nothing. For every player.
+  // Real: elite women keep about 90% of forearm digs up and 64% of diving digs (Beijing 2008, docs/realism.md).
+  var SP_DIGQ = { cut: 0.6, hard: 0.25, soft: 0.6 };
+  function spDigQ(s, hard) { return s > 0 ? SP_DIGQ.cut * clamp(s / (hard ? SP_DIGQ.hard : SP_DIGQ.soft), 0, 1) : 0; }
   function spGain(s, up, dn) { return s >= 0 ? up * (1 - Math.exp(-s / 0.25)) : -dn * (1 - Math.exp(s / 0.3)); }
   // serve zones (receiving team frame) for receiver i
   function spZonePt(cs, zone, i, wside) {

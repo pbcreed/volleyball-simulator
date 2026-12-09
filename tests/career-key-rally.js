@@ -47,7 +47,7 @@ const PLAY3 = (closeAt) => `(function () {
   var k = 4, out = [], free = 0;
   while (KR.used() < 3 && k < play.M.rallies.length - 2) {
     if (!KR.take(k)) { k++; continue; }
-    var n = KR.used(), r = KR.go(${closeAt ? closeAt[1] : 'null'});
+    var n = KR.used(), r = KR.go(${closeAt ? 'KR.used() + 1 === ' + closeAt[0] + ' ? ' + closeAt[1] + ' : null' : 'null'});   // stop only in the key rally it closes in (the others play to the end)
     if (r === 'stopped' && KR.used() + 1 === ${closeAt ? closeAt[0] : -1}) return { closed: true, k: play.ri, out: out };
     if (r !== 'done') return { err: r, k: k };
     var r2 = play.M.rallies[k]; out.push({ k: k, n: r2.kr, krx: r2.krx || null });
@@ -106,8 +106,8 @@ async function closedMidRally(browser, lay, C0) {
   const L = lay.name + ': ';
   const B = await open(browser, lay);
   await B.ev(TO_MATCH);
-  const st = await B.ev(PLAY3([3, 1]));
-  check(st.closed, L + 'closed in the 3rd key rally after her first pick');
+  const st = await B.ev(PLAY3([1, 1]));   // the 1st key rally: in this seeded match it has two decisions, so one is still to come
+  check(st.closed, L + 'closed in her 1st key rally after her first pick');
   await reopen(B);
   const back = await B.ev(`(function () { var K = play && play.kr; for (var g = 0; g < 50 && play.tlr && play.tlr.step; g++) krClipEnd(play.tlr); K = play && play.kr; return K ? { k: K.k, hist: K.hist.length, d: !!K.d, n: K.n } : null; })()`);
   check(!!back && back.k === st.k && back.hist === 1 && back.d && back.n === 2, L + 'opening her career puts her back in the key rally at her next decision, her first pick standing (' + JSON.stringify(back) + ')');
