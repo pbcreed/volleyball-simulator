@@ -89,6 +89,7 @@
     var M = play.M, nm = function (s, i) { return krNm((s === 0 ? M.us : M.them)[i]); }, me = function (e) { return e.s === 0 && e.i === K.ci; };
     var after = ev.slice(h.ev), find = function (f) { for (var j = 0; j < after.length; j++) if (f(after[j])) return after[j]; return null; };
     var acts = (tl && tl.acts) || [], w = [], ball = null, good = null;
+    var beat = null; for (var b0 = 0; b0 < acts.length; b0++) if (acts[b0].a === 'beat' && acts[b0].t >= h.t - 1e-6) { beat = acts[b0]; break; }   // a kill that got there and beat the digger
     // where the ball went after a contact by side s at or after her pick: the other side's next touch, or where it came down
     var flightOf = function (s, kinds) {
       for (var j = 0; j < acts.length; j++) { var a = acts[j]; if (a.t < h.t - 1e-6 || a.s !== s || kinds.indexOf(a.a) < 0) continue;
@@ -124,6 +125,7 @@
         else if (o.a === 'dig') { w.push(nm(o.s, o.i) + ' dug it.' + (dist('your spot') ? ' It came' + dist('your spot') : '')); good = true; }
         else if (o.a === 'kill' && o.tool) { w.push('It came off the block and out.'); good = false; }   // a tool: the ball mark is out of the court, and that is right
         else if (o.a === 'kill' && o.shankLost) { w.push('Dug, but shanked out of reach.'); good = false; }
+        else if (o.a === 'kill' && beat) { w.push(beat.i === K.ci ? (beat.hard ? 'Right at you, but too hard to control: off your arms.' : 'You got to it, but it came off your arms.') : 'It went to ' + nm(beat.s, beat.i) + ', ' + (beat.hard ? 'too hard to control.' : 'who got there but couldn\'t control it.')); good = false; }   // she was in time: the hitter won the duel
         else if (o.a === 'kill') { w.push('It went down' + (dist('your spot') || '.')); good = false; }
         else if (o.a === 'aerr') { w.push('It went out.'); good = true; }
         else { w.push('Fault at the net.'); good = o.s === 1; }
@@ -148,6 +150,7 @@
         if (!o) w.push(sw + '.');
         else if (o.a === 'kill' && o.tool) { w.push(sw + ': off the block and out. Kill!'); good = true; }
         else if (o.a === 'kill' && o.shankLost) { w.push(sw + ': they shanked the dig. Kill!'); good = true; }
+        else if (o.a === 'kill' && beat) { w.push(sw + ': too hot for ' + nm(beat.s, beat.i) + '. Kill!'); good = true; }
         else if (o.a === 'kill') { w.push(sw + ': kill!' + (dist('your aim') ? ' It landed' + dist('your aim') : '')); good = true; }
         else if (o.a === 'block' && !o.cover) { w.push(sw + ': blocked by ' + nm(o.s, o.i) + '.'); good = false; }
         else if (o.a === 'block') { w.push(sw + ': touched by the block.'); good = null; }
@@ -295,7 +298,7 @@
   // rally), so it can't change a result. Skip jumps to the end of the rally.
   // Metres to the arena: court lines x 22..298 (16 m), d 0.06..0.94 (8 m); a 24-unit player is about 1.85 m tall.
   var TLR = { px: 276 / 16, d: 0.88 / 8, z: 13, lead: 0.8, toss: 0.6, tail: 1.1, zoom: 0.16, cam: 160, walk: 55, walkMax: 2.2, gap: 0.7 };   // a faster walk-on makes the eased walk peak over 8.5 m/s (tests/key-rally-motion.js), so steps speed up by their playback pace instead (KR_PACE)
-  var TLR_SND = { serve: 'serve', pass: 'bump', dig: 'dig', block: 'block' }, TLR_SAY = { serve: 'serve', pass: 'pass', set: 'set', attack: 'attack', dig: 'dig', block: 'block touch', joust: 'joust at the net' };
+  var TLR_SND = { serve: 'serve', pass: 'bump', dig: 'dig', block: 'block' }, TLR_SAY = { serve: 'serve', pass: 'pass', set: 'set', attack: 'attack', dig: 'dig', beat: 'off the arms', block: 'block touch', joust: 'joust at the net' };
   function tlrOk(r) { return !!(r && r.kr && r.tl && r.tl.v === 1 && r.tl.acts && r.tl.acts.length && play && !play.replay && arena && arena.fmt === 2 && arena.sides[0].length === 2 && arena.sides[1].length === 2); }
   function tlrPt(tl, p) { var s0 = spS(tl.cs[0]); return { x: NETX - s0 * p.x * TLR.px, d: 0.5 + s0 * p.y * TLR.d, z: Math.max(0, (p.z || 0) * TLR.z) }; }
   // where the screen draws everyone at time t (metres, global frame): the recording, except that two teammates the model
@@ -360,7 +363,7 @@
     var lgOf = function (a, e) {
       if (!e) return null; var j = r.ev.indexOf(e), nx = r.ev[j + 1];
       if (a.a === 'serve' && nx && nx.a === 'ace' && !nx.let) { var bgS = e.type === 'topspin' || e.type === 'jumpfloat'; return { k: 'ace', big: bgS, tier: bgS ? 2 : 1 }; }
-      if (a.a === 'attack' && nx && nx.a === 'kill' && !nx.tool && !nx.tch) { var hd = swKind(e) === 'hard'; return { k: 'kill', big: hd, tier: hd ? 2 : 1, fooled: /^(roll|cut|highline)$/.test(e.dir || '') ? nx : null }; }
+      if (a.a === 'attack' && nx && nx.a === 'kill' && !nx.tool && !nx.tch) { var hd = swKind(e) === 'hard', bt = tl.acts.some(function (q) { return q.a === 'beat'; }); return { k: 'kill', big: hd, tier: hd ? 2 : 1, fooled: !bt && /^(roll|cut|highline)$/.test(e.dir || '') ? nx : null }; }   // she got to it (beat): not fooled
       if (a.a === 'block' && !e.cover && j === r.ev.length - 1) { var stT = stuffOf(a, j); return stT >= 2 ? { k: 'stuff', big: stT === 3, tier: stT === 3 ? 2 : 1 } : null; }
       if ((a.a === 'dig' || a.a === 'pass') && e.great) return { k: e.pancake ? 'pancake' : 'dig', big: !!e.hard, tier: e.hard ? 2 : 1 };
       return null;
@@ -391,9 +394,9 @@
         if (sj) cue(a.t - lead(sj) / 1000, function () { pl.jump = sj; pl.pose = 'serve'; });
         cue(a.t, function () { pl.swingT = arena.clock; touch('serve', 1, ({ basic: 'lob', sky: 'lob', topspin: 'hard' })[ty] || 'float')(); });
         cue(a.t + 0.5, function () { if (pl.pose === 'serve') pl.pose = 'ready'; });   // landed: she runs in as herself, not in the serve pose (Dec 8)
-      } else if (a.a === 'pass' || a.a === 'dig') {
+      } else if (a.a === 'pass' || a.a === 'dig' || a.a === 'beat') {
         cue(tlrPrep(tl, a, 0.4), function () { pl.bumpPrepT = arena.clock; });
-        cue(a.t, function () { pl.bumpT = arena.clock; touch(e && e.a === 'dig' && !e.free ? 'dig' : 'bump')(); });
+        cue(a.t, function () { pl.bumpT = arena.clock; touch(a.a === 'beat' || e && e.a === 'dig' && !e.free ? 'dig' : 'bump')(); });
       } else if (a.a === 'set') {
         var hand = !!(e && e.hand);
         cue(tlrPrep(tl, a, 0.45), function () { if (hand) pl.setPrepT = arena.clock; else pl.bumpPrepT = arena.clock; });

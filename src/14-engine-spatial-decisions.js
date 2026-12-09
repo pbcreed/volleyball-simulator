@@ -256,12 +256,13 @@
     }
     function inCourt(p, dcs) { var L = spLoc(dcs, p); return L.u >= 0.15 && L.u <= 7.9 && Math.abs(L.v) <= 3.9; }
     // pick a landing spot for an attack near the shot's spot that the digger can (or can't) reach
-    function landFor(dcs, base, digS, digI, T0fn, want, rad) {
+    // hp (a hard-driven kill only): count the ball's path too, as spDigSlack does, so a kill isn't drawn through her body
+    function landFor(dcs, base, digS, digI, T0fn, want, rad, hp) {
       var P = pos[digS][digI], B = Bd[digS][digI], best = null, bestV = -1e9, list = [];
       for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
         var c = { x: base.x + a * 1.1 + rr(-0.25, 0.25), y: base.y + b * 1.1 + rr(-0.25, 0.25), z: 0 };
         if (!inCourt(c, dcs)) { var L = spLoc(dcs, c); L.u = clamp(L.u, 0.3, 7.8); L.v = clamp(L.v, -3.85, 3.85); var g = spP(dcs, L.u, L.v); c.x = g.x; c.y = g.y; }
-        var sl = spSlack(B, P, c, T0fn(c), rad); list.push({ c: c, sl: sl, d: Math.abs(a) + Math.abs(b) });
+        var sl = hp ? spDigSlack(B, P, hp, c, T0fn(c), rad, true) : spSlack(B, P, c, T0fn(c), rad); list.push({ c: c, sl: sl, d: Math.abs(a) + Math.abs(b) });
       }
       list.forEach(function (o) {
         var ok = want === 'kill' ? o.sl < -0.08 : want === 'touch' ? Math.abs(o.sl + 0.04) < 0.12 : o.sl >= 0;
@@ -399,6 +400,20 @@
         go(ds, dI, dp.x, dp.y, tSet + Bd[ds][dI].react, tHit - 0.1, 'defend');
         var hard = !free && SWINGS.indexOf(e.dir) >= 0 && !e.soft, dir = e.dir || 'cross';
         var T0fn = function (c) { return free ? spTh(hP.z, 0.8, rr(3.6, 4.6)) : spShotT(hP, c, dir, e.soft, net, hB); };
+        // Dec 9 (drawing only, Eli: "she just lets the ball fly by"): a kill the digger was in time for. The engine decided the
+        // hitter won (too hard or too well placed to control), so she plays it and it comes off her arms: a hard-driven ball
+        // flies off out of the court, a shot drops to the sand beside her. 'beat' is a contact with no event of its own.
+        var beaten = function (c0, Tk) {
+          var kd2 = nx.ti != null ? nx.ti : dI, P = pos[ds][kd2], B2 = Bd[ds][kd2], ideal, Tc;
+          if (hard) {   // where she meets it: on its path, as near her as she can get in time
+            var dx = c0.x - hP.x, dy = c0.y - hP.y, L2 = dx * dx + dy * dy || 1e-6, f = clamp(((P.x - hP.x) * dx + (P.y - hP.y) * dy) / L2, 0.35, 1);
+            ideal = { x: hP.x + dx * f, y: hP.y + dy * f, z: clamp(hP.z * (1 - f), 0.35, Math.min(1.3, B2.reach)) }; Tc = Math.max(0.12, Tk * f);
+          } else { ideal = { x: c0.x, y: c0.y, z: rr(0.25, 0.6) }; Tc = Tk; }
+          meet(ds, kd2, ideal, ideal.z, Tc, 'beat', k + 1, hard ? 0.9 : 1.5, { clear: true, prep: 0.1, rec: 0.6, extra: { hard: hard } });
+          var Lb = spLoc(dcs, cur.p), out;
+          if (hard) { out = spP(dcs, clamp(Lb.u + rr(2.5, 4.5), 8.6, 11.5), clamp(Lb.v + (Lb.v >= 0 ? 1 : -1) * rr(1, 3.5), -7, 7)); land(out, spTh(cur.p.z, 0, cur.p.z + rr(1.2, 2.6)), 'shank', k + 1, false); }
+          else { var an = R() * Math.PI * 2, rd = rr(0.7, 1.4); out = spP(dcs, clamp(Lb.u + Math.cos(an) * rd, 0.3, 7.8), clamp(Lb.v + Math.sin(an) * rd, -3.85, 3.85)); land(out, spTh(cur.p.z, 0, cur.p.z + rr(0.3, 0.8)), 'kill', k + 1, false); }
+        };
         if (!nx) { stop(tHit + 1); break; }
         if (nx.a === 'whistle' || nx.a === 'net') { stop(tHit + 0.6); break; }
         if (nx.a === 'kill') {
@@ -409,11 +424,14 @@
             lp2 = spP(dcs, rr(-1, 4), (hP.y >= 0 ? 1 : -1) * rr(4.6, 6.5)); land(lp2, spTv(tb, lp2, 12), 'tool', k + 1, false).rb = 1;
           }
           else {
-            var pick0 = landFor(dcs, base, ds, kd, T0fn, nx.tch ? 'touch' : 'kill', hard ? 0.9 : 1.5), c0 = pick0.c;
+            var pick0 = landFor(dcs, base, ds, kd, T0fn, nx.tch ? 'touch' : 'kill', hard ? 0.9 : 1.5, hard && !nx.tch ? hP : null), c0 = pick0.c;
             if (nx.close) { var Lc = spLoc(dcs, c0); if (Math.abs(Lc.v) > 2.5) Lc.v = (Lc.v > 0 ? 1 : -1) * 3.97; else Lc.u = 7.97; c0 = spP(dcs, Lc.u, Lc.v); }
             var Tk = T0fn(c0);
-            go(ds, kd, c0.x, c0.y, tHit + Bd[ds][kd].react, tHit + Tk, nx.tch ? 'dive' : 'chase');
-            land(c0, Tk, 'kill', k + 1, true);
+            if (!nx.tch && pick0.sl >= -0.08) beaten(c0, Tk);   // every spot near the shot is in her reach: she gets there and it beats her
+            else {
+              go(ds, kd, c0.x, c0.y, tHit + Bd[ds][kd].react, tHit + Tk, nx.tch ? 'dive' : 'chase');
+              land(c0, Tk, 'kill', k + 1, true);
+            }
           }
           break;
         }
