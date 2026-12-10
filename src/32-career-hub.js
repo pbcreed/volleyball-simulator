@@ -428,7 +428,8 @@
     ov.innerHTML = '<div class="splash" data-act="splashok"><div class="conf">' + conf + '</div><div class="spi">' + icon(ic, 56) + '</div><div class="px spbig">' + big + '</div><div class="sptxt">' + esc(t) + '</div><button type="button" class="btn big gobtn" data-act="splashok">Continue</button></div>';
     ov.hidden = false;
   }
-  $('cmOverlay').addEventListener('click', function (e) { if (!e.target.closest('[data-act="splashok"]')) return; $('cmOverlay').hidden = true; $('cmOverlay').innerHTML = ''; cmSplashNext(); });
+  $('cmOverlay').addEventListener('click', function (e) { if (!e.target.closest('[data-act="splashok"]')) return; $('cmOverlay').hidden = true; $('cmOverlay').innerHTML = ''; cmSplashNext();
+    if ($('cmOverlay').hidden && GUIDE.wait) guideMaybe(); });   // the first-five-minutes guide waits for the birthday splash (src/37a)
   function cmClick(e) { return cmDice(C.cm, function () { return cmClickRun(e); }); }   // a press draws the career's fixed dice (src/30)
   function cmClickRun(e) {
     var b = e.target.closest('[data-act]'); if (!b || b.closest('#arena')) return;

@@ -452,9 +452,10 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 #guideBox .gdT { font-size: 13px; }
 #guideBox .gdF { display: flex; align-items: center; gap: 8px; }
 #guideBox .gdF .mini { margin-right: auto; }
-#cmNav .guideHi { outline: 3px solid var(--sand, #e0a030); outline-offset: 2px; animation: guidePulse 1.2s ease-in-out infinite; }
+@media (max-width: 899px) { #guideBox.gdLow { top: auto; bottom: 96px; } }
+#cmNav .guideHi, .clkgo.guideHi { outline: 3px solid var(--sand, #e0a030); outline-offset: 2px; animation: guidePulse 1.2s ease-in-out infinite; }
 @keyframes guidePulse { 50% { outline-offset: 5px; } }
-@media (prefers-reduced-motion: reduce) { #cmNav .guideHi { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #cmNav .guideHi, .clkgo.guideHi { animation: none; } }
 
 /* the week, day by day (career clock step 3) */
 .dweek { border: 2px solid var(--line); border-top: 0; background: var(--panel, var(--paper)); padding: 6px 8px; }
