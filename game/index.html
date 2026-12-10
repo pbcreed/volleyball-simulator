@@ -1164,9 +1164,10 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 #guideBox .gdT { font-size: 13px; }
 #guideBox .gdF { display: flex; align-items: center; gap: 8px; }
 #guideBox .gdF .mini { margin-right: auto; }
-#cmNav .guideHi { outline: 3px solid var(--sand, #e0a030); outline-offset: 2px; animation: guidePulse 1.2s ease-in-out infinite; }
+@media (max-width: 899px) { #guideBox.gdLow { top: auto; bottom: 96px; } }
+#cmNav .guideHi, .clkgo.guideHi { outline: 3px solid var(--sand, #e0a030); outline-offset: 2px; animation: guidePulse 1.2s ease-in-out infinite; }
 @keyframes guidePulse { 50% { outline-offset: 5px; } }
-@media (prefers-reduced-motion: reduce) { #cmNav .guideHi { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #cmNav .guideHi, .clkgo.guideHi { animation: none; } }
 
 /* the week, day by day (career clock step 3) */
 .dweek { border: 2px solid var(--line); border-top: 0; background: var(--panel, var(--paper)); padding: 6px 8px; }
@@ -2087,7 +2088,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var SKL = { serve: 'Serve', pass: 'Pass', set: 'Set', hit: 'Hit', block: 'Block', def: 'Defense', mental: 'Mental' };
   var DEFAULT_ELI = { serve: 50, pass: 32, set: 51, hit: 30, block: 40, def: 52, mental: 34 };
   /* ---- playtest build (Dec 8, 2026): version, tester view, feedback. One place for all three. ---- */
-  var GAME_BUILD = 'Playtest 0.1 \u00b7 Dec 8 2026';   // shown on the main menu and in Options; bump it for each build you send out
+  var GAME_BUILD = 'Playtest 0.1 \u00b7 Dec 10 2026';   // shown on the main menu and in Options; bump it for each build you send out
   var FEEDBACK_URL = '';   // a page testers can open to leave feedback (an itch.io page, a form). Empty: testers copy a report instead.
   var TESTER_BUILD = false;   // `npm run build:tester` makes a copy of the game with this true: personal features gone, no switch
   var TESTER_KEY = 'volley-tester';   // this device only (never in a save): '1' = tester view on
@@ -12222,7 +12223,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function cmStoryHtml() {
     var c = CM, P = c.pending, A = c.storyAfter;
-    if (A) { var q2 = cmChoiceQ(A), o2 = q2 && q2.o[A.i]; if (!o2) return ''; return stHtml({ name: 'Lily', text: o2[0] + '.', note: o2[2], fx: cmFxTxt(o2[1]).split(', ').filter(function (x) { return x && x !== 'nothing much'; }).concat(A.res), opts: '<button type="button" class="btn big gobtn" data-act="storyok">Continue</button>' }); }
+    if (A) { var q2 = cmChoiceQ(A), o2 = q2 && q2.o[A.i]; if (!o2) return ''; return stHtml({ name: 'Lily', text: o2[0] + '.', note: o2[2], fx: cmFxList(o2[1]).concat(A.res), opts: '<button type="button" class="btn big gobtn" data-act="storyok">Continue</button>' }); }
     if (!P || P.type !== 'choice') return '';
     var q = cmChoiceQ(P); if (!q) return '';
     var gr = ST_GREET[q.w] || ['Hey.'];
@@ -12234,11 +12235,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return '<section class="panel choicep"><div class="ptitle px">' + icon('chat', 12) + ' QUICK DECISION</div><div class="msg big"><span class="mav px" style="background:' + col + '">' + q.w.charAt(0) + '</span><div class="mbody"><div class="mwho"><b>' + q.w + '</b></div>' + esc(q.t) + '</div></div>' +
       '<div class="row2">' + q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + '" data-act="choice" data-i="' + i + '">' + esc(o[0]) + '</button>'; }).join('') + '</div><div class="mini">' + q.o.map(function (o) { return '<b>' + esc(o[0]) + ':</b> ' + cmFxTxt(o[1]); }).join(' · ') + '</div></section>';
   }
-  function cmFxTxt(fx) {
+  function cmFxTxt(fx) { return cmFxList(fx).join(', ') || 'nothing much'; }
+  function cmFxList(fx) {   // one entry per effect (a goal's text can hold commas, so never split the joined text)
     var t = [];
     if (fx.x) Object.keys(fx.x).forEach(function (k) { t.push((k === 'all' ? 'every skill' : k === 'focus' ? 'focus skill' : SKL[k]) + ' +' + fx.x[k] + ' XP'); });
     if (fx.e) t.push((fx.e > 0 ? '+' : '') + fx.e + ' energy'); if (fx.ch) t.push('+' + fx.ch + ' chemistry'); if (fx.m) t.push('+' + money(fx.m)); if (fx.inj) t.push('injury risk'); if (fx.blk) t.push(fx.blk === 'partner' ? 'partner blocks' : 'Lily blocks'); if (fx.goal) t.push(PT_GOALS[fx.goal].d); if (fx.lv) t.push(fx.lv === 'go' ? 'she leaves at the next partner pick' : 'she stays if things change by then, and might anyway (better chemistry helps)');
-    return t.join(', ') || 'nothing much';
+    return t;
   }
 
   function cmUntil() {
@@ -12993,7 +12995,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     ov.innerHTML = '<div class="splash" data-act="splashok"><div class="conf">' + conf + '</div><div class="spi">' + icon(ic, 56) + '</div><div class="px spbig">' + big + '</div><div class="sptxt">' + esc(t) + '</div><button type="button" class="btn big gobtn" data-act="splashok">Continue</button></div>';
     ov.hidden = false;
   }
-  $('cmOverlay').addEventListener('click', function (e) { if (!e.target.closest('[data-act="splashok"]')) return; $('cmOverlay').hidden = true; $('cmOverlay').innerHTML = ''; cmSplashNext(); });
+  $('cmOverlay').addEventListener('click', function (e) { if (!e.target.closest('[data-act="splashok"]')) return; $('cmOverlay').hidden = true; $('cmOverlay').innerHTML = ''; cmSplashNext();
+    if ($('cmOverlay').hidden && GUIDE.wait) guideMaybe(); });   // the first-five-minutes guide waits for the birthday splash (src/37a)
   function cmClick(e) { return cmDice(C.cm, function () { return cmClickRun(e); }); }   // a press draws the career's fixed dice (src/30)
   function cmClickRun(e) {
     var b = e.target.closest('[data-act]'); if (!b || b.closest('#arena')) return;
@@ -14550,14 +14553,22 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var GUIDE_KEY = 'volley-guide';
   var GUIDE = { i: -1 };
   var GUIDE_STEPS = [
-    { t: 'Welcome to Lily\'s career', b: 'Lily is 12 and wants to go pro. Each week you [[budget|train her]], then she plays. Underlined words and ? chips explain themselves: hover or tap them.', hi: '' },
+    { t: 'Welcome to Lily\'s career', b: 'Lily is 12 and wants to go pro. You [[budget|train her]], enter events and watch her play. Underlined words and ? chips explain themselves: hover or tap them.', hi: '' },
+    { t: 'The clock: let the days run', b: 'Press \u25b6 at the top to run her days, and 1 to 3 to set the speed. It waits by itself when something needs you. The big Continue (or Go to it) button jumps straight to the next stop.', hi: 'clock' },
     { t: 'Home: answer what is waiting', b: 'A dot on Home means something needs you, like choosing her first partner. Settle it before the week can move on.', hi: 'home' },
     { t: 'Train: spend her weekly hours', b: 'Hours are limited by her [[budget]]. Pick a plan in one tap, or set hours by hand. A tired player learns slower, so watch her [[energy]].', hi: 'train' },
     { t: 'Calendar: events and matches', b: 'Tournaments appear here. Enter ones near her level. Matches play out on the stadium screen, and you can watch or skip.', hi: 'cal' },
     { t: 'That is enough to start', b: 'Options on the main menu has a Copy report button: tell us what confused you or broke. Have fun.', hi: '' }
   ];
   function guideSeen() { try { return localStorage.getItem(GUIDE_KEY) === '1'; } catch (e) { return false; } }
-  function guideMaybe() { if (navigator.webdriver) return; if (!guideSeen()) guideShow(0); }   // automated test browsers never see it (tests/first-guide.js turns that off)
+  function guideMaybe() {   // called when a career starts; the birthday splash opens right after, so look once the press is done
+    if (navigator.webdriver || guideSeen() || GUIDE.i >= 0) return;
+    setTimeout(function () {
+      if (guideSeen() || GUIDE.i >= 0) return;
+      var ov = $('cmOverlay'); if (ov && !ov.hidden) { GUIDE.wait = 1; return; }   // a splash is up: src/32 calls back when it closes
+      GUIDE.wait = 0; guideShow(0);
+    }, 0);
+  }   // automated test browsers never see it (tests/first-guide.js turns that off)
   function guideShow(i) {
     var box = $('guideBox'), S = GUIDE_STEPS[i];
     if (!S) { guideEnd(); return; }
@@ -14569,7 +14580,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function guideMark(v) {
     Array.prototype.forEach.call(document.querySelectorAll('.guideHi'), function (e) { e.classList.remove('guideHi'); });
-    if (v) { var b = document.querySelector('#cmNav [data-v="' + v + '"]'); if (b) b.classList.add('guideHi'); }
+    if (v) { var b = document.querySelector(v === 'clock' ? '.clkgo' : '#cmNav [data-v="' + v + '"]'); if (b) b.classList.add('guideHi'); }
+    var box = $('guideBox'); if (box) box.classList.toggle('gdLow', v === 'clock');   // phone: the clock is at the top, so the box moves down
   }
   function guideEnd() {
     GUIDE.i = -1; var box = $('guideBox'); if (box) box.hidden = true; guideMark('');

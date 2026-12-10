@@ -5,14 +5,22 @@
   var GUIDE_KEY = 'volley-guide';
   var GUIDE = { i: -1 };
   var GUIDE_STEPS = [
-    { t: 'Welcome to Lily\'s career', b: 'Lily is 12 and wants to go pro. Each week you [[budget|train her]], then she plays. Underlined words and ? chips explain themselves: hover or tap them.', hi: '' },
+    { t: 'Welcome to Lily\'s career', b: 'Lily is 12 and wants to go pro. You [[budget|train her]], enter events and watch her play. Underlined words and ? chips explain themselves: hover or tap them.', hi: '' },
+    { t: 'The clock: let the days run', b: 'Press \u25b6 at the top to run her days, and 1 to 3 to set the speed. It waits by itself when something needs you. The big Continue (or Go to it) button jumps straight to the next stop.', hi: 'clock' },
     { t: 'Home: answer what is waiting', b: 'A dot on Home means something needs you, like choosing her first partner. Settle it before the week can move on.', hi: 'home' },
     { t: 'Train: spend her weekly hours', b: 'Hours are limited by her [[budget]]. Pick a plan in one tap, or set hours by hand. A tired player learns slower, so watch her [[energy]].', hi: 'train' },
     { t: 'Calendar: events and matches', b: 'Tournaments appear here. Enter ones near her level. Matches play out on the stadium screen, and you can watch or skip.', hi: 'cal' },
     { t: 'That is enough to start', b: 'Options on the main menu has a Copy report button: tell us what confused you or broke. Have fun.', hi: '' }
   ];
   function guideSeen() { try { return localStorage.getItem(GUIDE_KEY) === '1'; } catch (e) { return false; } }
-  function guideMaybe() { if (navigator.webdriver) return; if (!guideSeen()) guideShow(0); }   // automated test browsers never see it (tests/first-guide.js turns that off)
+  function guideMaybe() {   // called when a career starts; the birthday splash opens right after, so look once the press is done
+    if (navigator.webdriver || guideSeen() || GUIDE.i >= 0) return;
+    setTimeout(function () {
+      if (guideSeen() || GUIDE.i >= 0) return;
+      var ov = $('cmOverlay'); if (ov && !ov.hidden) { GUIDE.wait = 1; return; }   // a splash is up: src/32 calls back when it closes
+      GUIDE.wait = 0; guideShow(0);
+    }, 0);
+  }   // automated test browsers never see it (tests/first-guide.js turns that off)
   function guideShow(i) {
     var box = $('guideBox'), S = GUIDE_STEPS[i];
     if (!S) { guideEnd(); return; }
@@ -24,7 +32,8 @@
   }
   function guideMark(v) {
     Array.prototype.forEach.call(document.querySelectorAll('.guideHi'), function (e) { e.classList.remove('guideHi'); });
-    if (v) { var b = document.querySelector('#cmNav [data-v="' + v + '"]'); if (b) b.classList.add('guideHi'); }
+    if (v) { var b = document.querySelector(v === 'clock' ? '.clkgo' : '#cmNav [data-v="' + v + '"]'); if (b) b.classList.add('guideHi'); }
+    var box = $('guideBox'); if (box) box.classList.toggle('gdLow', v === 'clock');   // phone: the clock is at the top, so the box moves down
   }
   function guideEnd() {
     GUIDE.i = -1; var box = $('guideBox'); if (box) box.hidden = true; guideMark('');

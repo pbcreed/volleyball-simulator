@@ -19,12 +19,16 @@ async function run(browser, lay, how) {
   const shown = () => page.evaluate(() => { const b = document.getElementById('guideBox'); return !!b && !b.hidden && b.getBoundingClientRect().height > 0; });
   const L = lay.name + '/' + how + ': ';
   check(!(await shown()), L + 'not shown before a career starts');
-  await page.evaluate(() => window.RT.ev("cmStart('setter')"));
-  await page.waitForTimeout(300);
-  check(await shown(), L + 'shows when a new career starts');
+  await page.click('[data-mm="cm"]'); await page.waitForTimeout(300);
+  await page.click('[data-act="new"]'); await page.waitForTimeout(300);   // the real start button, so the birthday splash opens too
+  const splash = () => page.evaluate(() => { const o = document.getElementById('cmOverlay'); return !!o && !o.hidden; });
+  check(await splash() && !(await shown()), L + 'waits while the birthday splash is up');
+  await page.click('#cmOverlay button[data-act="splashok"]'); await page.waitForTimeout(300);
+  check(await shown(), L + 'shows when a new career starts, once the splash is closed');
   if (how === 'next') {
-    for (let i = 0; i < 4; i++) { await page.click('[data-gd="next"]'); }
-    check(/5 of 5/.test(await page.textContent('#guideBox')), L + 'walks through five steps');
+    const n = await page.evaluate(() => window.RT.ev('GUIDE_STEPS.length'));
+    for (let i = 0; i < n - 1; i++) { await page.click('[data-gd="next"]'); }
+    check(new RegExp(n + ' of ' + n).test(await page.textContent('#guideBox')), L + 'walks through all ' + n + ' steps');
     await page.click('[data-gd="next"]');
   } else if (how === 'skip') { await page.click('[data-gd="next"]'); await page.click('[data-gd="skip"]'); }
   else { await page.click('[data-gd="next"]'); await page.keyboard.press('Escape'); }
