@@ -490,3 +490,5 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 :root[data-lay="phone"] .wkd { display: grid; grid-template-columns: 34px 62px 44px minmax(0, 1fr); align-items: center; text-align: left; gap: 6px; padding: 6px 8px; min-height: 40px; }
 :root[data-lay="phone"] .wkd .wka { min-height: 0; white-space: nowrap; text-overflow: ellipsis; } :root[data-lay="phone"] .wkd .wka i { display: inline; } :root[data-lay="phone"] .wkd .wka i + i::before { content: ", "; }
 .wkd .wka i { display: block; font-style: normal; }
+.cparts { display: grid; gap: 2px; margin: 2px 0 4px 14px; } .cparts .ebar { margin: 0; } .cparts .ebar .mini { min-width: 96px; }
+.cside { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0; } .cside .offs { color: var(--warn, var(--leg)); } .cside .btn { padding: 2px 8px; font-size: 11px; }

@@ -13,7 +13,7 @@
     var lvl = (cmOvr(c.s) + (pp ? cmOvr(pp.s) : cmOvr(c.s))) / 2, S = CM_SESS[c.plan.focus] || CM_SESS.balanced;
     var them = makeOpp(clamp(lvl * TVK, 0.5, 13), 2, oneOf(CM_LAST) + ' / ' + oneOf(CM_LAST), { g: 'f', age: c.stage === 'youth' ? c.age : null });
     var ps = cmPS(c);
-    return { us: us, them: them, S: S, plan: autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: true, chem: pp ? Math.round(pp.chem || 0) : 0, to: 'never', blocker: us[0].block >= us[1].block ? 'eli' : 'partner', drill: S[2] }, us, them) };
+    return { us: us, them: them, S: S, plan: autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: true, chem: pp ? Math.round(ptCp(c).com) : 0, to: 'never', blocker: us[0].block >= us[1].block ? 'eli' : 'partner', drill: S[2] }, us, them) };
   }
   // the grade is the share of practice rallies Lily's side wins, compared with what that drill normally gives against an even practice pair
   // what the last training week actually gave: XP per skill, level-ups, the practice multiplier, ability progress, energy
@@ -75,13 +75,13 @@
     var v = ptView(c); if (!v || !v.s) return null;
     var nm = ptFirst(c), L = [], off = cmOffRole(c), weak = ['pass', 'set', 'hit', 'def', 'block'].filter(function (k) { return k !== off; }).sort(function (a2, b2) { return c.s[a2] - c.s[b2]; })[0], P = cmPS(c), role = cmRole(c), myBl = role === 'blocker';
     var lastL = (c.news || []).slice(0, 6).filter(function (n) { return /^Lost /.test(n.t || ''); }).length;
-    L.push({ k: 1, t: 'Teams keep going after your ' + SKL[weak].toLowerCase() + '. Extra reps after practice this week? I\'ll feed you balls.', o: [['Extra reps', { x: (function () { var x = {}; x[weak] = 12; return x; })(), e: -8, ch: 4, rq: 1 }, nm + ' fed ball after ball. It is starting to click.'], ['Not this week', { e: 6 }, 'Saved the legs for the weekend.']] });
-    if (c.energy < 50) L.push({ k: 2, t: 'I\'m cooked and you look it too. Easy week?', o: [['Take it easy', { e: 14, ch: 3, rq: 1 }, 'An easy week. Both of you feel human again.'], ['Push through', { x: { all: 3 }, e: -6 }, 'Pushed through. Tired, but a little sharper.']] });
+    L.push({ k: 1, t: 'Teams keep going after your ' + SKL[weak].toLowerCase() + '. Extra reps after practice this week? I\'ll feed you balls.', o: [['Extra reps', { x: (function () { var x = {}; x[weak] = 12; return x; })(), e: -8, ch: 4, rq: 1 }, nm + ' fed ball after ball. It is starting to click.'], ['Not this week', { e: 6, ch: -2 }, 'Saved the legs for the weekend.']] });
+    if (c.energy < 50) L.push({ k: 2, t: 'I\'m cooked and you look it too. Easy week?', o: [['Take it easy', { e: 14, ch: 3, rq: 1 }, 'An easy week. Both of you feel human again.'], ['Push through', { ch: -2, x: { all: 3 }, e: -6 }, 'Pushed through. Tired, but a little sharper.']] });
     if (P.blk === 'auto' || P.blk === (myBl ? 'clover' : 'partner')) {
       var mine = myBl ? v.s.block - c.s.block : c.s.block - v.s.block;
-      if (mine > 2) L.push({ k: 3, t: myBl ? 'Let me take the net for a while. I think I can slow their big hitter down.' : 'Can you take the net for a while? You read their hitters better than I do.', o: [[myBl ? 'Swap: you block' : 'Swap: I block', { blk: myBl ? 'partner' : 'clover', ch: 5, rq: 1 }, 'They swap jobs. Who takes the net is on the Team page.'], ['Keep our jobs', { x: { mental: 4 } }, 'They kept their jobs. Lily explained why.']] });
+      if (mine > 2) L.push({ k: 3, t: myBl ? 'Let me take the net for a while. I think I can slow their big hitter down.' : 'Can you take the net for a while? You read their hitters better than I do.', o: [[myBl ? 'Swap: you block' : 'Swap: I block', { blk: myBl ? 'partner' : 'clover', ch: 5, rq: 1 }, 'They swap jobs. Who takes the net is on the Team page.'], ['Keep our jobs', { ch: -2, x: { mental: 4 } }, 'They kept their jobs. Lily explained why.']] });
     }
-    if (lastL >= 2) L.push({ k: 4, t: 'Those losses are bugging me. Film session tonight?', o: [['Watch film', { x: { mental: 10 }, ch: 4, e: -4, rq: 1 }, 'Film night. They found two patterns to fix.'], ['Let it go', { e: 5 }, 'Let it go and got some sleep.']] });
+    if (lastL >= 2) L.push({ k: 4, t: 'Those losses are bugging me. Film session tonight?', o: [['Watch film', { x: { mental: 10 }, ch: 4, e: -4, rq: 1 }, 'Film night. They found two patterns to fix.'], ['Let it go', { e: 5, ch: -2 }, 'Let it go and got some sleep.']] });
     var q = L[Math.floor(rnd() * L.length)];
     return { w: 'Partner', t: q.t, o: q.o, k: q.k };
   }
@@ -217,7 +217,7 @@
   function cmFxList(fx) {   // one entry per effect (a goal's text can hold commas, so never split the joined text)
     var t = [];
     if (fx.x) Object.keys(fx.x).forEach(function (k) { t.push((k === 'all' ? 'every skill' : k === 'focus' ? 'focus skill' : SKL[k]) + ' +' + fx.x[k] + ' XP'); });
-    if (fx.e) t.push((fx.e > 0 ? '+' : '') + fx.e + ' energy'); if (fx.ch) t.push('+' + fx.ch + ' chemistry'); if (fx.m) t.push('+' + money(fx.m)); if (fx.inj) t.push('injury risk'); if (fx.blk) t.push(fx.blk === 'partner' ? 'partner blocks' : 'Lily blocks'); if (fx.goal) t.push(PT_GOALS[fx.goal].d); if (fx.lv) t.push(fx.lv === 'go' ? 'she leaves at the next partner pick' : 'she stays if things change by then, and might anyway (better chemistry helps)');
+    if (fx.e) t.push((fx.e > 0 ? '+' : '') + fx.e + ' energy'); if (fx.ch) t.push((fx.ch > 0 ? '+' : '') + fx.ch + ' Trust'); if (fx.m) t.push('+' + money(fx.m)); if (fx.inj) t.push('injury risk'); if (fx.blk) t.push(fx.blk === 'partner' ? 'partner blocks' : 'Lily blocks'); if (fx.goal) t.push(PT_GOALS[fx.goal].d); if (fx.lv) t.push(fx.lv === 'go' ? 'she leaves at the next partner pick' : 'she stays if things change by then, and might anyway (better chemistry helps)');
     return t;
   }
 
@@ -525,6 +525,7 @@
       if (!c.notes || typeof c.notes !== 'object' || Array.isArray(c.notes)) c.notes = {};   // her scouting notes (src/30b, Dec 10): older saves start with none
       ptHomeFix(c);   // and her partner moves onto her world player (src/30a)
       ptHistFix(c);   // and her partnership's history starts (src/30a, Stage 1)
+      ptCpFix(c);   // and her chemistry splits into its three parts, and Lily gets a preferred court side (src/30a, Stage 3)
       if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank
       if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
       if (!LOOK_N[c.lk] || (c.stage === 'pro' && c.lk !== 'pro')) c.lk = cmLookGuess(c);   // a pro wears the pro look (older saves kept varsity until season end)
