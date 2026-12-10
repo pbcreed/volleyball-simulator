@@ -1202,6 +1202,8 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 :root[data-lay="phone"] .wkd { display: grid; grid-template-columns: 34px 62px 44px minmax(0, 1fr); align-items: center; text-align: left; gap: 6px; padding: 6px 8px; min-height: 40px; }
 :root[data-lay="phone"] .wkd .wka { min-height: 0; white-space: nowrap; text-overflow: ellipsis; } :root[data-lay="phone"] .wkd .wka i { display: inline; } :root[data-lay="phone"] .wkd .wka i + i::before { content: ", "; }
 .wkd .wka i { display: block; font-style: normal; }
+.cparts { display: grid; gap: 2px; margin: 2px 0 4px 14px; } .cparts .ebar { margin: 0; } .cparts .ebar .mini { min-width: 96px; }
+.cside { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0; } .cside .offs { color: var(--warn, var(--leg)); } .cside .btn { padding: 2px 8px; font-size: 11px; }
 /* ================= v107: strategy-game layout, cleaner chrome around the pixel art ================= */
 .ptitle .px { font-size: 10px; }
 .bad { color: var(--leg); } .pos { color: var(--good); font-weight: 600; } .neg { color: var(--leg); font-weight: 600; }
@@ -11089,9 +11091,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var oppN = O.oppN, them = JSON.parse(JSON.stringify(O.them)), pp = E.sub || ptView(c), us = [cmAsPlayer(c, true), cmAsPlayer(pp, false)];
     if (E.wd) E.wd.cur = O.tid || null;
     hlNewMatch();   // (the round's opponent, E.opp, is used up when the result comes in: cmAfterMatch)
-    var chem = E.sub ? 0 : Math.round(pp.chem || 0);
-    var fb = (E.sub ? 0 : ({ great: 4, poor: -4 })[cmFit(c.arch, pp.arch)] || 0) + Math.floor(chem / 25);   // fit and chemistry: communication and morale
-    if (fb) us.forEach(function (p) { p.mental = clamp(p.mental + fb, 1, 99); p.set = clamp(p.set + Math.round(fb * 0.75), 1, 99); p.pass = clamp(p.pass + Math.round(fb * 0.5), 1, 99); });
+    // fit, chemistry's three parts and court side (src/30a, ptMatchFx): Trust -> morale, Rhythm -> the set, Communication -> calls and receive
+    var MF = ptMatchFx(c, ({ great: 4, poor: -4 })[cmFit(c.arch, pp.arch)] || 0, !!E.sub), chem = MF.com;
+    us.forEach(function (p, i) { var o = MF.p[i]; ['mental', 'set', 'pass', 'hit'].forEach(function (k) { if (o[k]) p[k] = clamp(p[k] + o[k], 1, 99); }); });
     var len = evLen(E), stk = evStakes(E); rd = evRd(E);
     var ps = cmPS(c), plan = autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: watch !== true, big: stk.big, opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, blocker: ps.blk === 'none' ? 'none' : ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' }, us, them);
     var L = { base: base, riv: riv ? riv.id : null, tid: O.tid || null, mult: cmMatchMul(base), crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, len: len, plan: plan, usLabel: 'Lily + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name };   // the match's recipe: what a watched match, or the clock's live box (src/34a), plays
@@ -11325,11 +11327,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     // the days not played one by one yet (Train 1 week, Until next event, or Sunday itself) get their daily rules now, in order
     if (train) { var dNow = c.day; for (var dd = cmDay(c); dd < 7; dd++) { c.day = dd; cmDayRules(c, dd); } c.day = dNow; }
     cmGrow(c);   // after the days, so a week grows the same whether it was played day by day or at once
-    var WD = c.wd && c.wd.w === cmAbsW(c) && c.wd.m ? c.wd : null, hurt = !!(WD && WD.inj >= 0), daily = !!(WD && WD.x);
+    var shN = null, WD = c.wd && c.wd.w === cmAbsW(c) && c.wd.m ? c.wd : null, hurt = !!(WD && WD.inj >= 0), daily = !!(WD && WD.x);
     if (daily && mult == null && cmPracNow()) mult = cmPracNow().mult;   // the practice grade, for the week's ability work
     if (c.inj > 0 && !hurt) { c.inj--; c.energy = clamp(c.energy + 25, 0, 100); bodyWeek(c.bd, { rec: 2 }, c.age); if (!c.inj) cmNews('Cleared to play again.'); }
     else if (train) {
-      var e0 = WD ? WD.e0 : c.energy;
+      var e0 = WD ? WD.e0 : c.energy; shN = ptShareDays(c, cmDayPlan(c)).filter(Boolean).length;   // days with her partner (Rhythm, src/30a)
       c._wk = { xp: daily ? WD.x : {}, s0: daily ? WD.s0 : Object.assign({}, c.s), e0: e0, pj: c.proj, pp: c.proj ? (c.prog[c.proj] || 0) : 0 };
       var B = trBudgetCM(c), t = cmWkT(c);
       if (hurt) { var Th = trLoad(c.tr), fr = Th > 0 ? clamp(WD.hd / Th, 0, 1) : 0, tf = {}; TRK.forEach(function (k) { tf[k] = (t[k] || 0) * fr; }); t = tf; }   // hurt mid-week: only the hours she trained count
@@ -11355,7 +11357,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (cmPerk('physio')) c.energy = clamp(c.energy + 6, 0, 100);
       if (!WD && rnd() < R.risk) cmInjure(c, R);
     } else { c.energy = clamp(c.energy + 12, 0, 100); bodyWeek(c.bd, c.ev && c.ev.log && c.ev.log.length ? { hit: 1, block: 0.6, def: 0.8, pass: 0.6, serve: 0.4, set: 0.5, sand: 0.5 } : {}, c.age); }
-    ptWeek(c);   // her partner: chemistry and training (src/30a)
+    ptWeek(c, shN);   // her partner: chemistry and training (src/30a)
     if (train && ptLeaveDue(c, cmPickIn(c)) && ptLeaveRoll(c, ptLeaveWhy(c, cmOvr(c.s)))) cmLeaveAsk(c);   // she may want to move on (3B)
     cmFlavor(); cmGoals();
     if (train) cmChoiceMaybe();
@@ -11421,9 +11423,64 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!r.trait && r.name) { cmTraitOf(r); return true; }   // no world player: she keeps everything, and her personality is saved now
     return false;
   }
-  function ptChem(c, d) { var r = c && c.partner; if (r) r.chem = clamp((r.chem || 0) + (d > 0 && r.tc ? d * PT_COACH.chem : d), 0, PT_CHEM.max); }   // a team coach speeds up gains (Stage 4)
-  // a training week: chemistry (not while Lily is hurt) and her own training (a match together: ptMatch, below)
-  function ptWeek(c) { if (c.partner && !c.inj) ptChem(c, PT_CHEM.week); ptGrow(c); }
+  /* ---- Stage 3 (docs/partners.md, 1C): chemistry in three parts, each 0 to 100 and each able to fall.
+       com  Communication: block calls and seam calls (the match's plan.chem), and serve-receive calls (+pass)
+       tru  Trust: morale (+mental), how wins, losses, requests and the season goal are handled
+       rhy  Rhythm: the set and the hit connecting (+set), built on training days together (7B)
+     c.partner.cp = {com, tru, rhy}; c.partner.chem stays as their average, which is what the rest of the game reads
+     (leaving, asking odds, the record). A save from before Stage 3 starts all three parts at its one chemistry number,
+     and a pair with all three parts equal plays exactly as one chemistry number did (ptMatchFx). ---- */
+  var PT_CP = { k: ['com', 'tru', 'rhy'], match: { com: 3, rhy: 2, win: 3, loss: 1 }, week: { com: 0.2, tru: 0.2 }, day: 0.2, apart: -0.5,
+    run: 3, runFall: -2, rust: 6, rustFall: -0.5, goalMiss: -4 };
+  var PT_CPN = { com: 'Communication', tru: 'Trust', rhy: 'Rhythm' };
+  // the three parts (read only: a partnership from before Stage 3 reads as its one chemistry number three times)
+  function ptCp(c) {
+    var r = c && c.partner; if (!r) return null;
+    var b = clamp(+r.chem || 0, 0, PT_CHEM.max), P = r.cp && typeof r.cp === 'object' ? r.cp : {}, o = {};
+    PT_CP.k.forEach(function (k) { o[k] = typeof P[k] === 'number' && P[k] === P[k] ? P[k] : b; });
+    return o;
+  }
+  // saved once (migrate, and the first change): the parts, and Lily's preferred side
+  function ptCpFix(c) {
+    var ch = false, r = c && c.partner;
+    if (r && !r.sub && JSON.stringify(r.cp) !== JSON.stringify(ptCp(c))) { r.cp = ptCp(c); ch = true; }
+    if (c && !c.retired && c.sideP !== 'L' && c.sideP !== 'R') { c.sideP = ptLilySide0(c); ch = true; }
+    return ch;
+  }
+  function ptCpSync(r) { r.chem = Math.round((r.cp.com + r.cp.tru + r.cp.rhy) / 3 * 100) / 100; }
+  // change one part (k) or all three (k null) by d; a team coach speeds up gains (Stage 4)
+  function ptChemP(c, k, d) {
+    var r = c && c.partner; if (!r || !d) return; var P = r.cp = ptCp(c);
+    (k ? [k] : PT_CP.k).forEach(function (q) { P[q] = clamp(P[q] + (d > 0 && r.tc ? d * PT_COACH.chem : d), 0, PT_CHEM.max); });
+    ptCpSync(r);
+  }
+  // story choices and her requests: a yes builds Trust (a no that costs her something is the request's own text)
+  function ptChem(c, d) { ptChemP(c, 'tru', d); }
+  // a training week (not while Lily is hurt): Communication and Trust a little; Rhythm from the days they train together
+  // (sh, from ptShareDays), and it fades in a training week spent apart. sh null: not a training week (an event week).
+  // Communication rusts after PT_CP.rust weeks with no match together. Then her own training.
+  function ptWeek(c, sh) {
+    var r = c.partner;
+    if (r && !c.inj) {
+      ptChemP(c, 'com', PT_CP.week.com); ptChemP(c, 'tru', PT_CP.week.tru);
+      if (sh != null && !r.sub) ptChemP(c, 'rhy', sh > 0 ? PT_CP.day * sh : PT_CP.apart);
+      if (r.lm != null && ptAbsW(c) - r.lm >= PT_CP.rust) ptChemP(c, 'com', PT_CP.rustFall);
+    }
+    ptGrow(c);
+  }
+  // what chemistry, fit and court side do to the two players for a match: [lily, partner] changes to mental, set, pass and hit,
+  // and com for the match plan (block and seam calls). fit: the archetype fit bonus (+4 great, -4 poor). A stand-in (sub): none.
+  // With all three parts at one number x this is exactly the rule before Stage 3: mental +fb, set +round(fb*0.75),
+  // pass +round(fb*0.5) for fb = fit + floor(x/25), and plan.chem x.
+  function ptMatchFx(c, fit, sub) {
+    var P = sub ? { com: 0, tru: 0, rhy: 0 } : ptCp(c) || { com: 0, tru: 0, rhy: 0 }, f = sub ? 0 : fit || 0;
+    var fm = f + Math.floor(P.tru / 25), fs = f + Math.floor(P.rhy / 25), fp = f + Math.floor(P.com / 25), S = sub ? null : ptSideFx(c);
+    return { com: Math.round(P.com), p: [0, 1].map(function (i) {
+      var o = { mental: fm, set: Math.round(fs * 0.75), pass: Math.round(fp * 0.5), hit: 0 };
+      if (S && S[i]) { o.pass -= S[i]; o.hit -= S[i]; }
+      return o;
+    }) };
+  }
   // partners train on the same XP rules Lily does: a skill point costs the same, younger is faster, higher is slower.
   // A rising partner trains like Lily on a normal Balanced week; a steady one a bit less; a peaked one doesn't improve
   // (now and then she slips a point). They coast once they're clearly better than Lily.
@@ -11490,8 +11547,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function ptExIn(c, tid) { if (!tid) return null; var ids = String(tid).split('-'); for (var i = 0; i < ids.length; i++) { var e = ptEx(c, +ids[i]); if (e) return e; } return null; }
   // a match together: chemistry and the record (first win too); an event together: titles and best finish
   function ptMatch(c, win, evName) {
-    ptChem(c, PT_CHEM.match);
-    var h = c.partner && c.partner.h; if (!h || win == null) return;
+    var r = c.partner; if (!r) return;
+    ptChemP(c, 'com', PT_CP.match.com); ptChemP(c, 'rhy', PT_CP.match.rhy);
+    ptChemP(c, 'tru', win === false ? PT_CP.match.loss : PT_CP.match.win);
+    r.ls = win === false ? (r.ls || 0) + 1 : 0; if (r.ls >= PT_CP.run) ptChemP(c, 'tru', PT_CP.runFall);   // a losing run wears on Trust
+    r.lm = ptAbsW(c); ptSideMatch(c);
+    var h = r.h; if (!h || win == null) return;
     h[win ? 'w' : 'l']++; h[win ? 'sw' : 'sl'] = (h[win ? 'sw' : 'sl'] || 0) + 1; if (win && !h.fw) h.fw = (evName || 'a match') + ', ' + c.year;
   }
   function ptEvent(c, champ, best) { var h = c.partner && c.partner.h; if (!h) return; if (champ) h.t++; h.best = best(h.best); }
@@ -11510,7 +11571,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function ptGoalEnd(c, rank) {
     var G = ptGoalNow(c, rank); if (!G) return null;
     var r = c.partner; r.gl = (r.gl || []).concat([{ y: r.goal.y, k: G.k, ok: G.ok }]).slice(-12); r.goal = null;
-    if (G.ok) ptChem(c, 6);
+    ptChemP(c, 'tru', G.ok ? 6 : PT_CP.goalMiss);   // met: +6 Trust; missed: a little less
     return G;
   }
   // her requests: on a story-question week, due when she has been with Lily for a while and hasn't asked lately (draws one die when due)
@@ -11617,6 +11678,33 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       o[k] = all > 0 ? PT_SH.solo + (PT_SH.on - PT_SH.solo) * on / all : 1;
     });
     return o;
+  }
+
+  /* ---- Stage 3 (docs/partners.md, 5B): court side. Each player prefers the left or the right side. Lily's preference is
+     saved on the career (c.sideP); a partner's comes from her world player (or her name, without one). The pair chooses
+     where Lily plays (c.partner.sd, default her own side). A player on her off side passes and hits a little worse
+     (PT_SIDE.max points) until comfort builds there: c.partner.cf = {l, p}, 0 to 100, +PT_SIDE.cf a match on that side. ---- */
+  var PT_SIDE = { max: 3, cf: 4 };
+  function ptPrefOf(key) { return hashN(String(key) + ':side') % 2 ? 'R' : 'L'; }
+  function ptLilySide0(c) { return c.sideP === 'L' || c.sideP === 'R' ? c.sideP : ptPrefOf('lily:' + (c.bd ? c.bd.adultH + ':' + c.bd.mpH : '') + ':' + (c.past ? c.past.bg + ':' + c.past.kid : '')); }
+  function ptPartSide0(c) { var r = c.partner, v = ptView(c); return v ? ptPrefOf(r.wid ? 'w' + r.wid : v.name || 'x') : 'L'; }
+  // where each plays now: { l: Lily's side, p: her partner's, lo/po: off side? }
+  function ptSides(c) {
+    var r = c.partner; if (!r || r.sub) return null;
+    var l = r.sd === 'L' || r.sd === 'R' ? r.sd : ptLilySide0(c), p = l === 'L' ? 'R' : 'L';
+    return { l: l, p: p, lo: l !== ptLilySide0(c), po: p !== ptPartSide0(c) };
+  }
+  function ptSideSet(c, side) { var r = c.partner; if (r && !r.sub && (side === 'L' || side === 'R')) r.sd = side; }
+  // pass and hit points each loses on her off side: [lily, partner]
+  function ptSideFx(c) {
+    var S = ptSides(c); if (!S) return [0, 0]; var cf = c.partner.cf || {};
+    return [S.lo ? Math.round(PT_SIDE.max * (1 - clamp(cf.l || 0, 0, 100) / 100)) : 0, S.po ? Math.round(PT_SIDE.max * (1 - clamp(cf.p || 0, 0, 100) / 100)) : 0];
+  }
+  // a match played: comfort grows for whoever is on her off side
+  function ptSideMatch(c) {
+    var S = ptSides(c); if (!S) return; var r = c.partner; r.cf = r.cf || {};
+    if (S.lo) r.cf.l = Math.min(100, (r.cf.l || 0) + PT_SIDE.cf);
+    if (S.po) r.cf.p = Math.min(100, (r.cf.p || 0) + PT_SIDE.cf);
   }
   /* ---------- Lily in the player world (src/17): her partner, rivals and opponents are world players ----------
      The world lives in C.cm.world and rolls its own dice; this part only connects Lily's career to it.
@@ -12035,7 +12123,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var lvl = (cmOvr(c.s) + (pp ? cmOvr(pp.s) : cmOvr(c.s))) / 2, S = CM_SESS[c.plan.focus] || CM_SESS.balanced;
     var them = makeOpp(clamp(lvl * TVK, 0.5, 13), 2, oneOf(CM_LAST) + ' / ' + oneOf(CM_LAST), { g: 'f', age: c.stage === 'youth' ? c.age : null });
     var ps = cmPS(c);
-    return { us: us, them: them, S: S, plan: autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: true, chem: pp ? Math.round(pp.chem || 0) : 0, to: 'never', blocker: us[0].block >= us[1].block ? 'eli' : 'partner', drill: S[2] }, us, them) };
+    return { us: us, them: them, S: S, plan: autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: true, chem: pp ? Math.round(ptCp(c).com) : 0, to: 'never', blocker: us[0].block >= us[1].block ? 'eli' : 'partner', drill: S[2] }, us, them) };
   }
   // the grade is the share of practice rallies Lily's side wins, compared with what that drill normally gives against an even practice pair
   // what the last training week actually gave: XP per skill, level-ups, the practice multiplier, ability progress, energy
@@ -12097,13 +12185,13 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var v = ptView(c); if (!v || !v.s) return null;
     var nm = ptFirst(c), L = [], off = cmOffRole(c), weak = ['pass', 'set', 'hit', 'def', 'block'].filter(function (k) { return k !== off; }).sort(function (a2, b2) { return c.s[a2] - c.s[b2]; })[0], P = cmPS(c), role = cmRole(c), myBl = role === 'blocker';
     var lastL = (c.news || []).slice(0, 6).filter(function (n) { return /^Lost /.test(n.t || ''); }).length;
-    L.push({ k: 1, t: 'Teams keep going after your ' + SKL[weak].toLowerCase() + '. Extra reps after practice this week? I\'ll feed you balls.', o: [['Extra reps', { x: (function () { var x = {}; x[weak] = 12; return x; })(), e: -8, ch: 4, rq: 1 }, nm + ' fed ball after ball. It is starting to click.'], ['Not this week', { e: 6 }, 'Saved the legs for the weekend.']] });
-    if (c.energy < 50) L.push({ k: 2, t: 'I\'m cooked and you look it too. Easy week?', o: [['Take it easy', { e: 14, ch: 3, rq: 1 }, 'An easy week. Both of you feel human again.'], ['Push through', { x: { all: 3 }, e: -6 }, 'Pushed through. Tired, but a little sharper.']] });
+    L.push({ k: 1, t: 'Teams keep going after your ' + SKL[weak].toLowerCase() + '. Extra reps after practice this week? I\'ll feed you balls.', o: [['Extra reps', { x: (function () { var x = {}; x[weak] = 12; return x; })(), e: -8, ch: 4, rq: 1 }, nm + ' fed ball after ball. It is starting to click.'], ['Not this week', { e: 6, ch: -2 }, 'Saved the legs for the weekend.']] });
+    if (c.energy < 50) L.push({ k: 2, t: 'I\'m cooked and you look it too. Easy week?', o: [['Take it easy', { e: 14, ch: 3, rq: 1 }, 'An easy week. Both of you feel human again.'], ['Push through', { ch: -2, x: { all: 3 }, e: -6 }, 'Pushed through. Tired, but a little sharper.']] });
     if (P.blk === 'auto' || P.blk === (myBl ? 'clover' : 'partner')) {
       var mine = myBl ? v.s.block - c.s.block : c.s.block - v.s.block;
-      if (mine > 2) L.push({ k: 3, t: myBl ? 'Let me take the net for a while. I think I can slow their big hitter down.' : 'Can you take the net for a while? You read their hitters better than I do.', o: [[myBl ? 'Swap: you block' : 'Swap: I block', { blk: myBl ? 'partner' : 'clover', ch: 5, rq: 1 }, 'They swap jobs. Who takes the net is on the Team page.'], ['Keep our jobs', { x: { mental: 4 } }, 'They kept their jobs. Lily explained why.']] });
+      if (mine > 2) L.push({ k: 3, t: myBl ? 'Let me take the net for a while. I think I can slow their big hitter down.' : 'Can you take the net for a while? You read their hitters better than I do.', o: [[myBl ? 'Swap: you block' : 'Swap: I block', { blk: myBl ? 'partner' : 'clover', ch: 5, rq: 1 }, 'They swap jobs. Who takes the net is on the Team page.'], ['Keep our jobs', { ch: -2, x: { mental: 4 } }, 'They kept their jobs. Lily explained why.']] });
     }
-    if (lastL >= 2) L.push({ k: 4, t: 'Those losses are bugging me. Film session tonight?', o: [['Watch film', { x: { mental: 10 }, ch: 4, e: -4, rq: 1 }, 'Film night. They found two patterns to fix.'], ['Let it go', { e: 5 }, 'Let it go and got some sleep.']] });
+    if (lastL >= 2) L.push({ k: 4, t: 'Those losses are bugging me. Film session tonight?', o: [['Watch film', { x: { mental: 10 }, ch: 4, e: -4, rq: 1 }, 'Film night. They found two patterns to fix.'], ['Let it go', { e: 5, ch: -2 }, 'Let it go and got some sleep.']] });
     var q = L[Math.floor(rnd() * L.length)];
     return { w: 'Partner', t: q.t, o: q.o, k: q.k };
   }
@@ -12239,7 +12327,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmFxList(fx) {   // one entry per effect (a goal's text can hold commas, so never split the joined text)
     var t = [];
     if (fx.x) Object.keys(fx.x).forEach(function (k) { t.push((k === 'all' ? 'every skill' : k === 'focus' ? 'focus skill' : SKL[k]) + ' +' + fx.x[k] + ' XP'); });
-    if (fx.e) t.push((fx.e > 0 ? '+' : '') + fx.e + ' energy'); if (fx.ch) t.push('+' + fx.ch + ' chemistry'); if (fx.m) t.push('+' + money(fx.m)); if (fx.inj) t.push('injury risk'); if (fx.blk) t.push(fx.blk === 'partner' ? 'partner blocks' : 'Lily blocks'); if (fx.goal) t.push(PT_GOALS[fx.goal].d); if (fx.lv) t.push(fx.lv === 'go' ? 'she leaves at the next partner pick' : 'she stays if things change by then, and might anyway (better chemistry helps)');
+    if (fx.e) t.push((fx.e > 0 ? '+' : '') + fx.e + ' energy'); if (fx.ch) t.push((fx.ch > 0 ? '+' : '') + fx.ch + ' Trust'); if (fx.m) t.push('+' + money(fx.m)); if (fx.inj) t.push('injury risk'); if (fx.blk) t.push(fx.blk === 'partner' ? 'partner blocks' : 'Lily blocks'); if (fx.goal) t.push(PT_GOALS[fx.goal].d); if (fx.lv) t.push(fx.lv === 'go' ? 'she leaves at the next partner pick' : 'she stays if things change by then, and might anyway (better chemistry helps)');
     return t;
   }
 
@@ -12546,6 +12634,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (!c.retired && !c.world) cmWorldInit(c);   // older saves get their player world once (rivals and partner join it)
       ptHomeFix(c);   // and her partner moves onto her world player (src/30a)
       ptHistFix(c);   // and her partnership's history starts (src/30a, Stage 1)
+      ptCpFix(c);   // and her chemistry splits into its three parts, and Lily gets a preferred court side (src/30a, Stage 3)
       if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank
       if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
       if (!LOOK_N[c.lk] || (c.stage === 'pro' && c.lk !== 'pro')) c.lk = cmLookGuess(c);   // a pro wears the pro look (older saves kept varsity until season end)
@@ -12917,11 +13006,22 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (X.length) o += '<details class="fold"' + (cmFold.exes ? ' open' : '') + ' data-fold="exes"><summary><span class="mini">Former partners (' + X.length + ')</span></summary><div class="box"><table><thead><tr><th>Partner</th><th>Years</th><th>W-L</th><th>Titles</th><th>Best</th><th>Goals</th></tr></thead><tbody>' + X.map(function (e) { return '<tr><td>' + esc(e.n) + '</td><td>' + yrs(e.y0, e.y1) + '</td><td>' + e.w + '-' + e.l + '</td><td>' + e.t + '</td><td>' + esc(e.best || '-') + '</td><td>' + (e.gn ? e.gm + '/' + e.gn : '-') + '</td></tr>'; }).join('') + '</tbody></table></div></details>';
     return o ? '<div class="phist">' + o + '</div>' : '';
   }
+  // chemistry's three parts and the court sides (docs/partners.md Stage 3; rules in src/30a)
+  function cmChemHtml(c, p) {
+    var P = ptCp(c) || { com: 0, tru: 0, rhy: 0 }, bar = function (k, gk, col) { return '<div class="ebar cpb"><span class="mini tt" tabindex="0"' + tipA(PT_CPN[k], 'See [[' + gk + '|' + PT_CPN[k] + ']].') + '>' + PT_CPN[k] + '</span>' + segBar(P[k], 10, col) + '<b>' + Math.round(P[k]) + '</b></div>'; };
+    var o = '<div class="ebar"><span class="mini tt" tabindex="0"' + tipA('Chemistry', 'See [[chem|chemistry]].') + '>' + icon('heart', 11) + ' Chemistry</span>' + segBar(p.chem || 0, 10, 'var(--pink)') + '<b>' + Math.round(p.chem || 0) + '</b></div>' +
+      '<div class="cparts">' + bar('com', 'com', 'var(--up)') + bar('tru', 'tru', 'var(--good)') + bar('rhy', 'rhy', 'var(--sand)') + '</div>';
+    o = '<div class="chemw">' + o + '</div>';
+    var S = ptSides(c); if (!S) return o;
+    var cf = c.partner.cf || {}, F = ptSideFx(c), nm = ptFirst(c), sl = function (x) { return x === 'L' ? 'left' : 'right'; };
+    var who = function (n, side, off, pen) { return esc(n) + ' ' + sl(side) + (off ? ' <span class="offs">(off side' + (pen ? ', -' + pen : '') + ')</span>' : ''); };
+    return o + '<div class="mini cside"><span class="tt" tabindex="0"' + tipA('Court side', 'Lily prefers the ' + sl(ptLilySide0(c)) + ' side, ' + esc(nm) + ' the ' + sl(ptPartSide0(c)) + '. ' + (S.lo ? 'Lily is ' + Math.round(cf.l || 0) + '% comfortable on her off side. ' : '') + (S.po ? esc(nm) + ' is ' + Math.round(cf.p || 0) + '% comfortable on her off side. ' : '') + 'See [[cside|court side]].') + '>Sides: ' + who('Lily', S.l, S.lo, F[0]) + ' · ' + who(nm, S.p, S.po, F[1]) + '</span> <button type="button" class="btn ghost" data-act="pside">Switch sides</button></div>';
+  }
   function cmTeamScreen() {
     var c = CM, p = ptView(c), rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
     var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' PARTNER</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + esc(p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
       '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
-      (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + '<div class="ebar"><span class="mini tt" tabindex="0"' + tipA('Chemistry', 'See [[chem|chemistry]].') + '>' + icon('heart', 11) + ' Chemistry</span>' + segBar(p.chem || 0, 10, 'var(--pink)') + '<b>' + Math.round(p.chem || 0) + '</b></div>' + cmPartnerPros(p, true) + cmPartnerHist(c) + '</section>' : '';
+      (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + cmChemHtml(c, p) + cmPartnerPros(p, true) + cmPartnerHist(c) + '</section>' : '';
     var rivals = rv.length ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + rv.map(function (r) {
       var lead = r.w > r.l ? 'Lily leads' : r.w < r.l ? 'They lead' : r.w + r.l ? 'Dead even' : 'Haven\'t met yet';
       return '<div class="rival"><div class="rsprs">' + sprC(r.la, tok('--opp'), 'idle', 'mid', -1, 2) + sprC(r.lb, tok('--opp'), 'idle', 'mid', -1, 3) + '</div><div class="rinfo"><b>' + esc(r.a) + ' / ' + esc(r.b) + '</b><div class="mini">' + lead + ' · they play up about ' + r.edge + ' against her</div></div><div class="h2h px"><b>' + r.w + '-' + r.l + '</b><span>H2H</span></div></div>';
@@ -13061,6 +13161,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (a === 'wkd') { var W7 = cmWk7(c).slice(), di = +b.dataset.i, nk = CM_DKO[(CM_DKO.indexOf(W7[di]) + 1) % CM_DKO.length]; W7[di] = nk;
       if (W7.some(function (k2, j2) { return CM_DK[k2][0] > 0 && j2 !== 5; }) || nk !== 'rest') c.wk7 = W7; else { W7[di] = 'hard'; c.wk7 = W7; }   // keep at least one training day besides Saturday
       cmWkFocus = di; }
+    else if (a === 'pside') { var SS = ptSides(c); if (SS) ptSideSet(c, SS.l === 'L' ? 'R' : 'L'); }
     else if (a === 'wkpt') { if (b.dataset.i === 'auto') c.wkP = null; else { var DP = cmDayPlan(c), SP = ptShareDays(c, DP), pi = +b.dataset.i; SP[pi] = !SP[pi]; if (SP.filter(Boolean).length <= ptShareCap(c)) c.wkP = SP; } }
     else if (a === 'wkp') { var WP = CM_WKP.filter(function (p) { return p[0] === b.dataset.v; })[0]; if (WP) c.wk7 = WP[3].slice(); }
     else if (a === 'sub') { cmSubV = b.dataset.v; try { localStorage.setItem('eli-cm-sub', cmSubV); } catch (x) {} }
@@ -13333,7 +13434,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     ability: { l: 'ability', d: 'A learned move: a serve, a shot, a block call or a special trick. New ones are shaky at first and get reliable with match reps.' },
     ovr: { l: 'OVR', d: 'Overall rating: the average of the seven skills (serve, pass, set, hit, block, defense, mental).' },
     tv: { l: 'CourtRating', d: 'A real-world style level rating (about 0 to 13). Rec B players sit around 3 to 4, Open players 6 to 7, top pros 10+.' },
-    chem: { l: 'chemistry', d: 'How well the pair works together, 0 to 100. It builds every week and every match together. Higher chemistry means fewer block-call mix-ups and better morale.' },
+    chem: { l: 'chemistry', d: 'How well the pair works together, 0 to 100: the average of [[com|Communication]], [[tru|Trust]] and [[rhy|Rhythm]]. Each part can rise and fall.' },
+    com: { l: 'Communication', d: 'Talking on court, 0 to 100: cleaner block calls and seam calls, and a little better serve receive. Builds with every match and week together; rusts after six weeks without a match.' },
+    tru: { l: 'Trust', d: 'Belief in each other, 0 to 100: morale, and how errors land. Wins build it most, losses a little; a losing run, a missed season goal and saying no to her cost some.' },
+    rhy: { l: 'Rhythm', d: 'The set and the hit connecting, 0 to 100: better sets. Builds with matches and training days together (Train > Week); fades in a training week apart.' },
+    cside: { l: 'court side', d: 'Each player prefers the left or the right side. On her off side a player passes and hits up to 3 points worse, less as comfort builds there (+4% a match). The pair chooses who plays where on the Team page.' },
     rank: { l: 'ranking points', d: 'Points from event finishes, scaled by how big the event is. A result counts for 365 days. Pro and college rank teams like the World Federation: a team\'s best 8 results together; entry lists and seeds add each player\'s best 3 of their last 4. Youth ranks each player on her own: her best 4 results in her age group.' },
     reach: { l: 'reach', d: 'Standing reach: about 1.33 x height. Add the vertical to get the touch, and compare it with the net to see how far above it she can hit and block.' },
     vert: { l: 'vertical', d: 'Jump height on a hard court. Sand takes about 15% off. Plyos and strength raise it toward a personal limit; heavy leg work right before an event lowers it that week.' },
