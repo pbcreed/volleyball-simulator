@@ -226,9 +226,14 @@
       var pShot = over ? 0.05 : clamp(({ power: 0.06, balanced: 0.2, placement: 0.45 })[style] + Q.shot + (offP === 'place' ? 0.3 : offP === 'power' ? -0.2 : 0), 0.02, 0.95);
       var swings = AK.can.filter(function (t) { return SWINGS.indexOf(t) >= 0; }), shots = AK.can.filter(function (t) { return SWINGS.indexOf(t) < 0; });
       if (PRESS.on) pShot = clamp(pShot + 0.08, 0.02, 0.95);
+      // Eli, Dec 10 (1C): habits by level and volleyball IQ. A hitter with little volleyball IQ leans on her favourite
+      // shots; a smart one mixes. habG stretches her shot weights (and her swing-or-shot split) toward the favourites.
+      var habG = iqOn(plan) && !over && dps.length === 2 ? 1 + KR_HAB.k * (1 - iqW(hitter, plan)) : 1;
+      var habT = habG;   // her read trusts a strong habit more (the honest read, KR_TAU)
+      if (habG > 1) { var hS = Math.pow(pShot, habG); pShot = hS / (hS + Math.pow(1 - pShot, habG)); }
       var BW = { cross: 5, middle: 3, line: 2, roll: 4, poke: 3, highline: 2, cut: 1.5 };
       var hes = false, iqTilt = null;   // hes: K4b hesitation; Key Rallies K4: set below for a hitter who reads the block
-      function shotWeight(t) { return BW[t] * shotMul(AK, t) * (iqTilt ? iqTilt[t] || 1 : 1); }
+      function shotWeight(t) { var w0 = BW[t] * shotMul(AK, t); return (habG > 1 ? Math.pow(w0, habG) : w0) * (iqTilt ? iqTilt[t] || 1 : 1); }
       var blockSkill = eff(dps[blI], 'block', 1 - side, streak), hs = eff(hitter, 'hit', side, streak);
       var pPow = Math.max(0.03, Math.pow(clamp((hitter.hit + (hitter._bm ? hitter._bm.pw : 0) - 18) / 32, 0, 1), 2));
       var shortPen = depth === 0 && !over && ps.length === 2 && ev.some(function (x) { return x.a === 'pass' && x.short && x.i === hitI; }) ? 4 : 0;
@@ -323,6 +328,7 @@
       // how often this hitter sees the block in time to change her shot (no dice); K4: a smart hitter sees it more often
       function adjP() { var hsk = eff(hitter, 'hit', side, streak); return clamp(0.08 + ((iqAI && iqPart(plan, 'adj') ? (hsk + aiIQ(hitter, plan)) / 2 : hsk) - 50) / 70 + (sq === 'perfect' ? 0.08 : 0), 0.04, 0.45) * (0.3 + 0.7 * abM(hitter, 'vision')); }
       // Key Rallies K2: her attack. The AI's shot is drawn here with the automatic rally's dice; her shot and aim replace it.
+      var krFocus = false;   // Eli, Dec 10 (12C): she used What if on this attack
       var krAlt = null;   // Eli, Dec 10 (8B): her backup shot if she sees the block move ('stay': keep her shot; null: her own call)
       if (side === 0 && dps.length === 2 && krMine(manual, 0, hitI)) {
         var kShot = rnd() < pShot ? 'shot' : 'swing';
@@ -337,11 +343,12 @@
           aims: kAreas, facts: { sq: sq, over: !!over, power: Math.round(pPow * 100) / 100, hitter: hitI },
           aimOk: function (a) { return a && isFinite(+a.u) && isFinite(+a.v) ? { u: +a.u, v: +a.v } : null; },
           ai: { tech: kDir, aim: null, hes: pHes > 0 ? kHes : undefined }, hesOk: pHes > 0, altOk: !!(manual.auto && manual.auto.adjust),
-          see: function (R) {   // the block call she expects, as she reads the blocker
-            var sg = krSigma(((hitter._rd || 50) + hitter.hit) / 2 + 10 * abM(hitter, 'vision'), (abM(kBl, 'fake3') || abM(kBl, 'fake4')) ? 0.3 : 0);
-            return { sigma: Math.round(sg * 100) / 100, calls: krHonest(krBlur(R, iqAI ? iqCallMix(kBl) : callMix(over ? 'line' : kMode, hitter, kBl, sq), sg), sg, KR_TAU.calls), sd: { calls: krDoubt(sg, KR_TAU.calls) } };
+          focusOk: true,
+          see: function (R, fk) {   // the block call she expects, as she reads the blocker (fk: What if, a longer look; 2B: sharper with every call this blocker has made)
+            var L = krLearn(krSigma(((hitter._rd || 50) + hitter.hit) / 2 + 10 * abM(hitter, 'vision'), (abM(kBl, 'fake3') || abM(kBl, 'fake4')) ? 0.3 : 0) * (fk || 1), iqSeen(plan, 'call', 1 - side, blI), hitter, plan), sg = L.sigma;
+            return { sigma: Math.round(sg * 100) / 100, calls: krHonest(krBlur(R, iqAI ? iqCallMix(kBl) : callMix(over ? 'line' : kMode, hitter, kBl, sq), sg), sg, KR_TAU.calls), sd: { calls: krDoubt(sg, KR_TAU.calls) }, seen: L.n };
           }
-        }, function (ch) { krAlt = ch.alt || null; return resolveShot(ch.tech, ch.aim ? krAimClamp(kAreas[ch.tech], ch.aim) : null, pHes > 0 ? !!ch.hes : false); });
+        }, function (ch) { krAlt = ch.alt || null; krFocus = !!ch.focus; return resolveShot(ch.tech, ch.aim ? krAimClamp(kAreas[ch.tech], ch.aim) : null, pHes > 0 ? !!ch.hes : false); });
       }
       return resolveShot(null);
 
@@ -404,10 +411,10 @@
               if (pFk) o[best(bzC === 'line' ? 'angle' : 'line', dzC === 'cross' ? 'line' : 'cross')] += pFk;
               return o;
             },
-            see: function (R) {   // the hitter's shot mix, as she reads it; disguise blurs it
-              var mx = shotMix(), sg = krSigma(dps[dme]._rd || 50, Math.min(1.2, spk(hitter, 'magician')));
+            see: function (R, fk) {   // the hitter's shot mix, as she reads it; disguise blurs it; 2B: sharper with every shot this hitter has hit
+              var mx = shotMix(), L = krLearn(krSigma(dps[dme]._rd || 50, Math.min(1.2, spk(hitter, 'magician'))) * (fk || 1), iqSeen(plan, 'shot', side, hitI), dps[dme], plan), sg = L.sigma;
               // adj: how often this hitter changes her shot when she sees the block (a trait she shows all match, not a read of this ball)
-              return { sigma: Math.round(sg * 100) / 100, shots: krHonest(krBlur(R, mx, sg), sg, KR_TAU.shots), sd: { shots: krDoubt(sg, KR_TAU.shots) }, adj: Math.round(adjP() * 20) / 20 };
+              return { sigma: Math.round(sg * 100) / 100, shots: krHonest(krBlur(R, mx, sg), sg, KR_TAU.shots * habT), sd: { shots: krDoubt(sg, KR_TAU.shots * habT) }, seen: L.n, adj: Math.round(adjP() * 20) / 20 };
             }
           }, function (ch) {
             var pS = krPredPick(manual, 'shots', AK.can);   // K5: in a prediction, the shot she can't see yet is drawn from her read
@@ -439,6 +446,7 @@
         var awayB = !over && ev.sp && spAway(ev.sp, 1 - side, blI);
         if (awayB && iqAI) pAdj = Math.min(0.9, pAdj * 2 + 0.25);   // K4b (choice 2A): a blocker who has left the net is easy to see: an open net
         if (hes) pAdj = Math.min(0.9, pAdj + 0.08);   // K4b: holding the swing gives her longer to see them
+        if (krFocus && krMine(manual, side, hitI)) pAdj = Math.min(0.9, pAdj + KR_FOCUS.adj);   // 12C: a longer look at the block (What if) finds it moving a little more often
         // K4b: the setter showed the attack on two. A blocker who doesn't read the fake honours her and is late to the hitter.
         var optLate = optFake && bz !== 'none' && !over && rnd() >= clamp(0.35 + (aiIQ(dps[blI], plan) - 50) / 150, 0.1, 0.8);
         var adjusted = false, fooled = false;

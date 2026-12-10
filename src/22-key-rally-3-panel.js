@@ -28,6 +28,11 @@
     var n = K.n; $('krCommit').disabled = true; $('krBack').disabled = true;
     setTimeout(function () { if (play && play.kr === K && K.n === n && K.d) { $('krCommit').disabled = !krReady(); $('krBack').disabled = false; } }, KR_SETTLE);
   }
+  // Eli, Dec 10 (1C, "make bad sets easier to visualize"): a set that is tight or off the net is a fact both sides see. It gets
+  // a coloured chip and a coloured contact ring on the court; what it does to the swing is in the tooltip.
+  var KR_SQ_BAD = { tight: '#f2a03d', off: '#e2574a', over: '#e2574a' };
+  var KR_SQ_TIP = { tight: 'Tight to the net: the block is right on the ball, so a hard swing is risky. Hitters turn to shots (roll, cut, poke) more often.', off: 'Off the net: the hitter is too far back to hit down hard. Expect a shot or a safer, slower swing, and more errors.', over: 'The ball is coming over the net on its own.' };
+  function krSqChip(sq, who) { var bad = KR_SQ_BAD[sq]; return '<span class="kc' + (bad ? ' kcBad" style="box-shadow: inset 0 0 0 2px ' + bad : '') + '"' + (bad ? tipA(who + ' set', KR_SQ_TIP[sq]) : '') + '>' + who + ' set: ' + (bad ? '<b>' : '') + esc(KR_SQ[sq] || sq) + (bad ? '</b>' : '') + '</span>'; }
   function krChip(h, th, t) { return '<span class="kc"' + (th ? tipA(th, t) : '') + '>' + h + '</span>'; }
   function krNm(p) { var n = (p && p.name) || 'Bare'; return esc(/^Opp\b/.test(n) ? n : n.split(' ')[0]); }
   // what she perceives: facts she can see, and her read of the other side (blurred, drawn once)
@@ -38,9 +43,9 @@
     if (d.kind === 'receive') o.push(krChip('Server: <b>' + krNm(d.opponent) + '</b>'), rd);
     else if (d.kind === 'serve') { o.push(rd); if (s) s.recv.forEach(function (r, i) { if (r.weak.length || r.side !== 'none') o.push(krChip('<b>' + krNm(play.M.them[i]) + '</b>' + (r.weak.length ? ' struggles with ' + r.weak.map(function (t) { return esc(SVL[t] || t); }).join(', ') : '') + (r.side !== 'none' ? (r.weak.length ? ',' : '') + ' weak side ' + esc(r.side) : ''))); }); }
     else if (d.kind === 'set') { o.push(krChip('Pass: ' + (['poor', 'good', 'perfect'][f.q] || 'good'))); if (f.tight) o.push(krChip('tight to the net')); if (f.wet) o.push(krChip('wet ball')); }
-    else if (d.kind === 'attack') o.push(krChip('Set: ' + (KR_SQ[f.sq] || f.sq)), rd);
+    else if (d.kind === 'attack') o.push(krSqChip(f.sq, 'Your'), rd);
     else if (d.kind === 'adjust') o.push(krChip('You see: block ' + (KR_SIDE[f.block] || f.block) + ', defender ' + (KR_SIDE[f.def] || f.def)));
-    else if (d.kind === 'defend') { o.push(krChip(f.role === 'block' ? 'You block' : 'You defend')); if (f.role === 'defend') o.push(krChip('Call: ' + esc(String(CALLL[f.call] || f.call).replace(/^\d · /, '')))); o.push(rd); }
+    else if (d.kind === 'defend') { o.push(krChip(f.role === 'block' ? 'You block' : 'You defend')); if (f.role === 'defend') o.push(krChip('Call: ' + esc(String(CALLL[f.call] || f.call).replace(/^\d · /, '')))); if (f.sq && !f.over) o.push(krSqChip(f.sq === 'option' ? 'tight' : f.sq, 'Their')); o.push(rd); }
     return o.filter(Boolean).join('');
   }
   function krLab(d, id) { var o = d.options.filter(function (x) { return x.id === id; })[0]; return o ? o.label : id; }
@@ -122,7 +127,9 @@
     $('krReset').disabled = !(s.spot || s.aim || s.zone || s.seam || s.hes || s.alt || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));
     krDraw();
     $('krKey').innerHTML = krKeyHtml(d);
-    var bh = $('krPanel').offsetHeight; if (ST.on && bh !== KRV.barH) { KRV.barH = bh; stFit(); }   // the bar's rows changed: keep the court clear of it
+    // the bar's rows changed: keep the court clear of it. The bar is as wide as the court, so a new court size can change
+    // its rows again: fit until it settles (three tries at most)
+    for (var fi = 0, bh; ST.on && fi < 3 && (bh = $('krPanel').offsetHeight) !== KRV.barH; fi++) { KRV.barH = bh; stFit(); }
   }
   // the block the screen shows: her team's call when she defends, the block she sees when she adjusts, and when she
   // attacks, her read of their block (the darker, the more likely). Each: zone, strength, defending side, hit point.
@@ -474,6 +481,8 @@
     if (ct) {   // the attack's contact point, with a dashed line from the hitter
       var cp0 = P(ct.p.x, ct.p.y, ct.p.z || 0), hp0 = P(ps0[ct.s][ct.i].x, ps0[ct.s][ct.i].y);
       g.strokeStyle = 'rgba(27,35,64,0.8)'; g.lineWidth = 1.2 * u; g.setLineDash([2 * u, 2 * u]); line(hp0, cp0); g.setLineDash([]);
+      var sq0 = (d.info || {}).sq, sqC = KR_SQ_BAD[sq0 === 'option' ? 'tight' : sq0];   // 1C: a bad set shows on the court too
+      if (sqC) dot(cp0, 9, null, sqC, 2.5);
       dot(cp0, 6, null, '#1b2340', 2); dot(cp0, 1.6, '#1b2340');
     }
     var sp = A ? s.spot || krBase(d) : null, mm = sp ? spP(c0, sp.u, sp.v) : null;
@@ -593,5 +602,6 @@
     if (s.seam) ch.seam = s.seam;
     if (d.hes) ch.hes = !!s.hes;
     if (d.alt && s.alt && s.alt !== s.tech) ch.alt = s.alt;
+    if (d.focus) ch.focus = !!d.focused;   // 12C: What if was used on this attack
     return ch;
   }

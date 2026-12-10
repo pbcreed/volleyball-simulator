@@ -277,7 +277,7 @@
   function krFinish() {
     var K = play.kr, M = play.M, M2 = K.drv.M;
     while (!M2.res) K.drv.next();
-    if (M2.rallies[K.k]) { M2.rallies[K.k].kr = K.n; if (krLily()) krXpMark(M2.rallies[K.k], krXpSk(K.hist)); }
+    if (M2.rallies[K.k]) { M2.rallies[K.k].kr = K.n; if (krLily()) { krXpMark(M2.rallies[K.k], krXpSk(K.hist)); K.reads = krReads(K, M2.rallies[K.k]); if (K.reads) M2.rallies[K.k].krr = K.reads; } }
     play.krLast = K.k; play.krCi = K.ci; play.krHist = K.hist;   // K7: her picks, for the replay's tags
     M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
     current.res = M.res; current.sets = M.sets; current.line = M.line;
@@ -301,6 +301,10 @@
   // XP for playing a key rally (Eli, Dec 8, 5B and 12C): +1 a key rally in her career, split across the skills of the picks she
   // made herself (a Hand back makes none), before the match's XP multiplier. Added after the match with its bonus (src/37).
   var KR_XP = 1;
+  // Eli, Dec 10 (5C): a read of hers that came true (the read check) also earns KR_READ_XP, half Defense and half Mental
+  // (the two skills her Reading and volleyball IQ come from). Counted on the rally (r.krr), added with the match's bonus (src/37).
+  var KR_READ_XP = 1;
+  function krReads(K, r) { var n = 0; (K.hist || []).forEach(function (h) { var f = krOutcome(K, h, r.ev, r.tl, 0); if (f && f.read === true) n++; }); return n; }
   function krSkillOf(d) { return d.kind === 'receive' ? 'pass' : d.kind === 'serve' ? 'serve' : d.kind === 'set' ? 'set' : d.kind === 'defend' ? (d.info && d.info.role === 'block' ? 'block' : 'def') : 'hit'; }
   function krXpSk(hist) { return (hist || []).map(function (h) { return h.sk; }).filter(function (k) { return SK.indexOf(k) >= 0; }); }
   // the shares are rounded to 0.001 and the last skill takes what's left, so three picks still add up to the full KR_XP (not 0.999)

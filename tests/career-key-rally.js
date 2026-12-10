@@ -92,8 +92,8 @@ async function control(browser, lay) {
   check(b1.shown && b1.off && b1.txt === 'Take rally · 0' && !(await A.ev(`krCan()`)), L + 'after 3, Take rally is used up for this match (' + b1.txt + ')');
   const played = run.out.filter((o) => o.n > 0);
   check(played.length === 3 && played.every((o) => o.krx && Math.abs(Object.values(o.krx).reduce((a, b) => a + b, 0) - 1) < 1e-6), L + 'each key rally she played gives +1 XP split across her picks\' skills (' + played.map((o) => JSON.stringify(o.krx)).join(' ') + ')');
-  const bon = await A.ev(`(function () { var M = play.M, b = XPF.cm.bonus(M, M.us[0].st), x = 0, t = 0; M.rallies.forEach(function (r) { if (r.krx) Object.keys(r.krx).forEach(function (k) { x += r.krx[k]; }); }); SK.forEach(function (k) { t += b[k] || 0; }); var M2 = { sets: M.sets, res: M.res, line: M.line, rallies: [] }, b2 = XPF.cm.bonus(M2, M.us[0].st), t2 = 0; SK.forEach(function (k) { t2 += b2[k] || 0; }); return Math.round((t - t2) * 1000) / 1000 === Math.round(x * 1000) / 1000 && x === 3; })()`);
-  check(bon, L + 'the 3 XP are in the match\'s XP bonus');
+  const bon = await A.ev(`(function () { var M = play.M, b = XPF.cm.bonus(M, M.us[0].st), x = 0, t = 0, rd = 0; M.rallies.forEach(function (r) { if (r.krx) Object.keys(r.krx).forEach(function (k) { x += r.krx[k]; }); if (r.krr) rd += r.krr; }); SK.forEach(function (k) { t += b[k] || 0; }); var M2 = { sets: M.sets, res: M.res, line: M.line, rallies: [] }, b2 = XPF.cm.bonus(M2, M.us[0].st), t2 = 0; SK.forEach(function (k) { t2 += b2[k] || 0; }); return { ok: Math.round((t - t2) * 1000) / 1000 === Math.round((x + rd * KR_READ_XP) * 1000) / 1000 && x === 3, rd: rd }; })()`);
+  check(bon.ok, L + 'the 3 XP are in the match\'s XP bonus, plus ' + bon.rd + ' for her reads that came true (5C)');
   const match = await A.ev(MATCH);
   await finishMatch(A);
   const career = await A.ev(CAREER);
