@@ -54,11 +54,25 @@
   // player's serves, shots or block calls she has seen, the less blurred her read of the next one (faster for smart
   // players, the computer players' own learning speed). Counts are not mixed into the read: one hitter's shots come
   // from many different sets and blocks, and measured, mixing them in made the read wrong more often.
-  function krLearn(sigma, seen, p, plan) {
-    var n = 0; if (seen) Object.keys(seen).forEach(function (k) { n += seen[k] || 0; });
+  function krLearn(sigma, seen, p, plan, note) {
+    var n = (note || 0) * KR_NOTE.n; if (seen) Object.keys(seen).forEach(function (k) { n += seen[k] || 0; });
     if (!n) return { sigma: sigma, n: 0 };
     var k0 = IQ.k0 + IQ.k1 * (1 - iqW(p, plan));
-    return { sigma: sigma * Math.sqrt(k0 / (k0 + n)), n: n };
+    return { sigma: sigma * Math.sqrt(k0 / (k0 + n)), n: Math.round(n) };
+  }
+  // Eli, Dec 10 (2C): scouting notes. What she has seen of an opponent in earlier meetings (her career keeps it, src/30b)
+  // comes into the match on the plan: plan.krNotes[i] = { s: shots, c: block calls, z: serves } for their player i, each
+  // 0 to 5. A note counts as KR_NOTE.n things seen (krLearn), so her read of a team she knows starts sharper. Her reads
+  // only: nothing in the match changes. krSeenOf counts the same three things in the rallies of a match so far.
+  var KR_NOTE = { n: 2 };
+  function krNote(plan, s, i, k) { var N = plan && plan.krNotes; return (N && s === 1 && N[i] && N[i][k]) || 0; }
+  function krSeenOf(rallies, upto) {
+    var o = [{ s: 0, c: 0, z: 0 }, { s: 0, c: 0, z: 0 }];
+    for (var j = 0; j < upto && j < rallies.length; j++) (rallies[j].ev || []).forEach(function (e) {
+      if (e.a === 'serve' && e.s === 1 && o[e.i]) o[e.i].z++;
+      else if (e.a === 'attack' && e.dir) { if (e.s === 1 && o[e.i]) o[e.i].s++; else if (e.s === 0 && e.call && e.bi != null && !e.over && o[e.bi]) o[e.bi].c++; }
+    });
+    return o;
   }
   // a choice among options by value (higher is better), softened by tau so it stays a mix, drawn with one die
   function iqPick(vals, tau, R) {
@@ -321,7 +335,7 @@
         ai: { spot: null },
         see: function (R, fk) {
           var ty = serveTypes(), top = Object.keys(ty).reduce(function (a, b) { return ty[b] > ty[a] ? b : a; });
-          var L = krLearn(krSigma(rp._rd || 50, 0) * (fk || 1), iqSeen(plan, 'zone', sv, si), rp, plan), sg = L.sigma;   // 2B: sharper with every serve this server has hit
+          var L = krLearn(krSigma(rp._rd || 50, 0) * (fk || 1), iqSeen(plan, 'zone', sv, si), rp, plan, krNote(plan, sv, si, 'z')), sg = L.sigma;   // 2B: sharper with every serve this server has hit
           return { types: krHonest(krBlur(R, ty, sg), sg, KR_TAU.types), zones: krHonest(krBlur(R, krNorm(serveZW(top)), sg), sg, KR_TAU.zones), sigma: Math.round(sg * 100) / 100, sd: { types: krDoubt(sg, KR_TAU.types), zones: krDoubt(sg, KR_TAU.zones) }, seen: L.n };
         }
       }, function (ch) { if (ch.spot) ev.sp.at['r' + (1 - sv) + rme] = ch.spot; return resolveServe(null); });

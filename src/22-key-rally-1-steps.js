@@ -44,13 +44,34 @@
   function krLeft() { return current && current.cm ? Math.max(0, KR_USES - krUsed(play.M)) : Infinity; }
   // a decided key rally can't be played again or simulated over before it has been seen (commitment)
   function krHeld() { return !!(play && play.krLast != null && play.ri <= play.krLast && !play.segs); }
-  function krCan() { var nx = play ? play.ri + (play.segs ? 1 : 0) : 0; return krTake() && !play.done && !play.kr && krLeft() > 0 && nx < play.M.rallies.length && !(play.krLast != null && nx <= play.krLast); }
+  // Eli, Dec 10 (choice 13D): the data bar. In her career a rally can be taken once she has seen enough of these two
+  // opponents: their serves, attacks and block calls so far this match (krSeenOf), plus her scouting notes from earlier
+  // meetings (plan.krNotes, each note point worth KR_BAR.note). The bar is full at KR_BAR.full and Take rally needs
+  // KR_BAR.need of it; the three uses a match stay (KR_USES). Outside her career there is no bar.
+  var KR_BAR = { full: 24, need: 0.5, note: 0.5 };
+  function krBar() {
+    if (!play || !play.M || !(current && current.cm)) return 1;
+    var nx = play.ri + (play.segs ? 1 : 0), B = play.krBarC;
+    if (!B || B.M !== play.M || B.nx !== nx) {
+      var n = 0, N = current.plan && current.plan.krNotes, add = function (o) { n += (o.s || 0) + (o.c || 0) + (o.z || 0); };
+      krSeenOf(play.M.rallies, nx).forEach(add); var nn = 0; if (N) N.forEach(function (o) { nn += (o.s || 0) + (o.c || 0) + (o.z || 0); });
+      B = play.krBarC = { M: play.M, nx: nx, v: clamp((n + nn * KR_BAR.note) / KR_BAR.full, 0, 1) };
+    }
+    return B.v;
+  }
+  function krCan() { var nx = play ? play.ri + (play.segs ? 1 : 0) : 0; return krTake() && !play.done && !play.kr && krLeft() > 0 && krBar() >= KR_BAR.need && nx < play.M.rallies.length && !(play.krLast != null && nx <= play.krLast); }
   function krBtnUpd() {
     var b = $('krBtn'); if (!b) return;
     var req = !!(play && (play.krReq || play.kr));
     b.hidden = !krTake(); b.disabled = !!(play && play.kr) || (!req && !krCan()); b.setAttribute('aria-pressed', String(req));
     var left = krTake() ? krLeft() : Infinity;   // her career: how many are left this match
-    b.textContent = left === Infinity ? 'Take rally' : 'Take rally · ' + left;
+    if (left === Infinity) { b.textContent = 'Take rally'; b.removeAttribute('data-tip'); b.removeAttribute('data-tiph'); return; }
+    // her career: the uses left and the data bar (13D), with a mark where a rally can be taken
+    var v = krBar(), ok = v >= KR_BAR.need;
+    b.innerHTML = 'Take rally · ' + left + '<span class="krData' + (ok ? ' on' : '') + '" aria-hidden="true"><i style="width:' + Math.round(v * 100) + '%"></i></span>';
+    b.setAttribute('data-tiph', 'Data on them: ' + Math.round(v * 100) + '%');
+    b.setAttribute('data-tip', 'What Lily has seen of these two: their serves, attacks and block calls this match, and her scouting notes from earlier meetings. A rally can be taken once the bar is half full, up to ' + KR_USES + ' a match. The more she has seen, the sharper her read in the rally.');
+    b.setAttribute('aria-label', 'Take rally, ' + left + ' left, data ' + Math.round(v * 100) + ' percent' + (ok ? '' : ', not enough yet'));
   }
   // pre (a saved match reopened mid-way through a key rally, src/30c): the picks she had committed are made again, in
   // order, and she carries on from her next decision

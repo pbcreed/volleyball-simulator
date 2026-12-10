@@ -168,6 +168,10 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 .krWhat, .krPv { scroll-margin-bottom: 68px; }
 .krAct .btn { flex: 1 1 auto; min-height: 36px; }
 #krBtn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
+#krBtn .krData { display: block; position: relative; height: 4px; margin-top: 3px; background: rgba(127, 127, 127, .35); border-radius: 2px; overflow: hidden; }
+#krBtn .krData i { display: block; height: 100%; background: currentColor; opacity: .55; }
+#krBtn .krData.on i { opacity: 1; }
+#krBtn .krData::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: currentColor; }
 @media (pointer: coarse) { .krOpts .btn, .krAct .btn { min-height: 42px; } }
 /* Stadium (Eli, Dec 8, choice 1B): the key rally is a dark command bar along the bottom of a full-size court on wide screens
    (the court sits a little higher, its top sky trimmed: stFit), a dark sheet under the court on phones; Stadium's own words */
@@ -4295,11 +4299,25 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // player's serves, shots or block calls she has seen, the less blurred her read of the next one (faster for smart
   // players, the computer players' own learning speed). Counts are not mixed into the read: one hitter's shots come
   // from many different sets and blocks, and measured, mixing them in made the read wrong more often.
-  function krLearn(sigma, seen, p, plan) {
-    var n = 0; if (seen) Object.keys(seen).forEach(function (k) { n += seen[k] || 0; });
+  function krLearn(sigma, seen, p, plan, note) {
+    var n = (note || 0) * KR_NOTE.n; if (seen) Object.keys(seen).forEach(function (k) { n += seen[k] || 0; });
     if (!n) return { sigma: sigma, n: 0 };
     var k0 = IQ.k0 + IQ.k1 * (1 - iqW(p, plan));
-    return { sigma: sigma * Math.sqrt(k0 / (k0 + n)), n: n };
+    return { sigma: sigma * Math.sqrt(k0 / (k0 + n)), n: Math.round(n) };
+  }
+  // Eli, Dec 10 (2C): scouting notes. What she has seen of an opponent in earlier meetings (her career keeps it, src/30b)
+  // comes into the match on the plan: plan.krNotes[i] = { s: shots, c: block calls, z: serves } for their player i, each
+  // 0 to 5. A note counts as KR_NOTE.n things seen (krLearn), so her read of a team she knows starts sharper. Her reads
+  // only: nothing in the match changes. krSeenOf counts the same three things in the rallies of a match so far.
+  var KR_NOTE = { n: 2 };
+  function krNote(plan, s, i, k) { var N = plan && plan.krNotes; return (N && s === 1 && N[i] && N[i][k]) || 0; }
+  function krSeenOf(rallies, upto) {
+    var o = [{ s: 0, c: 0, z: 0 }, { s: 0, c: 0, z: 0 }];
+    for (var j = 0; j < upto && j < rallies.length; j++) (rallies[j].ev || []).forEach(function (e) {
+      if (e.a === 'serve' && e.s === 1 && o[e.i]) o[e.i].z++;
+      else if (e.a === 'attack' && e.dir) { if (e.s === 1 && o[e.i]) o[e.i].s++; else if (e.s === 0 && e.call && e.bi != null && !e.over && o[e.bi]) o[e.bi].c++; }
+    });
+    return o;
   }
   // a choice among options by value (higher is better), softened by tau so it stays a mix, drawn with one die
   function iqPick(vals, tau, R) {
@@ -4562,7 +4580,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         ai: { spot: null },
         see: function (R, fk) {
           var ty = serveTypes(), top = Object.keys(ty).reduce(function (a, b) { return ty[b] > ty[a] ? b : a; });
-          var L = krLearn(krSigma(rp._rd || 50, 0) * (fk || 1), iqSeen(plan, 'zone', sv, si), rp, plan), sg = L.sigma;   // 2B: sharper with every serve this server has hit
+          var L = krLearn(krSigma(rp._rd || 50, 0) * (fk || 1), iqSeen(plan, 'zone', sv, si), rp, plan, krNote(plan, sv, si, 'z')), sg = L.sigma;   // 2B: sharper with every serve this server has hit
           return { types: krHonest(krBlur(R, ty, sg), sg, KR_TAU.types), zones: krHonest(krBlur(R, krNorm(serveZW(top)), sg), sg, KR_TAU.zones), sigma: Math.round(sg * 100) / 100, sd: { types: krDoubt(sg, KR_TAU.types), zones: krDoubt(sg, KR_TAU.zones) }, seen: L.n };
         }
       }, function (ch) { if (ch.spot) ev.sp.at['r' + (1 - sv) + rme] = ch.spot; return resolveServe(null); });
@@ -5037,7 +5055,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
           ai: { tech: kDir, aim: null, hes: pHes > 0 ? kHes : undefined }, hesOk: pHes > 0, altOk: !!(manual.auto && manual.auto.adjust),
           focusOk: true,
           see: function (R, fk) {   // the block call she expects, as she reads the blocker (fk: What if, a longer look; 2B: sharper with every call this blocker has made)
-            var L = krLearn(krSigma(((hitter._rd || 50) + hitter.hit) / 2 + 10 * abM(hitter, 'vision'), (abM(kBl, 'fake3') || abM(kBl, 'fake4')) ? 0.3 : 0) * (fk || 1), iqSeen(plan, 'call', 1 - side, blI), hitter, plan), sg = L.sigma;
+            var L = krLearn(krSigma(((hitter._rd || 50) + hitter.hit) / 2 + 10 * abM(hitter, 'vision'), (abM(kBl, 'fake3') || abM(kBl, 'fake4')) ? 0.3 : 0) * (fk || 1), iqSeen(plan, 'call', 1 - side, blI), hitter, plan, krNote(plan, 1 - side, blI, 'c')), sg = L.sigma;
             return { sigma: Math.round(sg * 100) / 100, calls: krHonest(krBlur(R, iqAI ? iqCallMix(kBl) : callMix(over ? 'line' : kMode, hitter, kBl, sq), sg), sg, KR_TAU.calls), sd: { calls: krDoubt(sg, KR_TAU.calls) }, seen: L.n };
           }
         }, function (ch) { krAlt = ch.alt || null; krFocus = !!ch.focus; return resolveShot(ch.tech, ch.aim ? krAimClamp(kAreas[ch.tech], ch.aim) : null, pHes > 0 ? !!ch.hes : false); });
@@ -5104,7 +5122,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
               return o;
             },
             see: function (R, fk) {   // the hitter's shot mix, as she reads it; disguise blurs it; 2B: sharper with every shot this hitter has hit
-              var mx = shotMix(), L = krLearn(krSigma(dps[dme]._rd || 50, Math.min(1.2, spk(hitter, 'magician'))) * (fk || 1), iqSeen(plan, 'shot', side, hitI), dps[dme], plan), sg = L.sigma;
+              var mx = shotMix(), L = krLearn(krSigma(dps[dme]._rd || 50, Math.min(1.2, spk(hitter, 'magician'))) * (fk || 1), iqSeen(plan, 'shot', side, hitI), dps[dme], plan, krNote(plan, side, hitI, 's')), sg = L.sigma;
               // adj: how often this hitter changes her shot when she sees the block (a trait she shows all match, not a read of this ball)
               return { sigma: Math.round(sg * 100) / 100, shots: krHonest(krBlur(R, mx, sg), sg, KR_TAU.shots * habT), sd: { shots: krDoubt(sg, KR_TAU.shots * habT) }, seen: L.n, adj: Math.round(adjP() * 20) / 20 };
             }
@@ -7576,13 +7594,34 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function krLeft() { return current && current.cm ? Math.max(0, KR_USES - krUsed(play.M)) : Infinity; }
   // a decided key rally can't be played again or simulated over before it has been seen (commitment)
   function krHeld() { return !!(play && play.krLast != null && play.ri <= play.krLast && !play.segs); }
-  function krCan() { var nx = play ? play.ri + (play.segs ? 1 : 0) : 0; return krTake() && !play.done && !play.kr && krLeft() > 0 && nx < play.M.rallies.length && !(play.krLast != null && nx <= play.krLast); }
+  // Eli, Dec 10 (choice 13D): the data bar. In her career a rally can be taken once she has seen enough of these two
+  // opponents: their serves, attacks and block calls so far this match (krSeenOf), plus her scouting notes from earlier
+  // meetings (plan.krNotes, each note point worth KR_BAR.note). The bar is full at KR_BAR.full and Take rally needs
+  // KR_BAR.need of it; the three uses a match stay (KR_USES). Outside her career there is no bar.
+  var KR_BAR = { full: 24, need: 0.5, note: 0.5 };
+  function krBar() {
+    if (!play || !play.M || !(current && current.cm)) return 1;
+    var nx = play.ri + (play.segs ? 1 : 0), B = play.krBarC;
+    if (!B || B.M !== play.M || B.nx !== nx) {
+      var n = 0, N = current.plan && current.plan.krNotes, add = function (o) { n += (o.s || 0) + (o.c || 0) + (o.z || 0); };
+      krSeenOf(play.M.rallies, nx).forEach(add); var nn = 0; if (N) N.forEach(function (o) { nn += (o.s || 0) + (o.c || 0) + (o.z || 0); });
+      B = play.krBarC = { M: play.M, nx: nx, v: clamp((n + nn * KR_BAR.note) / KR_BAR.full, 0, 1) };
+    }
+    return B.v;
+  }
+  function krCan() { var nx = play ? play.ri + (play.segs ? 1 : 0) : 0; return krTake() && !play.done && !play.kr && krLeft() > 0 && krBar() >= KR_BAR.need && nx < play.M.rallies.length && !(play.krLast != null && nx <= play.krLast); }
   function krBtnUpd() {
     var b = $('krBtn'); if (!b) return;
     var req = !!(play && (play.krReq || play.kr));
     b.hidden = !krTake(); b.disabled = !!(play && play.kr) || (!req && !krCan()); b.setAttribute('aria-pressed', String(req));
     var left = krTake() ? krLeft() : Infinity;   // her career: how many are left this match
-    b.textContent = left === Infinity ? 'Take rally' : 'Take rally · ' + left;
+    if (left === Infinity) { b.textContent = 'Take rally'; b.removeAttribute('data-tip'); b.removeAttribute('data-tiph'); return; }
+    // her career: the uses left and the data bar (13D), with a mark where a rally can be taken
+    var v = krBar(), ok = v >= KR_BAR.need;
+    b.innerHTML = 'Take rally · ' + left + '<span class="krData' + (ok ? ' on' : '') + '" aria-hidden="true"><i style="width:' + Math.round(v * 100) + '%"></i></span>';
+    b.setAttribute('data-tiph', 'Data on them: ' + Math.round(v * 100) + '%');
+    b.setAttribute('data-tip', 'What Lily has seen of these two: their serves, attacks and block calls this match, and her scouting notes from earlier meetings. A rally can be taken once the bar is half full, up to ' + KR_USES + ' a match. The more she has seen, the sharper her read in the rally.');
+    b.setAttribute('aria-label', 'Take rally, ' + left + ' left, data ' + Math.round(v * 100) + ' percent' + (ok ? '' : ', not enough yet'));
   }
   // pre (a saved match reopened mid-way through a key rally, src/30c): the picks she had committed are made again, in
   // order, and she carries on from her next decision
@@ -11242,6 +11281,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (fb) us.forEach(function (p) { p.mental = clamp(p.mental + fb, 1, 99); p.set = clamp(p.set + Math.round(fb * 0.75), 1, 99); p.pass = clamp(p.pass + Math.round(fb * 0.5), 1, 99); });
     var len = evLen(E), stk = evStakes(E); rd = evRd(E);
     var ps = cmPS(c), plan = autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: watch !== true, big: stk.big, opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, blocker: ps.blk === 'none' ? 'none' : ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' }, us, them);
+    var kn = cmNotesOf(c, O.tid); if (kn) plan.krNotes = kn;   // 2C: her notes on these two sharpen her reads in a key rally (no result changes)
     var L = { base: base, riv: riv ? riv.id : null, tid: O.tid || null, mult: cmMatchMul(base), crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, len: len, plan: plan, usLabel: 'Lily + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name };   // the match's recipe: what a watched match, or the clock's live box (src/34a), plays
     if (watch === 'box') { cmBoxStart(L); return; }
     if (watch) {
@@ -11262,6 +11302,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmAfterMatchRun(M, base, riv) {
     var c = CM = C.cm, E = c.ev; if (!E) { renderCM(); return; }
     var opp0 = E.opp;   // kept for the former-partner line below
+    if (opp0 && opp0.tid) cmNotesAdd(c, opp0.tid, M);   // 2C: what she saw of these two goes in her scouting notes
     E.opp = null;   // this round's opponent is used up; it stayed scouted while the match was watched, so the screen didn't scout another
     hlAfterMatch(M, base);   // highlights: no randomness, so results are unchanged
     var st = M.us[0].st, win = M.res === 'W', sets = M.sets.map(function (s) { return s[0] + '-' + s[1]; }).join(', '), rd = E.kind === 'dual' ? '' : evRd(E);
@@ -11879,6 +11920,32 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var wt = T.map(function (t) { var d = (t.o - tgt) / 1.5; return Math.exp(-d * d) + 1e-6; }), sum = wt.reduce(function (a, b) { return a + b; }, 0), r = wdR(W) * sum, j = 0;
     while (j < wt.length - 1 && (r -= wt[j]) > 0) j++;
     return { t: T[j], riv: cmRivalOf(c, T[j]), tgt: tgt };
+  }
+  // Scouting notes (Eli, Dec 10, choice 2C): what Lily has seen of a world player in earlier matches, kept on her career as
+  // c.notes[playerId] = [shots, block calls, serves, year], each 0 to CM_NOTES.cap. A match against a player adds what she
+  // saw of her (a CM_NOTES.per-th of the count) to CM_NOTES.keep of the old note; a note fades by CM_NOTES.fade a year
+  // unmet, and only the CM_NOTES.max most recent players are kept. The notes sharpen her reads in a key rally and
+  // pre-fill the Take rally data bar (src/15 krNote, src/22 krBar); they change no match result.
+  var CM_NOTES = { keep: 0.5, per: 4, cap: 5, fade: 0.7, max: 60 };
+  function cmNoteIds(tid) { var ids = String(tid || '').split('-'); return ids.length === 2 && ids[0] && ids[1] ? ids : null; }
+  function cmNotesOf(c, tid) {
+    var ids = cmNoteIds(tid); if (!ids || !c.notes) return null;
+    var out = ids.map(function (id) {
+      var n = c.notes[id], f = n ? Math.pow(CM_NOTES.fade, Math.max(0, (c.year || 0) - (n[3] || 0))) : 0, r = function (v) { return Math.round((v || 0) * f * 10) / 10; };
+      return n ? { s: r(n[0]), c: r(n[1]), z: r(n[2]) } : { s: 0, c: 0, z: 0 };
+    });
+    return out.some(function (o) { return o.s + o.c + o.z > 0; }) ? out : null;
+  }
+  function cmNotesAdd(c, tid, M) {
+    var ids = cmNoteIds(tid); if (!ids || !M || !M.rallies) return;
+    var seen = krSeenOf(M.rallies, M.rallies.length), old = cmNotesOf(c, tid) || [{ s: 0, c: 0, z: 0 }, { s: 0, c: 0, z: 0 }];
+    c.notes = c.notes || {};
+    ids.forEach(function (id, j) {
+      var up = function (k) { return Math.round(Math.min(CM_NOTES.cap, old[j][k] * CM_NOTES.keep + seen[j][k] / CM_NOTES.per) * 10) / 10; };
+      c.notes[id] = [up('s'), up('c'), up('z'), c.year || 0];
+    });
+    var all = Object.keys(c.notes);
+    if (all.length > CM_NOTES.max) all.sort(function (a, b) { return (c.notes[a][3] || 0) - (c.notes[b][3] || 0); }).slice(0, all.length - CM_NOTES.max).forEach(function (id) { delete c.notes[id]; });
   }
   // the event is over: everyone in it gets a finish (duals: only Lily and her partner have a result)
   function cmWorldFinish(c, E, fin) {
@@ -12692,6 +12759,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (!c.pfix) cmPartnerFix(c);
       if (c.pending && c.pending.type === 'partner' && c.pending.opts && c.pending.opts[0] && !c.pending.opts[0].role && !c.pending.opts[0].keep) c.pending.opts = cmPartnerChoice();   // older offers had no trade-offs
       if (!c.retired && !c.world) cmWorldInit(c);   // older saves get their player world once (rivals and partner join it)
+      if (!c.notes || typeof c.notes !== 'object' || Array.isArray(c.notes)) c.notes = {};   // her scouting notes (src/30b, Dec 10): older saves start with none
       ptHomeFix(c);   // and her partner moves onto her world player (src/30a)
       ptHistFix(c);   // and her partnership's history starts (src/30a, Stage 1)
       if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank

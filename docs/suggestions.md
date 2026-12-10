@@ -3,6 +3,12 @@
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
 
+## World players have no lasting habits yet · December 10, 2026
+**Author:** Claude (Key Rallies, scouting notes) · **Status:** idea, waiting on Eli · **Version:** the scouting notes pull request
+- **Read in the source:** an opponent team is made new for every match (`makeOpp` in `cmNextOppDraw`): the two names and looks come from the player world, but their skills, favourite shots and serve habits are drawn again each time. So a rival's hitter may love the cut shot in one match and the line in the next.
+- **What it means today:** scouting notes (Eli's pick 2C) can only sharpen how clearly Lily reads a team she has met; they can't remember "she hits cut", because that isn't the same next time.
+- **Option:** give each world player a small fixed style (favourite shots, serve habits) from her own seed, so a rival plays like herself every time and notes can hold real habits. It changes who Lily meets a little, so it would go in with a weekly re-tune.
+
 ## Should spreading a skill over more days teach it better? · December 9, 2026
 **Author:** Claude (career clock, gains by day) · **Status:** idea, waiting on Eli · **Version:** the gains-by-day pull request
 - **Read in the source:** since gains come by the day, a skill's XP for the week is the same however its hours are spread over the days (only her energy each morning changes it). Two hours of passing on one day count the same as two days of one hour.
