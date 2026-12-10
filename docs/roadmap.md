@@ -1,12 +1,12 @@
 # Roadmap
 
-## While you were away (nightly run, December 9, 2026)
-- **Merged since the last run (December 8-9):** match screen, Stadium only, clean screen (#87); playtest prep with invented brand names, build number, feedback and tester view (#88); first-five-minutes guide (#97); key rallies play smoothly (#89), at full speed (#94), matched to the Stadium screen with livelier replays and the seam lane (#98); What if rebuilt around her read (#102), its comet ghost ball and More button (#112, #114); real shot names (#104); kills no longer look out and the ghost runs to your spot (#105); phone court and Commit row fixes (#106); coach's view polish (#107); Both blocks button and a clear court on short screens (#110, #117); Stadium Skip replay no longer covers Take rally (#96) and the court no longer shrinks during key rallies (#118); a well-placed digger digs more (#119); serve receive position matters (#109); soft cross, line and seam look different (#108); calmer tooltips (#111, #113); set animation tank top (#115); smoother animations everywhere (#120); game plan removed, who blocks kept (#100); a watched career match saves and resumes (#103) and Take rally in Lily's career, 3 a match (#116); save size limit check (#91), save check in 7 pieces (#95), playback loop moved to its own part (#93); docs (#90, #92, #99, #101).
-- **Merged by this run:** nothing. The one open pull request waits on Eli.
-- **Waiting on Eli:** #121 graded digs (a playtest: a ball right at her should be dug clearly more often than one she barely reaches).
-- **Live page:** `main` at `7e5e930` (published Dec 9, 08:36 UTC, nightly run).
+## While you were away (nightly run, December 10, 2026)
+- **Merged since the last run (December 9-10):** graded digs (#121); Wardrobe dresses the match players (#123), crop top, leggings and bike shorts (#130), sun shirt (#135); save file export on the live page (#124); a reload no longer re-draws the next opponent (#125); weekly re-tune: youth digs follow ball control, pro kill rate back to real (#127); abilities tried early and steadied slowly (#129); fixes for the ball skip after an overpass and sliding passes (#132), the underhand serve frames (#137) and a missing replay tag (#138); the career clock: pause and three speeds (#131), career dice (#136), days with events on Saturday (#140), the week planned day by day (#142), energy and injuries by the day (#144), the live score box (#147), gains by the day (#151); partner system Stages 0, 1, 2 and parts of 4: one home for her partner (#134), history, requests, season goal and signal cards (#139), partners can leave and she can ask anyone (#141), shared pro coach (#143), ask her to work on a skill (#145), training days together (#146); Bare's rec career code retired (#152); project health: mannequin picture and key rally screen split into smaller parts (#148, #149); docs (#126, #128, #133, #150, #153).
+- **Merged by this run:** #154 first-career guide waits for the birthday splash, gains a clock step, and story chips no longer split a sentence (small fix, checks green, no save or balance change).
+- **Waiting on Eli:** nothing. No pull requests are open.
+- **Live page:** `main` at `25e6333` (published Dec 10, 08:36 UTC, nightly run).
 
-**Updated:** December 9, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
+**Updated:** December 10, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** the nightly run, or a Claude session in the Project when Eli asks. Pull requests don't edit statuses (`AGENTS.md`, rule 5). The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
 
 Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not started**, **Proposed** (needs Eli's go-ahead before anyone builds it).
@@ -24,7 +24,7 @@ Two facts shape every option:
 
 | PR | What it is | Before merging |
 |---|---|---|
-| #121 | Key rallies: graded digs, a well-placed digger digs more than one who barely gets there | A playtest on computer and phone |
+| — | Nothing open right now | — |
 
 **Closed by Eli (December 4):** #10 (ChatGPT's theme proposals; Claude's stage looks replace them) and #14 (ChatGPT's character studies).
 
@@ -55,11 +55,11 @@ Two facts shape every option:
 | N3 | **Skipping a replay corrupts the match report and XP.** | ChatGPT | **Done** (#28, December 6: replay restores the set line). |
 | N4 | Skip can drop a confirmed game-plan change. | ChatGPT | **Replaced**: the game plan was removed (#100). |
 | N5 | Garbled highlight text ("andets a hand on it"). | ChatGPT | Not started. |
-| N6 | Rec "Family first" keeps the old training hours. | Claude | Not started. Eli picks: fit hours to the new budget, or warn before advancing. |
-| N7 | Rec week button does nothing on event day. | Claude | Not started. |
+| N6 | Rec "Family first" keeps the old training hours. | Claude | **Replaced**: Bare's rec career was retired (#152). |
+| N7 | Rec week button does nothing on event day. | Claude | **Replaced**: Bare's rec career was retired (#152). |
 | N8 | Keyboard focus slips behind the Scouting report. | Claude | Not started. |
 | N9 | A college-and-pro year is labeled "Pro tour" for the whole year. | Claude | Not started. |
-| N10 | Publish `main` to the live claude.ai page. | Claude only | **Done**, now once a night (see **While you were away** for the commit live). |
+| N10 | Publish `main` to the live claude.ai page. | Claude only | **Done**, after every merge plus a nightly catch-up (see **While you were away** for the commit live). |
 
 N2 and N3 come first because ordinary buttons can change career progress.
 
@@ -145,7 +145,7 @@ Eli approved the design on December 5 (worked out with ChatGPT). It is an option
 | D2 | Show intended vs. actual serve targets. | ChatGPT | Proposed |
 | D3 | Scouting recommends only counters the team has learned. | ChatGPT | Proposed |
 | D4 | Link post-match findings to example rallies. | ChatGPT | Partly done in #12 (replay links on the result screen). |
-| D5 | Partnership history. | Claude | Proposed |
+| D5 | Partnership history. | Claude | **Done** (#139, partner Stage 1). |
 | D6 | Should weak results limit pro opportunities? Run seeded careers with training adjusted for each level first. | Claude | Proposed |
 | D7 | Opening serve of each set: the game carries the server forward. Check the FIVB rule per format first. | ChatGPT | Proposed |
 | D8 | Measure tier II and III specialization win rates. | Claude | Not started (measurement only). |
@@ -173,7 +173,7 @@ A phone release comes after the computer download. Still open: the wrapper (app 
 
 ## Decisions waiting on Eli, most urgent first
 0. **Key Rallies (5a):** answered December 5. Next decisions come as playtests (K3, K3R, K6, K7, K8) and approvals (K0 realism numbers, any rate shift in K4).
-1. **Approve the career-safety fixes** (N2, N4–N9) and pick the remedy for N6.
+1. **Approve the career-safety fixes** (N5, N8, N9).
 2. **UI look (V6):** decided. Playtest the polished Train in each look (Options > Look) on the live page. Optional: whether long rows should show only 8 hours of blocks until you go past them (see `docs/suggestions.md`).
 4. **Career pages:** which page next (Home P1, Calendar P3, Team P4). Highlights (P5) are decided and built.
 5. **More block cues** beyond the timing fix (V3).
