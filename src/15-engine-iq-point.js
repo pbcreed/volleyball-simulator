@@ -81,10 +81,14 @@
   // for that part. The decision answers once: a committed choice can't be taken back (driver.commit).
   function krAsk(m, kind, ev, info, done) {
     m.n = (m.n || 0) + 1;
+    // Eli, Dec 10 (choice 7): a touch she leaves to herself (plan.krAuto: her receive spot and her set by default) is
+    // played exactly as an automatic rally plays it. It is no decision: nothing is asked and nothing joins her picks.
+    if (m.auto && m.auto[kind]) { var ai0 = info.ai || {}; return done({ tech: ai0.tech, aim: info.aimOk ? ai0.aim || null : undefined, spot: ai0.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai0.hes : undefined, alt: info.altOk ? null : undefined }); }
     var R = srng(hashN('krsee:' + m.seed + ':' + m.n)), d = { kr: true, kind: kind, touch: kind, ev: ev, n: m.n, player: info.player, opponent: info.opponent || null,
-      options: info.options || [], aims: info.aims || null, area: info.area || null, seam: !!info.seamOk, hes: !!info.hesOk, now: info.now || null, info: info.facts || {}, _ai: info.ai };
+      options: info.options || [], aims: info.aims || null, area: info.area || null, seam: !!info.seamOk, hes: !!info.hesOk, alt: !!info.altOk, now: info.now || null, info: info.facts || {}, _ai: info.ai };
     d.see = info.see ? info.see(R) : null;   // drawn once, here, and then fixed
     d.cover = info.cover || null;
+    d.open = info.open || null;
     d.resume = function (choice) {
       var ch = choice && typeof choice === 'object' ? choice : {}, ai = info.ai || {}, ok = {};
       ok.tech = d.options.some(function (o) { return o.id === ch.tech; }) ? ch.tech : ai.tech;
@@ -92,7 +96,8 @@
       ok.spot = d.area && ch.spot ? krClamp(d.area, ch.spot) : ai.spot || null;
       if (info.seamOk) ok.seam = ch.seam === 'mine' || ch.seam === 'yours' ? ch.seam : null;   // K4b (choice 7A): who takes a seam ball, called before the attack
       if (info.hesOk) ok.hes = typeof ch.hes === 'boolean' ? ch.hes : !!ai.hes;   // K4b (choices 4A, 5A): hold the swing a beat
-      m.log.push({ kind: kind, n: d.n, choice: ok, raw: JSON.parse(JSON.stringify(ch)), same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai.hes : undefined }) });
+      if (info.altOk) ok.alt = ch.alt === 'stay' || d.options.some(function (o) { return o.id === ch.alt; }) ? ch.alt : null;   // Eli, Dec 10 (8B): her backup if she sees the block move (null: her own call)
+      m.log.push({ kind: kind, n: d.n, choice: ok, raw: JSON.parse(JSON.stringify(ch)), same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai.hes : undefined, alt: info.altOk ? null : undefined }) });
       return done(ok);
     };
     return { decision: d };
@@ -127,7 +132,7 @@
   // One match in which the career character (us[ci]) plays the rallies `on(k)` says (k = rally number) as key rallies.
   // driver.decision() is the pending decision, driver.commit(decision, choice) answers it once, driver.next() plays on.
   function krMatch(us, them, fmt, plan, len, seed, from, ci, on) {
-    var kr = { kr: true, i: ci, on: on || function () { return true; }, log: [] };
+    var kr = { kr: true, i: ci, on: on || function () { return true; }, log: [], auto: (plan && plan.krAuto) || null };
     var ctx = matchCtx(seed == null ? newSeed() : seed), pl = Object.assign({}, plan, { spatial: true });
     var driver = ctx.run(function () { return matchDriver(us, them, fmt, pl, len, from, kr); }), next = driver.next;
     driver.seed = driver.M.seed = ctx.seed; driver.kr = kr;
@@ -208,15 +213,24 @@
   // the one her read rates likeliest (their shot when she defends, their block call when she attacks, their serve when she
   // receives); the copies play to the end of the point, and the most common run of touches is the one returned.
   // Her read only: nothing the real rally has drawn is used. Returns { run, top: { key, id } | null, n, ok }.
-  function krTopRead(d) {
+  // Eli, Dec 10 (3B): her read of the shot that will come. Her read of the hitter's habits, and on the share of balls
+  // where this hitter sees the block in time (see.adj), the shot that call c with her at spot leaves most open (d.open).
+  function krShotRead(d, c, spot) {
+    var s = d.see || {}; if (!s.shots) return null;
+    var a = d.open && s.adj ? s.adj : 0, op = a ? d.open(c || (d.info && d.info.call), spot || null) : {}, o = {};
+    Object.keys(s.shots).forEach(function (t) { o[t] = Math.round(((1 - a) * s.shots[t] + a * (op[t] || 0)) * 100) / 100; });
+    return o;
+  }
+  function krTopRead(d, ch) {
     var s = d.see || {}, key = d.kind === 'defend' ? 'shots' : d.kind === 'attack' ? 'calls' : d.kind === 'receive' ? 'types' : null, mix = key && s[key];
+    if (mix && key === 'shots') mix = krShotRead(d, ch && ch.tech, ch && ch.spot);
     if (!mix) return null;
     var best = null; Object.keys(mix).forEach(function (k) { if (mix[k] > 0 && (best == null || mix[k] > mix[best])) best = k; });
     return best == null ? null : { key: key, id: best };
   }
   function krLikely(src, log, d, choice, opt) {
     opt = opt || {};
-    var top = krTopRead(d), f = null; if (top) { f = {}; f[top.key] = top.id; }
+    var top = krTopRead(d, choice), f = null; if (top) { f = {}; f[top.key] = top.id; }
     var res = krPredict(src, log, d, choice, { n: opt.n || 24, force: f, full: true }), G = {}, best = null;
     res.runs.forEach(function (run) {
       var sig = run.end + '|' + run.ev.map(function (e) { return e.a + e.s + (e.i != null ? e.i : ''); }).join(',');
@@ -291,7 +305,7 @@
         ai: { spot: null },
         see: function (R) {
           var ty = serveTypes(), top = Object.keys(ty).reduce(function (a, b) { return ty[b] > ty[a] ? b : a; }), sg = krSigma(rp._rd || 50, 0);
-          return { types: krBlur(R, ty, sg), zones: krBlur(R, krNorm(serveZW(top)), sg), sigma: Math.round(sg * 100) / 100 };
+          return { types: krHonest(krBlur(R, ty, sg), sg, KR_TAU.types), zones: krHonest(krBlur(R, krNorm(serveZW(top)), sg), sg, KR_TAU.zones), sigma: Math.round(sg * 100) / 100, sd: { types: krDoubt(sg, KR_TAU.types), zones: krDoubt(sg, KR_TAU.zones) } };
         }
       }, function (ch) { if (ch.spot) ev.sp.at['r' + (1 - sv) + rme] = ch.spot; return resolveServe(null); });
     }

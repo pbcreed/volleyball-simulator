@@ -44,7 +44,7 @@ const HELP = `window.KR = {
 };`;
 // three key rallies, each played to the end (closeAt: [key rally number, picks] to stop at, for the close-and-reopen runs)
 const PLAY3 = (closeAt) => `(function () {
-  var k = 7, out = [], free = 0;   // from rally 7 (6 before the Dec 9 re-tune): in this seeded match the 2nd and 3rd key rallies then have two decisions each
+  var k = 8, out = [], free = 0;   // from rally 8 (7 before Dec 10, when her receive spot and set became her own): in this seeded match the 2nd key rally then has three decisions, the 3rd two, and one in between never reaches her (free)
   while (KR.used() < 3 && k < play.M.rallies.length - 2) {
     if (!KR.take(k)) { k++; continue; }
     var n = KR.used(), r = KR.go(${closeAt ? 'KR.used() + 1 === ' + closeAt[0] + ' ? ' + closeAt[1] + ' : null' : 'null'});   // stop only in the key rally it closes in (the others play to the end)
@@ -151,7 +151,9 @@ async function setting(browser) {
   const lbl = () => P.ev(`$('mmOpt').querySelector('[data-mmo="kr"]').textContent`);
   check(await lbl() === 'Take rally', 'Options > Key rallies starts on Take rally');
   await P.page.click('#mmOpt [data-mmo="kr"]');
-  check(await lbl() === 'Off' && await P.ev(`localStorage.getItem('eli-kr')`) === 'off', 'one click turns it Off, kept on this device');
+  check(await lbl() === 'Take rally, every touch' && await P.ev(`localStorage.getItem('eli-kr')`) === 'all', 'one click: every touch (her receive spot and set too), kept on this device');
+  await P.page.click('#mmOpt [data-mmo="kr"]');
+  check(await lbl() === 'Off' && await P.ev(`localStorage.getItem('eli-kr')`) === 'off', 'the next click turns it Off, kept on this device');
   await P.page.click('#mmOpt [data-mmo="back"], #mmOpt [data-mmo="close"]');
   check(await P.ev(TO_MATCH) === 'watching', 'a career reaches its first watched match');
   const b = await P.ev(`(setPause(true), mresSkipTo(2), KR.btn())`);

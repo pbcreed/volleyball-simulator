@@ -583,4 +583,18 @@
     ks.forEach(function (k) { o[k] = tot ? Math.round(o[k] / tot * 100) / 100 : 0; });
     return o;
   }
+  // Eli, Dec 10 (3B): an honest read. A blurred tendency whose likeliest entry is simply the biggest noisy number looks
+  // surer than it is, so her read is pulled toward "no idea" by how much of what she sees is noise: with habits that
+  // differ by tau (the spread of the logs of real shares, measured over real players) and her noise sigma, the share she
+  // should believe is the noisy one to the power tau^2 / (tau^2 + sigma^2). A shot shown at 30% then comes about 30%.
+  var KR_TAU = { shots: 0.85, calls: 1.0, types: 1.35, zones: 0.55 };
+  function krTrust(sigma, tau) { return tau * tau / (tau * tau + sigma * sigma); }
+  function krHonest(mix, sigma, tau) {
+    var w = krTrust(sigma, tau), tot = 0, o = {};
+    Object.keys(mix).forEach(function (k) { o[k] = mix[k] > 0 ? Math.pow(mix[k], w) : 0; tot += o[k]; });
+    Object.keys(mix).forEach(function (k) { o[k] = tot ? Math.round(o[k] / tot * 100) / 100 : 0; });
+    return o;
+  }
+  // what is left of her doubt about one share after that (the logs' spread): the ranges in What if are one of these either way
+  function krDoubt(sigma, tau) { return Math.round(Math.sqrt(tau * tau * sigma * sigma / (tau * tau + sigma * sigma)) * 100) / 100; }
   function krNorm(mix) { var tot = 0, o = {}; Object.keys(mix).forEach(function (k) { tot += Math.max(0, mix[k]); }); Object.keys(mix).forEach(function (k) { o[k] = tot ? Math.max(0, mix[k]) / tot : 0; }); return o; }
