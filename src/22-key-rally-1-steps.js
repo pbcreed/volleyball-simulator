@@ -15,6 +15,7 @@
     shot: { cross: 'A hard swing across the court, to the far corner.', roll: 'A soft topspin shot over the block, deep into the court.' },
     serve: { basic: 'A plain serve: safe, rarely an ace.' },
     seam: 'A ball between you and your partner. Mine: you take it. Yours: she does. No call: whoever is closer goes. A call she misses can mean you both go for it, or neither does.',
+    alt: 'If she sees the block move in time. Her call: she picks for herself. Stay: she hits this shot anyway. A named shot: she switches to it when it looks better against the block she sees.',
     hes: 'Hold your swing a beat to watch the defenders commit. They can\'t read you early and you see the court longer, but the swing is a little weaker and a little riskier.'
   };
   var KR_SETTLE = 300;   // ms after a decision shows before Commit and Hand back take a press
@@ -30,7 +31,12 @@
   // Lily's career (Eli, Dec 8: 1D, 2C, 3A, 9A, 11B): Take rally in her own watched matches, 3 a match, unless Options >
   // Key rallies is Off (a setting of this device, like Look: never in the save). A key rally that never came to her
   // (an ace, or an error before her first touch) doesn't use one up. Practice, Idle Tour and Bare's matches don't have it.
-  var KR_USES = 3, KR_PREF_KEY = 'eli-kr', KR_PREFS = ['take', 'off'], KR_PREF_L = { take: 'Take rally', off: 'Off' };
+  var KR_USES = 3, KR_PREF_KEY = 'eli-kr', KR_PREFS = ['take', 'all', 'off'], KR_PREF_L = { take: 'Take rally', all: 'Take rally, every touch', off: 'Off' };
+  // Eli, Dec 10 (choices 7 and 8B): by default she picks her own receive spot and her own set, and seeing the block move is
+  // no pause (her backup, on the attack). "Every touch" asks her all of it, as before. Kept on the plan the key rally is
+  // played with (plan.krAuto), so a saved match replays each key rally with the touches it was played with.
+  var KR_AUTO = { receive: 1, set: 1, adjust: 1 };
+  function krAuto() { return krPref() === 'all' ? null : JSON.parse(JSON.stringify(KR_AUTO)); }
   function krPref() { var v = null; try { v = localStorage.getItem(KR_PREF_KEY); } catch (e) {} return KR_PREFS.indexOf(v) >= 0 ? v : KR_PREFS[0]; }
   function krLily() { return !!(current && current.cm && current.xp && current.xp.kind === 'cm'); }
   function krCareer() { return krLily() && !current.auto && krPref() !== 'off'; }
@@ -38,18 +44,40 @@
   function krLeft() { return current && current.cm ? Math.max(0, KR_USES - krUsed(play.M)) : Infinity; }
   // a decided key rally can't be played again or simulated over before it has been seen (commitment)
   function krHeld() { return !!(play && play.krLast != null && play.ri <= play.krLast && !play.segs); }
-  function krCan() { var nx = play ? play.ri + (play.segs ? 1 : 0) : 0; return krTake() && !play.done && !play.kr && krLeft() > 0 && nx < play.M.rallies.length && !(play.krLast != null && nx <= play.krLast); }
+  // Eli, Dec 10 (choice 13D): the data bar. In her career a rally can be taken once she has seen enough of these two
+  // opponents: their serves, attacks and block calls so far this match (krSeenOf), plus her scouting notes from earlier
+  // meetings (plan.krNotes, each note point worth KR_BAR.note). The bar is full at KR_BAR.full and Take rally needs
+  // KR_BAR.need of it; the three uses a match stay (KR_USES). Outside her career there is no bar.
+  var KR_BAR = { full: 24, need: 0.5, note: 0.5 };
+  function krBar() {
+    if (!play || !play.M || !(current && current.cm)) return 1;
+    var nx = play.ri + (play.segs ? 1 : 0), B = play.krBarC;
+    if (!B || B.M !== play.M || B.nx !== nx) {
+      var n = 0, N = current.plan && current.plan.krNotes, add = function (o) { n += (o.s || 0) + (o.c || 0) + (o.z || 0); };
+      krSeenOf(play.M.rallies, nx).forEach(add); var nn = 0; if (N) N.forEach(function (o) { nn += (o.s || 0) + (o.c || 0) + (o.z || 0); });
+      B = play.krBarC = { M: play.M, nx: nx, v: clamp((n + nn * KR_BAR.note) / KR_BAR.full, 0, 1) };
+    }
+    return B.v;
+  }
+  function krCan() { var nx = play ? play.ri + (play.segs ? 1 : 0) : 0; return krTake() && !play.done && !play.kr && krLeft() > 0 && krBar() >= KR_BAR.need && nx < play.M.rallies.length && !(play.krLast != null && nx <= play.krLast); }
   function krBtnUpd() {
     var b = $('krBtn'); if (!b) return;
     var req = !!(play && (play.krReq || play.kr));
     b.hidden = !krTake(); b.disabled = !!(play && play.kr) || (!req && !krCan()); b.setAttribute('aria-pressed', String(req));
     var left = krTake() ? krLeft() : Infinity;   // her career: how many are left this match
-    b.textContent = left === Infinity ? 'Take rally' : 'Take rally · ' + left;
+    if (left === Infinity) { b.textContent = 'Take rally'; b.removeAttribute('data-tip'); b.removeAttribute('data-tiph'); return; }
+    // her career: the uses left and the data bar (13D), with a mark where a rally can be taken
+    var v = krBar(), ok = v >= KR_BAR.need;
+    b.innerHTML = 'Take rally · ' + left + '<span class="krData' + (ok ? ' on' : '') + '" aria-hidden="true"><i style="width:' + Math.round(v * 100) + '%"></i></span>';
+    b.setAttribute('data-tiph', 'Data on them: ' + Math.round(v * 100) + '%');
+    b.setAttribute('data-tip', 'What Lily has seen of these two: their serves, attacks and block calls this match, and her scouting notes from earlier meetings. A rally can be taken once the bar is half full, up to ' + KR_USES + ' a match. The more she has seen, the sharper her read in the rally.');
+    b.setAttribute('aria-label', 'Take rally, ' + left + ' left, data ' + Math.round(v * 100) + ' percent' + (ok ? '' : ', not enough yet'));
   }
   // pre (a saved match reopened mid-way through a key rally, src/30c): the picks she had committed are made again, in
   // order, and she carries on from her next decision
   function krStart(pre) {
     var M = play.M, k = play.ri, ci = Math.max(0, M.us.findIndex(function (p) { return p.isEli; })), st = k ? M.rallies[k - 1].state : null, c0 = st && st.flip ? 1 : 0;
+    current.plan.krAuto = pre ? pre.auto || null : krAuto();   // a key rally reopened from a save keeps the touches it began with
     var F = krFrom(M, k), from = F.from, seed = F.seed;   // a timeout already called before this rally (ours always comes first) is kept
     // K5: the rally as it starts, for "what if" copies (krPredict), taken before the real rally moves any player
     var src = { us: krSnap(M.us), them: krSnap(M.them), fmt: current.fmt, plan: JSON.parse(JSON.stringify(current.plan)), len: current.len, seed: seed, from: from && { r: from.r, rallies: from.rallies.slice(), forceTO: from.forceTO }, k: k, ci: ci };
@@ -75,6 +103,8 @@
   // played it or it won the point, red when it beat them or went wrong).
   var KR_DIR = { cross: 'cross', line: 'line', middle: 'seam', roll: 'roll shot', cut: 'cut shot', poke: 'poke', highline: 'high line shot' }, KR_Q = ['poor', 'good', 'perfect'];
   function krShotW(e) { if (!e || e.shot === 'free') return 'free ball'; var w = KR_DIR[e.dir] || 'shot'; return e.shot === 'swing' && /^(cross|line|seam)$/.test(w) ? (e.soft ? 'soft ' + w : w + ' swing') : w; }   // a soft swing keeps its direction: "soft cross", never a bare "attack"
+  function krDirW(t) { var w = KR_DIR[t] || t; return /^(cross|line|seam)$/.test(w) ? 'a ' + w + ' swing' : 'a ' + w; }
+  function krBlkW(z) { return z === 'none' ? 'no block' : (z === 'angle' ? 'an ' : 'a ') + z + ' block'; }
   function krSay(a, e) { return a.a === 'attack' && e && e.dir ? krShotW(e) : TLR_SAY[a.a] || a.a; }
   // her pick as a point on the sand (metres): her spot, her aim, or her serve's target
   function krPickPt(d, s) {
@@ -100,7 +130,7 @@
     };
     // how far from her pick it was played or came down (left out under 0.2 m: a zone's own spot says nothing new)
     var dist = function (lab) { if (!ball || !h.pt) return ''; var m = Math.sqrt(Math.pow(ball.x - h.pt.x, 2) + Math.pow(ball.y - h.pt.y, 2)); return m < 0.2 ? '' : ' ' + m.toFixed(1) + ' m from ' + lab + '.'; };
-    var k = h.kind, e, o;
+    var k = h.kind, e, o, read = null, mine = false;
     if (k === 'receive') {
       e = find(function (x) { return x.a === 'serve' || x.a === 'serr' || x.a === 'ace'; });
       if (find(function (x) { return x.a === 'serr'; })) { w.push('Their serve went out.'); good = true; }
@@ -115,13 +145,15 @@
     } else if (k === 'defend') {
       e = find(function (x) { return x.a === 'attack' && x.s === 1; });
       if (e) {
-        w.push('They hit a ' + krShotW(e) + '.');
+        // Eli, Dec 10 (4B): her read next to what came. A fact, not a grade: the read was hers, the shot was theirs.
+        if (h.rd && h.rd.k === 'shots' && h.rd.id && e.dir) { read = h.rd.id === e.dir; w.push(read ? 'You read ' + krDirW(h.rd.id) + ', and they hit it.' : 'You read ' + krDirW(h.rd.id) + ', they hit a ' + krShotW(e) + (e.adj ? ' after seeing the block.' : '.')); }
+        else w.push('They hit a ' + krShotW(e) + '.');
         ball = flightOf(1, ['attack']);
         o = find(function (x) { return x.a === 'block' || x.a === 'dig' || x.a === 'kill' || x.a === 'aerr' || x.a === 'net' || x.a === 'whistle'; });
         if (!o) { good = null; }
-        else if (o.a === 'block' && me(o)) { w.push(o.cover ? 'You got a touch on it at the net.' : 'You blocked it.'); good = true; }
+        else if (o.a === 'block' && me(o)) { w.push(o.cover ? 'You got a touch on it at the net.' : 'You blocked it.'); good = true; mine = true; }
         else if (o.a === 'block') { w.push(nm(o.s, o.i) + ' blocked it.'); good = true; }
-        else if (o.a === 'dig' && me(o)) { w.push('You dug it, ' + KR_Q[o.q] + '.' + (dist('your spot') ? ' It came' + dist('your spot') : '')); good = true; }
+        else if (o.a === 'dig' && me(o)) { w.push('You dug it, ' + KR_Q[o.q] + '.' + (dist('your spot') ? ' It came' + dist('your spot') : '')); good = true; mine = o.q > 0; }
         else if (o.a === 'dig') { w.push(nm(o.s, o.i) + ' dug it.' + (dist('your spot') ? ' It came' + dist('your spot') : '')); good = true; }
         else if (o.a === 'kill' && o.tool) { w.push('It came off the block and out.'); good = false; }   // a tool: the ball mark is out of the court, and that is right
         else if (o.a === 'kill' && o.shankLost) { w.push('Dug, but shanked out of reach.'); good = false; }
@@ -145,13 +177,17 @@
       e = find(function (x) { return x.a === 'attack' && me(x); });
       if (e) {
         var sw = krShotW(e); sw = sw.charAt(0).toUpperCase() + sw.slice(1);
+        // 4B: her read of their block next to the block that came (a fake counts as the block it ends in)
+        var zr = h.rd && h.rd.k === 'blk' ? h.rd.z : null, za = e.call && CALLSET[e.call] ? (e.miss && e.call === 'pull' ? 'line' : CALLSET[e.call][0]) : null;
+        if (zr && za && !e.over) { read = zr === za; w.push(read ? 'You read ' + krBlkW(zr) + ', and it came.' : 'You read ' + krBlkW(zr) + ', they ' + (za === 'none' ? 'pulled off the net.' : 'blocked ' + za + '.')); }
+        if (e.adj && h.alt !== undefined) w.push('She saw the block and switched.');   // 8B: her backup, or her own call
         ball = flightOf(0, ['attack']);
         o = find(function (x) { return x.a === 'block' || x.a === 'dig' || x.a === 'kill' || x.a === 'aerr' || x.a === 'net' || x.a === 'whistle'; });
         if (!o) w.push(sw + '.');
-        else if (o.a === 'kill' && o.tool) { w.push(sw + ': off the block and out. Kill!'); good = true; }
-        else if (o.a === 'kill' && o.shankLost) { w.push(sw + ': they shanked the dig. Kill!'); good = true; }
-        else if (o.a === 'kill' && beat) { w.push(sw + ': too hot for ' + nm(beat.s, beat.i) + '. Kill!'); good = true; }
-        else if (o.a === 'kill') { w.push(sw + ': kill!' + (dist('your aim') ? ' It landed' + dist('your aim') : '')); good = true; }
+        else if (o.a === 'kill' && o.tool) { w.push(sw + ': off the block and out. Kill!'); good = true; mine = true; }
+        else if (o.a === 'kill' && o.shankLost) { w.push(sw + ': they shanked the dig. Kill!'); good = true; mine = true; }
+        else if (o.a === 'kill' && beat) { w.push(sw + ': too hot for ' + nm(beat.s, beat.i) + '. Kill!'); good = true; mine = true; }
+        else if (o.a === 'kill') { w.push(sw + ': kill!' + (dist('your aim') ? ' It landed' + dist('your aim') : '')); good = true; mine = true; }
         else if (o.a === 'block' && !o.cover) { w.push(sw + ': blocked by ' + nm(o.s, o.i) + '.'); good = false; }
         else if (o.a === 'block') { w.push(sw + ': touched by the block.'); good = null; }
         else if (o.a === 'dig') { w.push(sw + ': dug by ' + nm(o.s, o.i) + ', ' + KR_Q[o.q] + '.' + (dist('your aim') ? ' It went' + dist('your aim') : '')); good = null; }
@@ -168,7 +204,7 @@
         good = r2 ? r2.a === 'kill' : null;
       }
     }
-    return { n: n, txt: w.join(' '), pick: h.pt, ball: ball, good: good };
+    return { n: n, txt: w.join(' '), pick: h.pt, ball: ball, good: good, read: read, mine: mine };   // read: her read came true (4B); mine: her own touch won the ball (6B)
   }
   // 2B on either court: her pick (gold, dashed), where the ball went (a ring, green or red) and a line between them
   // what her last pick led to (Eli, Dec 8): a ball mark where the ball went, a pixel check (green) or cross (red) above it,
@@ -262,7 +298,7 @@
   function krFinish() {
     var K = play.kr, M = play.M, M2 = K.drv.M;
     while (!M2.res) K.drv.next();
-    if (M2.rallies[K.k]) { M2.rallies[K.k].kr = K.n; if (krLily()) krXpMark(M2.rallies[K.k], krXpSk(K.hist)); }
+    if (M2.rallies[K.k]) { M2.rallies[K.k].kr = K.n; if (krLily()) { krXpMark(M2.rallies[K.k], krXpSk(K.hist)); K.reads = krReads(K, M2.rallies[K.k]); if (K.reads) M2.rallies[K.k].krr = K.reads; } }
     play.krLast = K.k; play.krCi = K.ci; play.krHist = K.hist;   // K7: her picks, for the replay's tags
     M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
     current.res = M.res; current.sets = M.sets; current.line = M.line;
@@ -277,12 +313,19 @@
       }); play.kr = null;
       if (fb && fb.txt) play.krFeed.push('<div class="setline">' + esc(fb.txt) + '</div>');
     }
-    play.krFeed.push('<div class="setline">Key rally' + (K.n ? ': ' + K.n + (K.n > 1 ? ' decisions' : ' decision') : ': nothing came to ' + esc((M.us[K.ci].name || 'Bare').split(' ')[0])) + '</div>');
+    // Eli, Dec 10 (6B, 6C): a read that came true on a ball she won herself, in the feed with her partner's word (the replay stamps it)
+    if (r) K.hist.forEach(function (h, j) { var f2 = krOutcome(K, h, r.ev, r.tl, 0), mate = M.us[1 - K.ci]; if (f2 && f2.read === true && f2.mine) play.krFeed.push('<div class="setline"><b>Read it!</b>' + (mate ? ' ' + krNm(mate) + ': "' + KC_CHEER[(K.k * 3 + j) % KC_CHEER.length] + '"' : '') + '</div>'); });
+    play.krFeed.push('<div class="setline">Key rally' + (K.n ? ': ' + K.n + (K.n > 1 ? ' decisions' : ' decision') : ': it never reached ' + esc((M.us[K.ci].name || 'Bare').split(' ')[0]) + '.' + (current.cm ? ' Take rally kept.' : '')) + '</div>');
+    if (!K.n) sayPlay('It never reached ' + (M.us[K.ci].name || 'Bare').split(' ')[0] + '.' + (current.cm ? ' Take rally kept.' : ''));   // Eli, Dec 10 (9A)
     krBtnUpd(); updTO();
   }
   // XP for playing a key rally (Eli, Dec 8, 5B and 12C): +1 a key rally in her career, split across the skills of the picks she
   // made herself (a Hand back makes none), before the match's XP multiplier. Added after the match with its bonus (src/37).
   var KR_XP = 1;
+  // Eli, Dec 10 (5C): a read of hers that came true (the read check) also earns KR_READ_XP, half Defense and half Mental
+  // (the two skills her Reading and volleyball IQ come from). Counted on the rally (r.krr), added with the match's bonus (src/37).
+  var KR_READ_XP = 1;
+  function krReads(K, r) { var n = 0; (K.hist || []).forEach(function (h) { var f = krOutcome(K, h, r.ev, r.tl, 0); if (f && f.read === true) n++; }); return n; }
   function krSkillOf(d) { return d.kind === 'receive' ? 'pass' : d.kind === 'serve' ? 'serve' : d.kind === 'set' ? 'set' : d.kind === 'defend' ? (d.info && d.info.role === 'block' ? 'block' : 'def') : 'hit'; }
   function krXpSk(hist) { return (hist || []).map(function (h) { return h.sk; }).filter(function (k) { return SK.indexOf(k) >= 0; }); }
   // the shares are rounded to 0.001 and the last skill takes what's left, so three picks still add up to the full KR_XP (not 0.999)

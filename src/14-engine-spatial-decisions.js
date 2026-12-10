@@ -518,17 +518,6 @@
   }
   function spBallAt(tl, t) { for (var j = tl.fl.length - 1; j >= 0; j--) { var f = tl.fl[j]; if (t >= f.t0 && t <= f.t0 + f.T + 1e-9) return spAt(f, t - f.t0); } return null; }
 
-  /* ================= KEY RALLY DECISIONS (Key Rallies K2, hidden): decision points, perception, commitment ================= */
-  // In a key rally the career character (manual.kr, us[manual.i]) decides for herself; her partner and the opponents stay on AI.
-  // At each of her decision points the engine first draws the AI's choice with exactly the dice an automatic rally uses,
-  // then her choice replaces it. So a "human" who picks what the AI picked gets exactly the AI's rally (no manual bonus),
-  // and a different choice changes the rally only through what she chose.
-  // Decision points: 'receive' (before the serve, where she stands), 'serve' (serve and target), 'set' (technique),
-  // 'attack' (shot and aim), 'adjust' (she sees the block commit and may change the shot), 'defend' (the opponents' set
-  // is up: her block call and spot, or her defensive spot). What she perceives is drawn once per decision point from its own
-  // dice, never the match's: better readers see the opponents' tendencies more clearly, and disguise blurs them.
-  function krOn(m) { return !!(m && m.kr); }
-  function krMine(m, side, i) { return !!(m && m.kr && side === 0 && i === m.i); }
   var SP_MOVE_ACTS = { move: 1, defend: 1, shuffle: 1, 'run in': 1, set: 1, cover: 1, pull: 1, chase: 1 };
   // Changing direction (one rule for everyone): cancel the speed that isn't going the new way, plus a plant step when reversing.
   function spChangeT(B, vx, vy, ux, uy) {
@@ -560,27 +549,3 @@
     var C = spLoc(cs, st);
     return { kind: 'reach', u: C.u, v: C.v, r: r, t0: t0, t1: t1 };
   }
-  // the nearest spot inside an area (team frame { u, v }), on her own side of the net
-  function krClamp(area, sp) {
-    if (!sp || !isFinite(+sp.u) || !isFinite(+sp.v)) return null;
-    var u = +sp.u, v = +sp.v;
-    if (area.kind === 'reach') {
-      var du = u - area.u, dv = v - area.v, d = Math.sqrt(du * du + dv * dv), x = (Math.atan2(dv, du) / (2 * Math.PI) + 1) % 1 * 32, k0 = Math.floor(x) % 32, k1 = (k0 + 1) % 32;
-      var rr0 = area.r[k0] + (area.r[k1] - area.r[k0]) * (x - Math.floor(x));
-      if (d > rr0) { u = area.u + du * rr0 / d; v = area.v + dv * rr0 / d; }
-      return { u: clamp(u, 0.3, 9.5), v: clamp(v, -4.6, 4.6) };
-    }
-    return { u: clamp(u, area.u0, area.u1), v: clamp(v, area.v0, area.v1) };
-  }
-  function krInArea(area, sp) { var c = krClamp(area, sp); return !!c && Math.abs(c.u - sp.u) < 1e-6 && Math.abs(c.v - sp.v) < 1e-6; }
-  // perception: how clearly she reads an opponent (0.15 sharp to about 1.2 very blurred)
-  function krSigma(skill, disguise) { return clamp(0.8 - (skill - 40) / 75, 0.15, 0.9) + 0.35 * (disguise || 0); }
-  function krGauss(R) { var u = Math.max(1e-9, R()), v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-  // a tendency as she sees it: the real mix, blurred once by her own reading noise, as shares that add to 1
-  function krBlur(R, mix, sigma) {
-    var ks = Object.keys(mix), tot = 0, o = {};
-    ks.forEach(function (k) { o[k] = Math.max(0, mix[k]) * Math.exp(sigma * krGauss(R)); tot += o[k]; });
-    ks.forEach(function (k) { o[k] = tot ? Math.round(o[k] / tot * 100) / 100 : 0; });
-    return o;
-  }
-  function krNorm(mix) { var tot = 0, o = {}; Object.keys(mix).forEach(function (k) { tot += Math.max(0, mix[k]); }); Object.keys(mix).forEach(function (k) { o[k] = tot ? Math.max(0, mix[k]) / tot : 0; }); return o; }
