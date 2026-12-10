@@ -9,7 +9,7 @@ Rules for Claude, ChatGPT/Codex and any other assistant. Read this file in full 
 | `docs/handoff.md` | How the game's systems work: data model, balance tables, tuning knobs | Before you change game logic, in the sections your change touches |
 | `docs/world.md` | The player world, world ranking, real pro tour and Lily's calendar | Before you change `src/17-world.js`, `src/30b-lily-world.js`, rankings, events or the tour |
 | `docs/key-rallies.md` | The approved Key Rallies design and plan | Before you touch the match engine, coaching, the Simulator, playback or replays |
-| `docs/key-rallies-systems.md` | How the Key Rallies, match dice, Legend and Volleyball IQ systems work today | Before you change those systems, in the sections your change touches |
+| `docs/key-rallies-systems.md` | How the Key Rallies, match dice, Legend and Volleyball IQ systems work today, and where the key rally code lives | Before you change those systems, in the sections your change touches |
 | `docs/career-clock.md` | How Lily's career runs day by day: the clock, career dice, days, the week plan, daily rules, the live score box | Before you change `src/34a-career-clock.js`, `cmWeek`, `cmStepDay` or the daily rules |
 | `docs/partners.md` | The approved partner system design and its build stages | Before you change partner code, chemistry, the partner draft or the Team screen |
 | `docs/realism.md` | Real volleyball numbers with sources, and where today's engine differs | Before you change balance numbers, the match engine's rates or the spatial model's physics |
@@ -80,7 +80,7 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `key-rally` | Key rally decisions: copying the AI gives the AI's match, commitment, perception | about 2 s |
 | `spatial` | The hidden spatial model changes no results and obeys physics | about 2 s |
 | `match-dice` | Each match uses only its own seeded dice; screens never draw game dice | about 1 s |
-| `engine` | The match engine (`src/10` to `src/16`) plays seeded matches in plain Node, no browser: identical to the balance baseline, and it never touches the page, storage or screen code | about 15 s |
+| `engine` | The match engine (`src/10` to `src/16a`) plays seeded matches in plain Node, no browser: identical to the balance baseline, and it never touches the page, storage or screen code | about 15 s |
 | `world` | The player world (`src/17`) in plain Node: repeatable, real-looking ages and careers, the results formula agrees with the engine, upsets match the real tour, stays small | about 2 s |
 | `partners` | Lily's partner rules (`src/30a`) in plain Node: one home on the world player, old saves repaired once, reading never changes the save, weekly rules unchanged, no other part reads who she is from `c.partner` | under 1 s |
 | `match-resume` | A watched career match closed and reopened at any point is the same match, on computer and phone; a replay that misses its checkpoint is finished by Lily; bad match saves are dropped | about 45 s |

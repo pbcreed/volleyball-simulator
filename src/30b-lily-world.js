@@ -116,7 +116,7 @@
   // c.notes[playerId] = [shots, block calls, serves, year], each 0 to CM_NOTES.cap. A match against a player adds what she
   // saw of her (a CM_NOTES.per-th of the count) to CM_NOTES.keep of the old note; a note fades by CM_NOTES.fade a year
   // unmet, and only the CM_NOTES.max most recent players are kept. The notes sharpen her reads in a key rally and
-  // pre-fill the Take rally data bar (src/15 krNote, src/22 krBar); they change no match result.
+  // pre-fill the Take rally data bar (src/16a krNote, src/22 krBar); they change no match result.
   var CM_NOTES = { keep: 0.5, per: 4, cap: 5, fade: 0.7, max: 60 };
   function cmNoteIds(tid) { var ids = String(tid || '').split('-'); return ids.length === 2 && ids[0] && ids[1] ? ids : null; }
   function cmNotesOf(c, tid) {

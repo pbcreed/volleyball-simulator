@@ -16,7 +16,7 @@
   function krClear(d) { return clamp(1 - (krSig(d) - 0.15) * 0.75, 0.2, 1); }
   // a read share as a range: her read is the real tendency times exp(sigma x noise), so one sigma either way, in 5% steps
   function krRange(p, sg) { var r5 = function (x) { return Math.round(clamp(x, 0, 1) * 20) * 5; }; return [r5(p * Math.exp(-sg)), r5(p * Math.exp(sg))]; }
-  // Eli, Dec 10 (3B): her read of the shot that will come, for the call and spot picked right now (krShotRead, src/15):
+  // Eli, Dec 10 (3B): her read of the shot that will come, for the call and spot picked right now (krShotRead, src/16a):
   // her read of the hitter's habits, and the open shot on the share of balls where this hitter sees the block
   function krShots(d) {
     if (!d || !d.see || !d.see.shots) return null;
