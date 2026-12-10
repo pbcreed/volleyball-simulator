@@ -195,7 +195,7 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
 
     // decisions
     if (await vis('[data-act=partner]')) {
-      const opts = await page.$$eval('[data-act=partner]', (bs) => bs.map((b) => { let p = b; for (let i = 0; i < 4 && p.parentElement && !/OVR/.test(p.innerText); i++) p = p.parentElement; const t = p.innerText; return { i: +b.dataset.i, rising: /Rising/.test(t), ovr: +((t.match(/(\d+)\s*OVR/) || [])[1] || 0) - (/Peaked/.test(t) ? 3 : 0), name: t.trim().split('\n')[0] }; }));
+      const opts = await page.$$eval('[data-act=partner]', (bs) => bs.map((b) => { let p = b; for (let i = 0; i < 4 && p.parentElement && !/OVR/.test(p.innerText); i++) p = p.parentElement; const t = p.innerText; return { i: +b.dataset.i, off: b.disabled, rising: /Rising/.test(t), ovr: +((t.match(/(\d+)\s*OVR/) || [])[1] || 0) - (/Peaked/.test(t) ? 3 : 0), name: t.trim().split('\n')[0] }; }).filter((o) => !o.off));   // asking (college, pros): a player who said no can't be asked again
       opts.sort((a, b) => b.ovr - a.ovr);
       if (casual) opts.sort((a, b) => a.i - b.i);   // casual: the first card
       if (STRATEGY === 'athletic') { const r = opts.filter((o) => o.rising); if (r.length) opts.unshift(r[0]); }

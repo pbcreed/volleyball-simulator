@@ -62,7 +62,7 @@
   // sprite portraits: queued while building HTML, drawn right after it lands in the page
   var SPRN = 0;
   function sprC(look, J, pose, cls, f, ci) { var id = 'spc' + SPRQ.length + '_' + (++SPRN); SPRQ.push({ id: id, look: look, J: J, pose: pose || 'idle', f: f || 1, ci: ci }); return '<canvas id="' + id + '" class="sprc ' + (cls || '') + '" width="32" height="56" aria-hidden="true"></canvas>'; }
-  function sprDraw(q) { var el = $(q.id); if (!el) return; var g = el.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 32, 56); g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false; player(q.ci, g, 8, 27, q.look, q.J || tok('--leg'), null, q.pose, q.f, false, 0); }
+  function sprDraw(q) { if (q.wd) { if (WD.tgt) wdRender(); return; } var el = $(q.id); if (!el) return; var g = el.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 32, 56); g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false; player(q.ci, g, 8, 27, q.look, q.J || tok('--leg'), null, q.pose, q.f, false, 0); }
   function sprFlush() { SPRQ.forEach(function (q) { sprDraw(q); if (q.ci != null && !MQS.ok && mqOn()) MQS.wait.push(q); }); SPRQ = []; }   // portraits drawn before the mannequin sheet loaded get redrawn once it has
   function money(n) { return n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? '$' + Math.round(n / 1e3) + 'K' : '$' + n; }
   function segBar(v, n, col) { var on = Math.round(clamp(v, 0, 100) / 100 * n), h = ''; for (var i = 0; i < n; i++) h += '<i' + (i < on ? ' style="background:' + col + '"' : '') + '></i>'; return '<span class="seg8">' + h + '</span>'; }
@@ -71,7 +71,7 @@
   var CM_TIERL = { local: 'Local', regional: 'Regional', nationals: 'National', dual: 'Dual', conference: 'Conference', ncaa: 'Collegiate', open: 'Open', pro: 'Tour stop', finals: 'Tour Finals', olympics: 'Summit Games', futures: 'Futures', challenge: 'Challenge', elite: 'Elite16', worlds: 'Worlds' };
   // who a news item is "from", so the feed reads like messages
   function cmWho(t) {
-    var c = CM, pn = c && c.partner ? c.partner.name.split(' ')[0] : 'Partner';
+    var c = CM, pn = c && c.partner ? ptFirst(c) : 'Partner';
     if (/^Drill|^Training/.test(t)) return ['Coach', '#2E9E5B'];
     if (/goal/i.test(t)) return ['Coach', '#2E9E5B'];
     if (/birthday|signed her up/i.test(t)) return ['Mom', '#E58FB0'];
@@ -91,16 +91,16 @@
   /* ---- HUD ---- */
 
   /* ---- hero scene: Lily peppering on the beach ---- */
-  var HERO_ID = 'hero', HERO_EC = false;
+  var HERO_ID = 'hero';
   function heroLoop() {
     cancelAnimationFrame(heroRAF);
     var el = $(HERO_ID); if (!el) return;
-    var g = el.getContext('2d'), t = performance.now(), c = HERO_EC ? null : C.cm;
+    var g = el.getContext('2d'), t = performance.now(), c = C.cm;
     var Z = 4, X0 = 80, Y0 = 24;
     g.setTransform(Z, 0, 0, Z, -X0 * Z, -Y0 * Z); g.imageSmoothingEnabled = false;
     g.drawImage(bgCanvas(false), 0, 0); drawCrowd(g, performance.now(), true);
-    var me = HERO_EC ? C.eliLook : c ? c.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
-    var mate = HERO_EC ? ((C.ec && ecMate(C.ec.partner)) || { look: BASE_LOOK }).look : c && c.partner ? c.partner.look : C.eliLook;
+    var me = c ? c.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
+    var mate = c && c.partner ? ptView(c).look : C.eliLook;
     // Dec 9 (Eli: 4B): nobody stands with her arms down. Each waits in a ready stance, takes a small step in under the ball with
     // her hands up, sets it, follows through, and steps back. Existing poses only.
     var A = { x: 126, y: 90 }, B = { x: 194, y: 88 }, per = 1300, ph = (t % (per * 2)) / per, toB = ph < 1, k = toB ? ph : ph - 1, STEP = 2;
@@ -112,9 +112,8 @@
     var fx0 = toB ? A.x + STEP : B.x - STEP, fx1 = toB ? B.x - STEP : A.x + STEP, fy0 = toB ? A.y : B.y, bx = fx0 + (fx1 - fx0) * k, by = fy0 - 14 - 100 * k * (1 - k);
     var sh = function (x, y, w) { g.globalAlpha = 0.22; px(g, x - w / 2, y, w, 2, tok('--line')); g.globalAlpha = 1; };
     sh(ax, A.y, 10); sh(bx2, B.y, 10); sh(bx, A.y + (B.y - A.y) * (toB ? k : 1 - k) + 1, 4);
-    player(HERO_EC ? null : 0, g, ax, A.y + aA.dip, me, tok('--leg'), null, aA.pose, 1, false, t);
-    player(HERO_EC ? null : 1, g, bx2, B.y + aB.dip, mate, tok('--up'), null, aB.pose, -1, false, t);
-    if (HERO_EC) { var L2 = C.fans.lori; sprite(g, 100, 95, L2, tok(SHIRTS[L2.shirt] || '--good'), null, Math.floor(t / 900) % 5 === 0 ? 'block' : 'idle', 1, false, t); }
+    player(0, g, ax, A.y + aA.dip, me, tok('--leg'), null, aA.pose, 1, false, t);
+    player(1, g, bx2, B.y + aB.dip, mate, teamJ(me, tok('--leg')), null, aB.pose, -1, false, t);   // Lily's partner wears the team's color, as in their matches
     // (Eli, Dec 9: no parents watching in Lily's home scene)
     var BB = ballPal(); px(g, Math.round(bx) - 2, Math.round(by) - 2, 4, 4, BB.m); px(g, Math.round(bx) - 2, Math.round(by) - 2, 2, 1, BB.a); px(g, Math.round(bx), Math.round(by) + 1, 2, 1, BB.b);
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -130,18 +129,20 @@
   /* ---- this week: the one big thing to do ---- */
   function cmVersus(N) {
     var c = CM, me = tvOf(cmOvr(c.s)), op = N.base * TVK, mx = Math.max(me, op, 1);
-    return '<div class="vs"><div><span>Lily + ' + esc(c.partner ? c.partner.name.split(' ')[0] : 'partner') + '</span><b class="px">' + me.toFixed(1) + '</b><i style="width:' + Math.round(me / mx * 100) + '%;background:var(--leg)"></i></div><div><span>Field average</span><b class="px">' + op.toFixed(1) + '</b><i style="width:' + Math.round(op / mx * 100) + '%;background:var(--opp)"></i></div></div>';
+    return '<div class="vs"><div><span>Lily + ' + esc(c.partner ? ptFirst(c) : 'partner') + '</span><b class="px">' + me.toFixed(1) + '</b><i style="width:' + Math.round(me / mx * 100) + '%;background:var(--leg)"></i></div><div><span>Field average</span><b class="px">' + op.toFixed(1) + '</b><i style="width:' + Math.round(op / mx * 100) + '%;background:var(--opp)"></i></div></div>';
   }
   function cmWeekPanel() {
     var c = CM, P = c.pending, E = c.ev;
     if (P && P.type === 'spec') return specPickHtml(c);
     if (P && P.type === 'choice') return cmChoiceHtml(P);
-    if (P && P.type === 'partner') return '<section class="panel draftp"><div class="ptitle px">PARTNER DRAFT</div><div class="mini">Lily is OVR ' + Math.round(cmOvr(c.s)) + '. Partners come from her level and up, so even the project can be ahead of her. Pick who Lily plays with this season. Every option has a catch. Swipe for more.</div><div class="draft">' + P.opts.map(function (o, i) {
-      var p = o.keep ? c.partner : o, role = o.keep ? 'Stay together' : CM_ROLEL[o.role] || 'Partner';
+    var ask = P && P.type === 'partner' && P.opts.some(function (o) { return o.ask || o.no; });
+    if (P && P.type === 'partner') return '<section class="panel draftp"><div class="ptitle px">' + (ask ? 'FIND A PARTNER' : 'PARTNER DRAFT') + '</div><div class="mini">Lily is OVR ' + Math.round(cmOvr(c.s)) + '. ' + (ask ? 'Ask any of these players. Each answers from Lily\'s ranking, the fit and her own partner; a no means ask someone else.' : 'Partners come from her level and up, so even the project can be ahead of her. Pick who Lily plays with this season. Every option has a catch.') + ' Swipe for more.</div><div class="draft">' + P.opts.map(function (o, i) {
+      var p = o.keep ? ptView(c) : o, role = o.keep ? 'Stay together' : CM_ROLEL[o.role] || 'Partner';
       return '<div class="dcard' + (o.role === 'star' ? ' star' : '') + '"><div class="dtop">' + sprC(p.look, tok('--up'), 'idle', 'big') + '<div><div class="dname">' + esc(p.name) + '</div><span class="rchip px">' + esc(role.toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
         '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
         (o.keep ? '<ul class="pc"><li class="pro">+ Keeps their chemistry (' + Math.round(p.chem || 0) + '/100)</li>' + (cmOvr(c.s) > cmOvr(p.s) ? '<li class="pro">+ Trains up over the offseason</li>' : '') + '</ul>' : '') + cmPartnerPros(p) +
-        '<button type="button" class="btn big gobtn" data-act="partner" data-i="' + i + '">' + (o.keep ? 'Stay together' : 'Partner up') + '</button></div>';
+        (o.ask ? '<div class="mini askp tt" tabindex="0"' + tipA('Will she say yes?', o.ask.why.join('\n')) + '>Says yes: <b>' + Math.round(o.ask.p * 100) + '%</b></div>' : '') +
+        '<button type="button" class="btn big ' + (o.no ? 'ghost' : 'gobtn') + '" data-act="partner" data-i="' + i + '"' + (o.no ? ' disabled' : '') + '>' + (o.keep ? 'Stay together' : o.no ? 'Said no' : o.ask ? 'Ask her' : 'Partner up') + '</button></div>';
     }).join('') + '</div></section>';
     if (P && P.type === 'recruit') return '<section class="panel"><div class="ptitle px">OFFER LETTERS</div><div class="mini">Better programs train her faster and bring stronger partners, but the schedule is tougher. Her pick starts next January.</div><div class="draft">' + P.opts.map(function (o, i) {
       var ini = o.n.split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2);
@@ -153,7 +154,7 @@
       return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('ball', 12) + ' MATCH DAY</span><span class="tchip" style="background:var(' + (CM_TIERC[E.tier] || '--sand') + ')">' + (CM_TIERL[E.tier] || '') + '</span></div><div class="mdname px">' + esc(E.name.toUpperCase()) + '</div>' + (E.kind === 'dual' ? '' : cmSteps(E)) +
         '<div class="mini">Next: <b>' + rd + '</b> · ' + LENS[evLen(E)].l + (E.sub ? ' · ' + esc(E.sub.name) + (E.fmt === 'kotb' ? ' is her partner this game' : ' is subbing in') : '') + '</div>' +
         (function () { var O0 = cmNextOpp(), I0 = O0 && O0.idn && OPP_ID[O0.idn]; return stakesHtml(evStakes(E), cmFinTxt(E)) + '<div class="scoutmini"><span class="px">NEXT</span><b>' + esc(O0.oppN) + '</b><span>' + (I0 ? esc(I0.n) + '. ' + esc(I0.d) : 'No clear team identity.') + '</span><div class="row"><button type="button" class="btn ghost" data-act="hub" data-v="scout">Scouting report</button><button type="button" class="btn ghost" data-act="hub" data-v="plan">Game plan</button></div></div>'; })() +
-        '<div class="row2"><button type="button" class="btn big gobtn" data-act="watch">' + icon('ball', 14) + ' Watch</button><button type="button" class="btn big ghost" data-act="sim">Sim match</button></div>' + (E.kind === 'dual' ? '' : '<button type="button" class="btn ghost wide" data-act="simall">Sim the rest of the event</button>') + '</section>';
+        '<div class="row2"><button type="button" class="btn big gobtn" data-act="watch">' + icon('ball', 14) + (BOX ? ' Watch from here' : ' Watch') + '</button><button type="button" class="btn big ghost" data-act="sim">' + (BOX ? 'Skip to result' : 'Sim match') + '</button></div>' + (E.kind === 'dual' ? '' : '<button type="button" class="btn ghost wide" data-act="simall">Sim the rest of the event</button>') + '</section>';
     }
     if (E && E.done) {
       var good = E.finish === 'Champion' || E.finish === 'Won the dual';
@@ -162,10 +163,10 @@
     var N = cmEventNow();
     if (N && N.q && !c.inj) {
       var rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
-      return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('flag', 12) + ' EVENT THIS WEEK</span><span class="tchip" style="background:var(' + (CM_TIERC[N.tier] || '--sand') + ')">' + (CM_TIERL[N.tier] || '') + '</span></div><div class="mdname px">' + esc(N.name.toUpperCase()) + '</div>' +
+      return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('flag', 12) + (cmDay(c) < CM_EVDAY ? ' EVENT ON SATURDAY' : ' EVENT TODAY') + '</span><span class="tchip" style="background:var(' + (CM_TIERC[N.tier] || '--sand') + ')">' + (CM_TIERL[N.tier] || '') + '</span></div><div class="mdname px">' + esc(N.name.toUpperCase()) + '</div>' +
         '<div class="mini">' + (N.kind === 'dual' ? 'One match, 2 of 3 sets.' : EV_FMT[N.fmt || 'pool'].d(N.rounds.length, N)) + '</div>' + cmVersus(N) +
         (rv.length ? '<div class="rivwatch">' + icon('swords', 12) + ' Rivals in the field: ' + rv.map(function (r) { return esc(r.a + ' / ' + r.b); }).join(', ') + '</div>' : '') +
-        '<div class="row2"><button type="button" class="btn big gobtn" data-act="enter">Enter</button><button type="button" class="btn big ghost" data-act="skip">Skip, train</button></div></section>';
+        '<div class="row2"><button type="button" class="btn big gobtn" data-act="enter"' + (cmDay(c) < CM_EVDAY ? tipA('Enter', 'The event is on Saturday. Entering now skips the days before it.') : '') + '>Enter</button><button type="button" class="btn big ghost" data-act="skip">Skip, train</button></div></section>';
     }
     var nx = cmNextEvent(), I = CM_INT[c.plan.int];
     return '<section class="panel"><div class="ptitle px">' + (c.inj ? 'RECOVERY WEEK' : 'TRAINING WEEK') + '</div>' +
@@ -173,6 +174,82 @@
       '<div class="plan"><div><span class="mini">Hours</span><b>' + (c.tr ? Math.round(trLoad(c.tr) * 2) / 2 : '-') + ' / ' + trBudgetCM(c) + '</b></div><div><span class="mini">Most time</span><b>' + (c.plan.focus === 'balanced' ? 'Spread out' : SKL[c.plan.focus]) + '</b></div><div><span class="mini">Next event</span><b>' + (nx ? nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : 'Off-season') + '</b></div></div>' +
       '<div class="row2"><button type="button" class="btn big gobtn" data-act="week">' + (c.inj ? 'Rest 1 week' : 'Train 1 week') + '</button><button type="button" class="btn big ghost" data-act="toevent">' + (c.inj ? 'Until healthy' : 'Until next event') + '</button></div>' +
       '<button type="button" class="btn ghost wide" data-act="tab" data-v="train">Change weekly hours</button></section>';
+  }
+  /* ---- the week, day by day (career clock steps 3 and 4, Eli's picks 5B and 5C): a marker on today, what Lily does each
+     day, and the player's plan of hard, easy and rest days (c.wk7). The plan only decides WHEN the week's hours happen: every
+     hour from Train > Hours is still trained; each day's energy, injury risk and gains follow its hours (step 5, src/30). ---- */
+  var CM_DK = { hard: [1.6, 'Hard', 'A long, demanding day: more of the week\'s hours go here. It tires her more, and a second hard day in a row raises the injury risk.'], normal: [1, 'Normal', 'An ordinary training day.'], easy: [0.5, 'Easy', 'A short, light day: fewer of the week\'s hours go here.'], rest: [0, 'Rest', 'No training. [[recovery|Recovery]] hours go on rest days.'] };
+  var CM_DKO = ['hard', 'normal', 'easy', 'rest'];
+  var CM_WKP = [
+    ['steady', 'Steady', 'The same load Monday to Saturday, Sunday off.', ['normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'rest']],
+    ['peaks', 'Hard and easy', 'Two hard days, each followed by an easier one, Sunday off.', ['normal', 'hard', 'easy', 'hard', 'easy', 'normal', 'rest']],
+    ['event', 'Event week', 'Load early in the week and light days before Saturday, the usual shape of a tournament week.', ['hard', 'hard', 'normal', 'easy', 'easy', 'normal', 'rest']]
+  ];
+  function cmWk7(c) {
+    var w = c && c.wk7, ok = w && w.length === 7 && w.every(function (k) { return k in CM_DK; });
+    return ok ? w : CM_WKP[0][3];
+  }
+  function cmWkPre(c) { var w = cmWk7(c); return (CM_WKP.filter(function (p) { return p[3].join() === w.join(); })[0] || [''])[0]; }
+  function cmDayPlan(c) {
+    var D = [], i, t = c.tr || {}, N = c.ev && !c.ev.done ? c.ev : cmEvWaits(c), W = cmWk7(c), on = [], tot = 0, S = [];
+    for (i = 0; i < 7; i++) D.push({ l: CM_DK[W[i]][1], k: W[i], a: [], ev: '', h: 0 });
+    if (c.inj) { for (i = 0; i < 6; i++) { D[i].l = 'Rehab'; D[i].k = 'rehab'; } D[6].k = 'rest'; D[6].l = 'Rest'; return D; }
+    if (N) { D[5].l = 'Event'; D[5].ev = N.name; D[5].k = 'event'; }
+    for (i = 0; i < 7; i++) if (!D[i].ev && CM_DK[W[i]][0] > 0) on.push(i);
+    if (!on.length) for (i = 0; i < 7; i++) if (!D[i].ev) on.push(i);   // a plan of only rest days still trains the hours
+    // the week's hours, cut into sessions of about 1.5 h, biggest first
+    TRK.forEach(function (k) { var h = t[k] || 0; if (k === 'rec' || h <= 0) return; var n = Math.ceil(h / 1.5), j; for (j = 0; j < n; j++) S.push([k, h / n]); tot += h; });
+    S.sort(function (x, y) { return y[1] - x[1]; });
+    var wsum = on.reduce(function (a2, d) { return a2 + (CM_DK[D[d].k] ? CM_DK[D[d].k][0] : 1) || 1; }, 0);
+    // each session goes on the training day furthest below its share of the week (hard days take more), never the same work twice in a day if another day can take it
+    S.forEach(function (s) {
+      var best = -1, bv = -1e9;
+      on.forEach(function (d) {
+        var share = tot * ((CM_DK[D[d].k] ? CM_DK[D[d].k][0] : 1) || 1) / wsum, v = share - D[d].h - (D[d].a.some(function (x) { return x[0] === s[0]; }) ? tot : 0);
+        if (v > bv + 1e-9) { bv = v; best = d; }
+      });
+      var hit = D[best].a.filter(function (x) { return x[0] === s[0]; })[0];
+      if (hit) hit[1] += s[1]; else D[best].a.push([s[0], s[1]]);
+      D[best].h += s[1];
+    });
+    var rd = []; for (i = 0; i < 7; i++) if (!D[i].ev && on.indexOf(i) < 0) rd.push(i);
+    if (t.rec > 0) { if (!rd.length) rd = [6]; rd.forEach(function (d) { D[d].a.push(['rec', t.rec / rd.length]); }); }
+    D.forEach(function (d) { d.a.sort(function (x, y) { return y[1] - x[1]; }); });
+    return D;
+  }
+  function cmDayTxt(d) { return d.ev ? d.ev : d.a.length ? d.a.map(function (x) { return (SKL[x[0]] || TRL[x[0]]) + ' ' + Math.round(x[1] * 10) / 10 + ' h'; }).join(' · ') : d.l; }
+  function cmDaysHtml(c) {
+    var D = cmDayPlan(c), now = cmDay(c), SP = ptShareDays(c, D), pn = ptFirst(c);
+    return '<div class="dstrip">' + D.map(function (d, i) {
+      var top = d.ev ? 'Event' : d.a.length && d.k !== 'rest' ? SKL[d.a[0][0]] || TRL[d.a[0][0]] : d.l;
+      return '<span class="dcell k-' + d.k + (i === now ? ' now' : i < now ? ' past' : '') + (d.ev ? ' ev' : '') + (SP[i] ? ' pt' : '') + '" tabindex="0"' + (i === now ? ' aria-current="date"' : '') + tipA(CM_DAYL[i] + (d.ev || !CM_DK[d.k] ? '' : ' · ' + CM_DK[d.k][1]) + (SP[i] ? ' · with ' + pn : ''), cmDayTxt(d) + '\nThe week\'s [[budget|hours]], laid out by the week plan (Train > Week). Each day costs [[energy]] for its hours and gives its skill and body gains that day, more when she starts it fresh.') + '><b>' + CM_DAYN[i] + '</b><i>' + esc(top) + '</i></span>';
+    }).join('') + '</div><div class="dnow"><b>' + CM_DAYL[now] + '</b><span>' + esc(cmDayTxt(D[now])) + '</span></div>';
+  }
+  // a day ticked by on the clock: move the marker without rebuilding the screen
+  function cmDaysDraw() { var c = C.cm, el = document.querySelector('#cmScreen [data-dweek]'); if (c && el) el.innerHTML = cmDaysHtml(c); }
+  // Train > Week: the plan of hard, easy and rest days (5C)
+  var cmWkFocus = -1;   // the day just changed keeps the keyboard focus after the redraw
+  function cmWeekPlanHtml(c) {
+    var D = cmDayPlan(c), now = cmDay(c), pre = cmWkPre(c);
+    var cols = D.map(function (d, i) {
+      var lock = !!d.ev || !!c.inj, nm = d.ev ? 'Event' : c.inj ? d.l : CM_DK[d.k][1], h = Math.round(d.h * 2) / 2;
+      var tip = (d.ev ? d.ev + ' is on Saturday.' : c.inj ? 'She is injured: the week is rehab.' : CM_DK[d.k][2] + (d.h ? ' About ' + h + ' h.' : '') + ' Click to change: Hard, Normal, Easy, Rest.') + (d.a.length && !d.ev ? '\n' + cmDayTxt(d) : '');
+      return '<button type="button" class="wkd k-' + d.k + (i === now ? ' now' : '') + '" data-act="wkd" data-i="' + i + '"' + (lock ? ' disabled' : '') + tipA(CM_DAYL[i], tip) + '><b>' + CM_DAYN[i] + '</b><span class="wkk">' + esc(nm) + '</span><span class="wkh">' + (d.ev ? '' : d.h ? h + ' h' : '') + '</span><span class="wka">' + (d.ev || c.inj ? '' : d.a.slice(0, 2).map(function (x) { return '<i>' + esc(SKL[x[0]] || TRL[x[0]]) + '</i>'; }).join('')) + '</span></button>';
+    }).join('');
+    return '<section class="panel wkplan"><div class="ptitle">Week plan' + infoChip('Week plan', 'Choose the hard, easy and rest days. Every hour set on Hours is still trained: the plan decides which day it happens. Each day costs [[energy]] for its hours and gives some back, so hard days tire her and easy and rest days let her recover. A long day, and a hard day right after another, raise the [[injury]] risk that day. Each day gives its skill and body gains that day, and she gets more out of a day she starts with more energy. See [[budget|hours budget]].') + '<div class="trpre">' + CM_WKP.map(function (p) { return '<button type="button" class="btn ghost" data-act="wkp" data-v="' + p[0] + '" aria-pressed="' + (pre === p[0]) + '"' + tipA(p[1], p[2]) + '>' + p[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="wkgrid">' + cols + '</div>' + cmWkPtHtml(c, D) + '</section>';
+  }
+  // Train > Week: the days with her partner (docs/partners.md 7B; rules in src/30a, ptShareDays)
+  function cmWkPtHtml(c, D) {
+    var cap = ptShareCap(c); if (!cap || c.inj) return '';
+    var S = ptShareDays(c, D), n = S.filter(Boolean).length, nm = ptFirst(c), auto = !c.wkP;
+    var X = ptShareX(c, D), pct = Math.round((PT_SH.on - 1) * 100), spct = Math.round((1 - PT_SH.solo) * 100);
+    var gain = PT_SH.sk.filter(function (k) { return X[k] != null; }).map(function (k) { return SKL[k] + ' x' + X[k].toFixed(2); }).join(', ');
+    return '<div class="wkpt"><span class="mini">With ' + esc(nm) + ' ' + n + ' / ' + cap + infoChip('Training with your partner', 'Passing, setting, hitting, defense and blocking need a second player: on a day with ' + esc(nm) + ' those hours give ' + pct + '% more XP, and alone ' + spct + '% less. Serving, mental and body work are the same either way. Her own schedule allows ' + cap + ' day' + (cap > 1 ? 's' : '') + ' a week. Auto picks the days with the most of those skills.' + (gain ? '\nThis week: ' + gain + '.' : '')) + '</span>' +
+      '<div class="wkptd">' + D.map(function (d, i) {
+        var can = !d.ev && d.a.some(function (x) { return PT_SH.sk.indexOf(x[0]) >= 0; }), full = !S[i] && n >= cap;
+        return '<button type="button" class="wkpb' + (S[i] ? ' on' : '') + '" data-act="wkpt" data-i="' + i + '" aria-pressed="' + S[i] + '"' + (!can || full ? ' disabled' : '') + tipA(CM_DAYL[i], S[i] ? 'Training with ' + nm + '. Click to train alone.' : !can ? 'No passing, setting, hitting, defense or blocking that day.' : full ? 'Her schedule is full: ' + cap + ' day' + (cap > 1 ? 's' : '') + ' a week. Free one first.' : 'Click to train with ' + nm + '.') + '>' + CM_DAYN[i] + '</button>';
+      }).join('') + '<button type="button" class="btn ghost wkpa" data-act="wkpt" data-i="auto" aria-pressed="' + auto + '"' + tipA('Auto', 'Pick the days with the most passing, setting, hitting, defense and blocking.') + '>Auto</button></div></div>';
   }
   function cmGoalsMini() {
     var c = CM; if (!c.goals) return '';
@@ -196,7 +273,7 @@
     var dr = cmHub === 'scout' ? cmScoutHtml(cmNextOpp()) : cmHub === 'plan' && E && !E.done ? cmPlayHtml().replace('<details class="fold"', '<details class="fold" open') : cmHub === 'goals' ? cmGoalsMini() : cmHub === 'msgs' ? '<section class="panel"><div class="ptitle px">' + icon('chat', 12) + ' MESSAGES</div><div class="msgs">' + c.news.slice(0, 6).map(bubble).join('') + '</div><button type="button" class="btn ghost wide" data-act="tab" data-v="career">All messages</button></section>' :
       cmHub === 'rivals' ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + (rv.length ? rv.map(function (r) { var I = r.idn && OPP_ID[r.idn]; return '<div class="rvrow"><b>' + esc(r.a + ' / ' + r.b) + '</b><span>Head-to-head <b>' + r.w + '-' + r.l + '</b>' + (I ? ' · ' + esc(I.n) : '') + '</span>' + (r.last ? '<span class="mini">Last: ' + (r.last.res === 'W' ? 'won ' : 'lost ') + esc(r.last.sets) + ' at ' + esc(r.last.ev) + '</span>' : '<span class="mini">Not met yet</span>') + '</div>'; }).join('') : '<div class="mini">Rivals show up as Lily climbs.</div>') + '</section>' :
       cmHub === 'season' ? '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' THIS SEASON</div><div class="plan"><div><span class="mini">Record</span><b>' + c.season.w + '-' + c.season.l + '</b></div><div><span class="mini">Ranking</span><b>' + esc(cmRankLbl()) + '</b></div><div><span class="mini">Titles</span><b>' + (c.season.titles || 0) + '</b></div><div><span class="mini">Best finish</span><b>' + esc(c.season.best || '-') + '</b></div></div>' + cmRankHtml(c) + '<button type="button" class="btn ghost wide" data-act="tab" data-v="cal">Full calendar</button></section>' : '';
-    return '<div class="hub">' + hubStage('hero', 'Lily and her partner passing on the beach', stageBanner() + ' · ' + cmMon(c.week) + ' ' + c.year, hd[0], hd[1], c.retired ? '' : 'clover') + '<div class="hubact">' + cmWeekPanel() + '</div></div>' +
+    return '<div class="hub">' + hubStage('hero', 'Lily and her partner passing on the beach', stageBanner() + ' · ' + cmMon(c.week) + ' ' + c.year, hd[0], hd[1], c.retired ? '' : 'clover') + '<div class="hubact">' + (c.retired ? '' : '<div class="dweek" data-dweek>' + cmDaysHtml(c) + '</div>') + cmWeekPanel() + '</div></div>' +
       hubTiles(T, cmHub, 'act') + hubSheet(dr, 'act', cmHub, ({ scout: 'Scouting report', plan: 'Roles', goals: 'Season goals', rivals: 'Rivals', season: 'This season', msgs: 'Messages' })[cmHub] || '');
   }
 
@@ -216,7 +293,7 @@
   }
   // who takes the net decides which of block/defense actually matters for her
   function cmRole(c) {
-    var P = cmPS(c), pp = c.partner, pb = pp && pp.s ? pp.s.block : 0;
+    var P = cmPS(c), pp = ptView(c), pb = pp && pp.s ? pp.s.block : 0;
     if (P.blk === 'clover') return 'blocker'; if (P.blk === 'partner') return 'defender';
     // auto: a defender next to a non-defender stays back; a defender partner means Lily takes the net; otherwise the better blocker blocks
     if (c.arch === 'defender' && (!pp || pp.arch !== 'defender')) return 'defender';
@@ -257,11 +334,27 @@
   }
 
   /* ---- team: partner, game plan, rivals ---- */
+  // the partnership's story (docs/partners.md, 9C and 2C): together since, record, titles, the season goal, former partners
+  function cmPartnerHist(c) {
+    var r = c.partner, h = r && r.h, o = '', yrs = function (a, b) { return a === b ? '' + a : a + '-' + b; };
+    if (h) o += '<div class="mini">' + (h.late ? 'Counted since ' : 'Together since ') + h.y0 + ' · ' + h.w + '-' + h.l + ' · ' + h.t + ' title' + (h.t === 1 ? '' : 's') + (h.best ? ' · best: ' + esc(h.best) : '') + (h.fw ? ' · first win: ' + esc(h.fw) : '') + '</div>';
+    if (r && r.lv) { var lt = PT_LEAVE_T[r.lv.why] || PT_LEAVE_T.chem, wk = cmPickIn(c); o += '<div class="mini warnl">' + icon('plus', 10) + ' ' + (r.lv.st === 'go' ? 'Leaving at the next partner pick' : 'Thinking about leaving: ' + lt[1]) + ' · ' + wk + ' week' + (wk === 1 ? '' : 's') + ' to go</div>'; }
+    if (r && !r.sub && c.stage === 'pro') o += '<div class="mini tcoach"><span class="tt" tabindex="0"' + tipA('Team coach', 'A coach for both of them, paid with ' + Math.round(PT_COACH.fee * 100) + '% of Lily\'s prize money. [[chem|Chemistry]] grows ' + Math.round((PT_COACH.chem - 1) * 100) + '% faster, a scouting note before every match, and a better chance she stays after a talk about leaving.') + '>' + icon('team', 10) + ' Team coach: ' + (r.tc ? 'since ' + r.tc.y : 'none') + '</span> <button type="button" class="btn ' + (r.tc ? 'ghost' : '') + '" data-act="tcoach">' + (r.tc ? 'Let her go' : 'Hire (' + Math.round(PT_COACH.fee * 100) + '% of prize money)') + '</button></div>';
+    if (r && !r.sub && ptView(c).growth !== 'peaked') {   // ask her to work on a skill (7C)
+      var fk = ptFocus(c), fw = ptFocusWait(c), fod = Math.round(ptFocusOdds(c) * 100);
+      o += '<div class="mini pfocus">' + (fk ? icon('star', 10) + ' Working on ' + SKL[fk] + ' · ' + ptFocusLeft(c) + ' week' + (ptFocusLeft(c) === 1 ? '' : 's') + ' left' : fw ? 'She said no. Ask again in ' + fw + ' week' + (fw === 1 ? '' : 's') + '.' : '<span class="tt" tabindex="0"' + tipA('Ask her to work on a skill', 'For ' + PT_FOCUS.wk + ' weeks she trains that skill twice as fast and the others a little slower. She says yes about ' + fod + '% of the time (better [[chem|chemistry]] and a team coach help). After a no, Lily waits ' + PT_FOCUS.wait + ' weeks to ask again.') + '>Ask her to work on:</span> ' + SK.map(function (k) { return '<button type="button" class="chip" data-act="pfocus" data-k="' + k + '">' + SKL[k].slice(0, 3) + '</button>'; }).join('')) + '</div>';
+    }
+    var G = ptGoalNow(c, cmRank());
+    if (G) { var gd = PT_GOALS[G.k], nw = G.k === 'dev' ? (G.now >= 0 ? '+' : '') + G.now + ' of +' + G.need + ' OVR' : G.k === 'climb' ? 'rank ' + G.now + ', need ' + G.need : G.now + ' of ' + G.need + ' title'; o += '<div class="mini"><span class="tt" tabindex="0"' + tipA(gd.n, gd.d + ' Met: +6 [[chem|chemistry]].') + '>' + icon(G.ok ? 'star' : 'plus', 10) + ' Goal: ' + gd.n + ' · ' + nw + (G.ok ? ' · met' : '') + '</span></div>'; }
+    var X = c.exes || [];
+    if (X.length) o += '<details class="fold"' + (cmFold.exes ? ' open' : '') + ' data-fold="exes"><summary><span class="mini">Former partners (' + X.length + ')</span></summary><div class="box"><table><thead><tr><th>Partner</th><th>Years</th><th>W-L</th><th>Titles</th><th>Best</th><th>Goals</th></tr></thead><tbody>' + X.map(function (e) { return '<tr><td>' + esc(e.n) + '</td><td>' + yrs(e.y0, e.y1) + '</td><td>' + e.w + '-' + e.l + '</td><td>' + e.t + '</td><td>' + esc(e.best || '-') + '</td><td>' + (e.gn ? e.gm + '/' + e.gn : '-') + '</td></tr>'; }).join('') + '</tbody></table></div></details>';
+    return o ? '<div class="phist">' + o + '</div>' : '';
+  }
   function cmTeamScreen() {
-    var c = CM, p = c.partner, rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
+    var c = CM, p = ptView(c), rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
     var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' PARTNER</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + esc(p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
       '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
-      (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + '<div class="ebar"><span class="mini tt" tabindex="0"' + tipA('Chemistry', 'See [[chem|chemistry]].') + '>' + icon('heart', 11) + ' Chemistry</span>' + segBar(p.chem || 0, 10, 'var(--pink)') + '<b>' + Math.round(p.chem || 0) + '</b></div>' + cmPartnerPros(p, true) + '</section>' : '';
+      (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + '<div class="ebar"><span class="mini tt" tabindex="0"' + tipA('Chemistry', 'See [[chem|chemistry]].') + '>' + icon('heart', 11) + ' Chemistry</span>' + segBar(p.chem || 0, 10, 'var(--pink)') + '<b>' + Math.round(p.chem || 0) + '</b></div>' + cmPartnerPros(p, true) + cmPartnerHist(c) + '</section>' : '';
     var rivals = rv.length ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + rv.map(function (r) {
       var lead = r.w > r.l ? 'Lily leads' : r.w < r.l ? 'They lead' : r.w + r.l ? 'Dead even' : 'Haven\'t met yet';
       return '<div class="rival"><div class="rsprs">' + sprC(r.la, tok('--opp'), 'idle', 'mid', -1, 2) + sprC(r.lb, tok('--opp'), 'idle', 'mid', -1, 3) + '</div><div class="rinfo"><b>' + esc(r.a) + ' / ' + esc(r.b) + '</b><div class="mini">' + lead + ' · they play up about ' + r.edge + ' against her</div></div><div class="h2h px"><b>' + r.w + '-' + r.l + '</b><span>H2H</span></div></div>';
@@ -336,7 +429,8 @@
     ov.hidden = false;
   }
   $('cmOverlay').addEventListener('click', function (e) { if (!e.target.closest('[data-act="splashok"]')) return; $('cmOverlay').hidden = true; $('cmOverlay').innerHTML = ''; cmSplashNext(); });
-  function cmClick(e) {
+  function cmClick(e) { return cmDice(C.cm, function () { return cmClickRun(e); }); }   // a press draws the career's fixed dice (src/30)
+  function cmClickRun(e) {
     var b = e.target.closest('[data-act]'); if (!b || b.closest('#arena')) return;
     var a = b.dataset.act, c = CM = C.cm;
     if (a === 'splashok') return;
@@ -358,6 +452,7 @@
     if (a === 'reset') { if (!cmResetArm) { cmResetArm = true; renderCM(); return; } cmResetArm = false; C.cm = null; save(); renderCM(); return; }
     if (a === 'newcareer') { C.cm = null; save(); renderCM(); return; }
     if (cmBusy) return;
+    if (a.slice(0, 3) === 'clk') { clkAct(a, b); return; }   // the clock's own buttons (src/34a): no week passes, nothing to save
     if ((a === 'week' || a === 'toevent' || a === 'practice' || a === 'dskip') && cmWeekHeld(c)) return;   // an event or a decision holds the week (N2)
     if (a === 'trp') trApplyPreset('cm', b.dataset.v);
     else if (a === 'specpick') { var sk2 = b.dataset.k; if (SPEC[sk2] && specOpen(sk2) && specVal(c, sk2) >= specNeed(sk2, specSlotIdx(c)) && specAdd(c, sk2)) { c.pending = null; c.specLater = 0; cmNews('Lily specializes: ' + SPEC[sk2].n + (c.spec[sk2] > 1 ? ' ' + ROMAN[c.spec[sk2]] : '') + '. New ability: ' + SPEC[sk2].ab + '.', true); try { cmToast('<span class="px tl">SPECIALIZATION</span><span class="up">' + esc(SPEC[sk2].n) + ' · ' + esc(SPEC[sk2].ab) + '</span>', 'gold'); } catch (x) {} } }
@@ -375,29 +470,39 @@
       return;
     }
     else if (a === 'choice') {
-      var P2 = c.pending, q = P2 && CM_CHOICES[P2.id], o = q && q.o[+b.dataset.i]; if (!o) return;
+      var P2 = c.pending, q = cmChoiceQ(P2), o = q && q.o[+b.dataset.i]; if (!o) return;
       c.pending = null; var res = cmApplyFx(o[1]); cmNews(q.w + ': ' + o[2] + (res.length ? ' ' + res.join(' ') : ''));
-      c.storyAfter = { id: P2.id, i: +b.dataset.i, res: res };
+      c.storyAfter = { id: P2.id, i: +b.dataset.i, res: res }; if (P2.q) c.storyAfter.q = P2.q;
     }
     else if (a === 'storyok') c.storyAfter = null;
     else if (a === 'recapok') c.recap = null;
+    else if (a === 'pfocus') { var fk2 = b.dataset.k, fnm = ptFirst(c); if (ptFocusCan(c)) { if (ptFocusAsk(c, fk2)) cmNews(fnm + ': "Sure, ' + SKL[fk2].toLowerCase() + ' it is." She works on it for ' + PT_FOCUS.wk + ' weeks.'); else cmNews(fnm + ': "Not right now. I want to work on my own game."'); } }
+    else if (a === 'tcoach') { var tcn = ptFirst(c); if (ptCoach(c)) { ptCoachSet(c, false); cmNews('Lily and ' + tcn + ' let their team coach go.'); } else if (c.stage === 'pro') { ptCoachSet(c, true); cmNews('Lily and ' + tcn + ' hire a team coach. She takes ' + Math.round(PT_COACH.fee * 100) + '% of Lily\'s prize money.', true); } }
     else if (a === 'buy') { var SC2 = cmShopCfg(c), SK2 = SC2.items[b.dataset.k]; if (SK2 && SC2.bal >= SK2.cost && !cmPerk(b.dataset.k)) { c[SC2.key] = (c[SC2.key] || 0) - SK2.cost; if (SK2.wk) { c.perk = c.perk || {}; c.perk[b.dataset.k] = cmAbsW(c) + SK2.wk; cmNews('Hired: ' + SK2.n + ' for ' + SK2.wk + ' weeks (' + money(SK2.cost) + ').', true); } else { var xa = {}; SK.forEach(function (k2) { xa[k2] = 25; }); var u2 = cmGain(xa, 1); c.energy = clamp(c.energy - 15, 0, 100); cmNews(SK2.n + ': +25 XP to every skill' + (u2.length ? ' (+' + u2.join(', +') + ')' : '') + '.', true); } } }
     else if (a === 'dtap') return;
     else if (a === 'dskip') { cmDrill = null; cancelAnimationFrame(drillRAF); cmWeek(true); }
     else if (a === 'toevent') cmUntil();
-    else if (a === 'enter') { var N = cmEventNow(); if (N) { c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; cmWorldEnter(c, c.ev); cmNews('Entered ' + N.name + (c.ev.cost ? ' (travel ' + money(c.ev.cost) + ')' : '') + '.');
-      if (c.partner && c.partner.rel && rnd() < c.partner.rel) { c.ev.sub = cmGenPartner(cmOvr(c.partner.s) - 8); cmNews(c.partner.name.split(' ')[0] + ' can\'t make it this week, so ' + c.ev.sub.name + ' subs in.', true); } } }
+    else if (a === 'enter') { var N = cmEventNow(); if (N) { if (cmDay(c) < CM_EVDAY) c.day = CM_EVDAY;   // entering early skips to Saturday
+      c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; cmWorldEnter(c, c.ev); cmNews('Entered ' + N.name + (c.ev.cost ? ' (travel ' + money(c.ev.cost) + ')' : '') + '.');
+      if (c.partner && c.partner.rel && rnd() < c.partner.rel) { c.ev.sub = cmGenPartner(cmOvr(ptSheet(c)) - 8); cmNews(ptFirst(c) + ' can\'t make it this week, so ' + c.ev.sub.name + ' subs in.', true); } } }
     else if (a === 'skip') c.evDone[c.year + '-' + c.week] = 'Skipped';
-    else if (a === 'watch') { cmPlay(true); return; }
-    else if (a === 'sim') { cmPlay(false); return; }
-    else if (a === 'simall') { var g = 0; while (c.ev && !c.ev.done && g++ < 12) cmPlay(false); return; }
+    else if (a === 'watch') { if (BOX) cmBoxWatch(); else cmPlay(true); return; }   // with the live box on, Watch joins its match (src/34a)
+    else if (a === 'sim') { if (BOX) cmBoxEnd(); else cmPlay(false); return; }
+    else if (a === 'simall') { if (BOX) cmBoxEnd(); var g = 0; while (c.ev && !c.ev.done && g++ < 12) cmPlay(false); return; }
     else if (a === 'cont') cmContinue();
+    else if (a === 'wkd') { var W7 = cmWk7(c).slice(), di = +b.dataset.i, nk = CM_DKO[(CM_DKO.indexOf(W7[di]) + 1) % CM_DKO.length]; W7[di] = nk;
+      if (W7.some(function (k2, j2) { return CM_DK[k2][0] > 0 && j2 !== 5; }) || nk !== 'rest') c.wk7 = W7; else { W7[di] = 'hard'; c.wk7 = W7; }   // keep at least one training day besides Saturday
+      cmWkFocus = di; }
+    else if (a === 'wkpt') { if (b.dataset.i === 'auto') c.wkP = null; else { var DP = cmDayPlan(c), SP = ptShareDays(c, DP), pi = +b.dataset.i; SP[pi] = !SP[pi]; if (SP.filter(Boolean).length <= ptShareCap(c)) c.wkP = SP; } }
+    else if (a === 'wkp') { var WP = CM_WKP.filter(function (p) { return p[0] === b.dataset.v; })[0]; if (WP) c.wk7 = WP[3].slice(); }
     else if (a === 'sub') { cmSubV = b.dataset.v; try { localStorage.setItem('eli-cm-sub', cmSubV); } catch (x) {} }
     else if (a === 'next') cmWeek(false);
-    else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; c.pending = null; if (po.keep) { var gap = cmOvr(c.s) - cmOvr(c.partner.s), up = gap > 0 ? Math.round(gap * 0.6) : 0; if (up) SK.forEach(function (k) { c.partner.s[k] = clamp(c.partner.s[k] + up, 1, 95); }); cmNews('Lily and ' + c.partner.name + ' stay together for another season' + (up ? '. ' + c.partner.name.split(' ')[0] + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; cmWorldPartner(c, po, c.partner); c.partner = po; cmNews('Lily partners with ' + c.partner.name + ' (' + CM_ARCH[c.partner.arch].l.toLowerCase() + ').'); } }
+    else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; if (!po || po.no) return;
+      if (po.ask) { if (rnd() >= po.ask.p) { po.no = 1; cmNews(po.name + ' said no' + (po.ask.p < 0.35 ? ': she was a long shot.' : '. Lily can ask someone else.')); save(); renderCM(); return; } cmNews(po.name + ' said yes!', true); delete po.ask; }
+      c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); ptNewSeason(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; if (ptCoach(c)) cmNews('The team coach stays with ' + ptFirst(c) + '.'); ptEndHist(c); c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
     else if (a === 'recruit') { var o = c.pending.opts[+b.dataset.i]; c.pending = null; c.committed = o; cmNews(o.pro ? 'Lily will turn pro in January.' : 'Lily commits to ' + o.n + '!', true); }
     else if (a === 'retire') cmRetire();
-    else if (a === 'abl') { var ak = b.dataset.k; if (ABIL[ak] && !(c.ab[ak] > 0) && abSkOf(c, ABIL[ak].sk) >= ABIL[ak].lv) { c.proj = ak; cmNews('Started learning ' + ABIL[ak].n + '.'); } }
+    else if (a === 'abl') { var ak = b.dataset.k; if (abCanLearn(c, ak)) { c.proj = ak; cmNews('Started learning ' + ABIL[ak].n + '.'); } }
     else if (a === 'demph') c.demph = b.dataset.v;
     else if (a === 'ps-shot') {
       var ps = cmPS(c), unl = ATT.filter(function (t) { return abHas(c, t); }), on = ps.shots.length ? unl.filter(function (t) { return ps.shots.indexOf(t) >= 0; }) : unl.slice(), v = b.dataset.v, i = on.indexOf(v);

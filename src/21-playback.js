@@ -5,7 +5,11 @@
   var CALLN = { line: 1, angle: 2, fake3: 3, fake4: 4, pull: 5 }, CALLS2 = { line: 'block line', angle: 'block angle', fake3: 'fake cross, block line', fake4: 'fake line, block cross', pull: 'pull' };
   var tkT = 0;
   function sayPlay(t) { var el = $('tkPlay'); el.textContent = t; el.classList.remove('fade'); clearTimeout(tkT); tkT = setTimeout(function () { el.classList.add('fade'); }, 1800); }
-  function sayCall(t, warn) { var el = $('tkCall'); el.textContent = t; el.className = warn ? 'warn' : ''; }
+  // the right-hand ticker; card: a block call's number, shown as the little card she flashes behind her back
+  function sayCall(t, warn, card) {
+    var el = $('tkCall'); el.textContent = t; el.className = warn ? 'warn' : '';
+    if (card) { var k = document.createElement('b'); k.className = 'sigc tt'; k.textContent = card; k.setAttribute('data-tiph', 'Block call'); k.setAttribute('data-tip', 'The blocker flashes a card behind her back before the serve: 1 line, 2 angle, 3 fake cross, 4 fake line, 5 pull. A missed call shows as a mix-up in the feed.'); el.insertBefore(k, el.firstChild); }
+  }
   var pName = function (pl) { return pl.p.name || 'Bare'; };
   function hand(pl) { return { x: pl.x + (pl.side === 0 ? 4 : -4), d: pl.d, z: (pl.jh || 0) + 11 }; }
   var GRAV = 700;
@@ -90,6 +94,7 @@
   function powOf(pl) { return clamp((((pl.p || pl).hit || 40) - 20) / 60, 0, 1); }
   function jumpOf(pl) { return Math.round(9 + 12 * powOf(pl)); }
   function swKind(ae) { if (!ae || ae.shot === 'free') return 'free'; var D = ae.dir; if (ae.soft) return 'soft'; if (D === 'poke') return 'poke'; if (D === 'roll' || D === 'highline') return 'roll'; if (D === 'cut') return 'cut'; return 'hard'; }
+  var SWK_SERVE = { topspin: 'hard', float: 'poke', jumpfloat: 'poke', basic: 'under', sky: 'under' };   // the server's arm on each serve type (drawPerson): underhand serves have no run-up or jump
   function say(pl, txt) { if (!pl || !arena) return; arena.bubbles = (arena.bubbles || []).filter(function (b) { return b.pl !== pl; }); arena.bubbles.push({ pl: pl, txt: txt, t0: performance.now() }); }
   // Cosmetic dice (Key Rallies K0): playback placement, sparks, shouts and screen decoration never draw the match dice (rnd).
   // buildSegs reseeds them per rally piece, so the same rally is laid out the same way every time it is shown.
@@ -180,7 +185,7 @@
       if (call) {
         var bp = sides[s][bi], nowS = performance.now(); bp.sig = { n: CALLN[call], t0: nowS };
         if (atk.miss && others[0]) { others[0].qAt = nowS + 250; others[0].dragAt = nowS + 250; bp.dragAt = nowS + 250; }
-        sayCall(pName(bp) + ' signals ' + CALLN[call] + ' · ' + CALLS2[call] + (atk.miss ? ' · mix-up!' : ''), !!atk.miss);
+        sayCall(pName(bp) + ': ' + CALLS2[call] + (atk.miss ? ' · mix-up!' : ''), !!atk.miss, CALLN[call]);
       }
       // remember where the real block goes so the fake can slide there late
       if (atk) atk._realD = clamp(bz === 'line' ? lineD : bz === 'angle' ? angD : hd, 0.1, 0.9);
@@ -259,7 +264,7 @@
         segs.push({ dur: tossD, pre: function () { if (SA.j) sp.tx = sbx + sdir * (SA.j >= 10 ? 7 : 3); if (r.sp >= 0) arena.msg = ''; }, from: function () { return hand(sp); }, to: function () { return { x: (SA.j ? sbx + sdir * (SA.j >= 10 ? 7 : 3) : sbx) + sdir * 4, d: sd0, z: 11 + SA.j + 6 }; }, h: SA.j ? 30 : 18,
           cues: (SA.j ? [{ at: -lead(SA.j), fn: function () { sp.jump = SA.j; sp.pose = 'serve'; } }] : []).concat(SDRAW[e.type] ? [{ at: -SDRAW[e.type], fn: function () { sp.drawT = arena.clock; sp.big = e.type === 'topspin'; } }] : []) });
         var SB = ({ basic: ['lob', 'BASIC'], sky: ['lob', 'SKYBALL'], float: ['float', 'FLOAT'], jumpfloat: ['float', 'JUMP FLOAT'], topspin: ['hard', 'TOPSPIN'] })[e.type] || ['float', 'SERVE'];
-        segs.push({ bs: SB[0], lg: nx && nx.a === 'ace' && !nx.let ? { k: 'ace', big: e.type === 'topspin' || e.type === 'jumpfloat' } : null, say: pName(sp) + ' · ' + SVL[e.type].toLowerCase() + ' serve' + (sp.p.abRef && sp.p._ab && e.type !== 'basic' && sp.p._ab[e.type] < 0.75 ? ' (still learning it)' : ''), dur: SA.d, cues: nx && nx.a === 'pass' ? [{ at: -260, fn: function () { rp.bumpPrepT = arena.clock; } }] : null, pre: function () { sp.pose = 'serve'; sp.swingT = arena.clock; sp.swK = e.type === 'topspin' ? 'hard' : e.type === 'float' || e.type === 'jumpfloat' ? 'poke' : 'none'; if (e.type === 'topspin' && arena.ball) { var nw0 = performance.now(); arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw0, big: powOf(sp) > 0.6 }); arena.hitstop = nw0 + FX.stopServe; } rp.tx = lx; rp.td = ld; rp.pose = 'ready'; if (nx && nx.a === 'serr' && nx.out !== 'net') { rp.tx = rp.x + (lx - rp.x) * 0.5; rp.td = rp.d + (ld - rp.d) * 0.5; } if (e.zone === 'seam' && rOther) { rOther.tx = rOther.x + (lx - rOther.x) * 0.6; rOther.td = rOther.d + (ld - rOther.d) * 0.6; if (nx && nx.a === 'pass') say(rp, 'Mine!'); } if (e.zone === 'short' && nx && nx.a === 'pass') rp.sprint = arena.clock + SA.d; if (sides[e.s].length === 2) { var pt = sides[e.s][1 - e.i]; pt.tx = NETX + sg(e.s) * 9; pt.td = 0.5; } },
+        segs.push({ bs: SB[0], lg: nx && nx.a === 'ace' && !nx.let ? { k: 'ace', big: e.type === 'topspin' || e.type === 'jumpfloat' } : null, say: pName(sp) + ' · ' + SVL[e.type].toLowerCase() + ' serve' + (sp.p.abRef && sp.p._ab && e.type !== 'basic' && sp.p._ab[e.type] < 0.75 ? ' (still learning it)' : ''), dur: SA.d, cues: nx && nx.a === 'pass' ? [{ at: -260, fn: function () { rp.bumpPrepT = arena.clock; } }] : null, pre: function () { sp.pose = SA.j ? 'serve' : 'ready'; sp.swingT = arena.clock; sp.swK = SWK_SERVE[e.type] || 'none'; if (e.type === 'topspin' && arena.ball) { var nw0 = performance.now(); arena.pops.push({ x: arena.ball.x, d: arena.ball.d, z: arena.ball.z, t0: nw0, big: powOf(sp) > 0.6 }); arena.hitstop = nw0 + FX.stopServe; } rp.tx = lx; rp.td = ld; rp.pose = 'ready'; if (nx && nx.a === 'serr' && nx.out !== 'net') { rp.tx = rp.x + (lx - rp.x) * 0.5; rp.td = rp.d + (ld - rp.d) * 0.5; } if (e.zone === 'seam' && rOther) { rOther.tx = rOther.x + (lx - rOther.x) * 0.6; rOther.td = rOther.d + (ld - rOther.d) * 0.6; if (nx && nx.a === 'pass') say(rp, 'Mine!'); } if (e.zone === 'short' && nx && nx.a === 'pass') rp.sprint = arena.clock + SA.d; if (sides[e.s].length === 2) { var pt = sides[e.s][1 - e.i]; pt.tx = NETX + sg(e.s) * 9; pt.td = 0.5; } },
           from: bnow,
           to: function () { return nx && nx.a === 'ace' && nx.let ? { x: NETX, d: (sp.d + ld) / 2, z: NETH + 1 } : nx && nx.a === 'serr' && nx.out !== 'net' ? { x: lx, d: ld, z: 0 } : nx && nx.a === 'serr' ? { x: NETX + (e.s === 0 ? -3 : 3), d: (sp.d + ld) / 2, z: NETH - 8 } : { x: lx + (rp.side === 0 ? 4 : -4), d: ld, z: nx && nx.a === 'ace' ? 0 : 11 }; },
           h: SA.h, post: function () { sp.pose = 'idle'; sp.tx = sp.hx; sp.td = sp.hd; } });

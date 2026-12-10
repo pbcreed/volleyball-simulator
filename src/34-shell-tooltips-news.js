@@ -3,7 +3,7 @@
   function LAY() { return (LAYQ || matchMedia('(min-width: 900px)')).matches ? 'desk' : 'phone'; }
   function layApply() { document.documentElement.setAttribute('data-lay', LAY()); }
   layApply();
-  function layRerender() { layApply(); tipCloseAll(); try { if (typeof tab !== 'undefined' && tab === 'cm') renderCM(); else if (typeof tab !== 'undefined' && tab === 'ec') renderEC(); } catch (e) {} }
+  function layRerender() { layApply(); tipCloseAll(); try { if (typeof tab !== 'undefined' && tab === 'cm') renderCM(); } catch (e) {} }
   if (LAYQ.addEventListener) LAYQ.addEventListener('change', layRerender); else if (LAYQ.addListener) LAYQ.addListener(layRerender);
 
   /* ---- glossary for nested tooltips: [[key]] or [[key|label]] inside any tooltip text opens its own tooltip ---- */
@@ -201,7 +201,7 @@
     el.innerHTML = '<button type="button" class="tkl ' + x.c + '" data-tk="' + m + '">' + x.h + '</button>' + (TICK[m].filter(function (q) { return Date.now() - q.t < 20000; }).length > 1 ? '<span class="tkn">+' + (TICK[m].filter(function (q) { return Date.now() - q.t < 20000; }).length - 1) + ' more in the inbox</span>' : '');
     clearTimeout(el._t); el._t = setTimeout(function () { tickDraw(m); }, 20500);
   }
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-tk]'); if (!b) return; var m = b.dataset.tk; if (LAY() === 'phone') { if (m === 'cm') { cmTab = 'inbox'; renderCM(); } else { ecTab = 'inbox'; renderEC(); } } else { var ib = $(m + 'Inbox'); if (ib) { ib.classList.remove('flash'); void ib.offsetWidth; ib.classList.add('flash'); } } });
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-tk]'); if (!b) return; var m = b.dataset.tk; if (LAY() === 'phone') { if (m === 'cm') { cmTab = 'inbox'; renderCM(); } } else { var ib = $(m + 'Inbox'); if (ib) { ib.classList.remove('flash'); void ib.offsetWidth; ib.classList.add('flash'); } } });
 
   /* ---- shell pieces shared by both careers ---- */
   function shEnsure(m) {
@@ -209,7 +209,7 @@
     if (!$(m + 'Tick')) { var t = document.createElement('div'); t.id = m + 'Tick'; t.className = 'tick'; t.hidden = true; t.setAttribute('aria-live', 'polite'); r.insertBefore(t, $(m + 'Screen')); }
     if (!$(m + 'Inbox')) { var a = document.createElement('aside'); a.id = m + 'Inbox'; a.className = 'inbox'; a.setAttribute('aria-label', 'Inbox'); r.insertBefore(a, $(m + 'ArenaSlot')); }
   }
-  shEnsure('cm'); shEnsure('ec');
+  shEnsure('cm');
   function bChip(lbl, val, h, tip, cls) { return '<span class="bchip' + (cls ? ' ' + cls : '') + '" tabindex="0"' + tipA(h, tip) + '>' + lbl + (val !== '' && val != null ? ' <b>' + val + '</b>' : '') + '</span>'; }
   function newsId(o) { o.nid = (o.nid || 0) + 1; return o.nid; }
   function unreadN(o) { var s = o.seenId || 0; return (o.news || []).filter(function (n) { return n.id && n.id > s; }).length; }
@@ -229,7 +229,7 @@
   function inboxSeen(o) { if (o && o.nid && o.seenId !== o.nid) { o.seenId = o.nid; save(); } }
   function contBtn(m, nd, ns) {
     var at = m === 'cm' ? 'data-act' : 'data-ec';
-    return '<button type="button" class="contb' + (nd ? ' need' : '') + '" ' + at + '="cont"' + tipA('Continue', nd ? 'Something needs you first: ' + nd + '. Continue takes you to it.' : 'Advances week by week and stops at: ' + ns + '. It also stops sooner if a decision, an injury, a new [[ability]] or low [[energy]] comes up.') + '><span>' + (nd ? 'Go to it' : 'Continue') + ' &#9656;</span><small>' + esc(nd ? 'Needs you: ' + nd : 'Stops at: ' + ns) + '</small></button>';
+    return '<button type="button" class="contb' + (nd ? ' need' : '') + '" ' + at + '="cont"' + tipA('Continue', nd ? 'Something needs you first: ' + nd + '. Continue takes you to it.' : 'Skips ahead week by week and stops at: ' + ns + '. It also stops sooner if a decision, an injury, a new [[ability]] or low [[energy]] comes up.') + '><span>' + (nd ? 'Go to it' : 'Continue') + ' &#9656;</span><small>' + esc(nd ? 'Needs you: ' + nd : 'Stops at: ' + ns) + '</small></button>';
   }
   function wlItem(t, sub, at, v, cls) { return '<button type="button" class="wli' + (cls ? ' ' + cls : '') + '" ' + at + '="tab" data-v="' + v + '"><b>' + t + '</b><span>' + sub + '</span></button>'; }
 
@@ -239,16 +239,17 @@
 
   /* ---- Continue (Football Manager style) ---- */
   // the week can't move on while an event is under way or its result is showing, an event this week waits to be entered or skipped, or a decision waits
-  function cmWeekHeld(c) { return !!(c && !c.retired && (cmNeedsYou(c) || (c.ev && c.ev.done))); }
+  function cmWeekHeld(c) { return !!(c && !c.retired && (cmNeedsYou(c) || cmEvWaits(c) || (c.ev && c.ev.done))); }
   function cmNeedsYou(c) {
     if (!c || c.retired) return '';
     var P = c.pending; if (P) return ({ partner: 'Partner draft', recruit: 'Offer letters', choice: 'A decision', spec: 'Specialization pick', retire: 'Retirement' })[P.type] || 'A decision';
     if (c.ev && !c.ev.done) return 'Match day: ' + c.ev.name;
-    var N = cmEventNow(); if (N && N.q && !c.inj) return 'Event this week: ' + N.name;
+    var N = cmEventNow(); if (N && N.q && !c.inj && cmDay(c) >= CM_EVDAY) return 'Event today: ' + N.name;   // before Saturday the days can still pass
     return '';
   }
   function cmNextStop(c) {
-    var L = [], w = c.week;
+    var L = [], w = c.week, W = cmEvWaits(c);
+    if (W && cmDay(c) < CM_EVDAY) return W.name + ' · Saturday';
     cmEvents().forEach(function (e) { if (e.w > w) L.push([e.w - w, e.name + (e.need ? ' (if she qualifies)' : '')]); });
     if (c.stage === 'youth') L.push([((CM_BDAY - w + 52) % 52) || 52, 'Birthday and partner draft']); else L.push([53 - w, 'New season']);
     if (c.stage === 'college' && w < 22) L.push([22 - w, c.collegeYr >= 3 ? 'Graduation' : 'End of the school year']);
@@ -258,19 +259,40 @@
     return x ? x[1] + ' · ' + x[0] + ' wk' + (x[0] > 1 ? 's' : '') : 'Next week';
   }
   function cmSpecDue(c) { return specOwed(c) > 0 && !(c.specLater && cmAbsW(c) < c.specLater); }
+  // One week of Continue: plays it, then says why time should stop ('' = keep going). s0 is how things stood before
+  // (cmStop0). on: which optional stops count (null = all of them, as Continue does; the clock in src/34a passes the player's list).
+  function cmStop0(c) { return { inj: !!c.inj, ab: !c.proj && abReady(c).length > 0, e: c.energy >= 25, top: c.news[0] }; }
+  function cmStepWeek(c, s0, on) {
+    cmWeek(true, null, true);
+    if (c.retired || c.pending || (c.ev && !c.ev.done) || cmSpecDue(c)) return 'need';
+    if (!!c.inj !== s0.inj && (!on || on.inj)) return 'inj';
+    if (s0.e && c.energy < 25 && (!on || on.energy)) return 'energy';
+    if (!s0.ab && !c.proj && abReady(c).length && (!on || on.ab)) return 'ab';
+    if (on && on.news) { for (var i = 0; i < c.news.length && c.news[i] !== s0.top; i++) if (c.news[i].big) return 'news'; }
+    return '';
+  }
+  // One day of Continue or of the clock. Monday to Saturday the day's energy and injury rules run (cmDayRules, src/30) and the
+  // day moves on (Saturday stops for an event she can enter); when Sunday ends the week is played (cmStepWeek).
+  function cmStepDay(c, s0, on) {
+    var d = cmDay(c); if (d >= 6) return cmStepWeek(c, s0, on);
+    cmDayRules(c, d); c.day = d + 1;   // the day's energy and injury dice (step 5)
+    if (c.day >= CM_EVDAY && cmEvWaits(c)) return 'need';
+    if (!!c.inj !== s0.inj && (!on || on.inj)) return 'inj';
+    if (s0.e && c.energy < 25 && (!on || on.energy)) return 'energy';
+    return '';
+  }
+  // where a stop sends the player: something that needs her goes to Home, a new ability to Train > Abilities
+  function cmStopTab(c, s0) {
+    if (cmNeedsYou(c) || cmSpecDue(c)) cmTab = 'home';
+    else if (!s0.ab && !c.proj && abReady(c).length) { cmTab = 'train'; cmSubV = 'abil'; }
+  }
   function cmContinue() {
     var c = CM = C.cm; if (!c || c.retired || cmBusy) return;
     if (c.ev && c.ev.done) cmWeek(false);
     if (cmNeedsYou(c)) { cmTab = 'home'; return; }
-    var inj0 = !!c.inj, ab0 = !c.proj && abReady(c).length > 0, e0 = c.energy >= 25, n = 0;
-    while (n++ < 60) {
-      cmWeek(true, null, true);
-      if (c.retired || c.pending || (c.ev && !c.ev.done) || !!c.inj !== inj0 || cmSpecDue(c) || (e0 && c.energy < 25)) break;
-      var N = cmEventNow(); if (N && N.q && !c.inj) break;
-      if (!ab0 && !c.proj && abReady(c).length) break;
-    }
-    if (cmNeedsYou(c) || cmSpecDue(c)) cmTab = 'home';
-    else if (!ab0 && !c.proj && abReady(c).length) { cmTab = 'train'; cmSubV = 'abil'; }
+    var s0 = cmStop0(c), n = 0, why = '';
+    while (n++ < 420 && !why) why = cmStepDay(c, s0);
+    cmStopTab(c, s0);
   }
 
   /* ---- Lily: top bar, nav and watch list ---- */
@@ -288,9 +310,9 @@
     var lk = cmLook(c);
     if (LAY() === 'phone') {
       var all = 'OVR ' + Math.round(o) + ' · ' + cmRankLbl() + '\nRecord ' + c.rec.w + '-' + c.rec.l + ' (this season ' + c.season.w + '-' + c.season.l + ')\n[[energy|Energy]] ' + E + (c.inj ? ' · injured, out ' + c.inj + ' wk' : ' · healthy') + '\n' + S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '\nWeek ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year;
-      return '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + contBtn('cm', nd, ns) + '</div>');
+      return '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + clkHtml(c) + contBtn('cm', nd, ns) + '</div>');
     }
-    return '<div class="bbar">' + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : contBtn('cm', nd, ns)) + '</div>';
+    return '<div class="bbar">' + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : clkHtml(c) + contBtn('cm', nd, ns)) + '</div>';
   }
   function cmWatch(c) {
     var L = [], at = 'data-act', nd = cmNeedsYou(c);
@@ -324,9 +346,9 @@
   }
   function stripStart(m) {
     cancelAnimationFrame(STRIP.raf); var el = $('strip-' + m); if (!el) return;
-    var o = m === 'cm' ? C.cm : C.ec; if (!o) return;
-    var t = (m === 'ec' ? trCtx('ec').t : o.tr) || {}, key = m === 'cm' ? trSandTop(t).k : trTopAll(t).k, look = m === 'cm' ? o.look : C.eliLook;
-    var mate = m === 'cm' ? (o.partner ? o.partner.look : C.eliLook) : ((ecMate(o.partner) || {}).look || BASE_LOOK), g = el.getContext('2d'), J = tok(m === 'cm' ? '--leg' : '--up'), J2 = tok('--up');
+    var o = C.cm; if (!o || m !== 'cm') return;
+    var t = o.tr || {}, key = trSandTop(t).k, look = o.look;
+    var mate = o.partner ? ptView(o).look : C.eliLook, g = el.getContext('2d'), J = tok('--leg'), J2 = tok('--up');
     var fr = function () {
       if (!el.isConnected) return;
       var now = performance.now(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 720, 120);
@@ -384,7 +406,6 @@
   }
 
   /* ---- Lily: Train with sub-tabs ---- */
-  var ecSubV = 'plan'; try { ecSubV = localStorage.getItem('eli-ec-sub') || 'plan'; } catch (e) {}
   var cmSubV = 'hours'; try { cmSubV = localStorage.getItem('eli-cm-sub') || 'hours'; } catch (e) {}
 
   /* ---- Lily's look follows her stage: beach club (youth), varsity (college), TV broadcast (pro). Options > Look can lock one. ----

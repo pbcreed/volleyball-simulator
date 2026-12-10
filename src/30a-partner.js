@@ -1,0 +1,253 @@
+  /* ---------- Lily's partner (docs/partners.md; Stage 0: one home for the partner) ----------
+     Who her partner is and how good she is live on her world player (src/17, C.cm.world.P, paired with Lily: m 'L'):
+       n name, lk look, a archetype (WD_ARCH index), s skill sheet, xp skill XP in progress, bd body, g gender.
+     The career keeps only the partnership in c.partner:
+       wid world player id, role, growth, xpm, rel, split, trait, chem (and sub on very old saves).
+     A partner with no world player (a career without a world, such as some retired ones) keeps everything in c.partner.
+     Read her with ptView(c): a fresh object each time, so writing to it changes nothing except her skill sheet and look,
+     which are her own objects. Change her with the pt* functions below.
+     These rules use only plain JavaScript, the world (src/17) and the shared helpers in PT_NEEDS: tests/partners.js runs
+     them in Node with nothing else. */
+  var PT_NEEDS = ['SK', 'clamp', 'rnd', 'oneOf', 'hashN', 'cmOvr', 'cmNeed', 'cmAgeMult'];
+  var PT_SELF = { n: 'name', lk: 'look', s: 's', xp: 'xp', bd: 'bd', g: 'g' };   // world player field: old c.partner field (a = arch, below)
+  var PT_CHEM = { match: 3, week: 0.4, max: 100 };   // chemistry: per match together, per training week together, top
+  var CM_PGROW = { rising: 6.6, steady: 4.6, peaked: 0 };   // weekly XP base by growth (see ptGrow)
+  var CM_TRAITS = {
+    fiery: { n: 'Fiery', d: 'Gets louder when they fall behind and can fire the team up.' },
+    steady: { n: 'Steady', d: 'Calm voice. Errors bother Lily less.' },
+    nervous: { n: 'Nervous', d: 'Plays tight on set and match points.' },
+    hype: { n: 'Hype', d: 'Celebrates everything: runs snowball, but so do losing streaks.' },
+    critic: { n: 'Critic', d: 'Demanding. Lily\'s errors sting more, but she trains harder (+8% XP).' }
+  };
+  function cmTraitOf(p) { if (!p.trait) { var ks = Object.keys(CM_TRAITS); p.trait = ks[hashN(p.name || 'x') % ks.length]; } return p.trait; }
+  function cmFit(a, b) { if (a === b && a !== 'allround') return 'poor'; if ((a === 'defender' && b === 'blocker') || (a === 'blocker' && b === 'defender')) return 'great'; return 'good'; }
+
+  // her world player, when she lives there (has a skill sheet on it); otherwise null
+  function ptHome(c) {
+    var r = c && c.partner; if (!r || !r.wid || !c.world) return null;
+    var p = wdById(c.world, r.wid); return p && p.s ? p : null;
+  }
+  // the partner as one object (partnership plus who she is), or null
+  function ptView(c) {
+    var r = c && c.partner; if (!r) return null;
+    var p = ptHome(c), v = {}, k; for (k in r) if (Object.prototype.hasOwnProperty.call(r, k)) v[k] = r[k];
+    if (p) { for (k in PT_SELF) if (p[k] != null) v[PT_SELF[k]] = p[k]; v.arch = WD_ARCH[p.a] || 'allround'; }
+    return v;
+  }
+  function ptSheet(c) { var p = ptHome(c); return p ? p.s : c && c.partner ? c.partner.s : null; }
+  function ptFirst(c) { var v = ptView(c); return v && v.name ? String(v.name).split(' ')[0] : 'Partner'; }
+  // move who she is from a whole partner (an offer, or an older save's c.partner) onto her world player p;
+  // what stays is the partnership. Returns that partnership object (r itself, emptied of the moved fields).
+  function ptMove(r, p) {
+    for (var k in PT_SELF) { if (r[PT_SELF[k]] != null) p[k] = r[PT_SELF[k]]; delete r[PT_SELF[k]]; }
+    if (r.arch) p.a = Math.max(0, WD_ARCH.indexOf(r.arch)); delete r.arch;
+    if (!r.trait) r.trait = cmTraitOf({ name: p.n });   // her personality comes from her name, as before
+    return r;
+  }
+  // she leaves Lily: back in the pool with her rating; her sheet, XP and body go (a new partnership makes a new sheet), name and look stay
+  function ptDrop(p) { if (!p) return; delete p.s; delete p.xp; delete p.bd; delete p.g; }
+  // an older save, once: everything moves onto her world player. True if anything changed.
+  function ptHomeFix(c) {
+    var r = c && c.partner; if (!r) return false;
+    var p = r.s && r.wid && c.world ? wdById(c.world, r.wid) : null;
+    if (p) { ptMove(r, p); return true; }
+    if (!r.trait && r.name) { cmTraitOf(r); return true; }   // no world player: she keeps everything, and her personality is saved now
+    return false;
+  }
+  function ptChem(c, d) { var r = c && c.partner; if (r) r.chem = clamp((r.chem || 0) + (d > 0 && r.tc ? d * PT_COACH.chem : d), 0, PT_CHEM.max); }   // a team coach speeds up gains (Stage 4)
+  // a training week: chemistry (not while Lily is hurt) and her own training (a match together: ptMatch, below)
+  function ptWeek(c) { if (c.partner && !c.inj) ptChem(c, PT_CHEM.week); ptGrow(c); }
+  // partners train on the same XP rules Lily does: a skill point costs the same, younger is faster, higher is slower.
+  // A rising partner trains like Lily on a normal Balanced week; a steady one a bit less; a peaked one doesn't improve
+  // (now and then she slips a point). They coast once they're clearly better than Lily.
+  function ptGrow(c) {
+    var v = ptView(c); if (!v) return; var s = v.s, g = v.growth || 'steady', base = CM_PGROW[g] != null ? CM_PGROW[g] : 4.6;
+    var p = ptHome(c), own = p || c.partner; if (!own.xp) own.xp = {}; var xp = own.xp;
+    if (!base) { if (rnd() < 0.08) { var kd = oneOf(SK); s[kd] = Math.max(5, s[kd] - 1); } return; }
+    if (cmOvr(s) - cmOvr(c.s) >= (g === 'rising' ? 5 : 3)) return;
+    var sch = c.stage === 'college' && c.school ? c.school.tb : 1, fk = ptFocus(c);   // fk: the skill Lily asked her to work on (7C, below)
+    SK.forEach(function (k) {
+      xp[k] = (xp[k] || 0) + base * cmAgeMult(c.age) * clamp((86 - s[k]) / 18, 0.08, 1) * sch * (fk ? (k === fk ? PT_FOCUS.on : PT_FOCUS.off) : 1);
+      while (xp[k] >= cmNeed(s[k]) && s[k] < 95) { xp[k] -= cmNeed(s[k]); s[k]++; }
+    });
+  }
+  // staying together for another season: a partner behind Lily puts in offseason work (60% of the gap). Returns the gain.
+  function ptKeep(c) {
+    var s = ptSheet(c); if (!s) return 0;
+    var gap = cmOvr(c.s) - cmOvr(s), up = gap > 0 ? Math.round(gap * 0.6) : 0;
+    if (up) SK.forEach(function (k) { s[k] = clamp(s[k] + up, 1, 95); });
+    return up;
+  }
+  // from Lily's 31st birthday on, her partner ages too
+  function ptAge(c) { var s = ptSheet(c); if (c.age >= 31 && s) ['hit', 'block', 'def'].forEach(function (k) { s[k] = Math.max(1, s[k] - (1 + Math.floor(rnd() * 2))); }); }
+  // older saves: rising partners used to gain ~10 OVR a year. Returns the cut (0 if none).
+  function ptOverFix(c) {
+    var s = ptSheet(c); if (!s) return 0;
+    var gap = cmOvr(s) - cmOvr(c.s); if (gap <= 12) return 0;
+    var cut = Math.round(gap - 8); SK.forEach(function (k) { s[k] = clamp(s[k] - cut, 5, 95); });
+    return cut;
+  }
+  // Lily's share of a prize, and her match XP factor, from the partnership
+  function ptSplit(c) { return (c.partner && c.partner.split) || 0.5; }
+  function ptXpm(c) { return (c.partner && c.partner.xpm) || 1; }
+
+  /* ---- Stage 1 (docs/partners.md): the partnership's history, former partners, requests and the season goal ----
+     c.partner.h   this partnership: { y0, w0 (when it began), w, l (matches together), t (titles), best (best finish),
+                   fw (first win together: event and year), late (1: begun on a save made before the history existed) }
+     c.exes        former partners, newest first (at most 12): { wid, n, y0, y1, w, l, t, best, gm (goals met), gn (goals set) }
+     c.partner.goal  this season's goal: { k (PT_GOALS key), y, o0 (team OVR then), r0 (rank then), t0 (career titles then) }
+     c.partner.gl  goals so far: [{ y, k, ok }]
+     c.partner.rq  her requests: { at (absolute week of the last), n (asked), yes (said yes) } */
+  var PT_GOALS = {
+    dev: { n: 'Develop together', d: 'Get better as a pair: the team\'s average OVR up by 3 by the next partner pick (2 in college, 1 as a pro).' },
+    climb: { n: 'Climb the ranking', d: 'Be ranked at least a fifth higher at the next partner pick than now.' },
+    titles: { n: 'Chase titles', d: 'Win at least one title together before the next partner pick.' }
+  };
+  // her requests take the place of some of the weekly story questions (about 1 week in 8), so the career gets no extra questions:
+  // at least 6 weeks apart, then about half of those questions are hers
+  var PT_RQ = { gap: 6, share: 0.5 };
+  function ptAbsW(c) { return c.year * 52 + c.week; }
+  function ptStartHist(c, late) { var r = c.partner; if (r && !r.h) r.h = { y0: c.year, w0: c.week, w: 0, l: 0, t: 0, best: null, fw: null, late: late ? 1 : 0 }; }
+  // an older save, once: the current partnership's history starts now
+  function ptHistFix(c) { if (!c.partner || c.partner.sub || c.partner.h) return false; ptStartHist(c, true); return true; }
+  // a new season together (a kept partner at the pick): its record starts again (sw/sl, used by ptLeaveWhy)
+  function ptNewSeason(c) { var h = c.partner && c.partner.h; if (h) { h.sw = 0; h.sl = 0; } }
+  // the partnership ends: it joins the former partners
+  function ptEndHist(c) {
+    var r = c.partner; if (!r || !r.h) return;
+    var v = ptView(c), h = r.h, gl = r.gl || [];
+    c.exes = [{ wid: r.wid || 0, n: v.name, y0: h.y0, y1: c.year, w: h.w, l: h.l, t: h.t, best: h.best, gm: gl.filter(function (g) { return g.ok; }).length, gn: gl.length }].concat(c.exes || []).slice(0, 12);
+  }
+  function ptEx(c, wid) { var L = c.exes || []; for (var i = 0; i < L.length; i++) if (wid && L[i].wid === wid) return L[i]; return null; }
+  // a world team ("id-id") with one of her former partners in it: that former partner's entry, or null
+  function ptExIn(c, tid) { if (!tid) return null; var ids = String(tid).split('-'); for (var i = 0; i < ids.length; i++) { var e = ptEx(c, +ids[i]); if (e) return e; } return null; }
+  // a match together: chemistry and the record (first win too); an event together: titles and best finish
+  function ptMatch(c, win, evName) {
+    ptChem(c, PT_CHEM.match);
+    var h = c.partner && c.partner.h; if (!h || win == null) return;
+    h[win ? 'w' : 'l']++; h[win ? 'sw' : 'sl'] = (h[win ? 'sw' : 'sl'] || 0) + 1; if (win && !h.fw) h.fw = (evName || 'a match') + ', ' + c.year;
+  }
+  function ptEvent(c, champ, best) { var h = c.partner && c.partner.h; if (!h) return; if (champ) h.t++; h.best = best(h.best); }
+  // the season goal
+  function ptTeamOvr(c) { var s = ptSheet(c); return s ? (cmOvr(c.s) + cmOvr(s)) / 2 : cmOvr(c.s); }
+  var PT_DEV = { youth: 3, college: 2, pro: 1 };   // 'develop together': OVR the pair should gain in a season (young players grow faster)
+  function ptGoalSet(c, k, rank) { if (!c.partner || !PT_GOALS[k]) return; c.partner.goal = { k: k, y: c.year, o0: Math.round(ptTeamOvr(c) * 10) / 10, r0: rank, t0: (c.titles || []).length, dn: PT_DEV[c.stage] || 1 }; }
+  // where the goal stands now: { k, ok, now, need } (numbers to show)
+  function ptGoalNow(c, rank) {
+    var g = c.partner && c.partner.goal; if (!g || !PT_GOALS[g.k]) return null;
+    if (g.k === 'dev') { var d = Math.round((ptTeamOvr(c) - g.o0) * 10) / 10; return { k: g.k, ok: d >= (g.dn || 3), now: d, need: g.dn || 3 }; }
+    if (g.k === 'climb') { var tg = Math.max(1, Math.floor(g.r0 * 0.8)); return { k: g.k, ok: rank <= tg, now: rank, need: tg }; }
+    var tt = (c.titles || []).length - g.t0; return { k: g.k, ok: tt >= 1, now: tt, need: 1 };
+  }
+  // the season is over (the next partner pick): the goal is met or missed. Returns the result, or null if none was set.
+  function ptGoalEnd(c, rank) {
+    var G = ptGoalNow(c, rank); if (!G) return null;
+    var r = c.partner; r.gl = (r.gl || []).concat([{ y: r.goal.y, k: G.k, ok: G.ok }]).slice(-12); r.goal = null;
+    if (G.ok) ptChem(c, 6);
+    return G;
+  }
+  // her requests: on a story-question week, due when she has been with Lily for a while and hasn't asked lately (draws one die when due)
+  function ptRqDue(c) {
+    var r = c.partner; if (!r || r.sub || !r.h || c.pending || c.retired || c.inj || (c.ev && !c.ev.done)) return false;
+    var at = r.rq ? r.rq.at : ptAbsW({ year: r.h.y0, week: r.h.w0 });
+    if (ptAbsW(c) - at < PT_RQ.gap) return false;
+    return rnd() < PT_RQ.share;
+  }
+  function ptRqAsked(c) { var r = c.partner; r.rq = { at: ptAbsW(c), n: ((r.rq && r.rq.n) || 0) + 1, yes: (r.rq && r.rq.yes) || 0 }; }
+  function ptRqYes(c) { var r = c.partner; if (r && r.rq) r.rq.yes++; }
+
+  /* ---- Stage 2 (docs/partners.md, 3B and 4C): she can leave at season end, and in college and the pros Lily asks anyone ---- */
+  // Leaving: at most once a season, 4 to 8 weeks before the next partner pick, when she is well ahead of Lily, the season
+  // is going badly or chemistry is low. Each reason adds to the chance she raises it; the warning always comes first.
+  // After 'Talk it through' she stays if her reason is gone by the pick, and otherwise still might: talk0 + chemistry / talkC.
+  var PT_LEAVE = { ahead: 6, winp: 0.3, minM: 10, chem: 25, each: 0.35, cap: 0.8, wMin: 4, wMax: 8, talk0: 0.25, talkC: 200 };
+  // her reasons now, most important first ('ahead', 'results', 'chem'); results = their record together since the last pick
+  function ptLeaveWhy(c, lilyOvr) {
+    var r = c.partner, s = ptSheet(c), L = []; if (!r || r.sub || !r.h) return L;
+    if (s && cmOvr(s) - lilyOvr >= PT_LEAVE.ahead) L.push('ahead');
+    var w = r.h.sw || 0, n = w + (r.h.sl || 0); if (n >= PT_LEAVE.minM && w / n < PT_LEAVE.winp) L.push('results');
+    if ((r.chem || 0) < PT_LEAVE.chem) L.push('chem');
+    return L;
+  }
+  // the weekly check: true once per pick when it's time to look (wk = weeks to the next pick). Marks the pick as checked.
+  function ptLeaveDue(c, wk) {
+    var r = c.partner; if (!r || r.sub || !r.h || r.lv || c.pending || wk < PT_LEAVE.wMin || wk > PT_LEAVE.wMax) return false;
+    var at = ptAbsW(c) + wk; if (r.lvAt === at) return false; r.lvAt = at; return true;
+  }
+  // she raises it (draws one die when she has a reason): the warning, saved on the partnership until the pick
+  function ptLeaveRoll(c, why) { if (!why.length || rnd() >= Math.min(PT_LEAVE.cap, PT_LEAVE.each * why.length)) return false; c.partner.lv = { why: why[0], st: 'warn', y: c.year }; return true; }
+  // at the pick: does she go? 'go' = Lily wished her well; otherwise she stays if her reason is gone, and after a talk
+  // she may stay anyway (draws one die then)
+  function ptLeaveStay(c) { return PT_LEAVE.talk0 + (c.partner.chem || 0) / PT_LEAVE.talkC + (c.partner.tc ? PT_COACH.talk : 0); }   // a team coach helps settle it
+  function ptLeaving(c, lilyOvr) {
+    var r = c.partner, lv = r && r.lv; if (!lv) return false; if (lv.st === 'go') return true;
+    if (ptLeaveWhy(c, lilyOvr).indexOf(lv.why) < 0) return false;
+    return !(lv.st === 'talk' && rnd() < ptLeaveStay(c));
+  }
+  // Asking: how likely a player is to say yes. d = her OVR minus Lily's, fr = Lily's ranking (0 top, 1 bottom),
+  // fit from cmFit, mate = their own partnership (0 none, 1 new, 2+ settled). A player 4 or more below Lily always says yes,
+  // so Lily is never left without a partner.
+  var PT_ASK = { base: 0.65, rank: 0.5, gap: 0.06, fit: 0.1, mate: 0.06, mateMax: 0.18, sure: -4, lo: 0.05, hi: 0.97 };
+  function ptAskOdds(d, fr, fit, mate) {
+    if (d <= PT_ASK.sure) return { p: 1, why: ['She is rated below Lily: she always says yes'] };
+    var p = PT_ASK.base, why = [], rk = PT_ASK.rank * (0.5 - fr), mt = Math.min(PT_ASK.mateMax, PT_ASK.mate * (mate || 0)), fa = fit === 'great' ? PT_ASK.fit : fit === 'poor' ? -PT_ASK.fit : 0;
+    p += rk; why.push((rk >= 0 ? '+' : '') + Math.round(rk * 100) + '% Lily\'s ranking');
+    p -= PT_ASK.gap * d; if (d) why.push((d > 0 ? '-' : '+') + Math.round(Math.abs(PT_ASK.gap * d) * 100) + '% she is ' + Math.abs(Math.round(d)) + ' OVR ' + (d > 0 ? 'above' : 'below') + ' Lily');
+    p += fa; if (fa) why.push((fa > 0 ? '+' : '') + Math.round(fa * 100) + '% ' + fit + ' fit');
+    p -= mt; if (mt) why.push('-' + Math.round(mt * 100) + '% she has a partner');
+    return { p: Math.round(Math.max(PT_ASK.lo, Math.min(PT_ASK.hi, p)) * 100) / 100, why: why };
+  }
+
+  /* ---- Stage 4 part (docs/partners.md, 8C): a shared team coach, pros only. She takes a share of Lily's prize money;
+     chemistry grows faster, she writes a scouting note before each match, and she helps settle a talk about leaving. ---- */
+  var PT_COACH = { fee: 0.1, chem: 1.5, talk: 0.15 };
+  function ptCoach(c) { return !!(c && c.partner && !c.partner.sub && c.partner.tc); }
+  function ptCoachSet(c, on) { var r = c.partner; if (!r || r.sub) return; r.tc = on ? { y: c.year, w: c.week } : null; }
+  // the coach's share of a prize (Lily's share, after the partner split)
+  function ptCoachFee(c, prize) { return ptCoach(c) && prize > 0 ? Math.round(prize * PT_COACH.fee) : 0; }
+
+  /* ---- Stage 4 part (docs/partners.md, 7C): Lily asks her partner to work on one skill for a block of weeks. She may say no
+     (more likely yes with better chemistry or a team coach). A yes doubles her XP in that skill and trims the others a little,
+     so she improves where Lily asked rather than faster overall. A peaked partner no longer improves, so there is nothing to ask. ---- */
+  var PT_FOCUS = { wk: 8, on: 2, off: 0.8, wait: 4, p0: 0.45, pc: 200, coach: 0.15, lo: 0.1, hi: 0.95 };
+  function ptFocus(c) { var f = c.partner && c.partner.fo; return f && f.until > ptAbsW(c) ? f.k : null; }
+  function ptFocusLeft(c) { var f = c.partner && c.partner.fo; return f ? Math.max(0, f.until - ptAbsW(c)) : 0; }
+  function ptFocusOdds(c) { var r = c.partner; return r ? Math.max(PT_FOCUS.lo, Math.min(PT_FOCUS.hi, PT_FOCUS.p0 + (r.chem || 0) / PT_FOCUS.pc + (r.tc ? PT_FOCUS.coach : 0))) : 0; }
+  // weeks until Lily can ask again after a no (0 = she can ask)
+  function ptFocusWait(c) { var r = c.partner; return r && r.foNo != null ? Math.max(0, PT_FOCUS.wait - (ptAbsW(c) - r.foNo)) : 0; }
+  function ptFocusCan(c) { var v = ptView(c); return !!(v && !c.partner.sub && v.growth !== 'peaked' && !ptFocus(c) && !ptFocusWait(c)); }
+  // ask (draws one die): true = yes
+  function ptFocusAsk(c, k) {
+    if (!ptFocusCan(c) || SK.indexOf(k) < 0) return false;
+    var r = c.partner, yes = rnd() < ptFocusOdds(c);
+    if (yes) { r.fo = { k: k, until: ptAbsW(c) + PT_FOCUS.wk }; r.foNo = null; } else r.foNo = ptAbsW(c);
+    return yes;
+  }
+
+  /* ---- Stage 4 part (docs/partners.md, 7B): training days with her partner. Skills that need a second player (pass, set, hit,
+     defense, block) grow faster on a day Lily trains with her partner than on a day she trains them alone; serving, the mental
+     side and body work are the same either way. The partner's own schedule caps the shared days a week (a youth partner has her
+     own club and school, a college partner is on the same team most days, a pro partner splits her time). c.wkP holds the days
+     the player chose (7 true/false); null means auto: the training days with the most together-skill hours, up to the cap. ---- */
+  var PT_SH = { solo: 0.85, on: 1.1, cap: { youth: 2, college: 4, pro: 3 }, sk: ['pass', 'set', 'hit', 'def', 'block'] };
+  function ptShareCap(c) { var r = c.partner; return r && !r.sub ? PT_SH.cap[c.stage] || 0 : 0; }
+  function ptShareTog(D, i) { return D[i].a.reduce(function (s, x) { return s + (PT_SH.sk.indexOf(x[0]) >= 0 ? x[1] : 0); }, 0); }
+  // the days she trains with her partner this week (true/false for each of the 7), given the week's day plan D (cmDayPlan)
+  function ptShareDays(c, D) {
+    var cap = ptShareCap(c), out = [false, false, false, false, false, false, false], i, n = 0, W = c.wkP, can = [];
+    if (!cap || !D) return out;
+    for (i = 0; i < 7; i++) if (D[i] && !D[i].ev && ptShareTog(D, i) > 0) can.push(i);
+    if (W && W.length === 7) { can.forEach(function (d) { if (W[d] && n < cap) { out[d] = true; n++; } }); return out; }
+    can.sort(function (x, y) { return ptShareTog(D, y) - ptShareTog(D, x) || x - y; }).slice(0, cap).forEach(function (d) { out[d] = true; });
+    return out;
+  }
+  // XP multipliers for the week (only the together-skills appear): for each, solo on its hours alone and the shared rate on its hours with her
+  function ptShareX(c, D) {
+    var o = {}, S = ptShareDays(c, D);
+    if (!ptShareCap(c)) return o;   // no partner (or a stand-in): nothing changes
+    PT_SH.sk.forEach(function (k) {
+      var on = 0, all = 0; (D || []).forEach(function (d, i) { d.a.forEach(function (x) { if (x[0] === k) { all += x[1]; if (S[i]) on += x[1]; } }); });
+      o[k] = all > 0 ? PT_SH.solo + (PT_SH.on - PT_SH.solo) * on / all : 1;
+    });
+    return o;
+  }

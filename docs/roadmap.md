@@ -1,12 +1,12 @@
 # Roadmap
 
-## While you were away (nightly run, December 8, 2026)
-- **Merged since the last run (December 7-8):** shared-name clash check and the wardrobe/world fix (#64); Key Rallies step by step (#66), K5 "what if" predictions (#73), K6 cleaner decisions and phone match view (#75), K7 cinematic replay (#77), Legend in the replay (#71), small fixes from the step-back review (#80), round 2 polish (#83) and pixel-style court markings (#84); save fixture with a player world (#68); game tests and balance check side by side (#69); one calm tooltip in matches (#70); player world doc (#72); art pass with the Endesga 32 palette and style guide (#74); pose tool and the kneel (#76), block and landing (#86) rebuilt from Eli's stick figures; pro look the week Lily turns pro (#81); no fans in Simulator matches (#82); smooth slide on every career menu switch (#85); roadmap updates (#67, #78, #79).
-- **Merged by this run:** nothing. All three open pull requests wait on Eli.
-- **Waiting on Eli:** #87 match screen, Stadium only, clean screen (a playtest); #88 playtest prep (a decision on the first-five-minutes options, plus optional names and a feedback page); #89 Key Rallies play smoothly (a playtest).
-- **Live page:** `main` at `3a1e693` (published Dec 8, 08:35 UTC, nightly run).
+## While you were away (nightly run, December 9, 2026)
+- **Merged since the last run (December 8-9):** match screen, Stadium only, clean screen (#87); playtest prep with invented brand names, build number, feedback and tester view (#88); first-five-minutes guide (#97); key rallies play smoothly (#89), at full speed (#94), matched to the Stadium screen with livelier replays and the seam lane (#98); What if rebuilt around her read (#102), its comet ghost ball and More button (#112, #114); real shot names (#104); kills no longer look out and the ghost runs to your spot (#105); phone court and Commit row fixes (#106); coach's view polish (#107); Both blocks button and a clear court on short screens (#110, #117); Stadium Skip replay no longer covers Take rally (#96) and the court no longer shrinks during key rallies (#118); a well-placed digger digs more (#119); serve receive position matters (#109); soft cross, line and seam look different (#108); calmer tooltips (#111, #113); set animation tank top (#115); smoother animations everywhere (#120); game plan removed, who blocks kept (#100); a watched career match saves and resumes (#103) and Take rally in Lily's career, 3 a match (#116); save size limit check (#91), save check in 7 pieces (#95), playback loop moved to its own part (#93); docs (#90, #92, #99, #101).
+- **Merged by this run:** nothing. The one open pull request waits on Eli.
+- **Waiting on Eli:** #121 graded digs (a playtest: a ball right at her should be dug clearly more often than one she barely reaches).
+- **Live page:** `main` at `7e5e930` (published Dec 9, 08:36 UTC, nightly run).
 
-**Updated:** December 8, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
+**Updated:** December 9, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** the nightly run, or a Claude session in the Project when Eli asks. Pull requests don't edit statuses (`AGENTS.md`, rule 5). The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
 
 Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not started**, **Proposed** (needs Eli's go-ahead before anyone builds it).
@@ -24,9 +24,7 @@ Two facts shape every option:
 
 | PR | What it is | Before merging |
 |---|---|---|
-| #87 | Match screen: Stadium only, clean screen with menu-style controls | A playtest on computer and phone |
-| #88 | Playtest prep: invented brand names, version and feedback, tester view | A decision: first-five-minutes option (A to E) |
-| #89 | Key rallies play smoothly: walks, steps, held decisions, camera, teammates | A playtest on computer and phone |
+| #121 | Key rallies: graded digs, a well-placed digger digs more than one who barely gets there | A playtest on computer and phone |
 
 **Closed by Eli (December 4):** #10 (ChatGPT's theme proposals; Claude's stage looks replace them) and #14 (ChatGPT's character studies).
 
@@ -55,7 +53,7 @@ Two facts shape every option:
 |---|---|---|---|
 | N2 | **Training can erase an unfinished tournament.** "Train 1 week only" stays enabled during an event and deletes the rest of it. | Claude | **Done** (#28, December 6). |
 | N3 | **Skipping a replay corrupts the match report and XP.** | ChatGPT | **Done** (#28, December 6: replay restores the set line). |
-| N4 | Skip can drop a confirmed game-plan change. | ChatGPT | Not started. No longer blocked, because #6 has merged. |
+| N4 | Skip can drop a confirmed game-plan change. | ChatGPT | **Replaced**: the game plan was removed (#100). |
 | N5 | Garbled highlight text ("andets a hand on it"). | ChatGPT | Not started. |
 | N6 | Rec "Family first" keeps the old training hours. | Claude | Not started. Eli picks: fit hours to the new budget, or warn before advancing. |
 | N7 | Rec week button does nothing on event day. | Claude | Not started. |
@@ -130,11 +128,11 @@ Eli approved the design on December 5 (worked out with ChatGPT). It is an option
 | K2 | Decision points, perception, commitment, techniques and aiming, hidden; a "human" making the AI's choices gets the AI's results | **Done** (#17) |
 | K3 | First playable slice in Simulator doubles (plain overhead court), for Eli's playtest | **Done** (#18, #27) |
 | K3R | Basic recorded replay of the resolved rally, so the whole planning → replay loop can be playtested before K4 | **Done** (#21) |
-| K4 | Partner and opponent intelligence: IQ, tendencies, adaptation, deception, communication | **In progress** (Claude). K4a IQ setting (#24) and K4c IQ in every doubles match (#26), scouting note (#54), minimal re-tune (#56) and K4b (#58), step-by-step picks (#66): **Done**. Smooth motion: **Open PR** (#89). |
+| K4 | Partner and opponent intelligence: IQ, tendencies, adaptation, deception, communication | **In progress** (Claude). K4a IQ setting (#24) and K4c IQ in every doubles match (#26), scouting note (#54), minimal re-tune (#56) and K4b (#58), step-by-step picks (#66): **Done**. Smooth motion (#89): **Done**. |
 | K5 | Predictions from Lily's perceived information only: they never touch the real dice, and repeating them reveals nothing beyond her attributes | **Done** (#73) |
 | K6 | Full tactical interface on computer and phone | **Done** (#75; polish #80, #83, #84) |
 | K7 | Full cinematic replay, building on K3R | **Done** (#77, Legend in the replay #71) |
-| K8 | Career integration (watched matches step by step, offers, XP and stats); Key Moments retired | **In progress** (Claude). Key Moments and both Manual modes retired (#61): **Done**. |
+| K8 | Career integration (watched matches step by step, offers, XP and stats); Key Moments retired | **In progress** (Claude). Key Moments and both Manual modes retired (#61), save and resume a watched career match (#103), Take rally in the career (#116): **Done**. Openings wait on Eli (no openings for now). |
 | K9 | Realism and balance: automatic play against tactical play, career tables before and after | Planned (Claude) |
 
 ---

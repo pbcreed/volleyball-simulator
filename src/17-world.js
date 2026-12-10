@@ -8,7 +8,8 @@
      Players: i id, n name, by birth year, pt potential (OVR at their peak), o OVR now, a archetype (WD_ARCH index),
      ls look seed (or lk, a look kept from an older save), st y youth / c college / p pro, sc school (CM_SCHOOLS index),
      m partner id (0 none, 'L' Lily), rt retirement age, res recent results (wdEnc numbers), k kept (part of Lily's story),
-     rv one of Lily's current rivals (their pair doesn't split while the rivalry is on). */
+     rv one of Lily's current rivals (their pair doesn't split while the rivalry is on). Lily's current partner also holds
+     s skill sheet, xp skill XP, bd body and g (src/30a-partner.js owns those). */
   var CM_FIRST = ['Maya', 'Kenzie', 'Ava', 'Brooke', 'Sienna', 'Jada', 'Riley', 'Harper', 'Nia', 'Tessa', 'Leah', 'Camila', 'Quinn', 'Paige', 'Sofia', 'Morgan', 'Kira', 'Elena', 'Dani', 'Rory', 'Ella', 'Zoe', 'Lia', 'Grace', 'Hana', 'Ivy', 'Jules', 'Mila', 'Nora', 'Skye'];
   var CM_LAST = ['Reyes', 'Carter', 'Nguyen', 'Brooks', 'Okafor', 'Larsen', 'Patel', 'Silva', 'Kim', 'Morales', 'Hayes', 'Fischer', 'Tanaka', 'Bennett', 'Ortiz', 'Walsh', 'Rossi', 'Diaz', 'Park', 'Moreau', 'Hale', 'Stone', 'Vega', 'Price', 'Lowe'];
   var CM_CITY = ['Huntington Beach', 'Manhattan Beach', 'Chicago', 'Austin', 'Atlanta', 'Denver', 'Oklahoma City', 'Hermosa Beach', 'Miami', 'Virginia Beach', 'New York', 'Seattle'];

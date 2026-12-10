@@ -161,11 +161,12 @@
   function bodyWork(t, k) { return clamp(trHe(bodyHrs(t, k)) / BODY_K[k].div, 0, 1); }
   function bodyTgt(b, t, age, k) { var K = BODY_K[k]; return bodyCeil(b, age, k) * (K.lo + K.span * bodyWork(t, k)); }
   // body changes for one week of training (mutates b)
-  function bodyWeek(b, t, age, info) {
+  // fr (optional, Lily's days): the part of a week this step covers, 1/7 for one day; the target is still set by the week's hours
+  function bodyWeek(b, t, age, info, fr) {
     if (!b) return {};
-    var d0 = { str: b.str, vj: b.vj, spd: b.spd, cond: b.cond, wt: b.wt, h: b.h }, gA = ageGainF(age);
+    var d0 = { str: b.str, vj: b.vj, spd: b.spd, cond: b.cond, wt: b.wt, h: b.h }, gA = ageGainF(age), F = fr == null ? 1 : fr;
     // each trait drifts toward the level this week's work supports: no work still leaves a base, the right work reaches the ceiling
-    var toward = function (k, tgt, up, down) { var d = tgt - b[k]; b[k] += d * (d > 0 ? up : down); };
+    var toward = function (k, tgt, up, down) { var d = tgt - b[k]; b[k] += d * (d > 0 ? up : down) * F; };
     toward('str', bodyTgt(b, t, age, 'str'), 0.018 * gA, 0.008);          // slow to build, slow to fade
     toward('vj', bodyTgt(b, t, age, 'vj'), 0.03 * gA, 0.015);             // strength raises the ceiling, plyos turn it into height
     toward('cond', bodyTgt(b, t, age, 'cond'), 0.08, 0.06);               // fast to build, fast to lose
@@ -174,7 +175,7 @@
     // heavy leg work right before an event takes the pop out of this week's jump
     var legs = (t.str || 0) * 0.6 + (t.plyo || 0); b.legF = Math.round(clamp((legs - 2.5) * 0.03, 0, 0.12) * 1000) / 1000;
     // weight drifts toward the frame plus the muscle the strength work has built (Bare's comes from his real weigh-ins once synced)
-    if (!(info && info.wtFixed)) { var tgt = wtIdeal(b.h, b.g, b.build) + (b.str - 50) * 0.06; b.wt = Math.round((b.wt + (tgt - b.wt) * 0.06) * 10) / 10; }
+    if (!(info && info.wtFixed)) { var tgt = wtIdeal(b.h, b.g, b.build) + (b.str - 50) * 0.06; var wr = F < 1 ? 100 : 10; b.wt = Math.round((b.wt + (tgt - b.wt) * 0.06 * F) * wr) / wr; }   // a day's drift is small: kept to 0.01 kg so it adds up
     var out = {}; Object.keys(d0).forEach(function (k) { out[k] = b[k] - d0[k]; }); return out;
   }
   // Lily grows: height from her (hidden) adult target, growth spurts bring a clumsy patch and sore knees

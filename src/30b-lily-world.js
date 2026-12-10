@@ -40,7 +40,7 @@
       var o = cmOvr(c.s) + (r.edge || 0) / 2, a = join(r.a, r.la, o), b = join(r.b, r.lb, o);
       a.m = b.i; b.m = a.i; r.pa = a.i; r.pb = b.i; if (r.stage === c.stage) a.rv = b.rv = 1;
     });
-    if (c.partner && c.partner.s && !c.partner.wid) { var p = join(c.partner.name, c.partner.look, cmOvr(c.partner.s)); p.m = 'L'; c.partner.wid = p.i; }
+    if (c.partner && c.partner.s && !c.partner.wid) { var p = join(c.partner.name, c.partner.look, cmOvr(c.partner.s)); p.m = 'L'; c.partner.wid = p.i; }   // a partner saved before Stage 0; ptHomeFix then moves her in
   }
   // a partner offer becomes a real world player near the offer's level (same school in college)
   function cmWorldOffer(c, off, skip) {
@@ -53,12 +53,15 @@
     if (skip) skip[p.i] = 1;
     return off;
   }
-  // Lily changes partner: the old one goes back to the pool, the new one leaves their pair
-  function cmWorldPartner(c, np, old) {
-    var W = c.world; if (!W) return;
-    if (old && old.wid && old !== np) wdLilyRelease(W, old.wid, cmOvr(old.s));
+  // Lily changes partner: the old one goes back to the pool, the new one leaves their pair and moves onto her world player
+  // (src/30a ptMove). Returns the new c.partner: the partnership only (or the whole partner when there is no world).
+  function cmWorldPartner(c, np) {
+    var W = c.world; if (!W) return np;
+    var old = c.partner, oh = ptHome(c);
+    if (old && old.wid) { wdLilyRelease(W, old.wid, cmOvr(ptSheet(c))); ptDrop(oh); }
     if (np && !np.wid && np.s) { var lvl = cmLvl(c), q = wdAdd(W, W.y - (c.stage === 'pro' ? 26 : c.stage === 'college' ? 20 : c.age), cmOvr(np.s), lvl.charAt(0), c.stage === 'college' && c.school ? cmSchIdx(c.school.n) : null); q.n = np.name; q.lk = np.look; np.wid = q.i; }
-    if (np && np.wid) { var p = wdLilyPair(W, np.wid); if (p) p.a = Math.max(0, WD_ARCH.indexOf(np.arch)); }
+    if (np && np.wid) { var p = wdLilyPair(W, np.wid); if (p) return ptMove(np, p); }
+    return np;
   }
   // rivals: real teams at her level, a little better than her
   function cmWorldRival(c) {
@@ -70,7 +73,7 @@
     T.sort(function (a, b) { return Math.abs(a.o - tgt) - Math.abs(b.o - tgt); });
     var t = T[Math.floor(wdR(W) * Math.min(3, T.length))];
     t.p.forEach(function (p) { p.k = 1; p.rv = 1; });
-    return { id: 'r' + Date.now().toString(36) + t.id, a: t.p[0].n, b: t.p[1].n, la: cmWdLook(t.p[0]), lb: cmWdLook(t.p[1]), pa: t.p[0].i, pb: t.p[1].i, edge: edge, w: 0, l: 0, stage: c.stage };
+    return { id: 'r' + cmAbsW(c).toString(36) + t.id, a: t.p[0].n, b: t.p[1].n, la: cmWdLook(t.p[0]), lb: cmWdLook(t.p[1]), pa: t.p[0].i, pb: t.p[1].i, edge: edge, w: 0, l: 0, stage: c.stage };
   }
   function cmRivalOf(c, t) { var a = t.p[0].i, b = t.p[1].i; return (c.rivals || []).filter(function (r) { return r.stage === c.stage && ((r.pa === a && r.pb === b) || (r.pa === b && r.pb === a)); })[0] || null; }
 
@@ -122,7 +125,7 @@
   // end of each week: the rest of the world plays its events; her partner's rating follows their skill sheet
   function cmWorldWeek(c) {
     var W = c.world; if (!W || c.retired) return;
-    if (c.partner && c.partner.wid && c.partner.s) { var p = wdById(W, c.partner.wid); if (p) p.o = Math.round(cmOvr(c.partner.s) * 10) / 10; }
+    var p = ptHome(c); if (p) p.o = Math.round(cmOvr(p.s) * 10) / 10;
     var busy = {}; if (c.ev && c.ev.wd) c.ev.wd.f.forEach(function (x) { busy[x[0]] = busy[x[1]] = 1; });
     if (c.ev && c.ev.td) c.ev.td.dir.concat(c.ev.td.q).forEach(function (id) { if (id !== 'L') id.split('-').forEach(function (pid) { busy[+pid] = 1; }); });
     wdWeek(W, c.year, c.week, null, busy);
@@ -165,7 +168,7 @@
   function cmTourPartner(c) { return c.world && c.partner && c.partner.wid ? wdById(c.world, c.partner.wid) : null; }
   // her team for an entry list: entry points (the Finals go by the ranking table) and rating
   function cmTourTeam(c, tier, wk) {
-    var W = c.world, q = cmTourPartner(c), po = c.partner && c.partner.s ? cmOvr(c.partner.s) : cmOvr(c.s);
+    var W = c.world, q = cmTourPartner(c), ps = ptSheet(c), po = ps ? cmOvr(ps) : cmOvr(c.s);
     var ep = WD_TOUR[tier].top === 'table' ? (q ? wdTablePts(W.L, q, wk) : wdBest(wdCarry(W.L, wk), WD_RK.table)) : wdEntry(W.L, wk) + (q ? wdEntry(q, wk) : 0);
     return { ep: ep, o: (cmOvr(c.s) + po) / 2 };
   }
@@ -232,7 +235,7 @@
     var q = !E.sub && cmTourPartner(c); if (q) wdRec(q, wk, E.tier, fin);
     if (E.wd && E.wd.k) W.done[E.wd.k] = 1;
   }
-  function cmTourPrize(c, E, fin) { return Math.round((CM_TOUR_PRIZE[fin] || 0) * (WD_TOUR[E.tier].prize || 0) * ((c.partner && c.partner.split) || 0.5) / 0.5); }
+  function cmTourPrize(c, E, fin) { return Math.round((CM_TOUR_PRIZE[fin] || 0) * (WD_TOUR[E.tier].prize || 0) * ptSplit(c) / 0.5); }
   // the format line on the event card
   function cmTourFmt(E) {
     var T = E && WD_TOUR[E.tier]; if (!T) return '';

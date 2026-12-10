@@ -158,9 +158,10 @@
       play.from = s.from ? s.from() : null; play.to = s.to ? s.to() : null;
       // the last flight can end a little away from where this touch really is (a diver slides on): the gap is closed over a few
       // pictures instead of in one (Dec 9). Only inside a rally, and only for small gaps: a serve toss or a new ball starts clean.
-      // And only a ball staying on one side (a dig, a pass, a set): a ball on its way over the net keeps its exact path, which the block is timed to.
+      // A flight that starts from the ball itself (an attack, a set) has no gap, so this only touches flights from a player's hands,
+      // including a shanked dig that goes straight over the net (Dec 9: it skipped 1.8 m there); the easing is over long before the net.
       play.skip = null;
-      if (play.from && play.to && arena.ball && play.si > 1 && (play.from.x - NETX) * (play.to.x - NETX) > 0) { var skx = arena.ball.x - play.from.x, skd = arena.ball.d - play.from.d, skz = arena.ball.z - play.from.z, skm = Math.sqrt(skx * skx + skd * skd * 19044 + skz * skz); if (skm > 5 && skm < 60) play.skip = { x: skx, d: skd, z: skz }; }
+      if (play.from && play.to && arena.ball && play.si > 1) { var skx = arena.ball.x - play.from.x, skd = arena.ball.d - play.from.d, skz = arena.ball.z - play.from.z, skm = Math.sqrt(skx * skx + skd * skd * 19044 + skz * skz); if (skm > 5 && skm < 60) play.skip = { x: skx, d: skd, z: skz }; }
       if (play.from) arena.ball = { x: play.from.x, d: play.from.d, z: play.from.z };
       if (!arena.trail) arena.trail = [];
       arena.bs = s.bs || 'normal'; if (arena.bs !== 'hard') arena.trail = []; play.lastDot = -999;
@@ -169,7 +170,10 @@
       if (s.snd && speed < 8) { sfx(s.snd, s.sndA); if (s.snd === 'spike' || s.snd === 'shot') { play.nAtk = (play.nAtk || 0) + 1; if (play.nAtk >= 3) sfx('build', Math.min(1.6, 0.6 + 0.25 * (play.nAtk - 3)) * (SND.crowd || 1)); } }
     }
     var sg = play.seg; play.t += dt;
-    if (sg.track && sg.to && play.to) { var nt = sg.to(); play.to = nt; }   // the ball meets the blocker's hands wherever they end up
+    if (sg.track && sg.to && play.to) {   // the ball meets the blocker's (or a diver's) hands wherever they end up
+      var nt = sg.to(), ef = Math.min(1, dt / 60);   // Dec 9: eased over about 60 ms, so a target that jumps (a dive starting) doesn't make the ball skip
+      play.to = { x: play.to.x + (nt.x - play.to.x) * ef, d: play.to.d + (nt.d - play.to.d) * ef, z: play.to.z + (nt.z - play.to.z) * ef };
+    }
     var k = Math.min(1, play.t / sg.dur);
     if (play.from && play.to) {
       var to = play.to;

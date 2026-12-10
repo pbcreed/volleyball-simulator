@@ -26,15 +26,15 @@ const LAYOUTS = [
 ];
 
 // Inside the page: a new career with seeded dice up to its first watched match (TO_MATCH, tests/lib-career.js).
-// The player's changes: the career is saved after rally 6 (as the game does at times), then a timeout at the first rally
-// from 7 on where she has one, and a fired ability three rallies later, so the check covers what the match learns and
+// The player's changes: the career is saved after rally 1 (as the game does at times), then a timeout at the first rally
+// from 2 on where she has one (from 2, because in a lopsided one-set match the AI calls her timeout early), and a fired ability three rallies later, so the check covers what the match learns and
 // announces after a career save: neither lost nor counted twice.
 // Playback is paused and jumps between rallies the way a resume does, so the test doesn't wait for rallies to play.
 const ACT = `(function () {
   setPause(true);
-  mresSkipTo(6); mresCheckpoint(); save();
-  var k = 7; mresSkipTo(k); mresCheckpoint();
-  while (!toLeft() && k < 30) { mresSkipTo(++k); mresCheckpoint(); }
+  mresSkipTo(1); mresCheckpoint(); save();
+  var k = 2; mresSkipTo(k); mresCheckpoint();
+  while (!toLeft() && k < play.M.rallies.length - 6) { mresSkipTo(++k); mresCheckpoint(); }
   $('toBtn').click();
   mresSkipTo(k + 3); mresCheckpoint(); liveFire();
   mresSkipTo(k + 5); mresCheckpoint();

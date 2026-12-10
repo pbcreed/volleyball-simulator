@@ -115,6 +115,7 @@
 #cmRoot[data-look="pro"] .contb { padding: 6px 26px 6px 24px; clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); margin-left: 0; }
 #cmRoot[data-look="pro"] .contb span { font: italic 800 22px/1 var(--f-ui2); text-transform: uppercase; }
 #cmRoot[data-look="pro"] .contb.need { background: var(--lk-plate); color: #fff; }
+#cmRoot[data-look="pro"] .bbar .clk { background: var(--lk-bar); margin-left: 0; padding: 0 14px 0 8px; }
 #cmRoot[data-look="pro"] .pstrip { background: var(--lk-bar); border-left: 6px solid var(--lk-plate); }
 #cmRoot[data-look="pro"] .pstrip .psm b { font: italic 800 19px/1 var(--f-ui2); text-transform: uppercase; }
 #cmRoot[data-look="pro"] .phone-cont .contb { clip-path: none; }
@@ -254,6 +255,12 @@
 :root[data-lay="desk"] .panel:has(> .sk7) > .trait { grid-row: 2; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .ebar { grid-row: 3; align-self: start; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .pc { grid-row: 4 / span 2; }
+/* Partner Stage 1: the partnership's record, goal and former partners run under both columns */
+.phist .warnl { color: var(--leg); font-weight: 700; } .phist .pfocus { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; } .phist .pfocus .chip { padding: 2px 6px; font-size: 11px; }
+.phist .tcoach { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; } .draftp .askp { margin: 6px 0 2px; } .draftp .askp b { color: var(--ink); }
+.phist { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; } .phist .box { max-height: 220px; overflow: auto; } .phist .box td:first-child, .phist .box th:first-child { text-align: left; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .phist { grid-column: 1 / -1; }
+:root[data-lay="phone"] .phist .box th, :root[data-lay="phone"] .phist .box td { padding: 4px 3px; font-size: 11px; } :root[data-lay="phone"] .phist .box tr > :nth-child(6) { display: none; }
 .calup { display: flex; flex-direction: column; gap: 8px; border-top: 2px solid var(--bd2, var(--line)); padding-top: 10px; }
 :root[data-lay="desk"] .calp > .calup { grid-column: 2; grid-row: 4; border-top: 1px solid var(--bd2, var(--line)); align-self: start; }
 /* UI lab: phone density in the youth look: smaller panel titles, tighter panels and Go-to-it bar. */

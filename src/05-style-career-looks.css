@@ -94,6 +94,7 @@
 #cmRoot[data-look] .ptitle { font-family: var(--f-ui2); }
 #cmRoot[data-look] .contb { background: var(--lk-acc); color: var(--lk-acc-ink); }
 #cmRoot[data-look] .contb.need { background: var(--leg); color: var(--ball); }
+#cmRoot[data-look] .clkb[aria-pressed="true"], #cmRoot[data-look] .clkb[aria-expanded="true"] { background: var(--lk-acc); color: var(--lk-acc-ink); }
 #cmRoot[data-look] .bbar, #cmRoot[data-look] .pstrip { background: var(--lk-bar); color: var(--lk-bar-ink); }
 #cmRoot[data-look] .bbar .bchip { background: color-mix(in srgb, var(--lk-bar-ink) 13%, transparent); color: var(--lk-bar-ink); }
 #cmRoot[data-look] .bbar .bchip.warn b { color: var(--sand); }

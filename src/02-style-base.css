@@ -339,7 +339,7 @@ body.wd-on { overflow: hidden; }
 .wchip { font: inherit; font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; border: 2px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink); cursor: pointer; min-width: 0; text-align: center; }
 .wchip span { overflow-wrap: break-word; word-break: normal; line-height: 1.2; display: block; min-width: 0; } .wchip span svg { display: inline-block; vertical-align: -1px; margin-right: 3px; } .wchip.col { flex-direction: row; justify-content: flex-start; padding: 6px 8px; }
 .wchip .wsw { width: 16px; height: 16px; border: 2px solid var(--line); border-radius: var(--r); flex: none; }
-.wchip .wpv { width: 32px; height: 56px; image-rendering: pixelated; } .wchip .wpv.h { width: 40px; height: 40px; }
+.wchip .wpv { width: 32px; height: 56px; image-rendering: pixelated; } .wchip .wpv.h { width: 40px; height: 40px; } .wchip .wpv.m { width: 48px; height: 68px; } .wchip .wpv.m.h { height: 48px; } .wdhead > .wdwho { flex-direction: row; gap: 6px; margin-right: 0; } .wdwho .btn { background: transparent; color: var(--ball); border-color: var(--ball); box-shadow: none; } .wdwho .btn.on { background: var(--sand); color: var(--on-accent); border-color: var(--sand); }
 .wchip.on { background: var(--sand); color: var(--on-accent); box-shadow: 0 3px 0 var(--line); } .wchip:hover:not(.lock) { border-color: var(--up); }
 .wchip.lock { opacity: .72; cursor: help; background: var(--panel2); border-style: dashed; } .wchip.lock .wpv { filter: saturate(.7); }
 .wdentry { display: flex; gap: 14px; align-items: center; } .wdentry .sprc.big { width: 64px; height: 112px; image-rendering: pixelated; } .wdentry > div { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
@@ -531,6 +531,7 @@ body.wd-on { overflow: hidden; }
 .ticker span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .25s ease; }
 .ticker #tkCall { text-align: right; }
 .ticker .warn { color: var(--leg); font-weight: 700; }
+.ticker .sigc { display: inline-block; min-width: 11px; margin-right: 5px; padding: 0 2px; border: 2px solid var(--line); background: var(--sand); color: var(--line); font-family: var(--f-display); font-size: 9px; line-height: 12px; text-align: center; vertical-align: 1px; }
 .ticker .fade { opacity: .35; }
 .fxkey { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--mute); }
 .fxkey span { display: inline-flex; align-items: center; gap: 5px; }

@@ -1,6 +1,6 @@
 // The art palette (Eli, 2026-12-07: Endesga 32 for all game art; docs/art-style.md) stays one list:
-// PAL in src/12a-art-palette.js equals art/endesga-32.gpl (the copy Aseprite opens), every character color in MQC is
-// on it, every ramp uses only it, and pal()/palIn() always answer with a palette color. Plain Node, under a second.
+// PAL in src/12a-art-palette.js equals art/endesga-32.gpl (the copy Aseprite opens), every character color in MQC and in
+// the look ramps (MQ_SKIN, MQ_HAIR, MQ_CLOTH) is on it, every ramp uses only it, and pal()/palIn() always answer with a palette color. Plain Node, under a second.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -25,6 +25,10 @@ const mqc = arena.slice(arena.indexOf('var MQC = ['), arena.indexOf('];', arena.
 const used = mqc.match(/#[0-9a-f]{6}/gi).map((h) => h.toLowerCase());
 assert.equal(used.length, 4 * 15, 'MQC has 15 colors for each of the 4 characters');
 used.forEach((h) => assert(on.has(h), 'character color ' + h + ' in MQC is on the art palette'));
+// the ramps a player's own look is colored from (skin, hair, cloth: Wardrobe rework, 2026-12-09)
+const ramps = arena.slice(arena.indexOf('var MQ_SKIN = {'), arena.indexOf('var MQ_NEAR = {')).match(/#[0-9a-f]{6}/gi).map((h) => h.toLowerCase());
+assert(ramps.length >= 6 * 3 + 13 * 4 + 13 * 3, 'MQ_SKIN, MQ_HAIR and MQ_CLOTH list their ramps');
+ramps.forEach((h) => assert(on.has(h), 'look color ' + h + ' in MQ_SKIN, MQ_HAIR or MQ_CLOTH is on the art palette'));
 
 Object.keys(ctx.PAL_RAMP).forEach((r) => ctx.PAL_RAMP[r].forEach((h) => assert(on.has(h.toLowerCase()), 'ramp ' + r + ' uses only palette colors (' + h + ')')));
 

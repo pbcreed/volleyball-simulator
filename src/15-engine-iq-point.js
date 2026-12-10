@@ -17,7 +17,8 @@
   // with fewer stuff blocks and digs (docs/realism.md 4b). On the volleyball IQ engine only: a defender's skill above
   // GAP2.dig0 adds less to her dig (GAP2.dig of each point is taken back), and a blocker's stuffs shrink toward GAP2.blk
   // as her Block rises from GAP2.blk0 to GAP2.blk0 + 20. Youth numbers have no reference (gap 4), so they barely move.
-  var GAP2 = { dig: 0.2, dig0: 55, blk: 0.8, blk0: 45 };
+  // Weekly re-tune (Dec 9): dig 0.2 -> 0.22 and dig0 55 -> 45, giving back the pro kill rate that graded digs took.
+  var GAP2 = { dig: 0.22, dig0: 45, blk: 0.8, blk0: 45 };
   function realDig(plan, raw) { return iqOn(plan) ? GAP2.dig * Math.max(0, raw - GAP2.dig0) : 0; }
   function realBlk(plan, bs) { return iqOn(plan) ? 1 - (1 - GAP2.blk) * clamp((bs - GAP2.blk0) / 20, 0, 1) : 1; }
   var SEAM = { gap: 0.15, reach: -0.4, base: 0.84, both: 10, none: 35 };
@@ -250,6 +251,13 @@
       return ZW;
     }
     // the server's serve types, as a mix (her tendencies: what the receivers read)
+    // 6C (Eli, Dec 9): a serve that isn't reliable yet (under 75%) is tried early and when ahead; tight and late, or chasing by 3+, the server goes back to her steadiest one
+    function serveSafe(st) {
+      if (st === 'basic' || abM(server, st) >= 0.75) return st;
+      var d = PRESS.sc ? PRESS.sc[sv] - PRESS.sc[1 - sv] : 0; if (!PRESS.on && d > -3) return st;
+      var safe = SR.can.filter(function (t) { return t === 'basic' || abM(server, t) >= 0.75; });   // can runs from simplest to hardest: take the hardest steady one
+      return safe.length ? safe[safe.length - 1] : st;
+    }
     function serveTypes() {
       var ty = {}, n = SR.can.length;
       if (spri.length) { SR.can.forEach(function (t) { ty[t] = 0.1 / n; }); spri.forEach(function (t, k) { ty[t] += 0.9 * priShare(spri.length, k); }); }
@@ -298,6 +306,7 @@
       else if (mode === 'tough') stype = SR.can[SR.can.length - 1];
       else if (mode === 'safe') stype = SR.can[0];
       else stype = rnd() < 0.85 || SR.can.length === 1 ? SR.pref : SR.can[Math.floor(rnd() * SR.can.length)];
+      if (!chosenServe && !pT) stype = serveSafe(stype);
       var SQ = SVQ[stype], rsr = function (p) { return p.sr || DEF_SR; };
       var passFor = function (p) { return p.pass - (rsr(p).weak.indexOf(stype) >= 0 ? 6 : 0) - (rsr(p).side !== 'none' ? 3 : 0); };
       var weakest = function () { return B.ps.reduce(function (b, p, i, a) { return passFor(p) < passFor(a[b]) ? i : b; }, 0); };
@@ -365,7 +374,7 @@
       return finishServe(krS ? krZone : chosenZone);
 
       function serveOdds(zone) {
-        var ZQ = { body: { e: 0.85, a: 0.8, p: 0 }, deep: { e: 1.3, a: 1.1, p: 2 }, short: { e: 1.25, a: 0.7, p: 1 }, seam: { e: 1, a: 1.35, p: 2 }, line: { e: 1.35, a: 1.15, p: 2 } }[zone], receive = psv - ZQ.p;
+        var ZQ = { body: { e: 0.85, a: 0.8, p: 0 }, deep: { e: 1.3, a: 1.1, p: 2 }, short: { e: 1.25, a: 0.7, p: 1 }, seam: { e: 1, a: 1.35, p: 2 }, line: { e: 1.35, a: 1.15, p: 2 } }[zone], receive = psv - ZQ.p + (1 - stm) * 5;   // 3B: a shaky serve that goes in is often a hopeful one, easier to pass
         if (ev.sp) { var spR = spRecvAdj(ev.sp, T, 1 - sv, ri, zone, stype, wside); if (spR) receive += spR; }
         var pErr = 0.085 * Math.exp((50 - svv) / 22) * agg[0] * SQ.err * (SQ.g ? Math.exp(Math.max(0, SQ.g - svv) / 20) : 1), pAce = 0.0135 * Math.exp((sp2 - receive) / 22) * agg[1] * SQ.ace, pShank = 0.012 * Math.exp((sp2 - receive) / 20) + 0.04 * Math.exp((35 - receive) / 12);
         var wsS = spk(server, 'wind'), wsR = spk(rcv, 'wind'), pE0 = pErr, pA0 = pAce, pS0 = pShank;

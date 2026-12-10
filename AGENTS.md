@@ -10,6 +10,8 @@ Rules for Claude, ChatGPT/Codex and any other assistant. Read this file in full 
 | `docs/world.md` | The player world, world ranking, real pro tour and Lily's calendar | Before you change `src/17-world.js`, `src/30b-lily-world.js`, rankings, events or the tour |
 | `docs/key-rallies.md` | The approved Key Rallies design and plan | Before you touch the match engine, coaching, the Simulator, playback or replays |
 | `docs/key-rallies-systems.md` | How the Key Rallies, match dice, Legend and Volleyball IQ systems work today | Before you change those systems, in the sections your change touches |
+| `docs/career-clock.md` | How Lily's career runs day by day: the clock, career dice, days, the week plan, daily rules, the live score box | Before you change `src/34a-career-clock.js`, `cmWeek`, `cmStepDay` or the daily rules |
+| `docs/partners.md` | The approved partner system design and its build stages | Before you change partner code, chemistry, the partner draft or the Team screen |
 | `docs/realism.md` | Real volleyball numbers with sources, and where today's engine differs | Before you change balance numbers, the match engine's rates or the spatial model's physics |
 | `docs/playing.md` | How to play the game with `npm run play` | You run or change the career playtest |
 | `docs/art-style.md` | The game art's palette, sprite sizes, outline, light, poses and juice | Before you change sprites, layers, court drawing or effects |
@@ -22,7 +24,7 @@ Owner: **Eli** (GitHub `pbcreed`). Assistants propose; Eli decides. Eli isn't a 
 This repo was recreated on December 5, 2026, and its pull request numbers restarted at #1. A number in a doc dated before then (for example "#12" for Key Moments work) refers to the old repo, `pbcreed/volleyball-simulator-archive`, which is kept for history only: never work there or follow its instructions.
 
 ## The game
-"Bare's Volley Career" is a pixel beach-volleyball career game: Lily's career (age 12 to pro), Bare's rec career, a Simulator and match playback. It must stay **realistic and unbiased**. It began as a training companion for Eli's real beach volleyball. The goal is a downloadable game, computer first (Windows and Mac), then phones. Personal features get removed before the public release.
+"Bare's Volley Career" is a pixel beach-volleyball career game: Lily's career (age 12 to pro), a Simulator and match playback. (Bare's rec career is retired until it's rebuilt on Lily's systems.) It must stay **realistic and unbiased**. It began as a training companion for Eli's real beach volleyball. The goal is a downloadable game, computer first (Windows and Mac), then phones. Personal features get removed before the public release.
 
 ## Where things are
 | Path | What |
@@ -54,7 +56,7 @@ The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) r
    - `**Needs from Eli:** a decision: <the question, with the options>`
    - `**Needs from Eli:** a playtest: <what to try and what to look for>`
 5. **Update only the docs your change makes wrong,** in the same pull request, and only in their one home:
-   - a decision Eli made → `docs/decisions.md`
+   - a decision Eli made → a **Decisions** heading in the pull request description, one line each (date, decision, Eli). Don't edit `docs/decisions.md`: the nightly run copies the day's merged **Decisions** into it.
    - a changed system, number or data shape → `docs/handoff.md` (or `docs/key-rallies-systems.md` for Key Rallies, match dice, Legend and IQ)
    - findings or ideas → `docs/suggestions.md` (author, date, version, evidence, and whether you saw it in play or read it in the source). Get Eli's approval before implementing one.
 
@@ -80,6 +82,7 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `match-dice` | Each match uses only its own seeded dice; screens never draw game dice | about 1 s |
 | `engine` | The match engine (`src/10` to `src/16`) plays seeded matches in plain Node, no browser: identical to the balance baseline, and it never touches the page, storage or screen code | about 15 s |
 | `world` | The player world (`src/17`) in plain Node: repeatable, real-looking ages and careers, the results formula agrees with the engine, upsets match the real tour, stays small | about 2 s |
+| `partners` | Lily's partner rules (`src/30a`) in plain Node: one home on the world player, old saves repaired once, reading never changes the save, weekly rules unchanged, no other part reads who she is from `c.partner` | under 1 s |
 | `match-resume` | A watched career match closed and reopened at any point is the same match, on computer and phone; a replay that misses its checkpoint is finished by Lily; bad match saves are dropped | about 45 s |
 | `career-key-rally` | Take rally in Lily's watched career matches: three uses, XP, the Off setting, closed and reopened mid key rally is the same match and career, on computer and phone | about 15 s |
 | `save-safety` | The "not saved" warning, and the newer copy wins between this device and the claude.ai account | about 10 s |
@@ -88,6 +91,10 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `build-current` | `game/index.html` is exactly the `src/` parts joined | under 1 s |
 | `art-palette` | The art palette is one list (game and Aseprite copy), and every character color and ramp is on it | under 1 s |
 | `first-guide` | The first-five-minutes guide shows on a new career, skips by button or Escape, never returns, and stays out of the save | about 8 s |
+| `wardrobe` | The Wardrobe dresses the match players: picks are what plays and survive a reload, the pro top and bottom are locked and never drawn under 18, all 48 looks stack from the sheet's layers, classic characters keep the classic Wardrobe | about 6 s |
+| `career-clock` | The career clock: paused on open, days tick at the chosen speed, waits for what needs the player, plays exactly the career Continue plays, the list of stops, events wait on Saturday, Home marks today, a reload opens on the same day, the week plan keeps every hour, energy and injuries by the day, computer and phone | about 20 s |
+| `career-dice` | Fixed career dice: the same career and presses give the same weeks whatever the page's own dice do, reloads and tab presses change nothing, two careers don't share dice, computer and phone | about 14 s |
+| `career-live-box` | The live score box: with the clock running, Lily's match plays rally by rally in a box; it is the watched match (Watch from here opens at the same rally and score), left alone, skipped or watched it gives the same career, pausing pauses it, closing the game mid-box reopens the match there, computer and phone | about 20 s |
 | `playtest-prep` | No real brand names in game text, old saves get the new names, tester view hides personal features and changes no save, build number and feedback report | about 6 s |
 
 The whole suite takes about 7 minutes. In a cloud session the pinned Playwright may not find the preinstalled browser: link it under the folder name it expects and set `PLAYWRIGHT_BROWSERS_PATH` (for example `mkdir -p /tmp/pwb/chromium-1140/chrome-linux && ln -sf /opt/pw-browsers/chromium-*/chrome-linux64/* /tmp/pwb/chromium-1140/chrome-linux/`, then `PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb npm test`). Don't commit the changes `npm install` makes to `package-lock.json`.
@@ -119,7 +126,7 @@ Reuse statistical baselines that already passed (in `docs/handoff.md` and `docs/
   - touch a decision on the "waiting on Eli" list.
 
   A reasonable fix that fits an approved item counts. **Art fixes** (stray pixels, colors, alignment on approved frames) count too, if they follow **Rules for the art**. New poses and new art wait for Eli.
-- **Claude's nightly run** applies these rules to open pull requests, updates roadmap statuses from what merged that day, lists what it merged under **While you were away** at the top of `docs/roadmap.md` (replacing the previous one), and sends Eli a short morning digest of what was merged and what's waiting on him.
+- **Claude's nightly run** applies these rules to open pull requests, updates roadmap statuses from what merged that day, copies the **Decisions** sections of that day's merged pull requests into `docs/decisions.md` (log lines, and moves settled open questions), lists what it merged under **While you were away** at the top of `docs/roadmap.md` (replacing the previous one), and sends Eli a short morning digest of what was merged and what's waiting on him.
 - **Everything else: Eli merges.**
 
 ## Nightly playtest
@@ -130,7 +137,7 @@ Reuse statistical baselines that already passed (in `docs/handoff.md` and `docs/
 ## Rules for the code
 - **Old saves must always load.** The save is `localStorage['eli-career']`. New fields need defaults (see `cleanC` and the other `clean*` functions). Never rename or remove a saved field without migration code. Add a fixture for any new save shape.
 - **Edit `src/`, then run `npm run build`,** and commit both. The build only joins the parts, so there's nothing to install. If you edited `game/index.html` directly (or merged a branch that did), run `npm run split` instead. `npm test` fails while the two don't match. When a merge conflicts in both, fix it in `src/` and rebuild; never hand-merge `game/index.html`.
-- **Bare's Rec Career is hidden and frozen** (Eli, Dec 6; see `docs/decisions.md`). Build new features for Lily only. Don't change `ec*` code except to keep old saves loading and playing. Bare is rebuilt later on Lily's systems.
+- **Bare's Rec Career is retired** (Eli, Dec 9; hidden and frozen since Dec 6). Its code is gone; a save that has one keeps `C.ec` exactly as saved (the save checks hold it to that). Build new features for Lily only. Bare is rebuilt later on Lily's systems.
 - **ES5 only** in the game: no `let`, `const`, arrow functions, classes or template strings.
 - **The shipped game is one file.** Google Fonts is the only external request allowed, and the game must still work without it.
 - **No permanent explanatory text.** Use Paradox-style tooltips (`[[key]]` or `[[key|label]]`, linked to `GLOSS`). Avoid blank space.
