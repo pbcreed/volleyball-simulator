@@ -237,6 +237,40 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
         else if (e.call) { cal.cn++; cal.cShown += m[4]; if (e.call === m[3]) cal.cHit++; } });
     }
     out.cal = cal;
+    // 1C: habits by level and volleyball IQ. Young hitters lean on their favourite shots, so her read of them comes true far
+    // more often than against pros, and it is still honest. 2B: her read of a player gets sharper with what she has seen of her.
+    var hab = { n: 0, hit: 0, shown: 0 }, lrn = { n0: 0, s0: 0, n1: 0, s1: 0 };
+    for (var yi = 0; yi < 12; yi++) {
+      var ty = teams(940 + yi, 3, 'f', 12), ym = [];
+      play(krMatch(ty.us, ty.them, 2, plan(12, 'f', { iq: true, krAuto: AUTO }), 'best3', 10100 + yi, null, yi % 2), function (d) {
+        if (d.kind !== 'defend') return d._ai;
+        var rd = krShotRead(d, d._ai.tech, null), top = Object.keys(rd).reduce(function (x, y) { return rd[y] > rd[x] ? y : x; });
+        ym.push([d.ev, d.ev.length, top, rd[top]]); return d._ai;
+      });
+      ym.forEach(function (m) { var e = m[0].slice(m[1]).filter(function (x) { return x.a === 'attack' && x.dir; })[0]; if (!e) return; hab.n++; hab.shown += m[3]; if (e.dir === m[2]) hab.hit++; });
+      var tl2 = teams(900 + yi, 8.25, 'f', null);
+      play(krMatch(tl2.us, tl2.them, 2, plan(null, 'f', { iq: true, krAuto: AUTO }), 'best3', 9900 + yi, null, yi % 2), function (d) {
+        if (d.kind === 'defend' && d.see) { if (!d.see.seen) { lrn.n0++; lrn.s0 += d.see.sd.shots; } else if (d.see.seen >= 8) { lrn.n1++; lrn.s1 += d.see.sd.shots; } }
+        return d._ai;
+      });
+    }
+    out.hab = hab; out.lrn = lrn;
+    // 12C: What if on her attack is a longer look at the block. The same read, sharper (never a second draw); she sees the block
+    // move more often; and it is hers to use: an attack without it is the AI's attack (the parity checks above)
+    var fo = { n: 0, sharper: 0, same: 0, adj: [0, 0], att: [0, 0] };
+    [false, true].forEach(function (use, ui) {
+      for (var fi = 0; fi < 12; fi++) {
+        var tf = teams(820 + fi, 8.25, 'f', null), fm = [];
+        play(krMatch(tf.us, tf.them, 2, plan(null, 'f', { iq: true, krAuto: AUTO }), 'best3', 9700 + fi, null, 0), function (d) {
+          if (d.kind !== 'attack' || !d.focus) return d._ai;
+          if (use) { var c0 = JSON.stringify(d.see.calls), s0 = d.see.sd.calls, t0 = Object.keys(d.see.calls).reduce(function (x, y) { return d.see.calls[y] > d.see.calls[x] ? y : x; }); d.focus(); var c1 = JSON.stringify(d.see.calls); d.focus(); fo.n++; if (d.see.sd.calls < s0) fo.sharper++; if (JSON.stringify(d.see.calls) === c1 && c1 !== c0) fo.same++; }
+          fm.push([d.ev, d.ev.length]);
+          return { tech: d._ai.tech, aim: d._ai.aim, hes: d._ai.hes, focus: use };
+        });
+        fm.forEach(function (m) { var e = m[0].slice(m[1]).filter(function (x) { return x.a === 'attack'; })[0]; if (!e) return; fo.att[ui]++; if (e.adj) fo.adj[ui]++; });
+      }
+    });
+    out.fo = fo;
     return out;
   })()`));
 
@@ -265,6 +299,11 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   const cs = r.cal, sS = cs.sShown / cs.sn, sH = cs.sHit / cs.sn, cS = cs.cShown / cs.cn, cH = cs.cHit / cs.cn;
   check(cs.sn > 400 && Math.abs(sS - sH) < 0.05 && sH > cs.hab / cs.sn + 0.03, 'an honest read of their shot: the likeliest shot shows at ' + (sS * 100).toFixed(0) + '% and comes ' + (sH * 100).toFixed(0) + '% of ' + cs.sn + ' (her read of habits alone: ' + (cs.hab / cs.sn * 100).toFixed(0) + '%)');
   check(cs.cn > 200 && Math.abs(cS - cH) < 0.06, 'an honest read of their block: the likeliest call shows at ' + (cS * 100).toFixed(0) + '% and comes ' + (cH * 100).toFixed(0) + '% of ' + cs.cn);
+  const hb = r.hab, hS = hb.shown / hb.n, hH = hb.hit / hb.n;
+  check(hb.n > 150 && hH > sH + 0.15 && Math.abs(hS - hH) < 0.08, 'habits by level (1C): against 12-year-olds her likeliest shot comes ' + (hH * 100).toFixed(0) + '% of ' + hb.n + ' (shown at ' + (hS * 100).toFixed(0) + '%), against pros ' + (sH * 100).toFixed(0) + '%');
+  check(r.lrn.n0 > 5 && r.lrn.n1 > 20 && r.lrn.s1 / r.lrn.n1 < 0.8 * r.lrn.s0 / r.lrn.n0, 'her read sharpens in the match (2B): the doubt in her read of a hitter she has not seen yet is ' + (r.lrn.s0 / r.lrn.n0).toFixed(3) + ', after 8 or more of her shots ' + (r.lrn.s1 / r.lrn.n1).toFixed(3));
+  const fo = r.fo;
+  check(fo.n > 80 && fo.sharper === fo.n && fo.same > 0.8 * fo.n && fo.adj[1] / fo.att[1] > fo.adj[0] / fo.att[0] + 0.03, 'What if on her attack (12C): her block read got sharper on ' + fo.sharper + ' of ' + fo.n + ' and a second look changed nothing; she saw the block move on ' + fo.adj[1] + ' of ' + fo.att[1] + ' attacks with it, ' + fo.adj[0] + ' of ' + fo.att[0] + ' without');
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   if (r.bad.length) console.log('  first problems: ' + r.bad.join('\n                  '));
 

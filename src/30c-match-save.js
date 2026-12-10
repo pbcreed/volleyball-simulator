@@ -63,12 +63,12 @@
   }
   function mresKrDone(K) {
     if (!mresLive()) return;
-    MRES.acts.push({ k: K.k, t: 'kr', plan: mresClone(current.plan), picks: mresPicks(K), n: K.n, sk: krXpSk(K.hist), hist: mresClone(K.hist) });
+    MRES.acts.push({ k: K.k, t: 'kr', plan: mresClone(current.plan), picks: mresPicks(K), n: K.n, sk: krXpSk(K.hist), rd: K.reads || 0, hist: mresClone(K.hist) });
     MRES.kr = null; mresCheckpoint();
   }
   function mresKrApply(M, a, len) {
     var ci = Math.max(0, M.us.findIndex(function (p) { return p.isEli; })), M2 = krReplay(M, a.k, 2, mresClone(a.plan), len, ci, a.picks).M;
-    if (M2.rallies[a.k]) { M2.rallies[a.k].kr = a.n || 0; krXpMark(M2.rallies[a.k], a.sk || []); }
+    if (M2.rallies[a.k]) { M2.rallies[a.k].kr = a.n || 0; krXpMark(M2.rallies[a.k], a.sk || []); if (a.rd) M2.rallies[a.k].krr = a.rd; }
     M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
   }
   // Re-simulates the rest of a match after rally k (a timeout or a fired ability), on dice derived from the match's seed,

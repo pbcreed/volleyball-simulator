@@ -18,6 +18,7 @@
   // GAP2.dig0 adds less to her dig (GAP2.dig of each point is taken back), and a blocker's stuffs shrink toward GAP2.blk
   // as her Block rises from GAP2.blk0 to GAP2.blk0 + 20. Youth numbers have no reference (gap 4), so they barely move.
   // Weekly re-tune (Dec 9): dig 0.2 -> 0.22 and dig0 55 -> 45, giving back the pro kill rate that graded digs took.
+  var KR_HAB = { k: 0.8 };   // 1C: how much harder a hitter with no volleyball IQ leans on her favourites (0 = everyone mixes alike)
   var GAP2 = { dig: 0.22, dig0: 45, blk: 0.8, blk0: 45 };
   function realDig(plan, raw) { return iqOn(plan) ? GAP2.dig * Math.max(0, raw - GAP2.dig0) : 0; }
   function realBlk(plan, bs) { return iqOn(plan) ? 1 - (1 - GAP2.blk) * clamp((bs - GAP2.blk0) / 20, 0, 1) : 1; }
@@ -49,6 +50,16 @@
     Object.keys(P).forEach(function (k) { o[k] = (P[k] * k0 + (seen[k] || 0)) / (k0 + n); });
     return o;
   }
+  // Eli, Dec 10 (2B): her read of a player sharpens with what that player has done this match. The more of a
+  // player's serves, shots or block calls she has seen, the less blurred her read of the next one (faster for smart
+  // players, the computer players' own learning speed). Counts are not mixed into the read: one hitter's shots come
+  // from many different sets and blocks, and measured, mixing them in made the read wrong more often.
+  function krLearn(sigma, seen, p, plan) {
+    var n = 0; if (seen) Object.keys(seen).forEach(function (k) { n += seen[k] || 0; });
+    if (!n) return { sigma: sigma, n: 0 };
+    var k0 = IQ.k0 + IQ.k1 * (1 - iqW(p, plan));
+    return { sigma: sigma * Math.sqrt(k0 / (k0 + n)), n: n };
+  }
   // a choice among options by value (higher is better), softened by tau so it stays a mix, drawn with one die
   function iqPick(vals, tau, R) {
     var ks = Object.keys(vals), mx = -1e9, tot = 0, w = {};
@@ -79,14 +90,18 @@
   // A decision point. info: { player, options [{ id, label, m (mastery) }], aims, area, ai { tech, aim, spot }, see(R), ... }.
   // The choice { tech, aim, spot } is checked against what she can do; anything else falls back to the AI's choice
   // for that part. The decision answers once: a committed choice can't be taken back (driver.commit).
+  var KR_FOCUS = { see: 0.6, adj: 0.1 };   // What if on her attack (Eli, Dec 10, 12C): her read's noise times see; her chance to see the block move plus adj
   function krAsk(m, kind, ev, info, done) {
     m.n = (m.n || 0) + 1;
     // Eli, Dec 10 (choice 7): a touch she leaves to herself (plan.krAuto: her receive spot and her set by default) is
     // played exactly as an automatic rally plays it. It is no decision: nothing is asked and nothing joins her picks.
-    if (m.auto && m.auto[kind]) { var ai0 = info.ai || {}; return done({ tech: ai0.tech, aim: info.aimOk ? ai0.aim || null : undefined, spot: ai0.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai0.hes : undefined, alt: info.altOk ? null : undefined }); }
+    if (m.auto && m.auto[kind]) { var ai0 = info.ai || {}; return done({ tech: ai0.tech, aim: info.aimOk ? ai0.aim || null : undefined, spot: ai0.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai0.hes : undefined, focus: info.focusOk ? false : undefined, alt: info.altOk ? null : undefined }); }
     var R = srng(hashN('krsee:' + m.seed + ':' + m.n)), d = { kr: true, kind: kind, touch: kind, ev: ev, n: m.n, player: info.player, opponent: info.opponent || null,
       options: info.options || [], aims: info.aims || null, area: info.area || null, seam: !!info.seamOk, hes: !!info.hesOk, alt: !!info.altOk, now: info.now || null, info: info.facts || {}, _ai: info.ai };
     d.see = info.see ? info.see(R) : null;   // drawn once, here, and then fixed
+    // Eli, Dec 10 (12C): What if is her taking a longer look. Her read is drawn again from the same noise, a good part
+    // of it gone (KR_FOCUS.see): the same read, sharper, never a second guess to average with the first.
+    d.focus = info.focusOk && info.see ? function () { if (!d.focused) { d.focused = true; d.see = info.see(srng(hashN('krsee:' + m.seed + ':' + d.n)), KR_FOCUS.see); } return d.see; } : null;
     d.cover = info.cover || null;
     d.open = info.open || null;
     d.resume = function (choice) {
@@ -96,8 +111,9 @@
       ok.spot = d.area && ch.spot ? krClamp(d.area, ch.spot) : ai.spot || null;
       if (info.seamOk) ok.seam = ch.seam === 'mine' || ch.seam === 'yours' ? ch.seam : null;   // K4b (choice 7A): who takes a seam ball, called before the attack
       if (info.hesOk) ok.hes = typeof ch.hes === 'boolean' ? ch.hes : !!ai.hes;   // K4b (choices 4A, 5A): hold the swing a beat
+      if (info.focusOk) ok.focus = !!ch.focus;   // 12C: she used What if on this decision
       if (info.altOk) ok.alt = ch.alt === 'stay' || d.options.some(function (o) { return o.id === ch.alt; }) ? ch.alt : null;   // Eli, Dec 10 (8B): her backup if she sees the block move (null: her own call)
-      m.log.push({ kind: kind, n: d.n, choice: ok, raw: JSON.parse(JSON.stringify(ch)), same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai.hes : undefined, alt: info.altOk ? null : undefined }) });
+      m.log.push({ kind: kind, n: d.n, choice: ok, raw: JSON.parse(JSON.stringify(ch)), same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai.hes : undefined, focus: info.focusOk ? false : undefined, alt: info.altOk ? null : undefined }) });
       return done(ok);
     };
     return { decision: d };
@@ -303,9 +319,10 @@
         player: rp, opponent: server, area: { kind: 'box', u0: 0.5, u1: 9, v0: -4.4, v1: 4.4 }, now: krForm(T, sv, si, plan, ev),
         facts: { server: si, base: spLoc(B.cs, spRecvPt(B.cs, rme)) },
         ai: { spot: null },
-        see: function (R) {
-          var ty = serveTypes(), top = Object.keys(ty).reduce(function (a, b) { return ty[b] > ty[a] ? b : a; }), sg = krSigma(rp._rd || 50, 0);
-          return { types: krHonest(krBlur(R, ty, sg), sg, KR_TAU.types), zones: krHonest(krBlur(R, krNorm(serveZW(top)), sg), sg, KR_TAU.zones), sigma: Math.round(sg * 100) / 100, sd: { types: krDoubt(sg, KR_TAU.types), zones: krDoubt(sg, KR_TAU.zones) } };
+        see: function (R, fk) {
+          var ty = serveTypes(), top = Object.keys(ty).reduce(function (a, b) { return ty[b] > ty[a] ? b : a; });
+          var L = krLearn(krSigma(rp._rd || 50, 0) * (fk || 1), iqSeen(plan, 'zone', sv, si), rp, plan), sg = L.sigma;   // 2B: sharper with every serve this server has hit
+          return { types: krHonest(krBlur(R, ty, sg), sg, KR_TAU.types), zones: krHonest(krBlur(R, krNorm(serveZW(top)), sg), sg, KR_TAU.zones), sigma: Math.round(sg * 100) / 100, sd: { types: krDoubt(sg, KR_TAU.types), zones: krDoubt(sg, KR_TAU.zones) }, seen: L.n };
         }
       }, function (ch) { if (ch.spot) ev.sp.at['r' + (1 - sv) + rme] = ch.spot; return resolveServe(null); });
     }

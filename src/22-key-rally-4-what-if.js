@@ -62,6 +62,7 @@
     var K = play && play.kr, d = K && K.d; if (!d || !K.src) return;
     var pool = krPool(); if (pool.left <= 0 || K.wr === K.n) return;
     pool.left--; K.wr = K.n;
+    if (d.focus) { d.focus(); d._sr = null; krRender(); }   // 12C: on her attack a What if is a longer look at the block: the same read, sharper
     krGhostRun(K, d);
     var pv = $('krWhat').querySelector('.krPv'); if (pv) pv.scrollIntoView({ block: 'nearest', behavior: krScrollB() });   // above the Commit bar (review fix)
   }
@@ -88,7 +89,7 @@
     var P = K.pv, rows = K.wr === K.n ? krReadRows(d) : [], h = '';
     if (!rows.length && !P) return '';
     var sg = krSig(d), rd = sg <= 0.35 ? 'clear' : sg <= 0.6 ? 'fair' : 'foggy';
-    h += '<div class="krPv" aria-live="polite"><div class="mini"' + tipA('What if', 'What she reads they will do here, as ranges: the foggier her read (Reading, and their disguise), the wider. Her read, not what they really have planned. The ghost on the court plays the likeliest way your pick goes as she pictures it, clearer the clearer her read. Nothing here changes the real rally.') + '><b>What if</b> · her read: ' + rd +
+    h += '<div class="krPv" aria-live="polite"><div class="mini"' + tipA('What if', 'What she reads they will do here, as ranges: the foggier her read (Reading, and their disguise), the wider. Her read, not what they really have planned. The ghost on the court plays the likeliest way your pick goes as she pictures it, clearer the clearer her read. On her own attack it is also a longer look at the block: her read of their block gets sharper, and she is a little likelier to see the block move in time to switch (her backup). Nothing else here changes the real rally.') + '><b>What if</b> · her read: ' + rd +
       (P && P.top ? ' · ghost: ' + esc(krTopLab(d, P.top)) : '') + '</div>';
     rows.forEach(function (gp) {
       h += '<div class="krRgT mini">' + esc(gp.title) + '</div>' + gp.rows.map(function (r) {
