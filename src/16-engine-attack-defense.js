@@ -345,7 +345,7 @@
           ai: { tech: kDir, aim: null, hes: pHes > 0 ? kHes : undefined }, hesOk: pHes > 0, altOk: !!(manual.auto && manual.auto.adjust),
           focusOk: true,
           see: function (R, fk) {   // the block call she expects, as she reads the blocker (fk: What if, a longer look; 2B: sharper with every call this blocker has made)
-            var L = krLearn(krSigma(((hitter._rd || 50) + hitter.hit) / 2 + 10 * abM(hitter, 'vision'), (abM(kBl, 'fake3') || abM(kBl, 'fake4')) ? 0.3 : 0) * (fk || 1), iqSeen(plan, 'call', 1 - side, blI), hitter, plan), sg = L.sigma;
+            var L = krLearn(krSigma(((hitter._rd || 50) + hitter.hit) / 2 + 10 * abM(hitter, 'vision'), (abM(kBl, 'fake3') || abM(kBl, 'fake4')) ? 0.3 : 0) * (fk || 1), iqSeen(plan, 'call', 1 - side, blI), hitter, plan, krNote(plan, 1 - side, blI, 'c')), sg = L.sigma;
             return { sigma: Math.round(sg * 100) / 100, calls: krHonest(krBlur(R, iqAI ? iqCallMix(kBl) : callMix(over ? 'line' : kMode, hitter, kBl, sq), sg), sg, KR_TAU.calls), sd: { calls: krDoubt(sg, KR_TAU.calls) }, seen: L.n };
           }
         }, function (ch) { krAlt = ch.alt || null; krFocus = !!ch.focus; return resolveShot(ch.tech, ch.aim ? krAimClamp(kAreas[ch.tech], ch.aim) : null, pHes > 0 ? !!ch.hes : false); });
@@ -412,7 +412,7 @@
               return o;
             },
             see: function (R, fk) {   // the hitter's shot mix, as she reads it; disguise blurs it; 2B: sharper with every shot this hitter has hit
-              var mx = shotMix(), L = krLearn(krSigma(dps[dme]._rd || 50, Math.min(1.2, spk(hitter, 'magician'))) * (fk || 1), iqSeen(plan, 'shot', side, hitI), dps[dme], plan), sg = L.sigma;
+              var mx = shotMix(), L = krLearn(krSigma(dps[dme]._rd || 50, Math.min(1.2, spk(hitter, 'magician'))) * (fk || 1), iqSeen(plan, 'shot', side, hitI), dps[dme], plan, krNote(plan, side, hitI, 's')), sg = L.sigma;
               // adj: how often this hitter changes her shot when she sees the block (a trait she shows all match, not a read of this ball)
               return { sigma: Math.round(sg * 100) / 100, shots: krHonest(krBlur(R, mx, sg), sg, KR_TAU.shots * habT), sd: { shots: krDoubt(sg, KR_TAU.shots * habT) }, seen: L.n, adj: Math.round(adjP() * 20) / 20 };
             }

@@ -112,6 +112,32 @@
     while (j < wt.length - 1 && (r -= wt[j]) > 0) j++;
     return { t: T[j], riv: cmRivalOf(c, T[j]), tgt: tgt };
   }
+  // Scouting notes (Eli, Dec 10, choice 2C): what Lily has seen of a world player in earlier matches, kept on her career as
+  // c.notes[playerId] = [shots, block calls, serves, year], each 0 to CM_NOTES.cap. A match against a player adds what she
+  // saw of her (a CM_NOTES.per-th of the count) to CM_NOTES.keep of the old note; a note fades by CM_NOTES.fade a year
+  // unmet, and only the CM_NOTES.max most recent players are kept. The notes sharpen her reads in a key rally and
+  // pre-fill the Take rally data bar (src/15 krNote, src/22 krBar); they change no match result.
+  var CM_NOTES = { keep: 0.5, per: 4, cap: 5, fade: 0.7, max: 60 };
+  function cmNoteIds(tid) { var ids = String(tid || '').split('-'); return ids.length === 2 && ids[0] && ids[1] ? ids : null; }
+  function cmNotesOf(c, tid) {
+    var ids = cmNoteIds(tid); if (!ids || !c.notes) return null;
+    var out = ids.map(function (id) {
+      var n = c.notes[id], f = n ? Math.pow(CM_NOTES.fade, Math.max(0, (c.year || 0) - (n[3] || 0))) : 0, r = function (v) { return Math.round((v || 0) * f * 10) / 10; };
+      return n ? { s: r(n[0]), c: r(n[1]), z: r(n[2]) } : { s: 0, c: 0, z: 0 };
+    });
+    return out.some(function (o) { return o.s + o.c + o.z > 0; }) ? out : null;
+  }
+  function cmNotesAdd(c, tid, M) {
+    var ids = cmNoteIds(tid); if (!ids || !M || !M.rallies) return;
+    var seen = krSeenOf(M.rallies, M.rallies.length), old = cmNotesOf(c, tid) || [{ s: 0, c: 0, z: 0 }, { s: 0, c: 0, z: 0 }];
+    c.notes = c.notes || {};
+    ids.forEach(function (id, j) {
+      var up = function (k) { return Math.round(Math.min(CM_NOTES.cap, old[j][k] * CM_NOTES.keep + seen[j][k] / CM_NOTES.per) * 10) / 10; };
+      c.notes[id] = [up('s'), up('c'), up('z'), c.year || 0];
+    });
+    var all = Object.keys(c.notes);
+    if (all.length > CM_NOTES.max) all.sort(function (a, b) { return (c.notes[a][3] || 0) - (c.notes[b][3] || 0); }).slice(0, all.length - CM_NOTES.max).forEach(function (id) { delete c.notes[id]; });
+  }
   // the event is over: everyone in it gets a finish (duals: only Lily and her partner have a result)
   function cmWorldFinish(c, E, fin) {
     var W = c.world; if (!W || !E.wd) return;

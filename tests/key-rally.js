@@ -271,6 +271,20 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
       }
     });
     out.fo = fo;
+    // 2C: scouting notes on the plan sharpen her first reads of a team she has met, and change nothing in the match
+    var nk = { n: 0, sd0: 0, sd1: 0, same: true };
+    for (var ni = 0; ni < 6; ni++) {
+      var NOTES = [{ s: 5, c: 5, z: 5 }, { s: 5, c: 5, z: 5 }], sds = [[], []];
+      var Ms = [null, NOTES].map(function (N, w) {
+        var tn = teams(900 + ni, 8.25, 'f', null);
+        return play(krMatch(tn.us, tn.them, 2, plan(null, 'f', { iq: true, krAuto: AUTO, krNotes: N }), 'best3', 9900 + ni, null, 0), function (d) {
+          if (d.kind === 'defend' && d.see && sds[w].length < 3) sds[w].push(d.see.sd.shots); return d._ai;
+        });
+      });
+      if (strip(Ms[0]) !== strip(Ms[1])) nk.same = false;
+      sds[0].forEach(function (v, q) { if (sds[1][q] != null) { nk.n++; nk.sd0 += v; nk.sd1 += sds[1][q]; } });
+    }
+    out.nk = nk;
     return out;
   })()`));
 
@@ -304,6 +318,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.lrn.n0 > 5 && r.lrn.n1 > 20 && r.lrn.s1 / r.lrn.n1 < 0.8 * r.lrn.s0 / r.lrn.n0, 'her read sharpens in the match (2B): the doubt in her read of a hitter she has not seen yet is ' + (r.lrn.s0 / r.lrn.n0).toFixed(3) + ', after 8 or more of her shots ' + (r.lrn.s1 / r.lrn.n1).toFixed(3));
   const fo = r.fo;
   check(fo.n > 80 && fo.sharper === fo.n && fo.same > 0.8 * fo.n && fo.adj[1] / fo.att[1] > fo.adj[0] / fo.att[0] + 0.03, 'What if on her attack (12C): her block read got sharper on ' + fo.sharper + ' of ' + fo.n + ' and a second look changed nothing; she saw the block move on ' + fo.adj[1] + ' of ' + fo.att[1] + ' attacks with it, ' + fo.adj[0] + ' of ' + fo.att[0] + ' without');
+  check(r.nk.n > 10 && r.nk.same && r.nk.sd1 < 0.8 * r.nk.sd0, 'scouting notes (2C): her first reads of a team she knows are sharper (doubt ' + (r.nk.sd0 / r.nk.n).toFixed(3) + ' without notes, ' + (r.nk.sd1 / r.nk.n).toFixed(3) + ' with) and the matches are the same');
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   if (r.bad.length) console.log('  first problems: ' + r.bad.join('\n                  '));
 

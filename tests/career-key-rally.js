@@ -44,7 +44,7 @@ const HELP = `window.KR = {
 };`;
 // three key rallies, each played to the end (closeAt: [key rally number, picks] to stop at, for the close-and-reopen runs)
 const PLAY3 = (closeAt) => `(function () {
-  var k = 8, out = [], free = 0;   // from rally 8 (7 before Dec 10, when her receive spot and set became her own): in this seeded match the 2nd key rally then has three decisions, the 3rd two, and one in between never reaches her (free)
+  var k = 10, out = [], free = 0;   // from rally 10, where the data bar opens in this seeded match (Dec 10, 13D): the 2nd key rally then has two decisions
   while (KR.used() < 3 && k < play.M.rallies.length - 2) {
     if (!KR.take(k)) { k++; continue; }
     var n = KR.used(), r = KR.go(${closeAt ? 'KR.used() + 1 === ' + closeAt[0] + ' ? ' + closeAt[1] + ' : null' : 'null'});   // stop only in the key rally it closes in (the others play to the end)
@@ -84,8 +84,21 @@ async function control(browser, lay) {
   const L = lay.name + ': ';
   const A = await open(browser, lay);
   check(await A.ev(TO_MATCH) === 'watching', L + 'a career reaches its first watched match');
-  const b0 = await A.ev(`(setPause(true), mresSkipTo(2), mresCheckpoint(), KR.btn())`);
-  check(b0.shown && !b0.off && b0.txt === 'Take rally · 3', L + 'Take rally shows in her watched match with 3 uses (' + JSON.stringify(b0) + ')');
+  const b0 = await A.ev(`(setPause(true), mresSkipTo(2), mresCheckpoint(), Object.assign(KR.btn(), { bar: krBar() }))`);
+  check(b0.shown && b0.txt === 'Take rally · 3', L + 'Take rally shows in her watched match with 3 uses (' + JSON.stringify(b0) + ')');
+  // Eli, Dec 10 (13D): the data bar. Two rallies in she has seen too little of them; it opens once the bar is half full
+  const bar = await A.ev(`(function () { var k = 2; while (krBar() < KR_BAR.need && k < play.M.rallies.length - 2) { k++; mresSkipTo(k); mresCheckpoint(); } krBtnUpd(); return Object.assign(KR.btn(), { k: k, bar: krBar(), meter: !!document.querySelector('#krBtn .krData i') }); })()`);
+  check(b0.off && b0.bar < 0.5 && !bar.off && bar.bar >= 0.5 && bar.k > 2 && bar.meter, L + 'the data bar: after 2 rallies it is at ' + Math.round(b0.bar * 100) + '% and Take rally waits; it opens at rally ' + bar.k + ' (' + Math.round(bar.bar * 100) + '%)');
+  // 2C: scouting notes. A match adds what she saw of the two opponents, a second match adds less, they fade by the year,
+  // and they start the data bar part full
+  const nt = await A.ev(`(function () {
+    var c = { year: 3 }, M = play.M; cmNotesAdd(c, 'p1-p2', M); var n1 = cmNotesOf(c, 'p1-p2'); cmNotesAdd(c, 'p1-p2', M); var n2 = cmNotesOf(c, 'p1-p2');
+    c.year = 5; var n3 = cmNotesOf(c, 'p1-p2'), sum = function (n) { return n ? n[0].s + n[0].c + n[0].z + n[1].s + n[1].c + n[1].z : 0; };
+    for (var i = 0; i < 80; i++) cmNotesAdd(c, 'x' + i + '-y' + i, M);
+    var keep = play.krBarC, kn = current.plan.krNotes, b0 = krBar(); current.plan.krNotes = n2; play.krBarC = null; var b1 = krBar(); current.plan.krNotes = kn; play.krBarC = keep;
+    return { s1: sum(n1), s2: sum(n2), s3: sum(n3), cap: [n2[0], n2[1]].every(function (o) { return o.s <= 5 && o.c <= 5 && o.z <= 5; }), kept: Object.keys(c.notes).length, none: cmNotesOf(c, 'q1-q2') === null && cmNotesOf(c, null) === null, b0: b0, b1: b1 };
+  })()`);
+  check(nt.s1 > 3 && nt.s2 > nt.s1 && nt.s3 < nt.s2 && nt.cap && nt.kept === 60 && nt.none && nt.b1 > nt.b0 + 0.05, L + 'scouting notes: one match gives ' + nt.s1.toFixed(1) + ' note points on the two of them, a second ' + nt.s2.toFixed(1) + ', two years on ' + nt.s3.toFixed(1) + '; 60 players kept; with them the data bar reads ' + Math.round(nt.b1 * 100) + '% where it read ' + Math.round(nt.b0 * 100) + '%');
   const run = await A.ev(PLAY3());
   check(!run.err && run.out.length >= 3, L + 'three key rallies played (' + JSON.stringify(run.out.map((o) => o.k + ':' + o.n)) + (run.free ? ', ' + run.free + ' never came to her and was free' : '') + ')');
   const b1 = await A.ev(`KR.btn()`);
