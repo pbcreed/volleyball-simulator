@@ -55,7 +55,7 @@
     mresWrite();
   }
   // Key rallies (src/22): her picks as she gave them, saved after each one she commits, and the decided key rally put on
-  // the list (replayed by krReplay, src/15)
+  // the list (replayed by krReplay, src/16a)
   function mresPicks(K) { return K.drv.kr.log.map(function (x) { return mresClone(x.raw || {}); }); }
   function mresKr() {
     var K = play && play.kr; if (!K || !mresLive()) return;
