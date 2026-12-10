@@ -35,6 +35,7 @@
     for (var j = 0; j < tl.acts.length; j++) { var a = tl.acts[j]; if (a.t <= h.t + 1e-6 || a.a === 'block jump') continue; if (k++ === n) return a.t; }
     var lf = tl.fl[tl.fl.length - 1]; return lf ? lf.t0 + lf.T : tl.end;
   }
+  var KC_CHEER = ['Knew it!', 'Great read!', 'Called it!', 'Nice eyes!', 'You saw that!', 'All day!'];
   // everything K7 needs, worked out once when the replay starts
   function kcPlan(R) {
     var r = R.r, tl = R.tl, me = play.krCi || 0, EV = tlrEvs(r, tl), win = r.win, slow = [], tags = [];
@@ -66,6 +67,13 @@
       var fb = krOutcome({ ci: me }, h, r.ev, tl, 0), res = kcResT(tl, h), nx = null, row = 0;
       for (var q = j + 1; q < hist.length && !nx; q++) { if (hist[q].t > h.t + 1e-6) nx = hist[q]; else row++; }
       tags.push({ pl: her, txt: h.lbl || KC_KIND[h.kind] || 'Pick', t0: h.t, t1: nx ? Math.min(nx.t, res + 1) : res + 1.2, res: res, good: fb ? fb.good : null, row: row });
+      // Eli, Dec 10 (6B, 6C): her read came true and her own touch won the ball: a stamp by her, a word from her partner,
+      // and the crowd (kcDraw). No slow motion (Dec 7). Which word: by the rally and the pick, never the dice.
+      if (fb && fb.read === true && fb.mine && isFinite(res)) {
+        var mate = arena.sides[0][1 - me];
+        tags.push({ pl: her, txt: 'Read it!', t0: res, t1: res + 1.5, res: Infinity, good: null, row: row + 1, stamp: 'read' });
+        if (mate) tags.push({ pl: mate, txt: KC_CHEER[(play.ri * 3 + j) % KC_CHEER.length], t0: res + 0.25, t1: res + 1.6, res: Infinity, good: null, stamp: 'cheer' });
+      }
     });
     // 5D: the line call, when the point ends on a close ball (the engine's own call: in for a kill, out for an attack error)
     var last = r.ev[r.ev.length - 1], lf = tl.fl[tl.fl.length - 1];
@@ -121,7 +129,8 @@
       var p = at(g.pl.x, g.pl.d, (g.pl.jh || 0) + 27), done = R.t >= g.res && g.good != null;
       cx.font = '6px "Press Start 2P", monospace'; cx.textAlign = 'left';
       var txt = g.txt.toUpperCase(), tw = Math.ceil(cx.measureText(txt).width), w = tw + 6 + (done ? 9 : 0), x0 = Math.round(clamp(p.x - w / 2, 2, W - w - 2)), y0 = Math.round(clamp(p.y - 11 - 13 * (g.row || 0), 2, H - 13));
-      var edge = g.turn ? '#FFFFFF' : gold;
+      var edge = g.turn || g.stamp === 'cheer' ? '#FFFFFF' : g.stamp ? tok('--good') : gold;
+      if (g.stamp === 'read' && !g.fired) { g.fired = true; arena.crowdOoh = performance.now(); if (speed < 8) sfx('clap', 0.7); }   // 6C: the crowd reacts once
       px(cx, x0 - 1, y0 - 1, w + 2, 12, edge); px(cx, x0, y0, w, 10, ink);
       cx.fillStyle = pal(edge); cx.fillText(txt, x0 + 3, y0 + 8);
       if (done) {   // the mark: a green check or a red cross

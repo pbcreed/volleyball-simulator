@@ -197,6 +197,46 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     var onB = offNet(false, 9100), awayB = offNet(true, 9100), onQ = offNet(false, 9100, true), awayQ = offNet(true, 9100, true);
     out.offNet = { k: [onB.kills / onB.att, awayB.kills / awayB.att], dg: [onB.digs / onB.att, awayB.digs / awayB.att], preview: awayB.preview };
     out.offNetIQ = { k: [onQ.kills / onQ.att, awayQ.kills / awayQ.att], dg: [onQ.digs / onQ.att, awayQ.digs / awayQ.att], preview: awayQ.preview };
+    // Eli, Dec 10 (choices 7 and 8B): with plan.krAuto she is never asked for her receive spot, her set or the moving
+    // block, and copying the AI on the rest still gives exactly the AI's match
+    var AUTO = { receive: 1, set: 1, adjust: 1 }, akinds = {};
+    out.autoParity = cases.slice(0, 6).every(function (c, k) {
+      var ci = k % 2, a = teams(c[0], c[1], c[2], c[3]), b = teams(c[0], c[1], c[2], c[3]);
+      var Ma = seededSim(a.us, a.them, 2, plan(c[3], c[2], { iq: true }), 'best3', 5300 + c[0]);
+      var Mb = play(krMatch(b.us, b.them, 2, plan(c[3], c[2], { iq: true, krAuto: AUTO }), 'best3', 5300 + c[0], null, ci), asAI, function (d) { akinds[d.kind] = (akinds[d.kind] || 0) + 1; });
+      return strip(Ma) === strip(Mb);
+    });
+    out.autoKinds = akinds;
+    // 8B: her backup. "stay" never changes her shot; a named shot is the only shot she switches to; with none she adjusts on her own
+    var bk = { stay: { n: 0, adj: 0 }, named: { n: 0, adj: 0, other: 0 }, call: { n: 0, adj: 0 } };
+    ['stay', 'named', 'call'].forEach(function (mode) {
+      for (var bi = 0; bi < 6; bi++) {
+        var tb = teams(820 + bi, 8.25, 'f', null), marks = [];
+        play(krMatch(tb.us, tb.them, 2, plan(null, 'f', { iq: true, krAuto: AUTO }), 'best3', 9700 + bi, null, 0), function (d) {
+          if (d.kind !== 'attack' || !d.alt) return d._ai;
+          var alt = mode === 'stay' ? 'stay' : mode === 'named' ? (d.options.filter(function (o) { return o.id !== d._ai.tech; })[0] || {}).id : null;
+          marks.push([d.ev, d.ev.length, d._ai.tech, alt]);
+          return { tech: d._ai.tech, aim: d._ai.aim, hes: d._ai.hes, alt: alt };
+        });
+        marks.forEach(function (m) { var e = m[0].slice(m[1]).filter(function (x) { return x.a === 'attack'; })[0]; if (!e) return; bk[mode].n++;
+          if (e.dir !== m[2]) { bk[mode].adj++; if (mode === 'named' && e.dir !== m[3]) bk.named.other++; } });
+      }
+    });
+    out.bk = bk;
+    // 3B: an honest read. The shot her read rates likeliest comes about as often as her read says, and so does their block call
+    var cal = { sn: 0, sHit: 0, sShown: 0, cn: 0, cHit: 0, cShown: 0, hab: 0 };
+    for (var qi = 0; qi < 24; qi++) {
+      var tq = teams(900 + qi, 8.25, 'f', null), cm = [];
+      play(krMatch(tq.us, tq.them, 2, plan(null, 'f', { iq: true, krAuto: AUTO }), 'best3', 9900 + qi, null, qi % 2), function (d) {
+        var rd = d.kind === 'defend' ? krShotRead(d, d._ai.tech, null) : d.kind === 'attack' ? d.see.calls : null; if (!rd) return d._ai;
+        var top = Object.keys(rd).reduce(function (x, y) { return rd[y] > rd[x] ? y : x; }), hb = d.kind === 'defend' ? Object.keys(d.see.shots).reduce(function (x, y) { return d.see.shots[y] > d.see.shots[x] ? y : x; }) : null;
+        cm.push([d.ev, d.ev.length, d.kind, top, rd[top], hb]); return d._ai;
+      });
+      cm.forEach(function (m) { var e = m[0].slice(m[1]).filter(function (x) { return x.a === 'attack' && x.dir; })[0]; if (!e) return;
+        if (m[2] === 'defend') { cal.sn++; cal.sShown += m[4]; if (e.dir === m[3]) cal.sHit++; if (e.dir === m[5]) cal.hab++; }
+        else if (e.call) { cal.cn++; cal.cShown += m[4]; if (e.call === m[3]) cal.cHit++; } });
+    }
+    out.cal = cal;
     return out;
   })()`));
 
@@ -220,6 +260,11 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.defIQ[1] > r.defIQ[0] + 0.04, "defending far from the system's spot (volleyball IQ): opponents' kill rate " + (r.defIQ[0] * 100).toFixed(1) + '% -> ' + (r.defIQ[1] * 100).toFixed(1) + '%');
   check(r.seam.mine.asked > 0 && r.seam.mine.mine > r.seam.mine.part && r.seam.yours.part > r.seam.yours.mine, 'her seam call: calling mine she digs ' + r.seam.mine.mine + ' and her partner ' + r.seam.mine.part + ' of the called balls; calling yours ' + r.seam.yours.mine + ' and ' + r.seam.yours.part);
   check(r.fk.hesAsk > 10 && r.fk.hesOn > 0 && !r.fk.bad && r.fk.aiHes < r.fk.hesAsk && r.fk.fakeAsk > 5 && r.fk.fakeOn > 0 && r.fk.aiFake < r.fk.fakeAsk, 'her hesitation and her fake on two: asked ' + r.fk.hesAsk + ' times to hesitate (the AI would have ' + r.fk.aiHes + '); she hesitated ' + r.fk.hesOff + ' times, ' + r.fk.hesOn + ' attacks hesitant, ' + (r.fk.bad || 0) + ' not as she chose; offered the fake ' + r.fk.fakeAsk + ' times (the AI would have ' + r.fk.aiFake + '), ' + r.fk.fakeOn + ' fakes played');
+  check(r.autoParity && !r.autoKinds.receive && !r.autoKinds.set && !r.autoKinds.adjust && r.autoKinds.serve > 0 && r.autoKinds.attack > 0 && r.autoKinds.defend > 0, "her own receive spot and set (Eli, Dec 10): never asked for them or for the moving block, and copying the AI on the rest still gives the AI's match (asked: " + JSON.stringify(r.autoKinds) + ')');
+  check(r.bk.stay.n > 50 && r.bk.stay.adj === 0 && r.bk.named.adj > 0 && r.bk.named.other === 0 && r.bk.call.adj > r.bk.named.adj, 'her backup when she sees the block move: "stay" kept her shot on all ' + r.bk.stay.n + ' attacks; a named backup was hit on ' + r.bk.named.adj + ' of ' + r.bk.named.n + ' and no other shot; on her own call she changed ' + r.bk.call.adj + ' of ' + r.bk.call.n);
+  const cs = r.cal, sS = cs.sShown / cs.sn, sH = cs.sHit / cs.sn, cS = cs.cShown / cs.cn, cH = cs.cHit / cs.cn;
+  check(cs.sn > 400 && Math.abs(sS - sH) < 0.05 && sH > cs.hab / cs.sn + 0.03, 'an honest read of their shot: the likeliest shot shows at ' + (sS * 100).toFixed(0) + '% and comes ' + (sH * 100).toFixed(0) + '% of ' + cs.sn + ' (her read of habits alone: ' + (cs.hab / cs.sn * 100).toFixed(0) + '%)');
+  check(cs.cn > 200 && Math.abs(cS - cH) < 0.06, 'an honest read of their block: the likeliest call shows at ' + (cS * 100).toFixed(0) + '% and comes ' + (cH * 100).toFixed(0) + '% of ' + cs.cn);
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   if (r.bad.length) console.log('  first problems: ' + r.bad.join('\n                  '));
 

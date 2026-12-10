@@ -16,17 +16,39 @@
   function krClear(d) { return clamp(1 - (krSig(d) - 0.15) * 0.75, 0.2, 1); }
   // a read share as a range: her read is the real tendency times exp(sigma x noise), so one sigma either way, in 5% steps
   function krRange(p, sg) { var r5 = function (x) { return Math.round(clamp(x, 0, 1) * 20) * 5; }; return [r5(p * Math.exp(-sg)), r5(p * Math.exp(sg))]; }
+  // Eli, Dec 10 (3B): her read of the shot that will come, for the call and spot picked right now (krShotRead, src/15):
+  // her read of the hitter's habits, and the open shot on the share of balls where this hitter sees the block
+  function krShots(d) {
+    if (!d || !d.see || !d.see.shots) return null;
+    var K = play && play.kr, ch = K && K.d === d ? krChoice(d, K.sel) : {}, key = JSON.stringify([ch.tech || null, ch.spot || null]);
+    if (!d._sr || d._sr.key !== key) d._sr = { key: key, v: krShotRead(d, ch.tech, ch.spot) };
+    return d._sr.v;
+  }
+  function krTopShot(d) { var m = krShots(d), best = null; if (m) Object.keys(m).forEach(function (k) { if (m[k] > 0 && (best == null || m[k] > m[best])) best = k; }); return best; }
+  // what she read they would do at this decision: the likeliest entry of the read the court draws (their shot, their block)
+  function krReadOf(d) {
+    if (d.kind === 'defend') { var t = krTopShot(d); return t ? { k: 'shots', id: t } : null; }
+    if (d.kind === 'attack' && d.see && d.see.calls) { var m = d.see.calls, pz = {}, b = null; Object.keys(m).forEach(function (c) { var z = CALLSET[c] && CALLSET[c][0]; if (z) pz[z] = (pz[z] || 0) + m[c]; }); Object.keys(pz).forEach(function (z) { if (b == null || pz[z] > pz[b]) b = z; }); return b ? { k: 'blk', z: b } : null; }
+    return null;
+  }
   function krCallLab(c) { var z = CALLSET[c]; return String(CALLL[c] || c).replace(/^\d · /, '') + (z ? z[0] === 'none' ? ', both defend' : ', defender ' + (KR_SIDE[z[1]] || z[1]) : ''); }
   function krReadRows(d) {
-    var s = d.see || {}, sg = krSig(d), o = [];
-    var mix = function (title, m, L) {
+    var s = d.see || {}, sg = krSig(d), o = [], sd = s.sd || {};
+    // the range is what is left of her doubt (see.sd, an honest read: Eli, Dec 10, 3B); fix: the part of a share that is no guess
+    var mix = function (title, m, L, dk, fix, part) {
       if (!m) return;
-      var ks = Object.keys(m).filter(function (k) { return m[k] >= 0.03; }).sort(function (a, b) { return m[b] - m[a]; });
-      if (ks.length) o.push({ title: title, rows: ks.map(function (k) { var r = krRange(m[k], sg); return { lab: L(k), lo: r[0], hi: r[1], mid: Math.round(m[k] * 100), txt: r[0] + '–' + r[1] + '%' }; }) });
+      var ks = Object.keys(m).filter(function (k) { return m[k] >= 0.03; }).sort(function (a, b) { return m[b] - m[a]; }), w = sd[dk] != null ? sd[dk] : sg;
+      if (ks.length) o.push({ title: title, rows: ks.map(function (k) { var f = (fix && fix[k]) || 0, r = krRange((m[k] - f) / (part || 1), w), r5 = function (x) { return Math.round(clamp(x, 0, 100) / 5) * 5; }, lo = part ? r5(r[0] * part + f * 100) : r[0], hi = part ? r5(r[1] * part + f * 100) : r[1];
+        return { lab: L(k), lo: lo, hi: hi, mid: Math.round(m[k] * 100), txt: lo + '–' + hi + '%' }; }) });
     };
-    if (d.kind === 'defend') mix('Their shot', s.shots, function (k) { return KR_DIR[k] || k; });
-    else if (d.kind === 'attack') mix('Their block and defense', s.calls, krCallLab);
-    else if (d.kind === 'receive') { mix('Their serve', s.types, function (k) { return SVL[k] || k; }); mix('Where it goes', s.zones, function (k) { return KR_ZONE[k] || k; }); }
+    if (d.kind === 'defend') {
+      var fin = krShots(d), a = d.open && s.adj ? s.adj : 0, ch = krChoice(d, play.kr.sel), op = a ? d.open(ch.tech || d.info.call, ch.spot || null) : {}, fx = {};
+      Object.keys(op).forEach(function (k) { fx[k] = a * op[k]; });
+      mix('Their shot', fin, function (k) { return KR_DIR[k] || k; }, 'shots', fx, 1 - a);
+      if (a >= 0.1) o.push({ title: 'Sees the block and goes for the open shot: about ' + Math.round(a * 20) * 5 + '%', rows: [] });
+    }
+    else if (d.kind === 'attack') mix('Their block and defense', s.calls, krCallLab, 'calls');
+    else if (d.kind === 'receive') { mix('Their serve', s.types, function (k) { return SVL[k] || k; }, 'types'); mix('Where it goes', s.zones, function (k) { return KR_ZONE[k] || k; }, 'zones'); }
     else if (d.kind === 'serve' && s.recv) o.push({ title: 'Their passing', rows: s.recv.map(function (r, i) {   // her read of each passer: within 10 x sigma either way (as the read is drawn)
       var w = Math.round(10 * sg), lo = clamp(r.pass - w, 0, 100), hi = clamp(r.pass + w, 0, 100);
       return { lab: krNm(play.M.them[i]), lo: lo, hi: hi, mid: r.pass, txt: lo + '–' + hi };
@@ -193,7 +215,7 @@
     var K = play && play.kr, d = K && K.d; if (!d || !krReady()) return;
     var s = K.sel, ch = krChoice(d, s);
     if (d.kind === 'attack' || d.kind === 'adjust') { K.lastTech = ch.tech; K.lastAim = ch.aim || null; }
-    K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s), lbl: kcPickLbl(d, ch), sk: krSkillOf(d) });
+    K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s), lbl: kcPickLbl(d, ch), sk: krSkillOf(d), rd: krReadOf(d), alt: d.alt ? ch.alt || null : undefined });   // rd: what she read they would do, for the read check (4B)
     KRV.fb = null;
     K.d = null; krOverOff();
     if (!ST.on && LAY() !== 'desk') { var cr = $('court').getBoundingClientRect(); if (cr.top < 0 || cr.bottom > innerHeight) $('court').scrollIntoView({ block: 'start', behavior: krScrollB() }); }   // phone: watch the step it leads to (review fix)
