@@ -104,7 +104,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     // 4 and 5. no peeking at a defend decision, and opponent answers
     var peek = { n: 0, truth: 0, read: 0 }, force = { def: 0, defHit: 0, free: 0, freeHit: 0, atk: 0, atkHit: 0 }, likely = { n: 0, again: true, full: 0, top: 0 };
     cases.forEach(function (c, ci) {
-      for (var k = 2; k < 40; k += 3) {
+      for (var k = 2; k < 40; k += 1) {
         var S = setup(c, k, (ci + k) % 2);
         playRally(S, function (d) { return d._ai; }, function (d, ch) {
           if (d.kind === 'defend' && d.see && d.see.shots) {

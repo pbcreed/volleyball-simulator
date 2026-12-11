@@ -344,9 +344,9 @@
           aimOk: function (a) { return a && isFinite(+a.u) && isFinite(+a.v) ? { u: +a.u, v: +a.v } : null; },
           ai: { tech: kDir, aim: null, hes: pHes > 0 ? kHes : undefined }, hesOk: pHes > 0, altOk: !!(manual.auto && manual.auto.adjust),
           focusOk: true,
-          own: function (t, hs2) {   // 4B: her own chance to hit this shot out or into the net off this set, and how often she gets a full swing at it
+          own: function (t, hs2, aim) {   // 4B: her own chance to hit this shot out or into the net off this set (4C: at this aim), and how often she gets a full swing at it
             var sw = SWINGS.indexOf(t) >= 0, dm = abM(hitter, t) || 0.5, e = sw ? pPow * hitError(DIRQ[t], true, false, dm) + (1 - pPow) * hitError(DIRQ[t], true, true, dm) : hitError(DIRQ[t], false, false, dm);
-            return { err: e * (hs2 ? 1.3 : 1), full: sw ? pPow : null };
+            return { err: e * (hs2 ? 1.3 : 1) * (aim && kAreas[t] ? krAimErr(kAreas[t], krAimClamp(kAreas[t], aim)) : 1), full: sw ? pPow : null };
           },
           see: function (R, fk) {   // the block call she expects, as she reads the blocker (fk: What if, a longer look; 2B: sharper with every call this blocker has made)
             var L = krLearn(krSigma(((hitter._rd || 50) + hitter.hit) / 2 + 10 * abM(hitter, 'vision'), (abM(kBl, 'fake3') || abM(kBl, 'fake4')) ? 0.3 : 0) * (fk || 1), iqSeen(plan, 'call', 1 - side, blI), hitter, plan, krNote(plan, 1 - side, blI, 'c')), sg = L.sigma;
@@ -508,11 +508,18 @@
         var soft = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && rnd() > pPow * (hes ? 0.85 : 1);
         var CQ = cover(bz, dz, dir, late || optLate);
         // who digs depends on the call
-        var digI, digWho = null;
+        var digI, digWho = null, aimA = null;
         if (dps.length === 2) {
           var rD = rnd(), hardD = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && !soft;
           // K4b (choice 3A): on the spatial model, whoever gets to the ball with more time to spare plays it. A blocker still
           // gets a hand on 12% of the swings she blocks (a touch off the block), as before.
+          // Eli, Dec 11 (4C): the aim counts. Hers if she gave one, otherwise the hitter's own (krAimAI), for every IQ hitter.
+          if (ev.sp && iqOn(plan)) {
+            var sqA = sq === 'option' ? 'tight' : over ? 'off' : sq, hpA = spHitPt(Tm.cs, hitI, sqA);
+            aimA = krAimArea(D.cs, hpA.y, dir);
+            if (!krAim && iqAI && iqPart(plan, 'aim')) krAim = krAimAI(aimA, spLoc(D.cs, spDefAt(ev.sp, T, 1 - side, 1 - blI, blI, bz, dz, hpA)), iqW(hitter, plan));
+            if (krAim) ev.sp.aim = krAim; else delete ev.sp.aim;
+          }
           digWho = ev.sp && iqOn(plan) ? spDigAdj(ev.sp, T, side, hitI, blI, bz, dz, dir, hardD, soft, sq === 'option' ? 'tight' : over ? 'off' : sq) : null;
           if (bz !== 'none' && hardD && rD < 0.12) digI = blI;
           else if (digWho) digI = digWho.i;
@@ -541,10 +548,11 @@
         dP._dv = hardB ? 0.45 * Rd + 0.4 * Gd + 0.15 * Fd : 0.45 * Rd + 0.15 * Gd + 0.4 * Fd;
         var dRaw = dP._dv;
         var dig = eff(dP, '_dv', 1 - side, streak) - (sq === 'option' ? 5 : 0) - (ENV.sun && D.cs === 0 ? 2 : 0) + (CQ.d < 0 ? CQ.d * (1 - clamp((Rd - 45) / 80, 0, 0.5)) : CQ.d) + (readIt ? 5 : 0) + (!hardB ? Math.max(0, Fd - 45) * ((dir === 'roll' || dir === 'highline' || soft) ? 0.2 : 0) + Math.max(0, Rd - 45) * ((dir === 'roll' || dir === 'highline' || soft) ? 0.06 : 0) : 0) + (dRaw - 50) * 0.12 - 4 * mgc - realDig(plan, dRaw);
-        var pErr = hitError(DQ, shot === 'swing', soft, dm) * (hes ? 1.3 : 1);
+        var pErr = hitError(DQ, shot === 'swing', soft, dm) * (hes ? 1.3 : 1) * (krAim ? krAimErr(aimA, krAim) : 1);
         if (seal && bz !== 'none') abU(dps[blI], 'seal');
         var pBlk = blockChance(dir, a, CQ, bz !== 'none');
         var spA = ev.sp ? spCoverAdj(ev.sp, T, side, hitI, digI, blI, bz, dz, dir, hardB, soft, sq === 'option' ? 'tight' : over ? 'off' : sq) : null;
+        if (ev.sp) delete ev.sp.aim;
         if (digWho && digI === digWho.i) dig += digWho.d;   // K4b: where everyone stands, against the AI's spots
         if (seamRes) dig -= seamRes === 'both' ? SEAM.both : SEAM.none;
         else if (spA && spA.d) dig += spA.d;
