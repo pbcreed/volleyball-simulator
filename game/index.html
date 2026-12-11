@@ -3750,7 +3750,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var SP_LAND = 0.45;
   function spDigWho(sp, T, side, hitI, blI, bz, dz, dir, hard, soft, sq) {
     var ds = 1 - side, dcs = T[ds].cs, pl = sp.plan || {}, hp = spHitPt(T[side].cs, hitI, sq || 'perfect'), hB = spBody(T[side].ps[hitI], pl); hp.z = hB.touch * 0.97;
-    var tp = spShotPt(dcs, hp.y, dir), Tf = spShotT(hp, tp, dir, soft, (pl.net || NETS.f) / 100, hB), R = hard ? 0.9 : 1.6;
+    var tp = sp.aim ? spP(dcs, sp.aim.u, sp.aim.v) : spShotPt(dcs, hp.y, dir), Tf = spShotT(hp, tp, dir, soft, (pl.net || NETS.f) / 100, hB), R = hard ? 0.9 : 1.6;   // sp.aim: where the hitter aims inside the shot's area (4C)
     var s = [0, 1].map(function (i) { var v = spDigSlack(spBody(T[ds].ps[i], pl), spDefAt(sp, T, ds, i, blI, bz, dz, hp), hp, tp, Tf, R, hard); return i === blI && bz !== 'none' ? v - SP_LAND : v; });
     return { i: s[0] >= s[1] ? 0 : 1, gap: Math.abs(s[0] - s[1]), best: Math.max(s[0], s[1]), s: s };
   }
@@ -4854,9 +4854,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
           aimOk: function (a) { return a && isFinite(+a.u) && isFinite(+a.v) ? { u: +a.u, v: +a.v } : null; },
           ai: { tech: kDir, aim: null, hes: pHes > 0 ? kHes : undefined }, hesOk: pHes > 0, altOk: !!(manual.auto && manual.auto.adjust),
           focusOk: true,
-          own: function (t, hs2) {   // 4B: her own chance to hit this shot out or into the net off this set, and how often she gets a full swing at it
+          own: function (t, hs2, aim) {   // 4B: her own chance to hit this shot out or into the net off this set (4C: at this aim), and how often she gets a full swing at it
             var sw = SWINGS.indexOf(t) >= 0, dm = abM(hitter, t) || 0.5, e = sw ? pPow * hitError(DIRQ[t], true, false, dm) + (1 - pPow) * hitError(DIRQ[t], true, true, dm) : hitError(DIRQ[t], false, false, dm);
-            return { err: e * (hs2 ? 1.3 : 1), full: sw ? pPow : null };
+            return { err: e * (hs2 ? 1.3 : 1) * (aim && kAreas[t] ? krAimErr(kAreas[t], krAimClamp(kAreas[t], aim)) : 1), full: sw ? pPow : null };
           },
           see: function (R, fk) {   // the block call she expects, as she reads the blocker (fk: What if, a longer look; 2B: sharper with every call this blocker has made)
             var L = krLearn(krSigma(((hitter._rd || 50) + hitter.hit) / 2 + 10 * abM(hitter, 'vision'), (abM(kBl, 'fake3') || abM(kBl, 'fake4')) ? 0.3 : 0) * (fk || 1), iqSeen(plan, 'call', 1 - side, blI), hitter, plan, krNote(plan, 1 - side, blI, 'c')), sg = L.sigma;
@@ -5018,11 +5018,18 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         var soft = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && rnd() > pPow * (hes ? 0.85 : 1);
         var CQ = cover(bz, dz, dir, late || optLate);
         // who digs depends on the call
-        var digI, digWho = null;
+        var digI, digWho = null, aimA = null;
         if (dps.length === 2) {
           var rD = rnd(), hardD = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && !soft;
           // K4b (choice 3A): on the spatial model, whoever gets to the ball with more time to spare plays it. A blocker still
           // gets a hand on 12% of the swings she blocks (a touch off the block), as before.
+          // Eli, Dec 11 (4C): the aim counts. Hers if she gave one, otherwise the hitter's own (krAimAI), for every IQ hitter.
+          if (ev.sp && iqOn(plan)) {
+            var sqA = sq === 'option' ? 'tight' : over ? 'off' : sq, hpA = spHitPt(Tm.cs, hitI, sqA);
+            aimA = krAimArea(D.cs, hpA.y, dir);
+            if (!krAim && iqAI && iqPart(plan, 'aim')) krAim = krAimAI(aimA, spLoc(D.cs, spDefAt(ev.sp, T, 1 - side, 1 - blI, blI, bz, dz, hpA)), iqW(hitter, plan));
+            if (krAim) ev.sp.aim = krAim; else delete ev.sp.aim;
+          }
           digWho = ev.sp && iqOn(plan) ? spDigAdj(ev.sp, T, side, hitI, blI, bz, dz, dir, hardD, soft, sq === 'option' ? 'tight' : over ? 'off' : sq) : null;
           if (bz !== 'none' && hardD && rD < 0.12) digI = blI;
           else if (digWho) digI = digWho.i;
@@ -5051,10 +5058,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         dP._dv = hardB ? 0.45 * Rd + 0.4 * Gd + 0.15 * Fd : 0.45 * Rd + 0.15 * Gd + 0.4 * Fd;
         var dRaw = dP._dv;
         var dig = eff(dP, '_dv', 1 - side, streak) - (sq === 'option' ? 5 : 0) - (ENV.sun && D.cs === 0 ? 2 : 0) + (CQ.d < 0 ? CQ.d * (1 - clamp((Rd - 45) / 80, 0, 0.5)) : CQ.d) + (readIt ? 5 : 0) + (!hardB ? Math.max(0, Fd - 45) * ((dir === 'roll' || dir === 'highline' || soft) ? 0.2 : 0) + Math.max(0, Rd - 45) * ((dir === 'roll' || dir === 'highline' || soft) ? 0.06 : 0) : 0) + (dRaw - 50) * 0.12 - 4 * mgc - realDig(plan, dRaw);
-        var pErr = hitError(DQ, shot === 'swing', soft, dm) * (hes ? 1.3 : 1);
+        var pErr = hitError(DQ, shot === 'swing', soft, dm) * (hes ? 1.3 : 1) * (krAim ? krAimErr(aimA, krAim) : 1);
         if (seal && bz !== 'none') abU(dps[blI], 'seal');
         var pBlk = blockChance(dir, a, CQ, bz !== 'none');
         var spA = ev.sp ? spCoverAdj(ev.sp, T, side, hitI, digI, blI, bz, dz, dir, hardB, soft, sq === 'option' ? 'tight' : over ? 'off' : sq) : null;
+        if (ev.sp) delete ev.sp.aim;
         if (digWho && digI === digWho.i) dig += digWho.d;   // K4b: where everyone stands, against the AI's spots
         if (seamRes) dig -= seamRes === 'both' ? SEAM.both : SEAM.none;
         else if (spA && spA.d) dig += spA.d;
@@ -5314,13 +5322,31 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return { decision: d };
   }
   // Where each shot can be aimed (the defending team's frame): around the shot's usual spot, inside the court.
-  // Within the area the odds don't change yet (K2); the ball lands where she aimed in the timeline.
+  // The ball lands where she aimed in the timeline, and (Eli, Dec 11, 4C) the aim counts: see KR_AIM below.
   var KR_AIM_R = { cross: 1.4, line: 1.2, middle: 1.3, cut: 0.8, poke: 0.9, roll: 1.5, highline: 1.1 };
   function krAimArea(dcs, hy, t) { var c = spLoc(dcs, spShotPt(dcs, hy, t)); return { u: clamp(c.u, 0.6, 7.6), v: clamp(c.v, -3.6, 3.6), r: KR_AIM_R[t] || 1.2 }; }
   function krAimClamp(A, a) {
     if (!A || !a) return null;
     var du = a.u - A.u, dv = a.v - A.v, d = Math.sqrt(du * du + dv * dv), k = d > A.r ? A.r / d : 1;
     return { u: Math.round(clamp(A.u + du * k, 0.4, 7.7) * 100) / 100, v: Math.round(clamp(A.v + dv * k, -3.7, 3.7) * 100) / 100 };
+  }
+  // Aim matters (Eli, Dec 11, choice 4C), for every hitter on the volleyball IQ engine. Two things follow the aimed point,
+  // and at the area's centre (the shot's usual spot) both are exactly what they were:
+  // - her error chance: times exp(KR_AIM.err per metre closer to the nearest line or the net than the usual spot),
+  //   within KR_AIM.lo to KR_AIM.hi. Painting the line is riskier; pulling the ball into the court is safer.
+  // - the dig: the defenders' time to the ball is worked out to the aimed point (spDigWho takes sp.aim), so a ball aimed
+  //   away from the digger is harder to reach and one aimed at her is easier.
+  // A hitter who isn't given an aim picks her own (krAimAI, no dice): away from the defender she can see, as far as
+  // her volleyball IQ carries (KR_AIM.ai of the area's radius at full IQ), never closer to a line than KR_AIM.safe
+  // unless the usual spot already is. Lily's own choice with no aim is that same aim, so copying the AI is the AI's match.
+  var KR_AIM = { err: 0.7, lo: 0.6, hi: 2.5, ai: 0.6, safe: 0.6 };
+  function krAimM(p) { return Math.min(p.u, 8 - p.u, 4 - Math.abs(p.v)); }
+  function krAimErr(A, a) { return A && a ? clamp(Math.exp((krAimM(A) - krAimM(a)) * KR_AIM.err), KR_AIM.lo, KR_AIM.hi) : 1; }
+  function krAimAI(A, g, w) {
+    var du = A.u - g.u, dv = A.v - g.v, d = Math.sqrt(du * du + dv * dv), k = A.r * KR_AIM.ai * clamp(w, 0, 1), need = Math.min(krAimM(A), KR_AIM.safe), a = null;
+    if (d < 0.3 || k < 0.05) return null;
+    for (var j = 0; j < 6 && k >= 0.05; j++, k *= 0.6) { a = krAimClamp(A, { u: A.u + du / d * k, v: A.v + dv / d * k }); if (krAimM(a) >= need - 1e-9) return a; }
+    return null;
   }
   // One match in which the career character (us[ci]) plays the rallies `on(k)` says (k = rally number) as key rallies.
   // driver.decision() is the pending decision, driver.commit(decision, choice) answers it once, driver.next() plays on.
@@ -8362,9 +8388,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function krOwnHtml(K, d, s) {
     var o = [];
     if (d.own && s.tech) {
-      var f = d.own(s.tech, d.kind === 'serve' ? s.zone || null : !!s.hes);
+      var f = d.own(s.tech, d.kind === 'serve' ? s.zone || null : !!s.hes, d.kind === 'attack' ? s.aim || null : null);
       if (f) {
-        o.push('<span' + tipA('Your error', d.kind === 'serve' ? 'Her own chance to miss this serve: out or into the net. It comes from her Serve, the serve type, how well she knows it, the wind and weather, the pressure, and how fine the target is. With no target picked, the range over the targets.' : 'Her own chance to hit this shot out or into the net off this set. It comes from her Hit, the set, the shot and how well she knows it. A block or a dig is their doing and isn\'t counted here.') + '>Your error ' + (f.err != null ? krPct(f.err) + '%' : krPct(f.lo) + '–' + krPct(f.hi) + '%') + '</span>');
+        o.push('<span' + tipA('Your error', d.kind === 'serve' ? 'Her own chance to miss this serve: out or into the net. It comes from her Serve, the serve type, how well she knows it, the wind and weather, the pressure, and how fine the target is. With no target picked, the range over the targets.' : 'Her own chance to hit this shot out or into the net off this set. It comes from her Hit, the set, the shot, how well she knows it, and where she aims: nearer a line or the net is riskier, further inside is safer. Her aim also sets how far their defender has to go. A block or a dig is their doing and isn\'t counted here.') + '>Your error ' + (f.err != null ? krPct(f.err) + '%' : krPct(f.lo) + '–' + krPct(f.hi) + '%') + '</span>');
         if (f.full != null) o.push('<span' + tipA('Full swing', 'How often she gets all of her power into a swing, from her Hit and her body. The rest are softer swings: fewer errors, easier to dig.') + '>Full swing ' + krPct(f.full) + '%</span>');
       }
     }
