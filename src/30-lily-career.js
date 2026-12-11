@@ -141,7 +141,7 @@
     var c = CM, T = tgt || c, ups = [], sch = c.stage === 'college' && c.school ? c.school.tb : 1;
     SK.forEach(function (k) {
       if (!x[k] || x[k] <= 0) return;
-      var capM = clamp((T.cap[k] - T.s[k]) / 18, 0.08, 1), before = T.s[k], add = x[k] * mult * cmAgeMult(c.age) * capM * sch * (tgt ? 1 : cmDiff(c, 'gro'));
+      var capM = clamp((T.cap[k] - T.s[k]) / 18, 0.08, 1), before = T.s[k], add = x[k] * mult * cmAgeMult(c.age) * capM * sch * (tgt ? 1 : cmDiff(c, 'gro') * cmCoachX(c, k));
       T.xp[k] += add; if (!tgt && c._wk) c._wk.xp[k] = (c._wk.xp[k] || 0) + add; if (tgt && tgt.log) tgt.log[k] = (tgt.log[k] || 0) + add;
       while (T.xp[k] >= cmNeed(T.s[k]) && T.s[k] < 99) { T.xp[k] -= cmNeed(T.s[k]); T.s[k]++; }
       if (T.s[k] > before) ups.push(SKL[k] + ' ' + T.s[k]);
@@ -204,16 +204,20 @@
     var L = [];
     CM_ASK_GAPS.forEach(function (g) {
       var p = wdNear(W, lvl, W.y, o + g + pb, sc, skip) || (sc != null ? wdNear(W, lvl, W.y, o + g + pb, null, skip) : null); if (!p) return; skip[p.i] = 1;
-      var arch = WD_ARCH[p.a] || oneOf(arches), off = cmGenPartner(p.o, arch), d0 = p.o - cmOvr(off.s);
-      SK.forEach(function (k) { off.s[k] = clamp(Math.round(off.s[k] + d0), 5, 95); });
-      off.name = p.n; off.look = Object.assign({}, cmWdLook(p), { body: off.look.body }); off.wid = p.i; off.arch = arch;
-      var d = cmOvr(off.s) - o, age = W.y - p.by;
-      Object.assign(off, cmTerms(d >= 3 ? 'star' : d <= -3 ? 'project' : 'grinder'), { growth: age <= 23 ? 'rising' : age >= 29 ? 'peaked' : 'steady' });
-      off.ask = ptAskOdds(d, fr, cmFit(c.arch, arch), typeof p.m === 'number' && p.m ? p.k || 1 : 0);
-      L.push(off);
+      L.push(cmAskOff(c, p, fr));
     });
     if (L.length && !L.some(function (x) { return x.ask.p >= 1; })) L[L.length - 1].ask = { p: 1, why: ['The last one on the list always says yes'] };
     return L;
+  }
+  // one world player as an ask-list offer: her sheet at the player's level, terms from the gap to Lily, her answer's odds
+  function cmAskOff(c, p, fr) {
+    var W = c.world, o = cmOvr(c.s), arch = WD_ARCH[p.a] || oneOf(Object.keys(CM_PARCH)), off = cmGenPartner(p.o, arch), d0 = p.o - cmOvr(off.s);
+    SK.forEach(function (k) { off.s[k] = clamp(Math.round(off.s[k] + d0), 5, 95); });
+    off.name = p.n; off.look = Object.assign({}, cmWdLook(p), { body: off.look.body }); off.wid = p.i; off.arch = arch;
+    var d = cmOvr(off.s) - o, age = W.y - p.by;
+    Object.assign(off, cmTerms(d >= 3 ? 'star' : d <= -3 ? 'project' : 'grinder'), { growth: age <= 23 ? 'rising' : age >= 29 ? 'peaked' : 'steady' });
+    off.ask = ptAskOdds(d, fr, cmFit(c.arch, arch), typeof p.m === 'number' && p.m ? p.k || 1 : 0);
+    return off;
   }
   // the partner pick: the draft in youth, asking in college and the pros. She can only be kept if she isn't leaving (3B).
   function cmPartnerChoice() {
@@ -257,7 +261,42 @@
     var fr = cmRankFrac(), o = cmOvr(CM.s) + (fr <= 0.08 ? 4 : fr <= 0.2 ? 2 : 0), out = [];   // top 8% / 20% of her age group
     ['Elite', 'Strong', 'Solid'].forEach(function (t) { var el = CM_SCHOOLS.filter(function (s) { return s.tier === t && s.min <= o; }); if (el.length) out.push(oneOf(el)); });
     if (o >= 58) out.push({ pro: true, n: 'Turn pro now' });
-    return out;
+    return out.map(function (s) { return s.pro ? s : cmOfferX(CM, s, fr); });
+  }
+  /* Richer offers (career extras stage 3, Eli's Q1: all four). Each college offer also carries a scholarship share, the
+     head coach's style and a teammate who comes with the school; the player can visit before committing (src/32).
+     All of it comes from the career's world seed and the school, with no dice, so the career's other draws are unchanged.
+     An offer or a school saved before this has none of it and plays as before. */
+  var CM_COACH = {
+    def: { n: 'Defense first', sk: ['def', 'pass'], q: 'We win with defense here. You will dig a thousand balls a week.' },
+    serve: { n: 'Serve and block', sk: ['serve', 'block'], q: 'We put teams in trouble from the service line and take away their best shot at the net.' },
+    off: { n: 'Side-out machine', sk: ['hit', 'set'], q: 'First ball wins. We rep the pass, the set and the swing until it is automatic.' },
+    film: { n: 'Film room', sk: ['mental', 'set'], q: 'We study every opponent. Smart players beat athletic ones here.' }
+  };
+  var CM_COACHX = 1.1;     // XP in the coach's two skills while she plays there (a game assumption: docs/realism.md, "Career extras")
+  var CM_SCHOLAR = 1000;   // NIL money a full scholarship frees up each college year; a share pays that share
+  function cmCoachX(c, k) { var cs = c.stage === 'college' && c.school && CM_COACH[c.school.cs]; return cs && cs.sk.indexOf(k) >= 0 ? CM_COACHX : 1; }
+  function cmOfferX(c, s, fr) {
+    var o = Object.assign({}, s), h = hashN((c.world ? c.world.seed : 0) + ':offer:' + s.n), ks = Object.keys(CM_COACH);
+    o.cs = ks[h % ks.length];
+    // equivalency sport: budgets are split into partial awards; deep programs spread theirs thin, a top recruit gets more
+    o.sch = Math.round(clamp(({ Elite: 0.3, Strong: 0.5, Solid: 0.7 })[s.tier] + (fr <= 0.08 ? 0.3 : fr <= 0.2 ? 0.15 : 0) + ((h >>> 8) % 5 - 2) * 0.05, 0.1, 1) * 20) / 20;
+    var tm = cmOfferMate(c, s); if (tm) o.tm = tm;
+    return o;
+  }
+  // a player at the school now who will still be there next year, closest to Lily's level (a real world player, src/17)
+  function cmOfferMate(c, s) {
+    var W = c.world, sc = cmSchIdx(s.n), o = cmOvr(c.s), best = null, bd = 1e9; if (!W || sc == null) return null;
+    W.P.forEach(function (p) { if (p.st !== 'c' || p.sc !== sc || p.m === 'L' || W.y - p.by > 19) return; var d = Math.abs(p.o - o); if (d < bd) { bd = d; best = p; } });
+    return best ? { wid: best.i, n: best.n, a: WD_ARCH[best.a] || 'allround', o: Math.round(best.o) } : null;
+  }
+  // freshman year: the teammate from the offer heads her ask list and says yes (if she is still at the school)
+  function cmOfferMateAsk(c, to, opts) {
+    var W = c.world, tm = to.tm; if (!W || !tm) return opts;
+    var p = W.P.filter(function (q) { return q.i === tm.wid; })[0];
+    if (!p || p.st !== 'c' || p.sc !== cmSchIdx(to.n) || p.m === 'L') { cmNews(tm.n + ' left ' + to.n + ' before Lily arrived.'); return opts; }
+    var off = cmAskOff(c, p, cmRankFrac()); off.ask = { p: 1, why: ['She came with the offer: they already talked on the visit'] }; off.mate = 1;
+    return [off].concat(opts.filter(function (x) { return x.wid !== p.i; }));
   }
   function cmOppSchool(w) { var c = CM, list = CM_SCHOOLS.filter(function (s) { return !c.school || s.n !== c.school.n; }); return list[(w * 3 + c.year) % list.length].n; }
   function cmCalEv(e, base) {
@@ -581,9 +620,10 @@
       var to = c.committed; c.committed = null; c.pts = 0;
       if (to.pro) { c.stage = 'pro'; cmNews('Lily skips college and joins the pro tour!', true); }
       else { c.stage = 'college'; c.school = to; c.collegeYr = 0; var sgn = to.tier === 'Elite' ? 1500 : to.tier === 'Strong' ? 800 : 300; c.nil = (c.nil || 0) + sgn; cmNews('Freshman year at ' + to.n + ' begins. Her first NIL deal pays ' + money(sgn) + '.', true); }
-      c.pending = { type: 'partner', opts: cmPartnerChoice() };
+      c.pending = { type: 'partner', opts: to.pro ? cmPartnerChoice() : cmOfferMateAsk(c, to, cmPartnerChoice()) };
       cmRivals();
     } else if (c.stage === 'college') c.pending = { type: 'partner', opts: cmPartnerChoice() };
+    if (c.stage === 'college' && c.school && c.school.sch) { var sv = Math.round(c.school.sch * CM_SCHOLAR); c.nil = (c.nil || 0) + sv; cmNews('Scholarship (' + Math.round(c.school.sch * 100) + '%): ' + money(sv) + ' the family doesn\'t spend on school goes into her NIL budget.'); }
     if (c.stage !== 'youth') cmNewGoals();
     c.lk = c.stage;   // the look follows a move up at season end; graduation switches it at once (cmTransitions)
     c.yr0 = { s: Object.assign({}, c.s), ab: Object.keys(c.ab || {}), rank: cmRank(), ovr: cmOvr(c.s) };

@@ -220,6 +220,10 @@ K1 needs physical numbers that today's engine doesn't have. They are hidden, and
 - **Real:** sport participation in adolescence goes with fewer depressive symptoms later (B: Jewett et al. 2014). The energy and Mental numbers have no source: they are Eli's rule (Q6, casual play should refresh her), kept small.
 - **Skills contests:** clubs and camps hold them; the pro tour doesn't (fan fests do sometimes, C). Each try succeeds with 0.5 + (her rating − the field's level) / 40, between 8% and 92%; a game assumption with no source. A contest gives 8 XP in its skill (+4 for a top-3 finish), about one short practice of reps.
 
+## 6e. School offers (December 11)
+- **Scholarships (A):** beach volleyball is an equivalency sport: a program's scholarship budget is split into partial awards, and D1 programs that opt in can now fund up to 19 players ([Better at Beach](https://www.betteratbeach.com/blog/how-many-beach-volleyball-scholarships-are-there-in-2026-the-new-19-scholarship-rule)). The shares by tier and ranking, and the $1,000 a year a full share adds to her NIL budget, are game assumptions with no source.
+- **Coach style:** a coach's emphasis decides where practice time goes; +10% XP in two skills is a game assumption, kept small.
+
 ## 7. Questions for Eli
 Answered December 5:
 - **Gap 1 (level gaps):** keep (A).

@@ -131,6 +131,35 @@
     var c = CM, me = tvOf(cmOvr(c.s)), op = N.base * TVK, mx = Math.max(me, op, 1);
     return '<div class="vs"><div><span>Lily + ' + esc(c.partner ? ptFirst(c) : 'partner') + '</span><b class="px">' + me.toFixed(1) + '</b><i style="width:' + Math.round(me / mx * 100) + '%;background:var(--leg)"></i></div><div><span>Field average</span><b class="px">' + op.toFixed(1) + '</b><i style="width:' + Math.round(op / mx * 100) + '%;background:var(--opp)"></i></div></div>';
   }
+  // offer letters (stage 3 adds the scholarship, the coach, the teammate and a campus visit: src/30 cmOfferX)
+  var cmVisit = null;   // the visit open on screen: { i: offer, q: questions asked } (never saved)
+  function cmOfferCol(o) { return o.pro ? 'var(--sand)' : o.tier === 'Elite' ? 'var(--leg)' : o.tier === 'Strong' ? 'var(--up)' : 'var(--good)'; }
+  function cmOffersHtml(c, P) {
+    var V = cmVisit && P.opts[cmVisit.i] && !P.opts[cmVisit.i].pro ? cmVisit : null;
+    if (V) return cmVisitHtml(c, P.opts[V.i], V);
+    return '<section class="panel"><div class="ptitle px">OFFER LETTERS</div><div class="mini">Better programs train her faster and bring stronger partners, but the schedule is tougher. Her pick starts next January.</div><div class="draft">' + P.opts.map(function (o, i) {
+      var ini = o.n.split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2), CS = CM_COACH[o.cs];
+      return '<div class="dcard letter"><div class="crest px" style="background:' + cmOfferCol(o) + '">' + (o.pro ? icon('star', 22) : esc(ini)) + '</div><div class="dname">' + esc(o.n) + '</div><span class="rchip px">' + (o.pro ? 'GO PRO' : esc(o.tier.toUpperCase())) + '</span><div class="mini">' + (o.pro ? 'Skip college and go straight to the pro tour.' : 'Training x' + o.tb.toFixed(2) + ' · schedule around ' + (o.base * TVK).toFixed(1) + ' CourtRating') + '</div>' +
+        (o.sch ? '<ul class="pc"><li' + tipA('Scholarship', 'Beach volleyball splits its scholarship money into partial awards. Each college year, the share the family doesn\'t spend on school adds ' + money(CM_SCHOLAR) + ' × the share to her NIL budget.') + '>' + Math.round(o.sch * 100) + '% scholarship</li>' +
+          (CS ? '<li class="tt" tabindex="0"' + tipA('Coach: ' + CS.n, SKL[CS.sk[0]] + ' and ' + SKL[CS.sk[1]] + ' train ' + Math.round((CM_COACHX - 1) * 100) + '% faster while she plays here.') + '>Coach: ' + esc(CS.n) + '</li>' : '') +
+          (o.tm ? '<li class="tt" tabindex="0"' + tipA('Teammate', o.tm.n + ' plays there now. If Lily commits, she asks first and says yes.') + '>Teammate: ' + esc(o.tm.n) + ' (' + o.tm.o + ')</li>' : '') + '</ul>' : '') +
+        '<div class="row2">' + (o.sch ? '<button type="button" class="btn ghost" data-act="visit" data-i="' + i + '">Visit</button>' : '') + '<button type="button" class="btn big gobtn" data-act="recruit" data-i="' + i + '">' + (o.pro ? 'Turn pro' : 'Commit') + '</button></div></div>';
+    }).join('') + '</div></section>';
+  }
+  // the campus visit: the coach's pitch, then up to two questions; nothing here changes the career
+  function cmVisitHtml(c, o, V) {
+    var CS = CM_COACH[o.cs], i = cmVisit.i, me = cmOvr(c.s), A = {
+      grow: CS ? 'Coach: "' + SKL[CS.sk[0]] + ' and ' + SKL[CS.sk[1]].toLowerCase() + '. You\'ll get ' + Math.round((CM_COACHX - 1) * 100) + '% more out of every hour on those here."' : '',
+      money: 'Coach: "We can offer ' + Math.round(o.sch * 100) + '% of a scholarship. ' + (o.sch >= 0.75 ? 'That\'s close to everything we give one player.' : o.sch >= 0.5 ? 'That\'s a real commitment for an equivalency sport.' : 'Our budget is split across a deep roster.') + '"',
+      mate: o.tm ? o.tm.n.split(' ')[0] + ': "I\'m a ' + (CM_ARCH[o.tm.a] ? CM_ARCH[o.tm.a].l.toLowerCase() : 'player') + (o.tm.o >= me + 3 ? '. I\'ll push you every day.' : o.tm.o <= me - 3 ? '. You\'d make me better fast.' : ', about your level. We\'d grow together.') + ' Come here and we play together."' : ''
+    };
+    var Q = [['grow', 'How will I get better here?'], ['money', 'What about the money?']].concat(o.tm ? [['mate', 'Talk with ' + o.tm.n.split(' ')[0]]] : []);
+    return '<section class="panel visit"><div class="ptitle px"><span class="crest px" style="background:' + cmOfferCol(o) + '">' + esc(o.n.split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2)) + '</span> CAMPUS VISIT · ' + esc(o.n.toUpperCase()) + '</div>' +
+      '<div class="vline">' + (CS ? 'Coach: "' + esc(CS.q) + '"' : 'Coach: "We\'d love to have you."') + '</div>' +
+      V.q.map(function (k) { return '<div class="vline">' + esc(A[k]) + '</div>'; }).join('') +
+      '<div class="row">' + Q.filter(function (q) { return V.q.indexOf(q[0]) < 0 && A[q[0]]; }).map(function (q) { return '<button type="button" class="btn ghost" data-act="vq" data-v="' + q[0] + '">' + esc(q[1]) + '</button>'; }).join('') + '</div>' +
+      '<div class="row2"><button type="button" class="btn ghost" data-act="vback">Back to the letters</button><button type="button" class="btn big gobtn" data-act="recruit" data-i="' + i + '">Commit to ' + esc(o.n) + '</button></div></section>';
+  }
   function cmWeekPanel() {
     var c = CM, P = c.pending, E = c.ev;
     if (P && P.type === 'spec') return specPickHtml(c);
@@ -144,10 +173,7 @@
         (o.ask ? '<div class="mini askp tt" tabindex="0"' + tipA('Will she say yes?', o.ask.why.join('\n')) + '>Says yes: <b>' + Math.round(o.ask.p * 100) + '%</b></div>' : '') +
         '<button type="button" class="btn big ' + (o.no ? 'ghost' : 'gobtn') + '" data-act="partner" data-i="' + i + '"' + (o.no ? ' disabled' : '') + '>' + (o.keep ? 'Stay together' : o.no ? 'Said no' : o.ask ? 'Ask her' : 'Partner up') + '</button></div>';
     }).join('') + '</div></section>';
-    if (P && P.type === 'recruit') return '<section class="panel"><div class="ptitle px">OFFER LETTERS</div><div class="mini">Better programs train her faster and bring stronger partners, but the schedule is tougher. Her pick starts next January.</div><div class="draft">' + P.opts.map(function (o, i) {
-      var ini = o.n.split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2);
-      return '<div class="dcard letter"><div class="crest px" style="background:' + (o.pro ? 'var(--sand)' : o.tier === 'Elite' ? 'var(--leg)' : o.tier === 'Strong' ? 'var(--up)' : 'var(--good)') + '">' + (o.pro ? icon('star', 22) : esc(ini)) + '</div><div class="dname">' + esc(o.n) + '</div><span class="rchip px">' + (o.pro ? 'GO PRO' : esc(o.tier.toUpperCase())) + '</span><div class="mini">' + (o.pro ? 'Skip college and go straight to the pro tour.' : 'Training x' + o.tb.toFixed(2) + ' · schedule around ' + (o.base * TVK).toFixed(1) + ' CourtRating') + '</div><button type="button" class="btn big gobtn" data-act="recruit" data-i="' + i + '">' + (o.pro ? 'Turn pro' : 'Commit') + '</button></div>';
-    }).join('') + '</div></section>';
+    if (P && P.type === 'recruit') return cmOffersHtml(c, P);
     if (P && P.type === 'retire') return '<section class="panel"><div class="ptitle px">END OF THE ROAD</div><div>Lily is 40. Her body says it\'s time.</div><button type="button" class="btn big gobtn" data-act="retire">Retire</button></section>';
     if (E && !E.done) {
       var rd = evRd(E);
@@ -517,7 +543,10 @@
     else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; if (!po || po.no) return;
       if (po.ask) { if (rnd() >= po.ask.p) { po.no = 1; cmNews(po.name + ' said no' + (po.ask.p < 0.35 ? ': she was a long shot.' : '. Lily can ask someone else.')); save(); renderCM(); return; } cmNews(po.name + ' said yes!', true); delete po.ask; }
       c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); ptNewSeason(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; if (ptCoach(c)) cmNews('The team coach stays with ' + ptFirst(c) + '.'); ptEndHist(c); c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
-    else if (a === 'recruit') { var o = c.pending.opts[+b.dataset.i]; c.pending = null; c.committed = o; cmNews(o.pro ? 'Lily will turn pro in January.' : 'Lily commits to ' + o.n + '!', true); }
+    else if (a === 'visit') { cmVisit = { i: +b.dataset.i, q: [] }; renderCM(); return; }
+    else if (a === 'vq') { if (cmVisit && cmVisit.q.indexOf(b.dataset.v) < 0) cmVisit.q.push(b.dataset.v); renderCM(); return; }
+    else if (a === 'vback') { cmVisit = null; renderCM(); return; }
+    else if (a === 'recruit') { cmVisit = null; var o = c.pending.opts[+b.dataset.i]; c.pending = null; c.committed = o; cmNews(o.pro ? 'Lily will turn pro in January.' : 'Lily commits to ' + o.n + '!', true); }
     else if (a === 'retire') cmRetire();
     else if (a === 'abl') { var ak = b.dataset.k; if (abCanLearn(c, ak)) { c.proj = ak; cmNews('Started learning ' + ABIL[ak].n + '.'); } }
     else if (a === 'demph') c.demph = b.dataset.v;
