@@ -380,7 +380,7 @@ async function slice(browser, options, label) {
     clips = 0; lines = 0; covers = 0; whats = 0; poolOut = 0; stays = 0; defs = 0; ghostFollows = 0; k7tags = 0; k7turns = 0; k7stamps = 0; backups = 0;
     let rallies = 0, decisions = 0, handBack = false, instant = false, replays = 0, watched = false, skipped = 0;
     const want = options.every ? ['receive', 'serve', 'set', 'attack', 'defend'] : ['serve', 'attack', 'defend'], mine = new Set();
-    for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k)) || !handBack); round++) {
+    for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k)) || !handBack || !calls); round++) {   // a partner call (7B) is rare: keep taking rallies until one comes (which rallies are taken depends on the machine's speed)
       // right after a key rally is decided, before it plays back, it can't be taken again and no timeout can simulate over it
       if (round) {
         const held = await state(page);

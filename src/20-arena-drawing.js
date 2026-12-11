@@ -450,7 +450,7 @@
         else if (swk === 'soft') pose = sinceSw < 100 ? 'contact' : sinceSw < 220 ? 'swing1' : 'swing2';
         else pose = sinceSw < (pl.big ? 60 : 55) ? 'contact' : sinceSw < (pl.big ? 120 : 110) ? 'swing1' : sinceSw < (pl.big ? 200 : 180) ? 'swing1b' : 'swing2';
       }
-      else if (air && sinceA >= 0 && sinceA < 700 && pose !== 'block' && pose !== 'set') pose = sinceA < 90 ? 'rise' : sinceA < hitNow - 50 ? (pl.big ? 'bow' : swk === 'soft' ? 'rise' : 'cock') : swk === 'poke' ? 'rise' : swk === 'hard' ? 'whip' : 'contact';
+      else if (air && sinceA >= 0 && sinceA < 700 && pose !== 'block' && pose !== 'set') pose = sinceA < 90 ? 'rise' : sinceA < hitNow - 50 ? (pl.big ? 'bow' : swk === 'soft' || swk === 'poke' ? 'rise' : 'cock') : swk === 'poke' ? 'rise' : swk === 'hard' ? 'whip' : 'contact';
       else if (!air && sinceLd >= 0 && sinceLd < (pl.loadDur || 170) && (pl.atkT == null || pl.atkT < pl.loadT)) { var lu = sinceLd / (pl.loadDur || 170); pose = lu < 0.62 ? 'load' : 'plant'; if (pl.big && lu > 0.3) Y += 1; }   // penultimate step: arms flung back, chest down; then the close step drives them through
       else if (pl.apr && !air && pl.apr.e != null && ck < pl.apr.t1 + 30) { var aph = pl.apr.e * pl.apr.n, ast = Math.floor(aph), afr = aph - ast; pose = ast % 2 ? 'astepB' : 'astepA'; if (afr > 0.25 && afr < 0.7) Y -= 1; }   // approach: real steps, accelerating
       else if (sinceB >= 0 && sinceB < 120 && !air) { pose = 'pass'; Y += 1; }              // platform locked out at contact
@@ -832,15 +832,19 @@
     [inset, W - inset - bar].forEach(function (x) {
       px(cx, x, inset, bar, 2, color); px(cx, x, H - inset - 2, bar, 2, color);
     });
+    if (ST.on && innerWidth > 640 && !$('krPanel').hidden) return;   // Stadium, wide: the key rally bar names the moment, and the score would cover the label (Dec 11)
     var head = 'KEY RALLY', label = String(key ? key.text : action.text).toUpperCase();
     cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
     var width = Math.max(105, Math.ceil(cx.measureText(label).width) + 16);
-    var left = Math.round((W - width) / 2), y0 = 5;
+    var left = Math.round((W - width) / 2), y0 = 5 + (arena.bnrY || 0);   // under the score while a key rally raises the court (stFit)
     px(cx, left, y0, width, 25, ink);
     px(cx, left + 1, y0 + 12, width - 2, 12, color);
     cx.font = '6px "Press Start 2P", monospace'; cx.fillStyle = pal(color); cx.fillText(head, W / 2, y0 + 9);
     cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = pal('#0D1427'); cx.fillText(label, W / 2, y0 + 21);
   }
+  // the camera's aim while Legend's punch-in grows and fades: from the follow camera to the hero shot and back, by how far
+  // the punch-in has zoomed (Dec 11: switching aims outright moved the whole picture about 30 px in one frame as it ended)
+  function camMix(c, lgz) { var k = clamp(lgz.z / 0.36, 0, 1); return { x: c.x + (lgz.f.x - c.x) * k, d: c.d + (lgz.f.d - c.d) * k, z: (c.z || 0) + ((lgz.f.z || 0) - (c.z || 0)) * k }; }
   function drawScene() {
     if (!arena) return; var nowW0 = performance.now();
     var indoor = arena.fmt === 6, L = tok('--line'), lineCol = indoor ? tok('--ball') : (LINEC[scene().lines] || tok('--up'));
@@ -854,17 +858,19 @@
     if (R7) {   // K7 (2C): the replay's action camera, with her contact punch and Legend's punch-in on top
       zoom += (arena.camZ = FX.camZoom * clamp((R7.t - R7.t0) / Math.max(R7.lead, 0.6), 0, 1)); focusBall = R7.cam;
       if (key && key.motion) zoom += KEY_LOOK[key.tone].zoom * Math.pow(Math.max(0, 1 - keyAge / 680), 1.4);
-      if (lgShow() && (lgz = legendZoom())) { zoom += lgz.z; focusBall = lgz.f; }
+      if (lgShow() && (lgz = legendZoom())) { zoom += lgz.z; focusBall = camMix(R7.cam, lgz); }
     } else if (key && key.motion) {
       zoom += KEY_LOOK[key.tone].zoom * Math.pow(Math.max(0, 1 - keyAge / 680), 1.4);
       focusBall = key.ball;
     } else if (inFlight && action.motion) {
       zoom += 0.10 * Math.sin(Math.min(1, play.t / play.seg.dur) * Math.PI / 2);
       focusBall = arena.ball;
-    } else if (play && play.tlr && lgShow() && (lgz = legendZoom())) { zoom += lgz.z; focusBall = lgz.f;   // Legend's punch-in in a key rally replay
-    } else if (play && play.tlr && play.tlr.cam && play.tlr.motion) {   // Key Rallies K3R: the camera follows the ball
-      zoom += TLR.zoom * clamp((play.tlr.t - play.tlr.t0) / play.tlr.lead, 0, 1);
-      focusBall = play.tlr.cam;
+    } else if (play && play.tlr && ((lgz = lgShow() ? legendZoom() : null) || play.tlr.cam && play.tlr.motion)) {
+      // Key Rallies K3R: the camera follows the ball, with Legend's punch-in on top (Dec 11: the punch-in used to replace the
+      // follow camera, so its start and end jumped the zoom and the picture)
+      var camOn = !!(play.tlr.cam && play.tlr.motion);
+      if (camOn) { zoom += TLR.zoom * clamp((play.tlr.t - play.tlr.t0) / play.tlr.lead, 0, 1); focusBall = play.tlr.cam; }
+      if (lgz) { zoom += lgz.z; focusBall = camOn ? camMix(play.tlr.cam, lgz) : lgz.f; }
     } else if (play && play.legend && !play.tlr && (lgz = legendZoom())) { zoom += lgz.z; focusBall = lgz.f; }   // Legend: the punch-in on a hero shot
     // the camera never snaps back to the full court (Dec 8: it did at the end of a key rally step and of its replay): once
     // nothing holds it in, it eases out from where it was over about half a second

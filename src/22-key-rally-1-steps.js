@@ -106,6 +106,7 @@
     mresKr();
     krBtnUpd(); updTO();
     krNext();
+    if (ST.on) stFit();   // the raised key rally court from its first moment (stKr)
   }
   function krNext() {
     var K = play.kr, d = K.drv.decision();
@@ -372,10 +373,11 @@
     $('krPanel').classList.remove('busy');
     play.krUndo = null; krUndoBtn();   // 8D: the step has played, so the pick behind it stands
     if (R.done) R.done();
+    if (!R.mid && ST.on) stFit();   // the point's last stretch is over: the court goes back down (stKr)
   }
   // the rally is decided: the rest of the match plays on its own, then playback carries on from the key rally
   function krFinish() {
-    var K = play.kr, M = play.M, M2 = K.drv.M;
+    var K = play.kr, M = play.M, M2 = K.drv.M, oldR = M.rallies[K.k];
     if (play.krUndo) play.krUndo.old = { rallies: M.rallies, sets: M.sets, res: M.res, line: M.line, krLast: play.krLast, krCi: play.krCi, krHist: play.krHist, acts: mresLive() ? MRES.acts.length : null };   // 8D: what Take back puts back
     while (!M2.res) K.drv.next();
     if (M2.rallies[K.k]) { M2.rallies[K.k].kr = K.n; if (krLily()) { krXpMark(M2.rallies[K.k], krXpSk(K.hist)); K.reads = krReads(K, M2.rallies[K.k]); if (K.reads) M2.rallies[K.k].krr = K.reads; } }
@@ -384,6 +386,7 @@
     current.res = M.res; current.sets = M.sets; current.line = M.line;
     mresKrDone(K);   // a watched career match: the key rally goes on the list of what she did (src/30c)
     var t0 = krLastT(K), r = M.rallies[K.k];
+    if (r && oldR && oldR.toShown) r.toShown = true;   // a timeout already shown before the key rally isn't shown again after it
     play.kr = null; krHide(); play.krFeed = [];   // the feed waits for the point to end, so it doesn't tell the replay's ending (review fix)
     if (t0 != null && r && r.tl && r.tl.acts && r.tl.acts.length && tlrOk(r)) {   // her last decision to the end of the point, then the replay
       var fb = krOutcome(K, K.hist[K.hist.length - 1], r.ev, r.tl, -1);

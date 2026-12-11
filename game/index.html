@@ -6531,7 +6531,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         else if (swk === 'soft') pose = sinceSw < 100 ? 'contact' : sinceSw < 220 ? 'swing1' : 'swing2';
         else pose = sinceSw < (pl.big ? 60 : 55) ? 'contact' : sinceSw < (pl.big ? 120 : 110) ? 'swing1' : sinceSw < (pl.big ? 200 : 180) ? 'swing1b' : 'swing2';
       }
-      else if (air && sinceA >= 0 && sinceA < 700 && pose !== 'block' && pose !== 'set') pose = sinceA < 90 ? 'rise' : sinceA < hitNow - 50 ? (pl.big ? 'bow' : swk === 'soft' ? 'rise' : 'cock') : swk === 'poke' ? 'rise' : swk === 'hard' ? 'whip' : 'contact';
+      else if (air && sinceA >= 0 && sinceA < 700 && pose !== 'block' && pose !== 'set') pose = sinceA < 90 ? 'rise' : sinceA < hitNow - 50 ? (pl.big ? 'bow' : swk === 'soft' || swk === 'poke' ? 'rise' : 'cock') : swk === 'poke' ? 'rise' : swk === 'hard' ? 'whip' : 'contact';
       else if (!air && sinceLd >= 0 && sinceLd < (pl.loadDur || 170) && (pl.atkT == null || pl.atkT < pl.loadT)) { var lu = sinceLd / (pl.loadDur || 170); pose = lu < 0.62 ? 'load' : 'plant'; if (pl.big && lu > 0.3) Y += 1; }   // penultimate step: arms flung back, chest down; then the close step drives them through
       else if (pl.apr && !air && pl.apr.e != null && ck < pl.apr.t1 + 30) { var aph = pl.apr.e * pl.apr.n, ast = Math.floor(aph), afr = aph - ast; pose = ast % 2 ? 'astepB' : 'astepA'; if (afr > 0.25 && afr < 0.7) Y -= 1; }   // approach: real steps, accelerating
       else if (sinceB >= 0 && sinceB < 120 && !air) { pose = 'pass'; Y += 1; }              // platform locked out at contact
@@ -6913,15 +6913,19 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     [inset, W - inset - bar].forEach(function (x) {
       px(cx, x, inset, bar, 2, color); px(cx, x, H - inset - 2, bar, 2, color);
     });
+    if (ST.on && innerWidth > 640 && !$('krPanel').hidden) return;   // Stadium, wide: the key rally bar names the moment, and the score would cover the label (Dec 11)
     var head = 'KEY RALLY', label = String(key ? key.text : action.text).toUpperCase();
     cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
     var width = Math.max(105, Math.ceil(cx.measureText(label).width) + 16);
-    var left = Math.round((W - width) / 2), y0 = 5;
+    var left = Math.round((W - width) / 2), y0 = 5 + (arena.bnrY || 0);   // under the score while a key rally raises the court (stFit)
     px(cx, left, y0, width, 25, ink);
     px(cx, left + 1, y0 + 12, width - 2, 12, color);
     cx.font = '6px "Press Start 2P", monospace'; cx.fillStyle = pal(color); cx.fillText(head, W / 2, y0 + 9);
     cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = pal('#0D1427'); cx.fillText(label, W / 2, y0 + 21);
   }
+  // the camera's aim while Legend's punch-in grows and fades: from the follow camera to the hero shot and back, by how far
+  // the punch-in has zoomed (Dec 11: switching aims outright moved the whole picture about 30 px in one frame as it ended)
+  function camMix(c, lgz) { var k = clamp(lgz.z / 0.36, 0, 1); return { x: c.x + (lgz.f.x - c.x) * k, d: c.d + (lgz.f.d - c.d) * k, z: (c.z || 0) + ((lgz.f.z || 0) - (c.z || 0)) * k }; }
   function drawScene() {
     if (!arena) return; var nowW0 = performance.now();
     var indoor = arena.fmt === 6, L = tok('--line'), lineCol = indoor ? tok('--ball') : (LINEC[scene().lines] || tok('--up'));
@@ -6935,17 +6939,19 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (R7) {   // K7 (2C): the replay's action camera, with her contact punch and Legend's punch-in on top
       zoom += (arena.camZ = FX.camZoom * clamp((R7.t - R7.t0) / Math.max(R7.lead, 0.6), 0, 1)); focusBall = R7.cam;
       if (key && key.motion) zoom += KEY_LOOK[key.tone].zoom * Math.pow(Math.max(0, 1 - keyAge / 680), 1.4);
-      if (lgShow() && (lgz = legendZoom())) { zoom += lgz.z; focusBall = lgz.f; }
+      if (lgShow() && (lgz = legendZoom())) { zoom += lgz.z; focusBall = camMix(R7.cam, lgz); }
     } else if (key && key.motion) {
       zoom += KEY_LOOK[key.tone].zoom * Math.pow(Math.max(0, 1 - keyAge / 680), 1.4);
       focusBall = key.ball;
     } else if (inFlight && action.motion) {
       zoom += 0.10 * Math.sin(Math.min(1, play.t / play.seg.dur) * Math.PI / 2);
       focusBall = arena.ball;
-    } else if (play && play.tlr && lgShow() && (lgz = legendZoom())) { zoom += lgz.z; focusBall = lgz.f;   // Legend's punch-in in a key rally replay
-    } else if (play && play.tlr && play.tlr.cam && play.tlr.motion) {   // Key Rallies K3R: the camera follows the ball
-      zoom += TLR.zoom * clamp((play.tlr.t - play.tlr.t0) / play.tlr.lead, 0, 1);
-      focusBall = play.tlr.cam;
+    } else if (play && play.tlr && ((lgz = lgShow() ? legendZoom() : null) || play.tlr.cam && play.tlr.motion)) {
+      // Key Rallies K3R: the camera follows the ball, with Legend's punch-in on top (Dec 11: the punch-in used to replace the
+      // follow camera, so its start and end jumped the zoom and the picture)
+      var camOn = !!(play.tlr.cam && play.tlr.motion);
+      if (camOn) { zoom += TLR.zoom * clamp((play.tlr.t - play.tlr.t0) / play.tlr.lead, 0, 1); focusBall = play.tlr.cam; }
+      if (lgz) { zoom += lgz.z; focusBall = camOn ? camMix(play.tlr.cam, lgz) : lgz.f; }
     } else if (play && play.legend && !play.tlr && (lgz = legendZoom())) { zoom += lgz.z; focusBall = lgz.f; }   // Legend: the punch-in on a hero shot
     // the camera never snaps back to the full court (Dec 8: it did at the end of a key rally step and of its replay): once
     // nothing holds it in, it eases out from where it was over about half a second
@@ -7832,6 +7838,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     mresKr();
     krBtnUpd(); updTO();
     krNext();
+    if (ST.on) stFit();   // the raised key rally court from its first moment (stKr)
   }
   function krNext() {
     var K = play.kr, d = K.drv.decision();
@@ -8098,10 +8105,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     $('krPanel').classList.remove('busy');
     play.krUndo = null; krUndoBtn();   // 8D: the step has played, so the pick behind it stands
     if (R.done) R.done();
+    if (!R.mid && ST.on) stFit();   // the point's last stretch is over: the court goes back down (stKr)
   }
   // the rally is decided: the rest of the match plays on its own, then playback carries on from the key rally
   function krFinish() {
-    var K = play.kr, M = play.M, M2 = K.drv.M;
+    var K = play.kr, M = play.M, M2 = K.drv.M, oldR = M.rallies[K.k];
     if (play.krUndo) play.krUndo.old = { rallies: M.rallies, sets: M.sets, res: M.res, line: M.line, krLast: play.krLast, krCi: play.krCi, krHist: play.krHist, acts: mresLive() ? MRES.acts.length : null };   // 8D: what Take back puts back
     while (!M2.res) K.drv.next();
     if (M2.rallies[K.k]) { M2.rallies[K.k].kr = K.n; if (krLily()) { krXpMark(M2.rallies[K.k], krXpSk(K.hist)); K.reads = krReads(K, M2.rallies[K.k]); if (K.reads) M2.rallies[K.k].krr = K.reads; } }
@@ -8110,6 +8118,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     current.res = M.res; current.sets = M.sets; current.line = M.line;
     mresKrDone(K);   // a watched career match: the key rally goes on the list of what she did (src/30c)
     var t0 = krLastT(K), r = M.rallies[K.k];
+    if (r && oldR && oldR.toShown) r.toShown = true;   // a timeout already shown before the key rally isn't shown again after it
     play.kr = null; krHide(); play.krFeed = [];   // the feed waits for the point to end, so it doesn't tell the replay's ending (review fix)
     if (t0 != null && r && r.tl && r.tl.acts && r.tl.acts.length && tlrOk(r)) {   // her last decision to the end of the point, then the replay
       var fb = krOutcome(K, K.hist[K.hist.length - 1], r.ev, r.tl, -1);
@@ -8257,7 +8266,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       } else if (a.a === 'attack') {
         var kd = swKind(e), free = kd === 'free', J = free ? 0 : jumpOf(pl), big = kd === 'hard' && (powOf(pl) >= 0.62 || abM(pl.p, 'heavy') > 0);
         if (J) {
-          cue(a.t - (lead(J) + 190) / 1000, function () { pl.loadT = arena.clock; pl.loadDur = 180; pl.swK = kd; pl.big = big; });
+          cue(a.t - (lead(J) + 190) / 1000, function () { pl.loadT = arena.clock; pl.loadDur = 180; pl.swK = kd; pl.big = big; if (pl.pose === 'serve' || pl.pose === 'set') pl.pose = 'ready'; });   // no old serve or set pose comes back on landing (Dec 11)
           cue(a.t - (lead(J) + 10) / 1000, function () { pl.jump = J; pl.atkJ = J; pl.atkT = arena.clock; if (arena.fmt !== 6) { emitSand(pl.x, pl.d, big ? 10 : 6, big ? 1 : 0.75, pl.side === 0 ? -1 : 1); pressSand(pl.x, pl.d, 'skid', fxR()); } });
         }
         cue(a.t, function () { pl.swingT = arena.clock; if (free) pl.bumpT = arena.clock; touch(free ? 'bump' : kd === 'hard' ? 'spike' : 'shot', kd === 'hard' ? 0.6 + 0.7 * powOf(pl) : 1, kcAtkBs(kd))(); });
@@ -8395,8 +8404,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function krHide() {
     KRV.hold = null; krOverOff();
     var b = $('krPanel'); KRV.drag = false; if (!b || b.hidden) return;
-    if (b.contains(document.activeElement)) $('pauseBtn').focus({ preventScroll: true });
-    b.hidden = true; if (ST.on) stFit();
+    if (b.contains(document.activeElement)) { STUI.mute = true; $('pauseBtn').focus({ preventScroll: true }); STUI.mute = false; }   // moving focus off the bar doesn't call the controls up
+    b.hidden = true; if (ST.on) requestAnimationFrame(stFit);   // a frame later, so the point's last stretch (started right after) keeps the raised court (stKr)
   }
   function krShow(d) {
     var K = play.kr, pt = K.drv.point(), sc = pt.spotScore || [0, 0], we = d.ev.length ? d.ev[0].s === 0 : d.kind === 'serve';
@@ -8710,6 +8719,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var u = Math.min(3, window.devicePixelRatio || 1), cw = cv0.clientWidth, ch = cv0.clientHeight;
     o.hidden = false;
     o.style.left = (cv0.offsetLeft + cv0.clientLeft) + 'px'; o.style.top = (cv0.offsetTop + cv0.clientTop) + 'px'; o.style.width = cw + 'px'; o.style.height = ch + 'px';
+    var gl = cv0.style.transform ? getComputedStyle(cv0).transform : ''; o.style.transformOrigin = '0 0'; o.style.transform = gl && gl !== 'none' ? gl : '';   // rides along while the court glides (stGlide)
     var W = Math.round(cw * u), H = Math.round(ch * u); if (o.width !== W || o.height !== H) { o.width = W; o.height = H; }
     var m = arena.vm || [2, 0, 0, 2, 0, 0], k = W / cv0.width, cs = csIn || play.kr.cs, s0 = spS(cs[0]), AW = NETX * 2;
     var P = function (x, y, z) { var a = tlrPt({ cs: cs }, { x: x, y: y, z: z || 0 }), q = proj(a.x, a.d, a.z); return [(m[0] * q.x + m[2] * q.y + m[4]) * k, (m[1] * q.x + m[3] * q.y + m[5]) * k]; };
@@ -9414,10 +9424,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     if (play.tlr) { tlrStep(dt); return; }
     if (!play.segs) {
-      if (play.krReq) { play.krReq = false; if (krCan()) { krStart(); return; } krBtnUpd(); }
-      if (krCanManual()) { krStart(); return; }   // Rallies: Manual (Eli, Dec 11): every rally is hers to play
       var r = M.rallies[play.ri];
-      if (!r) { if (play.replay) replayDone(); else finish(); return; }
+      if (!r) { if (play.krReq) { play.krReq = false; krBtnUpd(); } if (play.replay) replayDone(); else finish(); return; }
       if (r.set !== play.lastSet) { play.lastSet = r.set; arena.msg = 'SET ' + (r.set + 1); play.wait = 900; addFeed('<div class="setline">Set ' + (r.set + 1) + '</div>'); updTO(); return; }
       if (r.to >= 0 && !r.toShown) {
         r.toShown = true; arena.msg = 'TIMEOUT'; play.wait = 2200; addFeed('<div class="setline">Timeout: ' + esc(r.to === 0 ? $('usName').textContent : $('themName').textContent) + '</div>');
@@ -9430,6 +9438,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         if (arena.sides[r.to] && arena.sides[r.to][0]) setTimeout(function () { say(arena.sides[r.to][0], fxOne(['Reset.', 'Breathe.', 'Next ball.', 'Serve the seam.', 'Line is open.'])); }, 450);
         return;
       }
+      // a key rally starts after the set's banner and a timeout before it (Dec 11: they used to show after her first point)
+      if (play.krReq) { play.krReq = false; if (krCan()) { arena.msg = ''; krStart(); return; } krBtnUpd(); }
+      if (krCanManual()) { arena.msg = ''; krStart(); return; }   // Rallies: Manual (Eli, Dec 11): every rally is hers to play
       arena.msg = '';
       if (tlrOk(r) && r.kr > 0 && (!kcWorth(r) || krManual() && !kcBig(r))) { endRally(); krBtnUpd(); return; }   // Eli, Dec 11 (11B): with Rallies on Manual only the big ones are replayed   // a ball that just went out isn't replayed (Eli, Dec 7): the last step showed it
       if (tlrOk(r)) { tlrStart(r); krBtnUpd(); return; }   // the replay runs from the next frame; its end calls endRally once (tlrEnd)
@@ -10632,9 +10643,20 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   var ST_KR_SKY = 0.08;   // the share of the court picture's height (sky) above the screen during a key rally on a wide screen
   var ST_KR_NEED = 0.85;   // how far down the court picture the sand a key rally marks reaches: the near sideline (0.81) and the shot areas past it
+  // a key rally on a wide screen keeps its raised court from its first moment to the end of its last step, not only while
+  // a decision is up (Dec 11: the court jumped about 120 px up when the first decision came and back down in the middle of
+  // the point's last stretch); the changes that are left glide (stGlide)
+  function stKr() { return !$('krPanel').hidden || !!(play && !play.done && !play.replay && (play.kr || play.tlr && play.tlr.step)); }
+  function stGlide(cv, r0) {   // the court slides from where it was drawn to its new place instead of jumping (FLIP)
+    var r1 = cv.getBoundingClientRect(), dy = r0.top - r1.top, dx = r0.left - r1.left, k = r1.width ? r0.width / r1.width : 1;
+    if (!r0.width || (Math.abs(dy) < 2 && Math.abs(dx) < 2 && Math.abs(k - 1) < 0.01) || !fxMotion()) return;
+    cv.style.transformOrigin = '0 0'; cv.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ')';
+    void cv.offsetWidth; cv.style.transition = 'transform 0.35s ease-out'; cv.style.transform = '';
+  }
   function stFit() {
     var A = $('arena'), cv = $('court');
-    if (!ST.on || A.hidden) { cv.style.width = ''; cv.style.height = ''; return; }
+    if (!ST.on || A.hidden) { cv.style.width = ''; cv.style.height = ''; cv.style.transform = ''; cv.style.transition = ''; return; }
+    var r0 = cv.getBoundingClientRect(); cv.style.transition = 'none'; cv.style.transform = '';   // where it is seen now, mid-glide or not
     // only what takes room in the column counts: the key rally overlay (#krOver, absolute) is the court's own size, and
     // counting it shrank the court a little more on every refit, down to a small box in a dark screen (Eli, Dec 9)
     var inFlow = function (el) { var st = getComputedStyle(el); return !el.hidden && st.display !== 'none' && st.position !== 'fixed' && st.position !== 'absolute'; };
@@ -10642,7 +10664,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var cs = getComputedStyle(A), gap = parseFloat(cs.rowGap) || 0, vis = Array.prototype.filter.call(A.children, inFlow).length;
     var availH = A.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used - gap * Math.max(0, vis - 1) - 6;
     var availW = A.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), wide = innerWidth > 640;
-    var krOn = !$('krPanel').hidden, side = ST.dr === 'plan' ? Math.min(680, innerWidth * 0.56) : Math.min(420, innerWidth * 0.46), resOn = !$('result').hidden;
+    var krOn = stKr(), side = ST.dr === 'plan' ? Math.min(680, innerWidth * 0.56) : Math.min(420, innerWidth * 0.46), resOn = !$('result').hidden;
     if ((ST.dr || resOn) && wide) availW -= side + 14;   // the side panel sits next to the court, not on top of it
     A.classList.toggle('stside', !!(ST.dr || resOn) && wide); A.classList.toggle('stplan', ST.dr === 'plan');
     // a key rally on a wide screen (Eli, Dec 8, 1B): the court stays full size under a bar along the bottom, and sits higher,
@@ -10661,6 +10683,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     // where the court sits: the score bug, the play-by-play line and the hint float over its corners
     var cr = cv.getBoundingClientRect(), bd = A.querySelector('.board');
+    // the key rally banner drawn at the top of the court moves down past the sky that's off the screen (Dec 11: it was half hidden)
+    arena.bnrY = sky && cr.width ? clamp(Math.ceil(-cr.top * W / cr.width), 0, 40) : 0;
     A.style.setProperty('--cvL', Math.round(cr.left) + 'px'); A.style.setProperty('--cvT', Math.max(0, Math.round(cr.top)) + 'px');
     A.style.setProperty('--cvW', Math.round(cr.width) + 'px'); A.style.setProperty('--cvBot', Math.max(0, Math.round(innerHeight - cr.bottom)) + 'px');
     if (bd) A.style.setProperty('--stBoardH', Math.round(bd.getBoundingClientRect().height) + 'px');
@@ -10670,9 +10694,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     // phones held upright: the space under the court is where the bottom panel goes
     A.style.setProperty('--stFree', Math.max(120, Math.floor(innerHeight - cr.bottom - 24)) + 'px');
     A.style.setProperty('--stDock', Math.round(Math.min(cr.bottom + 8, innerHeight * 0.6)) + 'px');
+    stGlide(cv, r0);
   }
   /* clean screen: the controls come up on a mouse move, a key or a tap, and fade 3 s later unless something needs them */
-  var STUI = { t: 0, hover: false, eat: false, last: 0, hint: 0 };
+  var STUI = { t: 0, hover: false, eat: false, last: 0, hint: 0, mute: false };
   function stKeep() { var wide = innerWidth > 640; return paused || (wide && (!!ST.dr || !$('krPanel').hidden || !$('result').hidden)) || !play || play.done; }
   function stUi(on) {
     var A = $('arena'); clearTimeout(STUI.t);
@@ -10710,7 +10735,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var A = $('arena'), ctl = '#spdSeg .btn, #stDock .btn';
     A.addEventListener('mousemove', function () { if (!ST.on) return; var n = Date.now(); if (n - STUI.last < 150) return; STUI.last = n; stUi(true); });
     A.addEventListener('pointerover', function (e) { STUI.hover = !!(e.target.closest && e.target.closest(ctl + ', .board, .momo')); });
-    A.addEventListener('focusin', function () { if (ST.on) stUi(true); });
+    A.addEventListener('focusin', function () { if (ST.on && !STUI.mute) stUi(true); });
     // a finger can't hover: the first tap on a faded control only brings the controls up, and a tap on the court shows or hides them
     A.addEventListener('pointerdown', function (e) {
       if (!ST.on || e.pointerType === 'mouse') return;
@@ -10720,7 +10745,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }, true);
     A.addEventListener('click', function (e) { if (!STUI.eat) return; STUI.eat = false; e.preventDefault(); e.stopPropagation(); }, true);
     document.addEventListener('keydown', function (e) { if (ST.on && !A.hidden && e.key !== 'Escape') stUi(true); });
-    new MutationObserver(function () { if (ST.on) stUi(true); }).observe($('krPanel'), { attributes: true, attributeFilter: ['hidden'] });
+    // the key rally bar brings the controls up; when it goes after the last pick they go too, so the point plays on a clear
+    // court (Dec 11: they came up for 3 s and covered it, dimmed on a phone); a mouse move or a tap brings them back
+    new MutationObserver(function () { if (ST.on) stUi(!$('krPanel').hidden || paused || STUI.hover); }).observe($('krPanel'), { attributes: true, attributeFilter: ['hidden'] });
   })();
   $('stDock').addEventListener('click', function (e) { var b = e.target.closest('[data-dr]'); if (b) stDrawer(b.dataset.dr); });
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && ST.on && !$('arena').hidden) requestAnimationFrame(stFit); });

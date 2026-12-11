@@ -2,8 +2,8 @@
   function krHide() {
     KRV.hold = null; krOverOff();
     var b = $('krPanel'); KRV.drag = false; if (!b || b.hidden) return;
-    if (b.contains(document.activeElement)) $('pauseBtn').focus({ preventScroll: true });
-    b.hidden = true; if (ST.on) stFit();
+    if (b.contains(document.activeElement)) { STUI.mute = true; $('pauseBtn').focus({ preventScroll: true }); STUI.mute = false; }   // moving focus off the bar doesn't call the controls up
+    b.hidden = true; if (ST.on) requestAnimationFrame(stFit);   // a frame later, so the point's last stretch (started right after) keeps the raised court (stKr)
   }
   function krShow(d) {
     var K = play.kr, pt = K.drv.point(), sc = pt.spotScore || [0, 0], we = d.ev.length ? d.ev[0].s === 0 : d.kind === 'serve';
@@ -317,6 +317,7 @@
     var u = Math.min(3, window.devicePixelRatio || 1), cw = cv0.clientWidth, ch = cv0.clientHeight;
     o.hidden = false;
     o.style.left = (cv0.offsetLeft + cv0.clientLeft) + 'px'; o.style.top = (cv0.offsetTop + cv0.clientTop) + 'px'; o.style.width = cw + 'px'; o.style.height = ch + 'px';
+    var gl = cv0.style.transform ? getComputedStyle(cv0).transform : ''; o.style.transformOrigin = '0 0'; o.style.transform = gl && gl !== 'none' ? gl : '';   // rides along while the court glides (stGlide)
     var W = Math.round(cw * u), H = Math.round(ch * u); if (o.width !== W || o.height !== H) { o.width = W; o.height = H; }
     var m = arena.vm || [2, 0, 0, 2, 0, 0], k = W / cv0.width, cs = csIn || play.kr.cs, s0 = spS(cs[0]), AW = NETX * 2;
     var P = function (x, y, z) { var a = tlrPt({ cs: cs }, { x: x, y: y, z: z || 0 }), q = proj(a.x, a.d, a.z); return [(m[0] * q.x + m[2] * q.y + m[4]) * k, (m[1] * q.x + m[3] * q.y + m[5]) * k]; };
