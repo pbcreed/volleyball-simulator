@@ -167,7 +167,7 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 .krAct { display: flex; gap: 6px; position: sticky; bottom: 0; z-index: 5; margin-top: 6px; padding: 4px 0 2px; background: var(--panel); }   /* the whole panel's bar, so Commit stays on screen (review fix, Dec 7) */
 .krWhat, .krPv { scroll-margin-bottom: 68px; }
 .krAct .btn { flex: 1 1 auto; min-height: 36px; }
-#krBtn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
+#krBtn[aria-pressed="true"], #krMode[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 #krBtn .krData { display: block; position: relative; height: 4px; margin-top: 3px; background: rgba(127, 127, 127, .35); border-radius: 2px; overflow: hidden; }
 #krBtn .krData i { display: block; height: 100%; background: currentColor; opacity: .55; }
 #krBtn .krData.on i { opacity: 1; }
@@ -290,18 +290,18 @@ body.stadium-on #arena.stadium.stplan #envTxt, body.stadium-on #arena.stadium.st
 body.stadium-on #arena.stadium .stdock { top: calc(env(safe-area-inset-top, 0px) + 12px); right: var(--stPad); gap: 2px; pointer-events: none; }
 /* commands, bottom: big words on the left, small blue words on the right */
 body.stadium-on #arena.stadium > .row { left: var(--stPad); right: var(--stPad); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px + var(--stBotBar, 0px)); pointer-events: none; }
-body.stadium-on #arena.stadium #spdSeg { display: grid; grid-template-columns: max-content minmax(0, 1fr) repeat(8, max-content); align-items: end; gap: 0; overflow: visible; }
+body.stadium-on #arena.stadium #spdSeg { display: grid; grid-template-columns: max-content minmax(0, 1fr) repeat(9, max-content); align-items: end; gap: 0; overflow: visible; }
 body.stadium-on #arena.stadium #spdSeg .btn, body.stadium-on #arena.stadium .stdock .btn { pointer-events: auto; background: none; border: 0; box-shadow: none; border-radius: 0; min-height: 0; padding: 4px 8px;
   color: #9fd8ff; font: italic 700 15px var(--f-body); text-transform: uppercase; text-shadow: 0 3px 0 rgba(0, 0, 0, .5); white-space: nowrap; transition: transform .12s steps(3), color .12s; }
 body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #fireBtn, #toBtn, #gpBtn) { grid-column: 1; justify-self: start; color: #fff; font-size: clamp(24px, 3vw, 44px); line-height: 1.1; letter-spacing: -.02em; padding: 0 8px; }
 body.stadium-on #arena.stadium #spdSeg #pauseBtn { grid-row: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { grid-row: 2; } body.stadium-on #arena.stadium #spdSeg #krBtn { grid-row: 3; }   /* Skip replay on its own line, never over Take rally (Eli, Dec 8) */
 body.stadium-on #arena.stadium #spdSeg #fireBtn { grid-row: 4; } body.stadium-on #arena.stadium #spdSeg #toBtn { grid-row: 5; } body.stadium-on #arena.stadium #spdSeg #gpBtn { grid-row: 6; }
-body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2) { grid-row: 6; }
+body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2, #krMode) { grid-row: 6; } body.stadium-on #arena.stadium #spdSeg #krMode { grid-column: 11; }
 body.stadium-on #arena.stadium #spdSeg [data-s="0.5"] { grid-column: 3; } body.stadium-on #arena.stadium #spdSeg [data-s="1"] { grid-column: 4; } body.stadium-on #arena.stadium #spdSeg [data-s="3"] { grid-column: 5; }
 body.stadium-on #arena.stadium #spdSeg [data-s="8"] { grid-column: 6; } body.stadium-on #arena.stadium #spdSeg #skip { grid-column: 7; } body.stadium-on #arena.stadium #spdSeg #tagBtn { grid-column: 8; }
 body.stadium-on #arena.stadium #spdSeg #sndBtn { grid-column: 9; } body.stadium-on #arena.stadium #spdSeg #musBtn2 { grid-column: 10; }
 body.stadium-on #arena.stadium #spdSeg #skip { margin-right: 14px; }
-body.stadium-on #arena.stadium #spdSeg [data-s][aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg #krBtn[aria-pressed="true"], body.stadium-on #arena.stadium .stdock .btn[aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg #pauseBtn[aria-pressed="true"] { color: var(--sand); background: none; }
+body.stadium-on #arena.stadium #spdSeg [data-s][aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg :is(#krBtn, #krMode)[aria-pressed="true"], body.stadium-on #arena.stadium .stdock .btn[aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg #pauseBtn[aria-pressed="true"] { color: var(--sand); background: none; }
 body.stadium-on #arena.stadium #spdSeg :is(#tagBtn, #sndBtn, #musBtn2)[aria-pressed="false"] { opacity: .5; text-decoration: line-through; }
 body.stadium-on #arena.stadium #spdSeg .btn:disabled, body.stadium-on #arena.stadium .stdock .btn:disabled { opacity: .35; }
 body.stadium-on #arena.stadium #spdSeg .btn:not(:disabled):is(:hover, :focus-visible), body.stadium-on #arena.stadium .stdock .btn:not(:disabled):is(:hover, :focus-visible) { color: var(--sand); outline: none; }
@@ -1950,6 +1950,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         <span class="brk" aria-hidden="true"></span>
         <button type="button" class="btn ghost" id="toBtn" disabled>Timeout</button>
         <button type="button" class="btn ghost" id="krBtn" hidden aria-pressed="false">Take rally</button>
+        <button type="button" class="btn ghost" id="krMode" hidden aria-pressed="false">Rallies: Auto</button>
         <button type="button" class="btn ghost" id="krSkip" hidden>Skip replay</button>
         <button type="button" class="btn ghost" id="fireBtn" hidden>Fire</button>
         <span class="brk" aria-hidden="true"></span>
@@ -7622,11 +7623,23 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     return B.v;
   }
+  // Eli, Dec 11: a playtest switch on the match screen, Rallies: Auto (today: Take rally, 3 a match) or Manual (every rally
+  // of the match she plays herself, from the next one on: no uses, no data bar). Kept on this device (eli-kr-mode), never
+  // in the save. XP stays what three key rallies give (src/37 counts only the first KR_USES), so Manual can't speed up
+  // her career, and nothing about the match itself changes (rule 14: no hidden bonus for playing by hand).
+  var KR_MODE_KEY = 'eli-kr-mode';
+  function krManual() { var v = null; try { v = localStorage.getItem(KR_MODE_KEY); } catch (e) {} return v === 'manual'; }
+  function krManualSet(on) { try { localStorage.setItem(KR_MODE_KEY, on ? 'manual' : 'auto'); } catch (e) {} if (play) play.krReq = false; krBtnUpd(); }
+  // Manual: the next rally starts as a key rally (a decided one not yet seen plays as its replay first)
+  function krCanManual() { return krManual() && krTake() && !play.done && !play.kr && !play.segs && play.ri < play.M.rallies.length && !(play.krLast != null && play.ri <= play.krLast); }
   function krCan() { var nx = play ? play.ri + (play.segs ? 1 : 0) : 0; return krTake() && !play.done && !play.kr && krLeft() > 0 && krBar() >= KR_BAR.need && nx < play.M.rallies.length && !(play.krLast != null && nx <= play.krLast); }
   function krBtnUpd() {
     var b = $('krBtn'); if (!b) return;
-    var req = !!(play && (play.krReq || play.kr));
-    b.hidden = !krTake(); b.disabled = !!(play && play.kr) || (!req && !krCan()); b.setAttribute('aria-pressed', String(req));
+    var req = !!(play && (play.krReq || play.kr)), mb = $('krMode'), man = krManual();
+    if (mb) { mb.hidden = !krTake(); mb.setAttribute('aria-pressed', String(man)); mb.textContent = 'Rallies: ' + (man ? 'Manual' : 'Auto');
+      mb.setAttribute('data-tiph', 'Rallies: Auto or Manual');
+      mb.setAttribute('data-tip', 'Auto: the match plays on its own and Take rally lets you play ' + (current && current.cm ? 'up to ' + KR_USES + ' rallies a match' : 'a rally') + ' yourself. Manual: you play every rally from the next one on, as a key rally' + (current && current.cm ? ', with no limit and no data bar. Key rally XP stays what ' + KR_USES + ' key rallies give' : '') + '. Saved on this device.'); }
+    b.hidden = !krTake() || man; b.disabled = !!(play && play.kr) || (!req && !krCan()); b.setAttribute('aria-pressed', String(req));
     var left = krTake() ? krLeft() : Infinity;   // her career: how many are left this match
     if (left === Infinity) { b.textContent = 'Take rally'; b.removeAttribute('data-tip'); b.removeAttribute('data-tiph'); return; }
     // her career: the uses left and the data bar (13D), with a mark where a rally can be taken
@@ -7878,8 +7891,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     // Eli, Dec 10 (6B, 6C): a read that came true on a ball she won herself, in the feed with her partner's word (the replay stamps it)
     if (r) K.hist.forEach(function (h, j) { var f2 = krOutcome(K, h, r.ev, r.tl, 0), mate = M.us[1 - K.ci]; if (f2 && f2.read === true && f2.mine) play.krFeed.push('<div class="setline"><b>Read it!</b>' + (mate ? ' ' + krNm(mate) + ': "' + KC_CHEER[(K.k * 3 + j) % KC_CHEER.length] + '"' : '') + '</div>'); });
-    play.krFeed.push('<div class="setline">Key rally' + (K.n ? ': ' + K.n + (K.n > 1 ? ' decisions' : ' decision') : ': it never reached ' + esc((M.us[K.ci].name || 'Bare').split(' ')[0]) + '.' + (current.cm ? ' Take rally kept.' : '')) + '</div>');
-    if (!K.n) sayPlay('It never reached ' + (M.us[K.ci].name || 'Bare').split(' ')[0] + '.' + (current.cm ? ' Take rally kept.' : ''));   // Eli, Dec 10 (9A)
+    play.krFeed.push('<div class="setline">Key rally' + (K.n ? ': ' + K.n + (K.n > 1 ? ' decisions' : ' decision') : ': it never reached ' + esc((M.us[K.ci].name || 'Bare').split(' ')[0]) + '.' + (current.cm && !krManual() ? ' Take rally kept.' : '')) + '</div>');
+    if (!K.n) sayPlay('It never reached ' + (M.us[K.ci].name || 'Bare').split(' ')[0] + '.' + (current.cm && !krManual() ? ' Take rally kept.' : ''));   // Eli, Dec 10 (9A)
     krBtnUpd(); updTO();
   }
   // XP for playing a key rally (Eli, Dec 8, 5B and 12C): +1 a key rally in her career, split across the skills of the picks she
@@ -9109,6 +9122,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (play.tlr) { tlrStep(dt); return; }
     if (!play.segs) {
       if (play.krReq) { play.krReq = false; if (krCan()) { krStart(); return; } krBtnUpd(); }
+      if (krCanManual()) { krStart(); return; }   // Rallies: Manual (Eli, Dec 11): every rally is hers to play
       var r = M.rallies[play.ri];
       if (!r) { if (play.replay) replayDone(); else finish(); return; }
       if (r.set !== play.lastSet) { play.lastSet = r.set; arena.msg = 'SET ' + (r.set + 1); play.wait = 900; addFeed('<div class="setline">Set ' + (r.set + 1) + '</div>'); updTO(); return; }
@@ -10286,6 +10300,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (e.target.id === 'skip') { setPause(false); skipToEnd(); return; }
     if (e.target.id === 'fireBtn') { if (fireLeft() && play && !play.done) { play.fireReq = true; if (!play.segs) { play.fireReq = false; liveFire(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'krSkip') { tlrSkip(); return; }
+    if (e.target.id === 'krMode') { krManualSet(!krManual()); return; }
     if (e.target.id === 'krBtn') { if (play && play.krReq && !play.kr) play.krReq = false; else if (krCan()) play.krReq = true; krBtnUpd(); return; }
     if (e.target.id === 'toBtn') { if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'musBtn2') { musToggle(); return; }
@@ -14850,8 +14865,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var XPF = {
     cm: { lin: function (st) { return { serve: st.sva * 0.8 + st.ace * 3 + st.se, pass: st.rec * 1.1 + st.sre * 2.5, set: st.sa * 0.9 + st.sg * 0.8 + st.bhe * 2, hit: st.att * 0.8 + st.k * 2.5 + st.ae * 1.2, block: st.blk * 5 + (st.nf || 0) * 2, def: st.dig * 1.6 + (st.gd || 0) * 3, mental: 0 }; },
       bonus: function (M, st) { var close = M.sets.filter(function (q) { return Math.abs(q[0] - q[1]) <= 3; }).length, b = { pass: (st.prn ? st.pr / st.prn : 0) * 3, block: 3, mental: 5 + (M.res === 'W' ? 3 : 0) + close * 3 + (M.line.rattled || 0) * 2 };
-        M.rallies.forEach(function (r) { if (r.krx) Object.keys(r.krx).forEach(function (k) { b[k] = (b[k] || 0) + r.krx[k]; }); });   // key rallies she played (src/22, krXpMark)
-        M.rallies.forEach(function (r) { if (r.krr) { b.def = (b.def || 0) + r.krr * KR_READ_XP / 2; b.mental += r.krr * KR_READ_XP / 2; } });   // her reads that came true (5C)
+        var nk = 0;   // only the first KR_USES key rallies she played count, so Rallies: Manual (Eli, Dec 11) gives no more XP than Take rally
+        M.rallies.forEach(function (r) { if (!(r.kr > 0) || nk++ >= KR_USES) return;
+          if (r.krx) Object.keys(r.krx).forEach(function (k) { b[k] = (b[k] || 0) + r.krx[k]; });   // key rallies she played (src/22, krXpMark)
+          if (r.krr) { b.def = (b.def || 0) + r.krr * KR_READ_XP / 2; b.mental += r.krr * KR_READ_XP / 2; } });   // her reads that came true (5C)
         return b; } }
   };
   function xpSrc(kind) {
@@ -14973,7 +14990,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var tg = function (id, on, lbl) { return '<div class="orow2"><span>' + lbl + '</span><button type="button" class="btn ghost" data-mmo="' + id + '" aria-pressed="' + on + '">' + (on ? 'On' : 'Off') + '</button></div>'; };
     return '<div class="ptitle px">OPTIONS</div>' + tg('music', MUS.on, 'Music') + tg('sound', SND.on, 'Sound effects') +
       '<div class="orow2"><span>Look' + infoChip('Look', 'Lily\'s career only. Follow Lily\'s stage: a beach club in youth, varsity in her school\'s colors in college, a TV broadcast as a pro. The look changes at the end of a season. Or pick one look to keep.') + '</span><button type="button" class="btn ghost" data-mmo="look">' + esc(lookPrefTxt()) + '</button></div>' +
-      '<div class="orow2"><span>Key rallies' + infoChip('Key rallies', 'Lily\'s career only. Take rally: in a match you watch, play up to ' + KR_USES + ' rallies a match yourself, from before the serve to the point. You play her serve, her attack and her defense; she picks her own receive spot and set. A rally that never comes to her doesn\'t count. Every touch: you also pick her receive spot and set, and pause when she sees the block move. Off: her matches always play on their own. Saved on this device.') + '</span><button type="button" class="btn ghost" data-mmo="kr">' + esc(KR_PREF_L[krPref()]) + '</button></div>' +
+      '<div class="orow2"><span>Key rallies' + infoChip('Key rallies', 'Lily\'s career only. Take rally: in a match you watch, play up to ' + KR_USES + ' rallies a match yourself, from before the serve to the point. You play her serve, her attack and her defense; she picks her own receive spot and set. A rally that never comes to her doesn\'t count. Every touch: you also pick her receive spot and set, and pause when she sees the block move. Off: her matches always play on their own. On the match screen, Rallies: Manual plays every rally as a key rally instead (for playtesting). Saved on this device.') + '</span><button type="button" class="btn ghost" data-mmo="kr">' + esc(KR_PREF_L[krPref()]) + '</button></div>' +
       '<div class="orow2"><span>Court, scene and player looks</span><button type="button" class="btn ghost" data-mmo="vis">Visuals</button></div>' +
       '<div class="orow2"><span>Save file' + infoChip('Save file', 'Export writes every career, the Simulator roster, match history, unlocks, Lily\'s highlights and Coach\'s Corner to a .json file you keep. Import loads a save file and replaces what is on this device. Use it to back up, or to move careers between the web game and the downloadable game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn ghost" data-mmo="export">Export</button><button type="button" class="btn ghost" data-mmo="import">Import</button></span></div>' +
       '<div class="orow2"><span>Feedback' + infoChip('Feedback', 'Copies a short report (the build, your screen size and any page errors, never your save) to paste into a message to the person who sent you this game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap">' + (FEEDBACK_URL ? '<a class="btn" href="' + esc(FEEDBACK_URL) + '" target="_blank" rel="noopener">Send feedback</a>' : '') + '<button type="button" class="btn ghost" data-mmo="fb">Copy report</button></span></div>' +

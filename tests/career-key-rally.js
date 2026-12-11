@@ -6,6 +6,8 @@
 //     after a key rally was decided but before its replay (it plays as its replay and can't be taken again).
 //  3. Options > Key rallies: Off hides Take rally in her matches; the choice is kept on this device, never in the save.
 //  4. The test save of a match closed mid-way through a key rally (tests/fixtures/match-save/v1-key-rally.json) opens.
+//  5. Rallies: Manual (Eli, Dec 11, a playtest switch on the match screen): every rally from the next one on starts as a key
+//     rally by itself, with no uses or data bar; key rally XP stays what 3 give; Auto brings Take rally back; never in the save.
 // Run: node tests/career-key-rally.js   (--write-fixture remakes the test save)
 'use strict';
 const fs = require('node:fs');
@@ -178,6 +180,34 @@ async function setting(browser) {
   await P.ctx.close();
 }
 
+async function manual(browser, lay) {
+  const L = lay.name + ' Manual: ';
+  const P = await open(browser, lay);
+  check(await P.ev(TO_MATCH) === 'watching', L + 'a career reaches its first watched match');
+  const m0 = await P.ev(`(setPause(true), mresSkipTo(2), mresCheckpoint(), krBtnUpd(), { shown: !$('krMode').hidden, txt: $('krMode').textContent, take: KR.btn().shown })`);
+  check(m0.shown && m0.txt === 'Rallies: Auto' && m0.take, L + 'the switch shows Rallies: Auto beside Take rally (' + JSON.stringify(m0) + ')');
+  await P.ev(`$('krMode').click()`);
+  const m1 = await P.ev(`({ txt: $('krMode').textContent, take: KR.btn().shown, ls: localStorage.getItem('eli-kr-mode') })`);
+  check(m1.txt === 'Rallies: Manual' && !m1.take && m1.ls === 'manual', L + 'one press: Manual, Take rally hidden, kept on this device (' + JSON.stringify(m1) + ')');
+  // the real playback step starts each rally as a key rally by itself, from rally 2 (before the data bar would open)
+  const run = await P.ev(`(function () { var out = [];
+    for (var k = 2; k < 8; k++) { KR.past(k); play.keyContact = null; play.wait = 0; play.lastSet = play.M.rallies[k].set; step(0);
+      if (play.krLast !== k && !(play.kr && play.kr.k === k)) return { err: 'not started at ' + k };   // one that never reaches her is over at once
+      var r = KR.go(null); if (r !== 'done') return { err: r + ' at ' + k }; out.push(play.M.rallies[k].kr || 0); }
+    var M = play.M, b = XPF.cm.bonus(M, M.us[0].st), t = 0, M2 = { sets: M.sets, res: M.res, line: M.line, rallies: [] }, b2 = XPF.cm.bonus(M2, M.us[0].st), t2 = 0, rd = 0, nk = 0;
+    SK.forEach(function (s) { t += b[s] || 0; t2 += b2[s] || 0; });
+    M.rallies.forEach(function (r) { if (r.kr > 0 && nk++ < KR_USES) rd += r.krr || 0; });
+    return { out: out, xp: Math.round((t - t2) * 1000) / 1000, want: Math.min(KR_USES, out.filter(function (n) { return n > 0; }).length) + rd * KR_READ_XP }; })()`);
+  check(!run.err && run.out.filter((n) => n > 0).length > 3, L + 'six rallies in a row start as key rallies by themselves, more than ' + 3 + ' played (' + JSON.stringify(run) + ')');
+  check(!run.err && Math.abs(run.xp - run.want) < 1e-6, L + 'key rally XP stays what 3 key rallies give (' + run.xp + ')');
+  check(await P.ev(`JSON.stringify(C).indexOf('eli-kr-mode') < 0`), L + 'the switch isn\'t in the save');
+  await P.ev(`$('krMode').click()`);
+  const m2 = await P.ev(`({ txt: $('krMode').textContent, take: KR.btn().shown, can: krCanManual() })`);
+  check(m2.txt === 'Rallies: Auto' && m2.take && !m2.can, L + 'pressed again: Auto, Take rally back (' + JSON.stringify(m2) + ')');
+  check(!P.errs.length, L + 'no page errors ' + P.errs.slice(0, 2).join(' | '));
+  await P.ctx.close();
+}
+
 async function testSave(browser) {
   const F = JSON.parse(fs.readFileSync(FIX, 'utf8'));
   for (const lay of LAYOUTS) {
@@ -215,6 +245,7 @@ async function writeFixture(browser) {
       await closedMidRally(browser, lay, C0);
       if (lay === LAYOUTS[0]) await closedBeforeReplay(browser, lay, C0);
     }
+    for (const lay of LAYOUTS) await manual(browser, lay);
     await setting(browser);
     await testSave(browser);
   } finally { await browser.close(); srv.close(); }
