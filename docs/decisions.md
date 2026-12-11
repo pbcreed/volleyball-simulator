@@ -37,6 +37,17 @@ When Eli decides something, list it under a **Decisions** heading in the pull re
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-10: What Lily learns about opponents carries to the next meeting as scouting notes (choice 2C). Eli.
+- 2026-12-10: Take rally needs a data bar at least half full, with the cap of 3 per match kept (choice 13D). Eli.
+- 2026-12-10: Opponent habits scale with level and volleyball IQ; bad sets are shown clearly (choice 1C). Eli.
+- 2026-12-10: Lily's read of a player sharpens during the match (choice 2B). Eli.
+- 2026-12-10: Reads that come true earn Reading XP (choice 5C). Eli.
+- 2026-12-10: Key rallies: What if gives an edge only through what she sees (a sharper block read, a better chance to see the block move), so the no-manual-bonus rule stays (choice 12C). Eli.
+- 2026-12-10: Key rallies: a Take rally that never reaches her keeps the use and says so (9A). No odds shown before a serve rally (10A). No side-out re-tune for this work (11). Eli.
+- 2026-12-10: Key rallies: the result line states what she read next to what came (4B); a read that comes true on a ball she wins gets a "Read it!" stamp, a word from her partner and a crowd reaction (6B, 6C). Eli.
+- 2026-12-10: Key rallies: her read is made honest, so a shot shown at 30% comes about 30% of the time (3B). Eli.
+- 2026-12-10: Key rallies: seeing the block move is no longer a pause; the attack carries a backup (her call, stay, or a named shot) (8B). Long rallies are not capped. Eli.
+- 2026-12-10: Key rallies: by default Lily picks her own receive spot and her set; the player plays her serve, attack and defense. Options > Key rallies keeps "every touch". Eli.
 - 2026-12-09: Retire Bare's frozen rec career code (old saves keep `C.ec` untouched; Bare is rebuilt later on Lily's systems), to raise project health. Eli.
 - 2026-12-09: Step 5 of the career clock starts with energy and injuries by the day; skill and body gains stay weekly for now (gains by the day followed in #151). Eli.
 - 2026-12-09: The week plan (hard, normal, easy, rest days) ships before it affects results; the daily rules and re-tune (step 5) make it count. Eli (picks 1C and 5C, built in steps).
