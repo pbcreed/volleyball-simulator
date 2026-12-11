@@ -4,7 +4,7 @@
 - **Merged since the last run (December 10):** Key Rallies made more rewarding: fewer pauses, a backup shot, an honest read, a read check and the "Read it!" stamp (#156), habits by level, sharper reads, the What if edge and Reading XP (#158), scouting notes and the Take rally data bar (#159); key rally engine code gathered in one part (#160); partner Stage 3: chemistry parts and court side (#157); docs (#155, #161, #162).
 - **Merged by this run:** nothing. No pull requests were open.
 - **Waiting on Eli:** nothing. No pull requests are open.
-- **Live page:** `main` at `e04afe8` (published Dec 11 after #173, Key Rallies Stage 2b: aim matters; checked by checksum first: the live page matched `f6f6270`).
+- **Live page:** `main` at `2dd03ca` (published Dec 11 after #174, career extras stage 2: coed 4s and skills contests; checked by checksum first: the live page matched `e04afe8`).
 
 **Updated:** December 11, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** the nightly run, or a Claude session in the Project when Eli asks. Pull requests don't edit statuses (`AGENTS.md`, rule 5). The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
