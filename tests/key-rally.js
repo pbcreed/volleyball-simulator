@@ -239,6 +239,23 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
       }
     });
     out.am = am;
+    // 9B: "Call it". Her call of their shot is settled on the shot: right or wrong, and 'no' means no call at all
+    var cl = { top: { n: 0, made: 0, right: 0, bad: 0 }, no: { n: 0, made: 0 }, own: { n: 0, made: 0 } };
+    ['top', 'no', 'own'].forEach(function (mode) {
+      for (var ci2 = 0; ci2 < 8; ci2++) {
+        var tc = teams(880 + ci2, 8.25, 'f', null), mk2 = [];
+        play(krMatch(tc.us, tc.them, 2, plan(null, 'f', { iq: true, krAuto: AUTO }), 'best3', 9850 + ci2, null, 0), function (d) {
+          if (d.kind !== 'defend' || !d.callOk) return d._ai;
+          var top = krTopRead(d, d._ai), ch9 = { tech: d._ai.tech, spot: d._ai.spot };
+          if (mode === 'top' && top) ch9.callIt = top.id; else if (mode === 'no') ch9.callIt = 'no';
+          mk2.push([d.ev, d.ev.length, mode === 'top' && top ? top.id : null]);
+          return ch9;
+        });
+        mk2.forEach(function (m) { var e = m[0].slice(m[1]).filter(function (x) { return x.a === 'attack'; })[0]; if (!e || e.over) return; cl[mode].n++;
+          if (e.cl && e.cl.i === 0) { cl[mode].made++; if (mode === 'top') { if (e.cl.ok) cl.top.right++; if (e.cl.t !== m[2] || e.cl.ok !== (e.dir === m[2])) cl.top.bad++; } } });
+      }
+    });
+    out.cl = cl;
     // 3B: an honest read. The shot her read rates likeliest comes about as often as her read says, and so does their block call
     var cal = { sn: 0, sHit: 0, sShown: 0, cn: 0, cHit: 0, cShown: 0, hab: 0 };
     for (var qi = 0; qi < 200; qi++) {
@@ -327,6 +344,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.autoParity && !r.autoKinds.receive && !r.autoKinds.set && !r.autoKinds.adjust && r.autoKinds.serve > 0 && r.autoKinds.attack > 0 && r.autoKinds.defend > 0, "her own receive spot and set (Eli, Dec 10): never asked for them or for the moving block, and copying the AI on the rest still gives the AI's match (asked: " + JSON.stringify(r.autoKinds) + ')');
   check(r.bk.stay.n > 50 && r.bk.stay.adj === 0 && r.bk.named.adj > 0 && r.bk.named.other === 0 && r.bk.call.adj > r.bk.named.adj, 'her backup when she sees the block move: "stay" kept her shot on all ' + r.bk.stay.n + ' attacks; a named backup was hit on ' + r.bk.named.adj + ' of ' + r.bk.named.n + ' and no other shot; on her own call she changed ' + r.bk.call.adj + ' of ' + r.bk.call.n);
   check(r.am.wide.n > 150 && r.am.inside.n > 150 && r.am.wide.e / r.am.wide.n > r.am.inside.e / r.am.inside.n + 0.02 && r.am.own === r.am.ownN, 'aim matters (4C): aiming at the sideline she errs on ' + r.am.wide.e + ' of ' + r.am.wide.n + ' attacks, aiming inside on ' + r.am.inside.e + ' of ' + r.am.inside.n + '; her own error number moved the same way on ' + r.am.own + ' of ' + r.am.ownN);
+  check(r.cl.top.n > 80 && r.cl.top.made === r.cl.top.n && r.cl.top.bad === 0 && r.cl.top.right > 0 && r.cl.top.right < r.cl.top.made && r.cl.no.n > 80 && r.cl.no.made === 0 && r.cl.own.made > 0 && r.cl.own.made < r.cl.own.n, 'Call it (9B): calling her read on ' + r.cl.top.n + ' defenses made ' + r.cl.top.made + ' calls, ' + r.cl.top.right + ' right, each settled on the shot that was hit; "no" made ' + r.cl.no.made + ' of ' + r.cl.no.n + '; left to herself she called ' + r.cl.own.made + ' of ' + r.cl.own.n);
   const cs = r.cal, sS = cs.sShown / cs.sn, sH = cs.sHit / cs.sn, cS = cs.cShown / cs.cn, cH = cs.cHit / cs.cn;
   check(cs.sn > 400 && Math.abs(sS - sH) < 0.05 && sH > cs.hab / cs.sn + 0.03, 'an honest read of their shot: the likeliest shot shows at ' + (sS * 100).toFixed(0) + '% and comes ' + (sH * 100).toFixed(0) + '% of ' + cs.sn + ' (her read of habits alone: ' + (cs.hab / cs.sn * 100).toFixed(0) + '%)');
   check(cs.cn > 200 && Math.abs(cS - cH) < 0.06, 'an honest read of their block: the likeliest call shows at ' + (cS * 100).toFixed(0) + '% and comes ' + (cH * 100).toFixed(0) + '% of ' + cs.cn);

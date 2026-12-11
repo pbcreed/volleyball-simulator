@@ -322,12 +322,13 @@
           var std = spDefPt(dcs, hp.y, CALLSET[call][1], false), tp = {}, Tf = {}, g0 = {}, R = function (t) { return SWINGS.indexOf(t) >= 0 ? 0.9 : 1.6; };
           Object.keys(mix).forEach(function (t) { tp[t] = spShotPt(dcs, hp.y, t); Tf[t] = spShotT(hp, tp[t], t, false, net, hB); g0[t] = spGain(spDigSlack(B, std, hp, tp[t], Tf[t], R(t), SWINGS.indexOf(t) >= 0), 6, 14); });
           var sp = iqSpot(spLoc(dcs, std), function (c) { var g = 0, pc = spP(dcs, c.u, c.v); Object.keys(mix).forEach(function (t) { if (mix[t] > 0) g += mix[t] * (spGain(spDigSlack(B, pc, hp, tp[t], Tf[t], R(t), SWINGS.indexOf(t) >= 0), 6, 14) - g0[t]); }); return g; });
-          return sp.gain > 0 ? { k: 'd' + ds + di, at: { u: sp.u, v: sp.v } } : null;
+          return { k: 'd' + ds + di, at: sp.gain > 0 ? { u: sp.u, v: sp.v } : null, cl: krCallAI(mix), i: di };   // cl: the shot she calls (9B), if her read is sure enough
         };
       }
       // how often this hitter sees the block in time to change her shot (no dice); K4: a smart hitter sees it more often
       function adjP() { var hsk = eff(hitter, 'hit', side, streak); return clamp(0.08 + ((iqAI && iqPart(plan, 'adj') ? (hsk + aiIQ(hitter, plan)) / 2 : hsk) - 50) / 70 + (sq === 'perfect' ? 0.08 : 0), 0.04, 0.45) * (0.3 + 0.7 * abM(hitter, 'vision')); }
       // Key Rallies K2: her attack. The AI's shot is drawn here with the automatic rally's dice; her shot and aim replace it.
+      var krCall = null;   // Eli, Dec 11 (9B): her own call of their shot in a key rally ({ i, t }; t null: as she would on her own, 'no': none)
       var krFocus = false;   // Eli, Dec 10 (12C): she used What if on this attack
       var krAlt = null;   // Eli, Dec 10 (8B): her backup shot if she sees the block move ('stay': keep her shot; null: her own call)
       if (side === 0 && dps.length === 2 && krMine(manual, 0, hitI)) {
@@ -387,6 +388,7 @@
           return krAsk(manual, 'defend', ev, {
             player: dps[dme], opponent: hitter, now: nowD, area: areaD,
             options: (isBl ? okCalls : [ac]).map(function (c) { return { id: c, label: CALLL[c], m: abM(dps[blI], CALLAB[c]) }; }),
+            callOk: !isBl && iqOn(plan) ? AK.can.slice() : null,
             facts: { role: isBl ? 'block' : 'defend', sq: sq, hitter: hitI, call: ac, bases: basesD }, seamOk: iqOn(plan),
             ai: { tech: ac, spot: null },
             cover: function (c, spot) {   // the coverage view: what each of the hitter's shots meets for call c with her at spot (the tables and her spot, no dice)
@@ -426,6 +428,7 @@
             var call = isBl ? ch.tech : ac;
             if (ch.spot) { ev.sp.once = ev.sp.once || {}; ev.sp.once['d' + dsd + dme] = ch.spot; }
             if (ch.seam) ev.sp.seam = { k: dsd, i: dme, call: ch.seam };
+            if (!isBl) krCall = { i: dme, t: ch.callIt || null };
             return resolveAttack(call, shot, dir, call !== ac ? 'block' : null);
           });
         }
@@ -434,7 +437,7 @@
 
       function resolveAttack(call, shot, dir, coached, chosenAttack, krAim) {
         var iqD = iqDefPrep(), iqDs = iqD && iqD(call);   // Key Rallies K4: the defender's spot on her read (a spot the career character chose stays)
-        if (iqDs && !(ev.sp.once && ev.sp.once[iqDs.k]) && !(ev.sp.at && ev.sp.at[iqDs.k])) { ev.sp.once = ev.sp.once || {}; ev.sp.once[iqDs.k] = iqDs.at; }
+        if (iqDs && iqDs.at && !(ev.sp.once && ev.sp.once[iqDs.k]) && !(ev.sp.at && ev.sp.at[iqDs.k])) { ev.sp.once = ev.sp.once || {}; ev.sp.once[iqDs.k] = iqDs.at; }
         var defMental = dps.reduce(function (s2, p2) { return s2 + p2.mental + (p2.mor || 0) * 20; }, 0) / dps.length;
         var pMiss = CALLMISS[call] * (depth > 0 ? 1.8 : 1) * clamp(1.4 - defMental / 100, 0.6, 1.3) * (side === 1 && plan.chem ? 1 - plan.chem / 160 : 1);
         var cam = abM(dps[blI], CALLAB[call]) || 0.5, ldr = Math.max.apply(null, dps.map(function (p2) { return abM(p2, 'leader'); }));
@@ -573,6 +576,10 @@
           if (coached === 'set') attackEvent.choice = setChoice;
           if (coached === 'attack') attackEvent.choice = chosenAttack;
         }
+        // 9B: the defender's call of the shot, settled now that the shot is hit. Her own call in a key rally replaces her instinct's.
+        var clT = iqDs ? iqDs.cl : null, clI = iqDs ? iqDs.i : 1 - blI;
+        if (krCall && krCall.i === clI && krCall.t) clT = krCall.t === 'no' ? null : krCall.t;
+        if (clT && !over && dps.length === 2) { var clOk = dir === clT, clP = dps[clI]; clP.mor = clamp((clP.mor || 0) + (clOk ? KR_CALL.up : -KR_CALL.down), -1, 1); attackEvent.cl = { i: clI, t: clT, ok: clOk }; }
         hitter.st.att++;
         var cs = null;
         if (side === 1) { line.calls = line.calls || {}; cs = line.calls[call] = line.calls[call] || { n: 0, stuff: 0, dig: 0, kill: 0, err: 0, miss: 0, nf: 0 }; cs.n++; if (miss) cs.miss++; }
