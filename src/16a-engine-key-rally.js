@@ -13,7 +13,7 @@
   // then her choice replaces it. So a "human" who picks what the AI picked gets exactly the AI's rally (no manual bonus),
   // and a different choice changes the rally only through what she chose.
   // Decision points: 'receive' (before the serve, where she stands), 'serve' (serve and target), 'set' (technique),
-  // 'attack' (shot and aim), 'adjust' (she sees the block commit and may change the shot), 'defend' (the opponents' set
+  // 'attack' (shot and aim), 'adjust' (she sees the block commit and may change the shot), 'call' (she calls the open shot for her partner, 7B), 'defend' (the opponents' set
   // is up: her block call and spot, or her defensive spot). What she perceives is drawn once per decision point from its own
   // dice, never the match's: better readers see the opponents' tendencies more clearly, and disguise blurs them.
   function krOn(m) { return !!(m && m.kr); }
@@ -93,6 +93,42 @@
   // A decision point. info: { player, options [{ id, label, m (mastery) }], aims, area, ai { tech, aim, spot }, see(R), ... }.
   // The choice { tech, aim, spot } is checked against what she can do; anything else falls back to the AI's choice
   // for that part. The decision answers once: a committed choice can't be taken back (driver.commit).
+  // Volleyball tells (Eli, Dec 11, choice 1B), for every hitter and defender on the volleyball IQ engine. As a hitter goes
+  // up she shows two things, drawn once with the rally's dice from the shot she has chosen:
+  // - her approach (ap): to the line side (line, high line), the cross side (cross, cut) or the middle (middle, poke, roll);
+  // - her arm (arm): loading a hard swing or shaping a soft shot.
+  // Each is true with chance q (krTellQ): KR_TELL.q for a beginner, less for a hitter with a good arm and head
+  // (KR_TELL.hide at most) and for the Magician. A tell that isn't true shows one of the other answers.
+  // A defender (not the blocker, who has made her call) weighs her read by the tells (krTellRead, Bayes): each shot's
+  // share times the chance of seeing these tells if that were the shot. How much she trusts them grows with her Reading
+  // (krTellSee): a poor reader leans on them less. A shot changed after seeing the block isn't in the tells.
+  // Eli, Dec 11 (7B): the partner's call of the open shot. How often a hitter who hasn't seen the block herself hears it:
+  // from Communication (the career team's; other teams count as settled, 40, as for seam balls), scaled by the caller's
+  // volleyball IQ (a beginner rarely sees the open court in time to call it).
+  // take: with a partner who calls, that much of a hitter's own "seeing the block" is counted as the call instead, so
+  // shots change about as often as before (measured Dec 11: more changed shots made every defender's read come true less).
+  var KR_PCALL = { base: 0.2, chem: 300, iq0: 25, iq: 45, lo: 0.01, hi: 0.45, take: 0.5 };
+  function krPcallP(caller, s, plan) {
+    var ch = s === 0 && plan && plan.chem != null ? plan.chem : 40;
+    return clamp((KR_PCALL.base + (ch - 40) / KR_PCALL.chem) * clamp((aiIQ(caller, plan) - KR_PCALL.iq0) / KR_PCALL.iq, 0.1, 1.2), KR_PCALL.lo, KR_PCALL.hi);
+  }
+  var KR_TELL = { q: 0.85, hide: 0.2, lo: 0.45, see0: 30, see1: 80 };
+  var KR_TAP = { line: 'line', highline: 'line', cross: 'cross', cut: 'cross', middle: 'mid', poke: 'mid', roll: 'mid' };
+  function krTellQ(h, plan) { return clamp(KR_TELL.q - KR_TELL.hide * clamp(((h.hit || 50) + aiIQ(h, plan)) / 2 - 40, 0, 50) / 50 - 0.1 * Math.min(1.2, spk(h, 'magician')), KR_TELL.lo, 0.9); }
+  function krTellDraw(R, dir, swing, h, plan) {
+    var q = krTellQ(h, plan), ap = KR_TAP[dir] || 'mid', arm = swing ? 'hard' : 'soft', r1 = R(), r2 = R();
+    if (r1 >= q) ap = ['line', 'cross', 'mid'].filter(function (x) { return x !== ap; })[r1 - q < (1 - q) / 2 ? 0 : 1];
+    if (r2 >= q) arm = arm === 'hard' ? 'soft' : 'hard';
+    return { ap: ap, arm: arm, q: Math.round(q * 100) / 100 };
+  }
+  function krTellSee(p) { return clamp(((p._rd || 50) - KR_TELL.see0) / (KR_TELL.see1 - KR_TELL.see0), 0, 1); }
+  function krTellRead(mix, tell, nt) {
+    if (!tell || !mix) return mix;
+    var q3 = 1 / 3 + (tell.q - 1 / 3) * nt, q2 = 0.5 + (tell.q - 0.5) * nt, o = {}, tot = 0;
+    Object.keys(mix).forEach(function (t) { o[t] = mix[t] * ((KR_TAP[t] || 'mid') === tell.ap ? q3 : (1 - q3) / 2) * ((SWINGS.indexOf(t) >= 0 ? 'hard' : 'soft') === tell.arm ? q2 : 1 - q2); tot += o[t]; });
+    Object.keys(o).forEach(function (t) { o[t] = tot ? Math.round(o[t] / tot * 100) / 100 : 0; });
+    return o;
+  }
   // "Call it" (Eli, Dec 11, choice 9B), for every defender on the volleyball IQ engine: a defender who acts on her read
   // and rates one shot at KR_CALL.min or more calls it. Called right, her morale rises by KR_CALL.up; called wrong, it
   // drops by KR_CALL.down. Nothing else changes: the stakes are her head for the next rallies. Lily in a key rally may
@@ -208,7 +244,7 @@
   function krPredict(src, log, d, choice, opt) {
     opt = opt || {};
     var N = opt.n || 24, at = d.n, runs = [], ok = true, prior = log.slice(0, at - 1).map(function (x) { return x.raw || x.choice; });   // as she gave them, so the replay checks them the same way
-    var see = d.kind === 'adjust' ? { fake: { seen: 1 } } : d.see || {};
+    var see = d.kind === 'adjust' || d.kind === 'call' ? { fake: { seen: 1 } } : d.see || {};
     var key = JSON.stringify({ k: src.k, kind: d.kind, n: at, prior: prior, see: d.see || null, c: choice || {}, f: opt.force || null });
     for (var i = 0; i < N; i++) {
       var from = src.from ? { r: src.from.r, rallies: src.from.rallies.slice(), forceTO: src.from.forceTO } : null;

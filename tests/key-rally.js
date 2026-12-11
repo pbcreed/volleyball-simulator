@@ -226,16 +226,17 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     // 4C: aim matters. Painting the sideline costs her errors, pulling the ball inside saves them, and her own number says so
     var am = { wide: { n: 0, e: 0 }, inside: { n: 0, e: 0 }, own: 0, ownN: 0 };
     ['wide', 'inside'].forEach(function (mode) {
-      for (var ai2 = 0; ai2 < 10; ai2++) {
+      for (var ai2 = 0; ai2 < 30; ai2++) {
         var ta = teams(860 + ai2, 8.25, 'f', null), mk = [];
         play(krMatch(ta.us, ta.them, 2, plan(null, 'f', { iq: true, krAuto: AUTO }), 'best3', 9800 + ai2, null, 0), function (d) {
           if (d.kind !== 'attack' || !d.aims || !d.aims[d._ai.tech]) return d._ai;
-          var A = d.aims[d._ai.tech], sg = (A.v >= 0 ? 1 : -1) * (mode === 'wide' ? 1 : -1), aim = { u: A.u, v: A.v + sg * A.r };
+          var A = d.aims[d._ai.tech], aim = null, bm = 0;   // wide: the edge of the area nearest a line or the net; inside: the edge furthest from them
+          for (var q8 = 0; q8 < 8; q8++) { var c8 = krAimClamp(A, { u: A.u + A.r * Math.cos(q8 * Math.PI / 4), v: A.v + A.r * Math.sin(q8 * Math.PI / 4) }), m8 = krAimM(c8) * (mode === 'wide' ? -1 : 1); if (!aim || m8 > bm) { aim = c8; bm = m8; } }
           if (d.own) { var o0 = d.own(d._ai.tech, false, null).err, o1 = d.own(d._ai.tech, false, aim).err; am.ownN++; if (mode === 'wide' ? o1 >= o0 : o1 <= o0) am.own++; }
           mk.push([d.ev, d.ev.length]);
           return { tech: d._ai.tech, aim: aim, hes: d._ai.hes };
         });
-        mk.forEach(function (m) { var i2 = -1; m[0].slice(m[1]).some(function (x, q) { if (x.a === 'attack') { i2 = m[1] + q; return true; } return false; }); if (i2 < 0) return; am[mode].n++; if (m[0][i2 + 1] && m[0][i2 + 1].a === 'aerr') am[mode].e++; });
+        mk.forEach(function (m) { var i2 = -1; m[0].slice(m[1]).some(function (x, q) { if (x.a === 'attack') { i2 = m[1] + q; return true; } return false; }); if (i2 < 0 || m[0][i2].adj) return; am[mode].n++; if (m[0][i2 + 1] && m[0][i2 + 1].a === 'aerr') am[mode].e++; });   // a shot changed after seeing the block drops her aim
       }
     });
     out.am = am;
@@ -257,10 +258,12 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     });
     out.cl = cl;
     // 3B: an honest read. The shot her read rates likeliest comes about as often as her read says, and so does their block call
+    // 1B: once with the hitters' tells off (her read of habits, plus their adjust share) and once with them on
+    var calRun = function (tellOff) {
     var cal = { sn: 0, sHit: 0, sShown: 0, cn: 0, cHit: 0, cShown: 0, hab: 0 };
     for (var qi = 0; qi < 200; qi++) {
       var tq = teams(900 + qi, 8.25, 'f', null), cm = [];
-      play(krMatch(tq.us, tq.them, 2, plan(null, 'f', { iq: true, krAuto: AUTO }), 'best3', 9900 + qi, null, qi % 2), function (d) {
+      play(krMatch(tq.us, tq.them, 2, plan(null, 'f', { iq: true, krAuto: AUTO, iqOff: tellOff ? { tell: true } : undefined }), 'best3', 9900 + qi, null, qi % 2), function (d) {
         var rd = d.kind === 'defend' ? krShotRead(d, d._ai.tech, null) : d.kind === 'attack' ? d.see.calls : null; if (!rd) return d._ai;
         var top = Object.keys(rd).reduce(function (x, y) { return rd[y] > rd[x] ? y : x; }), hb = d.kind === 'defend' ? Object.keys(d.see.shots).reduce(function (x, y) { return d.see.shots[y] > d.see.shots[x] ? y : x; }) : null;
         cm.push([d.ev, d.ev.length, d.kind, top, rd[top], hb]); return d._ai;
@@ -269,7 +272,8 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
         if (m[2] === 'defend') { cal.sn++; cal.sShown += m[4]; if (e.dir === m[3]) cal.sHit++; if (e.dir === m[5]) cal.hab++; }
         else if (e.call) { cal.cn++; cal.cShown += m[4]; if (e.call === m[3]) cal.cHit++; } });
     }
-    out.cal = cal;
+    return cal; };
+    out.cal = calRun(true); out.calT = calRun(false);
     // 1C: habits by level and volleyball IQ. Young hitters lean on their favourite shots, so her read of them comes true far
     // more often than against pros, and it is still honest. 2B: her read of a player gets sharper with what she has seen of her.
     var hab = { n: 0, hit: 0, shown: 0 }, lrn = { n0: 0, s0: 0, n1: 0, s1: 0 };
@@ -323,7 +327,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
 
   console.log('Key rally decisions');
   check(r.parity, "a human who picks what the AI picked gets exactly the AI's match, timelines included (10 matches, 12U to elite, women and men)");
-  check(['receive', 'serve', 'set', 'attack', 'adjust', 'defend'].every((k) => r.kinds[k] > 0), 'all six decision points come up: ' + JSON.stringify(r.kinds));
+  check(['receive', 'serve', 'set', 'attack', 'adjust', 'defend', 'call'].every((k) => r.kinds[k] > 0), 'all seven decision points come up: ' + JSON.stringify(r.kinds));
   check(r.others === 0, 'only the career character is ever asked (' + r.asked + ' decisions)');
   check(r.commit, "a committed choice can't be taken back");
   check(r.seenOnce, 'what she perceives is drawn once per decision point and stays the same');
@@ -343,10 +347,12 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.fk.hesAsk > 10 && r.fk.hesOn > 0 && !r.fk.bad && r.fk.aiHes < r.fk.hesAsk && r.fk.fakeAsk > 5 && r.fk.fakeOn > 0 && r.fk.aiFake < r.fk.fakeAsk, 'her hesitation and her fake on two: asked ' + r.fk.hesAsk + ' times to hesitate (the AI would have ' + r.fk.aiHes + '); she hesitated ' + r.fk.hesOff + ' times, ' + r.fk.hesOn + ' attacks hesitant, ' + (r.fk.bad || 0) + ' not as she chose; offered the fake ' + r.fk.fakeAsk + ' times (the AI would have ' + r.fk.aiFake + '), ' + r.fk.fakeOn + ' fakes played');
   check(r.autoParity && !r.autoKinds.receive && !r.autoKinds.set && !r.autoKinds.adjust && r.autoKinds.serve > 0 && r.autoKinds.attack > 0 && r.autoKinds.defend > 0, "her own receive spot and set (Eli, Dec 10): never asked for them or for the moving block, and copying the AI on the rest still gives the AI's match (asked: " + JSON.stringify(r.autoKinds) + ')');
   check(r.bk.stay.n > 50 && r.bk.stay.adj === 0 && r.bk.named.adj > 0 && r.bk.named.other === 0 && r.bk.call.adj > r.bk.named.adj, 'her backup when she sees the block move: "stay" kept her shot on all ' + r.bk.stay.n + ' attacks; a named backup was hit on ' + r.bk.named.adj + ' of ' + r.bk.named.n + ' and no other shot; on her own call she changed ' + r.bk.call.adj + ' of ' + r.bk.call.n);
-  check(r.am.wide.n > 150 && r.am.inside.n > 150 && r.am.wide.e / r.am.wide.n > r.am.inside.e / r.am.inside.n + 0.02 && r.am.own === r.am.ownN, 'aim matters (4C): aiming at the sideline she errs on ' + r.am.wide.e + ' of ' + r.am.wide.n + ' attacks, aiming inside on ' + r.am.inside.e + ' of ' + r.am.inside.n + '; her own error number moved the same way on ' + r.am.own + ' of ' + r.am.ownN);
+  check(r.am.wide.n > 150 && r.am.inside.n > 150 && r.am.wide.e / r.am.wide.n > r.am.inside.e / r.am.inside.n + 0.02 && r.am.own === r.am.ownN, 'aim matters (4C): aiming at the edge nearest a line she errs on ' + r.am.wide.e + ' of ' + r.am.wide.n + ' attacks, aiming at the safest edge on ' + r.am.inside.e + ' of ' + r.am.inside.n + '; her own error number moved the same way on ' + r.am.own + ' of ' + r.am.ownN);
   check(r.cl.top.n > 80 && r.cl.top.made === r.cl.top.n && r.cl.top.bad === 0 && r.cl.top.right > 0 && r.cl.top.right < r.cl.top.made && r.cl.no.n > 80 && r.cl.no.made === 0 && r.cl.own.made > 0 && r.cl.own.made < r.cl.own.n, 'Call it (9B): calling her read on ' + r.cl.top.n + ' defenses made ' + r.cl.top.made + ' calls, ' + r.cl.top.right + ' right, each settled on the shot that was hit; "no" made ' + r.cl.no.made + ' of ' + r.cl.no.n + '; left to herself she called ' + r.cl.own.made + ' of ' + r.cl.own.n);
   const cs = r.cal, sS = cs.sShown / cs.sn, sH = cs.sHit / cs.sn, cS = cs.cShown / cs.cn, cH = cs.cHit / cs.cn;
-  check(cs.sn > 400 && Math.abs(sS - sH) < 0.05 && sH > cs.hab / cs.sn + 0.03, 'an honest read of their shot: the likeliest shot shows at ' + (sS * 100).toFixed(0) + '% and comes ' + (sH * 100).toFixed(0) + '% of ' + cs.sn + ' (her read of habits alone: ' + (cs.hab / cs.sn * 100).toFixed(0) + '%)');
+  const ct = r.calT, tS = ct.sShown / ct.sn, tH = ct.sHit / ct.sn;
+  check(ct.sn > 400 && Math.abs(tS - tH) < 0.05 && tH > sH + 0.04, 'tells (1B): with their approach and arm in her read, the likeliest shot shows at ' + (tS * 100).toFixed(0) + '% and comes ' + (tH * 100).toFixed(0) + '% of ' + ct.sn + ' (' + (sH * 100).toFixed(0) + '% with the tells off)');
+  check(cs.sn > 400 && Math.abs(sS - sH) < 0.05 && sH > cs.hab / cs.sn + 0.03, 'an honest read of their shot (tells off): the likeliest shot shows at ' + (sS * 100).toFixed(0) + '% and comes ' + (sH * 100).toFixed(0) + '% of ' + cs.sn + ' (her read of habits alone: ' + (cs.hab / cs.sn * 100).toFixed(0) + '%)');
   check(cs.cn > 200 && Math.abs(cS - cH) < 0.06, 'an honest read of their block: the likeliest call shows at ' + (cS * 100).toFixed(0) + '% and comes ' + (cH * 100).toFixed(0) + '% of ' + cs.cn);
   const hb = r.hab, hS = hb.shown / hb.n, hH = hb.hit / hb.n;
   check(hb.n > 150 && hH > sH + 0.15 && Math.abs(hS - hH) < 0.08, 'habits by level (1C): against 12-year-olds her likeliest shot comes ' + (hH * 100).toFixed(0) + '% of ' + hb.n + ' (shown at ' + (hS * 100).toFixed(0) + '%), against pros ' + (sH * 100).toFixed(0) + '%');

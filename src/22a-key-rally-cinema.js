@@ -5,7 +5,7 @@
   // of it is worked out from the recording (rally.tl and rally.ev) at the replay's start and drawn by replay time, so
   // a replay of one rally is the same frame by frame and no result can change. Timings and sizes live in FX (src/20).
   var KC_BS = { hard: 'hard', roll: 'roll', cut: 'cut', poke: 'tip', soft: 'lob' };
-  var KC_KIND = { receive: 'Receive', defend: 'Defense', serve: 'Serve', attack: 'Attack', adjust: 'Adjust', set: 'Set' };
+  var KC_KIND = { receive: 'Receive', defend: 'Defense', serve: 'Serve', attack: 'Attack', adjust: 'Adjust', call: 'Call', set: 'Set' };
   function kcAtkBs(kd) {   // the ball's look after an attack: the steps keep their old look, the replay shows the shot (5C)
     if (play && play.tlr && play.tlr.step) return kd === 'hard' ? 'hard' : 'normal';
     return KC_BS[kd] || 'normal';

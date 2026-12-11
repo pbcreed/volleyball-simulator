@@ -46,7 +46,7 @@ const HELP = `window.KR = {
 };`;
 // three key rallies, each played to the end (closeAt: [key rally number, picks] to stop at, for the close-and-reopen runs)
 const PLAY3 = (closeAt) => `(function () {
-  var k = 10, out = [], free = 0;   // from rally 10, where the data bar opens in this seeded match (Dec 10, 13D): the 2nd key rally then has two decisions
+  var k = 14, out = [], free = 0;   // from rally 14 (the data bar opens at rally 10 in this seeded match; Dec 11, tells): the 2nd key rally then has two decisions
   while (KR.used() < 3 && k < play.M.rallies.length - 2) {
     if (!KR.take(k)) { k++; continue; }
     var n = KR.used(), r = KR.go(${closeAt ? 'KR.used() + 1 === ' + closeAt[0] + ' ? ' + closeAt[1] + ' : null' : 'null'});   // stop only in the key rally it closes in (the others play to the end)

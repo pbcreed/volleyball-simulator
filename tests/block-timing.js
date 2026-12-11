@@ -12,7 +12,7 @@
 //
 // The game file is not modified: probes are added to an in-memory copy.
 //
-// Usage:  node tests/block-timing.js [--file game/index.html] [--seeds 1-3] [--report] [--json out.json]
+// Usage:  node tests/block-timing.js [--file game/index.html] [--seeds 1-4] [--report] [--json out.json]
 //   --report  print the numbers without asserting (use it to measure an old version)
 //   --rally N --debug  replay only rally N of each seed and print its rows
 'use strict';
@@ -25,7 +25,7 @@ const { instrument } = require('./lib-career');
 
 const arg = (name, dflt) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : dflt; };
 const FILE = path.resolve(arg('file', path.join(__dirname, '..', 'game', 'index.html')));
-const [S0, S1] = arg('seeds', '1-3').split('-').map(Number);
+const [S0, S1] = arg('seeds', '1-4').split('-').map(Number);
 const REPORT = process.argv.includes('--report');
 const URL = 'http://127.0.0.1:3991/index.html';
 
@@ -147,6 +147,7 @@ function stats(rows, key) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const all = [];
+  let pokeDone = false;
   for (let seed = S0; seed <= S1; seed++) {
     await playMatch(page, seed);
     const only = arg('rally');
@@ -157,16 +158,16 @@ function stats(rows, key) {
       if (process.argv.includes('--debug')) console.log(JSON.stringify(rows));
       rows.forEach((r) => all.push({ seed, ...r }));
     }
-    if (seed === 1 && !REPORT) {
+    if (!pokeDone && !REPORT && all.some((r) => r.seed === seed && r.dir === 'poke' && r.res === 'kill')) {
+      pokeDone = true;
       // A poke kill against a jumping blocker once took the blocker down early on one of the GitHub runners.
-      // Replay seed 1's first such rally with three different cosmetic layouts: the jump must still meet the poke.
-      const pokeRow = all.find((r) => r.seed === 1 && r.dir === 'poke' && r.res === 'kill');
-      assert(pokeRow, 'Expected a poke kill against a jumping blocker in seed 1');
+      // Replay the first such rally (in the first seed that has one) with three different cosmetic layouts: the jump must still meet the poke.
+      const pokeRow = all.find((r) => r.seed === seed && r.dir === 'poke' && r.res === 'kill');
       for (const visualSeed of [1, 2, 3]) {
         await page.evaluate((s) => { window.__fxSalt = 'v' + s + ':'; }, visualSeed);
         const rows = await page.evaluate(replayAndProbe, pokeRow.ri);
         const poke = rows.find((r) => r.dir === 'poke' && r.res === 'kill');
-        assert(poke, 'Expected the poke kill from seed 1, rally ' + pokeRow.ri);
+        assert(poke, 'Expected the poke kill from seed ' + seed + ', rally ' + pokeRow.ri);
         assert(poke.frac >= 0.8, 'The blocker should be near the top against the poke: ' + JSON.stringify(poke));
         assert.equal(poke.blockTargetX, poke.targetX, 'The jump cue and the poke flight should use the same target');
       }
@@ -176,6 +177,7 @@ function stats(rows, key) {
     process.stdout.write(`seed ${seed}: ${ris.length} rallies, ${all.length} blocker jumps so far\n`);
   }
   await browser.close();
+  if (!REPORT && arg('rally') == null) assert(pokeDone, 'Expected a poke kill against a jumping blocker in one of the seeds');
 
   const groups = { all, stuff: all.filter((r) => r.kind === 'stuff'), touch: all.filter((r) => r.kind === 'touch' || r.kind === 'tool'), past: all.filter((r) => r.kind === 'past') };
   console.log('\nfile: ' + path.relative(process.cwd(), FILE));

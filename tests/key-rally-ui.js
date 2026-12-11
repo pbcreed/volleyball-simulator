@@ -148,7 +148,7 @@ const shots = process.env.KR_SHOTS;
 const state = (page) => page.evaluate(() => window.krTest.state());
 const seen = new Set();
 let undone = null, owns = 0;   // 8D: the one take-back of the match was tried; 4B and 5B: her own numbers showed
-let clips = 0, lines = 0, covers = 0, whats = 0, poolOut = 0, stays = 0, defs = 0, ghostFollows = 0, k7tags = 0, k7turns = 0, k7stamps = 0, backups = 0;   // key rally steps, their result lines and what-ifs, per layout
+let clips = 0, lines = 0, covers = 0, whats = 0, poolOut = 0, stays = 0, defs = 0, ghostFollows = 0, k7tags = 0, k7turns = 0, k7stamps = 0, backups = 0, calls = 0;   // key rally steps, their result lines and what-ifs, per layout
 // waits for the match to reach a state
 async function until(page, fn, arg, timeout) {
   const t0 = Date.now();
@@ -215,7 +215,15 @@ async function decide(page, touch, label, step) {
     await page.locator('#krAims [data-krr]').first().click();
     await page.locator('#krAims [data-krz]').nth(step % 5).click();
   }
-  if (Array.isArray(s.d.aims) && s.d.aims.length) {
+  if (s.d.kind === 'call') {   // 7B: her call of the open shot for her partner: a shot or No call, never an aim
+    calls++;
+    const c7 = await page.evaluate(() => ({ no: [...document.querySelectorAll('#krOpts [data-krt]')].some((b) => /No call/.test(b.textContent)), chip: /is listening/.test(document.querySelector('#krPanel').textContent), title: document.querySelector('#krTitle').textContent }));
+    assert(c7.no && c7.chip && /^Call the open shot/.test(c7.title), 'her partner\'s attack: the panel asks her to call the open shot, with No call offered (' + JSON.stringify(c7) + ')');
+    const id7 = s.d.options.map((o) => o.id || o).filter((id) => id !== 'no')[0], A7 = await page.evaluate((id) => window.krTest.aimOf(id), id7);
+    await tap(page, await page.evaluate((a) => window.krTest.toScreen(1, a.u, a.v), A7), touch);
+    const s7 = (await state(page)).d.sel;
+    assert(s7.tech && s7.tech !== 'no' && !s7.aim, 'a tap on a shot area calls that shot and sets no aim (' + JSON.stringify(s7) + ')');
+  } else if (Array.isArray(s.d.aims) && s.d.aims.length) {
     const sel = (await state(page)).d.sel.tech;
     const A = await page.evaluate((id) => window.krTest.aimOf(id), sel);
     // aim beyond the area's edge (toward the net): the aim stays inside the area
@@ -357,7 +365,7 @@ async function slice(browser, options, label) {
   const { context, page, errors } = await open(browser, options);
   try {
     await page.locator('.mmList [data-mm="sim"]').click();
-    await page.evaluate(() => window.krTest.seedScene(36));
+    await page.evaluate(() => window.krTest.seedScene(40));
     await page.locator('[data-u="rand"]').click();
     await page.locator('#play').click();
     await page.locator('#spdSeg [data-s="8"]').click();
@@ -546,6 +554,7 @@ async function hiddenElsewhere(browser) {
     const missing = want.filter((k) => !seen.has(k));
     console.log(`  decision kinds on screen: ${[...seen].sort().join(', ')}`);
     assert.deepEqual(missing, [], 'the common decision kinds came up on screen');
+    assert(calls > 0, 'her call of the open shot for her partner came up at least once (7B)');
     console.log('\nAll key-rally screen checks passed');
   } finally {
     await browser.close();
