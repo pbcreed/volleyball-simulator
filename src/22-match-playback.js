@@ -130,6 +130,7 @@
     if (play.tlr) { tlrStep(dt); return; }
     if (!play.segs) {
       if (play.krReq) { play.krReq = false; if (krCan()) { krStart(); return; } krBtnUpd(); }
+      if (krCanManual()) { krStart(); return; }   // Rallies: Manual (Eli, Dec 11): every rally is hers to play
       var r = M.rallies[play.ri];
       if (!r) { if (play.replay) replayDone(); else finish(); return; }
       if (r.set !== play.lastSet) { play.lastSet = r.set; arena.msg = 'SET ' + (r.set + 1); play.wait = 900; addFeed('<div class="setline">Set ' + (r.set + 1) + '</div>'); updTO(); return; }

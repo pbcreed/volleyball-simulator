@@ -4,8 +4,10 @@
   var XPF = {
     cm: { lin: function (st) { return { serve: st.sva * 0.8 + st.ace * 3 + st.se, pass: st.rec * 1.1 + st.sre * 2.5, set: st.sa * 0.9 + st.sg * 0.8 + st.bhe * 2, hit: st.att * 0.8 + st.k * 2.5 + st.ae * 1.2, block: st.blk * 5 + (st.nf || 0) * 2, def: st.dig * 1.6 + (st.gd || 0) * 3, mental: 0 }; },
       bonus: function (M, st) { var close = M.sets.filter(function (q) { return Math.abs(q[0] - q[1]) <= 3; }).length, b = { pass: (st.prn ? st.pr / st.prn : 0) * 3, block: 3, mental: 5 + (M.res === 'W' ? 3 : 0) + close * 3 + (M.line.rattled || 0) * 2 };
-        M.rallies.forEach(function (r) { if (r.krx) Object.keys(r.krx).forEach(function (k) { b[k] = (b[k] || 0) + r.krx[k]; }); });   // key rallies she played (src/22, krXpMark)
-        M.rallies.forEach(function (r) { if (r.krr) { b.def = (b.def || 0) + r.krr * KR_READ_XP / 2; b.mental += r.krr * KR_READ_XP / 2; } });   // her reads that came true (5C)
+        var nk = 0;   // only the first KR_USES key rallies she played count, so Rallies: Manual (Eli, Dec 11) gives no more XP than Take rally
+        M.rallies.forEach(function (r) { if (!(r.kr > 0) || nk++ >= KR_USES) return;
+          if (r.krx) Object.keys(r.krx).forEach(function (k) { b[k] = (b[k] || 0) + r.krx[k]; });   // key rallies she played (src/22, krXpMark)
+          if (r.krr) { b.def = (b.def || 0) + r.krr * KR_READ_XP / 2; b.mental += r.krr * KR_READ_XP / 2; } });   // her reads that came true (5C)
         return b; } }
   };
   function xpSrc(kind) {
