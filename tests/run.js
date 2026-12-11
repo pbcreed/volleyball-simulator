@@ -11,10 +11,10 @@ const { spawn } = require('node:child_process');
 const path = require('node:path');
 
 // Longest first, so the slow ones start early.
-const ALL = ['block-timing', 'save-reload', 'highlights', 'stage-looks', 'match-dice', 'spatial', 'key-rally', 'key-rally-predict', 'key-rally-ui', 'key-rally-motion', 'match-motion', 'ai-iq', 'engine', 'world', 'partners', 'save-safety', 'no-duplicates', 'save-migrate', 'build-current', 'art-palette', 'playtest-prep', 'first-guide', 'match-resume', 'career-key-rally', 'wardrobe', 'career-clock', 'career-dice', 'career-live-box', 'challenge'];
+const ALL = ['block-timing', 'save-reload', 'highlights', 'stage-looks', 'match-dice', 'spatial', 'key-rally', 'key-rally-predict', 'key-rally-ui', 'key-rally-motion', 'match-motion', 'ai-iq', 'engine', 'world', 'partners', 'save-safety', 'no-duplicates', 'save-migrate', 'build-current', 'art-palette', 'playtest-prep', 'first-guide', 'match-resume', 'career-key-rally', 'wardrobe', 'career-clock', 'career-dice', 'career-live-box', 'challenge', 'career-extras'];
 // --shard I/N runs piece I of N (1-based). Pieces are balanced by rough run time (seconds, 2-core
 // machine) with a fixed rule, so every check lands in exactly one piece. Used by GitHub's save check.
-const WEIGHT = { 'block-timing': 110, 'highlights': 60, 'stage-looks': 60, 'key-rally-predict': 60, 'key-rally-ui': 50, 'key-rally-motion': 30, 'match-motion': 25, 'save-reload': 25, 'match-resume': 45, 'career-key-rally': 15, 'engine': 15, 'save-migrate': 15, 'ai-iq': 13, 'save-safety': 10, 'playtest-prep': 6 };
+const WEIGHT = { 'block-timing': 110, 'highlights': 60, 'stage-looks': 60, 'key-rally-predict': 60, 'key-rally-ui': 50, 'key-rally-motion': 30, 'match-motion': 25, 'save-reload': 25, 'match-resume': 45, 'career-key-rally': 15, 'engine': 15, 'save-migrate': 15, 'ai-iq': 13, 'save-safety': 10, 'playtest-prep': 6, 'career-extras': 25 };
 const sh = process.argv.indexOf('--shard');
 const shard = sh < 0 ? null : process.argv[sh + 1].split('/').map(Number);
 if (shard && !(shard[0] >= 1 && shard[0] <= shard[1])) { console.error('Use --shard I/N, for example --shard 1/3'); process.exit(2); }

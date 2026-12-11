@@ -386,7 +386,7 @@
     $(o.slot || 'cmArenaSlot').appendChild($('arena'));
     var keep = o.mres && !o.M ? mresSnap(o) : null;   // a watched career match: its recipe, taken before the first serve (src/30c)
     var M = o.M || seededSim(o.us, o.them, o.fmt, o.plan, o.len);
-    current = { date: today(), fmt: o.fmt, ev: o.evName, oppTV: 0, opp: o.themLabel, mates: [], plan: o.plan, res: M.res, sets: M.sets, line: M.line, len: o.len, stage: null, cm: true, usLabel: o.usLabel, onDone: o.onDone, onPlan: o.onPlan, xp: o.xp || null, auto: !!o.auto, hl: o.hl ? { base: o.hl.base } : null };
+    current = { date: today(), fmt: o.fmt, ev: o.evName, oppTV: 0, opp: o.themLabel, mates: [], plan: o.plan, res: M.res, sets: M.sets, line: M.line, len: o.len, stage: null, cm: true, usLabel: o.usLabel, onDone: o.onDone, onPlan: o.onPlan, xp: o.xp || null, auto: !!o.auto, view: !!o.view, hl: o.hl ? { base: o.hl.base } : null };
     $('arena').hidden = false; $('usName').textContent = o.usLabel; $('themName').textContent = o.themLabel;
     $('score').textContent = '0 - 0'; $('setsTxt').textContent = 'Set 1';
     CROWD_NOW = o.crowd != null ? o.crowd : null; sceneInit(o.us, o.them, o.fmt); arena.cm = true;

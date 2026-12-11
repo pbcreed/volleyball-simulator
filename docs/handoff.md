@@ -163,6 +163,12 @@ Picking the same spec again (up to III): ability strength ×1 / ×1.5 / ×1.9, X
 - Save: `c.diff` = `{inj, opp, gro}` with only the non-Real ones, and only when there is one, so Real careers and old saves are unchanged (fixture `v120-lily-challenge.json`). Check: `tests/challenge.js`.
 - Seeded to 14 (seed 9): Real 12-21, 2 injuries; Off 0 injuries; Easier 22-16, Harder 8-18; OVR Real 27, Faster 28.9, Slower 23.3.
 
+## Coed 4s and skills contests (Dec 11, career extras stage 2)
+- Part `src/30d-career-extras.js` (`xc*`, table `XC`, contests `XC_CT`). Optional, Lily only: a card under the training week on Home (`xcHtml`, from `cmWeekPanel`). Never on a week with a calendar event (`xcCalW`), never holds the week or stops the clock, draws no dice until Play (`data-act="xplay"`, inside the press's career dice).
+- **Coed 4s** every 4th free week: Lily + one girl + two boys (local players near her OVR; youth her age), three games of one set to 21 on `xcNet` (200/212/224 cm by age group, 243 from 17), sand gym in winter weeks. Each game: skill XP from her stats × `XC.coedXp` 2.2 (4s share the ball) + the bonus, Mental bonus × 2, energy +4. No ranking points, not in `c.rec`, world untouched. Watch = a replay of a played game from memory (`xcLast`, not saved; `current.view` turns off timeouts and abilities).
+- **Contests** serve w15, hit w25, block w37, def w43, each moved to the next free week. 8 entrants at the season's field level (`xcFieldLv`), 10 tries each, `xcTry` from her rating; sudden death for the lead. XP 8 in the skill (+4 top 3, +3 Mental for a win), a win pays $25 club budget / $100 NIL / $1,500 prize money, energy −3.
+- Save (optional): `c.xw` week of the last extra (`cmAbsW`), `c.xr` its result card, `c.xc` record `{coed: [w, l], serve: [wins, entries], ...}`. Fixture `v121-lily-extras.json`. Check: `tests/career-extras.js`.
+
 ## Tuning knobs
 - `SPEC_T [41,51,63]`; conditioning thresholds [74,82,89]; vertical [34,44,51]; Sand Hound = skill threshold + 3.
 - Lily `cap.vj` 52. Bare's vertical cap = vj/0.85 + 4, so his current routine holds about 27".
