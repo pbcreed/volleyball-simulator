@@ -52,7 +52,10 @@ const career = (page, seed, S, age) => page.evaluate((a) => window.RT.ev(a), `(f
     console.log('       Real to 14: OVR ' + base.o + ', wins ' + base.w + '-' + base.l + ', injuries ' + base.inj);
     check(base.inj > 0 && R.injOff.inj === 0, 'Injuries Off: no injuries (Real had ' + base.inj + ')');
     check(R.injFew.inj <= base.inj, 'Injuries Fewer: no more injuries than Real (' + R.injFew.inj + ')');
-    check(pct(R.easy) > pct(base) && pct(R.hard) < pct(base), 'Opponents: Easier wins more, Harder wins less (' + R.easy.w + '-' + R.easy.l + ', ' + R.hard.w + '-' + R.hard.l + ')');
+    // three seeded careers each: one career's 30-odd matches are too few to tell Real from Harder (Dec 11)
+    const sum = { real: { w: base.w, l: base.l }, easy: { w: R.easy.w, l: R.easy.l }, hard: { w: R.hard.w, l: R.hard.l } };
+    for (const sd of [10, 11]) for (const k of ['real', 'easy', 'hard']) { const r = await career(page, sd, k === 'real' ? {} : { opp: k }, 14); sum[k].w += r.w; sum[k].l += r.l; }
+    check(pct(sum.easy) > pct(sum.real) && pct(sum.hard) < pct(sum.real), 'Opponents: Easier wins more, Harder wins less (three careers each: Real ' + sum.real.w + '-' + sum.real.l + ', Easier ' + sum.easy.w + '-' + sum.easy.l + ', Harder ' + sum.hard.w + '-' + sum.hard.l + ')');
     check(R.fast.o > base.o && R.slow.o < base.o, 'Skill growth: Faster ends higher, Slower lower (OVR ' + R.fast.o + ', ' + R.slow.o + ')');
     check(Object.keys(R).every((k) => !R[k].stuck.length), 'every career played through');
     check(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));

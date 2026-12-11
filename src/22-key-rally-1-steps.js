@@ -6,7 +6,7 @@
   // except once a match with Take back (Eli, Dec 11, choice 8D; krTakeBack below).
   // When the rally is over it plays back as usual and the match carries on. Nothing here shows what the AI would do.
   var KRV = { s: 40, trails: false, drag: false, view: 'top' };   // trails: the More switch (K6, choice 4A); view: the phone's court (5A)
-  var KR_KIND = { receive: 'Serve receive', serve: 'Serve', set: 'Set', attack: 'Attack', adjust: 'Attack: the block moves', defend: 'Defense' };
+  var KR_KIND = { receive: 'Serve receive', serve: 'Serve', set: 'Set', attack: 'Attack', adjust: 'Attack: the block moves', call: 'Call the open shot', defend: 'Defense' };
   var KR_ZONE = { body: 'Body', deep: 'Deep', short: 'Short', seam: 'Seam', line: 'Line' };
   var KR_SIDE = { line: 'line', angle: 'angle', none: 'no block', cross: 'cross', split: 'split', lineHole: 'line', crossHole: 'cross' };
   var KR_SQ = { perfect: 'perfect', good: 'good', tight: 'tight', off: 'off the net', option: 'on two', over: 'overpass' };
@@ -25,6 +25,7 @@
     var T = KR_TIPS, a = ABIL[id] && ABIL[id].d;
     if (d.kind === 'defend') return T.defend[id] || '';
     if (d.kind === 'set') return T.set[id] || '';
+    if (d.kind === 'call') return id === 'no' ? 'Say nothing: she hits the shot she already has in mind.' : 'Call this shot. She has heard you, so she hits it: ' + (T.shot[id] || '').replace(/^./, function (c) { return c.toLowerCase(); });
     if (d.kind === 'attack' || d.kind === 'adjust') return a || T.shot[id] || '';
     if (d.kind === 'serve') return a || T.serve[id] || '';
     return '';
@@ -208,6 +209,14 @@
         else if (o.a === 'dig') { w.push(sw + ': dug by ' + nm(o.s, o.i) + ', ' + KR_Q[o.q] + '.' + (dist('your aim') ? ' It went' + dist('your aim') : '')); good = null; }
         else if (o.a === 'aerr') { w.push(sw + ': out.'); good = false; }
         else { w.push(sw + ': fault.'); good = false; }
+      }
+    } else if (k === 'call') {   // 7B: her call of the open shot for her partner
+      o = find(function (x) { return x.a === 'attack' && x.s === 0 && !me(x); });
+      if (o) {
+        var r3 = find(function (x) { return x.a === 'kill' || (x.a === 'block' && !x.cover) || x.a === 'dig' && x.s === 1 || x.a === 'aerr' || x.a === 'net'; }), ct = o.pc ? o.pc.t : null;
+        w.push((ct && ct !== 'no' ? 'You called ' + (KR_DIR[ct] || ct) + '. ' : 'No call. ') + nm(0, o.i) + "'s " + krShotW(o) + (r3 ? ': ' + (r3.a === 'kill' ? (r3.tool ? 'off the block and out, kill!' : 'kill!') : r3.a === 'block' ? 'blocked.' : r3.a === 'aerr' || r3.a === 'net' ? 'out.' : 'dug.') : '.'));
+        ball = flightOf(0, ['attack']);
+        good = r3 ? r3.a === 'kill' : null;
       }
     } else if (k === 'set') {
       e = find(function (x) { return x.a === 'set' && me(x); });
@@ -398,7 +407,7 @@
   // (the two skills her Reading and volleyball IQ come from). Counted on the rally (r.krr), added with the match's bonus (src/37).
   var KR_READ_XP = 1;
   function krReads(K, r) { var n = 0; (K.hist || []).forEach(function (h) { var f = krOutcome(K, h, r.ev, r.tl, 0); if (f && f.read === true) n++; if (f && f.called === true) n++; }); return n; }   // 9B: a called shot that comes counts twice
-  function krSkillOf(d) { return d.kind === 'receive' ? 'pass' : d.kind === 'serve' ? 'serve' : d.kind === 'set' ? 'set' : d.kind === 'defend' ? (d.info && d.info.role === 'block' ? 'block' : 'def') : 'hit'; }
+  function krSkillOf(d) { return d.kind === 'call' ? 'mental' : d.kind === 'receive' ? 'pass' : d.kind === 'serve' ? 'serve' : d.kind === 'set' ? 'set' : d.kind === 'defend' ? (d.info && d.info.role === 'block' ? 'block' : 'def') : 'hit'; }
   function krXpSk(hist) { return (hist || []).map(function (h) { return h.sk; }).filter(function (k) { return SK.indexOf(k) >= 0; }); }
   // the shares are rounded to 0.001 and the last skill takes what's left, so three picks still add up to the full KR_XP (not 0.999)
   function krXpMark(r, sk) { if (!sk || !sk.length) return; var n = {}, x = {}, left = KR_XP; sk.forEach(function (k) { n[k] = (n[k] || 0) + 1; }); var ks = Object.keys(n); ks.forEach(function (k, i) { x[k] = Math.round((i === ks.length - 1 ? left : KR_XP * n[k] / sk.length) * 1000) / 1000; left -= x[k]; }); r.krx = x; }

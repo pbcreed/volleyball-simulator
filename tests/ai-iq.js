@@ -129,13 +129,30 @@ html = instrument(html.replace(DRAW, 'var dir = chosenDir || (function (d) { ret
 
     // 6. the shot actually hit stays hidden: swap it, and the first attack's call and defender spot don't change
     var first = function (M) { var ev = M.rallies[0].ev; for (var j = 0; j < ev.length; j++) if (ev[j].a === 'attack' && ev[j].shot !== 'free' && !ev[j].over) return ev[j]; return null; };
-    var same = 0, swapped = 0, compared = 0, shaded = 0;
+    // Eli, Dec 11 (1B): a hitter's approach and arm now tell something of her shot, so a defender's spot may follow the
+    // shot through those tells and through nothing else. Checked two ways: with the tells off nothing changes at all,
+    // and with them on nothing changes whenever the swapped shot shows the same tells. The block call never changes.
+    var same = 0, swapped = 0, compared = 0, shaded = 0, tl = { n: 0, same: 0, call: 0, all: 0, moved: 0 };
+    for (var n2 = 0; n2 < 300; n2++) {
+      var c2 = cases[2 + n2 % 5], t2a = teams(600 + n2, c2[1], c2[2], c2[3]), t2b = teams(600 + n2, c2[1], c2[2], c2[3]);
+      window.__dirX = null;
+      var A7 = first(seededSim(t2a.us, t2a.them, 2, plan(c2[3], c2[2], IQP), 'best3', 8600 + n2));
+      window.__dirX = function (d, pool) { return pool.length > 1 ? pool[(pool.indexOf(d) + 1) % pool.length] : d; };
+      var B7 = first(seededSim(t2b.us, t2b.them, 2, plan(c2[3], c2[2], IQP), 'best3', 8600 + n2));
+      window.__dirX = null;
+      if (!A7 || !B7) continue;
+      tl.all++; if (A7.call === B7.call) tl.call++;
+      var sameSpot = JSON.stringify(A7.spAt || null) === JSON.stringify(B7.spAt || null);
+      if (A7.tl === B7.tl) { tl.n++; if (sameSpot) tl.same++; } else if (!sameSpot) tl.moved++;
+    }
+    out.tells = tl;
+    var IQP0 = Object.assign({}, IQP, { iqOff: Object.assign({}, IQP.iqOff || {}, { tell: true }) });
     for (var n = 0; n < 300; n++) {
       var cc = cases[2 + n % 5], ta = teams(600 + n, cc[1], cc[2], cc[3]), tb = teams(600 + n, cc[1], cc[2], cc[3]);
       window.__dirX = null;
-      var A6 = first(seededSim(ta.us, ta.them, 2, plan(cc[3], cc[2], IQP), 'best3', 8600 + n));
+      var A6 = first(seededSim(ta.us, ta.them, 2, plan(cc[3], cc[2], IQP0), 'best3', 8600 + n));
       window.__dirX = function (d, pool) { return pool.length > 1 ? pool[(pool.indexOf(d) + 1) % pool.length] : d; };
-      var B6 = first(seededSim(tb.us, tb.them, 2, plan(cc[3], cc[2], IQP), 'best3', 8600 + n));
+      var B6 = first(seededSim(tb.us, tb.them, 2, plan(cc[3], cc[2], IQP0), 'best3', 8600 + n));
       window.__dirX = null;
       if (!A6 || !B6) continue;
       compared++;
@@ -173,7 +190,8 @@ html = instrument(html.replace(DRAW, 'var dir = chosenDir || (function (d) { ret
   check(!phys.length, 'timelines stay physical with IQ on (' + r.phys.rallies + ' rallies: speed limits, continuous movement, contacts within reach, ball at the contact)' + (phys.length ? ': ' + phys.map((k) => k + ' ' + r[k]).join(', ') : ''));
   check(!r.early, 'nobody reacts before they could have seen: no move starts within the reaction time after a serve or an attack (' + r.phys.windows + ' windows)' + (r.early ? ': ' + r.early + ' early' : ''));
   const h = r.hidden;
-  check(h.compared >= 200 && h.same === h.compared && h.swapped >= 100 && h.shaded >= 30, 'the shot stays hidden until it is hit: with it swapped, the block call and the defender\'s spot stay the same (' + h.same + ' of ' + h.compared + ' attacks; the shot changed in ' + h.swapped + ', the defender shaded in ' + h.shaded + ')');
+  check(r.tells.all >= 200 && r.tells.call === r.tells.all && r.tells.n >= 20 && r.tells.same === r.tells.n && r.tells.moved > 0, 'tells (1B): the shot shows only through the hitter\'s approach and arm: swapped for a shot with the same tells, the defender\'s spot is the same on ' + r.tells.same + ' of ' + r.tells.n + ' attacks; with other tells it moved on ' + r.tells.moved + '; the block call never changed (' + r.tells.call + ' of ' + r.tells.all + ')');
+  check(h.compared >= 200 && h.same === h.compared && h.swapped >= 100 && h.shaded >= 30, 'the shot stays hidden until it is hit (tells off): with it swapped, the block call and the defender\'s spot stay the same (' + h.same + ' of ' + h.compared + ' attacks; the shot changed in ' + h.swapped + ', the defender shaded in ' + h.shaded + ')');
   check(r.mem.on.share >= r.mem.off.share + 0.05 && r.mem.on.n >= 400 && r.mem.off.n >= 400, 'memory: when she hits line every time, their blockers take line away on ' + (100 * r.mem.on.share).toFixed(1) + '% of her line shots with memory, ' + (100 * r.mem.off.share).toFixed(1) + '% without');
   if (r.bad.length) console.log('  details: ' + r.bad.join(' | '));
 

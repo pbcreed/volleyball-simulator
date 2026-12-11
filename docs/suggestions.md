@@ -3,6 +3,13 @@
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
 
+## Elite underdogs win more in the engine than the tour formula says · December 11, 2026
+**Author:** Claude (Key Rallies, volleyball tells) · **Status:** finding, waiting on Eli (weekly re-tune) · **Version:** the volleyball tells pull request
+- **Measured, not seen in play** (2,400 seeded matches, elite women, a team one level down): the lower team wins 11.8% before tells and 11.0% with them. The quick results formula for the rest of the tour (`wdWin` in `src/17-world.js`) gives her 4%. At pro-tour level it is 8% against 4%.
+- **Why it matters:** `tests/world.js` holds the formula within 8 points of the balance baseline's 300-match samples. The true gap is about 7 points, so any engine change can land the sample on the wrong side by chance (it read 13% this time).
+- **The catch (measured):** fitting the formula to the engine (a slope that eases above OVR 56) passes that check with room, but the simulated pro tour's better seed then loses 36.3% of matches, above the real tour's 26 to 35% (it is 34.8% today). So the engine and the real tour can't both be matched right now.
+- **Options:** (A) keep the formula and a wider limit; (B) refit the formula and accept more upsets than the real tour; (C) re-tune the engine so elite teams one level apart are further apart (the real upset rates in `docs/realism.md`, section 4b, say they should be), then put the limit back. C moves balance for everyone.
+
 ## A hitter who only swings hard at one spot isn't punished · December 11, 2026
 **Author:** Claude (Key Rallies, stronger adapting) · **Status:** finding, waiting on Eli · **Version:** the "right read lands in full" pull request
 - **Measured, not seen in play** (200 seeded pro-level matches, every rally played for one hitter, her shot forced): a hitter who hits hard line every time kills 57% against 52% for the computer's own mix, is stuffed 11% against 5% and errs 10% against 8%, and wins the same 50% of rallies. Hard cross every time gives the same picture. It doesn't get worse as the match goes on, at any memory speed tried (down to a quarter of today's), before or after stronger adapting (Eli's Dec 11 pick 5C).

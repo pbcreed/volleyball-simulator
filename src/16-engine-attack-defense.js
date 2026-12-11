@@ -315,7 +315,7 @@
         if (!iqAI || !iqPart(plan, 'def') || !ev.sp) return null;
         var di = 1 - blI, dp = dps[di], wD = iqW(dp, plan);
         if (rnd() >= wD * IQ.def) return null;   // IQ.def: how often a reader acts on it (0.5 from the Dec 6 re-tune; 1 since Eli's Dec 11 pick 5C, stronger adapting, with IQ.near 1 to 1.5)
-        var sg = krSigma(dp._rd || 50, Math.min(1.2, spk(hitter, 'magician'))), mix = iqMix(krBlur(rnd, shotMix(), sg), iqSeen(plan, 'shot', side, hitI), wD);
+        var sg = krSigma(dp._rd || 50, Math.min(1.2, spk(hitter, 'magician'))), mix = krTellRead(iqMix(krBlur(rnd, shotMix(), sg), iqSeen(plan, 'shot', side, hitI), wD), krTell, krTellSee(dp));
         return function (call) {
           var ds = 1 - side, dcs = T[ds].cs, hp = spHitPt(Tm.cs, hitI, sq === 'option' ? 'tight' : over ? 'off' : sq), hB = spBody(hitter, plan), B = spBody(dp, plan), net = (plan.net || NETS.f) / 100;
           hp.z = hB.touch * 0.97;
@@ -327,7 +327,12 @@
       }
       // how often this hitter sees the block in time to change her shot (no dice); K4: a smart hitter sees it more often
       function adjP() { var hsk = eff(hitter, 'hit', side, streak); return clamp(0.08 + ((iqAI && iqPart(plan, 'adj') ? (hsk + aiIQ(hitter, plan)) / 2 : hsk) - 50) / 70 + (sq === 'perfect' ? 0.08 : 0), 0.04, 0.45) * (0.3 + 0.7 * abM(hitter, 'vision')); }
+      // how often her shot changes after the block is up: she sees it herself, or hears her partner's call (7B)
+      function pcCan() { return !over && sq !== 'option' && ps.length === 2 && dps.length === 2 && iqAI && iqPart(plan, 'pcall'); }
+      function adjAll() { var a = adjP(); if (!pcCan()) return a; a *= 1 - KR_PCALL.take; return a + (1 - a) * krPcallP(ps[1 - hitI], side, plan); }
       // Key Rallies K2: her attack. The AI's shot is drawn here with the automatic rally's dice; her shot and aim replace it.
+      var krTell = null;   // Eli, Dec 11 (1B): what this hitter's approach and arm show of the shot she has chosen (krTellDraw)
+      var krPc = null;   // Eli, Dec 11 (7B): her partner's call of the open shot, when the hitter heard it ({ i, t }; t 'no': none)
       var krCall = null;   // Eli, Dec 11 (9B): her own call of their shot in a key rally ({ i, t }; t null: as she would on her own, 'no': none)
       var krFocus = false;   // Eli, Dec 10 (12C): she used What if on this attack
       var krAlt = null;   // Eli, Dec 10 (8B): her backup shot if she sees the block move ('stay': keep her shot; null: her own call)
@@ -373,6 +378,7 @@
           if (iqAI && iqPart(plan, 'call')) { if (Array.isArray(md)) md = priPick(md); if ((!md || md === 'read') && rnd() < iqW(dps[blI], plan)) return iqCall(dps[blI]); }   // Key Rallies K4: a call on the read
           return chooseCall(md, hitter, dps[blI], sq);
         };
+        if (iqAI && iqPart(plan, 'tell')) krTell = krTellDraw(rnd, dir, shot === 'swing', hitter, plan);   // 1B: her tells, before anyone answers them
         // Key Rallies K2: the opponents' set is up. The AI's block call is drawn here with the automatic rally's dice;
         // as the blocker she may make another call, and wherever she plays she may move to another spot she can reach in time.
         if (side === 1 && !over && dps.length === 2 && krOn(manual) && ev.sp) {
@@ -420,7 +426,7 @@
             see: function (R, fk) {   // the hitter's shot mix, as she reads it; disguise blurs it; 2B: sharper with every shot this hitter has hit
               var mx = shotMix(), L = krLearn(krSigma(dps[dme]._rd || 50, Math.min(1.2, spk(hitter, 'magician'))) * (fk || 1), iqSeen(plan, 'shot', side, hitI), dps[dme], plan, krNote(plan, side, hitI, 's')), sg = L.sigma;
               // adj: how often this hitter changes her shot when she sees the block (a trait she shows all match, not a read of this ball)
-              return { sigma: Math.round(sg * 100) / 100, shots: krHonest(krBlur(R, mx, sg), sg, KR_TAU.shots * habT), sd: { shots: krDoubt(sg, KR_TAU.shots * habT) }, seen: L.n, adj: Math.round(adjP() * 20) / 20 };
+              return { sigma: Math.round(sg * 100) / 100, shots: krTellRead(krHonest(krBlur(R, mx, sg), sg, KR_TAU.shots * habT), krTell, krTellSee(dps[dme])), tell: krTell ? { ap: krTell.ap, arm: krTell.arm } : null, sd: { shots: krDoubt(sg, KR_TAU.shots * habT) }, seen: L.n, adj: Math.round(adjAll() * 20) / 20 };
             }
           }, function (ch) {
             var pS = krPredPick(manual, 'shots', AK.can);   // K5: in a prediction, the shot she can't see yet is drawn from her read
@@ -457,8 +463,14 @@
         // K4b: the setter showed the attack on two. A blocker who doesn't read the fake honours her and is late to the hitter.
         var optLate = optFake && bz !== 'none' && !over && rnd() >= clamp(0.35 + (aiIQ(dps[blI], plan) - 50) / 150, 0.1, 0.8);
         var adjusted = false, fooled = false;
+        if (pcCan() && (!chosenAttack || krMine(manual, side, hitI))) pAdj *= 1 - KR_PCALL.take;   // 7B: part of her seeing is her partner's call
         var seeIt = !over && rnd() < pAdj, krHit = krMine(manual, side, hitI) && dps.length === 2;
-        if (seeIt && (!chosenAttack || krHit)) {   // a shot the player picked is the shot that is hit, unless she sees the block and changes it (key rally)
+        // Eli, Dec 11 (7B): her partner calls the open shot as she goes up. A hitter who hasn't seen the block herself
+        // hears it with the chance krPcallP (Communication) and hits the called shot. The caller sees what a hitter who
+        // looks sees, so a good fake fools her too. In a key rally, Lily makes the call for her partner.
+        var pcOn = !seeIt && pcCan() && (!chosenAttack || krHit);
+        var heard = pcOn && rnd() < krPcallP(ps[1 - hitI], side, plan), krCaller = heard && krMine(manual, side, 1 - hitI);
+        if ((seeIt || heard) && (!chosenAttack || krHit)) {   // a shot the player picked is the shot that is hit, unless she sees the block and changes it (key rally)
           var seenB = faked ? (bz === 'line' ? 'angle' : 'line') : bz, seenD = faked ? (dz === 'cross' ? 'line' : 'cross') : dz;
           var bestV = -99, bestT = dir;
           // K4b (choice 2A): a smart hitter also sees where the defenders stand (at her approach, before the hit) and goes for the hole
@@ -469,6 +481,15 @@
           // Eli, Dec 10 (8B): no pause for it. With no backup she adjusts as she would on her own (bestT); "stay" keeps her
           // shot; a backup shot is hit when, against the block and defense she sees, it is the better of the two.
           var adjVal = function (t) { var c = cover(seenB, seenD, t, false); return -(c.b - 1) * 0.6 - (c.d + (holeF ? holeF(t) : 0)) / 8 + c.a / 8 + DIRQ[t].k / 10; };
+          if (krCaller) {
+            AK.can.forEach(function (t) { jAreas[t] = krAimArea(D.cs, hyJ, t); });
+            return krAsk(manual, 'call', ev, {
+              player: ps[1 - hitI], opponent: dps[blI], now: krNow(manual, ev, T, plan), aims: jAreas,
+              options: AK.can.map(function (t) { return { id: t, label: ATL[t], swing: SWINGS.indexOf(t) >= 0 }; }).concat([{ id: 'no', label: 'No call' }]),
+              facts: { block: seenB, def: seenD, hitter: hitI, sq: sq === 'over' ? 'off' : sq, pcall: true }, ai: { tech: bestT }
+            }, function (ch) { return krPcDone(ch.tech); });
+          }
+          if (heard && !krHit) return krPcDone(bestT);
           if (krHit && manual.auto && manual.auto.adjust) return krAdjDone({ tech: krAlt == null ? bestT : krAlt === 'stay' || AK.can.indexOf(krAlt) < 0 || adjVal(krAlt) <= adjVal(dir) ? dir : krAlt, aim: krAim || null });
           if (krHit) return krAsk(manual, 'adjust', ev, {
             player: hitter, opponent: dps[blI], now: krNow(manual, ev, T, plan), aims: jAreas,
@@ -479,12 +500,24 @@
           if (bestT !== dir) { dir = bestT; shot = SWINGS.indexOf(dir) >= 0 ? 'swing' : 'shot'; adjusted = true; fooled = faked; if (vsm) abU(hitter, 'vision'); }
         }
         return finishAttack();
+        // 7B: the hitter takes her partner's call ('no': no call was made, so she hits her own shot)
+        // K5: in a prediction, the block is as she sees it, unless the what-if says it's a fake
+        function krPredFake() {
+          var pF = krPredPick(manual, 'fake');
+          if (pF && (seenB === 'line' || seenB === 'angle')) { faked = pF === 'fake'; bz = faked ? (seenB === 'line' ? 'angle' : 'line') : seenB; dz = faked ? (seenD === 'cross' ? 'line' : 'cross') : seenD; }
+        }
+        function krPcDone(t) {
+          if (krCaller) krPredFake();
+          krPc = { i: 1 - hitI, t: t };
+          if (t !== 'no' && t !== dir) { dir = t; shot = SWINGS.indexOf(dir) >= 0 ? 'swing' : 'shot'; adjusted = true; fooled = faked; }
+          return finishAttack();
+        }
         // her answer when she sees the block move: asked (every touch) or her backup (Eli, Dec 10, 8B)
         function krAdjDone(ch) {
-          var pF = krPredPick(manual, 'fake');   // K5: in a prediction, the block is as she sees it, unless the what-if says it's a fake
-          if (pF && (seenB === 'line' || seenB === 'angle')) { faked = pF === 'fake'; bz = faked ? (seenB === 'line' ? 'angle' : 'line') : seenB; dz = faked ? (seenD === 'cross' ? 'line' : 'cross') : seenD; }
+          krPredFake();
           var hyA2 = spHitPt(Tm.cs, hitI, sq === 'over' ? 'off' : sq).y, d0 = dir, newAim = ch.aim && (!krAim || ch.aim.u !== krAim.u || ch.aim.v !== krAim.v);
-          if (ch.tech !== dir) { dir = ch.tech; shot = SWINGS.indexOf(dir) >= 0 ? 'swing' : 'shot'; adjusted = true; fooled = faked; if (vsm) abU(hitter, 'vision'); }
+          if (!seeIt) krPc = { i: 1 - hitI, t: bestT };   // 7B: she heard her partner's call (and may still keep her shot)
+          if (ch.tech !== dir) { dir = ch.tech; shot = SWINGS.indexOf(dir) >= 0 ? 'swing' : 'shot'; adjusted = true; fooled = faked; if (vsm && seeIt) abU(hitter, 'vision'); }
           if (dir !== d0) krAim = newAim ? krAimClamp(krAimArea(D.cs, hyA2, dir), ch.aim) : null;   // a new shot drops the old aim
           else if (newAim) krAim = krAimClamp(krAimArea(D.cs, hyA2, dir), ch.aim);
           return finishAttack();
@@ -571,6 +604,8 @@
         if (seamBall) attackEvent.seam = seamRes || 'ok';   // a seam ball: 'ok' (called cleanly), 'both' or 'none'
         if (ev.sp && ev.sp.seam) { if (seamPick) attackEvent.seamCall = seamPick.call; ev.sp.seam = null; }
         if (krAim) attackEvent.aim = krAim;
+        if (krPc) attackEvent.pc = { i: krPc.i, t: krPc.t };   // 7B: her partner's call, heard
+        if (krTell) attackEvent.tl = krTell.ap + ':' + krTell.arm;   // 1B: what her approach and arm showed
         if (coached) {
           attackEvent.coached = coached;
           if (coached === 'set') attackEvent.choice = setChoice;
