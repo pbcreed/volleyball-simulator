@@ -5,7 +5,7 @@ When Eli decides something, list it under a **Decisions** heading in the pull re
 
 ## Settled
 - Strategy-game UI (option B) with a "living layer"; separate phone layout; Football Manager-style Continue (being replaced by a clock: see the 2026-12-04 decision); nested tooltips; inbox plus a one-line ticker (no pop-ups).
-- Lily's career and Bare's career are separate sections reached from the main menu.
+- Lily's career is the career mode; Bare's rec career is retired and its code removed (2026-12-09), to be rebuilt later on Lily's systems.
 - Idle Tour is hidden.
 - Training is measured in hours with diminishing returns; body traits (height, reach = 1.33 × height, vertical, strength, speed, conditioning) are real stats.
 - Specializations: 11 specs, tiers I to III.
@@ -37,6 +37,14 @@ When Eli decides something, list it under a **Decisions** heading in the pull re
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-09: Retire Bare's frozen rec career code (old saves keep `C.ec` untouched; Bare is rebuilt later on Lily's systems), to raise project health. Eli.
+- 2026-12-09: Step 5 of the career clock starts with energy and injuries by the day; skill and body gains stay weekly for now (gains by the day followed in #151). Eli.
+- 2026-12-09: The week plan (hard, normal, easy, rest days) ships before it affects results; the daily rules and re-tune (step 5) make it count. Eli (picks 1C and 5C, built in steps).
+- 2026-12-09: Events are played on Saturday; the week's training and news still arrive when Sunday ends, until the daily rules (step 5). Eli (pick 1C, built in steps).
+- 2026-12-09: Home shows the week day by day with a marker on today and Lily's day (pick 5B). Eli.
+- 2026-12-09: Claude playtests and merges the day's daily-simulation pull requests once the checks are green, and lists anything only a person can judge. Eli.
+- 2026-12-09: Decision-log entries are written once a night by the nightly run from merged pull requests' **Decisions** sections; pull requests no longer edit `docs/decisions.md`. Eli.
+- 2026-12-09: Publish the live page after every merge; the nightly publish is a catch-up. Eli.
 - 2026-12-09: More outfits (mock-ups, no options page): a crop top, leggings, bike shorts and a long-sleeve sun shirt, for every age; no visor or sunglasses for now. Leggings must leave the arms in front of the legs bare. Eli.
 - 2026-12-09: Weekly re-tune (options page https://claude.ai/artifact/2owiaq119nvsAuSpkRerUS): a perfect defensive spot pays off as far as the digger can control the ball, from none below a dig skill of 20 to all of it from 80 (1A); pro kill rates are given back through `GAP2`. A player who never opens Train keeps losing, as a real player training a quarter as much would (2A). Eli.
 - 2026-12-09: Partner system follow-ups (`docs/partners.md` section 4): the events rework covers both the talk scenes and tournaments; shared training hours are capped by the partner's schedule and are faster only for skills the two do together (serving and body work stay solo); the three-card partner draft stays in youth, and "ask anyone" is for college and pro. Eli.

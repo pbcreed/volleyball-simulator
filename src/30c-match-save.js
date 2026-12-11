@@ -55,20 +55,20 @@
     mresWrite();
   }
   // Key rallies (src/22): her picks as she gave them, saved after each one she commits, and the decided key rally put on
-  // the list (replayed by krReplay, src/15)
+  // the list (replayed by krReplay, src/16a)
   function mresPicks(K) { return K.drv.kr.log.map(function (x) { return mresClone(x.raw || {}); }); }
   function mresKr() {
     var K = play && play.kr; if (!K || !mresLive()) return;
-    MRES.kr = { k: K.k, picks: mresPicks(K), hist: mresClone(K.hist) }; mresCheckpoint();
+    MRES.kr = { k: K.k, picks: mresPicks(K), hist: mresClone(K.hist), auto: mresClone(current.plan.krAuto || null) }; mresCheckpoint();
   }
   function mresKrDone(K) {
     if (!mresLive()) return;
-    MRES.acts.push({ k: K.k, t: 'kr', plan: mresClone(current.plan), picks: mresPicks(K), n: K.n, sk: krXpSk(K.hist), hist: mresClone(K.hist) });
+    MRES.acts.push({ k: K.k, t: 'kr', plan: mresClone(current.plan), picks: mresPicks(K), n: K.n, sk: krXpSk(K.hist), rd: K.reads || 0, hist: mresClone(K.hist) });
     MRES.kr = null; mresCheckpoint();
   }
   function mresKrApply(M, a, len) {
     var ci = Math.max(0, M.us.findIndex(function (p) { return p.isEli; })), M2 = krReplay(M, a.k, 2, mresClone(a.plan), len, ci, a.picks).M;
-    if (M2.rallies[a.k]) { M2.rallies[a.k].kr = a.n || 0; krXpMark(M2.rallies[a.k], a.sk || []); }
+    if (M2.rallies[a.k]) { M2.rallies[a.k].kr = a.n || 0; krXpMark(M2.rallies[a.k], a.sk || []); if (a.rd) M2.rallies[a.k].krr = a.rd; }
     M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
   }
   // Re-simulates the rest of a match after rally k (a timeout or a fired ability), on dice derived from the match's seed,
@@ -120,7 +120,7 @@
     var kl = R.acts.filter(function (a) { return a.t === 'kr' && a.k >= R.k; }).pop();   // a decided key rally not seen yet: it plays as its replay, and can't be taken again
     if (kl && play && !play.done) { play.krLast = kl.k; play.krCi = Math.max(0, M.us.findIndex(function (p) { return p.isEli; })); play.krHist = kl.hist || []; }
     if (play && !play.done) { play.toReq = !!R.req.to; play.fireReq = !!R.req.fire; updTO(); }
-    if (R.kr && play && !play.done && R.kr.k === R.k && play.ri === R.k) { var pre = R.kr; MRES.kr = null; krStart({ picks: pre.picks, hist: pre.hist || [] }); }   // back into her key rally, at her next decision (even if Options > Key rallies is Off now: her picks stand)
+    if (R.kr && play && !play.done && R.kr.k === R.k && play.ri === R.k) { var pre = R.kr; MRES.kr = null; krStart({ picks: pre.picks, hist: pre.hist || [], auto: pre.auto || null }); }   // back into her key rally, at her next decision (even if Options > Key rallies is Off now: her picks stand)
     else { if (R.kr) MRES.kr = null; mresCheckpoint(); }
     krBtnUpd();
   }

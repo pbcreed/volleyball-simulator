@@ -1,6 +1,6 @@
 # Partner system
 
-**Status:** the design is **approved** (Eli, 2026-12-09, his picks from the options page https://claude.ai/artifact/NXCkSdrN78obDECeiCZqTX). It is built in the stages in section 3, one pull request per stage, each on Eli's go. **Stages 0, 1 and 2 and the Stage 4 team coach are built** (`src/30a-partner.js`, checked by `tests/partners.js`): read the partner with `ptView(c)`, change her with the `pt*` functions there. What they save and how they work: sections 5 to 7.
+**Status:** the design is **approved** (Eli, 2026-12-09, his picks from the options page https://claude.ai/artifact/NXCkSdrN78obDECeiCZqTX). It is built in the stages in section 3, one pull request per stage, each on Eli's go. **Stages 0 to 4 are built** (`src/30a-partner.js`, checked by `tests/partners.js`): read the partner with `ptView(c)`, change her with the `pt*` functions there. What they save and how they work: sections 5 to 10.
 **For Lily only.** Bare's Rec Career is retired.
 
 Read this before you change partner code, chemistry, the partner draft or the Team screen. How partners work today: `docs/handoff.md` and `docs/world.md`.
@@ -80,3 +80,11 @@ Each stage is one pull request and is done when its checks pass.
 - Auto (the default, `c.wkP` null) picks the days with the most together-skill hours. The player's own pick is saved as `c.wkP` (7 true/false). No partner, or a stand-in, changes nothing. The Home week strip marks shared days with a dot.
 - Real-volleyball note and sources: docs/realism.md section 6b.
 
+## 10. Stage 3: chemistry parts and court side (1C, 5B, built 2026-12-10)
+
+- **Three parts**, each 0 to 100, saved as `c.partner.cp = {com, tru, rhy}`. `c.partner.chem` stays as their average: leaving, the asking odds, the team coach and the season recap read it. A save from before Stage 3 starts all three at its one number (`ptCpFix` in `migrate`).
+- **What each does in a match** (`ptMatchFx`, used by `cmPlay`): Communication is the match plan's `chem` (block-call and seam-call misses) and adds `round(fb * 0.5)` to passing; Trust adds `fb` to Mental (morale); Rhythm adds `round(fb * 0.75)` to setting; `fb` = fit (+4 great, -4 poor) + floor(part / 25). With all three equal this is exactly the one-number rule, so a settled pair plays as before and other teams' matches don't move. The practice match uses Communication.
+- **Rises and falls** (`PT_CP`): a match together, Communication +3 and Rhythm +2, Trust +3 for a win and +1 for a loss, and -2 from the 3rd loss in a row; a training week, Communication and Trust +0.2 each, Rhythm +0.2 a training day together (7B) or -0.5 for a training week apart; Communication -0.5 a week after 6 weeks with no match together; season goal met Trust +6, missed -4; story choices and her requests move Trust. A team coach still makes gains 1.5x.
+- **Court side** (`PT_SIDE`): each player prefers left or right, Lily's saved as `c.sideP`, a partner's from her world player. The pair's choice is `c.partner.sd` (Lily's side; default her own). On her off side a player passes and hits up to 3 points worse, less by 4% comfort a match played there (`c.partner.cf = {l, p}`, kept for the partnership). Team page: **Switch sides**.
+- **Team page:** the chemistry bar, the three parts under it, and the sides row, each with a tooltip (`com`, `tru`, `rhy`, `cside`).
+- Real-volleyball notes and sources: docs/realism.md section 6c.

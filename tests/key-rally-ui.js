@@ -64,7 +64,7 @@ const instrumented = instrument(html, `
       var R = play.tlr, me = play.krCi || 0, her = R.tl.acts.filter(function (a) { return a.s === 0 && a.i === me && a.a !== 'block jump'; });
       var slowHer = her.filter(function (a) { return R.slow.some(function (w) { return a.t > w.t0 && a.t < w.t1 && w.k !== FX.slowCall; }); }).length;
       var gaps = [kcGap({ x: 8.04, y: 1 }), kcGap({ x: -3, y: -4.1 }), kcGap({ x: 7.97, y: 0 })];
-      return { her: her.length, slowHer: slowHer, tags: R.tags.filter(function (g) { return !g.turn; }).length, picks: play.krLast === play.ri && play.krHist ? play.krHist.length : 0,
+      return { her: her.length, slowHer: slowHer, tags: R.tags.filter(function (g) { return !g.turn && !g.stamp; }).length, stamps: R.tags.filter(function (g) { return g.stamp === 'read'; }).length, cheers: R.tags.filter(function (g) { return g.stamp === 'cheer'; }).length, picks: play.krLast === play.ri && play.krHist ? play.krHist.length : 0,
         labels: R.tags.every(function (g) { return typeof g.txt === 'string' && g.txt.length > 0 && g.t1 > g.t0; }), turns: R.tags.filter(function (g) { return g.turn; }).length,
         gapOk: gaps[0].base && Math.abs(gaps[0].gap - 0.04) < 1e-9 && !gaps[1].base && Math.abs(gaps[1].gap - 0.1) < 1e-9 && Math.abs(gaps[2].gap + 0.03) < 1e-9 };
     },
@@ -122,8 +122,12 @@ const instrumented = instrument(html, `
   };
 `);
 
+// every: Options > Key rallies set to "Take rally, every touch" (Eli, Dec 10: by default Lily picks her own receive spot and
+// set, and seeing the block move is no pause)
 async function open(browser, options) {
-  const context = await browser.newContext({ reducedMotion: 'reduce', ...options });
+  const { every, ...rest } = options || {};
+  const context = await browser.newContext({ reducedMotion: 'reduce', ...rest });
+  if (every) await context.addInitScript(() => { try { localStorage.setItem('eli-kr', 'all'); } catch (e) {} });
   await context.route(game, (route) => route.fulfill({ contentType: 'text/html', body: instrumented }));
   await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
   const page = await context.newPage();
@@ -136,7 +140,7 @@ async function open(browser, options) {
 const shots = process.env.KR_SHOTS;
 const state = (page) => page.evaluate(() => window.krTest.state());
 const seen = new Set();
-let clips = 0, lines = 0, covers = 0, whats = 0, poolOut = 0, stays = 0, defs = 0, ghostFollows = 0, k7tags = 0, k7turns = 0;   // key rally steps, their result lines and what-ifs, per layout
+let clips = 0, lines = 0, covers = 0, whats = 0, poolOut = 0, stays = 0, defs = 0, ghostFollows = 0, k7tags = 0, k7turns = 0, k7stamps = 0, backups = 0;   // key rally steps, their result lines and what-ifs, per layout
 // waits for the match to reach a state
 async function until(page, fn, arg, timeout) {
   const t0 = Date.now();
@@ -187,6 +191,17 @@ async function decide(page, touch, label, step) {
   if (s.d.options.length > 1) {
     assert(await commit.isDisabled(), 'Commit waits for a technique when there is a choice');
     await page.locator('#krOpts [data-krt]').nth(step % s.d.options.length).click();
+  }
+  // Eli, Dec 10 (7, 8B): by default she is never asked for her receive spot, her set or the moving block; her attack has a backup
+  const every = await page.evaluate(() => localStorage.getItem('eli-kr') === 'all');
+  if (!every) assert(!['receive', 'set', 'adjust'].includes(s.d.kind), `by default Lily picks her own receive spot and set, and the moving block is no pause (asked: ${s.d.kind})`);
+  const alt = page.locator('#krAims [data-kra]');
+  assert.equal(await alt.count(), s.d.kind === 'attack' && !every ? 1 : 0, 'the backup button shows on her attack by default, and nowhere else');
+  if (await alt.count()) {
+    assert(/her call/.test(await alt.textContent()), 'with no backup picked, the moving block is her call');
+    await alt.click(); assert(/stay/.test(await alt.textContent()), 'a press: stay with this shot');
+    if (step % 2) { await alt.click(); assert(!/stay|her call/.test(await alt.textContent()), 'another press names a backup shot'); assert((await state(page)).d.sel.alt !== (await state(page)).d.sel.tech, 'the backup is another shot than the one picked'); }
+    backups++;
   }
   if (s.d.kind === 'serve') {
     await page.locator('#krAims [data-krr]').first().click();
@@ -306,9 +321,9 @@ async function slice(browser, options, label) {
     await btn.click(); assert((await state(page)).req, 'Take rally queues the next rally');
     await btn.click(); assert(!(await state(page)).req, 'a second press cancels it');
     await page.locator('#pauseBtn').click();
-    clips = 0; lines = 0; covers = 0; whats = 0; poolOut = 0; stays = 0; defs = 0; ghostFollows = 0; k7tags = 0; k7turns = 0;
+    clips = 0; lines = 0; covers = 0; whats = 0; poolOut = 0; stays = 0; defs = 0; ghostFollows = 0; k7tags = 0; k7turns = 0; k7stamps = 0; backups = 0;
     let rallies = 0, decisions = 0, handBack = false, instant = false, replays = 0, watched = false, skipped = 0;
-    const want = ['receive', 'serve', 'set', 'attack', 'defend'], mine = new Set();
+    const want = options.every ? ['receive', 'serve', 'set', 'attack', 'defend'] : ['serve', 'attack', 'defend'], mine = new Set();
     for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k)) || !handBack); round++) {
       // right after a key rally is decided, before it plays back, it can't be taken again and no timeout can simulate over it
       if (round) {
@@ -359,7 +374,8 @@ async function slice(browser, options, label) {
         assert(k7.slowHer === 0, `her touches play at full speed (Eli, Dec 7): ${k7.slowHer} of ${k7.her} slowed`);
         assert(k7.tags === k7.picks && k7.labels && k7.turns <= 1, `K7: a tag for each of her picks (${k7.tags} tags, ${k7.picks} picks, ${k7.turns} turning point)`);
         assert(k7.gapOk, 'K7: the line call measures the gap to the nearest line');
-        k7tags += k7.tags; k7turns += k7.turns;
+        assert(k7.cheers <= k7.stamps && k7.stamps <= k7.picks, `a Read it! stamp at most once a pick, her partner's word only with one (${k7.stamps} stamps, ${k7.cheers} cheers)`);
+        k7tags += k7.tags; k7turns += k7.turns; k7stamps += k7.stamps;
         if (replays === 1) {
           let dev = 0, samples = 0;
           while (await page.evaluate(() => !!window.krTest.replay())) { dev = Math.max(dev, await page.evaluate(() => window.krTest.replayDev())); samples++; await page.waitForTimeout(120); }
@@ -470,7 +486,7 @@ async function hiddenElsewhere(browser) {
   const browser = await chromium.launch();
   try {
     await slice(browser, { viewport: { width: 1280, height: 620 } }, 'computer');   // a short laptop window: the browser's own bars take the rest
-    await slice(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, 'phone');
+    await slice(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, every: true }, 'phone');   // every touch, as before Dec 10
     await replayRepeat(browser);
     await hiddenElsewhere(browser);
     const want = ['receive', 'serve', 'set', 'attack', 'defend'];

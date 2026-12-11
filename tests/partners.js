@@ -6,12 +6,13 @@
 //  3. A partner with no world player keeps everything where it was (only her personality is saved).
 //  4. Reading her never changes the save, except through her own skill sheet and look (training, the Wardrobe).
 //  5. Leaving Lily: her sheet, XP and body go; her name and look stay with the world player.
-//  6. The weekly rules are unchanged: chemistry +0.4 a week (not while Lily is hurt) and +3 a match, up to 100;
+//  6. Her weekly training is unchanged since Stage 0; chemistry follows the Stage 3 rules (section 13) and nothing while Lily is hurt;
 //     her training follows the same XP rule as before Stage 0, dice for dice.
 //  7. No other part of the game reads who she is straight from c.partner (it would miss the world player).
 //  8. Stage 1: the partnership's record and former partners, the season goal, and her requests (when they come, what they cost).
 // 11. Stage 4 part: asking her to work on a skill (odds, waiting after a no, twice the XP there, a little less elsewhere).
 // 10. Stage 4 part: the team coach (share of prize money, faster chemistry gains only, help after a talk).
+// 13. Stage 3: chemistry in three parts (old saves carry over, equal parts play as one number did, each part rises and falls) and court side.
 // 12. Stage 4 part: training days with her partner (the cap, auto days, the player's days, faster together-skills, the rest unchanged).
 //  9. Stage 2: she may leave only after a warning 4 to 8 weeks before the pick, for a real reason; asking odds are sensible.
 // Run: node tests/partners.js   (under 1 s)
@@ -39,7 +40,7 @@ const HELPERS = `
 `;
 function load() {
   const ctx = vm.createContext({});
-  const names = ['ptHome', 'ptView', 'ptSheet', 'ptFirst', 'ptMove', 'ptDrop', 'ptHomeFix', 'ptChem', 'ptMatch', 'ptWeek', 'ptGrow', 'ptKeep', 'ptAge', 'ptOverFix', 'ptSplit', 'ptXpm', 'cmTraitOf', 'cmFit', 'ptStartHist', 'ptHistFix', 'ptEndHist', 'ptEx', 'ptExIn', 'ptEvent', 'ptGoalSet', 'ptGoalNow', 'ptGoalEnd', 'ptRqDue', 'ptRqAsked', 'ptRqYes', 'PT_RQ', 'PT_GOALS', 'ptLeaveWhy', 'ptLeaveDue', 'ptLeaveRoll', 'ptLeaving', 'ptLeaveStay', 'ptNewSeason', 'ptAskOdds', 'PT_LEAVE', 'PT_ASK', 'ptCoach', 'ptCoachSet', 'ptCoachFee', 'PT_COACH', 'ptFocus', 'ptFocusLeft', 'ptFocusOdds', 'ptFocusWait', 'ptFocusCan', 'ptFocusAsk', 'PT_FOCUS', 'PT_SH', 'ptShareCap', 'ptShareDays', 'ptShareX', 'PT_NEEDS', 'PT_CHEM', 'CM_PGROW', 'wdNew', 'wdById', 'wdAdd', 'wdLilyPair', 'wdLilyRelease', 'reseed', 'rnd', 'oneOf', 'SK', 'clamp', 'cmOvr', 'cmNeed', 'cmAgeMult'];
+  const names = ['ptHome', 'ptView', 'ptSheet', 'ptFirst', 'ptMove', 'ptDrop', 'ptHomeFix', 'ptChem', 'ptMatch', 'ptWeek', 'ptGrow', 'ptKeep', 'ptAge', 'ptOverFix', 'ptSplit', 'ptXpm', 'cmTraitOf', 'cmFit', 'ptStartHist', 'ptHistFix', 'ptEndHist', 'ptEx', 'ptExIn', 'ptEvent', 'ptGoalSet', 'ptGoalNow', 'ptGoalEnd', 'ptRqDue', 'ptRqAsked', 'ptRqYes', 'PT_RQ', 'PT_GOALS', 'ptLeaveWhy', 'ptLeaveDue', 'ptLeaveRoll', 'ptLeaving', 'ptLeaveStay', 'ptNewSeason', 'ptAskOdds', 'PT_LEAVE', 'PT_ASK', 'ptCoach', 'ptCoachSet', 'ptCoachFee', 'PT_COACH', 'ptFocus', 'ptFocusLeft', 'ptFocusOdds', 'ptFocusWait', 'ptFocusCan', 'ptFocusAsk', 'PT_FOCUS', 'PT_SH', 'PT_CP', 'PT_SIDE', 'ptCp', 'ptCpFix', 'ptChemP', 'ptMatchFx', 'ptSides', 'ptSideSet', 'ptSideFx', 'ptSideMatch', 'ptPrefOf', 'ptLilySide0', 'ptPartSide0', 'ptAbsW', 'ptShareCap', 'ptShareDays', 'ptShareX', 'PT_NEEDS', 'PT_CHEM', 'CM_PGROW', 'wdNew', 'wdById', 'wdAdd', 'wdLilyPair', 'wdLilyRelease', 'reseed', 'rnd', 'oneOf', 'SK', 'clamp', 'cmOvr', 'cmNeed', 'cmAgeMult'];
   vm.runInContext('(function () {' + HELPERS + src('17-world.js') + '\n' + src('30a-partner.js') + '\nthis.api = {' + names.map((n) => n + ': ' + n).join(', ') + '};\n}).call(this);', ctx, { filename: 'partners' });
   return ctx.api;
 }
@@ -110,10 +111,10 @@ function oldGrow(CM, p) {
 for (const growth of ['rising', 'steady', 'peaked']) {
   const o = oldCareer(5); o.partner.growth = growth; o.age = 15; o.stage = 'youth'; o.s = Object.fromEntries(A.SK.map((k) => [k, 70]));
   const n = clone(o); n.world = o.world; A.ptHomeFix(n);
-  A.reseed(77); const ref = clone(o.partner); for (let w = 0; w < 60; w++) { oldGrow(o, ref); ref.chem = Math.min(100, (ref.chem || 0) + 0.4); }
+  A.reseed(77); const ref = clone(o.partner); const c0 = ref.chem || 0; for (let w = 0; w < 60; w++) oldGrow(o, ref); ref.chem = (Math.min(100, c0 + 60 * A.PT_CP.week.com) + Math.min(100, c0 + 60 * A.PT_CP.week.tru) + c0) / 3;
   A.reseed(77); for (let w = 0; w < 60; w++) A.ptWeek(n);
   const v = A.ptView(n);
-  check(JSON.stringify(v.s) === JSON.stringify(ref.s) && JSON.stringify(v.xp) === JSON.stringify(ref.xp) && Math.abs(v.chem - ref.chem) < 1e-9, growth + ' partner: 60 weeks of training and chemistry match the rule before Stage 0');
+  check(JSON.stringify(v.s) === JSON.stringify(ref.s) && JSON.stringify(v.xp) === JSON.stringify(ref.xp) && Math.abs(v.chem - ref.chem) < 0.01, growth + ' partner: 60 weeks of training match the rule before Stage 0; chemistry follows Stage 3 (Communication and Trust +' + A.PT_CP.week.com + ' a week, Rhythm only from days together)');
 }
 {
   const c = oldCareer(6); A.ptHomeFix(c); c.partner.chem = 99; c.inj = 2; A.ptWeek(c);
@@ -129,13 +130,14 @@ for (const growth of ['rising', 'steady', 'peaked']) {
   A.ptEvent(c, true, (b) => b || 'Champion'); c.titles.push({ y: 2040, n: 'Open B' });
   const h = c.partner.h;
   check(h.w === 2 && h.l === 1 && h.t === 1 && h.fw === 'Open A, 2040' && h.best === 'Champion', 'matches and events together fill the record: wins, losses, titles, first win, best finish');
-  const chem0 = c.partner.chem; A.ptMatch(c); check(c.partner.chem === Math.min(100, chem0 + 3) && h.w === 2, 'a match with no result (older callers) still adds chemistry only');
+  const cp0 = A.ptCp(c); A.ptMatch(c); const cp1 = A.ptCp(c);
+  check(Math.abs(cp1.com - Math.min(100, cp0.com + A.PT_CP.match.com)) < 1e-9 && Math.abs(cp1.rhy - Math.min(100, cp0.rhy + A.PT_CP.match.rhy)) < 1e-9 && h.w === 2, 'a match with no result (older callers) still adds chemistry only');
   c.stage = 'college'; A.ptGoalSet(c, 'dev', 40); check(c.partner.goal.dn === 2 && A.ptGoalNow(c, 40).need === 2, 'develop together: the pair should gain 2 OVR in college (3 in youth, 1 as a pro)');
   A.ptGoalSet(c, 'titles', 40); c.titles.push({ y: 2040, n: 'Open C' });
   const G = A.ptGoalNow(c, 40); check(G.ok && G.now === 1, 'the titles goal counts titles won since it was set');
   A.ptGoalSet(c, 'climb', 40); check(A.ptGoalNow(c, 33).need === 32 && !A.ptGoalNow(c, 33).ok && A.ptGoalNow(c, 32).ok, 'climb: ranked at least a fifth higher (40 needs 32)');
-  const ch1 = c.partner.chem; const E = A.ptGoalEnd(c, 30);
-  check(E.ok && c.partner.goal === null && c.partner.gl.length === 1 && c.partner.chem === Math.min(100, ch1 + 6) && A.ptGoalEnd(c, 30) === null, 'a goal is settled once at the next pick; a met goal adds 6 chemistry');
+  const t1 = A.ptCp(c).tru; const E = A.ptGoalEnd(c, 30);
+  check(E.ok && c.partner.goal === null && c.partner.gl.length === 1 && Math.abs(A.ptCp(c).tru - Math.min(100, t1 + 6)) < 1e-9 && A.ptGoalEnd(c, 30) === null, 'a goal is settled once at the next pick; a met goal adds 6 Trust');
   A.ptEndHist(c); const ex = c.exes[0];
   check(ex.wid === c.partner.wid && ex.w === 2 && ex.t === 1 && ex.gm === 1 && ex.gn === 1, 'when the partnership ends it joins the former partners with its record and goals');
   check(A.ptExIn(c, '999-' + ex.wid) === ex && A.ptExIn(c, '998-999') === null && A.ptExIn(c, null) === null, 'a world team holding a former partner is found by its team id');
@@ -188,8 +190,8 @@ for (const growth of ['rising', 'steady', 'peaked']) {
   check(!A.ptCoach(c) && A.ptCoachFee(c, 10000) === 0, 'no coach: no fee');
   A.ptCoachSet(c, true); check(A.ptCoach(c) && c.partner.tc.y === 2050, 'hired: saved on the partnership (she goes when the partnership ends)');
   check(A.ptCoachFee(c, 10000) === 10000 * A.PT_COACH.fee && A.ptCoachFee(c, 0) === 0, 'her fee is ' + Math.round(A.PT_COACH.fee * 100) + '% of Lily\'s prize, nothing when there is none');
-  A.ptChem(c, 2); check(Math.abs(c.partner.chem - (40 + 2 * A.PT_COACH.chem)) < 1e-9, 'chemistry gains are ' + A.PT_COACH.chem + 'x');
-  A.ptChem(c, -4); check(Math.abs(c.partner.chem - (40 + 2 * A.PT_COACH.chem - 4)) < 1e-9, 'chemistry losses are not changed');
+  A.ptChemP(c, null, 2); check(Math.abs(c.partner.chem - (40 + 2 * A.PT_COACH.chem)) < 1e-9, 'chemistry gains are ' + A.PT_COACH.chem + 'x');
+  A.ptChemP(c, null, -4); check(Math.abs(c.partner.chem - (40 + 2 * A.PT_COACH.chem - 4)) < 1e-9, 'chemistry losses are not changed');
   c.partner.chem = 50; const s1 = A.ptLeaveStay(c); A.ptCoachSet(c, false); const s0 = A.ptLeaveStay(c);
   check(Math.abs(s1 - s0 - A.PT_COACH.talk) < 1e-9 && !A.ptCoach(c), 'after a talk about leaving she stays ' + Math.round(A.PT_COACH.talk * 100) + ' points more often with a coach; letting the coach go ends it');
 }
@@ -234,6 +236,51 @@ for (const growth of ['rising', 'steady', 'peaked']) {
   const n = clone(c); n.partner = null; check(Object.keys(A.ptShareX(n, D)).length === 0, 'with no partner nothing changes');
   const sub = clone(c); sub.partner.sub = true; check(Object.keys(A.ptShareX(sub, D)).length === 0 && A.ptShareCap(sub) === 0, 'a stand-in partner changes nothing');
   check(A.ptShareCap(Object.assign(clone(c), { stage: 'youth' })) === A.PT_SH.cap.youth && A.ptShareCap(Object.assign(clone(c), { stage: 'college' })) === A.PT_SH.cap.college, 'her schedule: ' + A.PT_SH.cap.youth + ' days in youth, ' + A.PT_SH.cap.college + ' in college, ' + cap + ' as a pro');
+}
+// 13. Stage 3: three chemistry parts and court side
+{
+  const c = oldCareer(13); c.year = 2050; c.week = 20; A.ptHomeFix(c); c.partner.chem = 57; delete c.partner.cp;
+  const snap = JSON.stringify(c); const P0 = A.ptCp(c); A.ptSides(c); A.ptMatchFx(c, 0, false);
+  check(P0.com === 57 && P0.tru === 57 && P0.rhy === 57 && JSON.stringify(c) === snap, 'an older save reads its one chemistry number as all three parts, and reading changes nothing');
+  check(A.ptCpFix(c) === true && c.partner.cp.tru === 57 && (c.sideP === 'L' || c.sideP === 'R') && A.ptCpFix(c) === false, 'the repair saves the parts and Lily\'s side once');
+  // equal parts play exactly as one chemistry number did (both players on their own side)
+  const old = (x, fit) => { const fb = fit + Math.floor(x / 25); return { mental: fb, set: Math.round(fb * 0.75), pass: Math.round(fb * 0.5), hit: 0 }; };
+  let same = true;
+  for (const x of [0, 10, 24, 25, 40, 49.5, 77, 100]) for (const fit of [-4, 0, 4]) {
+    const d = clone(c); d.partner.cp = { com: x, tru: x, rhy: x }; d.partner.chem = x; d.partner.cf = { l: 100, p: 100 };
+    const F = A.ptMatchFx(d, fit, false), o = old(x, fit);
+    if (F.com !== Math.round(x) || F.p.some((q) => JSON.stringify(q) !== JSON.stringify(o))) same = false;
+  }
+  check(same, 'a pair with all three parts equal (and settled on their sides) gets exactly the old chemistry and fit effects');
+  const F2 = A.ptMatchFx(Object.assign(clone(c), { partner: Object.assign(clone(c.partner), { cp: { com: 80, tru: 10, rhy: 50 } }) }), 0, false);
+  check(F2.com === 80 && F2.p[0].mental === 0 && F2.p[0].set === Math.round(2 * 0.75) && F2.p[0].pass === Math.round(3 * 0.5), 'each part drives its own effect: Communication the calls and receive, Trust morale, Rhythm the set');
+  const FS = A.ptMatchFx(c, 4, true); check(FS.com === 0 && FS.p.every((q) => !q.mental && !q.set && !q.pass && !q.hit), 'a stand-in partner gets no chemistry, fit or side effects');
+  // rises and falls
+  const m = clone(c); m.partner.cp = { com: 40, tru: 40, rhy: 40 }; m.partner.ls = 0;
+  A.ptMatch(m, true); let Q = A.ptCp(m);
+  check(Q.com === 40 + A.PT_CP.match.com && Q.rhy === 40 + A.PT_CP.match.rhy && Q.tru === 40 + A.PT_CP.match.win, 'a win: Communication +' + A.PT_CP.match.com + ', Rhythm +' + A.PT_CP.match.rhy + ', Trust +' + A.PT_CP.match.win);
+  A.ptMatch(m, false); A.ptMatch(m, false); const t2 = A.ptCp(m).tru; A.ptMatch(m, false);
+  check(Math.abs(A.ptCp(m).tru - (t2 + A.PT_CP.match.loss + A.PT_CP.runFall)) < 1e-9, 'from the ' + A.PT_CP.run + 'rd loss in a row, Trust falls');
+  check(Math.abs(m.partner.chem - (A.ptCp(m).com + A.ptCp(m).tru + A.ptCp(m).rhy) / 3) < 0.01, 'the chemistry the rest of the game reads is the average of the three');
+  const w = clone(c); w.partner.cp = { com: 40, tru: 40, rhy: 40 }; w.partner.lm = A.ptAbsW(w); w.inj = 0;
+  A.ptWeek(w, 3); check(Math.abs(A.ptCp(w).rhy - (40 + 3 * A.PT_CP.day)) < 1e-9, 'three training days together: Rhythm +' + (3 * A.PT_CP.day).toFixed(1));
+  A.ptWeek(w, 0); check(Math.abs(A.ptCp(w).rhy - (40 + 3 * A.PT_CP.day + A.PT_CP.apart)) < 1e-9, 'a training week apart: Rhythm fades');
+  const r0 = A.ptCp(w).rhy; A.ptWeek(w, null); check(A.ptCp(w).rhy === r0, 'an event week leaves Rhythm alone');
+  const com0 = A.ptCp(w).com; w.week += A.PT_CP.rust; A.ptWeek(w, null);
+  check(Math.abs(A.ptCp(w).com - (com0 + A.PT_CP.week.com + A.PT_CP.rustFall)) < 1e-9, A.PT_CP.rust + ' weeks without a match together: Communication rusts');
+  const gm = clone(c); gm.partner.cp = { com: 40, tru: 40, rhy: 40 }; A.ptGoalSet(gm, 'titles', 40); A.ptGoalEnd(gm, 40);
+  check(A.ptCp(gm).tru === 40 + A.PT_CP.goalMiss, 'a missed season goal costs Trust');
+  // court side
+  const sd = clone(c); sd.partner.cf = {};
+  check(A.ptPrefOf('w12') === A.ptPrefOf('w12') && ['L', 'R'].includes(A.ptPartSide0(sd)), 'each player has a fixed preferred side');
+  const S0 = A.ptSides(sd); check(S0.l === sd.sideP && !S0.lo && S0.p !== S0.l, 'Lily plays her own side unless the pair chooses otherwise');
+  A.ptSideSet(sd, sd.sideP === 'L' ? 'R' : 'L'); const S1 = A.ptSides(sd);
+  check(S1.lo && A.ptSideFx(sd)[0] === A.PT_SIDE.max, 'switched: Lily is on her off side and loses ' + A.PT_SIDE.max + ' in passing and hitting');
+  const F3 = A.ptMatchFx(sd, 0, false); check(F3.p[0].hit === -A.PT_SIDE.max && F3.p[0].pass === Math.round(Math.floor(57 / 25) * 0.5) - A.PT_SIDE.max, 'the off-side cost reaches the match');
+  for (let i = 0; i < 13; i++) A.ptMatch(sd, true);
+  check(sd.partner.cf.l === 13 * A.PT_SIDE.cf && A.ptSideFx(sd)[0] < A.PT_SIDE.max, 'comfort builds with matches there (' + sd.partner.cf.l + '%): the cost shrinks');
+  for (let i = 0; i < 20; i++) A.ptMatch(sd, true); check(A.ptSideFx(sd)[0] === 0, 'fully comfortable: no cost');
+  const pr = A.ptSides(sd); check(pr.po === (pr.p !== A.ptPartSide0(sd)), 'her partner\'s side is the other one, off side when it isn\'t hers');
 }
 // 7. who she is is read only through src/30a
 {

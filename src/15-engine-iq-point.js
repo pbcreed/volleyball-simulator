@@ -18,6 +18,7 @@
   // GAP2.dig0 adds less to her dig (GAP2.dig of each point is taken back), and a blocker's stuffs shrink toward GAP2.blk
   // as her Block rises from GAP2.blk0 to GAP2.blk0 + 20. Youth numbers have no reference (gap 4), so they barely move.
   // Weekly re-tune (Dec 9): dig 0.2 -> 0.22 and dig0 55 -> 45, giving back the pro kill rate that graded digs took.
+  var KR_HAB = { k: 0.8 };   // 1C: how much harder a hitter with no volleyball IQ leans on her favourites (0 = everyone mixes alike)
   var GAP2 = { dig: 0.22, dig0: 45, blk: 0.8, blk0: 45 };
   function realDig(plan, raw) { return iqOn(plan) ? GAP2.dig * Math.max(0, raw - GAP2.dig0) : 0; }
   function realBlk(plan, bs) { return iqOn(plan) ? 1 - (1 - GAP2.blk) * clamp((bs - GAP2.blk0) / 20, 0, 1) : 1; }
@@ -68,44 +69,6 @@
     }
     return { u: Math.round(best.u * 100) / 100, v: Math.round(best.v * 100) / 100, gain: bv };
   }
-  // the rally so far as a timeline: where everyone is when the decision comes up (K3 draws it)
-  function krNow(m, ev, T, plan) {
-    var tl = ev.length ? spBuild(ev, T, plan, 2, m.tlSeed) : null, t = 0;
-    if (tl && tl.acts.length) t = tl.acts[tl.acts.length - 1].t;
-    return { tl: tl, t: t };
-  }
-  // before the serve there is no timeline yet: everyone at their serve formation
-  function krForm(T, sv, si, plan, ev) { return { tl: null, t: 0, form: spForm(T, sv, si, spBlocker(T, sv, plan, ev), (ev.sp && ev.sp.at) || {}) }; }
-  // A decision point. info: { player, options [{ id, label, m (mastery) }], aims, area, ai { tech, aim, spot }, see(R), ... }.
-  // The choice { tech, aim, spot } is checked against what she can do; anything else falls back to the AI's choice
-  // for that part. The decision answers once: a committed choice can't be taken back (driver.commit).
-  function krAsk(m, kind, ev, info, done) {
-    m.n = (m.n || 0) + 1;
-    var R = srng(hashN('krsee:' + m.seed + ':' + m.n)), d = { kr: true, kind: kind, touch: kind, ev: ev, n: m.n, player: info.player, opponent: info.opponent || null,
-      options: info.options || [], aims: info.aims || null, area: info.area || null, seam: !!info.seamOk, hes: !!info.hesOk, now: info.now || null, info: info.facts || {}, _ai: info.ai };
-    d.see = info.see ? info.see(R) : null;   // drawn once, here, and then fixed
-    d.cover = info.cover || null;
-    d.resume = function (choice) {
-      var ch = choice && typeof choice === 'object' ? choice : {}, ai = info.ai || {}, ok = {};
-      ok.tech = d.options.some(function (o) { return o.id === ch.tech; }) ? ch.tech : ai.tech;
-      if (info.aimOk) ok.aim = ch.aim != null && info.aimOk(ch.aim) ? info.aimOk(ch.aim) : ai.aim || null;
-      ok.spot = d.area && ch.spot ? krClamp(d.area, ch.spot) : ai.spot || null;
-      if (info.seamOk) ok.seam = ch.seam === 'mine' || ch.seam === 'yours' ? ch.seam : null;   // K4b (choice 7A): who takes a seam ball, called before the attack
-      if (info.hesOk) ok.hes = typeof ch.hes === 'boolean' ? ch.hes : !!ai.hes;   // K4b (choices 4A, 5A): hold the swing a beat
-      m.log.push({ kind: kind, n: d.n, choice: ok, raw: JSON.parse(JSON.stringify(ch)), same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai.hes : undefined }) });
-      return done(ok);
-    };
-    return { decision: d };
-  }
-  // Where each shot can be aimed (the defending team's frame): around the shot's usual spot, inside the court.
-  // Within the area the odds don't change yet (K2); the ball lands where she aimed in the timeline.
-  var KR_AIM_R = { cross: 1.4, line: 1.2, middle: 1.3, cut: 0.8, poke: 0.9, roll: 1.5, highline: 1.1 };
-  function krAimArea(dcs, hy, t) { var c = spLoc(dcs, spShotPt(dcs, hy, t)); return { u: clamp(c.u, 0.6, 7.6), v: clamp(c.v, -3.6, 3.6), r: KR_AIM_R[t] || 1.2 }; }
-  function krAimClamp(A, a) {
-    if (!A || !a) return null;
-    var du = a.u - A.u, dv = a.v - A.v, d = Math.sqrt(du * du + dv * dv), k = d > A.r ? A.r / d : 1;
-    return { u: Math.round(clamp(A.u + du * k, 0.4, 7.7) * 100) / 100, v: Math.round(clamp(A.v + dv * k, -3.7, 3.7) * 100) / 100 };
-  }
   // the block-call mix chooseCall draws from (no dice): for what a hitter can read off the blocker
   function callMix(mode, hitter, blocker, sq) {
     var okC = function (c) { return abM(blocker, CALLAB[c]) > 0; }, ok = CALLS.filter(okC), AK = hitter._atk || hitter.atk || DEF_ATK;
@@ -124,107 +87,7 @@
     });
     return out;
   }
-  // One match in which the career character (us[ci]) plays the rallies `on(k)` says (k = rally number) as key rallies.
-  // driver.decision() is the pending decision, driver.commit(decision, choice) answers it once, driver.next() plays on.
-  function krMatch(us, them, fmt, plan, len, seed, from, ci, on) {
-    var kr = { kr: true, i: ci, on: on || function () { return true; }, log: [] };
-    var ctx = matchCtx(seed == null ? newSeed() : seed), pl = Object.assign({}, plan, { spatial: true });
-    var driver = ctx.run(function () { return matchDriver(us, them, fmt, pl, len, from, kr); }), next = driver.next;
-    driver.seed = driver.M.seed = ctx.seed; driver.kr = kr;
-    driver.next = function (choice) { return ctx.run(function () { return next(choice); }); };
-    driver.decision = function () { var p = driver.pending(); return p && p.kr ? p : null; };
-    driver.commit = function (d, choice) { if (!d || driver.pending() !== d) return false; driver.next(choice); return true; };
-    driver.dice = function (R) { ctx.random = R; };   // Key Rallies K5: a prediction's copy switches to dice of its own at the decision
-    return driver;
-  }
-  // A key rally at rally k of a match being watched: its dice (derived from the match's seed, so the same rally gives the
-  // same key rally every time) and where it starts from (the state after rally k-1, keeping a timeout of ours already
-  // called before it). The one place this is worked out: the live key rally (src/22) and a saved match replayed (src/30c).
-  function krFrom(M, k) {
-    return { seed: k ? resimSeed(M, k, 'kr') : M.seed, from: k ? { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k), forceTO: !!(M.rallies[k] && M.rallies[k].to === 0) } : null };
-  }
-  // Plays a decided key rally again from her picks as she gave them (driver.kr.log's raw choices, in order; a missing one is
-  // a Hand back) and the rest of the match on its own. The same picks give the same match (tests/match-resume.js).
-  function krReplay(M, k, fmt, plan, len, ci, picks) {
-    var f = krFrom(M, k), drv = krMatch(M.us, M.them, fmt, plan, len, f.seed, f.from, ci, function (n) { return n === k; }), i = 0, g = 0, d;
-    drv.next();
-    while (!drv.M.res && g++ < 20000) { d = drv.decision(); if (d && drv.M.rallies.length === k) drv.commit(d, (picks || [])[i++] || {}); else drv.next(); }
-    return drv;
-  }
 
-  // Key Rallies K5 (Eli, Dec 7; rebuilt Dec 8): "what if". A prediction plays copies of the rally: the match's dice
-  // up to the decision she is looking at (her committed choices replayed, so the copy stands exactly where she stands),
-  // then dice of its own, seeded only from what she can see (the decision, her read, her what-if), never from the match.
-  // What she can't see and the engine already drew (the hitter's shot at a defend decision, a fake at an adjust) is drawn
-  // again from her read, and the opponents' next choice (their block call, their serve) comes from her read too, unless the
-  // what-if sets it (opt.force: the ghost sets her read's likeliest answer, krLikely). Copies stop when the point ends or
-  // her next decision comes up (opt.full: they play to the end of the point, her later decisions as she'd play them herself).
-  // The real match, its dice and its player objects are never touched: the copies use their own players.
-  // src: the key rally as it started ({ us, them, fmt, plan, len, seed, from, k, ci }, players as krSnap took them).
-  // log: her committed choices so far (driver.kr.log). Returns { runs: [{ end: 'won'|'lost'|'on', ev, r, d }], ok }.
-  function krSnap(ps) { return JSON.parse(JSON.stringify(ps, function (k, v) { return k === '_lock' ? undefined : v; })); }
-  function krPredPick(m, key, ok) {
-    var P = m && m.pred; if (!P || P.used[key]) return null;
-    P.used[key] = 1;
-    var f = P.force && P.force[key];
-    if (f != null && (!ok || ok.indexOf(f) >= 0)) return f;
-    var mix = P.see && P.see[key]; if (!mix) return null;
-    var ks = Object.keys(mix).filter(function (k) { return mix[k] > 0 && (!ok || ok.indexOf(k) >= 0); });
-    return ks.length ? ks[pick(ks, function (k) { return mix[k]; })] : null;
-  }
-  function krPredict(src, log, d, choice, opt) {
-    opt = opt || {};
-    var N = opt.n || 24, at = d.n, runs = [], ok = true, prior = log.slice(0, at - 1).map(function (x) { return x.raw || x.choice; });   // as she gave them, so the replay checks them the same way
-    var see = d.kind === 'adjust' ? { fake: { seen: 1 } } : d.see || {};
-    var key = JSON.stringify({ k: src.k, kind: d.kind, n: at, prior: prior, see: d.see || null, c: choice || {}, f: opt.force || null });
-    for (var i = 0; i < N; i++) {
-      var from = src.from ? { r: src.from.r, rallies: src.from.rallies.slice(), forceTO: src.from.forceTO } : null;
-      var drv = krMatch(krSnap(src.us), krSnap(src.them), src.fmt, JSON.parse(JSON.stringify(src.plan)), src.len, src.seed, from, src.ci, function (n) { return n === src.k; });
-      var k0 = src.k, ev0 = 0, run = null, guard = 0, q;
-      drv.next();
-      while (!run && guard++ < 400) {
-        if (drv.M.rallies.length > k0) { var r = drv.M.rallies[k0]; run = { end: r.win === 0 ? 'won' : 'lost', ev: r.ev.slice(ev0), r: r }; break; }
-        if (drv.M.res) break;
-        q = drv.decision();
-        if (!q) { drv.next(); continue; }
-        if (q.n < at) { drv.commit(q, prior[q.n - 1]); continue; }
-        if (q.n === at) {
-          if (q.kind !== d.kind) { ok = false; break; }   // the copy must stand where she stands
-          ev0 = q.ev.length;
-          if (!opt.exact) { drv.kr.pred = { see: see, force: opt.force || null, used: {} }; drv.dice(srng(hashN('krpred:' + key + ':' + i))); }
-          drv.commit(q, choice || {});
-          continue;
-        }
-        if (q.kind === 'adjust' && d.kind === 'attack' && !opt.exact) { drv.commit(q, { tech: (choice || {}).tech, aim: (choice || {}).aim }); continue; }   // her shot stays as she planned it
-        if (opt.full) { drv.commit(q, {}); continue; }   // to the end of the point: her later decisions as she would play them herself
-        run = { end: 'on', ev: q.ev.slice(ev0), d: q };
-      }
-      if (!run) { ok = false; break; }
-      runs.push(run);
-    }
-    return { runs: runs, ok: ok };
-  }
-  // Key Rallies (Eli, Dec 8, choice 3A): the single most likely way her pick plays out, as she pictures it. Their answer is
-  // the one her read rates likeliest (their shot when she defends, their block call when she attacks, their serve when she
-  // receives); the copies play to the end of the point, and the most common run of touches is the one returned.
-  // Her read only: nothing the real rally has drawn is used. Returns { run, top: { key, id } | null, n, ok }.
-  function krTopRead(d) {
-    var s = d.see || {}, key = d.kind === 'defend' ? 'shots' : d.kind === 'attack' ? 'calls' : d.kind === 'receive' ? 'types' : null, mix = key && s[key];
-    if (!mix) return null;
-    var best = null; Object.keys(mix).forEach(function (k) { if (mix[k] > 0 && (best == null || mix[k] > mix[best])) best = k; });
-    return best == null ? null : { key: key, id: best };
-  }
-  function krLikely(src, log, d, choice, opt) {
-    opt = opt || {};
-    var top = krTopRead(d), f = null; if (top) { f = {}; f[top.key] = top.id; }
-    var res = krPredict(src, log, d, choice, { n: opt.n || 24, force: f, full: true }), G = {}, best = null;
-    res.runs.forEach(function (run) {
-      var sig = run.end + '|' + run.ev.map(function (e) { return e.a + e.s + (e.i != null ? e.i : ''); }).join(',');
-      G[sig] = G[sig] || { n: 0, run: run }; G[sig].n++;
-      if (!best || G[sig].n > best.n) best = G[sig];
-    });
-    return { run: best ? best.run : null, top: top, n: res.runs.length, ok: res.ok && !!best };
-  }
 
   function rally(T, sv, rotIdx, fmt, plan, streak, line, manual) {
     var A = T[sv], B = T[1 - sv], ev = [], text = '';
@@ -289,9 +152,10 @@
         player: rp, opponent: server, area: { kind: 'box', u0: 0.5, u1: 9, v0: -4.4, v1: 4.4 }, now: krForm(T, sv, si, plan, ev),
         facts: { server: si, base: spLoc(B.cs, spRecvPt(B.cs, rme)) },
         ai: { spot: null },
-        see: function (R) {
-          var ty = serveTypes(), top = Object.keys(ty).reduce(function (a, b) { return ty[b] > ty[a] ? b : a; }), sg = krSigma(rp._rd || 50, 0);
-          return { types: krBlur(R, ty, sg), zones: krBlur(R, krNorm(serveZW(top)), sg), sigma: Math.round(sg * 100) / 100 };
+        see: function (R, fk) {
+          var ty = serveTypes(), top = Object.keys(ty).reduce(function (a, b) { return ty[b] > ty[a] ? b : a; });
+          var L = krLearn(krSigma(rp._rd || 50, 0) * (fk || 1), iqSeen(plan, 'zone', sv, si), rp, plan, krNote(plan, sv, si, 'z')), sg = L.sigma;   // 2B: sharper with every serve this server has hit
+          return { types: krHonest(krBlur(R, ty, sg), sg, KR_TAU.types), zones: krHonest(krBlur(R, krNorm(serveZW(top)), sg), sg, KR_TAU.zones), sigma: Math.round(sg * 100) / 100, sd: { types: krDoubt(sg, KR_TAU.types), zones: krDoubt(sg, KR_TAU.zones) }, seen: L.n };
         }
       }, function (ch) { if (ch.spot) ev.sp.at['r' + (1 - sv) + rme] = ch.spot; return resolveServe(null); });
     }

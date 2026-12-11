@@ -163,6 +163,10 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 .krWhat, .krPv { scroll-margin-bottom: 68px; }
 .krAct .btn { flex: 1 1 auto; min-height: 36px; }
 #krBtn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
+#krBtn .krData { display: block; position: relative; height: 4px; margin-top: 3px; background: rgba(127, 127, 127, .35); border-radius: 2px; overflow: hidden; }
+#krBtn .krData i { display: block; height: 100%; background: currentColor; opacity: .55; }
+#krBtn .krData.on i { opacity: 1; }
+#krBtn .krData::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: currentColor; }
 @media (pointer: coarse) { .krOpts .btn, .krAct .btn { min-height: 42px; } }
 /* Stadium (Eli, Dec 8, choice 1B): the key rally is a dark command bar along the bottom of a full-size court on wide screens
    (the court sits a little higher, its top sky trimmed: stFit), a dark sheet under the court on phones; Stadium's own words */

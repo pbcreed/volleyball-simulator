@@ -54,9 +54,64 @@
     if (!r.trait && r.name) { cmTraitOf(r); return true; }   // no world player: she keeps everything, and her personality is saved now
     return false;
   }
-  function ptChem(c, d) { var r = c && c.partner; if (r) r.chem = clamp((r.chem || 0) + (d > 0 && r.tc ? d * PT_COACH.chem : d), 0, PT_CHEM.max); }   // a team coach speeds up gains (Stage 4)
-  // a training week: chemistry (not while Lily is hurt) and her own training (a match together: ptMatch, below)
-  function ptWeek(c) { if (c.partner && !c.inj) ptChem(c, PT_CHEM.week); ptGrow(c); }
+  /* ---- Stage 3 (docs/partners.md, 1C): chemistry in three parts, each 0 to 100 and each able to fall.
+       com  Communication: block calls and seam calls (the match's plan.chem), and serve-receive calls (+pass)
+       tru  Trust: morale (+mental), how wins, losses, requests and the season goal are handled
+       rhy  Rhythm: the set and the hit connecting (+set), built on training days together (7B)
+     c.partner.cp = {com, tru, rhy}; c.partner.chem stays as their average, which is what the rest of the game reads
+     (leaving, asking odds, the record). A save from before Stage 3 starts all three parts at its one chemistry number,
+     and a pair with all three parts equal plays exactly as one chemistry number did (ptMatchFx). ---- */
+  var PT_CP = { k: ['com', 'tru', 'rhy'], match: { com: 3, rhy: 2, win: 3, loss: 1 }, week: { com: 0.2, tru: 0.2 }, day: 0.2, apart: -0.5,
+    run: 3, runFall: -2, rust: 6, rustFall: -0.5, goalMiss: -4 };
+  var PT_CPN = { com: 'Communication', tru: 'Trust', rhy: 'Rhythm' };
+  // the three parts (read only: a partnership from before Stage 3 reads as its one chemistry number three times)
+  function ptCp(c) {
+    var r = c && c.partner; if (!r) return null;
+    var b = clamp(+r.chem || 0, 0, PT_CHEM.max), P = r.cp && typeof r.cp === 'object' ? r.cp : {}, o = {};
+    PT_CP.k.forEach(function (k) { o[k] = typeof P[k] === 'number' && P[k] === P[k] ? P[k] : b; });
+    return o;
+  }
+  // saved once (migrate, and the first change): the parts, and Lily's preferred side
+  function ptCpFix(c) {
+    var ch = false, r = c && c.partner;
+    if (r && !r.sub && JSON.stringify(r.cp) !== JSON.stringify(ptCp(c))) { r.cp = ptCp(c); ch = true; }
+    if (c && !c.retired && c.sideP !== 'L' && c.sideP !== 'R') { c.sideP = ptLilySide0(c); ch = true; }
+    return ch;
+  }
+  function ptCpSync(r) { r.chem = Math.round((r.cp.com + r.cp.tru + r.cp.rhy) / 3 * 100) / 100; }
+  // change one part (k) or all three (k null) by d; a team coach speeds up gains (Stage 4)
+  function ptChemP(c, k, d) {
+    var r = c && c.partner; if (!r || !d) return; var P = r.cp = ptCp(c);
+    (k ? [k] : PT_CP.k).forEach(function (q) { P[q] = clamp(P[q] + (d > 0 && r.tc ? d * PT_COACH.chem : d), 0, PT_CHEM.max); });
+    ptCpSync(r);
+  }
+  // story choices and her requests: a yes builds Trust (a no that costs her something is the request's own text)
+  function ptChem(c, d) { ptChemP(c, 'tru', d); }
+  // a training week (not while Lily is hurt): Communication and Trust a little; Rhythm from the days they train together
+  // (sh, from ptShareDays), and it fades in a training week spent apart. sh null: not a training week (an event week).
+  // Communication rusts after PT_CP.rust weeks with no match together. Then her own training.
+  function ptWeek(c, sh) {
+    var r = c.partner;
+    if (r && !c.inj) {
+      ptChemP(c, 'com', PT_CP.week.com); ptChemP(c, 'tru', PT_CP.week.tru);
+      if (sh != null && !r.sub) ptChemP(c, 'rhy', sh > 0 ? PT_CP.day * sh : PT_CP.apart);
+      if (r.lm != null && ptAbsW(c) - r.lm >= PT_CP.rust) ptChemP(c, 'com', PT_CP.rustFall);
+    }
+    ptGrow(c);
+  }
+  // what chemistry, fit and court side do to the two players for a match: [lily, partner] changes to mental, set, pass and hit,
+  // and com for the match plan (block and seam calls). fit: the archetype fit bonus (+4 great, -4 poor). A stand-in (sub): none.
+  // With all three parts at one number x this is exactly the rule before Stage 3: mental +fb, set +round(fb*0.75),
+  // pass +round(fb*0.5) for fb = fit + floor(x/25), and plan.chem x.
+  function ptMatchFx(c, fit, sub) {
+    var P = sub ? { com: 0, tru: 0, rhy: 0 } : ptCp(c) || { com: 0, tru: 0, rhy: 0 }, f = sub ? 0 : fit || 0;
+    var fm = f + Math.floor(P.tru / 25), fs = f + Math.floor(P.rhy / 25), fp = f + Math.floor(P.com / 25), S = sub ? null : ptSideFx(c);
+    return { com: Math.round(P.com), p: [0, 1].map(function (i) {
+      var o = { mental: fm, set: Math.round(fs * 0.75), pass: Math.round(fp * 0.5), hit: 0 };
+      if (S && S[i]) { o.pass -= S[i]; o.hit -= S[i]; }
+      return o;
+    }) };
+  }
   // partners train on the same XP rules Lily does: a skill point costs the same, younger is faster, higher is slower.
   // A rising partner trains like Lily on a normal Balanced week; a steady one a bit less; a peaked one doesn't improve
   // (now and then she slips a point). They coast once they're clearly better than Lily.
@@ -123,8 +178,12 @@
   function ptExIn(c, tid) { if (!tid) return null; var ids = String(tid).split('-'); for (var i = 0; i < ids.length; i++) { var e = ptEx(c, +ids[i]); if (e) return e; } return null; }
   // a match together: chemistry and the record (first win too); an event together: titles and best finish
   function ptMatch(c, win, evName) {
-    ptChem(c, PT_CHEM.match);
-    var h = c.partner && c.partner.h; if (!h || win == null) return;
+    var r = c.partner; if (!r) return;
+    ptChemP(c, 'com', PT_CP.match.com); ptChemP(c, 'rhy', PT_CP.match.rhy);
+    ptChemP(c, 'tru', win === false ? PT_CP.match.loss : PT_CP.match.win);
+    r.ls = win === false ? (r.ls || 0) + 1 : 0; if (r.ls >= PT_CP.run) ptChemP(c, 'tru', PT_CP.runFall);   // a losing run wears on Trust
+    r.lm = ptAbsW(c); ptSideMatch(c);
+    var h = r.h; if (!h || win == null) return;
     h[win ? 'w' : 'l']++; h[win ? 'sw' : 'sl'] = (h[win ? 'sw' : 'sl'] || 0) + 1; if (win && !h.fw) h.fw = (evName || 'a match') + ', ' + c.year;
   }
   function ptEvent(c, champ, best) { var h = c.partner && c.partner.h; if (!h) return; if (champ) h.t++; h.best = best(h.best); }
@@ -143,7 +202,7 @@
   function ptGoalEnd(c, rank) {
     var G = ptGoalNow(c, rank); if (!G) return null;
     var r = c.partner; r.gl = (r.gl || []).concat([{ y: r.goal.y, k: G.k, ok: G.ok }]).slice(-12); r.goal = null;
-    if (G.ok) ptChem(c, 6);
+    ptChemP(c, 'tru', G.ok ? 6 : PT_CP.goalMiss);   // met: +6 Trust; missed: a little less
     return G;
   }
   // her requests: on a story-question week, due when she has been with Lily for a while and hasn't asked lately (draws one die when due)
@@ -250,4 +309,31 @@
       o[k] = all > 0 ? PT_SH.solo + (PT_SH.on - PT_SH.solo) * on / all : 1;
     });
     return o;
+  }
+
+  /* ---- Stage 3 (docs/partners.md, 5B): court side. Each player prefers the left or the right side. Lily's preference is
+     saved on the career (c.sideP); a partner's comes from her world player (or her name, without one). The pair chooses
+     where Lily plays (c.partner.sd, default her own side). A player on her off side passes and hits a little worse
+     (PT_SIDE.max points) until comfort builds there: c.partner.cf = {l, p}, 0 to 100, +PT_SIDE.cf a match on that side. ---- */
+  var PT_SIDE = { max: 3, cf: 4 };
+  function ptPrefOf(key) { return hashN(String(key) + ':side') % 2 ? 'R' : 'L'; }
+  function ptLilySide0(c) { return c.sideP === 'L' || c.sideP === 'R' ? c.sideP : ptPrefOf('lily:' + (c.bd ? c.bd.adultH + ':' + c.bd.mpH : '') + ':' + (c.past ? c.past.bg + ':' + c.past.kid : '')); }
+  function ptPartSide0(c) { var r = c.partner, v = ptView(c); return v ? ptPrefOf(r.wid ? 'w' + r.wid : v.name || 'x') : 'L'; }
+  // where each plays now: { l: Lily's side, p: her partner's, lo/po: off side? }
+  function ptSides(c) {
+    var r = c.partner; if (!r || r.sub) return null;
+    var l = r.sd === 'L' || r.sd === 'R' ? r.sd : ptLilySide0(c), p = l === 'L' ? 'R' : 'L';
+    return { l: l, p: p, lo: l !== ptLilySide0(c), po: p !== ptPartSide0(c) };
+  }
+  function ptSideSet(c, side) { var r = c.partner; if (r && !r.sub && (side === 'L' || side === 'R')) r.sd = side; }
+  // pass and hit points each loses on her off side: [lily, partner]
+  function ptSideFx(c) {
+    var S = ptSides(c); if (!S) return [0, 0]; var cf = c.partner.cf || {};
+    return [S.lo ? Math.round(PT_SIDE.max * (1 - clamp(cf.l || 0, 0, 100) / 100)) : 0, S.po ? Math.round(PT_SIDE.max * (1 - clamp(cf.p || 0, 0, 100) / 100)) : 0];
+  }
+  // a match played: comfort grows for whoever is on her off side
+  function ptSideMatch(c) {
+    var S = ptSides(c); if (!S) return; var r = c.partner; r.cf = r.cf || {};
+    if (S.lo) r.cf.l = Math.min(100, (r.cf.l || 0) + PT_SIDE.cf);
+    if (S.po) r.cf.p = Math.min(100, (r.cf.p || 0) + PT_SIDE.cf);
   }
