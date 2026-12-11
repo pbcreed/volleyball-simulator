@@ -1058,7 +1058,7 @@
       }
     }
     if (lgShow()) legendDraw('court');   // Legend: hero shots, set point color drain (src/24)
-    if (play && play.tlr && !play.tlr.step) kcDraw();   // K7: her pick tags, the turning point, the line call (src/22a)
+    if (play && play.tlr && (!play.tlr.step || play.tlr.tags)) kcDraw();   // K7: her pick tags, the turning point, the line call (src/22a)
     if (action || key) drawKeyBeat(action, key, keyAge, L);
     if (play && play.replay && !play.done) { cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'left'; px(cx, 4, 4, 70, 14, L); cx.fillStyle = pal(tok('--sand')); cx.fillText('REPLAY', 9, 14); cx.textAlign = 'center'; }
     if (paused && play && !play.done) {

@@ -211,6 +211,11 @@
           player: server, opponent: rcv, now: krForm(T, sv, si, plan, ev),
           options: SR.can.map(function (t) { return { id: t, label: SVL[t], m: t === 'basic' ? 1 : abM(server, t) }; }),
           aims: sAims, aimOk: aimOf, ai: { tech: stype, aim: aimOf(aimId(ri, aiZone, aiWeak)) },
+          own: function (t, z) {   // 4B: her own chance to miss this serve (a zone, or the range over the zones when she leaves the aim to herself)
+            var svX = eff(server, 'serve', sv, streak), agX = serveAgg(), stX = t === 'basic' ? 1 : abM(server, t), one = function (zz) { return serveErrP(t, zz, svX, agX, stX); };
+            if (z && SZQ[z]) return { err: one(z) };
+            var all = Object.keys(SZQ).map(one); return { lo: Math.min.apply(null, all), hi: Math.max.apply(null, all) };
+          },
           see: function (R) {   // how well each of them passes, as she reads them
             var sg = krSigma(sk0, 0);
             return { sigma: Math.round(sg * 100) / 100, recv: B.ps.map(function (p) { var R2 = rsr(p); return { pass: Math.round(p.pass + 10 * sg * krGauss(R)), weak: R2.weak.slice(), side: R2.side }; }) };
@@ -224,11 +229,32 @@
         });
       }
       return serveRest();
+      // the server's own chance to miss this serve into this zone: her serving, the serve, the wind and weather, the
+      // pressure, how well she knows the serve, and how fine the target is. Nothing about the receivers. One formula for the
+      // rally (serveOdds) and for what a key rally shows her about herself (Eli, Dec 11, choice 4B).
+      function serveAgg() { return sv === 0 ? ({ tough: [1.25, 1.2], safe: [0.8, 0.8], weak: [1, 1], spread: [1, 1] })[plan.serve] : (({ tough: [1.25, 1.2], safe: [0.8, 0.8] })[OPX.serve] || [1, 1]); }
+      function serveErrP(st, zone, svvX, aggX, stmX) {
+        var SQx = SVQ[st], pErr = 0.085 * Math.exp((50 - svvX) / 22) * aggX[0] * SQx.err * (SQx.g ? Math.exp(Math.max(0, SQx.g - svvX) / 20) : 1), pE0 = pErr, wsS = spk(server, 'wind');
+        if (ENV.str) {   // serving with the wind sails long
+          var withW = (A.cs === 0 && ENV.wind > 0) || (A.cs === 1 && ENV.wind < 0);
+          if (st === 'sky') pErr *= 1 + 0.3 * ENV.str;
+          if (withW) pErr *= 1 + 0.12 * ENV.str;
+          if (withW && zone === 'deep') pErr *= 1 + 0.15 * ENV.str;
+          else pErr *= 1 + 0.04 * ENV.str;
+        }
+        if (ENV.str && wsS) pErr = pE0 + (pErr - pE0) * Math.max(0, 1 - wsS);
+        if (ENV.wx === 'drizzle') pErr *= 1.1;
+        if (ENV.wx === 'hot') pErr *= 1.05;
+        if (PRESS.on && mode !== 'tough') pErr *= 0.78;
+        pErr *= 1 + (1 - stmX) * 0.9;   // a new serve misses a lot until it has reps
+        if (PRESS.on && abM(server, 'ice')) pErr *= 1 - 0.3 * abM(server, 'ice');
+        return pErr * SZQ[zone].e;
+      }
       function serveRest() {
       rcv.mor = clamp((rcv.mor || 0) - 0.05 * clamp((55 - rcv.mental) / 25, 0, 1.4), -1, 1);   // getting picked on wears on a shaky head
       var onWeak = krS ? krWeak && RR.side !== 'none' : RR.side !== 'none' && rnd() < (smart ? 0.55 : 0.33), struggle = RR.weak.indexOf(stype) >= 0;
       var faceSign = (1 - sv) === 0 ? 1 : -1, wside = onWeak ? (RR.side === 'right' ? faceSign : -faceSign) : 0;
-      var agg = sv === 0 ? ({ tough: [1.25, 1.2], safe: [0.8, 0.8], weak: [1, 1], spread: [1, 1] })[plan.serve] : (({ tough: [1.25, 1.2], safe: [0.8, 0.8] })[OPX.serve] || [1, 1]);
+      var agg = serveAgg();
       var svv = eff(server, 'serve', sv, streak), psv = eff(rcv, 'pass', 1 - sv, streak) - (PRESS.on ? Math.max(0, 50 - rcv.mental) * 0.12 : 0) - Math.max(0, -(rcv.mor || 0)) * 6 - (onWeak ? 5 : 0) - (struggle ? 6 : 0) - (ENV.sun && B.cs === 0 ? (stype === 'sky' ? 8 : 3) : 0), sp2 = svv + SQ.pr;
       server.st.sva++;
       var snp = spk(server, 'sniper'); if (snp) { if (server._lock && server._lock.r === rcv) server._lock.n++; else server._lock = { r: rcv, n: 1 }; psv -= Math.min(4, server._lock.n - 1) * 3 * snp; }   // Target Lock
@@ -238,25 +264,23 @@
       return finishServe(krS ? krZone : chosenZone);
 
       function serveOdds(zone) {
-        var ZQ = { body: { e: 0.85, a: 0.8, p: 0 }, deep: { e: 1.3, a: 1.1, p: 2 }, short: { e: 1.25, a: 0.7, p: 1 }, seam: { e: 1, a: 1.35, p: 2 }, line: { e: 1.35, a: 1.15, p: 2 } }[zone], receive = psv - ZQ.p + (1 - stm) * 5;   // 3B: a shaky serve that goes in is often a hopeful one, easier to pass
+        var ZQ = SZQ[zone], receive = psv - ZQ.p + (1 - stm) * 5;   // 3B: a shaky serve that goes in is often a hopeful one, easier to pass
         if (ev.sp) { var spR = spRecvAdj(ev.sp, T, 1 - sv, ri, zone, stype, wside); if (spR) receive += spR; }
-        var pErr = 0.085 * Math.exp((50 - svv) / 22) * agg[0] * SQ.err * (SQ.g ? Math.exp(Math.max(0, SQ.g - svv) / 20) : 1), pAce = 0.0135 * Math.exp((sp2 - receive) / 22) * agg[1] * SQ.ace, pShank = 0.012 * Math.exp((sp2 - receive) / 20) + 0.04 * Math.exp((35 - receive) / 12);
-        var wsS = spk(server, 'wind'), wsR = spk(rcv, 'wind'), pE0 = pErr, pA0 = pAce, pS0 = pShank;
+        var pErr = serveErrP(stype, zone, svv, agg, stm), pAce = 0.0135 * Math.exp((sp2 - receive) / 22) * agg[1] * SQ.ace, pShank = 0.012 * Math.exp((sp2 - receive) / 20) + 0.04 * Math.exp((35 - receive) / 12);
+        var wsS = spk(server, 'wind'), wsR = spk(rcv, 'wind'), pA0 = pAce, pS0 = pShank;   // the server's own error chance is serveErrP's, whole
         if (ENV.str) {   // serving with the wind sails long; into the wind, floaters dance
           var withW = (A.cs === 0 && ENV.wind > 0) || (A.cs === 1 && ENV.wind < 0), floaty = stype !== 'topspin';
-          if (stype === 'sky') { pErr *= 1 + 0.3 * ENV.str; pAce *= 1 + 0.25 * ENV.str; pShank *= 1 + 0.2 * ENV.str; }   // the skyball lives and dies by the wind
-          if (withW) { pErr *= 1 + 0.12 * ENV.str; pAce *= 1 - 0.05 * ENV.str; }
-          if (withW && zone === 'deep') pErr *= 1 + 0.15 * ENV.str;
-          else { pErr *= 1 + 0.04 * ENV.str; if (floaty) { pAce *= 1 + 0.15 * ENV.str; pShank *= 1 + 0.1 * ENV.str; } }
+          if (stype === 'sky') { pAce *= 1 + 0.25 * ENV.str; pShank *= 1 + 0.2 * ENV.str; }   // the skyball lives and dies by the wind
+          if (withW) pAce *= 1 - 0.05 * ENV.str;
+          if (!(withW && zone === 'deep') && floaty) { pAce *= 1 + 0.15 * ENV.str; pShank *= 1 + 0.1 * ENV.str; }
         }
-        if (ENV.str && wsS) { pErr = pE0 + (pErr - pE0) * Math.max(0, 1 - wsS); pAce = Math.max(pAce, pA0) * (1 + 0.2 * ENV.str * wsS); pShank *= 1 + 0.12 * ENV.str * wsS; }
+        if (ENV.str && wsS) { pAce = Math.max(pAce, pA0) * (1 + 0.2 * ENV.str * wsS); pShank *= 1 + 0.12 * ENV.str * wsS; }
         if (ENV.str && wsR) { pAce = pA0 + (pAce - pA0) * Math.max(0, 1 - 0.9 * wsR); pShank = pS0 + (pShank - pS0) * Math.max(0, 1 - 0.9 * wsR); }
-        var wet = ENV.wx === 'drizzle'; if (wet) { pErr *= 1.1; pShank *= 1.15; }
-        if (ENV.wx === 'hot') pErr *= 1.05;
-        if (PRESS.on && mode !== 'tough') { pErr *= 0.78; pAce *= 0.85; }
-        pErr *= 1 + (1 - stm) * 0.9; pAce *= 0.7 + 0.3 * stm;   // a new serve misses a lot until it has reps
-        if (PRESS.on && abM(server, 'ice')) { var icm = abM(server, 'ice'); pErr *= 1 - 0.3 * icm; pAce *= 1 + 0.15 * icm; }
-        pErr *= ZQ.e; pAce *= ZQ.a; if (zone === 'seam') pShank *= iqOn(plan) && B.ps.length === 2 ? 1 + 1.5 * (1 - seamP(B.ps, 1 - sv, plan)) : 1.15;   // K4b: the seam serve tests their communication
+        var wet = ENV.wx === 'drizzle'; if (wet) pShank *= 1.15;
+        if (PRESS.on && mode !== 'tough') pAce *= 0.85;
+        pAce *= 0.7 + 0.3 * stm;   // a new serve misses a lot until it has reps (serveErrP), and aces less
+        if (PRESS.on && abM(server, 'ice')) pAce *= 1 + 0.15 * abM(server, 'ice');
+        pAce *= ZQ.a; if (zone === 'seam') pShank *= iqOn(plan) && B.ps.length === 2 ? 1 + 1.5 * (1 - seamP(B.ps, 1 - sv, plan)) : 1.15;   // K4b: the seam serve tests their communication
         var bdk = spk(rcv, 'bedrock'); if (bdk) { pAce *= 1 - 0.45 * Math.min(1.3, bdk); pShank *= 1 - 0.45 * Math.min(1.3, bdk); receive += 3 * bdk; }
         return { err: pErr, ace: pAce, shank: pShank, pass: receive, wet: wet, windRead: wsR };
       }
