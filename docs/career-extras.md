@@ -1,6 +1,6 @@
 # Career extras (ideas from Hoop Land)
 
-**Status: proposed.** Nothing here is built until Eli approves this plan and says go. Eli's picks come from the options page https://claude.ai/artifact/VL4NSfr8cX1jR8eW5zsGv8 (Dec 11, 2026). Hoop Land, a pixel basketball sim, is a reference for ideas only: nothing copies its look or content.
+**Status: approved** (Eli, 2026-12-11, answers in section 3). Each stage is built on Eli's go. Eli's picks come from the options page https://claude.ai/artifact/VL4NSfr8cX1jR8eW5zsGv8 (Dec 11, 2026). Hoop Land, a pixel basketball sim, is a reference for ideas only: nothing copies its look or content.
 
 Read this before you build any of these extras. How the systems they touch work today: `docs/world.md` (schools, events, tour), `docs/career-clock.md` (days, energy, injuries), `docs/partners.md` and `docs/handoff.md`.
 
@@ -30,12 +30,13 @@ Read this before you build any of these extras. How the systems they touch work 
 
 ## 3. Questions for Eli
 
-**Eli's answers (2026-12-11).** Q1 is still open.
+**Eli's answers (2026-12-11).**
+- **Q1:** all four: a scholarship share, a coach's style, a teammate who comes with the school, and a visit scene before she commits.
 - **Q2:** a. Settings are chosen on the career start screen and fixed for that career.
 - **Q3:** a, b and c. Reputation drives sponsor and NIL money, wildcards and partner interest.
 - **Q4:** four contests: **serving, hitting, blocking and defense**.
 - **Q5:** **bigger bonuses**: playing a drill well raises that session's gains. This is a deliberate exception to the "no manual bonus" rule, for drills only (see section 2).
-- **Q6:** **all ages, real-life coed 4s rules.** Skill gains are the same as a doubles match. Coed 4s gives a bigger boost to Mental and to energy than doubles, because casual, fun volleyball should refresh her.
+- **Q6:** **all ages, real-life coed 4s rules; youth play coed 4s in her own age group** (boys and girls her age, at the youth net heights). Skill gains are the same as a doubles match. Coed 4s gives a bigger boost to Mental and to energy than doubles, because casual, fun volleyball should refresh her.
 
 The options as first asked, kept for the record:
 
@@ -83,8 +84,8 @@ One pull request per stage, each on Eli's go. Rough sizes: small = a day of work
 | Stage | What the player gets | Moves careers? | Size | Done when |
 |---|---|---|---|---|
 | 1 | Difficulty settings (4B), chosen on the career start screen (Q2 a). | Only when a setting isn't Real | Small | With all settings on Real the seeded career and the stats baseline are identical to `main`. Each setting moves its one thing in the expected direction in a seeded comparison. Old saves load as Real. |
-| 2 | Casual coed 4s at every age, on real coed rules (Q6), and serving, hitting, blocking and defense contests (8B, Q4). | Only for a career that enters them | Medium | A career that never enters them is identical to `main`. Coed 4s gives the same skill gains as a doubles match and more Mental and energy. Rules and net heights are sourced in `docs/realism.md`. They never clash with a tournament week or the career clock's stops. Computer and phone. |
-| 3 | Richer school offers (1B, Q1). | Yes: growth and money in college | Small to medium | Old saves with a commitment keep it. Seeded careers before and after: OVR at 22 and college win rate reported. |
+| 2 | Casual coed 4s at every age, on real coed rules, youth in her own age group (Q6), and serving, hitting, blocking and defense contests (8B, Q4). | Only for a career that enters them | Medium | A career that never enters them is identical to `main`. Coed 4s gives the same skill gains as a doubles match and more Mental and energy. Rules and net heights are sourced in `docs/realism.md`. They never clash with a tournament week or the career clock's stops. Computer and phone. |
+| 3 | Richer school offers (1B): scholarship share, coach style, a teammate from the school, a visit scene (Q1 a+b+c+d). | Yes: growth and money in college | Small to medium | Old saves with a commitment keep it. Seeded careers before and after: OVR at 22 and college win rate reported. |
 | 4 | Feed and reputation (7C) driving money, wildcards and partner interest (Q3 a+b+c). | Yes: money, tour entry, partners | Medium | Reputation is repeatable from the career dice. Wildcards keep the world draw pure (`docs/world.md`). Seeded careers before and after: money at 30, pro win rate, partner OVR. Feed posts are short and never repeat in a row. |
 | 5 | Playable drills with bigger bonuses for playing well (8C, Q5). | Yes: growth for players who play drills | Medium | The bonus has a cap. A career that never plays a drill is identical to `main`. Seeded comparison: a perfect drill player against no drills, OVR at 22 and 30. Works on computer and phone. |
 
