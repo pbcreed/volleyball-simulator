@@ -169,6 +169,15 @@ Picking the same spec again (up to III): ability strength ×1 / ×1.5 / ×1.9, X
 - **Contests** serve w15, hit w25, block w37, def w43, each moved to the next free week. 8 entrants at the season's field level (`xcFieldLv`), 10 tries each, `xcTry` from her rating; sudden death for the lead. XP 8 in the skill (+4 top 3, +3 Mental for a win), a win pays $25 club budget / $100 NIL / $1,500 prize money, energy −3.
 - Save (optional): `c.xw` week of the last extra (`cmAbsW`), `c.xr` its result card, `c.xc` record `{coed: [w, l], serve: [wins, entries], ...}`. Fixture `v121-lily-extras.json`. Check: `tests/career-extras.js`.
 
+## Richer school offers (Dec 11, career extras stage 3)
+- `cmOffers` (src/30) passes each college offer through `cmOfferX`: no dice, everything from a hash of the world seed and the school, so the rest of the career's draws don't move.
+- **Scholarship share** `o.sch` (0.1 to 1, in 5% steps): Elite 0.3, Strong 0.5, Solid 0.7, +0.3 for the top 8% of her age group or +0.15 for the top 20%, ±0.1 by school. Each college year starts with `sch × CM_SCHOLAR` ($1,000) added to her NIL budget.
+- **Coach** `o.cs`, one of `CM_COACH` (def, serve, off, film), each with two skills that get ×`CM_COACHX` (1.1) XP for Lily in `cmGain` while she is at that school (`cmCoachX`). Her partner's growth isn't touched.
+- **Teammate** `o.tm` = `{wid, n, a, o}`: the world player at that school now, 19 or younger, closest to her OVR (`cmOfferMate`). Freshman year: `cmOfferMateAsk` puts her first on the ask list with a sure yes (if she is still there). `cmAskOff` builds one ask-list offer from a world player (also used by `cmAskList`).
+- **Visit**: the letters screen (`cmOffersHtml`, src/32) opens `cmVisitHtml`: the coach's pitch and up to three questions. Screen state only (`cmVisit`), never saved, no dice.
+- Old offers and schools have none of these fields and play as before (fixture `v122-lily-offer-extras.json`). Check: `tests/school-offers.js`.
+- Seeded to 22 (seeds 1 to 6, first choice everywhere): OVR at 22 57.2 before, 57.7 after; college record 41-221 (16%) before, 71-251 (22%) after, mostly from the teammate pick; NIL left at 22 $1,680 before, $3,690 after.
+
 ## Tuning knobs
 - `SPEC_T [41,51,63]`; conditioning thresholds [74,82,89]; vertical [34,44,51]; Sand Hound = skill threshold + 3.
 - Lily `cap.vj` 52. Bare's vertical cap = vj/0.85 + 4, so his current routine holds about 27".
