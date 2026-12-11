@@ -123,13 +123,31 @@
     return { decision: d };
   }
   // Where each shot can be aimed (the defending team's frame): around the shot's usual spot, inside the court.
-  // Within the area the odds don't change yet (K2); the ball lands where she aimed in the timeline.
+  // The ball lands where she aimed in the timeline, and (Eli, Dec 11, 4C) the aim counts: see KR_AIM below.
   var KR_AIM_R = { cross: 1.4, line: 1.2, middle: 1.3, cut: 0.8, poke: 0.9, roll: 1.5, highline: 1.1 };
   function krAimArea(dcs, hy, t) { var c = spLoc(dcs, spShotPt(dcs, hy, t)); return { u: clamp(c.u, 0.6, 7.6), v: clamp(c.v, -3.6, 3.6), r: KR_AIM_R[t] || 1.2 }; }
   function krAimClamp(A, a) {
     if (!A || !a) return null;
     var du = a.u - A.u, dv = a.v - A.v, d = Math.sqrt(du * du + dv * dv), k = d > A.r ? A.r / d : 1;
     return { u: Math.round(clamp(A.u + du * k, 0.4, 7.7) * 100) / 100, v: Math.round(clamp(A.v + dv * k, -3.7, 3.7) * 100) / 100 };
+  }
+  // Aim matters (Eli, Dec 11, choice 4C), for every hitter on the volleyball IQ engine. Two things follow the aimed point,
+  // and at the area's centre (the shot's usual spot) both are exactly what they were:
+  // - her error chance: times exp(KR_AIM.err per metre closer to the nearest line or the net than the usual spot),
+  //   within KR_AIM.lo to KR_AIM.hi. Painting the line is riskier; pulling the ball into the court is safer.
+  // - the dig: the defenders' time to the ball is worked out to the aimed point (spDigWho takes sp.aim), so a ball aimed
+  //   away from the digger is harder to reach and one aimed at her is easier.
+  // A hitter who isn't given an aim picks her own (krAimAI, no dice): away from the defender she can see, as far as
+  // her volleyball IQ carries (KR_AIM.ai of the area's radius at full IQ), never closer to a line than KR_AIM.safe
+  // unless the usual spot already is. Lily's own choice with no aim is that same aim, so copying the AI is the AI's match.
+  var KR_AIM = { err: 0.7, lo: 0.6, hi: 2.5, ai: 0.6, safe: 0.6 };
+  function krAimM(p) { return Math.min(p.u, 8 - p.u, 4 - Math.abs(p.v)); }
+  function krAimErr(A, a) { return A && a ? clamp(Math.exp((krAimM(A) - krAimM(a)) * KR_AIM.err), KR_AIM.lo, KR_AIM.hi) : 1; }
+  function krAimAI(A, g, w) {
+    var du = A.u - g.u, dv = A.v - g.v, d = Math.sqrt(du * du + dv * dv), k = A.r * KR_AIM.ai * clamp(w, 0, 1), need = Math.min(krAimM(A), KR_AIM.safe), a = null;
+    if (d < 0.3 || k < 0.05) return null;
+    for (var j = 0; j < 6 && k >= 0.05; j++, k *= 0.6) { a = krAimClamp(A, { u: A.u + du / d * k, v: A.v + dv / d * k }); if (krAimM(a) >= need - 1e-9) return a; }
+    return null;
   }
   // One match in which the career character (us[ci]) plays the rallies `on(k)` says (k = rally number) as key rallies.
   // driver.decision() is the pending decision, driver.commit(decision, choice) answers it once, driver.next() plays on.
