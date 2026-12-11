@@ -195,6 +195,7 @@ Picking the same spec again (up to III): ability strength ×1 / ×1.5 / ×1.9, X
 - **Play:** five reps of the timing bar; the green is wider for a better skill (14 + skill × 0.18 %, 14 to 32) and the marker speeds up each rep. Perfect (the middle `DR.perfect` = 35 % of the green) counts 1, Good `DR.good` 0.5, Miss 0. Space or Enter taps on a computer, the TAP! button on a phone. Stop closes it with no result. The clock waits while it is open ("A drill").
 - **Payoff** (Eli's Q5 "bigger bonuses", the one manual bonus in the game): `c.dr = { w: absolute week, k: skill, m, l: reps }`, `m = 1 + DR.max (0.5) × points / 5`. `cmDrillX` (in `cmDayGain`) multiplies that skill's daily training XP by `m` for the rest of the week. Cap: one skill, only days still to come, x1.5 at most, once a week; a poor drill never costs anything.
 - No career dice: the green's place uses the page's `Math.random`, so a career that never plays a drill is the same career. Fixture `v124-lily-drill.json`. Check: `tests/drills.js`.
+- **Seeded comparison** (six careers to 30, all-round plan, first choice everywhere): a player who plays a perfect drill every training week (about 700 drills) against one who never drills: OVR at 22 57.7 → 58.6, at 30 70.8 → 71.3; pro record 843-1203 (41 %) → 863-1254 (41 %). Small because the bonus touches one skill a week and skills near their ceiling grow slowly anyway; `DR.max` is the knob.
 
 ## Tuning knobs
 - `SPEC_T [41,51,63]`; conditioning thresholds [74,82,89]; vertical [34,44,51]; Sand Hound = skill threshold + 3.
