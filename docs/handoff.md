@@ -178,6 +178,17 @@ Picking the same spec again (up to III): ability strength ×1 / ×1.5 / ×1.9, X
 - Old offers and schools have none of these fields and play as before (fixture `v122-lily-offer-extras.json`). Check: `tests/school-offers.js`.
 - Seeded to 22 (seeds 1 to 6, first choice everywhere): OVR at 22 57.2 before, 57.7 after; college record 41-221 (16%) before, 71-251 (22%) after, mostly from the teammate pick; NIL left at 22 $1,680 before, $3,690 after.
 
+## Reputation and the feed (Dec 11, career extras stage 4)
+- Part `src/30e-reputation-feed.js`, table `REP`. `c.rep` 0 to 100, no dice: a new career starts at 5; an older save gets `cmRepGuess` once in `migrate()` (10 + 40 × (1 − ranking fraction) + 4 a title in the last two seasons).
+- **Up:** each finish (`cmRepFin`, from `cmFinishEvent`): `REP.fin` (champ 10, final 6, semi 4, qf 2, else 0.5) × `REP.tier` (local 1 … nationals 3, elite 3, worlds 4, olympics 5), shrinking as it nears 100 (× (1 − rep/120)); a win over a team 3+ OVR above her +1.2 (`cmRepWin`).
+- **Down:** weekly ×0.985 (`cmRepWeek`, from `cmWeekRun`), never below `REP.floor[stage]` × (1 − ranking fraction) (youth 25, college 40, pro 70); ×0.7 when she starts college or turns pro (`cmRepStage`).
+- **a. Money** every week: pro `(rep − 25)² × 0.45` (rep 60 is about $25K a year, rep 90 about $90K) to `c.money`, college `(rep − 25) × 3` to `c.nil`; a news line from "Sponsor" when she passes 40, 60, 80 (`c.repLv`).
+- **b. Wildcard** (`cmWcOk`, `cmWcCan`, from `cmEventNow`): from 50, one a season (`c.wc = {y, n}`), into an event she missed by ranking (youth), wins (college) or a full tour entry list (`lily.wc` in `wdTourEntry`: the last qualifier place, as the Futures federation place, so every other team keeps its place). Money and rest limits still apply. Today's world rarely fills a Challenge or Elite16 list, so the tour wildcard is rare.
+- **c. Partner odds** (`cmRepAsk`, in `cmAskOff`): + (rep − 40) / 250, with a line in the odds' tooltip.
+- **Feed** (`cmFeed`, `cmFeedRival`): a fans' post after every event (by finish), her partner's after a title, the rival's after a rivalry match; picked by a hash of the event, the next in the list when it would repeat the last post. Senders in `cmWho` (Fans, Sponsor, the partner, "<name> (rival)").
+- Shown on the Career screen's player card with a tooltip (`cmRepTip`). Fixture `v123-lily-reputation.json`. Check: `tests/reputation.js`.
+- **Seeded comparison** (six careers to 30, before and after this stage): money at 30 $85K → $163K (sponsors; a first try at × 1.2 gave $362K and was cut to × 0.45); pro record 836-1237 (40 %) → 752-1193 (39 %, different careers once money and wildcards differ); partner OVR 75 → 74; her OVR 71 → 71; reputation at 30 about 55.
+
 ## Tuning knobs
 - `SPEC_T [41,51,63]`; conditioning thresholds [74,82,89]; vertical [34,44,51]; Sand Hound = skill threshold + 3.
 - Lily `cap.vj` 52. Bare's vertical cap = vj/0.85 + 4, so his current routine holds about 27".

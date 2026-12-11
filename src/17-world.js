@@ -399,7 +399,8 @@
       var rk = 1; all.forEach(function (t) { if (ep[t.id] > lily.ep || (ep[t.id] === lily.ep && t.o >= lily.o)) rk++; });
       if (T.band && rk < T.band[0]) { st = 'high'; list.splice(at, 1); }
       // Futures: if she misses the cut, her federation's entry gives her the last qualifier place (like the real national quotas)
-      else if (st === 'out' && T.fed) { list.splice(at, 1); list.splice(cap - 1, 0, 'L'); st = 'qual'; fed = true; }
+      // a wildcard (Lily's reputation, src/30e) gives the same last qualifier place at any tier
+      else if (st === 'out' && (T.fed || lily.wc)) { list.splice(at, 1); list.splice(cap - 1, 0, 'L'); st = 'qual'; fed = true; }
     }
     list = list.slice(0, cap);
     var nd = T.q ? T.main - T.qa : T.main;
