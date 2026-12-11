@@ -18,6 +18,7 @@ const instrumented = instrument(html, `
   var krReadMoment0 = krReadMoment;
   krReadMoment = function (R, K, t0, t1, motion) { krReadMoment0(R, K, t0, t1, motion); if (R.tags) { window.krTest.rm++; var c = R.cues.filter(function (q) { return q.t > t0 && q.t <= t1 && Math.abs(q.t - R.tags[0].t0) < 1e-9; }); if (R.tags[0].stamp !== 'read' || !c.length) window.krTest.rmBad++; } };
   window.krTest = {
+    choice: function () { return play && play.kr && play.kr.d ? krChoice(play.kr.d, play.kr.sel) : null; },
     seeded: function (seed) { return function () { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 4294967296; }; },
     seedScene: function (seed) { rnd = this.seeded(seed); },
     live: function () { return play; },
@@ -249,6 +250,16 @@ async function decide(page, touch, label, step) {
     if (cz) covers++;
   }
   const dr = await page.evaluate(() => window.krTest.drawn());
+  if (s.d.kind === 'defend' && s.d.role === 'defend') {   // 9B: Call it, on the defender's panel
+    const c9 = await page.evaluate(() => {
+      const b = document.querySelector('#krPanel [data-krc]'); if (!b) return null;
+      const o = { text: b.textContent, off: b.disabled }; if (b.disabled) return o;
+      b.click(); const b2 = document.querySelector('#krPanel [data-krc]'); o.on = b2.getAttribute('aria-pressed') === 'true'; o.pick = window.krTest.choice ? window.krTest.choice() : null; o.sum = document.getElementById('krPanel').textContent.includes('call: ');
+      b2.click(); o.back = document.querySelector('#krPanel [data-krc]').getAttribute('aria-pressed') === 'false'; return o;
+    });
+    assert(c9 && /^Call it/.test(c9.text), 'a defender\'s panel offers Call it');
+    if (c9 && !c9.off) assert(c9.on && c9.back && c9.sum && c9.pick && typeof c9.pick.callIt === 'string', 'Call it switches on and off, the summary names the call, and her choice carries the shot she called');
+  }
   if (s.d.kind === 'defend') {
     assert(dr.contact && legend.includes('Contact'), 'their hitter\'s contact point is drawn when she defends');
     if (dr.call && dr.call !== 'pull') assert(dr.shades === 1 && legend.includes(dr.away ? 'No block' : 'Block'), 'the block call\'s hands are drawn (none when she blocks from away from the net)');

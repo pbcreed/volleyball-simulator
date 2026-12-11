@@ -4843,12 +4843,13 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
           var std = spDefPt(dcs, hp.y, CALLSET[call][1], false), tp = {}, Tf = {}, g0 = {}, R = function (t) { return SWINGS.indexOf(t) >= 0 ? 0.9 : 1.6; };
           Object.keys(mix).forEach(function (t) { tp[t] = spShotPt(dcs, hp.y, t); Tf[t] = spShotT(hp, tp[t], t, false, net, hB); g0[t] = spGain(spDigSlack(B, std, hp, tp[t], Tf[t], R(t), SWINGS.indexOf(t) >= 0), 6, 14); });
           var sp = iqSpot(spLoc(dcs, std), function (c) { var g = 0, pc = spP(dcs, c.u, c.v); Object.keys(mix).forEach(function (t) { if (mix[t] > 0) g += mix[t] * (spGain(spDigSlack(B, pc, hp, tp[t], Tf[t], R(t), SWINGS.indexOf(t) >= 0), 6, 14) - g0[t]); }); return g; });
-          return sp.gain > 0 ? { k: 'd' + ds + di, at: { u: sp.u, v: sp.v } } : null;
+          return { k: 'd' + ds + di, at: sp.gain > 0 ? { u: sp.u, v: sp.v } : null, cl: krCallAI(mix), i: di };   // cl: the shot she calls (9B), if her read is sure enough
         };
       }
       // how often this hitter sees the block in time to change her shot (no dice); K4: a smart hitter sees it more often
       function adjP() { var hsk = eff(hitter, 'hit', side, streak); return clamp(0.08 + ((iqAI && iqPart(plan, 'adj') ? (hsk + aiIQ(hitter, plan)) / 2 : hsk) - 50) / 70 + (sq === 'perfect' ? 0.08 : 0), 0.04, 0.45) * (0.3 + 0.7 * abM(hitter, 'vision')); }
       // Key Rallies K2: her attack. The AI's shot is drawn here with the automatic rally's dice; her shot and aim replace it.
+      var krCall = null;   // Eli, Dec 11 (9B): her own call of their shot in a key rally ({ i, t }; t null: as she would on her own, 'no': none)
       var krFocus = false;   // Eli, Dec 10 (12C): she used What if on this attack
       var krAlt = null;   // Eli, Dec 10 (8B): her backup shot if she sees the block move ('stay': keep her shot; null: her own call)
       if (side === 0 && dps.length === 2 && krMine(manual, 0, hitI)) {
@@ -4908,6 +4909,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
           return krAsk(manual, 'defend', ev, {
             player: dps[dme], opponent: hitter, now: nowD, area: areaD,
             options: (isBl ? okCalls : [ac]).map(function (c) { return { id: c, label: CALLL[c], m: abM(dps[blI], CALLAB[c]) }; }),
+            callOk: !isBl && iqOn(plan) ? AK.can.slice() : null,
             facts: { role: isBl ? 'block' : 'defend', sq: sq, hitter: hitI, call: ac, bases: basesD }, seamOk: iqOn(plan),
             ai: { tech: ac, spot: null },
             cover: function (c, spot) {   // the coverage view: what each of the hitter's shots meets for call c with her at spot (the tables and her spot, no dice)
@@ -4947,6 +4949,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
             var call = isBl ? ch.tech : ac;
             if (ch.spot) { ev.sp.once = ev.sp.once || {}; ev.sp.once['d' + dsd + dme] = ch.spot; }
             if (ch.seam) ev.sp.seam = { k: dsd, i: dme, call: ch.seam };
+            if (!isBl) krCall = { i: dme, t: ch.callIt || null };
             return resolveAttack(call, shot, dir, call !== ac ? 'block' : null);
           });
         }
@@ -4955,7 +4958,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
 
       function resolveAttack(call, shot, dir, coached, chosenAttack, krAim) {
         var iqD = iqDefPrep(), iqDs = iqD && iqD(call);   // Key Rallies K4: the defender's spot on her read (a spot the career character chose stays)
-        if (iqDs && !(ev.sp.once && ev.sp.once[iqDs.k]) && !(ev.sp.at && ev.sp.at[iqDs.k])) { ev.sp.once = ev.sp.once || {}; ev.sp.once[iqDs.k] = iqDs.at; }
+        if (iqDs && iqDs.at && !(ev.sp.once && ev.sp.once[iqDs.k]) && !(ev.sp.at && ev.sp.at[iqDs.k])) { ev.sp.once = ev.sp.once || {}; ev.sp.once[iqDs.k] = iqDs.at; }
         var defMental = dps.reduce(function (s2, p2) { return s2 + p2.mental + (p2.mor || 0) * 20; }, 0) / dps.length;
         var pMiss = CALLMISS[call] * (depth > 0 ? 1.8 : 1) * clamp(1.4 - defMental / 100, 0.6, 1.3) * (side === 1 && plan.chem ? 1 - plan.chem / 160 : 1);
         var cam = abM(dps[blI], CALLAB[call]) || 0.5, ldr = Math.max.apply(null, dps.map(function (p2) { return abM(p2, 'leader'); }));
@@ -5094,6 +5097,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
           if (coached === 'set') attackEvent.choice = setChoice;
           if (coached === 'attack') attackEvent.choice = chosenAttack;
         }
+        // 9B: the defender's call of the shot, settled now that the shot is hit. Her own call in a key rally replaces her instinct's.
+        var clT = iqDs ? iqDs.cl : null, clI = iqDs ? iqDs.i : 1 - blI;
+        if (krCall && krCall.i === clI && krCall.t) clT = krCall.t === 'no' ? null : krCall.t;
+        if (clT && !over && dps.length === 2) { var clOk = dir === clT, clP = dps[clI]; clP.mor = clamp((clP.mor || 0) + (clOk ? KR_CALL.up : -KR_CALL.down), -1, 1); attackEvent.cl = { i: clI, t: clT, ok: clOk }; }
         hitter.st.att++;
         var cs = null;
         if (side === 1) { line.calls = line.calls || {}; cs = line.calls[call] = line.calls[call] || { n: 0, stuff: 0, dig: 0, kill: 0, err: 0, miss: 0, nf: 0 }; cs.n++; if (miss) cs.miss++; }
@@ -5303,12 +5310,19 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // A decision point. info: { player, options [{ id, label, m (mastery) }], aims, area, ai { tech, aim, spot }, see(R), ... }.
   // The choice { tech, aim, spot } is checked against what she can do; anything else falls back to the AI's choice
   // for that part. The decision answers once: a committed choice can't be taken back (driver.commit).
+  // "Call it" (Eli, Dec 11, choice 9B), for every defender on the volleyball IQ engine: a defender who acts on her read
+  // and rates one shot at KR_CALL.min or more calls it. Called right, her morale rises by KR_CALL.up; called wrong, it
+  // drops by KR_CALL.down. Nothing else changes: the stakes are her head for the next rallies. Lily in a key rally may
+  // call the shot herself or leave it to her own instinct (this same rule); a called read that comes true counts twice
+  // for her Reading XP (krReads, src/22).
+  var KR_CALL = { min: 0.4, up: 0.08, down: 0.05 };
+  function krCallAI(mix) { var top = null; Object.keys(mix || {}).forEach(function (t) { if (top == null || mix[t] > mix[top]) top = t; }); return top != null && mix[top] >= KR_CALL.min ? top : null; }
   var KR_FOCUS = { see: 0.6, adj: 0.1 };   // What if on her attack (Eli, Dec 10, 12C): her read's noise times see; her chance to see the block move plus adj
   function krAsk(m, kind, ev, info, done) {
     m.n = (m.n || 0) + 1;
     // Eli, Dec 10 (choice 7): a touch she leaves to herself (plan.krAuto: her receive spot and her set by default) is
     // played exactly as an automatic rally plays it. It is no decision: nothing is asked and nothing joins her picks.
-    if (m.auto && m.auto[kind]) { var ai0 = info.ai || {}; return done({ tech: ai0.tech, aim: info.aimOk ? ai0.aim || null : undefined, spot: ai0.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai0.hes : undefined, focus: info.focusOk ? false : undefined, alt: info.altOk ? null : undefined }); }
+    if (m.auto && m.auto[kind]) { var ai0 = info.ai || {}; return done({ tech: ai0.tech, aim: info.aimOk ? ai0.aim || null : undefined, spot: ai0.spot || null, seam: info.seamOk ? null : undefined, callIt: info.callOk ? null : undefined, hes: info.hesOk ? !!ai0.hes : undefined, focus: info.focusOk ? false : undefined, alt: info.altOk ? null : undefined }); }
     var R = srng(hashN('krsee:' + m.seed + ':' + m.n)), d = { kr: true, kind: kind, touch: kind, ev: ev, n: m.n, player: info.player, opponent: info.opponent || null,
       options: info.options || [], aims: info.aims || null, area: info.area || null, seam: !!info.seamOk, hes: !!info.hesOk, alt: !!info.altOk, now: info.now || null, info: info.facts || {}, _ai: info.ai };
     d.see = info.see ? info.see(R) : null;   // drawn once, here, and then fixed
@@ -5318,16 +5332,18 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     d.cover = info.cover || null;
     d.own = info.own || null;   // 4B: her own numbers for a pick (never anything about their answer)
     d.open = info.open || null;
+    d.callOk = info.callOk || null;   // 9B: the shots she may call
     d.resume = function (choice) {
       var ch = choice && typeof choice === 'object' ? choice : {}, ai = info.ai || {}, ok = {};
       ok.tech = d.options.some(function (o) { return o.id === ch.tech; }) ? ch.tech : ai.tech;
       if (info.aimOk) ok.aim = ch.aim != null && info.aimOk(ch.aim) ? info.aimOk(ch.aim) : ai.aim || null;
       ok.spot = d.area && ch.spot ? krClamp(d.area, ch.spot) : ai.spot || null;
       if (info.seamOk) ok.seam = ch.seam === 'mine' || ch.seam === 'yours' ? ch.seam : null;   // K4b (choice 7A): who takes a seam ball, called before the attack
+      if (info.callOk) ok.callIt = ch.callIt === 'no' || info.callOk.indexOf(ch.callIt) >= 0 ? ch.callIt : null;   // Eli, Dec 11 (9B): she calls their shot (null: as she would on her own, krCallAI; 'no': no call)
       if (info.hesOk) ok.hes = typeof ch.hes === 'boolean' ? ch.hes : !!ai.hes;   // K4b (choices 4A, 5A): hold the swing a beat
       if (info.focusOk) ok.focus = !!ch.focus;   // 12C: she used What if on this decision
       if (info.altOk) ok.alt = ch.alt === 'stay' || d.options.some(function (o) { return o.id === ch.alt; }) ? ch.alt : null;   // Eli, Dec 10 (8B): her backup if she sees the block move (null: her own call)
-      m.log.push({ kind: kind, n: d.n, choice: ok, raw: JSON.parse(JSON.stringify(ch)), same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai.hes : undefined, focus: info.focusOk ? false : undefined, alt: info.altOk ? null : undefined }) });
+      m.log.push({ kind: kind, n: d.n, choice: ok, raw: JSON.parse(JSON.stringify(ch)), same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined, callIt: info.callOk ? null : undefined, hes: info.hesOk ? !!ai.hes : undefined, focus: info.focusOk ? false : undefined, alt: info.altOk ? null : undefined }) });
       return done(ok);
     };
     return { decision: d };
@@ -7648,6 +7664,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     set: { bump: 'A forearm set: safe, a little less accurate.', hand: 'A hand set: cleaner, but refs whistle doubles and lifts, more so with a wet ball.', option: 'Attack the ball on the second contact instead of setting.', fake: 'Show the attack on two, then hand set. A blocker who believes it is late to your partner; the set is a touch less accurate.' },
     shot: { cross: 'A hard swing across the court, to the far corner.', roll: 'A soft topspin shot over the block, deep into the court.' },
     serve: { basic: 'A plain serve: safe, rarely an ace.' },
+    callIt: 'Call it: she commits to the shot her read rates likeliest. Called right, her morale rises for the rallies that follow and the read counts twice for her Reading. Called wrong, her morale drops. Left alone, she calls on her own only when her read is sure. Every defender plays by this.',
     seam: 'A ball between you and your partner. Mine: you take it. Yours: she does. No call: whoever is closer goes. A call she misses can mean you both go for it, or neither does.',
     alt: 'If she sees the block move in time. Her call: she picks for herself. Stay: she hits this shot anyway. A named shot: she switches to it when it looks better against the block she sees.',
     hes: 'Hold your swing a beat to watch the defenders commit. They can\'t read you early and you see the court longer, but the swing is a little weaker and a little riskier.'
@@ -7776,7 +7793,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     };
     // how far from her pick it was played or came down (left out under 0.2 m: a zone's own spot says nothing new)
     var dist = function (lab) { if (!ball || !h.pt) return ''; var m = Math.sqrt(Math.pow(ball.x - h.pt.x, 2) + Math.pow(ball.y - h.pt.y, 2)); return m < 0.2 ? '' : ' ' + m.toFixed(1) + ' m from ' + lab + '.'; };
-    var k = h.kind, e, o, read = null, mine = false;
+    var k = h.kind, e, o, read = null, mine = false, called = null;
     if (k === 'receive') {
       e = find(function (x) { return x.a === 'serve' || x.a === 'serr' || x.a === 'ace'; });
       if (find(function (x) { return x.a === 'serr'; })) { w.push('Their serve went out.'); good = true; }
@@ -7792,6 +7809,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       e = find(function (x) { return x.a === 'attack' && x.s === 1; });
       if (e) {
         // Eli, Dec 10 (4B): her read next to what came. A fact, not a grade: the read was hers, the shot was theirs.
+        if (e.cl && e.cl.i === K.ci) { called = e.cl.ok; w.push(called ? 'Called it: ' + krDirW(e.cl.t) + '.' : 'She called ' + krDirW(e.cl.t) + '.'); }   // 9B: her call of the shot, settled
         if (h.rd && h.rd.k === 'shots' && h.rd.id && e.dir) { read = h.rd.id === e.dir; w.push(read ? 'You read ' + krDirW(h.rd.id) + ', and they hit it.' : 'You read ' + krDirW(h.rd.id) + ', they hit a ' + krShotW(e) + (e.adj ? ' after seeing the block.' : '.')); }
         else w.push('They hit a ' + krShotW(e) + '.');
         ball = flightOf(1, ['attack']);
@@ -7850,7 +7868,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         good = r2 ? r2.a === 'kill' : null;
       }
     }
-    return { n: n, txt: w.join(' '), pick: h.pt, ball: ball, good: good, read: read, mine: mine };   // read: her read came true (4B); mine: her own touch won the ball (6B)
+    return { n: n, txt: w.join(' '), pick: h.pt, ball: ball, good: good, read: read, mine: mine, called: called };   // read: her read came true (4B); mine: her own touch won the ball (6B)
   }
   // 2B on either court: her pick (gold, dashed), where the ball went (a ring, green or red) and a line between them
   // what her last pick led to (Eli, Dec 8): a ball mark where the ball went, a pixel check (green) or cross (red) above it,
@@ -7940,7 +7958,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var f = krOutcome(K, h, R.r.ev, R.tl, 0), rs = f && f.read === true && f.mine ? kcResT(R.tl, h) : null;
     if (rs == null || !isFinite(rs) || rs <= t0 || rs > t1) return;
     var her = arena.sides[0][K.ci], mate = arena.sides[0][1 - K.ci];
-    R.tags = [{ pl: her, txt: 'Read it!', t0: rs, t1: rs + 1.5, res: Infinity, good: null, row: 0, stamp: 'read' }];
+    R.tags = [{ pl: her, txt: f.called === true ? 'Called it!' : 'Read it!', t0: rs, t1: rs + 1.5, res: Infinity, good: null, row: 0, stamp: 'read' }];
     if (mate) R.tags.push({ pl: mate, txt: KC_CHEER[(K.k * 3 + j) % KC_CHEER.length], t0: rs + 0.25, t1: rs + 1.6, res: Infinity, good: null, stamp: 'cheer' });
     R.cues.push({ t: rs, fn: function () {
       var nw = performance.now(), b = arena.ball; R.rdAt = nw; arena.cheer = nw;
@@ -8016,7 +8034,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (fb && fb.txt) play.krFeed.push('<div class="setline">' + esc(fb.txt) + '</div>');
     }
     // Eli, Dec 10 (6B, 6C): a read that came true on a ball she won herself, in the feed with her partner's word (the replay stamps it)
-    if (r) K.hist.forEach(function (h, j) { var f2 = krOutcome(K, h, r.ev, r.tl, 0), mate = M.us[1 - K.ci]; if (f2 && f2.read === true && f2.mine) play.krFeed.push('<div class="setline"><b>Read it!</b>' + (mate ? ' ' + krNm(mate) + ': "' + KC_CHEER[(K.k * 3 + j) % KC_CHEER.length] + '"' : '') + '</div>'); });
+    if (r) K.hist.forEach(function (h, j) { var f2 = krOutcome(K, h, r.ev, r.tl, 0), mate = M.us[1 - K.ci]; if (f2 && f2.read === true && f2.mine) play.krFeed.push('<div class="setline"><b>' + (f2.called === true ? 'Called it!' : 'Read it!') + '</b>' + (mate ? ' ' + krNm(mate) + ': "' + KC_CHEER[(K.k * 3 + j) % KC_CHEER.length] + '"' : '') + '</div>'); });
     play.krFeed.push('<div class="setline">Key rally' + (K.n ? ': ' + K.n + (K.n > 1 ? ' decisions' : ' decision') : ': it never reached ' + esc((M.us[K.ci].name || 'Bare').split(' ')[0]) + '.' + (current.cm && !krManual() ? ' Take rally kept.' : '')) + '</div>');
     if (!K.n) sayPlay('It never reached ' + (M.us[K.ci].name || 'Bare').split(' ')[0] + '.' + (current.cm && !krManual() ? ' Take rally kept.' : ''));   // Eli, Dec 10 (9A)
     if (!(play.tlr && play.tlr.step)) play.krUndo = null;   // no last stretch to watch: nothing to take back
@@ -8028,7 +8046,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // Eli, Dec 10 (5C): a read of hers that came true (the read check) also earns KR_READ_XP, half Defense and half Mental
   // (the two skills her Reading and volleyball IQ come from). Counted on the rally (r.krr), added with the match's bonus (src/37).
   var KR_READ_XP = 1;
-  function krReads(K, r) { var n = 0; (K.hist || []).forEach(function (h) { var f = krOutcome(K, h, r.ev, r.tl, 0); if (f && f.read === true) n++; }); return n; }
+  function krReads(K, r) { var n = 0; (K.hist || []).forEach(function (h) { var f = krOutcome(K, h, r.ev, r.tl, 0); if (f && f.read === true) n++; if (f && f.called === true) n++; }); return n; }   // 9B: a called shot that comes counts twice
   function krSkillOf(d) { return d.kind === 'receive' ? 'pass' : d.kind === 'serve' ? 'serve' : d.kind === 'set' ? 'set' : d.kind === 'defend' ? (d.info && d.info.role === 'block' ? 'block' : 'def') : 'hit'; }
   function krXpSk(hist) { return (hist || []).map(function (h) { return h.sk; }).filter(function (k) { return SK.indexOf(k) >= 0; }); }
   // the shares are rounded to 0.001 and the last skill takes what's left, so three picks still add up to the full KR_XP (not 0.999)
@@ -8298,7 +8316,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var K = play.kr, pt = K.drv.point(), sc = pt.spotScore || [0, 0], we = d.ev.length ? d.ev[0].s === 0 : d.kind === 'serve';
     K.d = d; K.n++; K.at = performance.now(); K.pv = null; K.wr = -1;
     KRV.blk = null;
-    K.sel = { tech: d.options.length === 1 ? d.options[0].id : null, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null, hes: false, alt: null };
+    K.sel = { tech: d.options.length === 1 ? d.options[0].id : null, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null, hes: false, alt: null, callIt: false };
     if (d.kind === 'adjust') { K.sel.tech = d.info.dir; if (K.lastTech === d.info.dir && K.lastAim) K.sel.aim = K.lastAim; }
     $('krTitle').textContent = KR_KIND[d.kind] + ' · ' + ((d.player && d.player.name) || 'Bare').split(' ')[0];
     var fbl = $('krLast'); if (fbl) { fbl.textContent = KRV.fb && KRV.fb.txt ? KRV.fb.txt : ''; fbl.hidden = !(KRV.fb && KRV.fb.txt); }
@@ -8371,12 +8389,14 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (d.aims && s.tech) o.push(s.aim ? 'aim: yours' : 'aim: her usual');
     if (d.area) { var b = krBase(d); o.push(s.spot ? 'spot: move ' + Math.sqrt(Math.pow(s.spot.u - b.u, 2) + Math.pow(s.spot.v - b.v, 2)).toFixed(1) + ' m' : 'spot: stay'); }
     if (s.seam) o.push('seam ' + s.seam);
+    if (d.callOk) { var ct = s.callIt && krTopRead(d, krChoice(d, s)); o.push(ct ? 'call: ' + krDirW(ct.id) : 'call: her own'); }
     if (s.hes) o.push('hesitate');
     if (d.alt && s.alt) o.push('backup: ' + (s.alt === 'stay' ? 'stay' : esc(krAltLab(d, s.alt))));
     // what the picks do, under the line, instead of tooltips on the buttons (Eli, Dec 8: 5C); mastery with More, like the pips
     var why = [], op = s.tech && d.options.length > 1 ? d.options.filter(function (x) { return x.id === s.tech; })[0] : null;
     if (op) { if (krTip(d, op.id)) why.push(krTip(d, op.id)); if (KRV.trails) why.push('Mastery ' + Math.round(clamp(op.m || 0, 0, 1) * 100) + '%.'); }
     if (s.seam) why.push(KR_TIPS.seam);
+    if (d.callOk && s.callIt) why.push(KR_TIPS.callIt);
     if (s.hes) why.push(KR_TIPS.hes);
     if (d.alt && s.alt) why.push(KR_TIPS.alt);
     return o.join(' · ') + krOwnHtml(K, d, s) + (why.length ? '<span class="krWhy">' + esc(why.join(' ')) + '</span>' : '');
@@ -8427,6 +8447,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (d.seam) {   // K4b (Eli, Dec 7, choice 7A): who takes a ball between the two, called before the attack
       h += ['mine', 'yours'].map(function (k) { return '<button type="button" class="btn ghost" data-krs="' + k + '" aria-pressed="' + (s.seam === k) + '">' + (k === 'mine' ? 'Seam: mine' : 'Seam: yours') + '</button>'; }).join('');
     }
+    if (d.callOk) {   // Eli, Dec 11 (9B): she stakes her head on her read's likeliest shot
+      var ctB = krTopRead(d, krChoice(d, s));
+      h += '<button type="button" class="btn ghost" data-krc="1" aria-pressed="' + !!s.callIt + '"' + (ctB ? '' : ' disabled') + '>Call it' + (ctB ? ': ' + esc(krDirW(ctB.id)) : '') + '</button>';
+    }
     var BR = krBlkRead(d);
     if (BR) h += ['line', 'angle', 'both'].map(function (z) { return '<button type="button" class="btn ghost" data-krb="' + z + '" aria-pressed="' + (BR.z === z) + '">' + (z === 'both' ? 'Both blocks' : 'Their block: ' + z) + '</button>'; }).join('');   // Eli, Dec 8 (both: Eli, Dec 8 evening)
     if (d.hes) h += '<button type="button" class="btn ghost" data-krh="1" aria-pressed="' + !!s.hes + '">Hesitate</button>';   // K4b (choices 4A, 5A)
@@ -8441,7 +8465,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     $('krPanel').classList.toggle('lite', !KRV.trails);   // B1 (Eli, Dec 7): your choices first; her read, the odds and the mastery pips behind More
     var vb = $('krView'); vb.hidden = LAY() === 'desk'; vb.setAttribute('aria-pressed', String(KRV.view === 'match')); $('krTrail').setAttribute('aria-pressed', String(KRV.trails));
     $('krCommit').disabled = !krReady() || performance.now() - (K.at || 0) <= KR_SETTLE;
-    $('krReset').disabled = !(s.spot || s.aim || s.zone || s.seam || s.hes || s.alt || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));
+    $('krReset').disabled = !(s.spot || s.aim || s.zone || s.seam || s.hes || s.alt || s.callIt || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));
     krDraw();
     $('krKey').innerHTML = krKeyHtml(d);
     // the bar's rows changed: keep the court clear of it. The bar is as wide as the court, so a new court size can change
@@ -8898,12 +8922,13 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var settled = performance.now() - (K.at || 0) > KR_SETTLE;   // a double click doesn't also answer the next decision
     if (b.id === 'krCommit') { if (settled) krCommit(); return; }
     if (b.id === 'krBack') { if (settled) krHandBack(); return; }
-    if (b.id === 'krReset') { var t0 = d.options.length === 1 || d.kind === 'adjust' ? s.tech : null; K.sel = { tech: t0, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null, hes: false, alt: null }; krRender(); return; }
+    if (b.id === 'krReset') { var t0 = d.options.length === 1 || d.kind === 'adjust' ? s.tech : null; K.sel = { tech: t0, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null, hes: false, alt: null, callIt: false }; krRender(); return; }
     if (b.dataset.krt) { if (s.tech !== b.dataset.krt) { s.tech = b.dataset.krt; s.aim = null; } krRender(); return; }
     if (b.dataset.krr != null) { s.ri = +b.dataset.krr; if (!d.aims.some(function (a) { return a.ri === s.ri && a.weak; })) s.weak = false; krRender(); return; }
     if (b.dataset.krz) { s.zone = s.zone === b.dataset.krz ? null : b.dataset.krz; krRender(); return; }
     if (b.dataset.krw) { s.weak = !s.weak; krRender(); }
     if (b.dataset.krb) { KRV.blk = b.dataset.krb; krRender(); return; }
+    if (b.dataset.krc) { s.callIt = !s.callIt; krRender(); return; }
     if (b.dataset.krs) { s.seam = s.seam === b.dataset.krs ? null : b.dataset.krs; krRender(); }
     if (b.dataset.krh) { s.hes = !s.hes; krRender(); }
     if (b.dataset.kra) { var cyc = [null, 'stay'].concat(d.options.map(function (o) { return o.id; }).filter(function (t) { return t !== s.tech; })), at = cyc.indexOf(s.alt); s.alt = cyc[(at + 1) % cyc.length]; krRender(); }
@@ -8919,6 +8944,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (s.spot) ch.spot = { u: s.spot.u, v: s.spot.v };
     else if (krStays(d)) { var b = krClamp(d.area, krBase(d)); ch.spot = { u: b.u, v: b.v }; }   // 6A: an unmoved defender stays where she is (no Volleyball IQ move)
     if (s.seam) ch.seam = s.seam;
+    if (d.callOk && s.callIt) { var tc = krTopRead(d, { tech: ch.tech, spot: ch.spot }); if (tc && d.callOk.indexOf(tc.id) >= 0) ch.callIt = tc.id; }
     if (d.hes) ch.hes = !!s.hes;
     if (d.alt && s.alt && s.alt !== s.tech) ch.alt = s.alt;
     if (d.focus) ch.focus = !!d.focused;   // 12C: What if was used on this attack
