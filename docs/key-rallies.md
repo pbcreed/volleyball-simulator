@@ -27,7 +27,7 @@ Read this before you touch the match engine, coaching, the Simulator, playback o
 | 10 | Ball targeting | Pick a technique, then aim freely inside the area it can physically reach. |
 | 11 | AI | Each player has their own volleyball IQ, tendencies, experience, adaptation and deception. The AI gets the same information and physical limits as the human. |
 | 12 | Perspective | On the computer, decisions are made right on the match view, in its own perspective. The phone keeps the overhead court for precise positioning. (Changed Dec 7, choice 1C; was: keep the match view and add an overhead court.) |
-| 13 | Turn progression | After each Commit the match view plays the rally up to her next decision, then holds that moment (like *Your Only Move Is HUSTLE*). The analytical feedback is a one-line result of her last pick and markers for her pick next to where the ball went, plus previous positions and optional trails. The full replay plays when the rally ends. (Changed Dec 7, choices 1C, 2A and 2B; was: jump straight to the next decision, all animation kept for the replay.) |
+| 13 | Turn progression | After each Commit the match view plays the rally up to her next decision, then holds that moment (like *Your Only Move Is HUSTLE*). The analytical feedback is a one-line result of her last pick and markers for her pick next to where the ball went, plus previous positions and optional trails. The full replay plays when the rally ends (Dec 11, choice 11B: with Rallies on Manual, only after a big rally). (Changed Dec 7, choices 1C, 2A and 2B; was: jump straight to the next decision, all animation kept for the replay.) |
 | 14 | Execution | No built-in bonus for manual control. Advantages come only from better decisions, positioning, preparation and execution. |
 | 15 | Learning | The player discovers things for themselves. No coaching recommendations and no automatic grading of decisions. A tutorial comes later. (Dec 10, choice 4B: the result line states what she read next to what came, as a fact, and a read that comes true on a ball she wins herself gets a "Read it!" stamp in the replay.) |
 | 16 | Replay | Cinematic anime-style presentation: dramatic cameras, impact frames, speed lines, expressive animation and sound. Presentation never changes simulated outcomes. |
@@ -51,7 +51,7 @@ Career and tactical play must reinforce each other. Automatic simulation must st
 
 **Technical requirements.**
 - Predictions never use or reveal the random numbers that decide the real outcome.
-- Committed decisions can't be undone.
+- Committed decisions can't be undone. (Changed Dec 11, choice 8D: one Commit a match can be taken back while the step it led to is still playing.)
 - Replays play back what actually happened. They don't simulate the rally a second time.
 - Physical positioning meaningfully changes outcomes.
 - Every player follows the same underlying rules.

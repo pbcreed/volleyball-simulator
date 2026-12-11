@@ -176,6 +176,17 @@
     var inNet = Math.abs(p.x) < 0.4 && Math.abs(p.y) <= 4.05;
     return inNet || !(Math.abs(p.x) > 8 || Math.abs(p.y) > 4);   // into the net, or somehow in: replay as before
   }
+  // Eli, Dec 11 (choice 11B): with every rally played by hand (Rallies: Manual), only a big rally gets its replay: a set
+  // or match point, a long rally (3 or more attacks) or a great dig, or one where a read of hers came true. The others end
+  // on their last step, which already showed the point. Read from the recording and her picks, never the dice.
+  function kcBig(r) {
+    var ev = r.ev || [];
+    if (r.mp || r.sp >= 0) return true;
+    if (ev.some(function (x) { return x.a === 'dig' && x.great; }) || ev.filter(function (x) { return x.a === 'attack'; }).length >= 3) return true;
+    if (r.krr > 0) return true;
+    var hist = play && play.krLast === play.ri && play.krHist ? play.krHist : [];
+    return hist.some(function (h) { var f = krOutcome({ ci: play.krCi || 0 }, h, ev, r.tl, 0); return !!(f && f.read === true); });
+  }
   // a hard swing's ball off the sand: up and on along its line, a bounce or two, then a short roll. Metres, from the
   // last flight's speed as it lands; kcBounceAt gives the ball's spot a time after landing (null once it has stopped).
   function kcBounce(lf) {

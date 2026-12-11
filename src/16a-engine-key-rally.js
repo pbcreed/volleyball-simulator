@@ -106,6 +106,7 @@
     // of it gone (KR_FOCUS.see): the same read, sharper, never a second guess to average with the first.
     d.focus = info.focusOk && info.see ? function () { if (!d.focused) { d.focused = true; d.see = info.see(srng(hashN('krsee:' + m.seed + ':' + d.n)), KR_FOCUS.see); } return d.see; } : null;
     d.cover = info.cover || null;
+    d.own = info.own || null;   // 4B: her own numbers for a pick (never anything about their answer)
     d.open = info.open || null;
     d.resume = function (choice) {
       var ch = choice && typeof choice === 'object' ? choice : {}, ai = info.ai || {}, ok = {};

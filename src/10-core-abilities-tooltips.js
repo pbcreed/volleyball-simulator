@@ -228,6 +228,7 @@
   }
   document.addEventListener('toggle', function (e) { var d = e.target; if (d && d.dataset && d.dataset.abfold) abFold[d.dataset.abfold] = d.open; }, true);
   var SVQ = { basic: { err: 0.55, ace: 0.45, pr: -9, g: 0 }, sky: { err: 1.3, ace: 1.1, pr: -3, g: 0 }, float: { err: 1, ace: 1, pr: 0, g: 0 }, jumpfloat: { err: 1.25, ace: 1.2, pr: 4, g: 50 }, topspin: { err: 1.9, ace: 1.4, pr: 7, g: 58 } };
+  var SZQ = { body: { e: 0.85, a: 0.8, p: 0 }, deep: { e: 1.3, a: 1.1, p: 2 }, short: { e: 1.25, a: 0.7, p: 1 }, seam: { e: 1, a: 1.35, p: 2 }, line: { e: 1.35, a: 1.15, p: 2 } };   // a serve zone's error, ace and passing-difficulty factors
   var DEF_SR = { can: ['basic', 'float'], pref: 'float', weak: [], side: 'none' };
   var ELI_SR = { can: ['basic', 'float'], pref: 'float', weak: [], side: 'right' };
   function cleanSR(r, def) {

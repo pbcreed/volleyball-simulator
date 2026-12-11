@@ -90,7 +90,35 @@
     if (s.seam) why.push(KR_TIPS.seam);
     if (s.hes) why.push(KR_TIPS.hes);
     if (d.alt && s.alt) why.push(KR_TIPS.alt);
-    return o.join(' · ') + (why.length ? '<span class="krWhy">' + esc(why.join(' ')) + '</span>' : '');
+    return o.join(' · ') + krOwnHtml(K, d, s) + (why.length ? '<span class="krWhy">' + esc(why.join(' ')) + '</span>' : '');
+  }
+  // Eli, Dec 11 (choices 4B and 5B): facts about her own pick, under the summary. Her own chance to miss it (the rally's
+  // own formula, d.own: nothing about their answer) and, on her serve and her attack, what she has shown them so far this
+  // match (they remember it: the Volleyball IQ memory). Facts only, no advice (rule 15).
+  function krPct(x) { return Math.round(clamp(x, 0, 1) * 100); }
+  function krShown(K, d) {
+    if (d.kind !== 'attack' && d.kind !== 'serve') return null;
+    var evs = [], a = {}, b = {}, me = function (e) { return e.s === 0 && e.i === K.ci; };
+    play.M.rallies.slice(0, K.k).forEach(function (r) { evs = evs.concat(r.ev || []); }); evs = evs.concat(d.ev || []);
+    evs.forEach(function (e) {
+      if (d.kind === 'attack' && e.a === 'attack' && me(e) && e.dir) { var w = KR_DIR[e.dir] || e.dir; a[w] = (a[w] || 0) + 1; }
+      else if (d.kind === 'serve' && e.a === 'serve' && me(e)) { if (e.ti != null && play.M.them[e.ti]) { var n = krNm(play.M.them[e.ti]); a[n] = (a[n] || 0) + 1; } if (e.zone) { var z = String(KR_ZONE[e.zone] || e.zone).toLowerCase(); b[z] = (b[z] || 0) + 1; } }
+    });
+    var list = function (m) { return Object.keys(m).sort(function (x, y) { return m[y] - m[x]; }).map(function (k) { return k + ' ' + m[k]; }).join(', '); };
+    return [list(a), list(b)].filter(Boolean).join(' · ');
+  }
+  function krOwnHtml(K, d, s) {
+    var o = [];
+    if (d.own && s.tech) {
+      var f = d.own(s.tech, d.kind === 'serve' ? s.zone || null : !!s.hes);
+      if (f) {
+        o.push('<span' + tipA('Your error', d.kind === 'serve' ? 'Her own chance to miss this serve: out or into the net. It comes from her Serve, the serve type, how well she knows it, the wind and weather, the pressure, and how fine the target is. With no target picked, the range over the targets.' : 'Her own chance to hit this shot out or into the net off this set. It comes from her Hit, the set, the shot and how well she knows it. A block or a dig is their doing and isn\'t counted here.') + '>Your error ' + (f.err != null ? krPct(f.err) + '%' : krPct(f.lo) + '–' + krPct(f.hi) + '%') + '</span>');
+        if (f.full != null) o.push('<span' + tipA('Full swing', 'How often she gets all of her power into a swing, from her Hit and her body. The rest are softer swings: fewer errors, easier to dig.') + '>Full swing ' + krPct(f.full) + '%</span>');
+      }
+    }
+    var sh = krShown(K, d);
+    if (sh != null) o.push('<span' + tipA('They\'ve seen', 'What she has shown these two so far this match. They remember it: a blocker takes away a shot she keeps seeing, and passers lean toward the serve they keep getting.') + '>They\'ve seen: ' + (sh ? esc(sh) : 'nothing yet') + '</span>');
+    return o.length ? '<span class="krWhy krOwn">' + o.join(' · ') + '</span>' : '';
   }
   function krRender() {
     var K = play.kr, d = K.d, s = K.sel, h = '';
