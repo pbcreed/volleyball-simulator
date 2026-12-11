@@ -141,13 +141,24 @@
     var c = CM, T = tgt || c, ups = [], sch = c.stage === 'college' && c.school ? c.school.tb : 1;
     SK.forEach(function (k) {
       if (!x[k] || x[k] <= 0) return;
-      var capM = clamp((T.cap[k] - T.s[k]) / 18, 0.08, 1), before = T.s[k], add = x[k] * mult * cmAgeMult(c.age) * capM * sch;
+      var capM = clamp((T.cap[k] - T.s[k]) / 18, 0.08, 1), before = T.s[k], add = x[k] * mult * cmAgeMult(c.age) * capM * sch * (tgt ? 1 : cmDiff(c, 'gro'));
       T.xp[k] += add; if (!tgt && c._wk) c._wk.xp[k] = (c._wk.xp[k] || 0) + add; if (tgt && tgt.log) tgt.log[k] = (tgt.log[k] || 0) + add;
       while (T.xp[k] >= cmNeed(T.s[k]) && T.s[k] < 99) { T.xp[k] -= cmNeed(T.s[k]); T.s[k]++; }
       if (T.s[k] > before) ups.push(SKL[k] + ' ' + T.s[k]);
     });
     return ups;
   }
+  // Challenge settings (career extras stage 1, Eli 2026-12-11): picked on the start screen, fixed for the career.
+  // "Real" is today's game; a career keeps c.diff only when something isn't Real, so default careers and old saves are unchanged.
+  var CM_DIFF = {
+    inj: { off: ['Off', 0], few: ['Fewer', 0.5], real: ['Real', 1] },
+    opp: { easy: ['Easier', -3], real: ['Real', 0], hard: ['Harder', 3] },
+    gro: { slow: ['Slower', 0.75], real: ['Real', 1], fast: ['Faster', 1.33] }
+  };
+  var CM_DIFFL = { inj: 'Injuries', opp: 'Opponents', gro: 'Skill growth' };
+  function cmDiff(c, k) { var T = CM_DIFF[k], d = c && c.diff && c.diff[k]; return (T[d] || T.real)[1]; }
+  function cmDiffPick(P) { var d = {}, n = 0; Object.keys(CM_DIFF).forEach(function (k) { var v = P && P[k]; if (v && v !== 'real' && CM_DIFF[k][v]) { d[k] = v; n++; } }); return n ? d : null; }
+  function cmDiffTxt(c) { return c && c.diff ? Object.keys(CM_DIFF).filter(function (k) { return c.diff[k]; }).map(function (k) { return CM_DIFFL[k] + ': ' + CM_DIFF[k][c.diff[k]][0].toLowerCase(); }).join(', ') : ''; }
   function cmNew(arch, P) {
     var s = {}, cap = {}, xp = {}; P = P || PAST;
     // no archetype at 12: just basics. Her aspiration only nudges XP; her past gives a small head start
@@ -158,6 +169,7 @@
       stage: 'youth', school: null, committed: null, recruited: false, collegeYr: 0, partner: null, pts: 0, money: 0,
       rec: { w: 0, l: 0 }, season: { w: 0, l: 0, titles: 0, best: '' }, seasons: [], titles: [], ach: {}, news: [], ev: null, evDone: {}, pending: null, retired: false,
       g: 'f', bd: cmBodyNew(P), past: { bg: P.bg, kid: P.kid }, spec: {}, specMode: 'auto', tr: trPreset('bal', 8), trTaper: true, lk: 'youth' };
+    var df = cmDiffPick(P); if (df) c.diff = df;
     if (c.bd.adultH - c.bd.mpH >= 5) c.look.height = 'tall'; else if (c.bd.adultH - c.bd.mpH <= -5) c.look.height = 'short';
     return c;
   }
@@ -395,14 +407,14 @@
     var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri];
     var X = E.td && c.world ? cmTourOpp(c, E) : E.wd && c.world ? cmWorldOpp(c, E, rd) : null;
     if (X) {   // a real team from her entry list (src/30b)
-      var P0 = X.t.p, wbase = X.tgt + (X.riv && !X.own ? X.riv.edge + (rd === 'Final' || rd === 'Semifinal' ? 2 : 0) : 0), wN = cmSurname(P0[0]) + ' / ' + cmSurname(P0[1]);
+      var P0 = X.t.p, wbase = X.tgt + (X.riv && !X.own ? X.riv.edge + (rd === 'Final' || rd === 'Semifinal' ? 2 : 0) : 0) + cmDiff(c, 'opp'), wN = cmSurname(P0[0]) + ' / ' + cmSurname(P0[1]);
       var wthem = makeOpp(clamp(wbase * TVK, 0.5, 13), 2, wN, { g: 'f', age: c.stage === 'youth' ? c.age : null, spec: c.stage !== 'youth' });
       wthem.forEach(function (q, j) { q.look = Object.assign({}, X.riv ? (j ? X.riv.lb : X.riv.la) : cmWdLook(P0[j]), { body: q.look.body, height: q.look.height }); });
       var widn = X.riv ? (X.riv.idn !== undefined ? X.riv.idn : (X.riv.idn = pickIdn(wbase * TVK))) : pickIdn(wbase * TVK); applyIdn(wthem, widn, true);
       E.opp = { key: key, base: wbase, riv: X.riv ? X.riv.id : null, oppN: wN, idn: widn, blk: wthem._blk, them: JSON.parse(JSON.stringify(wthem)), tid: X.t.id };
       return E.opp;
     }
-    var base = E.base + (CM_RB[rd] || 0) + (rnd() * 4 - 2);
+    var base = E.base + (CM_RB[rd] || 0) + (rnd() * 4 - 2) + cmDiff(c, 'opp');
     var riv = null, rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
     if (rv.length && rnd() < (rd === 'Final' || rd === 'Semifinal' ? 0.45 : 0.22)) { riv = oneOf(rv); base += riv.edge + (rd === 'Final' || rd === 'Semifinal' ? 2 : 0); }   // rivals raise their game when it matters
     var oppN = riv ? riv.a + ' / ' + riv.b : oneOf(CM_LAST) + ' / ' + oneOf(CM_LAST), them = makeOpp(clamp(base * TVK, 0.5, 13), 2, oppN, { g: 'f', age: c.stage === 'youth' ? c.age : null, spec: c.stage !== 'youth' });
@@ -672,7 +684,7 @@
       if (sh <= 0) return;
       var p = R.risk * sh * Math.sqrt(D[d].h / (tot / 6)) * (d > 0 && D[d].k === 'hard' && D[d - 1].k === 'hard' ? CM_B2B : 1) * (c.energy < 25 ? 3 : 1);
       W.hd += D[d].h;
-      if (rnd() < p) { W.inj = d; cmInjure(c, R); }
+      if (rnd() < p * cmDiff(c, 'inj')) { W.inj = d; cmInjure(c, R); }
     });
   }
   function cmWeekRun(train, mult, quiet, G) {
@@ -716,7 +728,7 @@
       c._wk = null;
       if (ups.length) cmNews('Training: +' + ups.join(', +'));
       if (cmPerk('physio')) c.energy = clamp(c.energy + 6, 0, 100);
-      if (!WD && rnd() < R.risk) cmInjure(c, R);
+      if (!WD && rnd() < R.risk * cmDiff(c, 'inj')) cmInjure(c, R);
     } else { c.energy = clamp(c.energy + 12, 0, 100); bodyWeek(c.bd, c.ev && c.ev.log && c.ev.log.length ? { hit: 1, block: 0.6, def: 0.8, pass: 0.6, serve: 0.4, set: 0.5, sand: 0.5 } : {}, c.age); }
     ptWeek(c, shN);   // her partner: chemistry and training (src/30a)
     if (train && ptLeaveDue(c, cmPickIn(c)) && ptLeaveRoll(c, ptLeaveWhy(c, cmOvr(c.s)))) cmLeaveAsk(c);   // she may want to move on (3B)
