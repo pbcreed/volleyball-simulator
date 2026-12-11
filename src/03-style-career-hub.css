@@ -171,6 +171,9 @@ body.bigpic .nb { flex-direction: row; gap: 10px; font-size: 13px; min-height: 4
 .xrow { display: grid; grid-template-columns: minmax(0, 1fr) auto 34px; gap: 8px; align-items: center; animation: xin 0.3s both; } .xrow span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .xrow b { text-align: right; }
 .xrow.me { font-weight: 700; color: var(--leg); }
 .xpips { display: flex; gap: 2px; } .xpips i { width: 6px; height: 6px; border: 1px solid var(--line); } .xpips i.y { background: var(--good); } .xpips i.n { background: var(--bg); }
+.xcard.drill { border-left-color: var(--leg); } .xcard.drill .row2 { margin: 0; }
+.dpick { display: flex; flex-wrap: wrap; gap: 4px; } .dpick .btn { padding: 4px 8px; } .dpick .mini { opacity: .75; }
+.dlog { min-height: 10px; } .dlog i { width: 10px; height: 10px; } .dlog i.perfect { background: var(--good); } .dlog i.good { background: color-mix(in srgb, var(--good) 45%, var(--bg)); } .dlog i.miss { background: var(--opp); }
 @keyframes xin { from { opacity: 0; transform: translateX(-6px); } }
 @media (prefers-reduced-motion: reduce) { .xrow { animation: none; } }
 .rivwatch { font-size: 12px; font-weight: 700; color: var(--opp); display: flex; gap: 6px; align-items: center; }

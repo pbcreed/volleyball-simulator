@@ -227,6 +227,10 @@ K1 needs physical numbers that today's engine doesn't have. They are hidden, and
 ## 6f. Reputation (December 11)
 - **Real:** pro beach players earn much of their income from sponsors, and a few top teams take most of it; tournaments hand out a few wildcards at the organizers' choice (C: no numbers found). The game's reputation scale, the sponsor money ((rep − 25)² × $0.45 a week: about $25,000 a year at 60, $71,000 at 80, nothing below 25), the NIL money and the partner-odds effect are game assumptions with no source, left for the weekly re-tune.
 
+## 6g. Playable drills (December 11)
+- **Real:** focused practice with clear feedback on each rep teaches more than the same hours done on autopilot (the "deliberate practice" idea from expertise research), but no study gives a number for one good session (C: no number found).
+- **What the game does:** a well-played drill raises one skill's training for the rest of the week, up to x1.5 for five perfect reps (Eli's pick, a deliberate exception to "no manual bonus"). It is a game assumption, capped so a drill can't outweigh her real hours; measured effect on a whole career is in `docs/handoff.md`, "Playable drills".
+
 ## 7. Questions for Eli
 Answered December 5:
 - **Gap 1 (level gaps):** keep (A).

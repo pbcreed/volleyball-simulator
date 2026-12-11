@@ -189,6 +189,13 @@ Picking the same spec again (up to III): ability strength ×1 / ×1.5 / ×1.9, X
 - Shown on the Career screen's player card with a tooltip (`cmRepTip`). Fixture `v123-lily-reputation.json`. Check: `tests/reputation.js`.
 - **Seeded comparison** (six careers to 30, before and after this stage): money at 30 $85K → $163K (sponsors; a first try at × 1.2 gave $362K and was cut to × 0.45); pro record 836-1237 (40 %) → 752-1193 (39 %, different careers once money and wildcards differ); partner OVR 75 → 74; her OVR 71 → 71; reputation at 30 about 55.
 
+## Playable drills (Dec 11, career extras stage 5)
+- Part `src/30f-drills.js`, table `DR`. The old timing drill (never reachable since the daily clock) is replaced; its unused `c.drills` setting is left in old saves and read by nothing.
+- **When:** on the Home card of a training week (`cmDrillCan`: the daily rules' own conditions: not injured, no event waiting or under way, hours planned, a week begun after daily gains), once a week, for any skill with hours on the days still to come (`cmDrillLeft`, from `cmDayPlan` and `c.wd.m`).
+- **Play:** five reps of the timing bar; the green is wider for a better skill (14 + skill × 0.18 %, 14 to 32) and the marker speeds up each rep. Perfect (the middle `DR.perfect` = 35 % of the green) counts 1, Good `DR.good` 0.5, Miss 0. Space or Enter taps on a computer, the TAP! button on a phone. Stop closes it with no result. The clock waits while it is open ("A drill").
+- **Payoff** (Eli's Q5 "bigger bonuses", the one manual bonus in the game): `c.dr = { w: absolute week, k: skill, m, l: reps }`, `m = 1 + DR.max (0.5) × points / 5`. `cmDrillX` (in `cmDayGain`) multiplies that skill's daily training XP by `m` for the rest of the week. Cap: one skill, only days still to come, x1.5 at most, once a week; a poor drill never costs anything.
+- No career dice: the green's place uses the page's `Math.random`, so a career that never plays a drill is the same career. Fixture `v124-lily-drill.json`. Check: `tests/drills.js`.
+
 ## Tuning knobs
 - `SPEC_T [41,51,63]`; conditioning thresholds [74,82,89]; vertical [34,44,51]; Sand Hound = skill threshold + 3.
 - Lily `cap.vj` 52. Bare's vertical cap = vj/0.85 + 4, so his current routine holds about 27".

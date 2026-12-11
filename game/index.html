@@ -887,6 +887,9 @@ body.bigpic .nb { flex-direction: row; gap: 10px; font-size: 13px; min-height: 4
 .xrow { display: grid; grid-template-columns: minmax(0, 1fr) auto 34px; gap: 8px; align-items: center; animation: xin 0.3s both; } .xrow span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .xrow b { text-align: right; }
 .xrow.me { font-weight: 700; color: var(--leg); }
 .xpips { display: flex; gap: 2px; } .xpips i { width: 6px; height: 6px; border: 1px solid var(--line); } .xpips i.y { background: var(--good); } .xpips i.n { background: var(--bg); }
+.xcard.drill { border-left-color: var(--leg); } .xcard.drill .row2 { margin: 0; }
+.dpick { display: flex; flex-wrap: wrap; gap: 4px; } .dpick .btn { padding: 4px 8px; } .dpick .mini { opacity: .75; }
+.dlog { min-height: 10px; } .dlog i { width: 10px; height: 10px; } .dlog i.perfect { background: var(--good); } .dlog i.good { background: color-mix(in srgb, var(--good) 45%, var(--bg)); } .dlog i.miss { background: var(--opp); }
 @keyframes xin { from { opacity: 0; transform: translateX(-6px); } }
 @media (prefers-reduced-motion: reduce) { .xrow { animation: none; } }
 .rivwatch { font-size: 12px; font-weight: 700; color: var(--opp); display: flex; gap: 6px; align-items: center; }
@@ -11769,6 +11772,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     for (i = 0; i < 7; i++) D[i].a.forEach(function (y) { tot[y[0]] = (tot[y[0]] || 0) + y[1]; });
     var A = cmAsp(c), R = trCalc(c, t, { B: trBudgetCM(c), age: c.age, energy: 70, asp: A.asp, aspF: A.aspF, spx: specXpM(c), riskM: 1, base: 20 }), x = {};
     D[d].a.forEach(function (y) { var k = y[0]; if (R.x[k] > 0 && tot[k] > 0) x[k] = (x[k] || 0) + R.x[k] * y[1] / tot[k] * (PT_SH.sk.indexOf(k) >= 0 ? pm : 1); });
+    cmDrillX(c, x);   // a drill played this week (src/30f)
     var PF = cmPracNow(), m = clamp(e / 70, 0.45, 1.1) * (PF ? PF.mult : 1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1);
     var k0 = c._wk; c._wk = { xp: W.x }; try { cmGain(x, m); } finally { c._wk = k0; }
   }
@@ -12827,6 +12831,78 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (fin === 'champ' && !E.sub && c.partner) cmNews(ptFirst(c) + ': ' + cmFeedPick(c, FEED.mate, k + ':m'));
   }
   function cmFeedRival(c, R2, win) { cmNews(R2.a.split(' ')[0] + ' (rival): ' + cmFeedPick(c, win ? FEED.rivW : FEED.rivL, c.year + ':' + c.week + ':' + R2.id)); }
+  /* ---- Playable drills (docs/career-extras.md, stage 5; Eli's pick 8C with "bigger bonuses", Q5) ----
+     Once a week, on a training week, the player can play a short drill for one skill she has hours of in the days still to
+     come. Five reps of a timing bar (tap when the marker is in the green; the green is wider for a better skill and the
+     marker speeds up each rep). Perfect counts 1, Good DR.good, Miss 0. The drill raises that skill's training gains for the
+     rest of the week by up to DR.max (x1.5 for five perfect reps). This is the one place the player's own play makes Lily
+     better (Q5, Eli 2026-12-11); the cap keeps one session from outweighing her real hours: it touches one skill, only
+     the days still to come, once a week, and a poor drill never costs anything.
+     The drill is pure screen play: it draws no career dice (the green's place uses the page's Math.random, not rnd), so a
+     career that never plays a drill is the same career. Saved: c.dr = { w: absolute week, k: skill, m: multiplier, l: reps }. */
+  var DR = { reps: 5, good: 0.5, max: 0.5, perfect: 0.35 };
+  var cmDrill = null, drillRAF = 0;
+  var CM_DRILLN = { serve: 'Serve toss timing', pass: 'Platform angle', set: 'Hand-set release', hit: 'Approach timing', block: 'Block jump timing', def: 'Read and dig', mental: 'Breathing under pressure' };
+  // the hours of each skill on the days of this week still to come
+  function cmDrillLeft(c) {
+    var D = cmDayPlan(c), W = c.wd && c.wd.w === cmAbsW(c) ? c.wd : null, o = {}, d;
+    for (d = 0; d < 7; d++) if (!(W && W.m & (1 << d))) D[d].a.forEach(function (y) { if (CM_DRILLN[y[0]]) o[y[0]] = (o[y[0]] || 0) + y[1]; });
+    return o;
+  }
+  function cmDrillDone(c) { return !!(c.dr && c.dr.w === cmAbsW(c)); }
+  // a week the daily rules will train (cmDayRules' own conditions), begun after daily gains, with hours of a drill skill left
+  function cmDrillCan(c) {
+    if (!c || c.retired || c.inj || c.ev || cmEvWaits(c) || !c.tr || trLoad(c.tr) <= 0 || cmDrillDone(c)) return false;
+    if (c.wd && c.wd.w === cmAbsW(c) && c.wd.m && !c.wd.x) return false;
+    var L = cmDrillLeft(c); return Object.keys(L).some(function (k) { return L[k] > 0; });
+  }
+  // today's training XP for the drilled skill (cmDayGain, src/30)
+  function cmDrillX(c, x) { if (cmDrillDone(c) && x[c.dr.k]) x[c.dr.k] *= clamp(c.dr.m, 1, 1 + DR.max); }
+  function cmDrillMul(log) { var p = 0; log.forEach(function (s) { p += s === 'Perfect' ? 1 : s === 'Good' ? DR.good : 0; }); return 1 + DR.max * clamp(p / DR.reps, 0, 1); }
+  // the drill's result: the rest of the week's gains for that skill
+  function cmDrillEnd(c, k, log) {
+    var m = cmDrillMul(log);
+    c.dr = { w: cmAbsW(c), k: k, m: Math.round(m * 100) / 100, l: log.slice() };
+    cmNews('Drill (' + CM_DRILLN[k] + '): ' + log.join(', ') + '. ' + SKL[k] + ' training ' + (m > 1 ? 'x' + c.dr.m.toFixed(2) + ' for the rest of the week.' : 'unchanged this week.'));
+  }
+  function cmDrillZone() { cmDrill.zc = cmDrill.zw / 2 + 4 + Math.random() * (92 - cmDrill.zw); }   // screen only, not the career's dice
+  function cmDrillStart(k) {
+    var c = CM; if (!cmDrillCan(c) || !CM_DRILLN[k] || !(cmDrillLeft(c)[k] > 0)) return;
+    cmDrill = { f: k, zw: clamp(14 + c.s[k] * 0.18, 14, 32), zc: 50, rep: 0, log: [], t0: performance.now(), sp: 1 }; cmDrillZone();
+  }
+  function drillPos(t) { var per = 1500 / cmDrill.sp, ph = (((t - cmDrill.t0) % per) + per) % per / per; return (ph < 0.5 ? ph * 2 : 2 - ph * 2) * 100; }
+  function drillLoop() { cancelAnimationFrame(drillRAF); var mk = $('drillMk'); if (!cmDrill || !mk) return; mk.style.left = drillPos(performance.now()) + '%'; drillRAF = requestAnimationFrame(drillLoop); }
+  function cmDrillScore(x) { var d = cmDrill, off = Math.abs(x - d.zc), half = d.zw / 2; return off <= half * DR.perfect ? 'Perfect' : off <= half ? 'Good' : 'Miss'; }
+  function cmDrillTap() {
+    var d = cmDrill; if (!d) return;
+    var s = cmDrillScore(drillPos(performance.now()));
+    sfx(s === 'Miss' ? 'tap' : 'blip', s === 'Perfect' ? 1.2 : 0.8);
+    d.log.push(s); d.rep++; d.sp += 0.18; cmDrillZone(); d.t0 = performance.now() - Math.random() * 700;
+    if (d.rep >= DR.reps) { cmDrill = null; cancelAnimationFrame(drillRAF); cmDrillEnd(CM, d.f, d.log); cmAch(); save(); }
+    renderCM(); drillLoop();
+  }
+  function cmDrillStop() { cmDrill = null; cancelAnimationFrame(drillRAF); }
+  var DR_TIP = 'A short drill for one skill she trains this week. Tap when the marker is in the green; the middle is perfect. The green is wider for a better skill. Played well, it raises that skill\'s training for the rest of the week, up to x' + (1 + DR.max).toFixed(1) + '. Once a week; a poor drill costs nothing.';
+  // the Home card: pick a skill, the drill itself, or this week's result
+  function cmDrillHtml(c) {
+    var d = cmDrill;
+    if (d) return '<div class="xcard drill"><div class="xtop"><span class="px">' + icon('train', 11) + ' ' + esc(CM_DRILLN[d.f].toUpperCase()) + '</span><span class="mini">Rep <b>' + (d.rep + 1) + '</b> of ' + DR.reps + '</span></div>' +
+      '<div class="dbar"><span class="dz" style="left:' + (d.zc - d.zw / 2) + '%;width:' + d.zw + '%"></span><span class="dzp" style="left:' + (d.zc - d.zw * DR.perfect / 2) + '%;width:' + (d.zw * DR.perfect) + '%"></span><i id="drillMk"></i></div>' +
+      '<div class="xpips dlog">' + d.log.map(function (s) { return '<i class="' + s.toLowerCase() + '" title="' + s + '"></i>'; }).join('') + '</div>' +
+      '<div class="row2"><button type="button" class="btn big gobtn" data-act="dtap">TAP!</button><button type="button" class="btn big ghost" data-act="dskip">Stop</button></div></div>';
+    if (cmDrillDone(c)) return '<div class="xcard done"><div class="xtop"><span class="px">' + icon('train', 11) + ' DRILL</span><b class="px">' + (c.dr.m > 1 ? 'x' + c.dr.m.toFixed(2) : 'x1.00') + '</b></div>' +
+      '<span class="mini">' + esc(CM_DRILLN[c.dr.k]) + ': ' + esc((c.dr.l || []).join(', ')) + '. ' + SKL[c.dr.k] + ' training for the rest of the week.</span></div>';
+    if (!cmDrillCan(c)) return '';
+    var L = cmDrillLeft(c), ks = Object.keys(CM_DRILLN).filter(function (k) { return L[k] > 0; });
+    ks.sort(function (a, b) { return L[b] - L[a]; });
+    return '<div class="xcard"><div class="xtop"><span class="px">' + icon('train', 11) + ' DRILL</span>' + infoChip('Drills', DR_TIP) + '</div>' +
+      '<div class="dpick">' + ks.map(function (k) { return '<button type="button" class="btn ghost" data-act="drill" data-k="' + k + '">' + SKL[k] + ' <span class="mini">' + (Math.round(L[k] * 2) / 2) + ' h</span></button>'; }).join('') + '</div></div>';
+  }
+  // computer: Space or Enter taps while a drill is on screen (before the clock's own Space, src/34a)
+  document.addEventListener('keydown', function (e) {
+    if (!cmDrill || !$('drillMk') || e.repeat || (e.key !== ' ' && e.key !== 'Enter')) return;
+    e.preventDefault(); e.stopImmediatePropagation(); cmDrillTap();
+  });
   /* ---- practice: a session you can watch or sim, graded against what the drill usually gives ---- */
   var CM_SESS = {
     balanced: ['SCRIMMAGE', 'A quick game to 11 against the practice pair.', null],
@@ -13106,21 +13182,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       else { var x = {}; SK.forEach(function (k) { x[k] = 30; }); var ups = cmGain(x, 1); cmNews('Goal complete: ' + g.t + '! Bonus training: +30 XP to every skill' + (ups.length ? ' (+' + ups.join(', +') + ')' : '') + '.', true); }
     });
   }
-  // ---- optional timing drill: tap when the marker is in the green zone; a good drill boosts that week's training
-  var cmDrill = null, drillRAF = 0, cmFold = {};
-  var CM_DRILLN = { balanced: 'Mixed drills', serve: 'Serve toss timing', pass: 'Platform angle', set: 'Hand-set release', hit: 'Approach timing', block: 'Block jump timing', def: 'Read and dig', mental: 'Breathing under pressure' };
-  function cmDrillZone() { cmDrill.zc = cmDrill.zw / 2 + 4 + rnd() * (92 - cmDrill.zw); }
-  function cmDrillStart() { var c = CM, f = c.plan.focus, sk = f === 'balanced' ? cmOvr(c.s) : c.s[f]; cmDrill = { f: f, zw: clamp(14 + sk * 0.18, 14, 32), zc: 50, rep: 0, pts: 0, log: [], t0: performance.now(), sp: 1 }; cmDrillZone(); renderCM(); drillLoop(); }
-  function drillPos(t) { var per = 1500 / cmDrill.sp, ph = (((t - cmDrill.t0) % per) + per) % per / per; return (ph < 0.5 ? ph * 2 : 2 - ph * 2) * 100; }
-  function drillLoop() { cancelAnimationFrame(drillRAF); var mk = $('drillMk'); if (!cmDrill || !mk) return; mk.style.left = drillPos(performance.now()) + '%'; drillRAF = requestAnimationFrame(drillLoop); }
-  function cmDrillTap() {
-    sfx('tap');
-    var d = cmDrill; if (!d) return;
-    var x = drillPos(performance.now()), off = Math.abs(x - d.zc), half = d.zw / 2, sc = off <= half * 0.35 ? 1 : off <= half ? 0.7 : 0;
-    d.pts += sc; d.rep++; d.log.push(sc === 1 ? 'Perfect' : sc ? 'Good' : 'Miss'); d.sp += 0.18; cmDrillZone(); d.t0 = performance.now() - rnd() * 700;
-    if (d.rep >= 5) { var mult = 0.8 + d.pts / 5 * 0.7; cmDrill = null; cancelAnimationFrame(drillRAF); cmNews('Drill (' + CM_DRILLN[d.f] + '): ' + d.log.join(', ') + '. Training x' + mult.toFixed(2) + ' this week.'); cmWeek(true, mult); cmAch(); save(); renderCM(); return; }
-    renderCM(); drillLoop();
-  }
+  var cmFold = {};   // drills: src/30f
   function cmRetire() { var c = CM; c.retired = true; c.pending = null; cmNews('Lily retires after ' + (c.year - CM_Y0 + 1) + ' seasons, ' + c.rec.w + ' wins and ' + c.titles.length + ' titles.', true); }
 
   /* ================= v106 UI: body card, weekly hours, specializations, the once-only measurement sheet ================= */
@@ -13581,7 +13643,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       (N ? '<div class="hint">' + esc(N.name) + ' is this week, but ' + (c.inj ? 'Lily is injured.' : 'she didn\'t qualify (' + esc(cmNeedTxt(N)) + ').') + '</div>' : '') +
       '<div class="plan"><div><span class="mini">Hours</span><b>' + (c.tr ? Math.round(trLoad(c.tr) * 2) / 2 : '-') + ' / ' + trBudgetCM(c) + '</b></div><div><span class="mini">Most time</span><b>' + (c.plan.focus === 'balanced' ? 'Spread out' : SKL[c.plan.focus]) + '</b></div><div><span class="mini">Next event</span><b>' + (nx ? nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : 'Off-season') + '</b></div></div>' +
       '<div class="row2"><button type="button" class="btn big gobtn" data-act="week">' + (c.inj ? 'Rest 1 week' : 'Train 1 week') + '</button><button type="button" class="btn big ghost" data-act="toevent">' + (c.inj ? 'Until healthy' : 'Until next event') + '</button></div>' +
-      '<button type="button" class="btn ghost wide" data-act="tab" data-v="train">Change weekly hours</button>' + xcHtml(c) + '</section>';   // optional coed 4s or a contest (src/30d)
+      '<button type="button" class="btn ghost wide" data-act="tab" data-v="train">Change weekly hours</button>' + cmDrillHtml(c) + xcHtml(c) + '</section>';   // optional coed 4s or a contest (src/30d)
   }
   /* ---- the week, day by day (career clock steps 3 and 4, Eli's picks 5B and 5C): a marker on today, what Lily does each
      day, and the player's plan of hard, easy and rest days (c.wk7). The plan only decides WHEN the week's hours happen: every
@@ -13817,12 +13879,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var c = CM;
     return heroHtml('HALL OF FAME', '') + '<section class="panel plaque"><div class="px resbig">CAREER COMPLETE</div><div class="tstats"><div><b class="px">' + (c.year - CM_Y0 + 1) + '</b><span>seasons</span></div><div><b class="px">' + c.rec.w + '-' + c.rec.l + '</b><span>record</span></div><div><b class="px">' + c.titles.length + '</b><span>titles</span></div><div><b class="px">' + money(c.money) + '</b><span>prize money</span></div></div><button type="button" class="btn big gobtn" data-act="newcareer">Start a new career</button></section>' + cmCareerScreen();
   }
-  function cmDrillHtml() {
-    var d = cmDrill;
-    return '<div class="ptitle px">' + icon('train', 12) + ' ' + esc(CM_DRILLN[d.f].toUpperCase()) + '</div><div class="mini">Rep ' + (d.rep + 1) + ' of 5. Tap when the marker is in the green; dead center is perfect. It speeds up each rep.' + (d.log.length ? ' Last: <b>' + d.log[d.log.length - 1] + '</b>' : '') + '</div>' +
-      '<div class="dbar"><span class="dz" style="left:' + (d.zc - d.zw / 2) + '%;width:' + d.zw + '%"></span><span class="dzp" style="left:' + (d.zc - d.zw * 0.175) + '%;width:' + (d.zw * 0.35) + '%"></span><i id="drillMk"></i></div>' +
-      '<div class="row2"><button type="button" class="btn big gobtn" data-act="dtap">TAP!</button><button type="button" class="btn big ghost" data-act="dskip">Skip drill</button></div>';
-  }
+
   function drawCMAv() { sprFlush(); }
 
   /* ---- toasts and story splashes: level-ups, goals, titles, birthdays ---- */
@@ -13902,7 +13959,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (a === 'tcoach') { var tcn = ptFirst(c); if (ptCoach(c)) { ptCoachSet(c, false); cmNews('Lily and ' + tcn + ' let their team coach go.'); } else if (c.stage === 'pro') { ptCoachSet(c, true); cmNews('Lily and ' + tcn + ' hire a team coach. She takes ' + Math.round(PT_COACH.fee * 100) + '% of Lily\'s prize money.', true); } }
     else if (a === 'buy') { var SC2 = cmShopCfg(c), SK2 = SC2.items[b.dataset.k]; if (SK2 && SC2.bal >= SK2.cost && !cmPerk(b.dataset.k)) { c[SC2.key] = (c[SC2.key] || 0) - SK2.cost; if (SK2.wk) { c.perk = c.perk || {}; c.perk[b.dataset.k] = cmAbsW(c) + SK2.wk; cmNews('Hired: ' + SK2.n + ' for ' + SK2.wk + ' weeks (' + money(SK2.cost) + ').', true); } else { var xa = {}; SK.forEach(function (k2) { xa[k2] = 25; }); var u2 = cmGain(xa, 1); c.energy = clamp(c.energy - 15, 0, 100); cmNews(SK2.n + ': +25 XP to every skill' + (u2.length ? ' (+' + u2.join(', +') + ')' : '') + '.', true); } } }
     else if (a === 'dtap') return;
-    else if (a === 'dskip') { cmDrill = null; cancelAnimationFrame(drillRAF); cmWeek(true); }
+    else if (a === 'dskip') cmDrillStop();   // no result, no dice: the drill can be played again this week
+    else if (a === 'drill') cmDrillStart(b.dataset.k);
     else if (a === 'toevent') cmUntil();
     else if (a === 'enter') { var N = cmEventNow(); if (N) { if (cmDay(c) < CM_EVDAY) c.day = CM_EVDAY;   // entering early skips to Saturday
       c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; if (c.ev.wc) { cmWcUse(c); cmNews('Wildcard: the organizers invite Lily to ' + N.name + '.', true); } cmWorldEnter(c, c.ev); cmNews('Entered ' + N.name + (c.ev.cost ? ' (travel ' + money(c.ev.cost) + ')' : '') + '.');
@@ -13947,7 +14005,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   $('cmRoot').addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-act="dtap"]'); if (b) { e.preventDefault(); cmDrillTap(); } });
   $('cmRoot').addEventListener('change', function (e) {
     var c = C.cm, t = e.target; if (t.dataset && t.dataset.past) { PAST[t.dataset.past] = +t.value; renderCM(); return; } if (!c || t.closest('#arena')) return;
-    if (t.dataset.cm === 'drills') { c.drills = t.checked; save(); return; }
     if (t.dataset.cm === 'taper') { c.trTaper = t.checked; save(); return; }
     if (t.dataset.cm === 'asp') { if (CM_ARCH[t.value] && c.stage === 'youth') { c.arch = t.value; cmNews('Lily\'s dream role is now ' + CM_ARCH[t.value].l.toLowerCase() + '.'); } save(); renderCM(); return; }
     if (t.dataset.cm === 'focus') c.plan.focus = t.value;

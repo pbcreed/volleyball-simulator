@@ -277,21 +277,7 @@
       else { var x = {}; SK.forEach(function (k) { x[k] = 30; }); var ups = cmGain(x, 1); cmNews('Goal complete: ' + g.t + '! Bonus training: +30 XP to every skill' + (ups.length ? ' (+' + ups.join(', +') + ')' : '') + '.', true); }
     });
   }
-  // ---- optional timing drill: tap when the marker is in the green zone; a good drill boosts that week's training
-  var cmDrill = null, drillRAF = 0, cmFold = {};
-  var CM_DRILLN = { balanced: 'Mixed drills', serve: 'Serve toss timing', pass: 'Platform angle', set: 'Hand-set release', hit: 'Approach timing', block: 'Block jump timing', def: 'Read and dig', mental: 'Breathing under pressure' };
-  function cmDrillZone() { cmDrill.zc = cmDrill.zw / 2 + 4 + rnd() * (92 - cmDrill.zw); }
-  function cmDrillStart() { var c = CM, f = c.plan.focus, sk = f === 'balanced' ? cmOvr(c.s) : c.s[f]; cmDrill = { f: f, zw: clamp(14 + sk * 0.18, 14, 32), zc: 50, rep: 0, pts: 0, log: [], t0: performance.now(), sp: 1 }; cmDrillZone(); renderCM(); drillLoop(); }
-  function drillPos(t) { var per = 1500 / cmDrill.sp, ph = (((t - cmDrill.t0) % per) + per) % per / per; return (ph < 0.5 ? ph * 2 : 2 - ph * 2) * 100; }
-  function drillLoop() { cancelAnimationFrame(drillRAF); var mk = $('drillMk'); if (!cmDrill || !mk) return; mk.style.left = drillPos(performance.now()) + '%'; drillRAF = requestAnimationFrame(drillLoop); }
-  function cmDrillTap() {
-    sfx('tap');
-    var d = cmDrill; if (!d) return;
-    var x = drillPos(performance.now()), off = Math.abs(x - d.zc), half = d.zw / 2, sc = off <= half * 0.35 ? 1 : off <= half ? 0.7 : 0;
-    d.pts += sc; d.rep++; d.log.push(sc === 1 ? 'Perfect' : sc ? 'Good' : 'Miss'); d.sp += 0.18; cmDrillZone(); d.t0 = performance.now() - rnd() * 700;
-    if (d.rep >= 5) { var mult = 0.8 + d.pts / 5 * 0.7; cmDrill = null; cancelAnimationFrame(drillRAF); cmNews('Drill (' + CM_DRILLN[d.f] + '): ' + d.log.join(', ') + '. Training x' + mult.toFixed(2) + ' this week.'); cmWeek(true, mult); cmAch(); save(); renderCM(); return; }
-    renderCM(); drillLoop();
-  }
+  var cmFold = {};   // drills: src/30f
   function cmRetire() { var c = CM; c.retired = true; c.pending = null; cmNews('Lily retires after ' + (c.year - CM_Y0 + 1) + ' seasons, ' + c.rec.w + ' wins and ' + c.titles.length + ' titles.', true); }
 
   /* ================= v106 UI: body card, weekly hours, specializations, the once-only measurement sheet ================= */
