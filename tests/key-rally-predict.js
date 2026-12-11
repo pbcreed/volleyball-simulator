@@ -67,7 +67,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     // 1. fidelity: a copy with the match's dice and her real choice ends exactly as the match
     var fid = { n: 0, bad: 0 };
     cases.forEach(function (c, ci) {
-      [3, 9, 17, 26].forEach(function (k, j) {
+      [3, 9, 17, 26, 33].forEach(function (k, j) {
         var S = setup(c, k, (ci + j) % 2), R = lcg(c[0] * 100 + k), pend = [];
         var drv = playRally(S, pickRandom(R), function (d, ch) { pend.push({ d: d, len: d.ev.length, p: krPredict(S.src, S.drv.kr.log, d, ch, { exact: true, n: 1 }) }); });
         var real = drv.M.rallies[S.k];

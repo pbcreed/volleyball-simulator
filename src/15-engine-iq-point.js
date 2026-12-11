@@ -4,7 +4,7 @@
   // read. Reads go through the same perception as the career character's (krSigma, krBlur), and only use what a player
   // on court could know: tendencies, this match's memory and her own team's call. Smarter choices pay off through the
   // usual tables and spatial hooks; no odds are added.
-  var IQ = { lo: 25, span: 60, k0: 3, k1: 12, tau: 0.03, tauH: 0.06, tgt: [0.35, 0.45], pass: 25, near: 1, step: 0.5, def: 0.5 };
+  var IQ = { lo: 25, span: 60, k0: 3, k1: 12, tau: 0.03, tauH: 0.06, tgt: [0.35, 0.45], pass: 25, near: 1.5, step: 0.5, def: 1 };
   function iqOn(plan) { return !!(plan && plan.iq && plan.spatial); }
   // each part can be switched off on its own for measurement (plan.iqOff: tgt, recv, call, tilt, adj, def, mem)
   function iqPart(plan, k) { return iqOn(plan) && !(plan.iqOff && plan.iqOff[k]); }

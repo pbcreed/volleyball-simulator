@@ -309,12 +309,12 @@
         Object.keys(base).forEach(function (c) { out[c] = (1 - rd * wB) * base[c] + rd * wB * (sm[c] || 0) / (tot || 1); });
         return out;
       }
-      // the defender (not the blocker) shades toward the shots she reads, within a metre of her usual spot for the call.
+      // the defender (not the blocker) shades toward the shots she reads, within IQ.near metres of her usual spot for the call.
       // Her dice are drawn before the call is known to her; the spot then follows the call her team makes.
       function iqDefPrep() {
         if (!iqAI || !iqPart(plan, 'def') || !ev.sp) return null;
         var di = 1 - blI, dp = dps[di], wD = iqW(dp, plan);
-        if (rnd() >= wD * IQ.def) return null;   // IQ.def: how often a reader acts on it (the minimal re-tune, Dec 6: half as often, so digs stay where they were before volleyball IQ)
+        if (rnd() >= wD * IQ.def) return null;   // IQ.def: how often a reader acts on it (0.5 from the Dec 6 re-tune; 1 since Eli's Dec 11 pick 5C, stronger adapting, with IQ.near 1 to 1.5)
         var sg = krSigma(dp._rd || 50, Math.min(1.2, spk(hitter, 'magician'))), mix = iqMix(krBlur(rnd, shotMix(), sg), iqSeen(plan, 'shot', side, hitI), wD);
         return function (call) {
           var ds = 1 - side, dcs = T[ds].cs, hp = spHitPt(Tm.cs, hitI, sq === 'option' ? 'tight' : over ? 'off' : sq), hB = spBody(hitter, plan), B = spBody(dp, plan), net = (plan.net || NETS.f) / 100;

@@ -3,6 +3,12 @@
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
 
+## A hitter who only swings hard at one spot isn't punished · December 11, 2026
+**Author:** Claude (Key Rallies, stronger adapting) · **Status:** finding, waiting on Eli · **Version:** the "right read lands in full" pull request
+- **Measured, not seen in play** (200 seeded pro-level matches, every rally played for one hitter, her shot forced): a hitter who hits hard line every time kills 57% against 52% for the computer's own mix, is stuffed 11% against 5% and errs 10% against 8%, and wins the same 50% of rallies. Hard cross every time gives the same picture. It doesn't get worse as the match goes on, at any memory speed tried (down to a quarter of today's), before or after stronger adapting (Eli's Dec 11 pick 5C).
+- **Why (read in the source):** the opponents do adapt: the blocker calls her line more and more. But a line swing into a line block is stuffed only about one time in six (`BLK` multiplier 2.6 on a small base) and the digger is then standing cross, so most of the rest are kills (63%). Putting the digger on her line instead holds her to 46%, about the same value. Neither answer is strong, so repeating a hard swing costs nothing. Soft shots are different: a repeated cut is now punished (see `docs/key-rallies-systems.md`, Memory).
+- **Options:** (A) keep it; (B) a blocker who takes away the shot that is hit stuffs or slows more of them, checked against real stuff rates in `docs/realism.md`; (C) the digger may leave her call's side for a hitter she has read as one-note. B and C move balance for everyone, so they belong to a weekly re-tune.
+
 ## World players have no lasting habits yet · December 10, 2026
 **Author:** Claude (Key Rallies, scouting notes) · **Status:** idea, waiting on Eli · **Version:** the scouting notes pull request
 - **Read in the source:** an opponent team is made new for every match (`makeOpp` in `cmNextOppDraw`): the two names and looks come from the player world, but their skills, favourite shots and serve habits are drawn again each time. So a rival's hitter may love the cut shot in one match and the line in the next.

@@ -117,7 +117,8 @@
   // Weekly re-tune (Dec 9): a good spot only pays off as far as she can control the ball. The cut grows with her dig
   // skill for the ball (ctl, the same blend of Reading, Digging and Effort as her dig) from SP_DIGQ.ctl0 (none) to
   // SP_DIGQ.ctl1 (all of it), so a 12-year-old standing right there still shanks it and a pro gets the whole cut.
-  var SP_DIGQ = { cut: 0.6, hard: 0.25, soft: 0.6, ctl0: 20, ctl1: 80 };
+  // Eli, Dec 11 (3B, the right read lands in full): cut 0.6 to 0.8. A pro waiting in the ball's path now keeps about 87% up (82% before).
+  var SP_DIGQ = { cut: 0.8, hard: 0.25, soft: 0.6, ctl0: 20, ctl1: 80 };
   function spDigQ(s, hard, ctl) { return s > 0 ? SP_DIGQ.cut * clamp(s / (hard ? SP_DIGQ.hard : SP_DIGQ.soft), 0, 1) * clamp((ctl - SP_DIGQ.ctl0) / (SP_DIGQ.ctl1 - SP_DIGQ.ctl0), 0, 1) : 0; }
   function spGain(s, up, dn) { return s >= 0 ? up * (1 - Math.exp(-s / 0.25)) : -dn * (1 - Math.exp(s / 0.3)); }
   // serve zones (receiving team frame) for receiver i
