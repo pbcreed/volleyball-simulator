@@ -1,6 +1,6 @@
 # Career extras (ideas from Hoop Land)
 
-**Status: approved** (Eli, 2026-12-11, answers in section 3). Each stage is built on Eli's go. Eli's picks come from the options page https://claude.ai/artifact/VL4NSfr8cX1jR8eW5zsGv8 (Dec 11, 2026). Hoop Land, a pixel basketball sim, is a reference for ideas only: nothing copies its look or content.
+**Status: approved** (Eli, 2026-12-11, answers in section 3); Eli said go on all five stages the same day. **Stage 1 is built** (difficulty settings: see `docs/handoff.md`, "Challenge settings"). Eli's picks come from the options page https://claude.ai/artifact/VL4NSfr8cX1jR8eW5zsGv8 (Dec 11, 2026). Hoop Land, a pixel basketball sim, is a reference for ideas only: nothing copies its look or content.
 
 Read this before you build any of these extras. How the systems they touch work today: `docs/world.md` (schools, events, tour), `docs/career-clock.md` (days, energy, injuries), `docs/partners.md` and `docs/handoff.md`.
 
