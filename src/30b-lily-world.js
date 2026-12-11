@@ -235,7 +235,8 @@
   }
   function cmTourEnter(c, E) {
     var W = c.world, wk = wdWk(c.year, E.w), cost = cmTourCost(E);
-    var en = wdTourEntry(W, E.tier, c.year, wk, cmTourTeam(c, E.tier, wk));
+    var tm = cmTourTeam(c, E.tier, wk); if (E.wc) tm.wc = 1;   // a wildcard: the last qualifier place (src/30e)
+    var en = wdTourEntry(W, E.tier, c.year, wk, tm);
     E.td = wdTourDraw(E.tier, en, Math.floor(wdR(W) * 4294967296)); E.tw = [];
     var R = wdTourWalk(E.td, []); E.rounds = [R.next ? R.next.rd : 'Pool 1']; E.ri = 0;
     E.wd = { k: cmEvKey(c, E), f: [], met: [] };

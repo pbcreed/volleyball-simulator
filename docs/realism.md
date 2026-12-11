@@ -224,6 +224,9 @@ K1 needs physical numbers that today's engine doesn't have. They are hidden, and
 - **Scholarships (A):** beach volleyball is an equivalency sport: a program's scholarship budget is split into partial awards, and D1 programs that opt in can now fund up to 19 players ([Better at Beach](https://www.betteratbeach.com/blog/how-many-beach-volleyball-scholarships-are-there-in-2026-the-new-19-scholarship-rule)). The shares by tier and ranking, and the $1,000 a year a full share adds to her NIL budget, are game assumptions with no source.
 - **Coach style:** a coach's emphasis decides where practice time goes; +10% XP in two skills is a game assumption, kept small.
 
+## 6f. Reputation (December 11)
+- **Real:** pro beach players earn much of their income from sponsors, and a few top teams take most of it; tournaments hand out a few wildcards at the organizers' choice (C: no numbers found). The game's reputation scale, the sponsor money ((rep − 25)² × $0.45 a week: about $25,000 a year at 60, $71,000 at 80, nothing below 25), the NIL money and the partner-odds effect are game assumptions with no source, left for the weekly re-tune.
+
 ## 7. Questions for Eli
 Answered December 5:
 - **Gap 1 (level gaps):** keep (A).
