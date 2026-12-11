@@ -452,6 +452,7 @@
       var P0 = X.t.p, wbase = X.tgt + (X.riv && !X.own ? X.riv.edge + (rd === 'Final' || rd === 'Semifinal' ? 2 : 0) : 0) + cmDiff(c, 'opp'), wN = cmSurname(P0[0]) + ' / ' + cmSurname(P0[1]);
       var wthem = makeOpp(clamp(wbase * TVK, 0.5, 13), 2, wN, { g: 'f', age: c.stage === 'youth' ? c.age : null, spec: c.stage !== 'youth' });
       wthem.forEach(function (q, j) { q.look = Object.assign({}, X.riv ? (j ? X.riv.lb : X.riv.la) : cmWdLook(P0[j]), { body: q.look.body, height: q.look.height }); });
+      wthem.forEach(function (q, j) { cmHabit(q, P0[j]); });   // 2B: each of the two plays like herself every time
       var widn = X.riv ? (X.riv.idn !== undefined ? X.riv.idn : (X.riv.idn = pickIdn(wbase * TVK))) : pickIdn(wbase * TVK); applyIdn(wthem, widn, true);
       E.opp = { key: key, base: wbase, riv: X.riv ? X.riv.id : null, oppN: wN, idn: widn, blk: wthem._blk, them: JSON.parse(JSON.stringify(wthem)), tid: X.t.id };
       return E.opp;
@@ -470,13 +471,14 @@
     var c = CM = C.cm, pp = (c.ev && c.ev.sub) || ptView(c), us = [cmAsPlayer(c, true)].concat(pp ? [cmAsPlayer(pp, false)] : []);
     var avg = function (arr) { return arr.reduce(function (a, p) { return a + SK.reduce(function (b, k) { return b + p[k]; }, 0) / SK.length; }, 0) / arr.length; };
     var mine = avg(us), theirs = avg(O.them), gap = theirs - mine;
-    var tip = '', lines = O.them.map(function (p) {
+    var kn0 = O.tid ? cmNotesOf(c, O.tid) : null;   // 2B: a world player she has met plays the same way again
+    var tip = '', lines = O.them.map(function (p, pj) {
       var best = SK.reduce(function (b, k) { return p[k] > p[b] ? k : b; }, SK[0]), worst = SK.reduce(function (b, k) { return p[k] < p[b] ? k : b; }, SK[0]);
       var sr = p.sr || DEF_SR, ak = p.atk || DEF_ATK, first = p.name.split(' ')[0];
       var weak = sr.side !== 'none' ? 'shaky passing on the ' + sr.side + ' side' : sr.weak && sr.weak.length ? 'hates the ' + SVL[sr.weak[0]].toLowerCase() : '';
       if (!tip && sr.side !== 'none') tip = 'Serve ' + first + "'s " + sr.side + ' side.';
       else if (!tip && sr.weak && sr.weak.length && us[0].sr.can.indexOf(sr.weak[0]) >= 0) tip = 'Serve ' + first + ' the ' + SVL[sr.weak[0]].toLowerCase() + '.';
-      var att = (ak.style === 'power' ? 'Swings hard' : ak.style === 'placement' ? 'Lives on shots' : 'Mixes it up') + ', loves the ' + ATL[ak.fav || 'cross'].toLowerCase();
+      var att = (ak.style === 'power' ? 'Swings hard' : ak.style === 'placement' ? 'Lives on shots' : 'Mixes it up') + ', loves the ' + ATL[ak.fav || 'cross'].toLowerCase() + (kn0 && kn0[pj] && kn0[pj].s + kn0[pj].c + kn0[pj].z > 0 ? ' · as when you last met' : '');
       return '<div class="scp">' + sprC(p.look, tok('--opp'), 'idle', 'mid') + '<div><b>' + esc(first) + '</b><span>Serves ' + SVL[sr.pref].toLowerCase() + (sr.can.indexOf('sky') >= 0 && sr.pref !== 'sky' ? ' (has a skyball)' : '') + '</span><span>' + att + '</span><span>Best ' + SKL[best] + ' ' + p[best] + ' · weakest ' + SKL[worst] + ' ' + p[worst] + (weak ? ' · ' + weak : '') + '</span><span>Mental ' + p.mental + ' · Reads ' + dsubOf(p, 'rd') + ' / Digs ' + dsubOf(p, 'dg') + ' / Effort ' + dsubOf(p, 'ef') + '</span>' + (p.bd ? '<span>' + fLen(p.bd.h) + ' · touches ' + fSgn(bodyStats(p.bd).touch - netOf('f', c.age)) + ' over the net</span>' : '') + (p.spec && specTxt(p.spec) ? '<span class="noc">' + esc(specTxt(p.spec)) + ': ' + esc(Object.keys(p.spec).filter(function (k) { return SPEC[k]; }).map(function (k) { return SPEC[k].ab + '. ' + SPEC[k].d; }).join(' ')) + '</span>' : '') + '</div></div>';
     }).join('');
     if (!tip) { var pl = O.them.filter(function (p) { return (p.atk || DEF_ATK).style === 'placement'; })[0], pw = O.them.filter(function (p) { return (p.atk || DEF_ATK).style === 'power'; })[0];

@@ -17,7 +17,7 @@ Codex and Claude can add proposed feedback here. Include the game version, what 
 - **Options:** (A) keep it; (B) a blocker who takes away the shot that is hit stuffs or slows more of them, checked against real stuff rates in `docs/realism.md`; (C) the digger may leave her call's side for a hitter she has read as one-note. B and C move balance for everyone, so they belong to a weekly re-tune.
 
 ## World players have no lasting habits yet · December 10, 2026
-**Author:** Claude (Key Rallies, scouting notes) · **Status:** idea, waiting on Eli · **Version:** the scouting notes pull request
+**Author:** Claude (Key Rallies, scouting notes) · **Status:** built Dec 11 (Eli's choice 2B, lasting habits; see `docs/key-rallies-systems.md`) · **Version:** the scouting notes pull request
 - **Read in the source:** an opponent team is made new for every match (`makeOpp` in `cmNextOppDraw`): the two names and looks come from the player world, but their skills, favourite shots and serve habits are drawn again each time. So a rival's hitter may love the cut shot in one match and the line in the next.
 - **What it means today:** scouting notes (Eli's pick 2C) can only sharpen how clearly Lily reads a team she has met; they can't remember "she hits cut", because that isn't the same next time.
 - **Option:** give each world player a small fixed style (favourite shots, serve habits) from her own seed, so a rival plays like herself every time and notes can hold real habits. It changes who Lily meets a little, so it would go in with a weekly re-tune.
