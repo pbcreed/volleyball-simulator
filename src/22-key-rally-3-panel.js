@@ -600,7 +600,9 @@
     krPoint({ x: q.x + D[0], y: q.y + D[1] }, true);
   }
   $('krPanel').addEventListener('click', function (e) {
-    var K = play && play.kr, d = K && K.d, b = e.target.closest('button'); if (!d || !b) return;
+    var K = play && play.kr, d = K && K.d, b = e.target.closest('button');
+    if (b && b.id === 'krUndo2') { krTakeBack(); return; }   // 8D: while the step plays (no decision is up)
+    if (!d || !b) return;
     var s = K.sel;
     if (b.id === 'krTrail') { KRV.trails = !KRV.trails; b.setAttribute('aria-pressed', String(KRV.trails)); krRender(); return; }
     if (b.id === 'krView') { KRV.view = KRV.view === 'match' ? 'top' : 'match'; krRender(); if (KRV.view === 'match') $('court').scrollIntoView({ block: 'nearest' }); return; }

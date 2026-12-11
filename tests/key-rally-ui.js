@@ -53,7 +53,7 @@ const instrumented = instrument(html, `
     readPct: function () { return /%|~\d/.test($('krRead').textContent); },
     what: function () { var K = play.kr, P = K.pv, pool = krPool(); return { left: pool.left, max: pool.max, ghost: !!(P && P.tl && P.tl.acts.length), cl: P ? P.cl : null, top: P && P.top, ok: P ? P.ok : null, rows: document.querySelectorAll('#krWhat .krRg').length, btn: $('krWhatBtn').textContent, off: $('krWhatBtn').disabled }; },
     // Eli, Dec 11 (8D): the take-back; (6C): the read moments the steps marked; (11B): which rallies are big
-    undo: function () { return { shown: !$('krUndo').hidden, left: krUndoLeft(), log: play.kr ? play.kr.drv.kr.log.length : null }; },
+    undo: function () { return { shown: !$('krUndo').hidden !== !$('krUndo2').hidden, both: !$('krUndo').hidden && !$('krUndo2').hidden, left: krUndoLeft(), log: play.kr ? play.kr.drv.kr.log.length : null }; },
     rm: 0, rmBad: 0, pause: function (on) { setPause(on); },
     big: function () { var at = { a: 'attack' }; return [kcBig({ ev: [at], sp: -1, mp: false }), kcBig({ ev: [], sp: 0, mp: false }), kcBig({ ev: [], sp: -1, mp: true }), kcBig({ ev: [at, at, at], sp: -1 }), kcBig({ ev: [{ a: 'dig', great: true }], sp: -1 }), kcBig({ ev: [], sp: -1, krr: 1 })]; },
     stays: function () {
@@ -314,12 +314,12 @@ async function decide(page, touch, label, step) {
   await commit.click();
   if (tryUndo) {
     const mid = await state(page), u0 = await page.evaluate(() => window.krTest.undo());
-    if (mid.clip) {
+    if (mid.clip && (mid.kr || !touch || step >= 6)) {   // the phone tries it mid-rally first, where the panel stays up over the commands
       assert(u0.shown && u0.left === 1, 'Take back shows while the step her pick led to plays, with one left this match');
-      await page.locator('#krUndo').click();
+      await page.locator('#krUndo:visible, #krUndo2:visible').click();
       const s2 = await state(page), u1 = await page.evaluate(() => window.krTest.undo());
       assert(s2.kr && s2.d && s2.d.kind === s.d.kind && s2.d.n === s.d.n && s2.d.options.join() === s.d.options.join() && s2.d.committed === before, `Take back brings the same decision back (${s.d.kind} ${s.d.n} → ${s2.d && s2.d.kind} ${s2.d && s2.d.n})`);
-      assert(u1.left === 0 && !u1.shown && u1.log === log0, `the taken-back pick is gone from her picks and no take-back is left (${log0} picks, now ${u1.log})`);
+      assert(u1.left === 0 && !u1.shown && !u1.both && u1.log === log0, `the taken-back pick is gone from her picks and no take-back is left (${log0} picks, now ${u1.log})`);
       assert(await page.locator('#krPanel').isVisible() && !(await page.evaluate(() => window.krTest.state().clip)), 'the decision is up again at once');
       undone = mid.kr ? 'mid-rally' : 'last pick';
       await page.evaluate(() => window.krTest.pause(false));
@@ -328,7 +328,7 @@ async function decide(page, touch, label, step) {
     await page.evaluate(() => window.krTest.pause(false));
   }
   const after = await state(page);
-  if (undone) assert(await page.locator('#krUndo').isHidden(), 'one take-back a match: it isn\'t offered again');
+  if (undone) assert(await page.locator('#krUndo').isHidden() && await page.locator('#krUndo2').isHidden(), 'one take-back a match: it isn\'t offered again');
   if (after.kr && after.clip) clips++;   // Key rally steps: the match view plays up to her next decision
   if (s.d.committed > 1 || after.clip) { const fb = await page.evaluate(() => { const e = document.getElementById('krLast'); return e && !e.hidden ? e.textContent : ''; }); if (fb) { lines++; assert(!/\b(should|mistake|wrong pick|bad pick|best|recommend)\b/i.test(fb), 'the result line states facts, never a grade: ' + fb); } }
   assert(!after.d || after.d.n !== s.d.n, 'the decision is gone once committed');

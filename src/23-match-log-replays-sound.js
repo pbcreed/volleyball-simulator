@@ -87,7 +87,7 @@
     if (play.replay) { replayDone(); drawScene(); return; }
     play.krReq = false; if (play.kr) krHandBack();
     if (play.swAt) { play.swAt = 0; arena.flip = !arena.flip; }
-    if (play.tlr) { play.tlr = null; play.keyAction = null; play.keyContact = null; play.krUndo = null; $('krSkip').hidden = true; $('krUndo').hidden = true; }   // a key rally replay in progress ends with the rest
+    if (play.tlr) { play.tlr = null; play.keyAction = null; play.keyContact = null; play.krUndo = null; $('krSkip').hidden = true; $('krUndo').hidden = true; $('krUndo2').hidden = true; }   // a key rally replay in progress ends with the rest
     var M = play.M;
     logRallies(M, play.ri, M.rallies.length);
     play.ri = M.rallies.length; play.segs = null; play.seg = null;

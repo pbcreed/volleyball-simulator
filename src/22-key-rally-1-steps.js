@@ -324,7 +324,12 @@
   var KR_UNDO = 1;
   function krUndoLeft() { return play && play.M ? Math.max(0, KR_UNDO - (krPool().tb || 0)) : 0; }
   function krUndoOk() { var U = play && play.krUndo, R = play && play.tlr; return !!(U && R && R.step && !play.done && play.ri === U.k); }
-  function krUndoBtn() { var b = $('krUndo'); if (b) b.hidden = !krUndoOk(); }
+  // two buttons, one shown: beside Skip in the commands, or in the panel's head where the panel stays up during a step and
+  // covers the commands (the phone's sheet)
+  function krUndoBtn() {
+    var b = $('krUndo'), b2 = $('krUndo2'), p = $('krPanel'), ok = krUndoOk(), up = !!(p && !p.hidden && getComputedStyle(p).display !== 'none');
+    if (b) b.hidden = !(ok && !up); if (b2) b2.hidden = !(ok && up);
+  }
   function krTakeBack() {
     if (!krUndoOk()) return;
     var U = play.krUndo, M = play.M, o = U.old;

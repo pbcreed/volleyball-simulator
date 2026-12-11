@@ -1973,7 +1973,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     <canvas id="court" width="640" height="320" role="img" aria-label="Pixel volleyball court showing the rally"></canvas>
     <canvas id="krOver" tabindex="0" role="img" aria-label="Key rally: tap or drag on the court to move your spot or aim" hidden></canvas>
     <section id="krPanel" aria-labelledby="krTitle" hidden>
-      <div class="krHead"><b id="krTitle"></b><span class="mini num" id="krCtx"></span><button type="button" class="btn ghost" id="krView" aria-pressed="false" hidden>Match view</button><button type="button" class="btn ghost" id="krTrail" aria-pressed="false">More</button></div>
+      <div class="krHead"><b id="krTitle"></b><span class="mini num" id="krCtx"></span><button type="button" class="btn ghost" id="krUndo2" hidden>Take back</button><button type="button" class="btn ghost" id="krView" aria-pressed="false" hidden>Match view</button><button type="button" class="btn ghost" id="krTrail" aria-pressed="false">More</button></div>
       <div class="krTrack" id="krTrack" aria-label="The rally so far"></div>
       <div class="krLast" id="krLast" aria-live="polite" hidden></div>
       <div class="krBody">
@@ -7919,7 +7919,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var KR_UNDO = 1;
   function krUndoLeft() { return play && play.M ? Math.max(0, KR_UNDO - (krPool().tb || 0)) : 0; }
   function krUndoOk() { var U = play && play.krUndo, R = play && play.tlr; return !!(U && R && R.step && !play.done && play.ri === U.k); }
-  function krUndoBtn() { var b = $('krUndo'); if (b) b.hidden = !krUndoOk(); }
+  // two buttons, one shown: beside Skip in the commands, or in the panel's head where the panel stays up during a step and
+  // covers the commands (the phone's sheet)
+  function krUndoBtn() {
+    var b = $('krUndo'), b2 = $('krUndo2'), p = $('krPanel'), ok = krUndoOk(), up = !!(p && !p.hidden && getComputedStyle(p).display !== 'none');
+    if (b) b.hidden = !(ok && !up); if (b2) b2.hidden = !(ok && up);
+  }
   function krTakeBack() {
     if (!krUndoOk()) return;
     var U = play.krUndo, M = play.M, o = U.old;
@@ -8846,7 +8851,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     krPoint({ x: q.x + D[0], y: q.y + D[1] }, true);
   }
   $('krPanel').addEventListener('click', function (e) {
-    var K = play && play.kr, d = K && K.d, b = e.target.closest('button'); if (!d || !b) return;
+    var K = play && play.kr, d = K && K.d, b = e.target.closest('button');
+    if (b && b.id === 'krUndo2') { krTakeBack(); return; }   // 8D: while the step plays (no decision is up)
+    if (!d || !b) return;
     var s = K.sel;
     if (b.id === 'krTrail') { KRV.trails = !KRV.trails; b.setAttribute('aria-pressed', String(KRV.trails)); krRender(); return; }
     if (b.id === 'krView') { KRV.view = KRV.view === 'match' ? 'top' : 'match'; krRender(); if (KRV.view === 'match') $('court').scrollIntoView({ block: 'nearest' }); return; }
@@ -9110,7 +9117,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function startPlayback(M) {
     try { boardFaces(M); } catch (e) {}
     paused = false; if ($('pauseBtn')) { $('pauseBtn').setAttribute('aria-pressed', 'false'); $('pauseBtn').textContent = 'Pause'; }
-    krHide(); $('krSkip').hidden = true; $('krUndo').hidden = true; musPlay('match');
+    krHide(); $('krSkip').hidden = true; $('krUndo').hidden = true; $('krUndo2').hidden = true; musPlay('match');
     loopId++; lastTs = 0; ambStop(); ambStart(M.env && M.env.beach, M.env && M.env.str);
     play = { M: M, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1, legend: scene().hype === 'legend' };   // Legend: Visuals > Hype (Eli, Dec 7: in career too)
     arena.cut = null; legendReset();
@@ -9803,7 +9810,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (play.replay) { replayDone(); drawScene(); return; }
     play.krReq = false; if (play.kr) krHandBack();
     if (play.swAt) { play.swAt = 0; arena.flip = !arena.flip; }
-    if (play.tlr) { play.tlr = null; play.keyAction = null; play.keyContact = null; play.krUndo = null; $('krSkip').hidden = true; $('krUndo').hidden = true; }   // a key rally replay in progress ends with the rest
+    if (play.tlr) { play.tlr = null; play.keyAction = null; play.keyContact = null; play.krUndo = null; $('krSkip').hidden = true; $('krUndo').hidden = true; $('krUndo2').hidden = true; }   // a key rally replay in progress ends with the rest
     var M = play.M;
     logRallies(M, play.ri, M.rallies.length);
     play.ri = M.rallies.length; play.segs = null; play.seg = null;
