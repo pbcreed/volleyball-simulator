@@ -11131,13 +11131,24 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var c = CM, T = tgt || c, ups = [], sch = c.stage === 'college' && c.school ? c.school.tb : 1;
     SK.forEach(function (k) {
       if (!x[k] || x[k] <= 0) return;
-      var capM = clamp((T.cap[k] - T.s[k]) / 18, 0.08, 1), before = T.s[k], add = x[k] * mult * cmAgeMult(c.age) * capM * sch;
+      var capM = clamp((T.cap[k] - T.s[k]) / 18, 0.08, 1), before = T.s[k], add = x[k] * mult * cmAgeMult(c.age) * capM * sch * (tgt ? 1 : cmDiff(c, 'gro'));
       T.xp[k] += add; if (!tgt && c._wk) c._wk.xp[k] = (c._wk.xp[k] || 0) + add; if (tgt && tgt.log) tgt.log[k] = (tgt.log[k] || 0) + add;
       while (T.xp[k] >= cmNeed(T.s[k]) && T.s[k] < 99) { T.xp[k] -= cmNeed(T.s[k]); T.s[k]++; }
       if (T.s[k] > before) ups.push(SKL[k] + ' ' + T.s[k]);
     });
     return ups;
   }
+  // Challenge settings (career extras stage 1, Eli 2026-12-11): picked on the start screen, fixed for the career.
+  // "Real" is today's game; a career keeps c.diff only when something isn't Real, so default careers and old saves are unchanged.
+  var CM_DIFF = {
+    inj: { off: ['Off', 0], few: ['Fewer', 0.5], real: ['Real', 1] },
+    opp: { easy: ['Easier', -3], real: ['Real', 0], hard: ['Harder', 3] },
+    gro: { slow: ['Slower', 0.75], real: ['Real', 1], fast: ['Faster', 1.33] }
+  };
+  var CM_DIFFL = { inj: 'Injuries', opp: 'Opponents', gro: 'Skill growth' };
+  function cmDiff(c, k) { var T = CM_DIFF[k], d = c && c.diff && c.diff[k]; return (T[d] || T.real)[1]; }
+  function cmDiffPick(P) { var d = {}, n = 0; Object.keys(CM_DIFF).forEach(function (k) { var v = P && P[k]; if (v && v !== 'real' && CM_DIFF[k][v]) { d[k] = v; n++; } }); return n ? d : null; }
+  function cmDiffTxt(c) { return c && c.diff ? Object.keys(CM_DIFF).filter(function (k) { return c.diff[k]; }).map(function (k) { return CM_DIFFL[k] + ': ' + CM_DIFF[k][c.diff[k]][0].toLowerCase(); }).join(', ') : ''; }
   function cmNew(arch, P) {
     var s = {}, cap = {}, xp = {}; P = P || PAST;
     // no archetype at 12: just basics. Her aspiration only nudges XP; her past gives a small head start
@@ -11148,6 +11159,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       stage: 'youth', school: null, committed: null, recruited: false, collegeYr: 0, partner: null, pts: 0, money: 0,
       rec: { w: 0, l: 0 }, season: { w: 0, l: 0, titles: 0, best: '' }, seasons: [], titles: [], ach: {}, news: [], ev: null, evDone: {}, pending: null, retired: false,
       g: 'f', bd: cmBodyNew(P), past: { bg: P.bg, kid: P.kid }, spec: {}, specMode: 'auto', tr: trPreset('bal', 8), trTaper: true, lk: 'youth' };
+    var df = cmDiffPick(P); if (df) c.diff = df;
     if (c.bd.adultH - c.bd.mpH >= 5) c.look.height = 'tall'; else if (c.bd.adultH - c.bd.mpH <= -5) c.look.height = 'short';
     return c;
   }
@@ -11385,14 +11397,14 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri];
     var X = E.td && c.world ? cmTourOpp(c, E) : E.wd && c.world ? cmWorldOpp(c, E, rd) : null;
     if (X) {   // a real team from her entry list (src/30b)
-      var P0 = X.t.p, wbase = X.tgt + (X.riv && !X.own ? X.riv.edge + (rd === 'Final' || rd === 'Semifinal' ? 2 : 0) : 0), wN = cmSurname(P0[0]) + ' / ' + cmSurname(P0[1]);
+      var P0 = X.t.p, wbase = X.tgt + (X.riv && !X.own ? X.riv.edge + (rd === 'Final' || rd === 'Semifinal' ? 2 : 0) : 0) + cmDiff(c, 'opp'), wN = cmSurname(P0[0]) + ' / ' + cmSurname(P0[1]);
       var wthem = makeOpp(clamp(wbase * TVK, 0.5, 13), 2, wN, { g: 'f', age: c.stage === 'youth' ? c.age : null, spec: c.stage !== 'youth' });
       wthem.forEach(function (q, j) { q.look = Object.assign({}, X.riv ? (j ? X.riv.lb : X.riv.la) : cmWdLook(P0[j]), { body: q.look.body, height: q.look.height }); });
       var widn = X.riv ? (X.riv.idn !== undefined ? X.riv.idn : (X.riv.idn = pickIdn(wbase * TVK))) : pickIdn(wbase * TVK); applyIdn(wthem, widn, true);
       E.opp = { key: key, base: wbase, riv: X.riv ? X.riv.id : null, oppN: wN, idn: widn, blk: wthem._blk, them: JSON.parse(JSON.stringify(wthem)), tid: X.t.id };
       return E.opp;
     }
-    var base = E.base + (CM_RB[rd] || 0) + (rnd() * 4 - 2);
+    var base = E.base + (CM_RB[rd] || 0) + (rnd() * 4 - 2) + cmDiff(c, 'opp');
     var riv = null, rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
     if (rv.length && rnd() < (rd === 'Final' || rd === 'Semifinal' ? 0.45 : 0.22)) { riv = oneOf(rv); base += riv.edge + (rd === 'Final' || rd === 'Semifinal' ? 2 : 0); }   // rivals raise their game when it matters
     var oppN = riv ? riv.a + ' / ' + riv.b : oneOf(CM_LAST) + ' / ' + oneOf(CM_LAST), them = makeOpp(clamp(base * TVK, 0.5, 13), 2, oppN, { g: 'f', age: c.stage === 'youth' ? c.age : null, spec: c.stage !== 'youth' });
@@ -11662,7 +11674,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (sh <= 0) return;
       var p = R.risk * sh * Math.sqrt(D[d].h / (tot / 6)) * (d > 0 && D[d].k === 'hard' && D[d - 1].k === 'hard' ? CM_B2B : 1) * (c.energy < 25 ? 3 : 1);
       W.hd += D[d].h;
-      if (rnd() < p) { W.inj = d; cmInjure(c, R); }
+      if (rnd() < p * cmDiff(c, 'inj')) { W.inj = d; cmInjure(c, R); }
     });
   }
   function cmWeekRun(train, mult, quiet, G) {
@@ -11706,7 +11718,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       c._wk = null;
       if (ups.length) cmNews('Training: +' + ups.join(', +'));
       if (cmPerk('physio')) c.energy = clamp(c.energy + 6, 0, 100);
-      if (!WD && rnd() < R.risk) cmInjure(c, R);
+      if (!WD && rnd() < R.risk * cmDiff(c, 'inj')) cmInjure(c, R);
     } else { c.energy = clamp(c.energy + 12, 0, 100); bodyWeek(c.bd, c.ev && c.ev.log && c.ev.log.length ? { hit: 1, block: 0.6, def: 0.8, pass: 0.6, serve: 0.4, set: 0.5, sand: 0.5 } : {}, c.age); }
     ptWeek(c, shN);   // her partner: chemistry and training (src/30a)
     if (train && ptLeaveDue(c, cmPickIn(c)) && ptLeaveRoll(c, ptLeaveWhy(c, cmOvr(c.s)))) cmLeaveAsk(c);   // she may want to move on (3B)
@@ -12970,7 +12982,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function realSumTxt() { if (!REAL) return ''; var n = REAL.n; return (n.full || 0) + ' full-body sessions, ' + (n.court || 0) + ' court days, ' + (n.mob || 0) + ' stretching days, ' + REAL.games.length + ' rated games logged.'; }
 
   /* ---- Lily v106: her past, her body, her weekly hours ---- */
-  var PAST = { mom: 167.6, dad: 182.9, bg: 'none', kid: 'none', build: 'average', asp: 'allround' };
+  var PAST = { mom: 167.6, dad: 182.9, bg: 'none', kid: 'none', build: 'average', asp: 'allround', inj: 'real', opp: 'real', gro: 'real' };
   function cmBodyFix(c) {
     if (!c) return; c.g = 'f';
     if (!c.bd || !c.bd.h) { c.bd = cmBodyGuess(c); c.bdEst = 1; }
@@ -13026,6 +13038,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (typeof P === 'string') P = Object.assign({}, PAST, { asp: P });
     var c = cmNew(P.asp, P); C.cm = c; CM = c;
     c.world = cmWorldMake(c, Math.floor(rnd() * 4294967296)); c.world.rk = 1;   // the player world: its seed is the career's only draw for it
+    if (c.diff) cmNews('Challenge for this career: ' + cmDiffTxt(c) + '.');
     cmNews('Happy 12th birthday, Lily! Mom and Dad signed her up for her first beach club season.', true);
     c.pending = { type: 'partner', opts: cmPartnerChoice() };
     cmRivals(); cmNewGoals(); migrate();
@@ -13428,10 +13441,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function cmStartHtml() {
     var chips = function (key, M, lab, tipF) { return '<div class="field"><span class="label">' + lab + '</span><div class="mates" role="group" aria-label="' + esc(lab) + '">' + Object.keys(M).map(function (k) { var v = M[k]; return '<button type="button" class="btn ghost" data-act="past" data-k="' + key + '" data-v="' + k + '" aria-pressed="' + (PAST[key] === k) + '"' + tipA(Array.isArray(v) ? v[0] : v, tipF(k)) + '>' + esc(Array.isArray(v) ? v[0] : v) + '</button>'; }).join('') + '</div></div>'; };
+    var dTip = { inj: { off: 'No injuries at all.', few: 'Half the real injury risk.', real: 'Injury risk follows her training load, rest and energy, as in real sport.' }, opp: { easy: 'Her opponents play about 3 OVR below their level.', real: 'Opponents play at their real level.', hard: 'Her opponents play about 3 OVR above their level.' }, gro: { slow: 'Her skills grow 25% slower.', real: 'Skills grow at the realistic rate.', fast: 'Her skills grow a third faster.' } };
     var lk = Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', top: 'tank', shorts: 'black', head: 'visor', headc: 'gold', body: PAST.build });
     return heroHtml('LILY\'S CAREER', 'April 2038') + '<section class="panel"><div class="ptitle px">CHOOSE HER PAST' + infoChip('Her past', 'These set her body: adult height (drawn from her parents), ceilings for jump, strength and speed, and a small head start in a skill or two. Volleyball skill itself she has to earn.') + '</div><div>Lily just turned 12, and Mom and Dad signed her up for her first beach club season. Club, recruiting, college, the pro tour. She has to earn every step.</div>' +
       '<div class="srgrid"><label class="lk"><span>Mom\'s height</span><select data-past="mom">' + htOpts(PAST.mom, 145, 195) + '</select></label><label class="lk"><span>Dad\'s height</span><select data-past="dad">' + htOpts(PAST.dad, 155, 210) + '</select></label></div><div class="mini">' + cmPastProj() + '</div>' +
       chips('bg', PAST_BG, 'Her parents\' sports', function (k) { return pastTip(PAST_BG[k][1]); }) + chips('kid', PAST_KID, 'Before volleyball', function (k) { return PAST_KID[k][2] + ' ' + pastTip(PAST_KID[k][1]); }) + chips('build', BUILDL, 'Build', function (k) { return BUILDD[k]; }) + '<div class="row">' + unitsBtn() + '</div></section>' +
+      '<section class="panel"><div class="ptitle px">CHALLENGE' + infoChip('Challenge', 'Real is the realistic game. These are set for the whole career and can\'t be changed later. Other teams\' results and the world ranking stay real.') + '</div><div style="display:flex;flex-wrap:wrap;gap:0 28px">' + Object.keys(CM_DIFF).map(function (k) { return chips(k, CM_DIFF[k], CM_DIFFL[k], function (v) { return dTip[k][v]; }); }).join('') + '</div></section>' +
       '<section class="panel"><div class="ptitle px">HER DREAM ROLE' + infoChip('Aspiration', 'At 12 it is about basics, so this is a dream, not an archetype: no stat jump and no higher ceiling, just +10% XP in those skills (All-around: +3% in everything). She can change it any time before college. Real identities come later as specializations, at 16, in college and as a pro.') + '</div><div class="archs">' + Object.keys(CM_ARCH).map(function (k) {
         var A = CM_ARCH[k], pose = k === 'blocker' ? 'block' : k === 'defender' ? 'ready' : k === 'setter' ? 'set' : 'idle';
         return '<button type="button" class="acard' + (PAST.asp === k ? ' on' : '') + '" data-act="past" data-k="asp" data-v="' + k + '" aria-pressed="' + (PAST.asp === k) + '">' + sprC(lk, tok('--leg'), pose, 'big') + '<span class="px">' + A.l.toUpperCase() + '</span><span class="mini">' + A.d + '</span><span class="boost">' + (A.plus.length ? '+10% XP: ' + A.plus.map(function (s) { return SKL[s]; }).join(' + ') : '+3% XP in everything') + '</span></button>';

@@ -483,7 +483,7 @@
   function realSumTxt() { if (!REAL) return ''; var n = REAL.n; return (n.full || 0) + ' full-body sessions, ' + (n.court || 0) + ' court days, ' + (n.mob || 0) + ' stretching days, ' + REAL.games.length + ' rated games logged.'; }
 
   /* ---- Lily v106: her past, her body, her weekly hours ---- */
-  var PAST = { mom: 167.6, dad: 182.9, bg: 'none', kid: 'none', build: 'average', asp: 'allround' };
+  var PAST = { mom: 167.6, dad: 182.9, bg: 'none', kid: 'none', build: 'average', asp: 'allround', inj: 'real', opp: 'real', gro: 'real' };
   function cmBodyFix(c) {
     if (!c) return; c.g = 'f';
     if (!c.bd || !c.bd.h) { c.bd = cmBodyGuess(c); c.bdEst = 1; }
@@ -539,6 +539,7 @@
     if (typeof P === 'string') P = Object.assign({}, PAST, { asp: P });
     var c = cmNew(P.asp, P); C.cm = c; CM = c;
     c.world = cmWorldMake(c, Math.floor(rnd() * 4294967296)); c.world.rk = 1;   // the player world: its seed is the career's only draw for it
+    if (c.diff) cmNews('Challenge for this career: ' + cmDiffTxt(c) + '.');
     cmNews('Happy 12th birthday, Lily! Mom and Dad signed her up for her first beach club season.', true);
     c.pending = { type: 'partner', opts: cmPartnerChoice() };
     cmRivals(); cmNewGoals(); migrate();

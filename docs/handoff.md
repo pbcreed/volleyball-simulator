@@ -157,6 +157,12 @@ Picking the same spec again (up to III): ability strength ×1 / ×1.5 / ×1.9, X
 - **Human-made frames:** `set` and `set-finish` are Eli's own drawings (2026-12-04, `art/mannequin/eli/`; json `"made": "human ..."`). Their heads sit where the hair offsets already were (set `[1,2]`, set-finish `[0,0]`). `SET_ARM_OVER_HAIR` in the builder lists the forearm pixels that go in front of the hair; it replaced `SET_ARM_OVER_FRINGE`, which held coordinates for the old frames.
 - **Setting:** Visuals > Characters (`C.scene.chars`): `mannequin` (default) or `classic`. Old saves with no value or a retired value (`16-bit`, `atlas (test)`) get the default. Fixtures: `scene-classic-characters.json`, `scene-retired-16bit-setting.json`.
 
+## Challenge settings (Dec 11, career extras stage 1)
+- Picked on the career start screen (`PAST.inj/opp/gro`, panel in `cmStartHtml`), fixed for the career. Table `CM_DIFF` in src/30; `cmDiff(c, k)` gives the value, Real when missing.
+- **Injuries** Off / Fewer / Real: the day's and the week's injury roll × 0, 0.5, 1 (the dice are still drawn, so the rest of the career's dice stay in order). **Opponents** Easier / Real / Harder: her own match opponents' level −3, 0, +3 OVR (`cmNextOppDraw`); the world's other results and the ranking don't change. **Skill growth** Slower / Real / Faster: Lily's skill XP × 0.75, 1, 1.33 in `cmGain` (her partner's isn't touched).
+- Save: `c.diff` = `{inj, opp, gro}` with only the non-Real ones, and only when there is one, so Real careers and old saves are unchanged (fixture `v120-lily-challenge.json`). Check: `tests/challenge.js`.
+- Seeded to 14 (seed 9): Real 12-21, 2 injuries; Off 0 injuries; Easier 22-16, Harder 8-18; OVR Real 27, Faster 28.9, Slower 23.3.
+
 ## Tuning knobs
 - `SPEC_T [41,51,63]`; conditioning thresholds [74,82,89]; vertical [34,44,51]; Sand Hound = skill threshold + 3.
 - Lily `cap.vj` 52. Bare's vertical cap = vj/0.85 + 4, so his current routine holds about 27".
