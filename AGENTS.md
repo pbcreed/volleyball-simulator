@@ -12,6 +12,7 @@ Rules for Claude, ChatGPT/Codex and any other assistant. Read this file in full 
 | `docs/key-rallies-systems.md` | How the Key Rallies, match dice, Legend and Volleyball IQ systems work today, and where the key rally code lives | Before you change those systems, in the sections your change touches |
 | `docs/career-clock.md` | How Lily's career runs day by day: the clock, career dice, days, the week plan, daily rules, the live score box | Before you change `src/34a-career-clock.js`, `cmWeek`, `cmStepDay` or the daily rules |
 | `docs/partners.md` | The approved partner system design and its build stages | Before you change partner code, chemistry, the partner draft or the Team screen |
+| `docs/career-extras.md` | The proposed extras from Hoop Land ideas: richer school offers, difficulty settings, reputation feed, contests, drills, casual coed 4s | Before you build any of them |
 | `docs/realism.md` | Real volleyball numbers with sources, and where today's engine differs | Before you change balance numbers, the match engine's rates or the spatial model's physics |
 | `docs/playing.md` | How to play the game with `npm run play` | You run or change the career playtest |
 | `docs/art-style.md` | The game art's palette, sprite sizes, outline, light, poses and juice | Before you change sprites, layers, court drawing or effects |
