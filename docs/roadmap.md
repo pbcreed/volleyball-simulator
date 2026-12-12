@@ -1,12 +1,12 @@
 # Roadmap
 
-## While you were away (nightly run, December 11, 2026)
-- **Merged since the last run (December 10):** Key Rallies made more rewarding: fewer pauses, a backup shot, an honest read, a read check and the "Read it!" stamp (#156), habits by level, sharper reads, the What if edge and Reading XP (#158), scouting notes and the Take rally data bar (#159); key rally engine code gathered in one part (#160); partner Stage 3: chemistry parts and court side (#157); docs (#155, #161, #162).
+## While you were away (nightly run, December 12, 2026)
+- **Merged since the last run (December 11):** Key Rallies: Auto / Manual switch to play every rally by hand (#164), Stage 1 free What if, take-back, read moment and her own numbers (#166), Stage 2a the right read lands in full (#170), Stage 2b aim matters (#173), Stage 2c Call it (#178), Stage 3 volleyball tells and the partner's call of the open shot (#185), Stage 4 world players keep their habits (#187), smoother screen in live steps and replays (#189), the point lands with its whistle, score and card (#191). Career extras: challenge settings (#169), casual coed 4s and skills contests (#174), richer school offers (#177), reputation and the feed (#180), playable drills (#183). Docs (#163, #167, #172, #176, #179, #182, #184, #192).
 - **Merged by this run:** nothing. No pull requests were open.
 - **Waiting on Eli:** nothing. No pull requests are open.
-- **Live page:** `main` at `b54f671` (published Dec 12 after #191, key rallies: the point lands with its whistle, score and card; checked by checksum first: the live page matched `4aa2420`).
+- **Live page:** `main` at `31acc64` (same game file as `b54f671`, published Dec 12 after #191; checked by checksum tonight: the live page matches `main` exactly, so no publish was needed).
 
-**Updated:** December 11, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
+**Updated:** December 12, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** the nightly run, or a Claude session in the Project when Eli asks. Pull requests don't edit statuses (`AGENTS.md`, rule 5). The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
 
 Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not started**, **Proposed** (needs Eli's go-ahead before anyone builds it).
@@ -130,7 +130,7 @@ Eli approved the design on December 5 (worked out with ChatGPT). It is an option
 | K3R | Basic recorded replay of the resolved rally, so the whole planning → replay loop can be playtested before K4 | **Done** (#21) |
 | K4 | Partner and opponent intelligence: IQ, tendencies, adaptation, deception, communication | **In progress** (Claude). K4a IQ setting (#24) and K4c IQ in every doubles match (#26), scouting note (#54), minimal re-tune (#56) and K4b (#58), step-by-step picks (#66): **Done**. Smooth motion (#89): **Done**. |
 | K5 | Predictions from Lily's perceived information only: they never touch the real dice, and repeating them reveals nothing beyond her attributes | **Done** (#73) |
-| K6 | Full tactical interface on computer and phone | **Done** (#75; polish #80, #83, #84; made more rewarding #156, #158, #159) |
+| K6 | Full tactical interface on computer and phone | **Done** (#75; polish #80, #83, #84; made more rewarding #156, #158, #159; Auto / Manual switch #164; Dec 11 picks Stages 1-4 #166, #170, #173, #178, #185, #187; smoother screen #189, #191) |
 | K7 | Full cinematic replay, building on K3R | **Done** (#77, Legend in the replay #71) |
 | K8 | Career integration (watched matches step by step, offers, XP and stats); Key Moments retired | **In progress** (Claude). Key Moments and both Manual modes retired (#61), save and resume a watched career match (#103), Take rally in the career (#116): **Done**. Openings wait on Eli (no openings for now). |
 | K9 | Realism and balance: automatic play against tactical play, career tables before and after | Planned (Claude) |
