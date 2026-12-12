@@ -393,6 +393,7 @@
       play.kr = K; krClip(r.tl, r, t0, r.tl.end + FX.tailLast, false, function () {
         play.wait = Math.max(play.wait, fb && fb.txt ? FX.holdLast : 500);
         if (fb && fb.txt) { sayPlay(fb.txt); KRV.hold = { fb: fb, cs: K.cs, until: performance.now() + FX.holdLast }; }
+        krPayoff(r, fb && fb.txt ? FX.holdLast : 500);
       }); play.kr = null;
       if (fb && fb.txt) play.krFeed.push('<div class="setline">' + esc(fb.txt) + '</div>');
     }
@@ -402,6 +403,22 @@
     if (!K.n) sayPlay('It never reached ' + (M.us[K.ci].name || 'Bare').split(' ')[0] + '.' + (current.cm && !krManual() ? ' Take rally kept.' : ''));   // Eli, Dec 10 (9A)
     if (!(play.tlr && play.tlr.step)) play.krUndo = null;   // no last stretch to watch: nothing to take back
     krBtnUpd(); updTO(); krUndoBtn();
+  }
+  // The point's payoff as the last stretch ends (Eli, Dec 12, choice C): a key rally with no replay ends right there, with
+  // the whistle, the crowd, the score and Legend's card, while her result line stays up; one that gets its replay has the
+  // whistle, the crowd and the score now and keeps its card for after the replay (endRally then skips the whistle). Before,
+  // all of it waited for the result line (1.2 s) or the whole replay. Looks and sounds only: the rally is already decided.
+  function krPayoff(r, hold) {
+    if (!r || !play || play.done || play.ri !== play.krLast || play.M.rallies[play.ri] !== r) return;
+    var rep = tlrOk(r) && r.kr > 0 && kcWorth(r) && !(krManual() && !kcBig(r));   // the same test step() makes (src/22-match-playback)
+    if (!rep) { endRally(); play.wait = Math.max(play.wait, hold); krBtnUpd(); return; }
+    var M = play.M, done = M.sets.filter(function (q, i) { return i < r.set; }).map(function (q) { return q[0] + '-' + q[1]; });
+    play.krPaid = play.ri;
+    $('score').textContent = r.score[0] + ' - ' + r.score[1];
+    $('setsTxt').textContent = 'Set ' + (r.set + 1) + (done.length ? ' · ' + done.join(', ') : '');
+    boardUpd(M, play.ri);
+    if (r.win === 0) arena.cheer = performance.now();
+    if (speed < 8) { setTimeout(function () { sfx('whistle', 0.6); }, 120); arena.crowdPt = { t: performance.now(), side: r.win, big: false }; sfx('cheer', (r.win === 0 ? 0.8 : 0.45) * (SND.crowd || 1)); }
   }
   // XP for playing a key rally (Eli, Dec 8, 5B and 12C): +1 a key rally in her career, split across the skills of the picks she
   // made herself (a Hand back makes none), before the match's XP multiplier. Added after the match with its bonus (src/37).

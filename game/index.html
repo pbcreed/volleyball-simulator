@@ -8125,6 +8125,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       play.kr = K; krClip(r.tl, r, t0, r.tl.end + FX.tailLast, false, function () {
         play.wait = Math.max(play.wait, fb && fb.txt ? FX.holdLast : 500);
         if (fb && fb.txt) { sayPlay(fb.txt); KRV.hold = { fb: fb, cs: K.cs, until: performance.now() + FX.holdLast }; }
+        krPayoff(r, fb && fb.txt ? FX.holdLast : 500);
       }); play.kr = null;
       if (fb && fb.txt) play.krFeed.push('<div class="setline">' + esc(fb.txt) + '</div>');
     }
@@ -8134,6 +8135,22 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!K.n) sayPlay('It never reached ' + (M.us[K.ci].name || 'Bare').split(' ')[0] + '.' + (current.cm && !krManual() ? ' Take rally kept.' : ''));   // Eli, Dec 10 (9A)
     if (!(play.tlr && play.tlr.step)) play.krUndo = null;   // no last stretch to watch: nothing to take back
     krBtnUpd(); updTO(); krUndoBtn();
+  }
+  // The point's payoff as the last stretch ends (Eli, Dec 12, choice C): a key rally with no replay ends right there, with
+  // the whistle, the crowd, the score and Legend's card, while her result line stays up; one that gets its replay has the
+  // whistle, the crowd and the score now and keeps its card for after the replay (endRally then skips the whistle). Before,
+  // all of it waited for the result line (1.2 s) or the whole replay. Looks and sounds only: the rally is already decided.
+  function krPayoff(r, hold) {
+    if (!r || !play || play.done || play.ri !== play.krLast || play.M.rallies[play.ri] !== r) return;
+    var rep = tlrOk(r) && r.kr > 0 && kcWorth(r) && !(krManual() && !kcBig(r));   // the same test step() makes (src/22-match-playback)
+    if (!rep) { endRally(); play.wait = Math.max(play.wait, hold); krBtnUpd(); return; }
+    var M = play.M, done = M.sets.filter(function (q, i) { return i < r.set; }).map(function (q) { return q[0] + '-' + q[1]; });
+    play.krPaid = play.ri;
+    $('score').textContent = r.score[0] + ' - ' + r.score[1];
+    $('setsTxt').textContent = 'Set ' + (r.set + 1) + (done.length ? ' · ' + done.join(', ') : '');
+    boardUpd(M, play.ri);
+    if (r.win === 0) arena.cheer = performance.now();
+    if (speed < 8) { setTimeout(function () { sfx('whistle', 0.6); }, 120); arena.crowdPt = { t: performance.now(), side: r.win, big: false }; sfx('cheer', (r.win === 0 ? 0.8 : 0.45) * (SND.crowd || 1)); }
   }
   // XP for playing a key rally (Eli, Dec 8, 5B and 12C): +1 a key rally in her career, split across the skills of the picks she
   // made herself (a Hand back makes none), before the match's XP multiplier. Added after the match with its bonus (src/37).
@@ -9616,12 +9633,13 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     arena.ref = { pose: 'point', f: ((r.win === 0) !== !!arena.flip) ? -1 : 1, until: (arena.clock || 0) + 1000 };
     if (speed < 8) {
       var bigS = r.ev.filter(function (x) { return x.a === 'attack'; }).length >= 3 || r.ev.some(function (x) { return x.a === 'ace' || x.a === 'joust' || (x.a === 'block' && !x.cover && roofPw(r, x) >= 0.5) || (x.a === 'kill' && x.tool); }), nearS = r.ev.some(function (x) { return (x.a === 'aerr' && (x.close || x.ant)); });
-      setTimeout(function () { sfx('whistle', 0.6); }, 120);
+      var paid = play.krPaid === play.ri; play.krPaid = null;   // a key rally's whistle and crowd came as its last stretch ended (krPayoff)
+      if (!paid) setTimeout(function () { sfx('whistle', 0.6); }, 120);
       if (nearS) { sfx('ooh', 0.8); arena.crowdOoh = performance.now(); }
       arena.crowdPt = { t: performance.now(), side: r.win, big: !!bigS || run >= 4 };
       var runA = run >= 3 ? 1 + Math.min(0.8, (run - 2) * 0.2) : 1;   // the crowd gets louder with every point of a run
       if (lgR && legendCut(r, run)) { cutOn = true; play.wait = Math.max(play.wait, 1500); sfx('cheer', 0.5 * (SND.crowd || 1)); if (arena.cut.tag) setTimeout(function () { sfx('clap', 0.9 * (SND.crowd || 1)); }, 300); }   // Legend: the crowd gets louder too
-      sfx('cheer', (r.win === 0 ? 0.8 : 0.45) * (bigS ? 1.6 : 1) * runA * (SND.crowd || 1)); if (bigS || run >= 4) sfx('clap', 0.8 * runA * (SND.crowd || 1)); if (run >= 5) setTimeout(function () { sfx('chant', 0.9 * (SND.crowd || 1)); }, 700);
+      if (!paid) sfx('cheer', (r.win === 0 ? 0.8 : 0.45) * (bigS ? 1.6 : 1) * runA * (SND.crowd || 1)); if (bigS || run >= 4) sfx('clap', 0.8 * runA * (SND.crowd || 1)); if (run >= 5) setTimeout(function () { sfx('chant', 0.9 * (SND.crowd || 1)); }, 700);
     }
     if (arena.fmt !== 6 && !r.sw) {
       var ck2 = arena.clock || 0, wS = arena.sides[r.win], lS = arena.sides[1 - r.win];
