@@ -277,21 +277,7 @@
       else { var x = {}; SK.forEach(function (k) { x[k] = 30; }); var ups = cmGain(x, 1); cmNews('Goal complete: ' + g.t + '! Bonus training: +30 XP to every skill' + (ups.length ? ' (+' + ups.join(', +') + ')' : '') + '.', true); }
     });
   }
-  // ---- optional timing drill: tap when the marker is in the green zone; a good drill boosts that week's training
-  var cmDrill = null, drillRAF = 0, cmFold = {};
-  var CM_DRILLN = { balanced: 'Mixed drills', serve: 'Serve toss timing', pass: 'Platform angle', set: 'Hand-set release', hit: 'Approach timing', block: 'Block jump timing', def: 'Read and dig', mental: 'Breathing under pressure' };
-  function cmDrillZone() { cmDrill.zc = cmDrill.zw / 2 + 4 + rnd() * (92 - cmDrill.zw); }
-  function cmDrillStart() { var c = CM, f = c.plan.focus, sk = f === 'balanced' ? cmOvr(c.s) : c.s[f]; cmDrill = { f: f, zw: clamp(14 + sk * 0.18, 14, 32), zc: 50, rep: 0, pts: 0, log: [], t0: performance.now(), sp: 1 }; cmDrillZone(); renderCM(); drillLoop(); }
-  function drillPos(t) { var per = 1500 / cmDrill.sp, ph = (((t - cmDrill.t0) % per) + per) % per / per; return (ph < 0.5 ? ph * 2 : 2 - ph * 2) * 100; }
-  function drillLoop() { cancelAnimationFrame(drillRAF); var mk = $('drillMk'); if (!cmDrill || !mk) return; mk.style.left = drillPos(performance.now()) + '%'; drillRAF = requestAnimationFrame(drillLoop); }
-  function cmDrillTap() {
-    sfx('tap');
-    var d = cmDrill; if (!d) return;
-    var x = drillPos(performance.now()), off = Math.abs(x - d.zc), half = d.zw / 2, sc = off <= half * 0.35 ? 1 : off <= half ? 0.7 : 0;
-    d.pts += sc; d.rep++; d.log.push(sc === 1 ? 'Perfect' : sc ? 'Good' : 'Miss'); d.sp += 0.18; cmDrillZone(); d.t0 = performance.now() - rnd() * 700;
-    if (d.rep >= 5) { var mult = 0.8 + d.pts / 5 * 0.7; cmDrill = null; cancelAnimationFrame(drillRAF); cmNews('Drill (' + CM_DRILLN[d.f] + '): ' + d.log.join(', ') + '. Training x' + mult.toFixed(2) + ' this week.'); cmWeek(true, mult); cmAch(); save(); renderCM(); return; }
-    renderCM(); drillLoop();
-  }
+  var cmFold = {};   // drills: src/30f
   function cmRetire() { var c = CM; c.retired = true; c.pending = null; cmNews('Lily retires after ' + (c.year - CM_Y0 + 1) + ' seasons, ' + c.rec.w + ' wins and ' + c.titles.length + ' titles.', true); }
 
   /* ================= v106 UI: body card, weekly hours, specializations, the once-only measurement sheet ================= */
@@ -483,7 +469,7 @@
   function realSumTxt() { if (!REAL) return ''; var n = REAL.n; return (n.full || 0) + ' full-body sessions, ' + (n.court || 0) + ' court days, ' + (n.mob || 0) + ' stretching days, ' + REAL.games.length + ' rated games logged.'; }
 
   /* ---- Lily v106: her past, her body, her weekly hours ---- */
-  var PAST = { mom: 167.6, dad: 182.9, bg: 'none', kid: 'none', build: 'average', asp: 'allround' };
+  var PAST = { mom: 167.6, dad: 182.9, bg: 'none', kid: 'none', build: 'average', asp: 'allround', inj: 'real', opp: 'real', gro: 'real' };
   function cmBodyFix(c) {
     if (!c) return; c.g = 'f';
     if (!c.bd || !c.bd.h) { c.bd = cmBodyGuess(c); c.bdEst = 1; }
@@ -522,7 +508,8 @@
       if (!c.pfix) cmPartnerFix(c);
       if (c.pending && c.pending.type === 'partner' && c.pending.opts && c.pending.opts[0] && !c.pending.opts[0].role && !c.pending.opts[0].keep) c.pending.opts = cmPartnerChoice();   // older offers had no trade-offs
       if (!c.retired && !c.world) cmWorldInit(c);   // older saves get their player world once (rivals and partner join it)
-      if (!c.notes || typeof c.notes !== 'object' || Array.isArray(c.notes)) c.notes = {};   // her scouting notes (src/30b, Dec 10): older saves start with none
+      if (!c.notes || typeof c.notes !== 'object' || Array.isArray(c.notes)) c.notes = {};
+      if (!c.retired && typeof c.rep !== 'number') c.rep = cmRepGuess(c);   // reputation (src/30e, Dec 11): older saves start from their ranking and recent titles   // her scouting notes (src/30b, Dec 10): older saves start with none
       ptHomeFix(c);   // and her partner moves onto her world player (src/30a)
       ptHistFix(c);   // and her partnership's history starts (src/30a, Stage 1)
       ptCpFix(c);   // and her chemistry splits into its three parts, and Lily gets a preferred court side (src/30a, Stage 3)
@@ -539,6 +526,7 @@
     if (typeof P === 'string') P = Object.assign({}, PAST, { asp: P });
     var c = cmNew(P.asp, P); C.cm = c; CM = c;
     c.world = cmWorldMake(c, Math.floor(rnd() * 4294967296)); c.world.rk = 1;   // the player world: its seed is the career's only draw for it
+    if (c.diff) cmNews('Challenge for this career: ' + cmDiffTxt(c) + '.');
     cmNews('Happy 12th birthday, Lily! Mom and Dad signed her up for her first beach club season.', true);
     c.pending = { type: 'partner', opts: cmPartnerChoice() };
     cmRivals(); cmNewGoals(); migrate();

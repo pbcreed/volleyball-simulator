@@ -162,7 +162,7 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 .krAct { display: flex; gap: 6px; position: sticky; bottom: 0; z-index: 5; margin-top: 6px; padding: 4px 0 2px; background: var(--panel); }   /* the whole panel's bar, so Commit stays on screen (review fix, Dec 7) */
 .krWhat, .krPv { scroll-margin-bottom: 68px; }
 .krAct .btn { flex: 1 1 auto; min-height: 36px; }
-#krBtn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
+#krBtn[aria-pressed="true"], #krMode[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 #krBtn .krData { display: block; position: relative; height: 4px; margin-top: 3px; background: rgba(127, 127, 127, .35); border-radius: 2px; overflow: hidden; }
 #krBtn .krData i { display: block; height: 100%; background: currentColor; opacity: .55; }
 #krBtn .krData.on i { opacity: 1; }
@@ -285,18 +285,18 @@ body.stadium-on #arena.stadium.stplan #envTxt, body.stadium-on #arena.stadium.st
 body.stadium-on #arena.stadium .stdock { top: calc(env(safe-area-inset-top, 0px) + 12px); right: var(--stPad); gap: 2px; pointer-events: none; }
 /* commands, bottom: big words on the left, small blue words on the right */
 body.stadium-on #arena.stadium > .row { left: var(--stPad); right: var(--stPad); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px + var(--stBotBar, 0px)); pointer-events: none; }
-body.stadium-on #arena.stadium #spdSeg { display: grid; grid-template-columns: max-content minmax(0, 1fr) repeat(8, max-content); align-items: end; gap: 0; overflow: visible; }
+body.stadium-on #arena.stadium #spdSeg { display: grid; grid-template-columns: max-content minmax(0, 1fr) repeat(9, max-content); align-items: end; gap: 0; overflow: visible; }
 body.stadium-on #arena.stadium #spdSeg .btn, body.stadium-on #arena.stadium .stdock .btn { pointer-events: auto; background: none; border: 0; box-shadow: none; border-radius: 0; min-height: 0; padding: 4px 8px;
   color: #9fd8ff; font: italic 700 15px var(--f-body); text-transform: uppercase; text-shadow: 0 3px 0 rgba(0, 0, 0, .5); white-space: nowrap; transition: transform .12s steps(3), color .12s; }
 body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #fireBtn, #toBtn, #gpBtn) { grid-column: 1; justify-self: start; color: #fff; font-size: clamp(24px, 3vw, 44px); line-height: 1.1; letter-spacing: -.02em; padding: 0 8px; }
 body.stadium-on #arena.stadium #spdSeg #pauseBtn { grid-row: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { grid-row: 2; } body.stadium-on #arena.stadium #spdSeg #krBtn { grid-row: 3; }   /* Skip replay on its own line, never over Take rally (Eli, Dec 8) */
 body.stadium-on #arena.stadium #spdSeg #fireBtn { grid-row: 4; } body.stadium-on #arena.stadium #spdSeg #toBtn { grid-row: 5; } body.stadium-on #arena.stadium #spdSeg #gpBtn { grid-row: 6; }
-body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2) { grid-row: 6; }
+body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2, #krMode) { grid-row: 6; } body.stadium-on #arena.stadium #spdSeg #krMode { grid-column: 11; }
 body.stadium-on #arena.stadium #spdSeg [data-s="0.5"] { grid-column: 3; } body.stadium-on #arena.stadium #spdSeg [data-s="1"] { grid-column: 4; } body.stadium-on #arena.stadium #spdSeg [data-s="3"] { grid-column: 5; }
 body.stadium-on #arena.stadium #spdSeg [data-s="8"] { grid-column: 6; } body.stadium-on #arena.stadium #spdSeg #skip { grid-column: 7; } body.stadium-on #arena.stadium #spdSeg #tagBtn { grid-column: 8; }
 body.stadium-on #arena.stadium #spdSeg #sndBtn { grid-column: 9; } body.stadium-on #arena.stadium #spdSeg #musBtn2 { grid-column: 10; }
 body.stadium-on #arena.stadium #spdSeg #skip { margin-right: 14px; }
-body.stadium-on #arena.stadium #spdSeg [data-s][aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg #krBtn[aria-pressed="true"], body.stadium-on #arena.stadium .stdock .btn[aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg #pauseBtn[aria-pressed="true"] { color: var(--sand); background: none; }
+body.stadium-on #arena.stadium #spdSeg [data-s][aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg :is(#krBtn, #krMode)[aria-pressed="true"], body.stadium-on #arena.stadium .stdock .btn[aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg #pauseBtn[aria-pressed="true"] { color: var(--sand); background: none; }
 body.stadium-on #arena.stadium #spdSeg :is(#tagBtn, #sndBtn, #musBtn2)[aria-pressed="false"] { opacity: .5; text-decoration: line-through; }
 body.stadium-on #arena.stadium #spdSeg .btn:disabled, body.stadium-on #arena.stadium .stdock .btn:disabled { opacity: .35; }
 body.stadium-on #arena.stadium #spdSeg .btn:not(:disabled):is(:hover, :focus-visible), body.stadium-on #arena.stadium .stdock .btn:not(:disabled):is(:hover, :focus-visible) { color: var(--sand); outline: none; }

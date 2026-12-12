@@ -1,12 +1,12 @@
 # Roadmap
 
-## While you were away (nightly run, December 10, 2026)
-- **Merged since the last run (December 9-10):** graded digs (#121); Wardrobe dresses the match players (#123), crop top, leggings and bike shorts (#130), sun shirt (#135); save file export on the live page (#124); a reload no longer re-draws the next opponent (#125); weekly re-tune: youth digs follow ball control, pro kill rate back to real (#127); abilities tried early and steadied slowly (#129); fixes for the ball skip after an overpass and sliding passes (#132), the underhand serve frames (#137) and a missing replay tag (#138); the career clock: pause and three speeds (#131), career dice (#136), days with events on Saturday (#140), the week planned day by day (#142), energy and injuries by the day (#144), the live score box (#147), gains by the day (#151); partner system Stages 0, 1, 2 and parts of 4: one home for her partner (#134), history, requests, season goal and signal cards (#139), partners can leave and she can ask anyone (#141), shared pro coach (#143), ask her to work on a skill (#145), training days together (#146); Bare's rec career code retired (#152); project health: mannequin picture and key rally screen split into smaller parts (#148, #149); docs (#126, #128, #133, #150, #153).
-- **Merged by this run:** #154 first-career guide waits for the birthday splash, gains a clock step, and story chips no longer split a sentence (small fix, checks green, no save or balance change).
+## While you were away (nightly run, December 11, 2026)
+- **Merged since the last run (December 10):** Key Rallies made more rewarding: fewer pauses, a backup shot, an honest read, a read check and the "Read it!" stamp (#156), habits by level, sharper reads, the What if edge and Reading XP (#158), scouting notes and the Take rally data bar (#159); key rally engine code gathered in one part (#160); partner Stage 3: chemistry parts and court side (#157); docs (#155, #161, #162).
+- **Merged by this run:** nothing. No pull requests were open.
 - **Waiting on Eli:** nothing. No pull requests are open.
-- **Live page:** `main` at `49fe5d9` (published Dec 10, 19:10 UTC, after #157).
+- **Live page:** `main` at `b54f671` (published Dec 12 after #191, key rallies: the point lands with its whistle, score and card; checked by checksum first: the live page matched `4aa2420`).
 
-**Updated:** December 10, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
+**Updated:** December 11, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** the nightly run, or a Claude session in the Project when Eli asks. Pull requests don't edit statuses (`AGENTS.md`, rule 5). The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
 
 Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not started**, **Proposed** (needs Eli's go-ahead before anyone builds it).
@@ -130,7 +130,7 @@ Eli approved the design on December 5 (worked out with ChatGPT). It is an option
 | K3R | Basic recorded replay of the resolved rally, so the whole planning → replay loop can be playtested before K4 | **Done** (#21) |
 | K4 | Partner and opponent intelligence: IQ, tendencies, adaptation, deception, communication | **In progress** (Claude). K4a IQ setting (#24) and K4c IQ in every doubles match (#26), scouting note (#54), minimal re-tune (#56) and K4b (#58), step-by-step picks (#66): **Done**. Smooth motion (#89): **Done**. |
 | K5 | Predictions from Lily's perceived information only: they never touch the real dice, and repeating them reveals nothing beyond her attributes | **Done** (#73) |
-| K6 | Full tactical interface on computer and phone | **Done** (#75; polish #80, #83, #84) |
+| K6 | Full tactical interface on computer and phone | **Done** (#75; polish #80, #83, #84; made more rewarding #156, #158, #159) |
 | K7 | Full cinematic replay, building on K3R | **Done** (#77, Legend in the replay #71) |
 | K8 | Career integration (watched matches step by step, offers, XP and stats); Key Moments retired | **In progress** (Claude). Key Moments and both Manual modes retired (#61), save and resume a watched career match (#103), Take rally in the career (#116): **Done**. Openings wait on Eli (no openings for now). |
 | K9 | Realism and balance: automatic play against tactical play, career tables before and after | Planned (Claude) |

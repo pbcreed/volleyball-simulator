@@ -1,7 +1,7 @@
   function startPlayback(M) {
     try { boardFaces(M); } catch (e) {}
     paused = false; if ($('pauseBtn')) { $('pauseBtn').setAttribute('aria-pressed', 'false'); $('pauseBtn').textContent = 'Pause'; }
-    krHide(); $('krSkip').hidden = true; musPlay('match');
+    krHide(); $('krSkip').hidden = true; $('krUndo').hidden = true; $('krUndo2').hidden = true; musPlay('match');
     loopId++; lastTs = 0; ambStop(); ambStart(M.env && M.env.beach, M.env && M.env.str);
     play = { M: M, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1, legend: scene().hype === 'legend' };   // Legend: Visuals > Hype (Eli, Dec 7: in career too)
     arena.cut = null; legendReset();
@@ -36,7 +36,7 @@
     if (play.legend && !play.tlr && speed < 8 && play.segs && play.si >= play.segs.length - 2) { var rSP = play.M.rallies[play.ri]; if (rSP && rSP.sp >= 0) playSpeed = Math.min(playSpeed, 0.45); }   // Legend: the last touches of a set or match point in slow motion
     playSpeed = kcPace(playSpeed);   // K7: slow motion on her touches, the turning point and a close line call
     playSpeed = legendPace(playSpeed);   // Legend: bullet time before a hero shot
-    var noStop = (play.tlr && play.tlr.step) || (flight && flight.keyFlight) || (play.tlr && !krBigNow(ts));   // no freeze-frames while a key rally plays live, and in its replay only on a big moment (Eli, Dec 8)
+    var noStop = (play.tlr && play.tlr.step && !(play.tlr.rdAt && performance.now() - play.tlr.rdAt < KR_READ_FX.win)) || (flight && flight.keyFlight) || (play.tlr && !krBigNow(ts));   // no freeze-frames while a key rally plays live, and in its replay only on a big moment (Eli, Dec 8)
     var dt = paused || (!noStop && arena.hitstop && ts < arena.hitstop) ? 0 : Math.min(64, lastTs ? ts - lastTs : 16) * playSpeed; lastTs = ts;
     var held = !!(play.kr && play.kr.d && !play.tlr);   // a key rally decision is up: the players' clock stops, so the moment holds (Dec 8)
     arena.clock = (arena.clock || 0) + (held ? 0 : dt);
@@ -129,9 +129,8 @@
     }
     if (play.tlr) { tlrStep(dt); return; }
     if (!play.segs) {
-      if (play.krReq) { play.krReq = false; if (krCan()) { krStart(); return; } krBtnUpd(); }
       var r = M.rallies[play.ri];
-      if (!r) { if (play.replay) replayDone(); else finish(); return; }
+      if (!r) { if (play.krReq) { play.krReq = false; krBtnUpd(); } if (play.replay) replayDone(); else finish(); return; }
       if (r.set !== play.lastSet) { play.lastSet = r.set; arena.msg = 'SET ' + (r.set + 1); play.wait = 900; addFeed('<div class="setline">Set ' + (r.set + 1) + '</div>'); updTO(); return; }
       if (r.to >= 0 && !r.toShown) {
         r.toShown = true; arena.msg = 'TIMEOUT'; play.wait = 2200; addFeed('<div class="setline">Timeout: ' + esc(r.to === 0 ? $('usName').textContent : $('themName').textContent) + '</div>');
@@ -144,8 +143,11 @@
         if (arena.sides[r.to] && arena.sides[r.to][0]) setTimeout(function () { say(arena.sides[r.to][0], fxOne(['Reset.', 'Breathe.', 'Next ball.', 'Serve the seam.', 'Line is open.'])); }, 450);
         return;
       }
+      // a key rally starts after the set's banner and a timeout before it (Dec 11: they used to show after her first point)
+      if (play.krReq) { play.krReq = false; if (krCan()) { arena.msg = ''; krStart(); return; } krBtnUpd(); }
+      if (krCanManual()) { arena.msg = ''; krStart(); return; }   // Rallies: Manual (Eli, Dec 11): every rally is hers to play
       arena.msg = '';
-      if (tlrOk(r) && r.kr > 0 && !kcWorth(r)) { endRally(); krBtnUpd(); return; }   // a ball that just went out isn't replayed (Eli, Dec 7): the last step showed it
+      if (tlrOk(r) && r.kr > 0 && (!kcWorth(r) || krManual() && !kcBig(r))) { endRally(); krBtnUpd(); return; }   // Eli, Dec 11 (11B): with Rallies on Manual only the big ones are replayed   // a ball that just went out isn't replayed (Eli, Dec 7): the last step showed it
       if (tlrOk(r)) { tlrStart(r); krBtnUpd(); return; }   // the replay runs from the next frame; its end calls endRally once (tlrEnd)
       setRallySegments(r);
       krBtnUpd();
@@ -319,12 +321,13 @@
     arena.ref = { pose: 'point', f: ((r.win === 0) !== !!arena.flip) ? -1 : 1, until: (arena.clock || 0) + 1000 };
     if (speed < 8) {
       var bigS = r.ev.filter(function (x) { return x.a === 'attack'; }).length >= 3 || r.ev.some(function (x) { return x.a === 'ace' || x.a === 'joust' || (x.a === 'block' && !x.cover && roofPw(r, x) >= 0.5) || (x.a === 'kill' && x.tool); }), nearS = r.ev.some(function (x) { return (x.a === 'aerr' && (x.close || x.ant)); });
-      setTimeout(function () { sfx('whistle', 0.6); }, 120);
+      var paid = play.krPaid === play.ri; play.krPaid = null;   // a key rally's whistle and crowd came as its last stretch ended (krPayoff)
+      if (!paid) setTimeout(function () { sfx('whistle', 0.6); }, 120);
       if (nearS) { sfx('ooh', 0.8); arena.crowdOoh = performance.now(); }
       arena.crowdPt = { t: performance.now(), side: r.win, big: !!bigS || run >= 4 };
       var runA = run >= 3 ? 1 + Math.min(0.8, (run - 2) * 0.2) : 1;   // the crowd gets louder with every point of a run
       if (lgR && legendCut(r, run)) { cutOn = true; play.wait = Math.max(play.wait, 1500); sfx('cheer', 0.5 * (SND.crowd || 1)); if (arena.cut.tag) setTimeout(function () { sfx('clap', 0.9 * (SND.crowd || 1)); }, 300); }   // Legend: the crowd gets louder too
-      sfx('cheer', (r.win === 0 ? 0.8 : 0.45) * (bigS ? 1.6 : 1) * runA * (SND.crowd || 1)); if (bigS || run >= 4) sfx('clap', 0.8 * runA * (SND.crowd || 1)); if (run >= 5) setTimeout(function () { sfx('chant', 0.9 * (SND.crowd || 1)); }, 700);
+      if (!paid) sfx('cheer', (r.win === 0 ? 0.8 : 0.45) * (bigS ? 1.6 : 1) * runA * (SND.crowd || 1)); if (bigS || run >= 4) sfx('clap', 0.8 * runA * (SND.crowd || 1)); if (run >= 5) setTimeout(function () { sfx('chant', 0.9 * (SND.crowd || 1)); }, 700);
     }
     if (arena.fmt !== 6 && !r.sw) {
       var ck2 = arena.clock || 0, wS = arena.sides[r.win], lS = arena.sides[1 - r.win];

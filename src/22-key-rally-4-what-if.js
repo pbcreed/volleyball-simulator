@@ -2,13 +2,15 @@
   // What if shows what she reads they will do at this decision, as ranges as wide as her read is foggy (1B), and a ghost
   // of the single most likely way her pick plays out as she pictures it, to the end of the point (krLikely, 3A), as clear
   // as her read. No won or lost shares, no list of outcomes, no "what if they..." answers (4B): facts, no grading (rule 15).
-  // Each press uses one What if from the match's pool, 2 at low Volleyball IQ up to 6 at the top (2D). The pool is kept here
-  // for the match being watched, never in the save. Nothing in the real rally changes.
-  var KR_PN = 24, KR_POOL = { M: null, max: 0, left: 0 };
+  // Eli, Dec 11 (8C): What if is free, once per decision. The pool (2 at low Volleyball IQ up to 6 at the top, 2D) now
+  // counts only the longer looks at the block on her own attack (12C: the one What if that changes anything in the rally),
+  // so playing by hand can't take that look on every swing. tb: take-backs used this match (8D, src/22-key-rally-1).
+  // The pool is kept here for the match being watched. Nothing else in the real rally changes.
+  var KR_PN = 24, KR_POOL = { M: null, max: 0, left: 0, tb: 0 };
   function krPoolMax(p, plan) { return 2 + Math.round(4 * iqW(p || {}, plan || {})); }
   function krPool() {
     var K = play.kr, M = play.M;
-    if (KR_POOL.M !== M) { var mx = krPoolMax(M.us[K.ci], current && current.plan); KR_POOL = { M: M, max: mx, left: mx }; }
+    if (KR_POOL.M !== M) { var mx = krPoolMax(M.us[K ? K.ci : play.krCi || 0], current && current.plan); KR_POOL = { M: M, max: mx, left: mx, tb: 0 }; }
     return KR_POOL;
   }
   // how foggy her read is at this decision (krSigma: 0.15 sharp to about 1.25), and how clearly things she reads are drawn
@@ -60,9 +62,9 @@
   // read stays up, and the ghost plays again for each pick she makes until she commits
   function krWhat() {
     var K = play && play.kr, d = K && K.d; if (!d || !K.src) return;
-    var pool = krPool(); if (pool.left <= 0 || K.wr === K.n) return;
-    pool.left--; K.wr = K.n;
-    if (d.focus) { d.focus(); d._sr = null; krRender(); }   // 12C: on her attack a What if is a longer look at the block: the same read, sharper
+    var pool = krPool(); if (K.wr === K.n) return;
+    K.wr = K.n;
+    if (d.focus && pool.left > 0) { pool.left--; d.focus(); d._sr = null; krRender(); }   // 12C: on her attack a What if is a longer look at the block: the same read, sharper (while the match's longer looks last)
     krGhostRun(K, d);
     var pv = $('krWhat').querySelector('.krPv'); if (pv) pv.scrollIntoView({ block: 'nearest', behavior: krScrollB() });   // above the Commit bar (review fix)
   }
@@ -89,7 +91,7 @@
     var P = K.pv, rows = K.wr === K.n ? krReadRows(d) : [], h = '';
     if (!rows.length && !P) return '';
     var sg = krSig(d), rd = sg <= 0.35 ? 'clear' : sg <= 0.6 ? 'fair' : 'foggy';
-    h += '<div class="krPv" aria-live="polite"><div class="mini"' + tipA('What if', 'What she reads they will do here, as ranges: the foggier her read (Reading, and their disguise), the wider. Her read, not what they really have planned. The ghost on the court plays the likeliest way your pick goes as she pictures it, clearer the clearer her read. On her own attack it is also a longer look at the block: her read of their block gets sharper, and she is a little likelier to see the block move in time to switch (her backup). Nothing else here changes the real rally.') + '><b>What if</b> · her read: ' + rd +
+    h += '<div class="krPv" aria-live="polite"><div class="mini"' + tipA('What if', 'What she reads they will do here, as ranges: the foggier her read (Reading, and their disguise), the wider. Her read, not what they really have planned. The ghost on the court plays the likeliest way your pick goes as she pictures it, clearer the clearer her read. On her own attack it is also a longer look at the block: her read of their block gets sharper, and she is a little likelier to see the block move in time to switch (her backup). She has a few of those longer looks a match, more with a higher Volleyball IQ. Nothing else here changes the real rally.') + '><b>What if</b> · her read: ' + rd +
       (P && P.top ? ' · ghost: ' + esc(krTopLab(d, P.top)) : '') + '</div>';
     rows.forEach(function (gp) {
       h += '<div class="krRgT mini">' + esc(gp.title) + '</div>' + gp.rows.map(function (r) {
@@ -101,8 +103,8 @@
   function krWhatBtn() {
     var K = play.kr, d = K.d, b = $('krWhatBtn'); if (!b || !d) return;
     var pool = krPool();
-    b.textContent = 'What if · ' + pool.left + ' left';
-    b.disabled = pool.left <= 0 || K.wr === K.n;   // open for this decision already
+    b.textContent = 'What if' + (d.focus ? ' · ' + pool.left + (pool.left === 1 ? ' long look' : ' long looks') : '');   // 8C: free; only her attack's longer look is counted
+    b.disabled = K.wr === K.n;   // open for this decision already
     // no tooltip: buttons in the match explain nothing (Eli, Dec 8: 3D)
   }
   // the ghost: the copy's players (rings) and ball, looping from her decision to the end of the point, as clear as her read
@@ -216,9 +218,11 @@
     var K = play && play.kr, d = K && K.d; if (!d || !krReady()) return;
     var s = K.sel, ch = krChoice(d, s);
     if (d.kind === 'attack' || d.kind === 'adjust') { K.lastTech = ch.tech; K.lastAim = ch.aim || null; }
+    play.krUndo = krUndoLeft() > 0 ? { k: K.k, picks: mresPicks(K), hist: K.hist.slice(), auto: current.plan.krAuto || null } : null;   // 8D: the rally as it stood before this pick
     K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s), lbl: kcPickLbl(d, ch), sk: krSkillOf(d), rd: krReadOf(d), alt: d.alt ? ch.alt || null : undefined });   // rd: what she read they would do, for the read check (4B)
     KRV.fb = null;
     K.d = null; krOverOff();
     if (!ST.on && LAY() !== 'desk') { var cr = $('court').getBoundingClientRect(); if (cr.top < 0 || cr.bottom > innerHeight) $('court').scrollIntoView({ block: 'start', behavior: krScrollB() }); }   // phone: watch the step it leads to (review fix)
-    if (K.drv.commit(d, ch)) { mresKr(); krNext(); }   // a watched career match: her pick is saved the moment it is committed (src/30c)
+    if (K.drv.commit(d, ch)) { mresKr(); krNext(); } else play.krUndo = null;
+    krUndoBtn();   // a watched career match: her pick is saved the moment it is committed (src/30c)
   }

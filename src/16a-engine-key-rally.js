@@ -13,7 +13,7 @@
   // then her choice replaces it. So a "human" who picks what the AI picked gets exactly the AI's rally (no manual bonus),
   // and a different choice changes the rally only through what she chose.
   // Decision points: 'receive' (before the serve, where she stands), 'serve' (serve and target), 'set' (technique),
-  // 'attack' (shot and aim), 'adjust' (she sees the block commit and may change the shot), 'defend' (the opponents' set
+  // 'attack' (shot and aim), 'adjust' (she sees the block commit and may change the shot), 'call' (she calls the open shot for her partner, 7B), 'defend' (the opponents' set
   // is up: her block call and spot, or her defensive spot). What she perceives is drawn once per decision point from its own
   // dice, never the match's: better readers see the opponents' tendencies more clearly, and disguise blurs them.
   function krOn(m) { return !!(m && m.kr); }
@@ -93,12 +93,55 @@
   // A decision point. info: { player, options [{ id, label, m (mastery) }], aims, area, ai { tech, aim, spot }, see(R), ... }.
   // The choice { tech, aim, spot } is checked against what she can do; anything else falls back to the AI's choice
   // for that part. The decision answers once: a committed choice can't be taken back (driver.commit).
+  // Volleyball tells (Eli, Dec 11, choice 1B), for every hitter and defender on the volleyball IQ engine. As a hitter goes
+  // up she shows two things, drawn once with the rally's dice from the shot she has chosen:
+  // - her approach (ap): to the line side (line, high line), the cross side (cross, cut) or the middle (middle, poke, roll);
+  // - her arm (arm): loading a hard swing or shaping a soft shot.
+  // Each is true with chance q (krTellQ): KR_TELL.q for a beginner, less for a hitter with a good arm and head
+  // (KR_TELL.hide at most) and for the Magician. A tell that isn't true shows one of the other answers.
+  // A defender (not the blocker, who has made her call) weighs her read by the tells (krTellRead, Bayes): each shot's
+  // share times the chance of seeing these tells if that were the shot. How much she trusts them grows with her Reading
+  // (krTellSee): a poor reader leans on them less. A shot changed after seeing the block isn't in the tells.
+  // Eli, Dec 11 (7B): the partner's call of the open shot. How often a hitter who hasn't seen the block herself hears it:
+  // from Communication (the career team's; other teams count as settled, 40, as for seam balls), scaled by the caller's
+  // volleyball IQ (a beginner rarely sees the open court in time to call it).
+  // take: with a partner who calls, that much of a hitter's own "seeing the block" is counted as the call instead, so
+  // shots change about as often as before (measured Dec 11: more changed shots made every defender's read come true less).
+  var KR_PCALL = { base: 0.2, chem: 300, iq0: 25, iq: 45, lo: 0.01, hi: 0.45, take: 0.5 };
+  function krPcallP(caller, s, plan) {
+    var ch = s === 0 && plan && plan.chem != null ? plan.chem : 40;
+    return clamp((KR_PCALL.base + (ch - 40) / KR_PCALL.chem) * clamp((aiIQ(caller, plan) - KR_PCALL.iq0) / KR_PCALL.iq, 0.1, 1.2), KR_PCALL.lo, KR_PCALL.hi);
+  }
+  var KR_TELL = { q: 0.85, hide: 0.2, lo: 0.45, see0: 30, see1: 80 };
+  var KR_TAP = { line: 'line', highline: 'line', cross: 'cross', cut: 'cross', middle: 'mid', poke: 'mid', roll: 'mid' };
+  function krTellQ(h, plan) { return clamp(KR_TELL.q - KR_TELL.hide * clamp(((h.hit || 50) + aiIQ(h, plan)) / 2 - 40, 0, 50) / 50 - 0.1 * Math.min(1.2, spk(h, 'magician')), KR_TELL.lo, 0.9); }
+  function krTellDraw(R, dir, swing, h, plan) {
+    var q = krTellQ(h, plan), ap = KR_TAP[dir] || 'mid', arm = swing ? 'hard' : 'soft', r1 = R(), r2 = R();
+    if (r1 >= q) ap = ['line', 'cross', 'mid'].filter(function (x) { return x !== ap; })[r1 - q < (1 - q) / 2 ? 0 : 1];
+    if (r2 >= q) arm = arm === 'hard' ? 'soft' : 'hard';
+    return { ap: ap, arm: arm, q: Math.round(q * 100) / 100 };
+  }
+  function krTellSee(p) { return clamp(((p._rd || 50) - KR_TELL.see0) / (KR_TELL.see1 - KR_TELL.see0), 0, 1); }
+  function krTellRead(mix, tell, nt) {
+    if (!tell || !mix) return mix;
+    var q3 = 1 / 3 + (tell.q - 1 / 3) * nt, q2 = 0.5 + (tell.q - 0.5) * nt, o = {}, tot = 0;
+    Object.keys(mix).forEach(function (t) { o[t] = mix[t] * ((KR_TAP[t] || 'mid') === tell.ap ? q3 : (1 - q3) / 2) * ((SWINGS.indexOf(t) >= 0 ? 'hard' : 'soft') === tell.arm ? q2 : 1 - q2); tot += o[t]; });
+    Object.keys(o).forEach(function (t) { o[t] = tot ? Math.round(o[t] / tot * 100) / 100 : 0; });
+    return o;
+  }
+  // "Call it" (Eli, Dec 11, choice 9B), for every defender on the volleyball IQ engine: a defender who acts on her read
+  // and rates one shot at KR_CALL.min or more calls it. Called right, her morale rises by KR_CALL.up; called wrong, it
+  // drops by KR_CALL.down. Nothing else changes: the stakes are her head for the next rallies. Lily in a key rally may
+  // call the shot herself or leave it to her own instinct (this same rule); a called read that comes true counts twice
+  // for her Reading XP (krReads, src/22).
+  var KR_CALL = { min: 0.4, up: 0.08, down: 0.05 };
+  function krCallAI(mix) { var top = null; Object.keys(mix || {}).forEach(function (t) { if (top == null || mix[t] > mix[top]) top = t; }); return top != null && mix[top] >= KR_CALL.min ? top : null; }
   var KR_FOCUS = { see: 0.6, adj: 0.1 };   // What if on her attack (Eli, Dec 10, 12C): her read's noise times see; her chance to see the block move plus adj
   function krAsk(m, kind, ev, info, done) {
     m.n = (m.n || 0) + 1;
     // Eli, Dec 10 (choice 7): a touch she leaves to herself (plan.krAuto: her receive spot and her set by default) is
     // played exactly as an automatic rally plays it. It is no decision: nothing is asked and nothing joins her picks.
-    if (m.auto && m.auto[kind]) { var ai0 = info.ai || {}; return done({ tech: ai0.tech, aim: info.aimOk ? ai0.aim || null : undefined, spot: ai0.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai0.hes : undefined, focus: info.focusOk ? false : undefined, alt: info.altOk ? null : undefined }); }
+    if (m.auto && m.auto[kind]) { var ai0 = info.ai || {}; return done({ tech: ai0.tech, aim: info.aimOk ? ai0.aim || null : undefined, spot: ai0.spot || null, seam: info.seamOk ? null : undefined, callIt: info.callOk ? null : undefined, hes: info.hesOk ? !!ai0.hes : undefined, focus: info.focusOk ? false : undefined, alt: info.altOk ? null : undefined }); }
     var R = srng(hashN('krsee:' + m.seed + ':' + m.n)), d = { kr: true, kind: kind, touch: kind, ev: ev, n: m.n, player: info.player, opponent: info.opponent || null,
       options: info.options || [], aims: info.aims || null, area: info.area || null, seam: !!info.seamOk, hes: !!info.hesOk, alt: !!info.altOk, now: info.now || null, info: info.facts || {}, _ai: info.ai };
     d.see = info.see ? info.see(R) : null;   // drawn once, here, and then fixed
@@ -106,29 +149,50 @@
     // of it gone (KR_FOCUS.see): the same read, sharper, never a second guess to average with the first.
     d.focus = info.focusOk && info.see ? function () { if (!d.focused) { d.focused = true; d.see = info.see(srng(hashN('krsee:' + m.seed + ':' + d.n)), KR_FOCUS.see); } return d.see; } : null;
     d.cover = info.cover || null;
+    d.own = info.own || null;   // 4B: her own numbers for a pick (never anything about their answer)
     d.open = info.open || null;
+    d.callOk = info.callOk || null;   // 9B: the shots she may call
     d.resume = function (choice) {
       var ch = choice && typeof choice === 'object' ? choice : {}, ai = info.ai || {}, ok = {};
       ok.tech = d.options.some(function (o) { return o.id === ch.tech; }) ? ch.tech : ai.tech;
       if (info.aimOk) ok.aim = ch.aim != null && info.aimOk(ch.aim) ? info.aimOk(ch.aim) : ai.aim || null;
       ok.spot = d.area && ch.spot ? krClamp(d.area, ch.spot) : ai.spot || null;
       if (info.seamOk) ok.seam = ch.seam === 'mine' || ch.seam === 'yours' ? ch.seam : null;   // K4b (choice 7A): who takes a seam ball, called before the attack
+      if (info.callOk) ok.callIt = ch.callIt === 'no' || info.callOk.indexOf(ch.callIt) >= 0 ? ch.callIt : null;   // Eli, Dec 11 (9B): she calls their shot (null: as she would on her own, krCallAI; 'no': no call)
       if (info.hesOk) ok.hes = typeof ch.hes === 'boolean' ? ch.hes : !!ai.hes;   // K4b (choices 4A, 5A): hold the swing a beat
       if (info.focusOk) ok.focus = !!ch.focus;   // 12C: she used What if on this decision
       if (info.altOk) ok.alt = ch.alt === 'stay' || d.options.some(function (o) { return o.id === ch.alt; }) ? ch.alt : null;   // Eli, Dec 10 (8B): her backup if she sees the block move (null: her own call)
-      m.log.push({ kind: kind, n: d.n, choice: ok, raw: JSON.parse(JSON.stringify(ch)), same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined, hes: info.hesOk ? !!ai.hes : undefined, focus: info.focusOk ? false : undefined, alt: info.altOk ? null : undefined }) });
+      m.log.push({ kind: kind, n: d.n, choice: ok, raw: JSON.parse(JSON.stringify(ch)), same: JSON.stringify(ok) === JSON.stringify({ tech: ai.tech, aim: info.aimOk ? ai.aim || null : undefined, spot: ai.spot || null, seam: info.seamOk ? null : undefined, callIt: info.callOk ? null : undefined, hes: info.hesOk ? !!ai.hes : undefined, focus: info.focusOk ? false : undefined, alt: info.altOk ? null : undefined }) });
       return done(ok);
     };
     return { decision: d };
   }
   // Where each shot can be aimed (the defending team's frame): around the shot's usual spot, inside the court.
-  // Within the area the odds don't change yet (K2); the ball lands where she aimed in the timeline.
+  // The ball lands where she aimed in the timeline, and (Eli, Dec 11, 4C) the aim counts: see KR_AIM below.
   var KR_AIM_R = { cross: 1.4, line: 1.2, middle: 1.3, cut: 0.8, poke: 0.9, roll: 1.5, highline: 1.1 };
   function krAimArea(dcs, hy, t) { var c = spLoc(dcs, spShotPt(dcs, hy, t)); return { u: clamp(c.u, 0.6, 7.6), v: clamp(c.v, -3.6, 3.6), r: KR_AIM_R[t] || 1.2 }; }
   function krAimClamp(A, a) {
     if (!A || !a) return null;
     var du = a.u - A.u, dv = a.v - A.v, d = Math.sqrt(du * du + dv * dv), k = d > A.r ? A.r / d : 1;
     return { u: Math.round(clamp(A.u + du * k, 0.4, 7.7) * 100) / 100, v: Math.round(clamp(A.v + dv * k, -3.7, 3.7) * 100) / 100 };
+  }
+  // Aim matters (Eli, Dec 11, choice 4C), for every hitter on the volleyball IQ engine. Two things follow the aimed point,
+  // and at the area's centre (the shot's usual spot) both are exactly what they were:
+  // - her error chance: times exp(KR_AIM.err per metre closer to the nearest line or the net than the usual spot),
+  //   within KR_AIM.lo to KR_AIM.hi. Painting the line is riskier; pulling the ball into the court is safer.
+  // - the dig: the defenders' time to the ball is worked out to the aimed point (spDigWho takes sp.aim), so a ball aimed
+  //   away from the digger is harder to reach and one aimed at her is easier.
+  // A hitter who isn't given an aim picks her own (krAimAI, no dice): away from the defender she can see, as far as
+  // her volleyball IQ carries (KR_AIM.ai of the area's radius at full IQ), never closer to a line than KR_AIM.safe
+  // unless the usual spot already is. Lily's own choice with no aim is that same aim, so copying the AI is the AI's match.
+  var KR_AIM = { err: 0.7, lo: 0.6, hi: 2.5, ai: 0.6, safe: 0.6 };
+  function krAimM(p) { return Math.min(p.u, 8 - p.u, 4 - Math.abs(p.v)); }
+  function krAimErr(A, a) { return A && a ? clamp(Math.exp((krAimM(A) - krAimM(a)) * KR_AIM.err), KR_AIM.lo, KR_AIM.hi) : 1; }
+  function krAimAI(A, g, w) {
+    var du = A.u - g.u, dv = A.v - g.v, d = Math.sqrt(du * du + dv * dv), k = A.r * KR_AIM.ai * clamp(w, 0, 1), need = Math.min(krAimM(A), KR_AIM.safe), a = null;
+    if (d < 0.3 || k < 0.05) return null;
+    for (var j = 0; j < 6 && k >= 0.05; j++, k *= 0.6) { a = krAimClamp(A, { u: A.u + du / d * k, v: A.v + dv / d * k }); if (krAimM(a) >= need - 1e-9) return a; }
+    return null;
   }
   // One match in which the career character (us[ci]) plays the rallies `on(k)` says (k = rally number) as key rallies.
   // driver.decision() is the pending decision, driver.commit(decision, choice) answers it once, driver.next() plays on.
@@ -180,7 +244,7 @@
   function krPredict(src, log, d, choice, opt) {
     opt = opt || {};
     var N = opt.n || 24, at = d.n, runs = [], ok = true, prior = log.slice(0, at - 1).map(function (x) { return x.raw || x.choice; });   // as she gave them, so the replay checks them the same way
-    var see = d.kind === 'adjust' ? { fake: { seen: 1 } } : d.see || {};
+    var see = d.kind === 'adjust' || d.kind === 'call' ? { fake: { seen: 1 } } : d.see || {};
     var key = JSON.stringify({ k: src.k, kind: d.kind, n: at, prior: prior, see: d.see || null, c: choice || {}, f: opt.force || null });
     for (var i = 0; i < N; i++) {
       var from = src.from ? { r: src.from.r, rallies: src.from.rallies.slice(), forceTO: src.from.forceTO } : null;

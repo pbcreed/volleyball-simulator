@@ -2,14 +2,14 @@
   function krHide() {
     KRV.hold = null; krOverOff();
     var b = $('krPanel'); KRV.drag = false; if (!b || b.hidden) return;
-    if (b.contains(document.activeElement)) $('pauseBtn').focus({ preventScroll: true });
-    b.hidden = true; if (ST.on) stFit();
+    if (b.contains(document.activeElement)) { STUI.mute = true; $('pauseBtn').focus({ preventScroll: true }); STUI.mute = false; }   // moving focus off the bar doesn't call the controls up
+    b.hidden = true; if (ST.on) requestAnimationFrame(stFit);   // a frame later, so the point's last stretch (started right after) keeps the raised court (stKr)
   }
   function krShow(d) {
     var K = play.kr, pt = K.drv.point(), sc = pt.spotScore || [0, 0], we = d.ev.length ? d.ev[0].s === 0 : d.kind === 'serve';
     K.d = d; K.n++; K.at = performance.now(); K.pv = null; K.wr = -1;
     KRV.blk = null;
-    K.sel = { tech: d.options.length === 1 ? d.options[0].id : null, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null, hes: false, alt: null };
+    K.sel = { tech: d.options.length === 1 ? d.options[0].id : null, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null, hes: false, alt: null, callIt: false };
     if (d.kind === 'adjust') { K.sel.tech = d.info.dir; if (K.lastTech === d.info.dir && K.lastAim) K.sel.aim = K.lastAim; }
     $('krTitle').textContent = KR_KIND[d.kind] + ' · ' + ((d.player && d.player.name) || 'Bare').split(' ')[0];
     var fbl = $('krLast'); if (fbl) { fbl.textContent = KRV.fb && KRV.fb.txt ? KRV.fb.txt : ''; fbl.hidden = !(KRV.fb && KRV.fb.txt); }
@@ -33,6 +33,13 @@
   var KR_SQ_BAD = { tight: '#f2a03d', off: '#e2574a', over: '#e2574a' };
   var KR_SQ_TIP = { tight: 'Tight to the net: the block is right on the ball, so a hard swing is risky. Hitters turn to shots (roll, cut, poke) more often.', off: 'Off the net: the hitter is too far back to hit down hard. Expect a shot or a safer, slower swing, and more errors.', over: 'The ball is coming over the net on its own.' };
   function krSqChip(sq, who) { var bad = KR_SQ_BAD[sq]; return '<span class="kc' + (bad ? ' kcBad" style="box-shadow: inset 0 0 0 2px ' + bad : '') + '"' + (bad ? tipA(who + ' set', KR_SQ_TIP[sq]) : '') + '>' + who + ' set: ' + (bad ? '<b>' : '') + esc(KR_SQ[sq] || sq) + (bad ? '</b>' : '') + '</span>'; }
+  // Eli, Dec 11 (1B): what the hitter's approach and arm show (d.see.tell). Facts she sees; her read already counts them.
+  var KR_TELL_AP = { line: 'line side', cross: 'cross side', mid: 'middle' }, KR_TELL_ARM = { hard: 'full swing', soft: 'soft shot' };
+  var KR_TELL_TIP = {
+    ap: 'Where her approach is taking her. Line side: a line swing or a high line. Cross side: a cross swing or a cut. Middle: a middle swing, a poke or a roll. Beginners show it plainly; strong hitters hide it and are wrong-footing you more often. Your read already counts it, more so with better Reading. A shot she changes after seeing the block isn\'t in it.',
+    arm: 'How she is loading her arm. Full swing: a hard cross, line or middle. Soft shot: a roll, cut, poke or high line. Strong hitters disguise it. Your read already counts it.'
+  };
+  function krTellChips(s) { var t = s && s.tell; return t ? krChip('Approach: <b>' + KR_TELL_AP[t.ap] + '</b>', 'Her approach', KR_TELL_TIP.ap) + krChip('Arm: <b>' + KR_TELL_ARM[t.arm] + '</b>', 'Her arm', KR_TELL_TIP.arm) : ''; }
   function krChip(h, th, t) { return '<span class="kc"' + (th ? tipA(th, t) : '') + '>' + h + '</span>'; }
   function krNm(p) { var n = (p && p.name) || 'Bare'; return esc(/^Opp\b/.test(n) ? n : n.split(' ')[0]); }
   // what she perceives: facts she can see, and her read of the other side (blurred, drawn once)
@@ -45,7 +52,8 @@
     else if (d.kind === 'set') { o.push(krChip('Pass: ' + (['poor', 'good', 'perfect'][f.q] || 'good'))); if (f.tight) o.push(krChip('tight to the net')); if (f.wet) o.push(krChip('wet ball')); }
     else if (d.kind === 'attack') o.push(krSqChip(f.sq, 'Your'), rd);
     else if (d.kind === 'adjust') o.push(krChip('You see: block ' + (KR_SIDE[f.block] || f.block) + ', defender ' + (KR_SIDE[f.def] || f.def)));
-    else if (d.kind === 'defend') { o.push(krChip(f.role === 'block' ? 'You block' : 'You defend')); if (f.role === 'defend') o.push(krChip('Call: ' + esc(String(CALLL[f.call] || f.call).replace(/^\d · /, '')))); if (f.sq && !f.over) o.push(krSqChip(f.sq === 'option' ? 'tight' : f.sq, 'Their')); o.push(rd); }
+    else if (d.kind === 'call') o.push(krChip('You see: block ' + (KR_SIDE[f.block] || f.block) + ', defender ' + (KR_SIDE[f.def] || f.def)), krChip('<b>' + krNm(play.M.us[f.hitter]) + '</b> is listening', 'Your call', 'She hasn\'t seen the block herself and has heard you: she hits the shot you call. How often she hears you comes from your Communication with her and your volleyball IQ.'));
+    else if (d.kind === 'defend') { o.push(krChip(f.role === 'block' ? 'You block' : 'You defend')); if (f.role === 'defend') o.push(krChip('Call: ' + esc(String(CALLL[f.call] || f.call).replace(/^\d · /, '')))); if (f.sq && !f.over) o.push(krSqChip(f.sq === 'option' ? 'tight' : f.sq, 'Their')); o.push(krTellChips(s)); o.push(rd); }
     return o.filter(Boolean).join('');
   }
   function krLab(d, id) { var o = d.options.filter(function (x) { return x.id === id; })[0]; return o ? o.label : id; }
@@ -79,18 +87,50 @@
     var K = play.kr, d = K.d, s = K.sel, o = [];
     if (s.tech && d.options.length > 1) o.push(esc(String(krLab(d, s.tech)).replace(/^\d · /, '')));
     if (d.kind === 'serve') o.push(s.zone ? (s.ri != null ? krNm(play.M.them[s.ri]) : 'who?') + ' · ' + KR_ZONE[s.zone] + (s.weak ? ', weak side' : '') : 'her own aim');
-    else if (d.aims && s.tech) o.push(s.aim ? 'aim: yours' : 'aim: her usual');
+    else if (d.aims && s.tech && d.kind !== 'call') o.push(s.aim ? 'aim: yours' : 'aim: her usual');
     if (d.area) { var b = krBase(d); o.push(s.spot ? 'spot: move ' + Math.sqrt(Math.pow(s.spot.u - b.u, 2) + Math.pow(s.spot.v - b.v, 2)).toFixed(1) + ' m' : 'spot: stay'); }
     if (s.seam) o.push('seam ' + s.seam);
+    if (d.callOk) { var ct = s.callIt && krTopRead(d, krChoice(d, s)); o.push(ct ? 'call: ' + krDirW(ct.id) : 'call: her own'); }
     if (s.hes) o.push('hesitate');
     if (d.alt && s.alt) o.push('backup: ' + (s.alt === 'stay' ? 'stay' : esc(krAltLab(d, s.alt))));
     // what the picks do, under the line, instead of tooltips on the buttons (Eli, Dec 8: 5C); mastery with More, like the pips
     var why = [], op = s.tech && d.options.length > 1 ? d.options.filter(function (x) { return x.id === s.tech; })[0] : null;
     if (op) { if (krTip(d, op.id)) why.push(krTip(d, op.id)); if (KRV.trails) why.push('Mastery ' + Math.round(clamp(op.m || 0, 0, 1) * 100) + '%.'); }
     if (s.seam) why.push(KR_TIPS.seam);
+    if (d.callOk && s.callIt) why.push(KR_TIPS.callIt);
     if (s.hes) why.push(KR_TIPS.hes);
     if (d.alt && s.alt) why.push(KR_TIPS.alt);
-    return o.join(' · ') + (why.length ? '<span class="krWhy">' + esc(why.join(' ')) + '</span>' : '');
+    return o.join(' · ') + krOwnHtml(K, d, s) + (why.length ? '<span class="krWhy">' + esc(why.join(' ')) + '</span>' : '');
+  }
+  // Eli, Dec 11 (choices 4B and 5B): facts about her own pick, under the summary. Her own chance to miss it (the rally's
+  // own formula, d.own: nothing about their answer) and, on her serve and her attack, what she has shown them so far this
+  // match (they remember it: the Volleyball IQ memory). Facts only, no advice (rule 15).
+  function krPct(x) { return Math.round(clamp(x, 0, 1) * 100); }
+  function krShown(K, d) {
+    if (d.kind !== 'attack' && d.kind !== 'serve') return null;
+    var evs = [], a = {}, b = {}, me = function (e) { return e.s === 0 && e.i === K.ci; };
+    play.M.rallies.slice(0, K.k).forEach(function (r) { evs = evs.concat(r.ev || []); }); evs = evs.concat(d.ev || []);
+    evs.forEach(function (e) {
+      if (d.kind === 'attack' && e.a === 'attack' && me(e) && e.dir) { var w = KR_DIR[e.dir] || e.dir; a[w] = (a[w] || 0) + 1; }
+      else if (d.kind === 'serve' && e.a === 'serve' && me(e)) { if (e.ti != null && play.M.them[e.ti]) { var n = krNm(play.M.them[e.ti]); a[n] = (a[n] || 0) + 1; } if (e.zone) { var z = String(KR_ZONE[e.zone] || e.zone).toLowerCase(); b[z] = (b[z] || 0) + 1; } }
+    });
+    var list = function (m) { return Object.keys(m).sort(function (x, y) { return m[y] - m[x]; }).map(function (k) { return k + ' ' + m[k]; }).join(', '); };
+    return [list(a), list(b)].filter(Boolean).join(' · ');
+  }
+  function krOwnHtml(K, d, s) {
+    var o = [];
+    if (d.own && s.tech) {
+      var f = d.own(s.tech, d.kind === 'serve' ? s.zone || null : !!s.hes, d.kind === 'attack' ? s.aim || null : null);
+      if (f) {
+        o.push('<span' + tipA('Your error', d.kind === 'serve' ? 'Her own chance to miss this serve: out or into the net. It comes from her Serve, the serve type, how well she knows it, the wind and weather, the pressure, and how fine the target is. With no target picked, the range over the targets.' : 'Her own chance to hit this shot out or into the net off this set. It comes from her Hit, the set, the shot, how well she knows it, and where she aims: nearer a line or the net is riskier, further inside is safer. Her aim also sets how far their defender has to go. A block or a dig is their doing and isn\'t counted here.') + '>Your error ' + (f.err != null ? krPct(f.err) + '%' : krPct(f.lo) + '–' + krPct(f.hi) + '%') + '</span>');
+        if (f.full != null) o.push('<span' + tipA('Full swing', 'How often she gets all of her power into a swing, from her Hit and her body. The rest are softer swings: fewer errors, easier to dig.') + '>Full swing ' + krPct(f.full) + '%</span>');
+      }
+    }
+    var tl = d.kind === 'defend' && d.see && d.see.tell;   // 1B: what their hitter is showing, in the line everyone sees
+    if (tl) o.push('<span' + tipA('Her approach', KR_TELL_TIP.ap) + '>Approach: ' + KR_TELL_AP[tl.ap] + '</span>', '<span' + tipA('Her arm', KR_TELL_TIP.arm) + '>Arm: ' + KR_TELL_ARM[tl.arm] + '</span>');
+    var sh = krShown(K, d);
+    if (sh != null) o.push('<span' + tipA('They\'ve seen', 'What she has shown these two so far this match. They remember it: a blocker takes away a shot she keeps seeing, and passers lean toward the serve they keep getting.') + '>They\'ve seen: ' + (sh ? esc(sh) : 'nothing yet') + '</span>');
+    return o.length ? '<span class="krWhy krOwn">' + o.join(' · ') + '</span>' : '';
   }
   function krRender() {
     var K = play.kr, d = K.d, s = K.sel, h = '';
@@ -110,6 +150,10 @@
     if (d.seam) {   // K4b (Eli, Dec 7, choice 7A): who takes a ball between the two, called before the attack
       h += ['mine', 'yours'].map(function (k) { return '<button type="button" class="btn ghost" data-krs="' + k + '" aria-pressed="' + (s.seam === k) + '">' + (k === 'mine' ? 'Seam: mine' : 'Seam: yours') + '</button>'; }).join('');
     }
+    if (d.callOk) {   // Eli, Dec 11 (9B): she stakes her head on her read's likeliest shot
+      var ctB = krTopRead(d, krChoice(d, s));
+      h += '<button type="button" class="btn ghost" data-krc="1" aria-pressed="' + !!s.callIt + '"' + (ctB ? '' : ' disabled') + '>Call it' + (ctB ? ': ' + esc(krDirW(ctB.id)) : '') + '</button>';
+    }
     var BR = krBlkRead(d);
     if (BR) h += ['line', 'angle', 'both'].map(function (z) { return '<button type="button" class="btn ghost" data-krb="' + z + '" aria-pressed="' + (BR.z === z) + '">' + (z === 'both' ? 'Both blocks' : 'Their block: ' + z) + '</button>'; }).join('');   // Eli, Dec 8 (both: Eli, Dec 8 evening)
     if (d.hes) h += '<button type="button" class="btn ghost" data-krh="1" aria-pressed="' + !!s.hes + '">Hesitate</button>';   // K4b (choices 4A, 5A)
@@ -124,7 +168,7 @@
     $('krPanel').classList.toggle('lite', !KRV.trails);   // B1 (Eli, Dec 7): your choices first; her read, the odds and the mastery pips behind More
     var vb = $('krView'); vb.hidden = LAY() === 'desk'; vb.setAttribute('aria-pressed', String(KRV.view === 'match')); $('krTrail').setAttribute('aria-pressed', String(KRV.trails));
     $('krCommit').disabled = !krReady() || performance.now() - (K.at || 0) <= KR_SETTLE;
-    $('krReset').disabled = !(s.spot || s.aim || s.zone || s.seam || s.hes || s.alt || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));
+    $('krReset').disabled = !(s.spot || s.aim || s.zone || s.seam || s.hes || s.alt || s.callIt || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));
     krDraw();
     $('krKey').innerHTML = krKeyHtml(d);
     // the bar's rows changed: keep the court clear of it. The bar is as wide as the court, so a new court size can change
@@ -156,7 +200,7 @@
     if (d.kind === 'defend') {
       var c = f.role === 'block' ? s.tech : f.call, z = c && CALLSET[c] ? CALLSET[c][0] : null;
       if (z && z !== 'none') o.push({ z: z, a: 1, dcs: K.cs[0], hp: ct.p });
-    } else if (d.kind === 'adjust') { if (f.block === 'line' || f.block === 'angle') o.push({ z: f.block, a: 1, dcs: K.cs[1], hp: ct.p }); }
+    } else if (d.kind === 'adjust' || d.kind === 'call') { if (f.block === 'line' || f.block === 'angle') o.push({ z: f.block, a: 1, dcs: K.cs[1], hp: ct.p }); }
     else { var R = krBlkRead(d); if (R) (R.z === 'both' ? ['line', 'angle'] : [R.z]).forEach(function (z) { if (R.z !== 'both' || R.pz[z] > 0) o.push({ z: z, a: clamp(R.pz[z] * 1.25, 0.4, 1), dcs: K.cs[1], hp: ct.p, fog: 1 - krClear(d) }); }); }   // her read: the block shown (or both), blurrier and fainter the foggier (1B)
     return o;
   }
@@ -182,7 +226,7 @@
     if (!ct) return o;
     var tb = function (bz, dz, t, w) { var v = val[t] = val[t] || { b: 0, d: 0, a: 0 }; if (!BLK[bz] || !DIG[dz]) return; v.b += w * BLK[bz][t]; v.d += w * DIG[dz][t]; v.a += w * (bz === 'none' && SWINGS.indexOf(t) >= 0 ? 3 : 0); };
     if (d.kind === 'defend') { var c = f.role === 'block' ? s.tech : f.call; if (c && d.cover) val = d.cover(c, d.area ? s.spot || (krStays(d) ? krBase(d) : null) : null); }   // a blocker with no spot yet: the call's spot, as the rally plays it; a defender: where she stands (6A)
-    else if (d.kind === 'adjust' && d.aims) Object.keys(d.aims).forEach(function (t) { tb(f.block === 'line' || f.block === 'angle' ? f.block : 'none', f.def || 'split', t, 1); });
+    else if ((d.kind === 'adjust' || d.kind === 'call') && d.aims) Object.keys(d.aims).forEach(function (t) { tb(f.block === 'line' || f.block === 'angle' ? f.block : 'none', f.def || 'split', t, 1); });
     else if (d.kind === 'attack' && d.aims && d.see && d.see.calls) {   // her read, against the block the court shows (krBlkRead)
       var R = krBlkRead(d), cs2 = R.z === 'both' ? [] : Object.keys(d.see.calls).filter(function (c2) { return CALLSET[c2] && CALLSET[c2][0] === R.z && d.see.calls[c2] > 0; });   // both: every call she reads, weighted
       if (!cs2.length) cs2 = Object.keys(d.see.calls);
@@ -196,7 +240,7 @@
     var K = play.kr, f = d.info || {};
     if (f.hitter == null || f.over) return null;
     if (d.kind === 'defend') return { s: 1, i: f.hitter, p: spHitPt(K.cs[1], f.hitter, f.sq === 'option' ? 'tight' : f.sq) };
-    if (d.kind === 'attack' || d.kind === 'adjust') return { s: 0, i: f.hitter, p: spHitPt(K.cs[0], f.hitter, f.sq === 'over' ? 'off' : f.sq) };
+    if (d.kind === 'attack' || d.kind === 'adjust' || d.kind === 'call') return { s: 0, i: f.hitter, p: spHitPt(K.cs[0], f.hitter, f.sq === 'over' ? 'off' : f.sq) };
     return null;
   }
   // a small key for what the court shows right now; each entry explains itself in its tooltip
@@ -219,6 +263,7 @@
     }
     if (d.aims && !Array.isArray(d.aims)) it('<circle cx="8" cy="5" r="3.8" fill="rgba(226,87,74,0.3)" stroke="#fffaf0" stroke-width="1.4"/>', 'Shot area', 'Where each shot can land. Tap inside one to aim; tapping a circle also picks that shot.');
     if (d.kind === 'serve') it('<ellipse cx="4.5" cy="5" rx="3.6" ry="2.6" fill="#78582c" stroke="#fffaf0" stroke-width="1.2"/><ellipse cx="11.5" cy="5" rx="3.6" ry="2.6" fill="#78582c" stroke="#e2574a" stroke-width="1.6"/>', 'Serve targets', 'Tap a mark to choose who you serve and where. The red ring is your choice; dotted rings are the other receiver\'s.');
+    if (d.kind === 'defend' && d.see && d.see.tell) it('<path d="M2 8 L12 3 M12 3 L8.5 3.2 M12 3 L10.2 6" stroke="#1b2340" stroke-width="1.6" fill="none"/>', 'Approach', 'Where her approach and arm point: thick for a full swing, thin and dashed for a soft shot. Strong hitters hide it.');
     if (krContact(d)) it('<path d="M2 8 L9 4" stroke="#1b2340" stroke-width="1" stroke-dasharray="1.5 1.5"/><circle cx="11" cy="4" r="3" fill="none" stroke="#1b2340" stroke-width="1.4"/><circle cx="11" cy="4" r="0.9" fill="#1b2340"/>', 'Contact', d.kind === 'defend' ? 'Where their hitter will hit the ball from (she gets there while the set is up). The block is drawn from this point.' : 'Where you will hit the ball from (you get there while the set is up). The shot areas and the block are drawn from this point.');
     var sh = krShades(d), away = d.kind === 'defend' && f.role === 'block' && K.sel.spot && K.sel.spot.u > 1.2;
     if (away && sh.length) it('<path d="M2 5 H14" stroke="#1b2340" stroke-width="1.4" stroke-dasharray="2 2"/>', 'No block', 'Your spot is away from the net: you can\'t block from there, so you defend.');
@@ -272,6 +317,7 @@
     var u = Math.min(3, window.devicePixelRatio || 1), cw = cv0.clientWidth, ch = cv0.clientHeight;
     o.hidden = false;
     o.style.left = (cv0.offsetLeft + cv0.clientLeft) + 'px'; o.style.top = (cv0.offsetTop + cv0.clientTop) + 'px'; o.style.width = cw + 'px'; o.style.height = ch + 'px';
+    var gl = cv0.style.transform ? getComputedStyle(cv0).transform : ''; o.style.transformOrigin = '0 0'; o.style.transform = gl && gl !== 'none' ? gl : '';   // rides along while the court glides (stGlide)
     var W = Math.round(cw * u), H = Math.round(ch * u); if (o.width !== W || o.height !== H) { o.width = W; o.height = H; }
     var m = arena.vm || [2, 0, 0, 2, 0, 0], k = W / cv0.width, cs = csIn || play.kr.cs, s0 = spS(cs[0]), AW = NETX * 2;
     var P = function (x, y, z) { var a = tlrPt({ cs: cs }, { x: x, y: y, z: z || 0 }), q = proj(a.x, a.d, a.z); return [(m[0] * q.x + m[2] * q.y + m[4]) * k, (m[1] * q.x + m[3] * q.y + m[5]) * k]; };
@@ -484,6 +530,13 @@
       var sq0 = (d.info || {}).sq, sqC = KR_SQ_BAD[sq0 === 'option' ? 'tight' : sq0];   // 1C: a bad set shows on the court too
       if (sqC) dot(cp0, 9, null, sqC, 2.5);
       dot(cp0, 6, null, '#1b2340', 2); dot(cp0, 1.6, '#1b2340');
+      var tl0 = d.kind === 'defend' && d.see && d.see.tell;   // 1B: her approach, as an arrow from the contact toward the side it shows
+      if (tl0) {
+        var tq = spShotPt(K.cs[0], ct.p.y, tl0.ap === 'mid' ? 'middle' : tl0.ap), dxT = tq.x - ct.p.x, dyT = tq.y - ct.p.y, dT = Math.sqrt(dxT * dxT + dyT * dyT) || 1, kT = Math.min(2.2, dT) / dT;
+        var a0 = P(ct.p.x + dxT * kT * 0.25, ct.p.y + dyT * kT * 0.25), a1 = P(ct.p.x + dxT * kT, ct.p.y + dyT * kT), ang = Math.atan2(a1[1] - a0[1], a1[0] - a0[0]), hd = 5 * u;
+        g.strokeStyle = '#1b2340'; g.lineWidth = (tl0.arm === 'hard' ? 2.4 : 1.4) * u; if (tl0.arm === 'soft') g.setLineDash([3 * u, 2 * u]); line(a0, a1); g.setLineDash([]);
+        g.beginPath(); g.moveTo(a1[0], a1[1]); g.lineTo(a1[0] - hd * Math.cos(ang - 0.5), a1[1] - hd * Math.sin(ang - 0.5)); g.moveTo(a1[0], a1[1]); g.lineTo(a1[0] - hd * Math.cos(ang + 0.5), a1[1] - hd * Math.sin(ang + 0.5)); g.stroke();
+      }
     }
     var sp = A ? s.spot || krBase(d) : null, mm = sp ? spP(c0, sp.u, sp.v) : null;
     if (A) { var mp = G(c0, sp.u, sp.v), me = P(ps0[0][K.ci].x, ps0[0][K.ci].y); g.strokeStyle = 'rgba(27,35,64,0.8)'; g.lineWidth = 1.5 * u; g.setLineDash([3 * u, 3 * u]); line(me, mp); g.setLineDash([]); }   // from where she is to her spot
@@ -525,7 +578,8 @@
         var best = null, bd = 1e9; Object.keys(d.aims).forEach(function (id) { var Ar = d.aims[id], dd = Math.sqrt(Math.pow(L.u - Ar.u, 2) + Math.pow(L.v - Ar.v, 2)) / Ar.r; if (dd <= 1 && dd < bd) { bd = dd; best = id; } });
         if (best) s.tech = best;
       }
-      if (s.tech && d.aims[s.tech]) s.aim = krAimClamp(d.aims[s.tech], L);
+      if (d.kind === 'call') { var bc = null, bdc = 1e9; Object.keys(d.aims).forEach(function (id) { var Ac = d.aims[id], dc = Math.sqrt(Math.pow(L.u - Ac.u, 2) + Math.pow(L.v - Ac.v, 2)) / Ac.r; if (dc <= 1 && dc < bdc) { bdc = dc; bc = id; } }); if (bc) s.tech = bc; }   // a call has no aim: a tap picks the shot
+      else if (s.tech && d.aims[s.tech]) s.aim = krAimClamp(d.aims[s.tech], L);
     } else if (d.kind === 'serve' && !mine && !drag) {
       L = spLoc(K.cs[1], q); var pick = null, pd = 0.9;
       d.aims.forEach(function (a) { if (a.weak && a.zone !== 'line') return; var dd = Math.sqrt(Math.pow(L.u - a.u, 2) + Math.pow(L.v - a.v, 2)) - (s.ri === a.ri ? 0.01 : 0); if (dd < pd) { pd = dd; pick = a; } });
@@ -572,19 +626,22 @@
     krPoint({ x: q.x + D[0], y: q.y + D[1] }, true);
   }
   $('krPanel').addEventListener('click', function (e) {
-    var K = play && play.kr, d = K && K.d, b = e.target.closest('button'); if (!d || !b) return;
+    var K = play && play.kr, d = K && K.d, b = e.target.closest('button');
+    if (b && b.id === 'krUndo2') { krTakeBack(); return; }   // 8D: while the step plays (no decision is up)
+    if (!d || !b) return;
     var s = K.sel;
     if (b.id === 'krTrail') { KRV.trails = !KRV.trails; b.setAttribute('aria-pressed', String(KRV.trails)); krRender(); return; }
     if (b.id === 'krView') { KRV.view = KRV.view === 'match' ? 'top' : 'match'; krRender(); if (KRV.view === 'match') $('court').scrollIntoView({ block: 'nearest' }); return; }
     var settled = performance.now() - (K.at || 0) > KR_SETTLE;   // a double click doesn't also answer the next decision
     if (b.id === 'krCommit') { if (settled) krCommit(); return; }
     if (b.id === 'krBack') { if (settled) krHandBack(); return; }
-    if (b.id === 'krReset') { var t0 = d.options.length === 1 || d.kind === 'adjust' ? s.tech : null; K.sel = { tech: t0, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null, hes: false, alt: null }; krRender(); return; }
+    if (b.id === 'krReset') { var t0 = d.options.length === 1 || d.kind === 'adjust' ? s.tech : null; K.sel = { tech: t0, aim: null, spot: null, ri: null, zone: null, weak: false, seam: null, hes: false, alt: null, callIt: false }; krRender(); return; }
     if (b.dataset.krt) { if (s.tech !== b.dataset.krt) { s.tech = b.dataset.krt; s.aim = null; } krRender(); return; }
     if (b.dataset.krr != null) { s.ri = +b.dataset.krr; if (!d.aims.some(function (a) { return a.ri === s.ri && a.weak; })) s.weak = false; krRender(); return; }
     if (b.dataset.krz) { s.zone = s.zone === b.dataset.krz ? null : b.dataset.krz; krRender(); return; }
     if (b.dataset.krw) { s.weak = !s.weak; krRender(); }
     if (b.dataset.krb) { KRV.blk = b.dataset.krb; krRender(); return; }
+    if (b.dataset.krc) { s.callIt = !s.callIt; krRender(); return; }
     if (b.dataset.krs) { s.seam = s.seam === b.dataset.krs ? null : b.dataset.krs; krRender(); }
     if (b.dataset.krh) { s.hes = !s.hes; krRender(); }
     if (b.dataset.kra) { var cyc = [null, 'stay'].concat(d.options.map(function (o) { return o.id; }).filter(function (t) { return t !== s.tech; })), at = cyc.indexOf(s.alt); s.alt = cyc[(at + 1) % cyc.length]; krRender(); }
@@ -600,6 +657,7 @@
     if (s.spot) ch.spot = { u: s.spot.u, v: s.spot.v };
     else if (krStays(d)) { var b = krClamp(d.area, krBase(d)); ch.spot = { u: b.u, v: b.v }; }   // 6A: an unmoved defender stays where she is (no Volleyball IQ move)
     if (s.seam) ch.seam = s.seam;
+    if (d.callOk && s.callIt) { var tc = krTopRead(d, { tech: ch.tech, spot: ch.spot }); if (tc && d.callOk.indexOf(tc.id) >= 0) ch.callIt = tc.id; }
     if (d.hes) ch.hes = !!s.hes;
     if (d.alt && s.alt && s.alt !== s.tech) ch.alt = s.alt;
     if (d.focus) ch.focus = !!d.focused;   // 12C: What if was used on this attack

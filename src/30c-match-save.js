@@ -51,7 +51,7 @@
     if (!mresLive()) return;
     var k = play.ri; MRES.k = k; MRES.cp = mresCp(k ? MRES_M.rallies[k - 1] : null);
     MRES.req = { to: !!play.toReq, fire: !!play.fireReq }; MRES.plan = mresClone(current.plan);
-    if (KR_POOL.M === MRES_M) MRES.wp = { max: KR_POOL.max, left: KR_POOL.left };
+    if (KR_POOL.M === MRES_M) MRES.wp = { max: KR_POOL.max, left: KR_POOL.left, tb: KR_POOL.tb || 0 };
     mresWrite();
   }
   // Key rallies (src/22): her picks as she gave them, saved after each one she commits, and the decided key rally put on
@@ -116,7 +116,7 @@
     if (!M) { mresAuto(R, L); return; }
     MRES = R; launchMatch(Object.assign({}, L, { M: M, us: M.us, them: M.them, plan: mresClone(plan) })); MRES_M = M;
     mresSkipTo(R.k);
-    if (R.wp) KR_POOL = { M: M, max: R.wp.max, left: R.wp.left };
+    if (R.wp) KR_POOL = { M: M, max: R.wp.max, left: R.wp.left, tb: R.wp.tb > 0 ? 1 : 0 };
     var kl = R.acts.filter(function (a) { return a.t === 'kr' && a.k >= R.k; }).pop();   // a decided key rally not seen yet: it plays as its replay, and can't be taken again
     if (kl && play && !play.done) { play.krLast = kl.k; play.krCi = Math.max(0, M.us.findIndex(function (p) { return p.isEli; })); play.krHist = kl.hist || []; }
     if (play && !play.done) { play.toReq = !!R.req.to; play.fireReq = !!R.req.fire; updTO(); }

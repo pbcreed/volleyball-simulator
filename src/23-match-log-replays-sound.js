@@ -87,7 +87,7 @@
     if (play.replay) { replayDone(); drawScene(); return; }
     play.krReq = false; if (play.kr) krHandBack();
     if (play.swAt) { play.swAt = 0; arena.flip = !arena.flip; }
-    if (play.tlr) { play.tlr = null; play.keyAction = null; play.keyContact = null; $('krSkip').hidden = true; }   // a key rally replay in progress ends with the rest
+    if (play.tlr) { play.tlr = null; play.keyAction = null; play.keyContact = null; play.krUndo = null; $('krSkip').hidden = true; $('krUndo').hidden = true; $('krUndo2').hidden = true; }   // a key rally replay in progress ends with the rest
     var M = play.M;
     logRallies(M, play.ri, M.rallies.length);
     play.ri = M.rallies.length; play.segs = null; play.seg = null;
@@ -107,9 +107,9 @@
   var current = null;
   function envText(e) { if (!e || !e.beach) return 'Indoor: no wind, no sun.'; if (e.venue === 'gym') return 'Indoor sand gym: no wind, no sun, a loud crowd under the lights · Switch sides every 7 points.'; return (e.tod === 'night' ? 'Night under the lights · ' : e.tod === 'sunset' ? 'Sunset · ' : '') + (e.wx === 'hot' ? 'Hot: legs get heavy, tired players fade · ' : e.wx === 'drizzle' ? 'Drizzle: slick ball, more bump sets · ' : e.wx === 'overcast' ? 'Overcast · ' : '') + 'Wind: ' + ['calm', 'breezy', 'windy'][e.str] + (e.str ? (e.wind > 0 ? ' →' : ' ←') : '') + (e.sun ? ' · Sun in the eyes of whoever is on the left side' : '') + ' · Switch sides every 7 points.'; }
   // live timeout: the rest of the match is re-simulated from the current score with your timeout called
-  function toLeft() { if (!play || play.done || !play.ri || play.kr || krHeld()) return 0; var st = play.M.rallies[play.ri - 1].state; return st ? 1 - st.to[0] : 0; }
+  function toLeft() { if (!play || play.done || !play.ri || play.kr || krHeld() || (current && current.view)) return 0; var st = play.M.rallies[play.ri - 1].state; return st ? 1 - st.to[0] : 0; }
   function fireSpec() { var c = C.cm; if (!current || !current.cm || !c || (c.specMode || 'auto') !== 'manual' || !c.spec) return null; var k = Object.keys(c.spec).filter(function (q) { return SPEC[q] && !SPEC[q].pas; })[0]; return k ? SPEC[k] : null; }
-  function fireLeft() { if (!play || play.done || !play.ri) return 0; var st = play.M.rallies[play.ri - 1].state; return st && st.fset !== st.s && !(st.fire > 0) ? 1 : 0; }
+  function fireLeft() { if (!play || play.done || !play.ri || (current && current.view)) return 0; var st = play.M.rallies[play.ri - 1].state; return st && st.fset !== st.s && !(st.fire > 0) ? 1 : 0; }
   function liveFire() { var k = play.ri; if (!k || !fireLeft()) return; liveResim(k, 'fire'); var F = fireSpec(); try { addFeed('<div class="setline">' + esc(F ? F.ab : 'Ability') + ' fired: 8 rallies</div>'); } catch (x) {} }
   function updTO() { var fb = $('fireBtn'), FS = fireSpec(); if (fb) { fb.hidden = !FS; if (FS) { var fl = fireLeft(); fb.disabled = !fl || !!(play && play.fireReq); var fst = play && play.ri ? play.M.rallies[play.ri - 1].state : null; fb.textContent = play && play.fireReq ? 'Firing…' : 'Fire ' + FS.ab + (fl || !fst ? '' : fst.fire > 0 ? ' (on)' : ' (used this set)'); } } krBtnUpd(); var b2 = $('toBtn'); if (!b2) return; var n = toLeft(); b2.disabled = !n || !!(play && play.toReq); b2.textContent = play && play.toReq ? 'Timeout called' : 'Timeout' + (n ? ' (1 left)' : ''); }
   /* ---- dropdowns: every select gets an animated menu (a bottom sheet on phones); the real select stays underneath, so forms, labels and saved values work as before ---- */
@@ -712,6 +712,8 @@
     if (e.target.id === 'skip') { setPause(false); skipToEnd(); return; }
     if (e.target.id === 'fireBtn') { if (fireLeft() && play && !play.done) { play.fireReq = true; if (!play.segs) { play.fireReq = false; liveFire(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'krSkip') { tlrSkip(); return; }
+    if (e.target.id === 'krUndo') { krTakeBack(); return; }
+    if (e.target.id === 'krMode') { krManualSet(!krManual()); return; }
     if (e.target.id === 'krBtn') { if (play && play.krReq && !play.kr) play.krReq = false; else if (krCan()) play.krReq = true; krBtnUpd(); return; }
     if (e.target.id === 'toBtn') { if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'musBtn2') { musToggle(); return; }
@@ -738,9 +740,20 @@
   }
   var ST_KR_SKY = 0.08;   // the share of the court picture's height (sky) above the screen during a key rally on a wide screen
   var ST_KR_NEED = 0.85;   // how far down the court picture the sand a key rally marks reaches: the near sideline (0.81) and the shot areas past it
+  // a key rally on a wide screen keeps its raised court from its first moment to the end of its last step, not only while
+  // a decision is up (Dec 11: the court jumped about 120 px up when the first decision came and back down in the middle of
+  // the point's last stretch); the changes that are left glide (stGlide)
+  function stKr() { return !$('krPanel').hidden || !!(play && !play.done && !play.replay && (play.kr || play.tlr && play.tlr.step)); }
+  function stGlide(cv, r0) {   // the court slides from where it was drawn to its new place instead of jumping (FLIP)
+    var r1 = cv.getBoundingClientRect(), dy = r0.top - r1.top, dx = r0.left - r1.left, k = r1.width ? r0.width / r1.width : 1;
+    if (!r0.width || (Math.abs(dy) < 2 && Math.abs(dx) < 2 && Math.abs(k - 1) < 0.01) || !fxMotion()) return;
+    cv.style.transformOrigin = '0 0'; cv.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ')';
+    void cv.offsetWidth; cv.style.transition = 'transform 0.35s ease-out'; cv.style.transform = '';
+  }
   function stFit() {
     var A = $('arena'), cv = $('court');
-    if (!ST.on || A.hidden) { cv.style.width = ''; cv.style.height = ''; return; }
+    if (!ST.on || A.hidden) { cv.style.width = ''; cv.style.height = ''; cv.style.transform = ''; cv.style.transition = ''; return; }
+    var r0 = cv.getBoundingClientRect(); cv.style.transition = 'none'; cv.style.transform = '';   // where it is seen now, mid-glide or not
     // only what takes room in the column counts: the key rally overlay (#krOver, absolute) is the court's own size, and
     // counting it shrank the court a little more on every refit, down to a small box in a dark screen (Eli, Dec 9)
     var inFlow = function (el) { var st = getComputedStyle(el); return !el.hidden && st.display !== 'none' && st.position !== 'fixed' && st.position !== 'absolute'; };
@@ -748,7 +761,7 @@
     var cs = getComputedStyle(A), gap = parseFloat(cs.rowGap) || 0, vis = Array.prototype.filter.call(A.children, inFlow).length;
     var availH = A.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used - gap * Math.max(0, vis - 1) - 6;
     var availW = A.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), wide = innerWidth > 640;
-    var krOn = !$('krPanel').hidden, side = ST.dr === 'plan' ? Math.min(680, innerWidth * 0.56) : Math.min(420, innerWidth * 0.46), resOn = !$('result').hidden;
+    var krOn = stKr(), side = ST.dr === 'plan' ? Math.min(680, innerWidth * 0.56) : Math.min(420, innerWidth * 0.46), resOn = !$('result').hidden;
     if ((ST.dr || resOn) && wide) availW -= side + 14;   // the side panel sits next to the court, not on top of it
     A.classList.toggle('stside', !!(ST.dr || resOn) && wide); A.classList.toggle('stplan', ST.dr === 'plan');
     // a key rally on a wide screen (Eli, Dec 8, 1B): the court stays full size under a bar along the bottom, and sits higher,
@@ -767,6 +780,8 @@
     }
     // where the court sits: the score bug, the play-by-play line and the hint float over its corners
     var cr = cv.getBoundingClientRect(), bd = A.querySelector('.board');
+    // the key rally banner drawn at the top of the court moves down past the sky that's off the screen (Dec 11: it was half hidden)
+    arena.bnrY = sky && cr.width ? clamp(Math.ceil(-cr.top * W / cr.width), 0, 40) : 0;
     A.style.setProperty('--cvL', Math.round(cr.left) + 'px'); A.style.setProperty('--cvT', Math.max(0, Math.round(cr.top)) + 'px');
     A.style.setProperty('--cvW', Math.round(cr.width) + 'px'); A.style.setProperty('--cvBot', Math.max(0, Math.round(innerHeight - cr.bottom)) + 'px');
     if (bd) A.style.setProperty('--stBoardH', Math.round(bd.getBoundingClientRect().height) + 'px');
@@ -776,9 +791,10 @@
     // phones held upright: the space under the court is where the bottom panel goes
     A.style.setProperty('--stFree', Math.max(120, Math.floor(innerHeight - cr.bottom - 24)) + 'px');
     A.style.setProperty('--stDock', Math.round(Math.min(cr.bottom + 8, innerHeight * 0.6)) + 'px');
+    stGlide(cv, r0);
   }
   /* clean screen: the controls come up on a mouse move, a key or a tap, and fade 3 s later unless something needs them */
-  var STUI = { t: 0, hover: false, eat: false, last: 0, hint: 0 };
+  var STUI = { t: 0, hover: false, eat: false, last: 0, hint: 0, mute: false };
   function stKeep() { var wide = innerWidth > 640; return paused || (wide && (!!ST.dr || !$('krPanel').hidden || !$('result').hidden)) || !play || play.done; }
   function stUi(on) {
     var A = $('arena'); clearTimeout(STUI.t);
@@ -816,7 +832,7 @@
     var A = $('arena'), ctl = '#spdSeg .btn, #stDock .btn';
     A.addEventListener('mousemove', function () { if (!ST.on) return; var n = Date.now(); if (n - STUI.last < 150) return; STUI.last = n; stUi(true); });
     A.addEventListener('pointerover', function (e) { STUI.hover = !!(e.target.closest && e.target.closest(ctl + ', .board, .momo')); });
-    A.addEventListener('focusin', function () { if (ST.on) stUi(true); });
+    A.addEventListener('focusin', function () { if (ST.on && !STUI.mute) stUi(true); });
     // a finger can't hover: the first tap on a faded control only brings the controls up, and a tap on the court shows or hides them
     A.addEventListener('pointerdown', function (e) {
       if (!ST.on || e.pointerType === 'mouse') return;
@@ -826,7 +842,9 @@
     }, true);
     A.addEventListener('click', function (e) { if (!STUI.eat) return; STUI.eat = false; e.preventDefault(); e.stopPropagation(); }, true);
     document.addEventListener('keydown', function (e) { if (ST.on && !A.hidden && e.key !== 'Escape') stUi(true); });
-    new MutationObserver(function () { if (ST.on) stUi(true); }).observe($('krPanel'), { attributes: true, attributeFilter: ['hidden'] });
+    // the key rally bar brings the controls up; when it goes after the last pick they go too, so the point plays on a clear
+    // court (Dec 11: they came up for 3 s and covered it, dimmed on a phone); a mouse move or a tap brings them back
+    new MutationObserver(function () { if (ST.on) stUi(!$('krPanel').hidden || paused || STUI.hover); }).observe($('krPanel'), { attributes: true, attributeFilter: ['hidden'] });
   })();
   $('stDock').addEventListener('click', function (e) { var b = e.target.closest('[data-dr]'); if (b) stDrawer(b.dataset.dr); });
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && ST.on && !$('arena').hidden) requestAnimationFrame(stFit); });

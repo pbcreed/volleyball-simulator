@@ -67,7 +67,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     // 1. fidelity: a copy with the match's dice and her real choice ends exactly as the match
     var fid = { n: 0, bad: 0 };
     cases.forEach(function (c, ci) {
-      [3, 9, 17, 26].forEach(function (k, j) {
+      [3, 9, 17, 26, 33].forEach(function (k, j) {
         var S = setup(c, k, (ci + j) % 2), R = lcg(c[0] * 100 + k), pend = [];
         var drv = playRally(S, pickRandom(R), function (d, ch) { pend.push({ d: d, len: d.ev.length, p: krPredict(S.src, S.drv.kr.log, d, ch, { exact: true, n: 1 }) }); });
         var real = drv.M.rallies[S.k];
@@ -104,7 +104,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     // 4 and 5. no peeking at a defend decision, and opponent answers
     var peek = { n: 0, truth: 0, read: 0 }, force = { def: 0, defHit: 0, free: 0, freeHit: 0, atk: 0, atkHit: 0 }, likely = { n: 0, again: true, full: 0, top: 0 };
     cases.forEach(function (c, ci) {
-      for (var k = 2; k < 40; k += 3) {
+      for (var k = 2; k < 40; k += 1) {
         var S = setup(c, k, (ci + k) % 2);
         playRally(S, function (d) { return d._ai; }, function (d, ch) {
           if (d.kind === 'defend' && d.see && d.see.shots) {
@@ -118,8 +118,8 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
             var ex = krPredict(S.src, S.drv.kr.log, d, ch, { exact: true, n: 1 }).runs[0];
             var aE = ex && ex.ev.filter(function (e) { return e.a === 'attack'; })[0]; truth = aE && aE.dir;
             var p = krPredict(S.src, S.drv.kr.log, d, ch, { n: 16 });
-            var dirs = p.runs.map(function (run) { var a = run.ev.filter(function (e) { return e.a === 'attack'; })[0]; return a && a.dir; });
-            if (truth && !aE.adj) { peek.n++; peek.truth += dirs.filter(function (x) { return x === truth; }).length / dirs.length; peek.read += d.see.shots[truth] || 0; }
+            var dirs = p.runs.map(function (run) { var a = run.ev.filter(function (e) { return e.a === 'attack'; })[0]; return a && !a.adj ? a.dir : null; }).filter(function (x) { return x; });   // like the true shot: only copies whose hitter kept her shot (one changed after seeing the block says nothing of the draw)
+            if (truth && !aE.adj && dirs.length) { peek.n++; peek.truth += dirs.filter(function (x) { return x === truth; }).length / dirs.length; peek.read += d.see.shots[truth] || 0; }
             var fs = Object.keys(d.see.shots)[0], pf = krPredict(S.src, S.drv.kr.log, d, ch, { n: 8, force: { shots: fs } });
             force.def += pf.runs.length; force.defHit += pf.runs.filter(function (run) { var a = run.ev.filter(function (e) { return e.a === 'attack'; })[0]; return a && a.dir === fs; }).length;
             pf.runs.forEach(function (run) { var a = run.ev.filter(function (e) { return e.a === 'attack'; })[0]; if (a && !a.adj) { force.free++; if (a.dir === fs) force.freeHit++; } });
@@ -142,7 +142,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
           if (!(d.kind === 'defend' && d.info.role === 'defend' && d.area)) return d._ai;
           var keep = play, ch6, here;
           play = { kr: { sel: { tech: null, aim: null, spot: null, seam: null, hes: false }, ci: S.src.ci, cs: [c0, 1 - c0] } };
-          try { ch6 = krChoice(d, play.kr.sel); here = spLoc(c0, spPosAt(d.now.tl, 0, S.src.ci, d.now.t)); } finally { play = keep; }
+          try { ch6 = krChoice(d, play.kr.sel); here = krClamp(d.area, spLoc(c0, spPosAt(d.now.tl, 0, S.src.ci, d.now.t))); } finally { play = keep; }   // here: where she stands, or the nearest spot she can stop at when she is still moving
           six.n++; if (ch6.spot && Math.abs(ch6.spot.u - here.u) + Math.abs(ch6.spot.v - here.v) < 1e-6) six.sent++;
           mine.push({ at: d.ev.length, spot: ch6.spot });
           return ch6;

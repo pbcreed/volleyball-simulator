@@ -3,8 +3,21 @@
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
 
+## Elite underdogs win more in the engine than the tour formula says · December 11, 2026
+**Author:** Claude (Key Rallies, volleyball tells) · **Status:** finding, waiting on Eli (weekly re-tune) · **Version:** the volleyball tells pull request
+- **Measured, not seen in play** (2,400 seeded matches, elite women, a team one level down): the lower team wins 11.8% before tells and 11.0% with them. The quick results formula for the rest of the tour (`wdWin` in `src/17-world.js`) gives her 4%. At pro-tour level it is 8% against 4%.
+- **Why it matters:** `tests/world.js` holds the formula within 8 points of the balance baseline's 300-match samples. The true gap is about 7 points, so any engine change can land the sample on the wrong side by chance (it read 13% this time).
+- **The catch (measured):** fitting the formula to the engine (a slope that eases above OVR 56) passes that check with room, but the simulated pro tour's better seed then loses 36.3% of matches, above the real tour's 26 to 35% (it is 34.8% today). So the engine and the real tour can't both be matched right now.
+- **Options:** (A) keep the formula and a wider limit; (B) refit the formula and accept more upsets than the real tour; (C) re-tune the engine so elite teams one level apart are further apart (the real upset rates in `docs/realism.md`, section 4b, say they should be), then put the limit back. C moves balance for everyone.
+
+## A hitter who only swings hard at one spot isn't punished · December 11, 2026
+**Author:** Claude (Key Rallies, stronger adapting) · **Status:** finding, waiting on Eli · **Version:** the "right read lands in full" pull request
+- **Measured, not seen in play** (200 seeded pro-level matches, every rally played for one hitter, her shot forced): a hitter who hits hard line every time kills 57% against 52% for the computer's own mix, is stuffed 11% against 5% and errs 10% against 8%, and wins the same 50% of rallies. Hard cross every time gives the same picture. It doesn't get worse as the match goes on, at any memory speed tried (down to a quarter of today's), before or after stronger adapting (Eli's Dec 11 pick 5C).
+- **Why (read in the source):** the opponents do adapt: the blocker calls her line more and more. But a line swing into a line block is stuffed only about one time in six (`BLK` multiplier 2.6 on a small base) and the digger is then standing cross, so most of the rest are kills (63%). Putting the digger on her line instead holds her to 46%, about the same value. Neither answer is strong, so repeating a hard swing costs nothing. Soft shots are different: a repeated cut is now punished (see `docs/key-rallies-systems.md`, Memory).
+- **Options:** (A) keep it; (B) a blocker who takes away the shot that is hit stuffs or slows more of them, checked against real stuff rates in `docs/realism.md`; (C) the digger may leave her call's side for a hitter she has read as one-note. B and C move balance for everyone, so they belong to a weekly re-tune.
+
 ## World players have no lasting habits yet · December 10, 2026
-**Author:** Claude (Key Rallies, scouting notes) · **Status:** idea, waiting on Eli · **Version:** the scouting notes pull request
+**Author:** Claude (Key Rallies, scouting notes) · **Status:** built Dec 11 (Eli's choice 2B, lasting habits; see `docs/key-rallies-systems.md`) · **Version:** the scouting notes pull request
 - **Read in the source:** an opponent team is made new for every match (`makeOpp` in `cmNextOppDraw`): the two names and looks come from the player world, but their skills, favourite shots and serve habits are drawn again each time. So a rival's hitter may love the cut shot in one match and the line in the next.
 - **What it means today:** scouting notes (Eli's pick 2C) can only sharpen how clearly Lily reads a team she has met; they can't remember "she hits cut", because that isn't the same next time.
 - **Option:** give each world player a small fixed style (favourite shots, serve habits) from her own seed, so a rival plays like herself every time and notes can hold real habits. It changes who Lily meets a little, so it would go in with a weekly re-tune.

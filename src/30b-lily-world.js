@@ -112,6 +112,25 @@
     while (j < wt.length - 1 && (r -= wt[j]) > 0) j++;
     return { t: T[j], riv: cmRivalOf(c, T[j]), tgt: tgt };
   }
+  // Lasting habits (Eli, Dec 11, choice 2B): a world player plays like herself every time Lily meets her. Her serve habits
+  // and attack habits are the ones makeOpp would draw (same chances), but drawn from her own id instead of the match's
+  // dice, so they are the same next week and next year. What she can do still grows with her level (q.sr.can, q.atk.can).
+  // Nothing is saved: the habits are worked out from the id each time. A team style (applyIdn) may still shape them after.
+  function cmHabit(q, wp) {
+    if (!q || !wp || wp.i == null) return q;
+    var R = srng(hashN('habit:' + wp.i)), u = []; for (var k = 0; k < 10; k++) u.push(R());
+    var tv = q.tv || 5, hi = tv >= 7.5, mid = tv >= 5.5, lo = tv >= 3.5, gF = q.g === 'f';
+    var can = ((q.sr && q.sr.can) || ['basic']).filter(function (t) { return t !== 'sky'; });
+    if (tv >= 4 && u[0] < 0.12) can = can.slice(0, 1).concat(['sky'], can.slice(1));
+    var pref = can.indexOf('sky') >= 0 && u[1] < 0.4 ? 'sky' : hi ? (u[2] < 0.5 ? 'topspin' : 'jumpfloat') : mid ? (u[2] < 0.5 ? 'jumpfloat' : 'float') : lo ? (u[2] < 0.8 ? 'float' : 'basic') : 'basic';
+    if (gF && pref === 'topspin' && u[3] < 0.6) pref = 'jumpfloat';
+    if (can.indexOf(pref) < 0) pref = can[can.length - 1];
+    q.sr = { can: can, pref: pref, weak: u[4] < 0.3 ? [u[5] < 0.5 ? 'jumpfloat' : 'topspin'] : [], side: u[6] < 0.35 ? (u[7] < 0.5 ? 'left' : 'right') : 'none' };
+    var ak = (q.atk && q.atk.can) || DEF_ATK.can, ost = u[8] - (gF ? 0.08 : 0), style = ost < 0.35 ? 'power' : ost < 0.7 ? 'balanced' : 'placement';
+    var fav = style === 'placement' ? (u[9] < 0.6 ? 'roll' : 'poke') : u[9] < 0.7 ? 'cross' : 'middle';
+    q.atk = { can: ak, style: style, fav: ak.indexOf(fav) >= 0 ? fav : ak[0] };
+    return q;
+  }
   // Scouting notes (Eli, Dec 10, choice 2C): what Lily has seen of a world player in earlier matches, kept on her career as
   // c.notes[playerId] = [shots, block calls, serves, year], each 0 to CM_NOTES.cap. A match against a player adds what she
   // saw of her (a CM_NOTES.per-th of the count) to CM_NOTES.keep of the old note; a note fades by CM_NOTES.fade a year
@@ -235,7 +254,8 @@
   }
   function cmTourEnter(c, E) {
     var W = c.world, wk = wdWk(c.year, E.w), cost = cmTourCost(E);
-    var en = wdTourEntry(W, E.tier, c.year, wk, cmTourTeam(c, E.tier, wk));
+    var tm = cmTourTeam(c, E.tier, wk); if (E.wc) tm.wc = 1;   // a wildcard: the last qualifier place (src/30e)
+    var en = wdTourEntry(W, E.tier, c.year, wk, tm);
     E.td = wdTourDraw(E.tier, en, Math.floor(wdR(W) * 4294967296)); E.tw = [];
     var R = wdTourWalk(E.td, []); E.rounds = [R.next ? R.next.rd : 'Pool 1']; E.ri = 0;
     E.wd = { k: cmEvKey(c, E), f: [], met: [] };

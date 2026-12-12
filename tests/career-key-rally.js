@@ -6,6 +6,8 @@
 //     after a key rally was decided but before its replay (it plays as its replay and can't be taken again).
 //  3. Options > Key rallies: Off hides Take rally in her matches; the choice is kept on this device, never in the save.
 //  4. The test save of a match closed mid-way through a key rally (tests/fixtures/match-save/v1-key-rally.json) opens.
+//  5. Rallies: Manual (Eli, Dec 11, a playtest switch on the match screen): every rally from the next one on starts as a key
+//     rally by itself, with no uses or data bar; key rally XP stays what 3 give; Auto brings Take rally back; never in the save.
 // Run: node tests/career-key-rally.js   (--write-fixture remakes the test save)
 'use strict';
 const fs = require('node:fs');
@@ -44,7 +46,7 @@ const HELP = `window.KR = {
 };`;
 // three key rallies, each played to the end (closeAt: [key rally number, picks] to stop at, for the close-and-reopen runs)
 const PLAY3 = (closeAt) => `(function () {
-  var k = 10, out = [], free = 0;   // from rally 10, where the data bar opens in this seeded match (Dec 10, 13D): the 2nd key rally then has two decisions
+  var k = 14, out = [], free = 0;   // from rally 14 (the data bar opens at rally 10 in this seeded match; Dec 11, tells): the 2nd key rally then has two decisions
   while (KR.used() < 3 && k < play.M.rallies.length - 2) {
     if (!KR.take(k)) { k++; continue; }
     var n = KR.used(), r = KR.go(${closeAt ? 'KR.used() + 1 === ' + closeAt[0] + ' ? ' + closeAt[1] + ' : null' : 'null'});   // stop only in the key rally it closes in (the others play to the end)
@@ -99,6 +101,15 @@ async function control(browser, lay) {
     return { s1: sum(n1), s2: sum(n2), s3: sum(n3), cap: [n2[0], n2[1]].every(function (o) { return o.s <= 5 && o.c <= 5 && o.z <= 5; }), kept: Object.keys(c.notes).length, none: cmNotesOf(c, 'q1-q2') === null && cmNotesOf(c, null) === null, b0: b0, b1: b1 };
   })()`);
   check(nt.s1 > 3 && nt.s2 > nt.s1 && nt.s3 < nt.s2 && nt.cap && nt.kept === 60 && nt.none && nt.b1 > nt.b0 + 0.05, L + 'scouting notes: one match gives ' + nt.s1.toFixed(1) + ' note points on the two of them, a second ' + nt.s2.toFixed(1) + ', two years on ' + nt.s3.toFixed(1) + '; 60 players kept; with them the data bar reads ' + Math.round(nt.b1 * 100) + '% where it read ' + Math.round(nt.b0 * 100) + '%');
+  // 2B: a world player's habits come from her own id: the same at any level and whatever the dice, different between players
+  const hb = await A.ev(`(function () {
+    var mk = function (id, tv, seed) { var r0 = rnd; rnd = srng(seed); try { var q = makeOpp(tv, 2, 'A / B', { g: 'f' })[0]; cmHabit(q, { i: id }); return q; } finally { rnd = r0; } };
+    var key = function (q) { return [q.sr.weak.join(), q.sr.side, q.atk.style].join('|'); }, same = 0, styles = {}, favOk = 0, n = 200;
+    for (var i = 0; i < n; i++) { var a = mk('w' + i, 8, 1 + i), b = mk('w' + i, 8.5, 999 + i); if (key(a) === key(b) && a.sr.pref === b.sr.pref && a.atk.fav === b.atk.fav) same++; styles[a.atk.style] = (styles[a.atk.style] || 0) + 1; if (a.atk.can.indexOf(a.atk.fav) >= 0 && a.sr.can.indexOf(a.sr.pref) >= 0) favOk++; }
+    var q0 = makeOpp(8, 2, 'A / B', { g: 'f' })[0], j0 = JSON.stringify(q0); cmHabit(q0, null);
+    return { same: same, n: n, styles: styles, favOk: favOk, none: JSON.stringify(q0) === j0 };
+  })()`);
+  check(hb.same === hb.n && hb.favOk === hb.n && hb.none && Object.keys(hb.styles).length === 3 && Object.keys(hb.styles).every((k) => hb.styles[k] > hb.n * 0.15), L + 'lasting habits (2B): ' + hb.same + ' of ' + hb.n + ' world players keep their serve and attack habits in another match, every favourite is something she can do, and styles differ between players (' + JSON.stringify(hb.styles) + ')');
   const run = await A.ev(PLAY3());
   check(!run.err && run.out.length >= 3, L + 'three key rallies played (' + JSON.stringify(run.out.map((o) => o.k + ':' + o.n)) + (run.free ? ', ' + run.free + ' never came to her and was free' : '') + ')');
   const b1 = await A.ev(`KR.btn()`);
@@ -119,8 +130,12 @@ async function closedMidRally(browser, lay, C0) {
   const L = lay.name + ': ';
   const B = await open(browser, lay);
   await B.ev(TO_MATCH);
-  const st = await B.ev(PLAY3([2, 1]));   // the 2nd key rally: in this seeded match it has two decisions, so one is still to come
-  check(st.closed, L + 'closed in her 2nd key rally after her first pick');
+  // close in the first key rally that has two decisions in the control run, so one is still to come (found, not fixed:
+  // which rally that is moves whenever the engine or the opponents change)
+  const two = C0.run.out.findIndex((o) => o.n >= 2);
+  check(two >= 0 && C0.run.out.slice(0, two).every((o) => o.n > 0), L + 'one of her three key rallies has two decisions (' + JSON.stringify(C0.run.out.map((o) => o.k + ':' + o.n)) + ')');
+  const st = await B.ev(PLAY3([two + 1, 1]));
+  check(st.closed, L + 'closed in that key rally after her first pick');
   const OPP = `JSON.stringify([C.cm.ev.opp, (C.cm.rivals || []).map(function (r) { return r.idn === undefined ? '-' : r.idn; })])`, opp0 = await B.ev(OPP);
   await reopen(B);
   check(await B.ev(OPP) === opp0, L + 'opening her career again shows the same opponent, and gives no rival a team style');
@@ -178,6 +193,34 @@ async function setting(browser) {
   await P.ctx.close();
 }
 
+async function manual(browser, lay) {
+  const L = lay.name + ' Manual: ';
+  const P = await open(browser, lay);
+  check(await P.ev(TO_MATCH) === 'watching', L + 'a career reaches its first watched match');
+  const m0 = await P.ev(`(setPause(true), mresSkipTo(2), mresCheckpoint(), krBtnUpd(), { shown: !$('krMode').hidden, txt: $('krMode').textContent, take: KR.btn().shown })`);
+  check(m0.shown && m0.txt === 'Rallies: Auto' && m0.take, L + 'the switch shows Rallies: Auto beside Take rally (' + JSON.stringify(m0) + ')');
+  await P.ev(`$('krMode').click()`);
+  const m1 = await P.ev(`({ txt: $('krMode').textContent, take: KR.btn().shown, ls: localStorage.getItem('eli-kr-mode') })`);
+  check(m1.txt === 'Rallies: Manual' && !m1.take && m1.ls === 'manual', L + 'one press: Manual, Take rally hidden, kept on this device (' + JSON.stringify(m1) + ')');
+  // the real playback step starts each rally as a key rally by itself, from rally 2 (before the data bar would open)
+  const run = await P.ev(`(function () { var out = [];
+    for (var k = 2; k < 12; k++) { KR.past(k); play.keyContact = null; play.wait = 0; play.lastSet = play.M.rallies[k].set; step(0);
+      if (play.krLast !== k && !(play.kr && play.kr.k === k)) return { err: 'not started at ' + k };   // one that never reaches her is over at once
+      var r = KR.go(null); if (r !== 'done') return { err: r + ' at ' + k }; out.push(play.M.rallies[k].kr || 0); }
+    var M = play.M, b = XPF.cm.bonus(M, M.us[0].st), t = 0, M2 = { sets: M.sets, res: M.res, line: M.line, rallies: [] }, b2 = XPF.cm.bonus(M2, M.us[0].st), t2 = 0, rd = 0, nk = 0;
+    SK.forEach(function (s) { t += b[s] || 0; t2 += b2[s] || 0; });
+    M.rallies.forEach(function (r) { if (r.kr > 0 && nk++ < KR_USES) rd += r.krr || 0; });
+    return { out: out, xp: Math.round((t - t2) * 1000) / 1000, want: Math.min(KR_USES, out.filter(function (n) { return n > 0; }).length) + rd * KR_READ_XP }; })()`);
+  check(!run.err && run.out.filter((n) => n > 0).length > 3, L + 'ten rallies in a row start as key rallies by themselves, more than ' + 3 + ' played (' + JSON.stringify(run) + ')');
+  check(!run.err && Math.abs(run.xp - run.want) < 1e-6, L + 'key rally XP stays what 3 key rallies give (' + run.xp + ')');
+  check(await P.ev(`JSON.stringify(C).indexOf('eli-kr-mode') < 0`), L + 'the switch isn\'t in the save');
+  await P.ev(`$('krMode').click()`);
+  const m2 = await P.ev(`({ txt: $('krMode').textContent, take: KR.btn().shown, can: krCanManual() })`);
+  check(m2.txt === 'Rallies: Auto' && m2.take && !m2.can, L + 'pressed again: Auto, Take rally back (' + JSON.stringify(m2) + ')');
+  check(!P.errs.length, L + 'no page errors ' + P.errs.slice(0, 2).join(' | '));
+  await P.ctx.close();
+}
+
 async function testSave(browser) {
   const F = JSON.parse(fs.readFileSync(FIX, 'utf8'));
   for (const lay of LAYOUTS) {
@@ -215,6 +258,7 @@ async function writeFixture(browser) {
       await closedMidRally(browser, lay, C0);
       if (lay === LAYOUTS[0]) await closedBeforeReplay(browser, lay, C0);
     }
+    for (const lay of LAYOUTS) await manual(browser, lay);
     await setting(browser);
     await testSave(browser);
   } finally { await browser.close(); srv.close(); }

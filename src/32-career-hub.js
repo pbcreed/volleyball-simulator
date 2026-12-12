@@ -77,6 +77,10 @@
     if (/birthday|signed her up/i.test(t)) return ['Mom', '#E58FB0'];
     if (/Dad/.test(t)) return ['Dad', '#E2574A'];
     if (/Mom/.test(t)) return ['Mom', '#E58FB0'];
+    if (/^Fans: /.test(t)) return ['Fans', '#E2574A'];
+    if (/^Sponsor: /.test(t)) return ['Sponsor', '#C9921C'];
+    if (/^\w+ \(rival\): /.test(t)) return [t.split(' (rival)')[0] + ' (rival)', '#6A4FB3'];
+    if (t.indexOf(pn + ': "') === 0) return [pn, '#1E9E95'];
     if (/Rival|rivals/.test(t)) return ['Rival watch', '#6A4FB3'];
     if (/Injury|Cleared/.test(t)) return ['Trainer', '#E8862E'];
     if (/Achievement/.test(t)) return ['Trophy room', '#C9921C'];
@@ -131,6 +135,35 @@
     var c = CM, me = tvOf(cmOvr(c.s)), op = N.base * TVK, mx = Math.max(me, op, 1);
     return '<div class="vs"><div><span>Lily + ' + esc(c.partner ? ptFirst(c) : 'partner') + '</span><b class="px">' + me.toFixed(1) + '</b><i style="width:' + Math.round(me / mx * 100) + '%;background:var(--leg)"></i></div><div><span>Field average</span><b class="px">' + op.toFixed(1) + '</b><i style="width:' + Math.round(op / mx * 100) + '%;background:var(--opp)"></i></div></div>';
   }
+  // offer letters (stage 3 adds the scholarship, the coach, the teammate and a campus visit: src/30 cmOfferX)
+  var cmVisit = null;   // the visit open on screen: { i: offer, q: questions asked } (never saved)
+  function cmOfferCol(o) { return o.pro ? 'var(--sand)' : o.tier === 'Elite' ? 'var(--leg)' : o.tier === 'Strong' ? 'var(--up)' : 'var(--good)'; }
+  function cmOffersHtml(c, P) {
+    var V = cmVisit && P.opts[cmVisit.i] && !P.opts[cmVisit.i].pro ? cmVisit : null;
+    if (V) return cmVisitHtml(c, P.opts[V.i], V);
+    return '<section class="panel"><div class="ptitle px">OFFER LETTERS</div><div class="mini">Better programs train her faster and bring stronger partners, but the schedule is tougher. Her pick starts next January.</div><div class="draft">' + P.opts.map(function (o, i) {
+      var ini = o.n.split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2), CS = CM_COACH[o.cs];
+      return '<div class="dcard letter"><div class="crest px" style="background:' + cmOfferCol(o) + '">' + (o.pro ? icon('star', 22) : esc(ini)) + '</div><div class="dname">' + esc(o.n) + '</div><span class="rchip px">' + (o.pro ? 'GO PRO' : esc(o.tier.toUpperCase())) + '</span><div class="mini">' + (o.pro ? 'Skip college and go straight to the pro tour.' : 'Training x' + o.tb.toFixed(2) + ' · schedule around ' + (o.base * TVK).toFixed(1) + ' CourtRating') + '</div>' +
+        (o.sch ? '<ul class="pc"><li' + tipA('Scholarship', 'Beach volleyball splits its scholarship money into partial awards. Each college year, the share the family doesn\'t spend on school adds ' + money(CM_SCHOLAR) + ' × the share to her NIL budget.') + '>' + Math.round(o.sch * 100) + '% scholarship</li>' +
+          (CS ? '<li class="tt" tabindex="0"' + tipA('Coach: ' + CS.n, SKL[CS.sk[0]] + ' and ' + SKL[CS.sk[1]] + ' train ' + Math.round((CM_COACHX - 1) * 100) + '% faster while she plays here.') + '>Coach: ' + esc(CS.n) + '</li>' : '') +
+          (o.tm ? '<li class="tt" tabindex="0"' + tipA('Teammate', o.tm.n + ' plays there now. If Lily commits, she asks first and says yes.') + '>Teammate: ' + esc(o.tm.n) + ' (' + o.tm.o + ')</li>' : '') + '</ul>' : '') +
+        '<div class="row2">' + (o.sch ? '<button type="button" class="btn ghost" data-act="visit" data-i="' + i + '">Visit</button>' : '') + '<button type="button" class="btn big gobtn" data-act="recruit" data-i="' + i + '">' + (o.pro ? 'Turn pro' : 'Commit') + '</button></div></div>';
+    }).join('') + '</div></section>';
+  }
+  // the campus visit: the coach's pitch, then up to two questions; nothing here changes the career
+  function cmVisitHtml(c, o, V) {
+    var CS = CM_COACH[o.cs], i = cmVisit.i, me = cmOvr(c.s), A = {
+      grow: CS ? 'Coach: "' + SKL[CS.sk[0]] + ' and ' + SKL[CS.sk[1]].toLowerCase() + '. You\'ll get ' + Math.round((CM_COACHX - 1) * 100) + '% more out of every hour on those here."' : '',
+      money: 'Coach: "We can offer ' + Math.round(o.sch * 100) + '% of a scholarship. ' + (o.sch >= 0.75 ? 'That\'s close to everything we give one player.' : o.sch >= 0.5 ? 'That\'s a real commitment for an equivalency sport.' : 'Our budget is split across a deep roster.') + '"',
+      mate: o.tm ? o.tm.n.split(' ')[0] + ': "I\'m a ' + (CM_ARCH[o.tm.a] ? CM_ARCH[o.tm.a].l.toLowerCase() : 'player') + (o.tm.o >= me + 3 ? '. I\'ll push you every day.' : o.tm.o <= me - 3 ? '. You\'d make me better fast.' : ', about your level. We\'d grow together.') + ' Come here and we play together."' : ''
+    };
+    var Q = [['grow', 'How will I get better here?'], ['money', 'What about the money?']].concat(o.tm ? [['mate', 'Talk with ' + o.tm.n.split(' ')[0]]] : []);
+    return '<section class="panel visit"><div class="ptitle px"><span class="crest px" style="background:' + cmOfferCol(o) + '">' + esc(o.n.split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2)) + '</span> CAMPUS VISIT · ' + esc(o.n.toUpperCase()) + '</div>' +
+      '<div class="vline">' + (CS ? 'Coach: "' + esc(CS.q) + '"' : 'Coach: "We\'d love to have you."') + '</div>' +
+      V.q.map(function (k) { return '<div class="vline">' + esc(A[k]) + '</div>'; }).join('') +
+      '<div class="row">' + Q.filter(function (q) { return V.q.indexOf(q[0]) < 0 && A[q[0]]; }).map(function (q) { return '<button type="button" class="btn ghost" data-act="vq" data-v="' + q[0] + '">' + esc(q[1]) + '</button>'; }).join('') + '</div>' +
+      '<div class="row2"><button type="button" class="btn ghost" data-act="vback">Back to the letters</button><button type="button" class="btn big gobtn" data-act="recruit" data-i="' + i + '">Commit to ' + esc(o.n) + '</button></div></section>';
+  }
   function cmWeekPanel() {
     var c = CM, P = c.pending, E = c.ev;
     if (P && P.type === 'spec') return specPickHtml(c);
@@ -144,10 +177,7 @@
         (o.ask ? '<div class="mini askp tt" tabindex="0"' + tipA('Will she say yes?', o.ask.why.join('\n')) + '>Says yes: <b>' + Math.round(o.ask.p * 100) + '%</b></div>' : '') +
         '<button type="button" class="btn big ' + (o.no ? 'ghost' : 'gobtn') + '" data-act="partner" data-i="' + i + '"' + (o.no ? ' disabled' : '') + '>' + (o.keep ? 'Stay together' : o.no ? 'Said no' : o.ask ? 'Ask her' : 'Partner up') + '</button></div>';
     }).join('') + '</div></section>';
-    if (P && P.type === 'recruit') return '<section class="panel"><div class="ptitle px">OFFER LETTERS</div><div class="mini">Better programs train her faster and bring stronger partners, but the schedule is tougher. Her pick starts next January.</div><div class="draft">' + P.opts.map(function (o, i) {
-      var ini = o.n.split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2);
-      return '<div class="dcard letter"><div class="crest px" style="background:' + (o.pro ? 'var(--sand)' : o.tier === 'Elite' ? 'var(--leg)' : o.tier === 'Strong' ? 'var(--up)' : 'var(--good)') + '">' + (o.pro ? icon('star', 22) : esc(ini)) + '</div><div class="dname">' + esc(o.n) + '</div><span class="rchip px">' + (o.pro ? 'GO PRO' : esc(o.tier.toUpperCase())) + '</span><div class="mini">' + (o.pro ? 'Skip college and go straight to the pro tour.' : 'Training x' + o.tb.toFixed(2) + ' · schedule around ' + (o.base * TVK).toFixed(1) + ' CourtRating') + '</div><button type="button" class="btn big gobtn" data-act="recruit" data-i="' + i + '">' + (o.pro ? 'Turn pro' : 'Commit') + '</button></div>';
-    }).join('') + '</div></section>';
+    if (P && P.type === 'recruit') return cmOffersHtml(c, P);
     if (P && P.type === 'retire') return '<section class="panel"><div class="ptitle px">END OF THE ROAD</div><div>Lily is 40. Her body says it\'s time.</div><button type="button" class="btn big gobtn" data-act="retire">Retire</button></section>';
     if (E && !E.done) {
       var rd = evRd(E);
@@ -173,7 +203,7 @@
       (N ? '<div class="hint">' + esc(N.name) + ' is this week, but ' + (c.inj ? 'Lily is injured.' : 'she didn\'t qualify (' + esc(cmNeedTxt(N)) + ').') + '</div>' : '') +
       '<div class="plan"><div><span class="mini">Hours</span><b>' + (c.tr ? Math.round(trLoad(c.tr) * 2) / 2 : '-') + ' / ' + trBudgetCM(c) + '</b></div><div><span class="mini">Most time</span><b>' + (c.plan.focus === 'balanced' ? 'Spread out' : SKL[c.plan.focus]) + '</b></div><div><span class="mini">Next event</span><b>' + (nx ? nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : 'Off-season') + '</b></div></div>' +
       '<div class="row2"><button type="button" class="btn big gobtn" data-act="week">' + (c.inj ? 'Rest 1 week' : 'Train 1 week') + '</button><button type="button" class="btn big ghost" data-act="toevent">' + (c.inj ? 'Until healthy' : 'Until next event') + '</button></div>' +
-      '<button type="button" class="btn ghost wide" data-act="tab" data-v="train">Change weekly hours</button></section>';
+      '<button type="button" class="btn ghost wide" data-act="tab" data-v="train">Change weekly hours</button>' + cmDrillHtml(c) + xcHtml(c) + '</section>';   // optional coed 4s or a contest (src/30d)
   }
   /* ---- the week, day by day (career clock steps 3 and 4, Eli's picks 5B and 5C): a marker on today, what Lily does each
      day, and the player's plan of hard, easy and rest days (c.wk7). The plan only decides WHEN the week's hours happen: every
@@ -383,7 +413,7 @@
       return '<div class="ach' + (on ? ' on' : '') + '"' + tipA(a[1], a[2] + (rw.length ? '\n\nUnlocks in the wardrobe: ' + rw.join(', ') + '.' : '')) + '>' + icon(on ? 'star' : 'plus', 14) + '<b>' + esc(a[1]) + '</b><small>' + (on ? on : esc(a[2])) + '</small>' + (rw.length ? '<small class="achrw">' + icon(on ? 'gear' : 'lock', 9) + ' ' + esc(rw.join(', ')) + '</small>' : '') + '</div>'; }).join('') + '</div>';
     var rows = c.seasons.concat(c.retired ? [] : [{ y: c.year, age: c.age, st: cmStageLbl(), w: c.season.w, l: c.season.l, t: c.season.titles, best: c.season.best || '-', rank: cmRank(), cur: true }]);
     var tbl = '<div class="box"><table><thead><tr><th>Year</th><th>Age</th><th>Level</th><th>W-L</th><th>Titles</th><th>Best</th><th>Rank</th></tr></thead><tbody>' + rows.slice().reverse().map(function (r) { return '<tr' + (r.cur ? ' class="me"' : '') + '><td>' + r.y + '</td><td>' + r.age + '</td><td>' + esc(r.st) + '</td><td>' + r.w + '-' + r.l + '</td><td>' + r.t + '</td><td>' + esc(r.best) + '</td><td>#' + r.rank + '</td></tr>'; }).join('') + '</tbody></table></div>';
-    return '<section class="panel profile"><div class="ptitle px">' + icon('star', 12) + ' PLAYER CARD</div><div class="pcard">' + sprC(c.look, tok('--leg'), 'idle', 'big', 1, 0) + '<div class="pinfo"><div class="dname">Lily</div><span class="rchip px">' + esc(cmIdTxt(c).toUpperCase()) + '</span><div class="mini">Potential ' + pot + ' · est. CourtRating ' + tvOf(o).toFixed(1) + '</div><div class="ovrbig px">' + Math.round(o) + '<small>OVR</small></div></div></div><div class="sgrid attrs">' + bars + '</div>' + (c.stage === 'youth' && !c.retired ? '<label class="lk"><span>Aspiration (dream role)' + infoChip('Aspiration', '+10% XP in its skills (All-around: +3% in everything). No stat jump and no higher ceiling. It can change any time before college.') + '</span><select data-cm="asp">' + Object.keys(CM_ARCH).map(function (k) { return '<option value="' + k + '"' + (c.arch === k ? ' selected' : '') + '>' + CM_ARCH[k].l + '</option>'; }).join('') + '</select></label>' : '') + '</section>' +
+    return '<section class="panel profile"><div class="ptitle px">' + icon('star', 12) + ' PLAYER CARD</div><div class="pcard">' + sprC(c.look, tok('--leg'), 'idle', 'big', 1, 0) + '<div class="pinfo"><div class="dname">Lily</div><span class="rchip px">' + esc(cmIdTxt(c).toUpperCase()) + '</span><div class="mini">Potential ' + pot + ' · est. CourtRating ' + tvOf(o).toFixed(1) + '</div><div class="mini tt" tabindex="0"' + tipA('Reputation', cmRepTip(c)) + '>Reputation <b>' + Math.round(cmRep(c)) + '</b></div><div class="ovrbig px">' + Math.round(o) + '<small>OVR</small></div></div></div><div class="sgrid attrs">' + bars + '</div>' + (c.stage === 'youth' && !c.retired ? '<label class="lk"><span>Aspiration (dream role)' + infoChip('Aspiration', '+10% XP in its skills (All-around: +3% in everything). No stat jump and no higher ceiling. It can change any time before college.') + '</span><select data-cm="asp">' + Object.keys(CM_ARCH).map(function (k) { return '<option value="' + k + '"' + (c.arch === k ? ' selected' : '') + '>' + CM_ARCH[k].l + '</option>'; }).join('') + '</select></label>' : '') + '</section>' +
       (c.bd ? '<section class="panel"><div class="ptitle px">' + icon('star', 12) + ' BODY</div>' + cmBodyHtml(c) + '</section>' : '') + (c.retired ? '' : specPanelHtml(c)) +
       '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' TROPHY SHELF</div>' + shelf + '<div class="tstats"><div><b class="px">' + c.rec.w + '</b><span>wins</span></div><div><b class="px">' + c.titles.length + '</b><span>titles</span></div><div><b class="px">' + money(c.money) + '</b><span>prize money</span></div></div></section>' + hlCareerHtml() +
       '<section class="panel"><details class="fold"' + (cmFold.ach ? ' open' : '') + ' data-fold="ach"><summary><span class="ptitle px">' + icon('medal', 12) + ' ACHIEVEMENTS ' + Object.keys(c.ach).filter(function (k) { return k.indexOf('a_') === 0; }).length + '/' + CM_ACH.length + '</span></summary>' + achv + '</details></section>' +
@@ -394,10 +424,12 @@
   }
   function cmStartHtml() {
     var chips = function (key, M, lab, tipF) { return '<div class="field"><span class="label">' + lab + '</span><div class="mates" role="group" aria-label="' + esc(lab) + '">' + Object.keys(M).map(function (k) { var v = M[k]; return '<button type="button" class="btn ghost" data-act="past" data-k="' + key + '" data-v="' + k + '" aria-pressed="' + (PAST[key] === k) + '"' + tipA(Array.isArray(v) ? v[0] : v, tipF(k)) + '>' + esc(Array.isArray(v) ? v[0] : v) + '</button>'; }).join('') + '</div></div>'; };
+    var dTip = { inj: { off: 'No injuries at all.', few: 'Half the real injury risk.', real: 'Injury risk follows her training load, rest and energy, as in real sport.' }, opp: { easy: 'Her opponents play about 3 OVR below their level.', real: 'Opponents play at their real level.', hard: 'Her opponents play about 3 OVR above their level.' }, gro: { slow: 'Her skills grow 25% slower.', real: 'Skills grow at the realistic rate.', fast: 'Her skills grow a third faster.' } };
     var lk = Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', top: 'tank', shorts: 'black', head: 'visor', headc: 'gold', body: PAST.build });
     return heroHtml('LILY\'S CAREER', 'April 2038') + '<section class="panel"><div class="ptitle px">CHOOSE HER PAST' + infoChip('Her past', 'These set her body: adult height (drawn from her parents), ceilings for jump, strength and speed, and a small head start in a skill or two. Volleyball skill itself she has to earn.') + '</div><div>Lily just turned 12, and Mom and Dad signed her up for her first beach club season. Club, recruiting, college, the pro tour. She has to earn every step.</div>' +
       '<div class="srgrid"><label class="lk"><span>Mom\'s height</span><select data-past="mom">' + htOpts(PAST.mom, 145, 195) + '</select></label><label class="lk"><span>Dad\'s height</span><select data-past="dad">' + htOpts(PAST.dad, 155, 210) + '</select></label></div><div class="mini">' + cmPastProj() + '</div>' +
       chips('bg', PAST_BG, 'Her parents\' sports', function (k) { return pastTip(PAST_BG[k][1]); }) + chips('kid', PAST_KID, 'Before volleyball', function (k) { return PAST_KID[k][2] + ' ' + pastTip(PAST_KID[k][1]); }) + chips('build', BUILDL, 'Build', function (k) { return BUILDD[k]; }) + '<div class="row">' + unitsBtn() + '</div></section>' +
+      '<section class="panel"><div class="ptitle px">CHALLENGE' + infoChip('Challenge', 'Real is the realistic game. These are set for the whole career and can\'t be changed later. Other teams\' results and the world ranking stay real.') + '</div><div style="display:flex;flex-wrap:wrap;gap:0 28px">' + Object.keys(CM_DIFF).map(function (k) { return chips(k, CM_DIFF[k], CM_DIFFL[k], function (v) { return dTip[k][v]; }); }).join('') + '</div></section>' +
       '<section class="panel"><div class="ptitle px">HER DREAM ROLE' + infoChip('Aspiration', 'At 12 it is about basics, so this is a dream, not an archetype: no stat jump and no higher ceiling, just +10% XP in those skills (All-around: +3% in everything). She can change it any time before college. Real identities come later as specializations, at 16, in college and as a pro.') + '</div><div class="archs">' + Object.keys(CM_ARCH).map(function (k) {
         var A = CM_ARCH[k], pose = k === 'blocker' ? 'block' : k === 'defender' ? 'ready' : k === 'setter' ? 'set' : 'idle';
         return '<button type="button" class="acard' + (PAST.asp === k ? ' on' : '') + '" data-act="past" data-k="asp" data-v="' + k + '" aria-pressed="' + (PAST.asp === k) + '">' + sprC(lk, tok('--leg'), pose, 'big') + '<span class="px">' + A.l.toUpperCase() + '</span><span class="mini">' + A.d + '</span><span class="boost">' + (A.plus.length ? '+10% XP: ' + A.plus.map(function (s) { return SKL[s]; }).join(' + ') : '+3% XP in everything') + '</span></button>';
@@ -407,12 +439,7 @@
     var c = CM;
     return heroHtml('HALL OF FAME', '') + '<section class="panel plaque"><div class="px resbig">CAREER COMPLETE</div><div class="tstats"><div><b class="px">' + (c.year - CM_Y0 + 1) + '</b><span>seasons</span></div><div><b class="px">' + c.rec.w + '-' + c.rec.l + '</b><span>record</span></div><div><b class="px">' + c.titles.length + '</b><span>titles</span></div><div><b class="px">' + money(c.money) + '</b><span>prize money</span></div></div><button type="button" class="btn big gobtn" data-act="newcareer">Start a new career</button></section>' + cmCareerScreen();
   }
-  function cmDrillHtml() {
-    var d = cmDrill;
-    return '<div class="ptitle px">' + icon('train', 12) + ' ' + esc(CM_DRILLN[d.f].toUpperCase()) + '</div><div class="mini">Rep ' + (d.rep + 1) + ' of 5. Tap when the marker is in the green; dead center is perfect. It speeds up each rep.' + (d.log.length ? ' Last: <b>' + d.log[d.log.length - 1] + '</b>' : '') + '</div>' +
-      '<div class="dbar"><span class="dz" style="left:' + (d.zc - d.zw / 2) + '%;width:' + d.zw + '%"></span><span class="dzp" style="left:' + (d.zc - d.zw * 0.175) + '%;width:' + (d.zw * 0.35) + '%"></span><i id="drillMk"></i></div>' +
-      '<div class="row2"><button type="button" class="btn big gobtn" data-act="dtap">TAP!</button><button type="button" class="btn big ghost" data-act="dskip">Skip drill</button></div>';
-  }
+
   function drawCMAv() { sprFlush(); }
 
   /* ---- toasts and story splashes: level-ups, goals, titles, birthdays ---- */
@@ -492,12 +519,15 @@
     else if (a === 'tcoach') { var tcn = ptFirst(c); if (ptCoach(c)) { ptCoachSet(c, false); cmNews('Lily and ' + tcn + ' let their team coach go.'); } else if (c.stage === 'pro') { ptCoachSet(c, true); cmNews('Lily and ' + tcn + ' hire a team coach. She takes ' + Math.round(PT_COACH.fee * 100) + '% of Lily\'s prize money.', true); } }
     else if (a === 'buy') { var SC2 = cmShopCfg(c), SK2 = SC2.items[b.dataset.k]; if (SK2 && SC2.bal >= SK2.cost && !cmPerk(b.dataset.k)) { c[SC2.key] = (c[SC2.key] || 0) - SK2.cost; if (SK2.wk) { c.perk = c.perk || {}; c.perk[b.dataset.k] = cmAbsW(c) + SK2.wk; cmNews('Hired: ' + SK2.n + ' for ' + SK2.wk + ' weeks (' + money(SK2.cost) + ').', true); } else { var xa = {}; SK.forEach(function (k2) { xa[k2] = 25; }); var u2 = cmGain(xa, 1); c.energy = clamp(c.energy - 15, 0, 100); cmNews(SK2.n + ': +25 XP to every skill' + (u2.length ? ' (+' + u2.join(', +') + ')' : '') + '.', true); } } }
     else if (a === 'dtap') return;
-    else if (a === 'dskip') { cmDrill = null; cancelAnimationFrame(drillRAF); cmWeek(true); }
+    else if (a === 'dskip') cmDrillStop();   // no result, no dice: the drill can be played again this week
+    else if (a === 'drill') cmDrillStart(b.dataset.k);
     else if (a === 'toevent') cmUntil();
     else if (a === 'enter') { var N = cmEventNow(); if (N) { if (cmDay(c) < CM_EVDAY) c.day = CM_EVDAY;   // entering early skips to Saturday
-      c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; cmWorldEnter(c, c.ev); cmNews('Entered ' + N.name + (c.ev.cost ? ' (travel ' + money(c.ev.cost) + ')' : '') + '.');
+      c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; if (c.ev.wc) { cmWcUse(c); cmNews('Wildcard: the organizers invite Lily to ' + N.name + '.', true); } cmWorldEnter(c, c.ev); cmNews('Entered ' + N.name + (c.ev.cost ? ' (travel ' + money(c.ev.cost) + ')' : '') + '.');
       if (c.partner && c.partner.rel && rnd() < c.partner.rel) { c.ev.sub = cmGenPartner(cmOvr(ptSheet(c)) - 8); cmNews(ptFirst(c) + ' can\'t make it this week, so ' + c.ev.sub.name + ' subs in.', true); } } }
     else if (a === 'skip') c.evDone[c.year + '-' + c.week] = 'Skipped';
+    else if (a === 'xplay') xcPlay(c);   // career extras: coed 4s or a skills contest (src/30d)
+    else if (a === 'xwatch') { xcWatch(+b.dataset.i); return; }
     else if (a === 'watch') { if (BOX) cmBoxWatch(); else cmPlay(true); return; }   // with the live box on, Watch joins its match (src/34a)
     else if (a === 'sim') { if (BOX) cmBoxEnd(); else cmPlay(false); return; }
     else if (a === 'simall') { if (BOX) cmBoxEnd(); var g = 0; while (c.ev && !c.ev.done && g++ < 12) cmPlay(false); return; }
@@ -513,7 +543,10 @@
     else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; if (!po || po.no) return;
       if (po.ask) { if (rnd() >= po.ask.p) { po.no = 1; cmNews(po.name + ' said no' + (po.ask.p < 0.35 ? ': she was a long shot.' : '. Lily can ask someone else.')); save(); renderCM(); return; } cmNews(po.name + ' said yes!', true); delete po.ask; }
       c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); ptNewSeason(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; if (ptCoach(c)) cmNews('The team coach stays with ' + ptFirst(c) + '.'); ptEndHist(c); c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
-    else if (a === 'recruit') { var o = c.pending.opts[+b.dataset.i]; c.pending = null; c.committed = o; cmNews(o.pro ? 'Lily will turn pro in January.' : 'Lily commits to ' + o.n + '!', true); }
+    else if (a === 'visit') { cmVisit = { i: +b.dataset.i, q: [] }; renderCM(); return; }
+    else if (a === 'vq') { if (cmVisit && cmVisit.q.indexOf(b.dataset.v) < 0) cmVisit.q.push(b.dataset.v); renderCM(); return; }
+    else if (a === 'vback') { cmVisit = null; renderCM(); return; }
+    else if (a === 'recruit') { cmVisit = null; var o = c.pending.opts[+b.dataset.i]; c.pending = null; c.committed = o; cmNews(o.pro ? 'Lily will turn pro in January.' : 'Lily commits to ' + o.n + '!', true); }
     else if (a === 'retire') cmRetire();
     else if (a === 'abl') { var ak = b.dataset.k; if (abCanLearn(c, ak)) { c.proj = ak; cmNews('Started learning ' + ABIL[ak].n + '.'); } }
     else if (a === 'demph') c.demph = b.dataset.v;
@@ -532,7 +565,6 @@
   $('cmRoot').addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-act="dtap"]'); if (b) { e.preventDefault(); cmDrillTap(); } });
   $('cmRoot').addEventListener('change', function (e) {
     var c = C.cm, t = e.target; if (t.dataset && t.dataset.past) { PAST[t.dataset.past] = +t.value; renderCM(); return; } if (!c || t.closest('#arena')) return;
-    if (t.dataset.cm === 'drills') { c.drills = t.checked; save(); return; }
     if (t.dataset.cm === 'taper') { c.trTaper = t.checked; save(); return; }
     if (t.dataset.cm === 'asp') { if (CM_ARCH[t.value] && c.stage === 'youth') { c.arch = t.value; cmNews('Lily\'s dream role is now ' + CM_ARCH[t.value].l.toLowerCase() + '.'); } save(); renderCM(); return; }
     if (t.dataset.cm === 'focus') c.plan.focus = t.value;

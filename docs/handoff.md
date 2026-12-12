@@ -157,6 +157,46 @@ Picking the same spec again (up to III): ability strength ×1 / ×1.5 / ×1.9, X
 - **Human-made frames:** `set` and `set-finish` are Eli's own drawings (2026-12-04, `art/mannequin/eli/`; json `"made": "human ..."`). Their heads sit where the hair offsets already were (set `[1,2]`, set-finish `[0,0]`). `SET_ARM_OVER_HAIR` in the builder lists the forearm pixels that go in front of the hair; it replaced `SET_ARM_OVER_FRINGE`, which held coordinates for the old frames.
 - **Setting:** Visuals > Characters (`C.scene.chars`): `mannequin` (default) or `classic`. Old saves with no value or a retired value (`16-bit`, `atlas (test)`) get the default. Fixtures: `scene-classic-characters.json`, `scene-retired-16bit-setting.json`.
 
+## Challenge settings (Dec 11, career extras stage 1)
+- Picked on the career start screen (`PAST.inj/opp/gro`, panel in `cmStartHtml`), fixed for the career. Table `CM_DIFF` in src/30; `cmDiff(c, k)` gives the value, Real when missing.
+- **Injuries** Off / Fewer / Real: the day's and the week's injury roll × 0, 0.5, 1 (the dice are still drawn, so the rest of the career's dice stay in order). **Opponents** Easier / Real / Harder: her own match opponents' level −3, 0, +3 OVR (`cmNextOppDraw`); the world's other results and the ranking don't change. **Skill growth** Slower / Real / Faster: Lily's skill XP × 0.75, 1, 1.33 in `cmGain` (her partner's isn't touched).
+- Save: `c.diff` = `{inj, opp, gro}` with only the non-Real ones, and only when there is one, so Real careers and old saves are unchanged (fixture `v120-lily-challenge.json`). Check: `tests/challenge.js`.
+- Seeded to 14 (seed 9): Real 12-21, 2 injuries; Off 0 injuries; Easier 22-16, Harder 8-18; OVR Real 27, Faster 28.9, Slower 23.3.
+
+## Coed 4s and skills contests (Dec 11, career extras stage 2)
+- Part `src/30d-career-extras.js` (`xc*`, table `XC`, contests `XC_CT`). Optional, Lily only: a card under the training week on Home (`xcHtml`, from `cmWeekPanel`). Never on a week with a calendar event (`xcCalW`), never holds the week or stops the clock, draws no dice until Play (`data-act="xplay"`, inside the press's career dice).
+- **Coed 4s** every 4th free week: Lily + one girl + two boys (local players near her OVR; youth her age), three games of one set to 21 on `xcNet` (200/212/224 cm by age group, 243 from 17), sand gym in winter weeks. Each game: skill XP from her stats × `XC.coedXp` 2.2 (4s share the ball) + the bonus, Mental bonus × 2, energy +4. No ranking points, not in `c.rec`, world untouched. Watch = a replay of a played game from memory (`xcLast`, not saved; `current.view` turns off timeouts and abilities).
+- **Contests** serve w15, hit w25, block w37, def w43, each moved to the next free week. 8 entrants at the season's field level (`xcFieldLv`), 10 tries each, `xcTry` from her rating; sudden death for the lead. XP 8 in the skill (+4 top 3, +3 Mental for a win), a win pays $25 club budget / $100 NIL / $1,500 prize money, energy −3.
+- Save (optional): `c.xw` week of the last extra (`cmAbsW`), `c.xr` its result card, `c.xc` record `{coed: [w, l], serve: [wins, entries], ...}`. Fixture `v121-lily-extras.json`. Check: `tests/career-extras.js`.
+
+## Richer school offers (Dec 11, career extras stage 3)
+- `cmOffers` (src/30) passes each college offer through `cmOfferX`: no dice, everything from a hash of the world seed and the school, so the rest of the career's draws don't move.
+- **Scholarship share** `o.sch` (0.1 to 1, in 5% steps): Elite 0.3, Strong 0.5, Solid 0.7, +0.3 for the top 8% of her age group or +0.15 for the top 20%, ±0.1 by school. Each college year starts with `sch × CM_SCHOLAR` ($1,000) added to her NIL budget.
+- **Coach** `o.cs`, one of `CM_COACH` (def, serve, off, film), each with two skills that get ×`CM_COACHX` (1.1) XP for Lily in `cmGain` while she is at that school (`cmCoachX`). Her partner's growth isn't touched.
+- **Teammate** `o.tm` = `{wid, n, a, o}`: the world player at that school now, 19 or younger, closest to her OVR (`cmOfferMate`). Freshman year: `cmOfferMateAsk` puts her first on the ask list with a sure yes (if she is still there). `cmAskOff` builds one ask-list offer from a world player (also used by `cmAskList`).
+- **Visit**: the letters screen (`cmOffersHtml`, src/32) opens `cmVisitHtml`: the coach's pitch and up to three questions. Screen state only (`cmVisit`), never saved, no dice.
+- Old offers and schools have none of these fields and play as before (fixture `v122-lily-offer-extras.json`). Check: `tests/school-offers.js`.
+- Seeded to 22 (seeds 1 to 6, first choice everywhere): OVR at 22 57.2 before, 57.7 after; college record 41-221 (16%) before, 71-251 (22%) after, mostly from the teammate pick; NIL left at 22 $1,680 before, $3,690 after.
+
+## Reputation and the feed (Dec 11, career extras stage 4)
+- Part `src/30e-reputation-feed.js`, table `REP`. `c.rep` 0 to 100, no dice: a new career starts at 5; an older save gets `cmRepGuess` once in `migrate()` (10 + 40 × (1 − ranking fraction) + 4 a title in the last two seasons).
+- **Up:** each finish (`cmRepFin`, from `cmFinishEvent`): `REP.fin` (champ 10, final 6, semi 4, qf 2, else 0.5) × `REP.tier` (local 1 … nationals 3, elite 3, worlds 4, olympics 5), shrinking as it nears 100 (× (1 − rep/120)); a win over a team 3+ OVR above her +1.2 (`cmRepWin`).
+- **Down:** weekly ×0.985 (`cmRepWeek`, from `cmWeekRun`), never below `REP.floor[stage]` × (1 − ranking fraction) (youth 25, college 40, pro 70); ×0.7 when she starts college or turns pro (`cmRepStage`).
+- **a. Money** every week: pro `(rep − 25)² × 0.45` (rep 60 is about $25K a year, rep 90 about $90K) to `c.money`, college `(rep − 25) × 3` to `c.nil`; a news line from "Sponsor" when she passes 40, 60, 80 (`c.repLv`).
+- **b. Wildcard** (`cmWcOk`, `cmWcCan`, from `cmEventNow`): from 50, one a season (`c.wc = {y, n}`), into an event she missed by ranking (youth), wins (college) or a full tour entry list (`lily.wc` in `wdTourEntry`: the last qualifier place, as the Futures federation place, so every other team keeps its place). Money and rest limits still apply. Today's world rarely fills a Challenge or Elite16 list, so the tour wildcard is rare.
+- **c. Partner odds** (`cmRepAsk`, in `cmAskOff`): + (rep − 40) / 250, with a line in the odds' tooltip.
+- **Feed** (`cmFeed`, `cmFeedRival`): a fans' post after every event (by finish), her partner's after a title, the rival's after a rivalry match; picked by a hash of the event, the next in the list when it would repeat the last post. Senders in `cmWho` (Fans, Sponsor, the partner, "<name> (rival)").
+- Shown on the Career screen's player card with a tooltip (`cmRepTip`). Fixture `v123-lily-reputation.json`. Check: `tests/reputation.js`.
+- **Seeded comparison** (six careers to 30, before and after this stage): money at 30 $85K → $163K (sponsors; a first try at × 1.2 gave $362K and was cut to × 0.45); pro record 836-1237 (40 %) → 752-1193 (39 %, different careers once money and wildcards differ); partner OVR 75 → 74; her OVR 71 → 71; reputation at 30 about 55.
+
+## Playable drills (Dec 11, career extras stage 5)
+- Part `src/30f-drills.js`, table `DR`. The old timing drill (never reachable since the daily clock) is replaced; its unused `c.drills` setting is left in old saves and read by nothing.
+- **When:** on the Home card of a training week (`cmDrillCan`: the daily rules' own conditions: not injured, no event waiting or under way, hours planned, a week begun after daily gains), once a week, for any skill with hours on the days still to come (`cmDrillLeft`, from `cmDayPlan` and `c.wd.m`).
+- **Play:** five reps of the timing bar; the green is wider for a better skill (14 + skill × 0.18 %, 14 to 32) and the marker speeds up each rep. Perfect (the middle `DR.perfect` = 35 % of the green) counts 1, Good `DR.good` 0.5, Miss 0. Space or Enter taps on a computer, the TAP! button on a phone. Stop closes it with no result. The clock waits while it is open ("A drill").
+- **Payoff** (Eli's Q5 "bigger bonuses", the one manual bonus in the game): `c.dr = { w: absolute week, k: skill, m, l: reps }`, `m = 1 + DR.max (0.5) × points / 5`. `cmDrillX` (in `cmDayGain`) multiplies that skill's daily training XP by `m` for the rest of the week. Cap: one skill, only days still to come, x1.5 at most, once a week; a poor drill never costs anything.
+- No career dice: the green's place uses the page's `Math.random`, so a career that never plays a drill is the same career. Fixture `v124-lily-drill.json`. Check: `tests/drills.js`.
+- **Seeded comparison** (six careers to 30, all-round plan, first choice everywhere): a player who plays a perfect drill every training week (about 700 drills) against one who never drills: OVR at 22 57.7 → 58.6, at 30 70.8 → 71.3; pro record 843-1203 (41 %) → 863-1254 (41 %). Small because the bonus touches one skill a week and skills near their ceiling grow slowly anyway; `DR.max` is the knob.
+
 ## Tuning knobs
 - `SPEC_T [41,51,63]`; conditioning thresholds [74,82,89]; vertical [34,44,51]; Sand Hound = skill threshold + 3.
 - Lily `cap.vj` 52. Bare's vertical cap = vj/0.85 + 4, so his current routine holds about 27".
