@@ -92,8 +92,6 @@ const lilySide = (cmJson) => { const c = JSON.parse(cmJson); delete c.coach; con
       const pH = await pair0(); check(pH.pk === '' && pH.tr.serve === pA.tr.serve + 0.5, L + 'a + adds half an hour and the plan is then hand-set');
       await page.locator('[data-co=pre][data-v=bal]').click(); await page.waitForTimeout(150);
       check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), L + 'the Coach tab fits the screen');
-      if (lay.name === 'computer' && process.env.WRITE_FIXTURE) { await ev(page, 'coWeek(C.cm); save(true)'); }
-      if (lay.name === 'computer' && process.env.WRITE_FIXTURE) fs.writeFileSync(path.join(__dirname, 'fixtures', 'v126-lily-coach-week.json'), await page.evaluate(() => localStorage.getItem('eli-career')));
       check(!errs.length, L + 'no page errors ' + errs.slice(0, 2).join(' | '));
       await ctx.close();
     }
@@ -131,6 +129,19 @@ const lilySide = (cmJson) => { const c = JSON.parse(cmJson); delete c.coach; con
       var cR = JSON.parse(JSON.stringify(c)); coPreset(cR, cR.coach.pairs[0], 'rest'); var eR; cR.coach.pairs[0].st = [{ e: 40, inj: 0, injN: 0 }, { e: 40, inj: 0, injN: 0 }]; coWeek(cR); eR = cR.coach.pairs[0].st[0].e; out.rest = eR > 40 && cR.coach.pairs[0].pk === 'rest';
       var cH = JSON.parse(JSON.stringify(c)), prH = cH.coach.pairs[0], B = coPairBudget(cH, prH); coHours(cH, prH, 'serve', 0.5); out.hours = prH.pk === '' && prH.tr.serve === trPreset('bal', B).serve + 0.5; coHours(cH, prH, 'nope', 1); out.budget = B;
       var vw = JSON.stringify(c); coPlanView(c, pr); out.viewPure = JSON.stringify(c) === vw;
+      // the pair's matches
+      out.noFn = coPlayFn(mk()) === null;
+      var mkM = function () { var cc = JSON.parse(JSON.stringify(c)), WW = cc.world, me = cmTeamOf(WW, [a.i, b.i]), T = wdTeams(WW, wdLvl(wdById(WW, a.i), WW.y), WW.y).filter(function (t) { return t.id !== me.id && t.p[0].i !== a.i && t.p[1].i !== a.i && t.p[0].i !== b.i && t.p[1].i !== b.i; })[0];
+        var wr0 = WW.r, dk0 = JSON.stringify(cc.dk), r1 = cc.coach.r, e0 = cc.coach.pairs[0].st[0].e, won = coMatch(cc, cc.coach.pairs[0], me, T, { key: 't-1', name: 'Test Open', tier: 'local' }, 'qf');
+        return { cc: cc, won: won, clean: WW.r === wr0 && JSON.stringify(cc.dk) === dk0 && cc.coach.r === r1, e0: e0 }; };
+      RT.seed(3); var m1 = mkM(); RT.seed(99); rnd(); var m2 = mkM(), pm = m1.cc.coach.pairs[0], m0 = pm.ms[0];
+      out.mRepeat = JSON.stringify(m1.cc.coach) === JSON.stringify(m2.cc.coach) && JSON.stringify(wdById(m1.cc.world, a.i)) === JSON.stringify(wdById(m2.cc.world, a.i));
+      out.mClean = m1.clean; out.mRec = pm.ms.length === 1 && (pm.w || 0) + (pm.l || 0) === 1 && (m0.res === 'W') === m1.won && /^[0-9]+-[0-9]+, [0-9]+-[0-9]+/.test(m0.sets) && pm.st[0].e === Math.max(0, m1.e0 - 7); out.mSets = m0.res + ' ' + m0.sets;
+      var xs = function (cc) { var q = wdById(cc.world, a.i), n = 0; Object.keys(q.xp).forEach(function (k) { n += q.xp[k]; }); Object.keys(q.s).forEach(function (k) { n += q.s[k] * 1000; }); return n; }; out.mXp = xs(m1.cc) > xs(c);
+      // through the world's own events for the rest of the season: the same world dice with or without the coach's matches
+      var Gm = coGroup(mk(), wdDiv(W.y - a.by)), med = Gm[Math.floor(Gm.length / 2)].o, cP = JSON.parse(JSON.stringify(c)), cQ, wN; [a.i, b.i].forEach(function (id) { wdById(cP.world, id).o = med; }); cQ = JSON.parse(JSON.stringify(cP)); [cP, cQ].forEach(function (cc, qi) { for (wN = cc.week; wN <= 52; wN++) wdWeek(cc.world, cc.year, wN, null, null, qi ? null : coPlayFn(cc)); wdSeason(cc.world, cc.year + 1); cc.year++; for (wN = 1; wN <= 52; wN++) wdWeek(cc.world, cc.year, wN, null, null, qi ? null : coPlayFn(cc)); });
+      out.wMs = (cP.coach.pairs[0].ms || []).length; out.wDice = cP.world.r === cQ.world.r; out.wOthers = !(cQ.coach.pairs[0].ms || []).length;
+      out.capFix = (function () { var cc = JSON.parse(JSON.stringify(c)), q = wdById(cc.world, a.i); delete q.bd.cap; coWeek(cc); return !!wdById(cc.world, a.i).bd.cap; })();
       coEnd(c, pr, 'split'); var back = [a, b].map(function (p) { var q = JSON.parse(JSON.stringify(p)); delete q.k; delete q.m; return q; }), was = JSON.parse(snap).map(function (q) { delete q.k; delete q.m; return q; });
       out.endThin = JSON.stringify(back) === JSON.stringify(was); out.hist = c.coach.hist.length === 1 && c.coach.hist[0].why === 'split' && c.coach.pairs.length === 0;
       return out; })())`));
@@ -148,13 +159,20 @@ const lilySide = (cmJson) => { const c = JSON.parse(cmJson); delete c.coach; con
     check(R.repeat && R.grew > 0, 'thirty weeks of training repeat exactly and the players improve (+' + R.grew + ' skill points for one of them)');
     check(R.rest, 'a Rest week refills energy');
     check(R.hours && R.viewPure, 'hours move by the half hour (budget ' + R.budget + ' a week) and looking at the plan never changes the save');
+    check(R.noFn && R.mClean && R.mRec && R.mXp, 'a match of the pair\'s is played by the engine (' + R.mSets + '): it goes on their record, costs energy, teaches them, and moves no dice of the world, the career or the seat');
+    check(R.mRepeat, 'the same match plays the same way whatever the page\'s own dice are doing');
+    check(R.wMs > 0 && R.wDice && R.wOthers, 'in their age group\'s events the pair\'s matches are theirs (' + R.wMs + ' kept from this season and the next) and the world\'s dice are the same with or without them');
+    check(R.capFix, 'a pair made before the matches gets its athletic ceilings at its next week');
     check(R.endThin && R.hist, 'a pair that ends: both are the same plain world players as before, and the seat keeps a line of history');
 
     // a season with a pair
     const yr = JSON.parse(await ev(page, `JSON.stringify((function () { RT.seed(21); mmClose(); setTab('cm'); cmStart('allround');
-      var c = C.cm; coStart(c, 'T'); var G = coGroup(c, '16U'), a = G[G.length - 1], b = G.filter(function (p) { return p.by === a.by && p !== a; }).pop(); c.coach.yes = [a.i, b.i]; coPair(c);
+      var c = C.cm; coStart(c, 'T'); var G = coGroup(c, '16U'), a = G[Math.floor(G.length / 2)], b = G.filter(function (p) { return p.by === a.by && p !== a; })[2]; c.coach.yes = [a.i, b.i]; coPair(c);
       var d = (${DRIVE})(14, 20000), ps = c.coach.pairs.length ? coPlayers(c, c.coach.pairs[0]) : null;
-      return { age: c.age, stuck: d.log, pair: !!ps, full: !!ps && !!ps[0].s && !!ps[1].s, lv: ps ? [wdLvl(ps[0], c.world.y), wdLvl(ps[1], c.world.y)] : [], hist: c.coach.hist.length }; })())`));
+      var pr = c.coach.pairs[0] || {}; save(true);
+      return { ms: (pr.ms || []).length, rec: (pr.w || 0) + '-' + (pr.l || 0), lw: !!pr.lw, age: c.age, stuck: d.log, pair: !!ps, full: !!ps && !!ps[0].s && !!ps[1].s, lv: ps ? [wdLvl(ps[0], c.world.y), wdLvl(ps[1], c.world.y)] : [], hist: c.coach.hist.length }; })())`));
+    check(yr.ms > 0 && yr.lw, 'over those seasons the pair trains every week and plays its own matches (' + yr.rec + ')');
+    if (process.env.WRITE_FIXTURE) fs.writeFileSync(path.join(__dirname, 'fixtures', 'v127-lily-coach-matches.json'), await page.evaluate(() => localStorage.getItem('eli-career')));
     check(yr.age >= 14 && !yr.stuck.length, 'Lily\'s career plays on to 14 with a coach seat');
     check(yr.pair && yr.full && yr.lv[0] === yr.lv[1], 'the pair is still together two seasons on, in one age group (' + yr.lv[0] + ')');
     check(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
