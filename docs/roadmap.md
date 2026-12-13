@@ -1,12 +1,12 @@
 # Roadmap
 
-## While you were away (nightly run, December 12, 2026)
-- **Merged since the last run (December 11):** Key Rallies: Auto / Manual switch to play every rally by hand (#164), Stage 1 free What if, take-back, read moment and her own numbers (#166), Stage 2a the right read lands in full (#170), Stage 2b aim matters (#173), Stage 2c Call it (#178), Stage 3 volleyball tells and the partner's call of the open shot (#185), Stage 4 world players keep their habits (#187), smoother screen in live steps and replays (#189), the point lands with its whistle, score and card (#191). Career extras: challenge settings (#169), casual coed 4s and skills contests (#174), richer school offers (#177), reputation and the feed (#180), playable drills (#183). Docs (#163, #167, #172, #176, #179, #182, #184, #192).
+## While you were away (nightly run, December 13, 2026)
+- **Merged since the last run (December 12):** coach and manager mode: the design (#194), Stage 1 full players with one growth rule (#195), Stage 2 the Coach tab, the coach seat and a first pair (#197), Stage 3a the pair's training week (#198), Stage 3b the pair's matches played by the engine (#199). Play script: the grinder trains again and injuries are counted on the computer (#196). Docs (#193, #200; #201 from Codex: a fresh check of the auto-taper energy forecast mismatch in `docs/suggestions.md`).
 - **Merged by this run:** nothing. No pull requests were open.
-- **Waiting on Eli:** nothing. No pull requests are open.
-- **Live page:** `main` at `18c8a45` (published Dec 13 08:00 UTC after #199, coach mode Stage 3b; before it tonight `8b14118` after #198, `857edeb` after #197 and `ae4e853` after #195; each time the live page matched the last published commit by checksum first).
+- **Waiting on Eli:** no pull requests. Coach mode Stage 4 waits for his go, with three open questions in `docs/coach-mode.md` section 11. The weekly re-tune's options wait for his picks.
+- **Live page:** `main` at `be63a6b` (the live page already matched `18c8a45` by checksum, and #200 and #201 changed docs only, so the game file is the same; nothing to publish).
 
-**Updated:** December 12, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
+**Updated:** December 13, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** the nightly run, or a Claude session in the Project when Eli asks. Pull requests don't edit statuses (`AGENTS.md`, rule 5). The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
 
 Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not started**, **Proposed** (needs Eli's go-ahead before anyone builds it).
