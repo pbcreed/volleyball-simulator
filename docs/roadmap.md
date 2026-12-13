@@ -4,7 +4,7 @@
 - **Merged since the last run (December 11):** Key Rallies: Auto / Manual switch to play every rally by hand (#164), Stage 1 free What if, take-back, read moment and her own numbers (#166), Stage 2a the right read lands in full (#170), Stage 2b aim matters (#173), Stage 2c Call it (#178), Stage 3 volleyball tells and the partner's call of the open shot (#185), Stage 4 world players keep their habits (#187), smoother screen in live steps and replays (#189), the point lands with its whistle, score and card (#191). Career extras: challenge settings (#169), casual coed 4s and skills contests (#174), richer school offers (#177), reputation and the feed (#180), playable drills (#183). Docs (#163, #167, #172, #176, #179, #182, #184, #192).
 - **Merged by this run:** nothing. No pull requests were open.
 - **Waiting on Eli:** nothing. No pull requests are open.
-- **Live page:** `main` at `31acc64` (same game file as `b54f671`, published Dec 12 after #191; checked by checksum tonight: the live page matches `main` exactly, so no publish was needed).
+- **Live page:** `main` at `18c8a45` (published Dec 13 08:00 UTC after #199, coach mode Stage 3b; before it tonight `8b14118` after #198, `857edeb` after #197 and `ae4e853` after #195; each time the live page matched the last published commit by checksum first).
 
 **Updated:** December 12, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** the nightly run, or a Claude session in the Project when Eli asks. Pull requests don't edit statuses (`AGENTS.md`, rule 5). The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
