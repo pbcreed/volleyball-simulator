@@ -42,6 +42,15 @@
     var hero = function (t) { return (R.heroes || []).some(function (h) { return Math.abs(h.t - t) < 1e-6; }); };
     // 4B: a short slow-down at each of her own contacts
     // no slow motion on her touches or the turning point any more (Eli, Dec 7: shorter key rallies); hero shots and the line call keep theirs
+    // Eli, Dec 13: the replay runs at normal pace and slows only for the moment. Long and deep for a hard swing, a block or a
+    // strong dig; brief and light for a cut, roll, poke or soft swing. By the recording's own touches, never the dice.
+    tl.acts.forEach(function (a, j) {
+      var e = EV[j]; if (!e || a.a === 'block jump') return;
+      var big = a.a === 'block' || (a.a === 'attack' && swKind(e) === 'hard') || ((a.a === 'dig' || a.a === 'pass') && (e.hard || e.great));
+      var fin = a.a === 'attack' && !big && (/^(roll|cut|poke|highline|soft|tip)$/.test(e.dir || '') || swKind(e) !== 'hard');
+      if (big) slow.push({ t0: a.t - FX.slowBigPre, t1: a.t + FX.slowBigPost, k: FX.slowBig });
+      else if (fin) slow.push({ t0: a.t - FX.slowSoftPre, t1: a.t + FX.slowSoftPost, k: FX.slowSoft });
+    });
     // 4C: the turning point, the touch that decided the rally (not hers, not a hero shot): an error, a touch the losing
     // side got poorly, else the winners' last dig that kept the rally alive
     var best = null;
