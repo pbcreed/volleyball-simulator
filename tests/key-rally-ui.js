@@ -15,6 +15,10 @@ const { instrument } = require('./lib-career');
 const game = 'http://127.0.0.1:3994/index.html';
 const html = fs.readFileSync(path.join(__dirname, '..', 'game', 'index.html'), 'utf8');
 const instrumented = instrument(html, `
+  // 7B: her partner hears her call at the top chance (KR_PCALL.hi) instead of one from Communication and volleyball IQ,
+  // so the call comes up in every run (which rallies are taken depends on the machine's speed; at the usual chance a
+  // slow run could miss it). Only how often the call comes changes; what it does is still checked.
+  KR_PCALL.lo = KR_PCALL.hi;
   var krReadMoment0 = krReadMoment;
   krReadMoment = function (R, K, t0, t1, motion) { krReadMoment0(R, K, t0, t1, motion); if (R.tags) { window.krTest.rm++; var c = R.cues.filter(function (q) { return q.t > t0 && q.t <= t1 && Math.abs(q.t - R.tags[0].t0) < 1e-9; }); if (R.tags[0].stamp !== 'read' || !c.length) window.krTest.rmBad++; } };
   window.krTest = {
