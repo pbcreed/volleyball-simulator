@@ -103,7 +103,19 @@ One stage at a time, each its own pull request, done when its checks pass. Stage
 - **Not in this stage:** watching these matches or a live score box. Both need the match screen to carry a second team's match beside Lily's, which is the same work as the match voice, so they move to Stage 4.
 - **Checked by** `tests/coach.js` and `tests/full-player.js`.
 
-## 11. Open questions for Eli
+## 11. Stage 4, first part, as built (2026-12-13): match days and watching
+
+- **The switch:** "Stop for their matches" on the Coach tab's Results panel (`c.coach.stop`, off by default). Off: their matches are played at the week's end, exactly as in Stage 3.
+- **On:** on Saturday the clock, Continue and Go to it wait at each of the pair's matches ("Your pair plays: ..."), before Lily's own event that day. The Coach tab opens on a **Match day** panel: the event, the round, the other team, both ratings, the chance the ratings give, and **Watch**, **Skip this match**, **Skip the day**.
+- **Watch** plays the match on the real match screen as a match to watch (no time-outs or abilities yet: that is the next part). The match is decided by its own seeded dice before the first serve, so Watch and Skip give the same match, point for point. Closing the game in the middle of a watched match starts that match again from the first serve, the same match.
+- **How the day works** (`coWaits`, `coProbe`, `coAnswer`, `coCommit` in `src/36a-coach.js`): the world's bracket can't pause, so the seat looks ahead. It runs the week's events for the pair's age group on a copy of the world and stops at the pair's first match without a result. Each result is kept in `c.coach.md.ans` and applied to the pair at once (XP, energy, record). When no match is left, the events are run once for real with those results (`wdWeek`'s new `only` argument plays one level's events alone) and the week's end skips them. The pair's ratings are held at their start-of-day values for the bracket, so the field and seeds can't move between matches.
+- **Order of the day:** nothing else may move the world's dice during a match day, so the pair's day comes before Lily's event (pressing Enter for her event takes you to the Coach tab first). If Lily's event was entered early in the week, the pair's matches are played at the week's end that week.
+- **Dice:** a match moves neither the career's nor the world's dice. With the switch on, the pair's events run on Saturday instead of at the week's end, so the world's later draws that week differ from a career with the switch off: both are valid worlds, each repeatable.
+- **The save:** `c.coach.stop` and `c.coach.md` (`{ wk, o, ans, done }`, cleared at the week's end). Fixture `v128-lily-coach-match-day.json` is saved in the middle of a match day.
+- **Not yet:** the live score box for the pair's matches, and the coach's voice (time-outs, game plan in the real windows): the second part of Stage 4.
+- **Checked by** `tests/coach-match-day.js`.
+
+## 12. Open questions for Eli
 
 1. **Meeting Lily.** May your pair be in Lily's own age group, so the two seats can meet in a bracket? Stage 3 as planned keeps them in a different age group, which avoids one event having two watched matches at once.
 2. **Who the coach is.** A named character with a look, or just "Coach"? Stage 2 uses a name you type and no look.

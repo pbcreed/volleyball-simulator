@@ -529,3 +529,4 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 .comatch .mini { text-align: right; }
 .cow { color: var(--good, #3a9a5c); } .col { color: var(--bad, #b3402a); }
 .cosub { margin: 8px 0 2px; }
+.coday { border-color: var(--accent, #c8452c); }
