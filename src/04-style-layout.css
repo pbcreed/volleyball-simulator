@@ -116,6 +116,8 @@
 .phone-cont .contb { width: 100%; max-width: none; }
 .phone-cont .clk { margin: 0 0 8px; color: var(--ink); } .phone-cont .clkd { margin-right: auto; padding-left: 2px; } .phone-cont .clkb { min-width: 44px; min-height: 40px; } .phone-cont .clkpop { left: 0; }
 :root[data-lay="phone"] #cmNav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+:root[data-lay="phone"] #cmNav:has([data-v="coach"]) { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+:root[data-lay="phone"] #cmNav:has([data-v="coach"]) .nb { font-size: 10px; }
 .nbn { position: absolute; top: 3px; right: calc(50% - 22px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--r); background: var(--leg); color: #fff; font-style: normal; font-size: 10px; line-height: 16px; text-align: center; }
 :root[data-lay="desk"] .bsh .nbn { position: static; margin-left: auto; }
 :root[data-lay="phone"] .bsh { padding-bottom: 64px; }

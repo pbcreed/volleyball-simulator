@@ -508,3 +508,13 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 .wkd .wka i { display: block; font-style: normal; }
 .cparts { display: grid; gap: 2px; margin: 2px 0 4px 14px; } .cparts .ebar { margin: 0; } .cparts .ebar .mini { min-width: 96px; }
 .cside { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0; } .cside .offs { color: var(--warn, var(--leg)); } .cside .btn { padding: 2px 8px; font-size: 11px; }
+/* coach seat (src/41) */
+.costart { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.costart input { flex: 1 1 160px; min-height: 40px; padding: 6px 10px; font: inherit; color: inherit; background: var(--panel2, transparent); border: 2px solid var(--line); border-radius: var(--r); }
+.cochips { margin: 2px 0 8px; }
+.conote { margin: 0 0 6px; }
+.colist { display: grid; gap: 4px; max-height: 60vh; overflow-y: auto; }
+.corow { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border: 1px solid color-mix(in srgb, var(--line) 35%, transparent); border-radius: var(--r); }
+.corow b { flex: 0 1 auto; min-width: 0; } .corow .mini { flex: 1 1 auto; min-width: 0; } .corow .btn { flex: none; min-height: 36px; padding: 4px 12px; }
+.copair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+:root[data-lay="phone"] .copair { grid-template-columns: 1fr; }
