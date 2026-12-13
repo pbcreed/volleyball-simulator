@@ -2,13 +2,14 @@
      The coach seat lives inside Lily's career, in her world and on her clock: c.coach =
        { v, n coach's name, r dice counter, rep reputation, job rung ('pair'), y0 first season,
          pairs: [{ a, b world player ids, y0, tr the week's training hours (Lily's shape), pk the preset it came from ('' = set by hand), B the budget it was made for,
-                   st: [{ e energy, inj weeks out, injN }, ...] one per player, lw last week { w, ev, ups, hurt } }], yes: [ids who said yes, waiting for a second], ask: { id: season asked },
+                   st: [{ e energy, inj weeks out, injN }, ...] one per player, lw last week { w, ev, ups, hurt },
+                   w, l their match record, ms their last matches [{ w, ev, f round, opp, o their rating, m the pair's, res, sets, ups }] }], yes: [ids who said yes, waiting for a second], ask: { id: season asked },
          last: { id, yes } the latest answer, hist: [{ a, b, n, y0, y1, why }] }.
      Coached players are full players (src/18) on their world players, marked co: 1 (and k: 1, kept).
      Rules here use their own dice (coDice), read Lily's career only through c.world, and write only c.coach and the
      coached players. Career code calls coWeek once a week and nothing else. Every name starts with co. */
   var CO_V = 1;
-  var CO_NEEDS = ['clamp', 'rnd', 'hashN', 'srng', 'fpMake', 'fpDrop', 'fpTrainWeek', 'wdById', 'wdDiv', 'wdLvl', 'wdPair', 'wdWk', 'wdDec', 'trPreset', 'trNorm', 'trBudgetCM', 'TRK'];
+  var CO_NEEDS = ['clamp', 'rnd', 'hashN', 'srng', 'fpMake', 'fpDrop', 'fpTrainWeek', 'fpBodyCap', 'fpTalent', 'fpGain', 'wdById', 'wdDiv', 'wdLvl', 'wdPair', 'wdWk', 'wdDec', 'trPreset', 'trNorm', 'trBudgetCM', 'TRK'];
   // asking a junior to train with you: the best in her age group says yes 2 times in 10 to an unknown coach, the lowest 9 in 10;
   // each reputation point adds 0.4 points (docs/realism.md has no source for this; a game assumption, kept simple)
   var CO_ASK = { top: 0.2, last: 0.9, rep: 0.004, lo: 0.1, hi: 0.97 };
@@ -89,6 +90,7 @@
   // a pair always has a plan and a state per player (a pair saved before Stage 3 gets them here, from the week's hook or a plan change)
   function coPlanFix(c, pr) {
     if (!pr.st) pr.st = [{ e: 90, inj: 0, injN: 0 }, { e: 90, inj: 0, injN: 0 }];
+    (coPlayers(c, pr) || []).forEach(function (p) { fpBodyCap(p, coAge(c, p)); });   // a pair made before Stage 3's matches gets its athletic ceilings once
     if (!pr.tr || (pr.pk && pr.B !== coPairBudget(c, pr))) coPresetSet(c, pr, pr.tr ? pr.pk : 'bal');   // a preset follows the budget as they grow up; hand-set hours are left alone
     return pr;
   }
@@ -112,6 +114,51 @@
     });
     pr.lw = lw;
   }
+  /* ---- Stage 3: the pair's matches. In their age group's events the pair's own matches are played by the match engine
+     (the world's formula still plays everyone else's). Each match has its own seeded dice; nothing else's dice move. ---- */
+  var CO_MS = 14;   // matches kept in the list
+  // a full world player as a match player: her sheet, body and look; tired legs cost her what they cost Lily
+  function coAsPlayer(c, p, st) {
+    var q = { name: p.n.split(' ')[0], isEli: false, look: cmWdLook(p), g: 'f', bd: p.bd, age: coAge(c, p), _spm: 'auto', trait: null }, f = clamp(0.86 + (st ? st.e : 100) / 700, 0.86, 1), arch = WD_ARCH[p.a];
+    SK.forEach(function (k) { q[k] = clamp(Math.round(p.s[k] * f), 1, 99); });
+    q.sr = cmServes(p.s.serve, null, null); q.atk = cmShots(p.s.hit, arch === 'blocker' ? 'power' : arch === 'setter' ? 'placement' : 'balanced', null, null);
+    return q;
+  }
+  function coPairOf(c, t) { var L = c.coach.pairs; for (var i = 0; i < L.length; i++) if ((L[i].a === t.p[0].i && L[i].b === t.p[1].i) || (L[i].a === t.p[1].i && L[i].b === t.p[0].i)) return L[i]; return null; }
+  // the world's bracket asks: who won? (null: not one of the coach's matches)
+  function coPlayFn(c) {
+    if (!coHas(c) || !c.coach.pairs.length) return null;
+    return function (ta, tb, ev, fin) {
+      var pa = coPairOf(c, ta), pb = coPairOf(c, tb); if (!pa === !pb) return null;
+      var won = coMatch(c, pa || pb, pa ? ta : tb, pa ? tb : ta, ev, fin);
+      return pa ? won : !won;
+    };
+  }
+  // one match of the pair's: fin is the finish the loser gets, which names the round
+  function coMatch(c, pr, mine, opp, ev, fin) {
+    coPlanFix(c, pr);
+    var W = c.world, ps = coPlayers(c, pr), wk = wdWk(c.year, c.week), seed = hashN(W.seed + ':co:' + ev.key + ':' + fin + ':' + opp.id), age = Math.max(coAge(c, ps[0]), coAge(c, ps[1]));
+    var us = [coAsPlayer(c, ps[0], pr.st[0]), coAsPlayer(c, ps[1], pr.st[1])], oN = cmSurname(opp.p[0]) + ' / ' + cmSurname(opp.p[1]), them, r0 = rnd;
+    rnd = srng(seed);   // the other team is made on this match's own dice
+    try {
+      them = makeOpp(clamp(opp.o * TVK, 0.5, 13), 2, oN, { g: 'f', age: age });
+      them.forEach(function (q, j) { q.look = Object.assign({}, cmWdLook(opp.p[j]), { body: q.look.body, height: q.look.height }); cmHabit(q, opp.p[j]); });
+      applyIdn(them, pickIdn(opp.o * TVK), true);
+    } finally { rnd = r0; }
+    var plan = autoPlan({ net: netOf('f', age), age: age, autoFire: true, opp: them, blocker: us[0].block >= us[1].block ? 'eli' : 'partner' }, us, them);
+    var M = seededSim(us, them, 2, plan, fin === 'pool' || fin === 'early' ? 'one21' : 'best3', seed), win = M.res === 'W';
+    // match XP by Lily's rule: what each of them did, times how strong the other team was
+    var ups = ps.map(function (p, i) {
+      var s0 = Object.assign({}, p.s), mult = clamp(1 + (opp.o - p.o) / 14, 0.45, 2.2) * 0.6 * fpTalent(p, coAge(c, p));
+      xpStepsAt(M, XPF.cm, i, function (d) { fpGain(p, d, mult, coAge(c, p)); });
+      pr.st[i].e = clamp(pr.st[i].e - 7, 0, 100);
+      return SK.filter(function (k) { return p.s[k] > s0[k]; }).map(function (k) { return SKL[k] + ' ' + p.s[k]; });
+    });
+    pr.w = (pr.w || 0) + (win ? 1 : 0); pr.l = (pr.l || 0) + (win ? 0 : 1);
+    pr.ms = (pr.ms || []).concat([{ w: wk, ev: ev.name, f: fin, opp: oN, o: opp.o, m: mine.o, res: M.res, sets: M.sets.map(function (x) { return x[0] + '-' + x[1]; }).join(', '), ups: ups }]).slice(-CO_MS);
+    return win;
+  }
+
   // once a week, from the career's week end, after the world's events: each pair's training week, then a pair the world has parted (one stopped playing, or they left for different levels) ends
   function coWeek(c) {
     if (!coHas(c)) return;

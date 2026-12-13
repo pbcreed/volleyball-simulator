@@ -526,3 +526,6 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 .cohr { display: grid; grid-template-columns: 1fr 36px 34px 36px; gap: 6px; align-items: center; }
 .cohr b { text-align: center; } .cohr .btn { min-height: 34px; padding: 0; }
 .plan b.warn { color: var(--bad, #b3402a); }
+.comatch .mini { text-align: right; }
+.cow { color: var(--good, #3a9a5c); } .col { color: var(--bad, #b3402a); }
+.cosub { margin: 8px 0 2px; }

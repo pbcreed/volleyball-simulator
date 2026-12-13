@@ -15,10 +15,12 @@
     var i = +String(kind).slice(4) || 0, p = C.idle.duo[i];
     return { o: p, G: function (x, mult, tgt) { return idleGain(p, x, mult, tgt); }, F: XPF.cm, i: i };
   }
-  function xpSteps(M, kind, fn) {
-    var X = xpSrc(kind), F = X.F, prev = F.lin(ZST());
-    M.rallies.forEach(function (r, i) { var cur = F.lin(r.box[0][X.i]), d = {}; SK.forEach(function (k) { d[k] = (cur[k] || 0) - (prev[k] || 0); }); prev = cur; fn(d, i); });
-    fn(F.bonus(M, M.us[X.i].st), M.rallies.length);
+  function xpSteps(M, kind, fn) { var X = xpSrc(kind); xpStepsAt(M, X.F, X.i, fn); }
+  // the steps for any player on the "us" side (i: 0 or 1): used for Lily, and for a coach's players (src/36a)
+  function xpStepsAt(M, F, i, fn) {
+    var prev = F.lin(ZST());
+    M.rallies.forEach(function (r, n) { var cur = F.lin(r.box[0][i]), d = {}; SK.forEach(function (k) { d[k] = (cur[k] || 0) - (prev[k] || 0); }); prev = cur; fn(d, n); });
+    fn(F.bonus(M, M.us[i].st), M.rallies.length);
   }
   function xpApply(M, kind, mult) {
     var X = xpSrc(kind), src = X.o, G = X.G, s0 = Object.assign({}, src.s);

@@ -1242,6 +1242,9 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 .cohr { display: grid; grid-template-columns: 1fr 36px 34px 36px; gap: 6px; align-items: center; }
 .cohr b { text-align: center; } .cohr .btn { min-height: 34px; padding: 0; }
 .plan b.warn { color: var(--bad, #b3402a); }
+.comatch .mini { text-align: right; }
+.cow { color: var(--good, #3a9a5c); } .col { color: var(--bad, #b3402a); }
+.cosub { margin: 8px 0 2px; }
 /* ================= v107: strategy-game layout, cleaner chrome around the pixel art ================= */
 .ptitle .px { font-size: 10px; }
 .bad { color: var(--leg); } .pos { color: var(--good); font-weight: 600; } .neg { color: var(--leg); font-weight: 600; }
@@ -5805,7 +5808,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function wdSlots(n) { var s = [1]; while (s.length < n) { var m = s.length * 2 + 1, t = []; s.forEach(function (x) { t.push(x, m - x); }); s = t; } return s; }
 
   // an event Lily isn't in: a seeded bracket, every match by the formula. Returns the upset count for the realism check.
-  function wdBracket(W, ev, field, wk) {
+  // play (optional): a caller's own match. play(teamA, teamB, ev, the loser's finish) returns true when A won, or null to keep the formula's answer.
+  // The formula's roll is always drawn first, so everyone else's dice are the same with or without it.
+  function wdBracket(W, ev, field, wk, play) {
     var S = wdSeeded(field, wk), n = 1; while (n < S.length) n *= 2;
     var slots = wdSlots(n).map(function (sd) { return S[sd - 1] ? { t: S[sd - 1], sd: sd } : null; });
     var fin = {}, st = { games: 0, upsets: 0, gap: [[0, 0], [0, 0], [0, 0]] }, rounds = Math.log(n) / Math.log(2), r = 0;
@@ -5815,7 +5820,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       for (var i = 0; i < slots.length; i += 2) {
         var a = slots[i], b = slots[i + 1];
         if (!a || !b) { next.push(a || b); continue; }
-        var aw = wdR(W) < wdWin(a.t.o, b.t.o), win = aw ? a : b, lose = aw ? b : a;
+        var aw = wdR(W) < wdWin(a.t.o, b.t.o), pv = play ? play(a.t, b.t, ev, finOf(r)) : null; if (pv != null) aw = !!pv;
+        var win = aw ? a : b, lose = aw ? b : a;
         st.games++; if (win.sd > lose.sd) st.upsets++;
         var gb = Math.abs(a.sd - b.sd) <= 4 ? 0 : Math.abs(a.sd - b.sd) <= 12 ? 1 : 2; st.gap[gb][1]++; if (win.sd < lose.sd) st.gap[gb][0]++;   // better seed won, by seed gap
         fin[lose.t.id] = finOf(r); next.push(win);
@@ -5852,7 +5858,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
 
   // one event week for everyone: events Lily isn't playing (skip: their keys) and the odd mid-season pro split
-  function wdWeek(W, y, w, skip, busy) {
+  function wdWeek(W, y, w, skip, busy, play) {
     var wk = wdWk(y, w), ev = wdEvents(y, w), used = {}, st = { games: 0, upsets: 0, gap: [[0, 0], [0, 0], [0, 0]] };   // st: the pro matches' upsets, for the realism check
     // the seed-gap rates count the top level only (Elite16, Worlds, Olympics), like the real FIVB and AVP numbers they are checked against
     var add = function (s2, top) { st.games += s2.games; st.upsets += s2.upsets; if (top) s2.gap.forEach(function (x, i) { st.gap[i][0] += x[0]; st.gap[i][1] += x[1]; }); };
@@ -5863,7 +5869,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (e.tour) { add(wdTourRun(W, e, y, wk, used), /^(elite|worlds|olympics)$/.test(e.tier)); W.done[e.key] = 1; return; }
       var f = wdField(W, e, y, wk, e.n || WD_SET.n, e.lvl === 'p' ? used : null);
       if (e.lvl === 'p') f.forEach(function (t) { used[t.p[0].i] = used[t.p[1].i] = 1; });
-      if (f.length >= 2) wdBracket(W, e, f, wk);
+      if (f.length >= 2) wdBracket(W, e, f, wk, play);
       W.done[e.key] = 1;
     });
     if (ev.some(function (e) { return e.lvl === 'p'; })) {
@@ -6110,7 +6116,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
      Lily's partner is a full player (src/30a keeps the partnership); coach mode's players are too.
      One set of rules for all of them: the sheet comes from cmGenSheet, the body from genBody, growth from cmGain.
      fpMake draws from the dice in force, so the caller chooses whose dice. Nothing here reads Lily's career. */
-  var FP_NEEDS = ['SK', 'clamp', 'WD_ARCH', 'cmOvr', 'cmGenSheet', 'genBody', 'cmGain', 'TVK', 'growF', 'bodyGrowAt', 'bodyWeek', 'trCalc', 'trInjWeeks', 'rnd'];
+  var FP_NEEDS = ['SK', 'clamp', 'WD_ARCH', 'cmOvr', 'cmGenSheet', 'genBody', 'refBody', 'cmGain', 'TVK', 'growF', 'bodyGrowAt', 'bodyWeek', 'trCalc', 'trInjWeeks', 'rnd', 'wdAgeF'];
   function fpIs(p) { return !!(p && p.s); }
   // make world player p a full player: a sheet at her rating and type, ceilings from her potential, a body for her age
   function fpMake(W, p) {
@@ -6119,10 +6125,18 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     p.s = {}; p.xp = {}; p.cp = {};
     SK.forEach(function (k) { p.s[k] = clamp(Math.round(s[k] + d), 5, 95); p.xp[k] = 0; p.cp[k] = clamp(Math.round(p.s[k] * up), p.s[k], 97); });
     p.g = 'f'; p.bd = genBody('f', p.o * TVK, age < 19 ? age : null);
+    fpBodyCap(p, age);
     if (age < 19) { p.bd.rr = Math.round(p.bd.reach / p.bd.h * 1000) / 1000; p.bd.adultH = Math.round(p.bd.h / growF(age, 'f') * 10) / 10; }   // a junior keeps growing (bodyGrowAt)
     return p;
   }
   // back to a rating and a type: her sheet, XP, body and ceilings go; her name, look and results stay
+  // her athletic ceilings (what bodyWeek trains toward): an adult body at her potential, keeping half of how far she is from
+  // the typical body of her level today. Without them a body's ceiling would follow its own current numbers down.
+  function fpBodyCap(p, age) {
+    if (!p.bd || p.bd.cap) return;
+    var rN = refBody('f', p.o * TVK, age < 19 ? age : null), rA = refBody('f', Math.max(p.pt || p.o, p.o) * TVK, null), dv = function (k) { return (p.bd[k] - rN[k]) * 0.5; };
+    p.bd.cap = { vj: Math.round(rA.vj / 0.85 + dv('vj')), str: Math.round(rA.str + 10 + dv('str')), spd: Math.round(rA.spd + 5 + dv('spd')) };
+  }
   function fpDrop(p) { if (!p) return; delete p.s; delete p.xp; delete p.bd; delete p.g; delete p.cp; }
   // her world rating follows her sheet
   function fpSync(p) { if (p && p.s) p.o = Math.round(cmOvr(p.s) * 10) / 10; return p; }
@@ -6139,12 +6153,17 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // one week for a full player by Lily's weekly rules (trCalc, cmGain, bodyWeek, trInjWeeks): t the week's hours, B her budget,
   // st her state { e energy, inj weeks out, injN }, ev true in a week she played an event (no training, as for Lily).
   // The injury roll uses the dice in force. Returns { ups: skills that went up, hurt: weeks out if she got hurt, spurt }.
+  // Talent: a world player has a curve (her potential pt at her age, the world's own yardstick, src/17). Below it she picks
+  // things up faster, above it slower, so a player nobody coaches specially ends up about where the world expected her,
+  // and good or bad coaching moves her a few points around that. Used for a coach's players, never for Lily or her partner.
+  var FP_TAL = { k: 1.6, g: 4, lo: 0.5, hi: 4 };
+  function fpTalent(p, age) { return p.pt == null ? 1 : clamp(FP_TAL.k * Math.exp((p.pt * wdAgeF(age) - p.o) / FP_TAL.g), FP_TAL.lo, FP_TAL.hi); }
   function fpTrainWeek(p, st, t, age, yrFrac, B, ev) {
     var out = { ups: [], hurt: 0, spurt: bodyGrowAt(p.bd, age + yrFrac) ? 1 : 0 };
     if (st.inj > 0) { st.inj--; st.e = clamp(st.e + 25, 0, 100); bodyWeek(p.bd, { rec: 2 }, age); return out; }
     if (ev) { st.e = clamp(st.e + 12, 0, 100); bodyWeek(p.bd, { hit: 1, block: 0.6, def: 0.8, pass: 0.6, serve: 0.4, set: 0.5, sand: 0.5 }, age); return out; }
     var R = trCalc(p, t, { B: B, age: age, energy: st.e, base: 20 });
-    out.ups = fpGain(p, R.x, clamp(st.e / 70, 0.45, 1.1), age);
+    out.ups = fpGain(p, R.x, clamp(st.e / 70, 0.45, 1.1) * fpTalent(p, age), age);
     bodyWeek(p.bd, t, age);
     st.e = clamp(st.e + R.dE, 0, 100);
     if (rnd() < R.risk) { out.hurt = st.inj = trInjWeeks(R); st.injN = (st.injN || 0) + 1; }
@@ -12585,7 +12604,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     fpSync(ptHome(c));
     var busy = {}; if (c.ev && c.ev.wd) c.ev.wd.f.forEach(function (x) { busy[x[0]] = busy[x[1]] = 1; });
     if (c.ev && c.ev.td) c.ev.td.dir.concat(c.ev.td.q).forEach(function (id) { if (id !== 'L') id.split('-').forEach(function (pid) { busy[+pid] = 1; }); });
-    wdWeek(W, c.year, c.week, null, busy);
+    wdWeek(W, c.year, c.week, null, busy, coPlayFn(c));
     coWeek(c);   // the coach seat's week, after the world's events (src/36a): nothing unless c.coach exists
   }
 
@@ -15682,13 +15701,14 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
      The coach seat lives inside Lily's career, in her world and on her clock: c.coach =
        { v, n coach's name, r dice counter, rep reputation, job rung ('pair'), y0 first season,
          pairs: [{ a, b world player ids, y0, tr the week's training hours (Lily's shape), pk the preset it came from ('' = set by hand), B the budget it was made for,
-                   st: [{ e energy, inj weeks out, injN }, ...] one per player, lw last week { w, ev, ups, hurt } }], yes: [ids who said yes, waiting for a second], ask: { id: season asked },
+                   st: [{ e energy, inj weeks out, injN }, ...] one per player, lw last week { w, ev, ups, hurt },
+                   w, l their match record, ms their last matches [{ w, ev, f round, opp, o their rating, m the pair's, res, sets, ups }] }], yes: [ids who said yes, waiting for a second], ask: { id: season asked },
          last: { id, yes } the latest answer, hist: [{ a, b, n, y0, y1, why }] }.
      Coached players are full players (src/18) on their world players, marked co: 1 (and k: 1, kept).
      Rules here use their own dice (coDice), read Lily's career only through c.world, and write only c.coach and the
      coached players. Career code calls coWeek once a week and nothing else. Every name starts with co. */
   var CO_V = 1;
-  var CO_NEEDS = ['clamp', 'rnd', 'hashN', 'srng', 'fpMake', 'fpDrop', 'fpTrainWeek', 'wdById', 'wdDiv', 'wdLvl', 'wdPair', 'wdWk', 'wdDec', 'trPreset', 'trNorm', 'trBudgetCM', 'TRK'];
+  var CO_NEEDS = ['clamp', 'rnd', 'hashN', 'srng', 'fpMake', 'fpDrop', 'fpTrainWeek', 'fpBodyCap', 'fpTalent', 'fpGain', 'wdById', 'wdDiv', 'wdLvl', 'wdPair', 'wdWk', 'wdDec', 'trPreset', 'trNorm', 'trBudgetCM', 'TRK'];
   // asking a junior to train with you: the best in her age group says yes 2 times in 10 to an unknown coach, the lowest 9 in 10;
   // each reputation point adds 0.4 points (docs/realism.md has no source for this; a game assumption, kept simple)
   var CO_ASK = { top: 0.2, last: 0.9, rep: 0.004, lo: 0.1, hi: 0.97 };
@@ -15769,6 +15789,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // a pair always has a plan and a state per player (a pair saved before Stage 3 gets them here, from the week's hook or a plan change)
   function coPlanFix(c, pr) {
     if (!pr.st) pr.st = [{ e: 90, inj: 0, injN: 0 }, { e: 90, inj: 0, injN: 0 }];
+    (coPlayers(c, pr) || []).forEach(function (p) { fpBodyCap(p, coAge(c, p)); });   // a pair made before Stage 3's matches gets its athletic ceilings once
     if (!pr.tr || (pr.pk && pr.B !== coPairBudget(c, pr))) coPresetSet(c, pr, pr.tr ? pr.pk : 'bal');   // a preset follows the budget as they grow up; hand-set hours are left alone
     return pr;
   }
@@ -15792,6 +15813,51 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     });
     pr.lw = lw;
   }
+  /* ---- Stage 3: the pair's matches. In their age group's events the pair's own matches are played by the match engine
+     (the world's formula still plays everyone else's). Each match has its own seeded dice; nothing else's dice move. ---- */
+  var CO_MS = 14;   // matches kept in the list
+  // a full world player as a match player: her sheet, body and look; tired legs cost her what they cost Lily
+  function coAsPlayer(c, p, st) {
+    var q = { name: p.n.split(' ')[0], isEli: false, look: cmWdLook(p), g: 'f', bd: p.bd, age: coAge(c, p), _spm: 'auto', trait: null }, f = clamp(0.86 + (st ? st.e : 100) / 700, 0.86, 1), arch = WD_ARCH[p.a];
+    SK.forEach(function (k) { q[k] = clamp(Math.round(p.s[k] * f), 1, 99); });
+    q.sr = cmServes(p.s.serve, null, null); q.atk = cmShots(p.s.hit, arch === 'blocker' ? 'power' : arch === 'setter' ? 'placement' : 'balanced', null, null);
+    return q;
+  }
+  function coPairOf(c, t) { var L = c.coach.pairs; for (var i = 0; i < L.length; i++) if ((L[i].a === t.p[0].i && L[i].b === t.p[1].i) || (L[i].a === t.p[1].i && L[i].b === t.p[0].i)) return L[i]; return null; }
+  // the world's bracket asks: who won? (null: not one of the coach's matches)
+  function coPlayFn(c) {
+    if (!coHas(c) || !c.coach.pairs.length) return null;
+    return function (ta, tb, ev, fin) {
+      var pa = coPairOf(c, ta), pb = coPairOf(c, tb); if (!pa === !pb) return null;
+      var won = coMatch(c, pa || pb, pa ? ta : tb, pa ? tb : ta, ev, fin);
+      return pa ? won : !won;
+    };
+  }
+  // one match of the pair's: fin is the finish the loser gets, which names the round
+  function coMatch(c, pr, mine, opp, ev, fin) {
+    coPlanFix(c, pr);
+    var W = c.world, ps = coPlayers(c, pr), wk = wdWk(c.year, c.week), seed = hashN(W.seed + ':co:' + ev.key + ':' + fin + ':' + opp.id), age = Math.max(coAge(c, ps[0]), coAge(c, ps[1]));
+    var us = [coAsPlayer(c, ps[0], pr.st[0]), coAsPlayer(c, ps[1], pr.st[1])], oN = cmSurname(opp.p[0]) + ' / ' + cmSurname(opp.p[1]), them, r0 = rnd;
+    rnd = srng(seed);   // the other team is made on this match's own dice
+    try {
+      them = makeOpp(clamp(opp.o * TVK, 0.5, 13), 2, oN, { g: 'f', age: age });
+      them.forEach(function (q, j) { q.look = Object.assign({}, cmWdLook(opp.p[j]), { body: q.look.body, height: q.look.height }); cmHabit(q, opp.p[j]); });
+      applyIdn(them, pickIdn(opp.o * TVK), true);
+    } finally { rnd = r0; }
+    var plan = autoPlan({ net: netOf('f', age), age: age, autoFire: true, opp: them, blocker: us[0].block >= us[1].block ? 'eli' : 'partner' }, us, them);
+    var M = seededSim(us, them, 2, plan, fin === 'pool' || fin === 'early' ? 'one21' : 'best3', seed), win = M.res === 'W';
+    // match XP by Lily's rule: what each of them did, times how strong the other team was
+    var ups = ps.map(function (p, i) {
+      var s0 = Object.assign({}, p.s), mult = clamp(1 + (opp.o - p.o) / 14, 0.45, 2.2) * 0.6 * fpTalent(p, coAge(c, p));
+      xpStepsAt(M, XPF.cm, i, function (d) { fpGain(p, d, mult, coAge(c, p)); });
+      pr.st[i].e = clamp(pr.st[i].e - 7, 0, 100);
+      return SK.filter(function (k) { return p.s[k] > s0[k]; }).map(function (k) { return SKL[k] + ' ' + p.s[k]; });
+    });
+    pr.w = (pr.w || 0) + (win ? 1 : 0); pr.l = (pr.l || 0) + (win ? 0 : 1);
+    pr.ms = (pr.ms || []).concat([{ w: wk, ev: ev.name, f: fin, opp: oN, o: opp.o, m: mine.o, res: M.res, sets: M.sets.map(function (x) { return x[0] + '-' + x[1]; }).join(', '), ups: ups }]).slice(-CO_MS);
+    return win;
+  }
+
   // once a week, from the career's week end, after the world's events: each pair's training week, then a pair the world has parted (one stopped playing, or they left for different levels) ends
   function coWeek(c) {
     if (!coHas(c)) return;
@@ -15827,6 +15893,13 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       '<div class="seg cochips">' + CO_PRE.map(function (x) { return '<button type="button" class="btn' + (V.pk === x[0] ? '' : ' ghost') + '" data-co="pre" data-v="' + x[0] + '" aria-pressed="' + (V.pk === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<div class="cohrs">' + TRS.map(function (k) { return row(k, SKL[k], 'Hours a week on ' + SKL[k].toLowerCase() + '. The first hours in a skill count most.'); }).join('') + TRB.map(function (k) { return row(k, TRL[k], TRD[k]); }).join('') + '</div></section>';
   }
+  var CO_RDL = { pool: 'Pool', early: 'Early round', qf: 'Quarterfinal', semi: 'Semifinal', final: 'Final', kob2: 'Final', kob3: 'Semifinal' };
+  // the pair's own matches, played by the match engine, newest first
+  function coMatchesHtml(pr) {
+    var L = (pr.ms || []).slice().reverse().slice(0, 6);
+    return L.map(function (m) { var win = m.res === 'W';
+      return '<div class="corow comatch tt" tabindex="0"' + tipA(m.ev, (CO_RDL[m.f] || m.f) + ' · week ' + (m.w % 52) + ' of ' + Math.floor(m.w / 52) + '. Their rating that week ' + Math.round(m.m) + ', the other team ' + Math.round(m.o) + '.' + ((m.ups[0] || []).concat(m.ups[1] || []).length ? ' Went up: ' + (m.ups[0] || []).concat(m.ups[1] || []).join(', ') + '.' : '')) + '><b class="' + (win ? 'cow' : 'col') + '">' + (win ? 'W' : 'L') + '</b><span>' + esc(m.sets) + '</span><span class="mini">' + esc(m.opp) + ' · ' + (CO_RDL[m.f] || m.f) + '</span></div>'; }).join('');
+  }
   // results the two hold together, newest first, and where each stands in her age group
   function coResultsHtml(c, pr) {
     var W = c.world, ps = coPlayers(c, pr), wk = wdWk(c.year, c.week), mine = {}, L = [];
@@ -15834,8 +15907,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     L.sort(function (a, b) { return b.wk - a.wk; });
     var T = wdTable(W, wdLvl(ps[0], W.y), W.y, wk), rk = function (p) { for (var i = 0; i < T.length; i++) if (T[i].ids[0] === p.i) return (T[i].rk || i + 1); return T.length; };
     var rows = L.slice(0, 6).map(function (r) { return '<div class="corow"><b>' + (CO_TIERL[r.tier] || r.tier) + '</b><span class="mini">' + Math.floor(r.wk / 52) + ' · week ' + (r.wk % 52) + '</span><span>' + (FINL[r.fin] || r.fin) + '</span></div>'; }).join('');
-    return '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' <span class="tt" tabindex="0"' + tipA('Results', 'Their age group\'s events, played by the world for now: you will be able to watch their matches in a later update. Rankings count each junior\'s best four results of the last year.') + '>RESULTS</span></div>' +
-      '<div class="plan">' + ps.map(function (p) { return '<div><span class="mini">' + esc(p.n.split(' ')[0]) + '</span><b>' + wdDiv(W.y - p.by) + ' #' + rk(p) + '</b></div>'; }).join('') + '</div>' + (rows || '<div class="mini">No events together yet.</div>') + '</section>';
+    return '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' <span class="tt" tabindex="0"' + tipA('Results', 'Their age group\'s events. Their own matches are played out point by point by the match engine, and each one teaches them something: more against a stronger team. Rankings count each junior\'s best four results of the last year.') + '>RESULTS</span></div>' +
+      '<div class="plan">' + ps.map(function (p) { return '<div><span class="mini">' + esc(p.n.split(' ')[0]) + '</span><b>' + wdDiv(W.y - p.by) + ' #' + rk(p) + '</b></div>'; }).join('') + '<div><span class="mini">Matches</span><b>' + (pr.w || 0) + '-' + (pr.l || 0) + '</b></div></div>' + coMatchesHtml(pr) + (rows ? '<div class="mini cosub">Finishes</div>' + rows : '<div class="mini">No events together yet.</div>') + '</section>';
   }
   function coHistHtml(co) {
     return co.hist.length ? '<section class="panel"><div class="ptitle px">' + icon('medal', 12) + ' FORMER PAIRS</div>' + co.hist.map(function (h) { return '<div class="corow"><b>' + esc(h.n) + '</b><span class="mini">' + h.y0 + (h.y1 > h.y0 ? ' to ' + h.y1 : '') + ' · ' + (h.why === 'grown' ? 'moved on from juniors' : 'went separate ways') + '</span></div>'; }).join('') + '</section>' : '';
@@ -15891,10 +15964,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var i = +String(kind).slice(4) || 0, p = C.idle.duo[i];
     return { o: p, G: function (x, mult, tgt) { return idleGain(p, x, mult, tgt); }, F: XPF.cm, i: i };
   }
-  function xpSteps(M, kind, fn) {
-    var X = xpSrc(kind), F = X.F, prev = F.lin(ZST());
-    M.rallies.forEach(function (r, i) { var cur = F.lin(r.box[0][X.i]), d = {}; SK.forEach(function (k) { d[k] = (cur[k] || 0) - (prev[k] || 0); }); prev = cur; fn(d, i); });
-    fn(F.bonus(M, M.us[X.i].st), M.rallies.length);
+  function xpSteps(M, kind, fn) { var X = xpSrc(kind); xpStepsAt(M, X.F, X.i, fn); }
+  // the steps for any player on the "us" side (i: 0 or 1): used for Lily, and for a coach's players (src/36a)
+  function xpStepsAt(M, F, i, fn) {
+    var prev = F.lin(ZST());
+    M.rallies.forEach(function (r, n) { var cur = F.lin(r.box[0][i]), d = {}; SK.forEach(function (k) { d[k] = (cur[k] || 0) - (prev[k] || 0); }); prev = cur; fn(d, n); });
+    fn(F.bonus(M, M.us[i].st), M.rallies.length);
   }
   function xpApply(M, kind, mult) {
     var X = xpSrc(kind), src = X.o, G = X.G, s0 = Object.assign({}, src.s);

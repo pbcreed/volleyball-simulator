@@ -47,7 +47,7 @@ Read this before you change coach mode code (`src/36a-coach.js`, `src/36b-coach-
 
 ## 5. The save
 
-`c.coach` (version 1, Stage 2) = `{ v, n (the coach's name), r (dice counter), rep (reputation, 0 for now), job ('pair'), y0 (first season), pairs: [{ a, b (world player ids), y0 }], yes: [ids who said yes and wait for a second], ask: { id: season asked }, last: { id, yes }, hist: [{ a, b, n, y0, y1, why }] }`. Who the players are stays on their world players: `s`, `xp`, `bd`, `g`, `cp` (ceilings), plus `co: 1` (a coach's player) and `k: 1` (kept). A career without `c.coach` is exactly today's career. Fixtures: `tests/fixtures/v125-lily-coach.json`, and `v126-lily-coach-week.json` with a pair's training week (section 9).
+`c.coach` (version 1, Stage 2) = `{ v, n (the coach's name), r (dice counter), rep (reputation, 0 for now), job ('pair'), y0 (first season), pairs: [{ a, b (world player ids), y0 }], yes: [ids who said yes and wait for a second], ask: { id: season asked }, last: { id, yes }, hist: [{ a, b, n, y0, y1, why }] }`. Who the players are stays on their world players: `s`, `xp`, `bd`, `g`, `cp` (ceilings), plus `co: 1` (a coach's player) and `k: 1` (kept). A career without `c.coach` is exactly today's career. Fixtures: `tests/fixtures/v125-lily-coach.json`, `v126-lily-coach-week.json` with a pair's training week (section 9) and `v127-lily-coach-matches.json` with its matches (section 10).
 
 ## 6. Stages
 
@@ -57,8 +57,8 @@ One stage at a time, each its own pull request, done when its checks pass. Stage
 |---|---|---|
 | 1 | Nothing visible: the shared player rules accept any full player, and any world player can be made full and turned back. | Seeded Lily careers and the balance baseline are identical. Every old save loads. The engine check is untouched. A plain-Node check covers the new functions. |
 | 2 | The coach seat's shell: opened from Lily's career, its own save field and dice, asking a first junior pair, a roster screen. No training or matches yet. | A career without a coach seat is byte-for-byte today's career. A career with one reloads the same on computer and phone. New fixture and check. No coach name clashes with an existing name. |
-| 3 | A season you can play with one junior pair: the practice planner, energy and injuries, entering their age group's events, their matches through the engine (watch, live box or skip), results in the world ranking. | The same seed and presses give the same season. A coach who only presses the clock gets results in line with what the world's formula expects for those two players, with the numbers reported. Clock speed and save size are measured and reported. Lily's own seeded careers are identical when no coach seat exists. |
-| 4 | Your voice in matches (3C): the plan changes only in the real windows; opponent scouting and match prep (2D). Draw up a rally joins after the Key Rallies update. | Sourced rule table by level. Leaving every choice to the computer gives the computer's match. A match closed and reopened is the same match. |
+| 3 | A season you can play with one junior pair: the practice planner, energy and injuries, entering their age group's events, their matches through the engine, results in the world ranking. (Watching them, and the live box, moved to Stage 4: see section 10.) | The same seed and presses give the same season. A coach who only presses the clock gets results in line with what the world's formula expects for those two players, with the numbers reported. Clock speed and save size are measured and reported. Lily's own seeded careers are identical when no coach seat exists. |
+| 4 | Watching the pair's matches (watch, live box or skip). Your voice in matches (3C): the plan changes only in the real windows; opponent scouting and match prep (2D). Draw up a rally joins after the Key Rallies update. | Sourced rule table by level. Leaving every choice to the computer gives the computer's match. A match closed and reopened is the same match. |
 | 5 | Reputation, job offers and legacy (7C, 7D); the pair can leave and you can be let go (5D, first part). | Repeatable. A warning always comes before a pair leaves. Being let go always leads to a next job. |
 | 6 | The club rung: several pairs, pairings (2B), budget and travel (2C), live boxes for every court (4C). | Speed and save size measured with six pairs. Chemistry works for any two full players with the same rules Lily and her partner use. |
 | 7 | A coach-only game from the main menu (9A): the world and the clock run without Lily. | Lily's careers identical. A coach-only season repeats exactly. |
@@ -87,10 +87,23 @@ One stage at a time, each its own pull request, done when its checks pass. Stage
 - **One rating home:** a full player's rating comes from her skill sheet, so the world's yearly step (`wdSeason`) now skips full players. Lily's partner was already skipped.
 - **Results panel:** the events the two played together (still decided by the world's formula) and each player's place in her age group.
 - **The save:** a pair gains `tr`, `pk`, `B`, `st` (energy, weeks out, injuries per player) and `lw` (last week). A pair saved before this stage gets them at its first week. Fixture `v126-lily-coach-week.json`.
-- **Known gap until the second half:** coached players get no match XP yet, so training alone grows a junior about 3 rating points a year (measured: 31.4 to 34.4 on Balanced), while the world's curve for an average junior is 5 to 6 a year. Lily gets the rest from her matches. The second half (their matches through the engine, with Lily's match XP rule) should close it; the stage's acceptance check measures it.
+- **Match XP and talent** came with the second half (section 10).
 - **Checked by** `tests/coach.js` and `tests/full-player.js`.
 
-## 10. Open questions for Eli
+## 10. Stage 3, second half, as built (2026-12-13): the pair's matches
+
+- **Their matches are played by the match engine** (`coMatch` in `src/36a-coach.js`). In their age group's events the world's bracket (`wdBracket`) asks a caller's `play` function who won each match; the coach seat answers for its own pair's matches and the formula plays everyone else's. The formula's roll is still drawn every time, so the world's dice are the same with or without a coach. Each match has its own seeded dice (world seed, event, round, opponent); the career's, the world's and the seat's dice never move.
+- **The two teams:** the pair play with their own skill sheets, bodies and looks (`coAsPlayer`; tired legs cost them what they cost Lily). The other team is made like Lily's world opponents: `makeOpp` at the team's rating, with each player's habits and a team identity.
+- **Match XP by Lily's rule:** what each player did in the match (`xpStepsAt`, split out of `xpSteps` in `src/37-match-xp.js`), times how strong the other team was. A match costs 7 energy, as for Lily.
+- **Talent** (`fpTalent`, `FP_TAL` in `src/18-full-player.js`): a world player has a curve, her potential at her age. A coach's player below her curve learns faster and above it slower (x1.6 on the curve, e-fold every 4 points, limits x0.5 to x4). Without it every junior grew about 3.5 points a year whatever her talent. It applies to a coach's players only, never to Lily or her partner. **These numbers are a first setting for Eli to review.**
+- **Athletic ceilings** (`fpBodyCap`): a full player's body gets ceilings for jump, strength and speed, taken from an adult body at her potential. Without them a body's ceiling followed its own numbers down (a measured junior's jump fell from 19 to 16 cm over five years of training). A pair made earlier gets them at its next week.
+- **Measured** (8 seeded careers, a coach who leaves the pair on Balanced from 14U to 18U): at 17 to 18 the players were within about 2 points of their world curves, and the pairs won 153 of 280 matches where the formula expected 145. A pair of generic players at the same rating won 98 of 189 against an expected 98.
+- **On the Coach tab:** the Results panel shows their match record and their last six matches with set scores (round, opponent, ratings and what went up in the tooltip), above their finishes.
+- **The save:** a pair gains `w`, `l` and `ms` (its last 14 matches). Fixture `v127-lily-coach-matches.json`.
+- **Not in this stage:** watching these matches or a live score box. Both need the match screen to carry a second team's match beside Lily's, which is the same work as the match voice, so they move to Stage 4.
+- **Checked by** `tests/coach.js` and `tests/full-player.js`.
+
+## 11. Open questions for Eli
 
 1. **Meeting Lily.** May your pair be in Lily's own age group, so the two seats can meet in a bracket? Stage 3 as planned keeps them in a different age group, which avoids one event having two watched matches at once.
 2. **Who the coach is.** A named character with a look, or just "Coach"? Stage 2 uses a name you type and no look.

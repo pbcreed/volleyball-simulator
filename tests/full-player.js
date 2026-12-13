@@ -36,7 +36,7 @@ const HELPERS = `
   ${line(/function cmGenSheet\(base, arch\) \{[^\n]*\}/)}
   ${fn('cmGain')}
 `;
-const NAMES = ['fpIs', 'fpMake', 'fpDrop', 'fpSync', 'fpGain', 'fpTrainWeek', 'FP_NEEDS', 'wdNew', 'wdSeason', 'reseed', 'setCM', 'cmGain', 'cmOvr', 'cmNeed', 'cmAgeMult', 'SK', 'WD_ARCH', 'trPreset', 'growF'];
+const NAMES = ['fpIs', 'fpMake', 'fpDrop', 'fpSync', 'fpGain', 'fpTrainWeek', 'fpTalent', 'fpBodyCap', 'FP_NEEDS', 'wdNew', 'wdSeason', 'reseed', 'setCM', 'cmGain', 'cmOvr', 'cmNeed', 'cmAgeMult', 'SK', 'WD_ARCH', 'trPreset', 'growF'];
 let A;
 try {
   let code = core.map(read).join('').replace(/^\(function \(\) \{/, '');
@@ -49,7 +49,7 @@ try {
 } catch (e) { check(false, 'loads in plain Node: ' + e.message); }
 
 if (A) {
-  check(JSON.stringify(A.FP_NEEDS) === JSON.stringify(['SK', 'clamp', 'WD_ARCH', 'cmOvr', 'cmGenSheet', 'genBody', 'cmGain', 'TVK', 'growF', 'bodyGrowAt', 'bodyWeek', 'trCalc', 'trInjWeeks', 'rnd']), 'FP_NEEDS names exactly the helpers this check provides');
+  check(JSON.stringify(A.FP_NEEDS) === JSON.stringify(['SK', 'clamp', 'WD_ARCH', 'cmOvr', 'cmGenSheet', 'genBody', 'refBody', 'cmGain', 'TVK', 'growF', 'bodyGrowAt', 'bodyWeek', 'trCalc', 'trInjWeeks', 'rnd', 'wdAgeF']), 'FP_NEEDS names exactly the helpers this check provides');
   const W = A.wdNew(4242, 2038); for (let yy = 2039; yy <= 2041; yy++) A.wdSeason(W, yy);
   const youth = W.P.filter((p) => p.st === 'y' && W.y - p.by >= 13 && W.y - p.by <= 17);
   const pros = W.P.filter((p) => p.st === 'p');
@@ -103,10 +103,14 @@ if (A) {
   check(A.fpGain({ o: 40 }, x, 1, 20).length === 0, 'a thin player is left alone');
 
   // 4b. a training week by Lily's weekly rules
-  A.reseed(5); const jr = A.fpMake(W, youth.filter((p) => W.y - p.by <= 14 && p.o < 35)[0]), age = W.y - jr.by, B = age >= 14 ? 12 : 8, t = A.trPreset('bal', B), st = { e: 80, inj: 0 }, o0 = jr.o, h0 = jr.bd.h, c0 = jr.bd.cond;
+  A.reseed(5); const jr = A.fpMake(W, youth.filter((p) => W.y - p.by <= 14 && p.o < 35)[0]), age = W.y - jr.by, B = age >= 14 ? 12 : 8, t = A.trPreset('bal', B), st = { e: 80, inj: 0 }, o0 = jr.o, h0 = jr.bd.h, c0 = jr.bd.cond, vj0 = jr.bd.vj;
   let hurtWeeks = 0, upsN = 0; for (let w = 0; w < 52; w++) { const r = A.fpTrainWeek(jr, st, t, age, w / 52, B, false); upsN += r.ups.length; if (r.hurt) hurtWeeks += r.hurt; }
   check(jr.o > o0 + 2 && jr.o < o0 + 16 && upsN > 10, 'a year of balanced weeks raises a junior a believable amount (' + o0 + ' to ' + jr.o + ' OVR)');
   check(jr.bd.h >= h0 && st.e >= 0 && st.e <= 100, 'she keeps growing toward her adult height (' + h0 + ' to ' + jr.bd.h + ' cm) and her energy stays in range (' + Math.round(st.e) + ')');
+  check(jr.bd.cap && jr.bd.cap.vj > vj0 && jr.bd.vj >= vj0 - 1, 'she has athletic ceilings of her own, so a year of training does not shrink her jump (' + vj0 + ' to ' + Math.round(jr.bd.vj) + ' cm, ceiling ' + jr.bd.cap.vj + ')');
+  const capWas = JSON.stringify(jr.bd.cap); A.fpBodyCap(jr, age); check(JSON.stringify(jr.bd.cap) === capWas, 'her ceilings are set once');
+  const tl = (o) => A.fpTalent({ pt: 60, o: o }, 15), on = 60 * 33.5 / 60;
+  check(tl(on - 6) > tl(on) && tl(on) > tl(on + 6) && tl(on + 40) === 0.5 && tl(on - 40) === 4 && A.fpTalent({ o: 30 }, 15) === 1, 'talent: below her world curve she learns faster, above it slower, within limits; a player without a curve is unchanged');
   const hard = {}; Object.keys(t).forEach((k) => { hard[k] = k === 'rec' ? 0 : t[k] * 2.2; });
   const mkj = () => { const q = JSON.parse(JSON.stringify(jr)); return q; };
   let inj = [0, 0]; [t, hard].forEach((plan, i) => { A.reseed(9); for (let n = 0; n < 40; n++) { const q = mkj(), s2 = { e: 80, inj: 0 }; for (let w = 0; w < 12; w++) if (A.fpTrainWeek(q, s2, plan, age, 0, B, false).hurt) inj[i]++; } });
