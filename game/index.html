@@ -6075,6 +6075,37 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     D.dir.concat(D.q).forEach(function (id) { var ps = id.split('-'); if (used) { used[ps[0]] = used[ps[1]] = 1; } ps.forEach(function (pid) { var p = M[+pid]; if (p) wdRec(p, wk, e.tier, R.fin[id] || (e.tier === 'finals' ? 'r9' : 'r33')); }); });
     return R.st;
   }
+  /* ---------- full players (docs/coach-mode.md, Stage 1) ----------
+     Most world players (src/17) are one rating and a playing type. A full player also has, on her world player:
+       s skill sheet, xp skill XP in progress, bd body, g gender, and cp skill ceilings (only players made here have cp).
+     Lily's partner is a full player (src/30a keeps the partnership); coach mode's players are too.
+     One set of rules for all of them: the sheet comes from cmGenSheet, the body from genBody, growth from cmGain.
+     fpMake draws from the dice in force, so the caller chooses whose dice. Nothing here reads Lily's career. */
+  var FP_NEEDS = ['SK', 'clamp', 'WD_ARCH', 'cmOvr', 'cmGenSheet', 'genBody', 'cmGain', 'TVK'];
+  function fpIs(p) { return !!(p && p.s); }
+  // make world player p a full player: a sheet at her rating and type, ceilings from her potential, a body for her age
+  function fpMake(W, p) {
+    if (!p || p.s) return p;
+    var arch = WD_ARCH[p.a] || 'allround', age = W.y - p.by, s = cmGenSheet(p.o, arch), d = p.o - cmOvr(s), up = Math.max(1, p.pt / Math.max(1, p.o));
+    p.s = {}; p.xp = {}; p.cp = {};
+    SK.forEach(function (k) { p.s[k] = clamp(Math.round(s[k] + d), 5, 95); p.xp[k] = 0; p.cp[k] = clamp(Math.round(p.s[k] * up), p.s[k], 97); });
+    p.g = 'f'; p.bd = genBody('f', p.o * TVK, age < 19 ? age : null);
+    return p;
+  }
+  // back to a rating and a type: her sheet, XP, body and ceilings go; her name, look and results stay
+  function fpDrop(p) { if (!p) return; delete p.s; delete p.xp; delete p.bd; delete p.g; delete p.cp; }
+  // her world rating follows her sheet
+  function fpSync(p) { if (p && p.s) p.o = Math.round(cmOvr(p.s) * 10) / 10; return p; }
+  // training XP into her skills by Lily's rule (cmGain), at her own age; x: XP per skill. Returns the skills that went up.
+  function fpGain(p, x, mult, age, sch) {
+    if (!p || !p.s) return [];
+    if (!p.xp) p.xp = {};
+    SK.forEach(function (k) { if (p.xp[k] == null) p.xp[k] = 0; });
+    var cap = p.cp; if (!cap) { cap = {}; SK.forEach(function (k) { cap[k] = 86; }); }   // a partner made before ceilings existed: the partner rule's 86
+    var ups = cmGain(x, mult == null ? 1 : mult, { s: p.s, xp: p.xp, cap: cap, age: age, sch: sch });
+    fpSync(p);
+    return ups;
+  }
   /* ---------- mannequin sheet (placeholder art) ---------- */
   // The match players' layers as one PNG: body, bottoms, tops and hair in the atlas layout. Read by MQS in src/20.
   // Written only by art/mannequin/build-game-sheet.py (then npm run build); kept apart so the drawing code stays small to read.
@@ -11342,10 +11373,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmBest(a, b) { if (!a) return b; var ia = CM_FIN.indexOf(a), ib = CM_FIN.indexOf(b); return ib >= 0 && ib < ia ? b : a; }
   // XP into skills: younger players grow faster, growth slows near her ceiling, better schools train faster
   function cmGain(x, mult, tgt) {
-    var c = CM, T = tgt || c, ups = [], sch = c.stage === 'college' && c.school ? c.school.tb : 1;
+    // tgt (docs/coach-mode.md, Stage 1): another full player { s, xp, cap, age, sch? } grows by the same rule, at her own age
+    var c = CM, T = tgt || c, ups = [], sch = tgt ? tgt.sch || 1 : c.stage === 'college' && c.school ? c.school.tb : 1, age = tgt && tgt.age != null ? tgt.age : c.age;
     SK.forEach(function (k) {
       if (!x[k] || x[k] <= 0) return;
-      var capM = clamp((T.cap[k] - T.s[k]) / 18, 0.08, 1), before = T.s[k], add = x[k] * mult * cmAgeMult(c.age) * capM * sch * (tgt ? 1 : cmDiff(c, 'gro') * cmCoachX(c, k));
+      var capM = clamp((T.cap[k] - T.s[k]) / 18, 0.08, 1), before = T.s[k], add = x[k] * mult * cmAgeMult(age) * capM * sch * (tgt ? 1 : cmDiff(c, 'gro') * cmCoachX(c, k));
       T.xp[k] += add; if (!tgt && c._wk) c._wk.xp[k] = (c._wk.xp[k] || 0) + add; if (tgt && tgt.log) tgt.log[k] = (tgt.log[k] || 0) + add;
       while (T.xp[k] >= cmNeed(T.s[k]) && T.s[k] < 99) { T.xp[k] -= cmNeed(T.s[k]); T.s[k]++; }
       if (T.s[k] > before) ups.push(SKL[k] + ' ' + T.s[k]);
@@ -11379,9 +11411,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return c;
   }
   var CM_PARCH = { defender: ['def', 'pass'], blocker: ['block', 'hit'], allround: [], setter: ['set', 'serve'] };
+  // a skill sheet around a rating, shaped by playing type (one draw per skill)
+  function cmGenSheet(base, arch) { var s = {}; SK.forEach(function (k) { s[k] = clamp(Math.round(base + rnd() * 6 - 3 + (CM_PARCH[arch].indexOf(k) >= 0 ? 6 : arch === 'allround' ? 1 : -2)), 5, 95); }); return s; }
   function cmGenPartner(base, archIn) {
-    var arch = archIn || oneOf(Object.keys(CM_PARCH)), s = {}, rp = function (k) { return LOOKS[k][Math.floor(rnd() * LOOKS[k].length)]; };
-    SK.forEach(function (k) { s[k] = clamp(Math.round(base + rnd() * 6 - 3 + (CM_PARCH[arch].indexOf(k) >= 0 ? 6 : arch === 'allround' ? 1 : -2)), 5, 95); });
+    var arch = archIn || oneOf(Object.keys(CM_PARCH)), rp = function (k) { return LOOKS[k][Math.floor(rnd() * LOOKS[k].length)]; };
+    var s = cmGenSheet(base, arch);
     var pbd = genBody('f', base * TVK, CM && CM.stage === 'youth' ? CM.age : null);
     return { name: cmName(), arch: arch, s: s, g: 'f', bd: pbd, look: Object.assign({}, BASE_LOOK, { body: pbd.build, hair: oneOf(['long', 'ponytail', 'ponytail', 'braids', 'bun', 'curly']), hc: LOOKS.hc[1 + Math.floor(rnd() * 4)], sk: rp('sk'), top: oneOf(['tank', 'sports bra', 'crop top']), slen: oneOf(['short', 'regular', 'compression']), shorts: rp('shorts'), head: oneOf(['none', 'visor', 'headband', 'none']), headc: rp('headc'), glasses: rnd() < 0.25 ? 'sunglasses' : 'none' }) };
   }
@@ -12003,7 +12037,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
      which are her own objects. Change her with the pt* functions below.
      These rules use only plain JavaScript, the world (src/17) and the shared helpers in PT_NEEDS: tests/partners.js runs
      them in Node with nothing else. */
-  var PT_NEEDS = ['SK', 'clamp', 'rnd', 'oneOf', 'hashN', 'cmOvr', 'cmNeed', 'cmAgeMult'];
+  var PT_NEEDS = ['SK', 'clamp', 'rnd', 'oneOf', 'hashN', 'cmOvr', 'cmNeed', 'cmAgeMult', 'fpDrop'];   // fpDrop: src/18
   var PT_SELF = { n: 'name', lk: 'look', s: 's', xp: 'xp', bd: 'bd', g: 'g' };   // world player field: old c.partner field (a = arch, below)
   var PT_CHEM = { match: 3, week: 0.4, max: 100 };   // chemistry: per match together, per training week together, top
   var CM_PGROW = { rising: 6.6, steady: 4.6, peaked: 0 };   // weekly XP base by growth (see ptGrow)
@@ -12040,7 +12074,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return r;
   }
   // she leaves Lily: back in the pool with her rating; her sheet, XP and body go (a new partnership makes a new sheet), name and look stay
-  function ptDrop(p) { if (!p) return; delete p.s; delete p.xp; delete p.bd; delete p.g; }
+  function ptDrop(p) { fpDrop(p); }
   // an older save, once: everything moves onto her world player. True if anything changed.
   function ptHomeFix(c) {
     var r = c && c.partner; if (!r) return false;
@@ -12504,7 +12538,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // end of each week: the rest of the world plays its events; her partner's rating follows their skill sheet
   function cmWorldWeek(c) {
     var W = c.world; if (!W || c.retired) return;
-    var p = ptHome(c); if (p) p.o = Math.round(cmOvr(p.s) * 10) / 10;
+    fpSync(ptHome(c));
     var busy = {}; if (c.ev && c.ev.wd) c.ev.wd.f.forEach(function (x) { busy[x[0]] = busy[x[1]] = 1; });
     if (c.ev && c.ev.td) c.ev.td.dir.concat(c.ev.td.q).forEach(function (id) { if (id !== 'L') id.split('-').forEach(function (pid) { busy[+pid] = 1; }); });
     wdWeek(W, c.year, c.week, null, busy);
