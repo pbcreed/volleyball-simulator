@@ -64,7 +64,13 @@ One stage at a time, each its own pull request, done when its checks pass. Stage
 | 7 | A coach-only game from the main menu (9A): the world and the clock run without Lily. | Lily's careers identical. A coach-only season repeats exactly. |
 | 8+ | The college rung, then the national rung. Each gets its own options round first. | Set in that round. |
 
-## 7. Open questions for Eli
+## 7. Stage 1 as built (2026-12-13)
+
+- **Full players** (`src/18-full-player.js`, checked by `tests/full-player.js`). `fpMake(W, p)` gives world player `p` a skill sheet at her rating and playing type (`cmGenSheet`, the partner generator's own sheet rule), skill ceilings `cp` (her skills scaled by potential ÷ rating, at most 97), XP at zero and a body for her age (`genBody`). It draws from whatever dice are in force, so the caller picks the dice. `fpDrop(p)` turns her back (Lily's partner leaving uses it: `ptDrop`). `fpSync(p)` sets her world rating from her sheet (the weekly partner sync uses it).
+- **One growth rule.** `cmGain(x, mult, tgt)` grows Lily when `tgt` is left out, exactly as before. With `tgt` = `{ s, xp, cap, age, sch }` it grows that player at her own age. `fpGain(p, x, mult, age, sch)` is the call for a full player; a partner made before ceilings existed uses the partner rule's 86.
+- **Save:** one new optional field on a world player, `cp`. Nothing makes it yet, so no save changes in this stage.
+
+## 8. Open questions for Eli
 
 1. **Meeting Lily.** May your pair be in Lily's own age group, so the two seats can meet in a bracket? Stage 3 as planned keeps them in a different age group, which avoids one event having two watched matches at once.
 2. **Who the coach is.** A named character with a look, or just "Coach"? Stage 2 uses a name you type and no look.
