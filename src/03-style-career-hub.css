@@ -530,3 +530,5 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 .cow { color: var(--good, #3a9a5c); } .col { color: var(--bad, #b3402a); }
 .cosub { margin: 8px 0 2px; }
 .coday { border-color: var(--accent, #c8452c); }
+#coTalk .sheet { z-index: 151; } #coTalk .sheetbg { z-index: 150; }
+.cotalkb { padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; } .cotalkb .corow { align-items: center; } .cotalkb .cochips .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
