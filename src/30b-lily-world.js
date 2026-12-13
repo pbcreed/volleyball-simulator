@@ -171,10 +171,10 @@
   function cmWorldWeek(c) {
     var W = c.world; if (!W || c.retired) return;
     fpSync(ptHome(c));
-    coWeek(c);   // the coach seat's week (src/36a): nothing unless c.coach exists
     var busy = {}; if (c.ev && c.ev.wd) c.ev.wd.f.forEach(function (x) { busy[x[0]] = busy[x[1]] = 1; });
     if (c.ev && c.ev.td) c.ev.td.dir.concat(c.ev.td.q).forEach(function (id) { if (id !== 'L') id.split('-').forEach(function (pid) { busy[+pid] = 1; }); });
     wdWeek(W, c.year, c.week, null, busy);
+    coWeek(c);   // the coach seat's week, after the world's events (src/36a): nothing unless c.coach exists
   }
 
   /* ---- Lily's ranking (decision K2): her place in the world's table at her level (src/17 wdTable). Youth: her own best

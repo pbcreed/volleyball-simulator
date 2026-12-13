@@ -112,7 +112,7 @@
     W.y = y;
     for (var i = 0; i < WD_SET.cohort; i++) wdAdd(W, y - 11);
     W.P.forEach(function (p) {
-      if (p.st === 'x' || p.m === 'L') return;
+      if (p.st === 'x' || p.m === 'L' || p.s) return;   // a full player's rating comes from her skill sheet (src/18), not from the curve
       var age = y - p.by, dev = p.o - p.pt * wdAgeF(age - 1);   // form above or below their curve fades, plus a new year's luck
       p.o = wdR1(wdClamp(p.pt * wdAgeF(age) + dev * 0.6 + wdN(W) * 1.2, 1, 99));
     });

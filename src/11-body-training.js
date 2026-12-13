@@ -124,6 +124,8 @@
     var o = trPreset(focus && focus !== 'balanced' ? 'skill' : 'bal', B, focus), m = ({ light: 0.6, normal: 1, hard: 1.45 })[intK] || 1;
     TRK.forEach(function (k) { if (k !== 'rec') o[k] *= m; }); return trRound(o);
   }
+  // weeks out for an injury from this week's work: knees and ankles up to 4, shoulders and hands up to 3 (one draw)
+  function trInjWeeks(R) { return R.knee >= R.shoulder ? 1 + Math.floor(rnd() * 4) : 1 + Math.floor(rnd() * 3); }
   function trTop(t) { var b = null, bh = 0, tot = trSkH(t); TRS.forEach(function (k) { if ((t[k] || 0) > bh) { bh = t[k]; b = k; } }); return !b || bh < tot * 0.3 ? 'balanced' : b; }
   function trInt(t, B) { var L = trLoad(t); return L <= 0.01 ? 'rest' : L < B * 0.75 ? 'light' : L > B * 1.2 ? 'hard' : 'normal'; }
   // what a week does: XP per skill, body changes, energy, injury risk. Pure: works on copies when previewing.
@@ -179,13 +181,20 @@
     var out = {}; Object.keys(d0).forEach(function (k) { out[k] = b[k] - d0[k]; }); return out;
   }
   // Lily grows: height from her (hidden) adult target, growth spurts bring a clumsy patch and sore knees
-  function cmGrow(c) {
-    var b = c.bd; if (!b || !b.adultH) return;
-    var a = c.age + ((c.week - CM_BDAY + 52) % 52) / 52, h0 = b.h, h1 = b.adultH * growF(a, 'f');
+  // height follows the growth curve toward her adult height at age a (years, with fractions); sets the growth-spurt flag.
+  // Returns the growth rate in cm a year when a spurt starts, else 0. For any body with an adult height (Lily, a coach's juniors).
+  function bodyGrowAt(b, a) {
+    if (!b || !b.adultH) return 0;
+    var h0 = b.h, h1 = b.adultH * growF(a, 'f');
     if (h1 > h0) { b.h = Math.round(h1 * 10) / 10; b.reach = Math.round(b.h * (b.rr || 1.33) * 10) / 10; }
     var rate = (h1 - h0) * 52;   // cm per year right now
-    var sp = rate >= 3.5; if (sp && !b.spurt) cmNews('Growth spurt! Lily is shooting up (about ' + fLen(Math.max(1, rate), true) + ' a year right now). Expect a clumsy patch and some sore knees; recovery hours help.', true);
+    var sp = rate >= 3.5, start = sp && !b.spurt;
     b.spurt = sp ? 1 : 0;
+    return start ? rate : 0;
+  }
+  function cmGrow(c) {
+    var rate = bodyGrowAt(c.bd, c.age + ((c.week - CM_BDAY + 52) % 52) / 52);
+    if (rate) cmNews('Growth spurt! Lily is shooting up (about ' + fLen(Math.max(1, rate), true) + ' a year right now). Expect a clumsy patch and some sore knees; recovery hours help.', true);
   }
 
   /* ---------- specializations (Lily): a picked identity with more XP, a higher cap and a unique ability ---------- */

@@ -5,6 +5,7 @@
 //  3. fpDrop: she is the same world player as before fpMake (rating, potential, type, name, results).
 //  4. fpGain: the same training gives a 13-year-old more than a 27-year-old (Lily's age rule), slows near her ceiling,
 //     keeps her world rating equal to her sheet, draws no dice and never touches Lily's career.
+//  4b. fpTrainWeek: one week by Lily's weekly rules (training into skill and body, energy, injuries; rest while hurt; no training in an event week).
 //  5. Lily's own growth is unchanged by the new arguments: cmGain without a player grows Lily exactly as the rule's formula says.
 // Run: node tests/full-player.js   (under 1 s)
 'use strict';
@@ -20,15 +21,14 @@ const career = src('30-lily-career.js');
 const fn = (name) => { const m = career.match(new RegExp('  function ' + name + '\\([^\\n]*\\{\\n[\\s\\S]*?\\n  \\}\\n')); if (!m) throw new Error('not found: ' + name); return m[0]; };
 const line = (re) => { const m = career.match(re); if (!m) throw new Error('not found: ' + re); return m[0]; };
 
+// the engine parts, the world and the full-player part as the game joins them, plus the growth rule's own helpers from src/30
+const { parts, read } = require('../tools/source');
+const core = parts().filter((p) => /^1[0-8][a-z]?-.*\.js$/.test(p.name));
 const HELPERS = `
-  var SK = ['serve', 'pass', 'set', 'hit', 'block', 'def', 'mental'], SKL = { serve: 'Serve', pass: 'Pass', set: 'Set', hit: 'Hit', block: 'Block', def: 'Defense', mental: 'Mental' };
-  var TVK = 0.125, draws = 0, bodyCalls = [];
-  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-  var __a = 12345; function rnd() { draws++; __a |= 0; __a = __a + 0x6D2B79F5 | 0; var t = Math.imul(__a ^ __a >>> 15, 1 | __a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
-  function reseed(s) { __a = s; }
-  function genBody(g, tv, age) { bodyCalls.push([g, tv, age]); return { build: 'athletic', h: 150 }; }
   function cmDiff() { return 1; } function cmCoachX() { return 1; }
   var CM = null; function setCM(c) { CM = c; }
+  var draws = 0, __gen = srng(12345); rnd = function () { draws++; return __gen(); };
+  function reseed(s) { __gen = srng(s); }
   ${line(/function cmOvr\(s\) \{[^\n]*\}/)}
   ${line(/function cmNeed\(v\) \{[^\n]*\}/)}
   ${line(/function cmAgeMult\(a\) \{[^\n]*\}/)}
@@ -36,16 +36,20 @@ const HELPERS = `
   ${line(/function cmGenSheet\(base, arch\) \{[^\n]*\}/)}
   ${fn('cmGain')}
 `;
-const NAMES = ['fpIs', 'fpMake', 'fpDrop', 'fpSync', 'fpGain', 'FP_NEEDS', 'wdNew', 'wdSeason', 'reseed', 'setCM', 'cmGain', 'cmOvr', 'cmNeed', 'cmAgeMult', 'SK', 'WD_ARCH'];
-let A, ctx;
+const NAMES = ['fpIs', 'fpMake', 'fpDrop', 'fpSync', 'fpGain', 'fpTrainWeek', 'FP_NEEDS', 'wdNew', 'wdSeason', 'reseed', 'setCM', 'cmGain', 'cmOvr', 'cmNeed', 'cmAgeMult', 'SK', 'WD_ARCH', 'trPreset', 'growF'];
+let A;
 try {
-  ctx = vm.createContext({});
-  vm.runInContext('(function () {' + HELPERS + src('17-world.js') + '\n' + src('18-full-player.js') + '\nthis.api = {' + NAMES.map((n) => n + ': ' + n).join(', ') + ', draws: function () { return draws; }, bodyCalls: bodyCalls};\n}).call(this);', ctx, { filename: 'full-player' });
-  A = ctx.api; check(true, 'src/18-full-player.js loads in plain Node with the world, the growth rule and its named helpers');
+  let code = core.map(read).join('').replace(/^\(function \(\) \{/, '');
+  const stub = (name) => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : stub(name + '.' + String(k))), apply: () => stub(name + '()'), construct: () => stub(name) });
+  const G = { window: {}, performance: { now: () => 0 }, tipHide: function () {} };
+  ['document', 'localStorage', 'sessionStorage', 'navigator', 'location', 'history', 'screen', 'fetch', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'matchMedia', 'getComputedStyle', 'addEventListener', 'Image', 'Audio', 'AudioContext', 'HTMLElement', 'HTMLSelectElement', 'HTMLInputElement', 'Event', 'CustomEvent', 'console'].forEach((k) => { G[k] = stub(k); });
+  const names = Object.keys(G);
+  const f = vm.runInThisContext('(function (' + names.join(', ') + ') {' + code + HELPERS + '\nreturn {' + NAMES.map((n) => n + ': ' + n).join(', ') + ', draws: function () { return draws; }};\n})', { filename: 'src/10-18 (full players)' });
+  A = f.apply(null, names.map((k) => G[k])); check(true, 'src/18-full-player.js loads in plain Node with the engine parts, the world and the growth rule (' + core.length + ' parts)');
 } catch (e) { check(false, 'loads in plain Node: ' + e.message); }
 
 if (A) {
-  check(JSON.stringify(A.FP_NEEDS) === JSON.stringify(['SK', 'clamp', 'WD_ARCH', 'cmOvr', 'cmGenSheet', 'genBody', 'cmGain', 'TVK']), 'FP_NEEDS names exactly the helpers this check provides');
+  check(JSON.stringify(A.FP_NEEDS) === JSON.stringify(['SK', 'clamp', 'WD_ARCH', 'cmOvr', 'cmGenSheet', 'genBody', 'cmGain', 'TVK', 'growF', 'bodyGrowAt', 'bodyWeek', 'trCalc', 'trInjWeeks', 'rnd']), 'FP_NEEDS names exactly the helpers this check provides');
   const W = A.wdNew(4242, 2038); for (let yy = 2039; yy <= 2041; yy++) A.wdSeason(W, yy);
   const youth = W.P.filter((p) => p.st === 'y' && W.y - p.by >= 13 && W.y - p.by <= 17);
   const pros = W.P.filter((p) => p.st === 'p');
@@ -68,8 +72,8 @@ if (A) {
   check(nType > 10 && okType / nType > 0.9, 'her playing type shapes her sheet (' + okType + ' of ' + nType + ' typed players are best at their type\'s skills)');
   const room = (L) => L.reduce((a, p) => a + A.cmOvr(p.cp) - A.cmOvr(p.s), 0) / L.length;
   check(room(youth.slice(0, 30)) > room(pros.slice(0, 30)) + 5, 'young players have more room under their ceilings than pros (' + room(youth.slice(0, 30)).toFixed(1) + ' against ' + room(pros.slice(0, 30)).toFixed(1) + ' points)');
-  const calls = A.bodyCalls; const cy = calls[0], cp = calls[30];
-  check(cy[0] === 'f' && cy[2] === W.y - youth[0].by && cp[2] === null, 'her body is made for her age (a youth player\'s age, an adult body from 19)');
+  const yb = youth[0].bd, pb = pros[0].bd;
+  check(yb && yb.adultH >= yb.h && yb.h > 130 && yb.h < 200 && pb && !pb.adultH, 'her body is made for her age: a junior has an adult height to grow toward (' + yb.h + ' of ' + yb.adultH + ' cm), a pro is full grown');
   const snap = JSON.stringify(sample[0]); A.fpMake(W, sample[0]);
   check(JSON.stringify(sample[0]) === snap, 'making a full player full again changes nothing');
   const s1 = JSON.stringify(sample.map((p) => p.s));
@@ -97,6 +101,20 @@ if (A) {
   const old = { o: 40, s: Object.assign({}, far.s) }; A.fpGain(old, { serve: 30 }, 1, 20);
   check(old.xp && old.xp.serve > 0 && !old.cp, 'a full player made before ceilings existed still grows (the partner rule\'s 86 ceiling)');
   check(A.fpGain({ o: 40 }, x, 1, 20).length === 0, 'a thin player is left alone');
+
+  // 4b. a training week by Lily's weekly rules
+  A.reseed(5); const jr = A.fpMake(W, youth.filter((p) => W.y - p.by <= 14 && p.o < 35)[0]), age = W.y - jr.by, B = age >= 14 ? 12 : 8, t = A.trPreset('bal', B), st = { e: 80, inj: 0 }, o0 = jr.o, h0 = jr.bd.h, c0 = jr.bd.cond;
+  let hurtWeeks = 0, upsN = 0; for (let w = 0; w < 52; w++) { const r = A.fpTrainWeek(jr, st, t, age, w / 52, B, false); upsN += r.ups.length; if (r.hurt) hurtWeeks += r.hurt; }
+  check(jr.o > o0 + 2 && jr.o < o0 + 16 && upsN > 10, 'a year of balanced weeks raises a junior a believable amount (' + o0 + ' to ' + jr.o + ' OVR)');
+  check(jr.bd.h >= h0 && st.e >= 0 && st.e <= 100, 'she keeps growing toward her adult height (' + h0 + ' to ' + jr.bd.h + ' cm) and her energy stays in range (' + Math.round(st.e) + ')');
+  const hard = {}; Object.keys(t).forEach((k) => { hard[k] = k === 'rec' ? 0 : t[k] * 2.2; });
+  const mkj = () => { const q = JSON.parse(JSON.stringify(jr)); return q; };
+  let inj = [0, 0]; [t, hard].forEach((plan, i) => { A.reseed(9); for (let n = 0; n < 40; n++) { const q = mkj(), s2 = { e: 80, inj: 0 }; for (let w = 0; w < 12; w++) if (A.fpTrainWeek(q, s2, plan, age, 0, B, false).hurt) inj[i]++; } });
+  check(inj[1] > inj[0] * 2, 'far too many hours hurt her far more often (' + inj[0] + ' injuries on budget, ' + inj[1] + ' at more than double the hours, 40 juniors for 12 weeks)');
+  const q1 = mkj(), s3 = { e: 50, inj: 2 }, sk0 = JSON.stringify(q1.s); A.fpTrainWeek(q1, s3, t, age, 0, B, false);
+  check(s3.inj === 1 && s3.e === 75 && JSON.stringify(q1.s) === sk0, 'an injured player rests: one week less to wait, energy back, no skill gains');
+  const q2 = mkj(), s4 = { e: 50, inj: 0 }; A.fpTrainWeek(q2, s4, t, age, 0, B, true);
+  check(s4.e === 62 && JSON.stringify(q2.s) === sk0, 'an event week has no training, as for Lily');
 
   // 5. Lily's own rule
   const L = JSON.parse(lily0); A.setCM(L); A.cmGain({ serve: 100 }, 1.1);

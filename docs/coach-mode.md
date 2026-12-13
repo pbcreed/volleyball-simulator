@@ -47,7 +47,7 @@ Read this before you change coach mode code (`src/36a-coach.js`, `src/36b-coach-
 
 ## 5. The save
 
-`c.coach` (version 1, Stage 2) = `{ v, n (the coach's name), r (dice counter), rep (reputation, 0 for now), job ('pair'), y0 (first season), pairs: [{ a, b (world player ids), y0 }], yes: [ids who said yes and wait for a second], ask: { id: season asked }, last: { id, yes }, hist: [{ a, b, n, y0, y1, why }] }`. Who the players are stays on their world players: `s`, `xp`, `bd`, `g`, `cp` (ceilings), plus `co: 1` (a coach's player) and `k: 1` (kept). A career without `c.coach` is exactly today's career. Fixture: `tests/fixtures/v125-lily-coach.json`.
+`c.coach` (version 1, Stage 2) = `{ v, n (the coach's name), r (dice counter), rep (reputation, 0 for now), job ('pair'), y0 (first season), pairs: [{ a, b (world player ids), y0 }], yes: [ids who said yes and wait for a second], ask: { id: season asked }, last: { id, yes }, hist: [{ a, b, n, y0, y1, why }] }`. Who the players are stays on their world players: `s`, `xp`, `bd`, `g`, `cp` (ceilings), plus `co: 1` (a coach's player) and `k: 1` (kept). A career without `c.coach` is exactly today's career. Fixtures: `tests/fixtures/v125-lily-coach.json`, and `v126-lily-coach-week.json` with a pair's training week (section 9).
 
 ## 6. Stages
 
@@ -76,10 +76,21 @@ One stage at a time, each its own pull request, done when its checks pass. Stage
 - **Asking** (`src/36a-coach.js`, `coAsk`): Lily's own age group is left out, and so is everyone tied to her story (her partner, rivals, kept players). A player's chance of yes runs from 2 in 10 for the best of her age group to 9 in 10 for the lowest, plus 0.4 points per reputation point (`CO_ASK`; a game assumption, no source found). One answer per player per season. After a first yes, only players born the same year can join her, so the pair stays in one age group as it grows up; everyone can be asked again for that new question, and the last one left always says yes.
 - **The pair** (`coPair`): both leave their old partners (who re-pair without dice), become full players on the seat's dice (`fpMake`), and are marked `co` and kept. The world never splits them by lot (`wdPair`).
 - **The seat's dice** (`coDice`): each roll is seeded from the world's seed and the seat's own counter `c.coach.r`. Lily's career dice and the world's dice never move.
-- **The week's hook** (`coWeek`, called from `cmWorldWeek`): a pair the world has parted (one stopped playing, or they reached different levels) ends: both are plain world players again and `hist` gets a line. Nothing else happens yet: no training, events or reputation until Stage 3 and Stage 5.
+- **The week's hook** (`coWeek`, called from `cmWorldWeek`): a pair the world has parted (one stopped playing, or they reached different levels) ends: both are plain world players again and `hist` gets a line. Training joined it in Stage 3 (section 9); reputation waits for Stage 5.
 - **Checked by** `tests/coach.js` (computer and phone).
 
-## 9. Open questions for Eli
+## 9. Stage 3, first half, as built (2026-12-13): the training week
+
+- **One plan for the pair** (`pr.tr`, the same hours shape as Lily's plan; `coPreset`, `coHours`): the Coach tab's Training week panel has Lily's five presets (Balanced to start; Skills leans on the pair's weakest skill) and half-hour steps. The weekly budget is Lily's own youth rule (`trBudgetCM`: 8 hours to age 13, 12 from 14), taken from the younger of the two. A preset follows the budget as they grow up; hours set by hand are left alone.
+- **The week** (`coTrain`, from `coWeek`, after the world's events): each player trains by `fpTrainWeek` in `src/18-full-player.js`, which is Lily's weekly rules at the player's own age: skill XP (`trCalc` into `cmGain`), body (`bodyWeek`), energy, and the injury roll with Lily's injury lengths (`trInjWeeks`, now the one home of that draw). An injured player rests. In a week the pair played an event there is no training, only the event's body load and energy. Height growth uses Lily's spurt rule (`bodyGrowAt`, split out of `cmGrow`).
+- **Dice:** one roll of the seat's dice a week (`coDice`). Lily's career dice and the world's dice never move.
+- **One rating home:** a full player's rating comes from her skill sheet, so the world's yearly step (`wdSeason`) now skips full players. Lily's partner was already skipped.
+- **Results panel:** the events the two played together (still decided by the world's formula) and each player's place in her age group.
+- **The save:** a pair gains `tr`, `pk`, `B`, `st` (energy, weeks out, injuries per player) and `lw` (last week). A pair saved before this stage gets them at its first week. Fixture `v126-lily-coach-week.json`.
+- **Known gap until the second half:** coached players get no match XP yet, so training alone grows a junior about 3 rating points a year (measured: 31.4 to 34.4 on Balanced), while the world's curve for an average junior is 5 to 6 a year. Lily gets the rest from her matches. The second half (their matches through the engine, with Lily's match XP rule) should close it; the stage's acceptance check measures it.
+- **Checked by** `tests/coach.js` and `tests/full-player.js`.
+
+## 10. Open questions for Eli
 
 1. **Meeting Lily.** May your pair be in Lily's own age group, so the two seats can meet in a bracket? Stage 3 as planned keeps them in a different age group, which avoids one event having two watched matches at once.
 2. **Who the coach is.** A named character with a look, or just "Coach"? Stage 2 uses a name you type and no look.
