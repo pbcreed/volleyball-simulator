@@ -171,6 +171,7 @@
   function cmWorldWeek(c) {
     var W = c.world; if (!W || c.retired) return;
     fpSync(ptHome(c));
+    coWeek(c);   // the coach seat's week (src/36a): nothing unless c.coach exists
     var busy = {}; if (c.ev && c.ev.wd) c.ev.wd.f.forEach(function (x) { busy[x[0]] = busy[x[1]] = 1; });
     if (c.ev && c.ev.td) c.ev.td.dir.concat(c.ev.td.q).forEach(function (id) { if (id !== 'L') id.split('-').forEach(function (pid) { busy[+pid] = 1; }); });
     wdWeek(W, c.year, c.week, null, busy);

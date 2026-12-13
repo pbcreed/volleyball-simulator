@@ -2,7 +2,7 @@
 
 **Status:** the design is **approved** (Eli, 2026-12-13, his picks from the options page https://claude.ai/artifact/MLs5zrGMpStLY7Khb4ze6K). Eli said go on Stages 1 to 3 the same day (pick 10C). Later stages each wait for his go. Nothing here is built until its stage says so in section 6.
 
-Read this before you change coach mode code (`src/40-coach*.js`, names starting `co`) or the shared player rules it uses. How the world, the partner and the clock work today: `docs/world.md`, `docs/partners.md`, `docs/career-clock.md`.
+Read this before you change coach mode code (`src/36a-coach.js`, `src/36b-coach-screen.js`, names starting `co`) or the shared player rules it uses. How the world, the partner and the clock work today: `docs/world.md`, `docs/partners.md`, `docs/career-clock.md`.
 
 ## 1. What Eli picked
 
@@ -33,7 +33,7 @@ Read this before you change coach mode code (`src/40-coach*.js`, names starting 
 - **A full player is a world player with a sheet.** Lily's partner already works this way (`docs/partners.md`, Stage 0): skill sheet `s`, XP `xp`, body `bd` on her world player. A coached player is the same shape, made and removed by the same functions.
 - **The match engine's door stays shut.** Coaching may change only what the engine already takes: the two teams' ratings (through training), the game plan, a time-out, the lineup. No hidden coaching bonus.
 - **Its own dice.** Everything coach mode rolls uses its own fixed dice, saved with the coach seat. It never draws from Lily's career dice, the world's dice or a match's dice.
-- **Its own home.** Source parts `src/40-coach*.js`, every name starting `co`. It reads Lily's career and the world through their existing functions and never writes Lily's fields. Career code never reads coach fields; the clock calls one coach hook per day.
+- **Its own home.** Source parts `src/36a-coach.js` (rules) and `src/36b-coach-screen.js` (screen), every name starting `co`. It reads Lily's career and the world through their existing functions and never writes Lily's fields. Career code never reads coach fields; the clock calls one coach hook per day.
 - **The save.** One optional field, `c.coach`, with its own version number (shape in section 5). A career without it is exactly today's career. Old saves load unchanged; each stage that adds to the shape adds a fixture.
 - **A career without a coach seat does not change.** The balance baseline and the seeded Lily careers stay identical through every stage. With a coach seat the world can differ (your pair wins matches someone else would have): that is the living world, and it is the only way the seats touch.
 - **Realism first.** Every coaching rule and number gets a sourced entry in `docs/realism.md` before it is built. Where no good source exists the entry says so and the effect stays small.
@@ -45,9 +45,9 @@ Read this before you change coach mode code (`src/40-coach*.js`, names starting 
 - European age-group and Nations Cup events, 2026: the coach sits in the team area and may instruct at warm-up, time-outs, technical time-outs and set breaks, never during rallies; the coach or the captain calls the time-out ([CEV coaching guidelines 2026](https://inside.cev.eu/media/dnchtleq/2026-cev-coaching-guidelines_nationscuppreliminaryfinal.pdf)).
 - **Not confirmed:** whether coaches may sit with their pair on the senior pro tour in 2026; the international time-out counts (one per team per set and a technical time-out at 21 points in sets one and two, as the game plays today); current college scholarship and roster limits. Each is sourced into `docs/realism.md` before the stage that depends on it.
 
-## 5. The save (planned)
+## 5. The save
 
-`c.coach` = `{ v, r (its dice state), rep (coach reputation), job (rung: 'pair' first), pairs: [{ a, b (world player ids), tr (the week's training hours, Lily's shape), e (energy), since }], hist }`. Who the players are stays on their world players (`s`, `xp`, `bd`), as for Lily's partner. Stage 2 fixes the first version of this shape; the stage's pull request updates this section.
+`c.coach` (version 1, Stage 2) = `{ v, n (the coach's name), r (dice counter), rep (reputation, 0 for now), job ('pair'), y0 (first season), pairs: [{ a, b (world player ids), y0 }], yes: [ids who said yes and wait for a second], ask: { id: season asked }, last: { id, yes }, hist: [{ a, b, n, y0, y1, why }] }`. Who the players are stays on their world players: `s`, `xp`, `bd`, `g`, `cp` (ceilings), plus `co: 1` (a coach's player) and `k: 1` (kept). A career without `c.coach` is exactly today's career. Fixture: `tests/fixtures/v125-lily-coach.json`.
 
 ## 6. Stages
 
@@ -70,7 +70,16 @@ One stage at a time, each its own pull request, done when its checks pass. Stage
 - **One growth rule.** `cmGain(x, mult, tgt)` grows Lily when `tgt` is left out, exactly as before. With `tgt` = `{ s, xp, cap, age, sch }` it grows that player at her own age. `fpGain(p, x, mult, age, sch)` is the call for a full player; a partner made before ceilings existed uses the partner rule's 86.
 - **Save:** one new optional field on a world player, `cp`. Nothing makes it yet, so no save changes in this stage.
 
-## 8. Open questions for Eli
+## 8. Stage 2 as built (2026-12-13)
+
+- **The Coach tab** (`src/36b-coach-screen.js`) sits in Lily's career next to Team, on computer and phone. Without a seat it asks for a name. With a seat and no pair it lists an age group's free players to ask. With a pair it shows both players' cards (skills, with each ceiling in the tooltip) and former pairs.
+- **Asking** (`src/36a-coach.js`, `coAsk`): Lily's own age group is left out, and so is everyone tied to her story (her partner, rivals, kept players). A player's chance of yes runs from 2 in 10 for the best of her age group to 9 in 10 for the lowest, plus 0.4 points per reputation point (`CO_ASK`; a game assumption, no source found). One answer per player per season. After a first yes, only players born the same year can join her, so the pair stays in one age group as it grows up; everyone can be asked again for that new question, and the last one left always says yes.
+- **The pair** (`coPair`): both leave their old partners (who re-pair without dice), become full players on the seat's dice (`fpMake`), and are marked `co` and kept. The world never splits them by lot (`wdPair`).
+- **The seat's dice** (`coDice`): each roll is seeded from the world's seed and the seat's own counter `c.coach.r`. Lily's career dice and the world's dice never move.
+- **The week's hook** (`coWeek`, called from `cmWorldWeek`): a pair the world has parted (one stopped playing, or they reached different levels) ends: both are plain world players again and `hist` gets a line. Nothing else happens yet: no training, events or reputation until Stage 3 and Stage 5.
+- **Checked by** `tests/coach.js` (computer and phone).
+
+## 9. Open questions for Eli
 
 1. **Meeting Lily.** May your pair be in Lily's own age group, so the two seats can meet in a bracket? Stage 3 as planned keeps them in a different age group, which avoids one event having two watched matches at once.
 2. **Who the coach is.** A named character with a look, or just "Coach"? Stage 2 uses a name you type and no look.

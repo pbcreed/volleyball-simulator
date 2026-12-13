@@ -148,7 +148,7 @@
       if (typeof p.m !== 'number' || !p.m) return;
       var q = M[p.m], lv = wdLvl(p, y);
       if (!q || q.m !== p.i || q.st === 'x' || p.st === 'x' || wdLvl(q, y) !== lv || (lv === 'c' && q.sc !== p.sc)) { p.m = 0; return; }
-      if (mid || p.i > q.i || (only && only !== lv) || (p.rv && q.rv)) return;
+      if (mid || p.i > q.i || (only && only !== lv) || (p.rv && q.rv) || (p.co && q.co)) return;   // rivals and a coach's pair (src/36a) don't split by lot
       var s = lv === 'p' ? (wdOly(y - 1) ? stay.pOly : stay.p) : lv === 'c' ? stay.c : stay.y;
       if (wdR(W) > s) { p.m = 0; q.m = 0; }
     });
