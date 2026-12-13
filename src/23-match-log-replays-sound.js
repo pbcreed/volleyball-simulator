@@ -107,7 +107,7 @@
   var current = null;
   function envText(e) { if (!e || !e.beach) return 'Indoor: no wind, no sun.'; if (e.venue === 'gym') return 'Indoor sand gym: no wind, no sun, a loud crowd under the lights · Switch sides every 7 points.'; return (e.tod === 'night' ? 'Night under the lights · ' : e.tod === 'sunset' ? 'Sunset · ' : '') + (e.wx === 'hot' ? 'Hot: legs get heavy, tired players fade · ' : e.wx === 'drizzle' ? 'Drizzle: slick ball, more bump sets · ' : e.wx === 'overcast' ? 'Overcast · ' : '') + 'Wind: ' + ['calm', 'breezy', 'windy'][e.str] + (e.str ? (e.wind > 0 ? ' →' : ' ←') : '') + (e.sun ? ' · Sun in the eyes of whoever is on the left side' : '') + ' · Switch sides every 7 points.'; }
   // live timeout: the rest of the match is re-simulated from the current score with your timeout called
-  function toLeft() { if (!play || play.done || !play.ri || play.kr || krHeld() || (current && current.view)) return 0; var st = play.M.rallies[play.ri - 1].state; return st ? 1 - st.to[0] : 0; }
+  function toLeft() { if (!play || play.done || !play.ri || play.kr || krHeld() || (current && current.view && !current.co)) return 0; var st = play.M.rallies[play.ri - 1].state; return st ? 1 - st.to[0] : 0; }
   function fireSpec() { var c = C.cm; if (!current || !current.cm || !c || (c.specMode || 'auto') !== 'manual' || !c.spec) return null; var k = Object.keys(c.spec).filter(function (q) { return SPEC[q] && !SPEC[q].pas; })[0]; return k ? SPEC[k] : null; }
   function fireLeft() { if (!play || play.done || !play.ri || (current && current.view)) return 0; var st = play.M.rallies[play.ri - 1].state; return st && st.fset !== st.s && !(st.fire > 0) ? 1 : 0; }
   function liveFire() { var k = play.ri; if (!k || !fireLeft()) return; liveResim(k, 'fire'); var F = fireSpec(); try { addFeed('<div class="setline">' + esc(F ? F.ab : 'Ability') + ' fired: 8 rallies</div>'); } catch (x) {} }
@@ -715,7 +715,7 @@
     if (e.target.id === 'krUndo') { krTakeBack(); return; }
     if (e.target.id === 'krMode') { krManualSet(!krManual()); return; }
     if (e.target.id === 'krBtn') { if (play && play.krReq && !play.kr) play.krReq = false; else if (krCan()) play.krReq = true; krBtnUpd(); return; }
-    if (e.target.id === 'toBtn') { if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); mresCheckpoint(); } return; }
+    if (e.target.id === 'toBtn') { if (current && current.co) { if (toLeft() && play && !play.done && !play.toReq) coTalk('call'); return; } if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'musBtn2') { musToggle(); return; }
     if (e.target.id === 'sndBtn') { SND.on = !SND.on; e.target.setAttribute('aria-pressed', String(SND.on)); try { localStorage.setItem('eli-sound', SND.on ? '1' : '0'); } catch (x) {} if (!SND.on) ambStop(); else if (play && !play.done) ambStart(arena.env && arena.env.beach, arena.env && arena.env.str); return; }
     if (e.target.id === 'tagBtn') { showTags = !showTags; e.target.setAttribute('aria-pressed', String(showTags)); try { localStorage.setItem('eli-career-tags', showTags ? '1' : '0'); } catch (x) {} $('ticker').hidden = !showTags; return; }
