@@ -83,7 +83,17 @@ const lilySide = (cmJson) => { const c = JSON.parse(cmJson); delete c.coach; con
       await ev(page, 'save(true)');
       check(await stored(page) === s1 && await page.locator('.copair .coP').count() === 2, L + 'the seat and the pair are the same after a reload');
       pairs[lay.name] = JSON.stringify({ answers, pr, co: JSON.parse(s1).coach });
-      if (lay.name === 'computer' && process.env.WRITE_FIXTURE) fs.writeFileSync(path.join(__dirname, 'fixtures', 'v125-lily-coach.json'), await page.evaluate(() => localStorage.getItem('eli-career')));
+      // the training week panel
+      const pair0 = async () => JSON.parse(await stored(page)).coach.pairs[0];
+      check(await page.locator('[data-co=pre]').count() === 5 && await page.locator('[data-co=hr]').count() === 24 && (await pair0()).pk === 'bal', L + 'the Training week panel has five presets and a - and + for each of the 12 kinds of hours, on Balanced');
+      await page.locator('[data-co=pre][data-v=athl]').click(); await page.waitForTimeout(150);
+      const pA = await pair0(); check(pA.pk === 'athl' && pA.tr.str > 1, L + 'a preset button sets the pair\'s plan');
+      await page.locator('[data-co=hr][data-k=serve][data-d="0.5"]').click(); await page.waitForTimeout(150);
+      const pH = await pair0(); check(pH.pk === '' && pH.tr.serve === pA.tr.serve + 0.5, L + 'a + adds half an hour and the plan is then hand-set');
+      await page.locator('[data-co=pre][data-v=bal]').click(); await page.waitForTimeout(150);
+      check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), L + 'the Coach tab fits the screen');
+      if (lay.name === 'computer' && process.env.WRITE_FIXTURE) { await ev(page, 'coWeek(C.cm); save(true)'); }
+      if (lay.name === 'computer' && process.env.WRITE_FIXTURE) fs.writeFileSync(path.join(__dirname, 'fixtures', 'v126-lily-coach-week.json'), await page.evaluate(() => localStorage.getItem('eli-career')));
       check(!errs.length, L + 'no page errors ' + errs.slice(0, 2).join(' | '));
       await ctx.close();
     }
@@ -111,7 +121,16 @@ const lilySide = (cmJson) => { const c = JSON.parse(cmJson); delete c.coach; con
       out.pairDice = c.coach.r === r0 + 1 && W.r === wr && JSON.stringify(c.dk) === dk;
       out.oneAtATime = coAsk(c, G[1].i) === null;
       var c2 = JSON.parse(JSON.stringify(c)), W2 = c2.world; wdById(W2, a.i).st = 'x'; coWeek(c2); out.weekEnds = c2.coach.pairs.length === 0 && c2.coach.hist.length === 1 && !wdById(W2, b.i).s && !wdById(W2, b.i).co;
-      var same = JSON.stringify(c); coWeek(c); out.weekKeeps = JSON.stringify(c) === same;
+      var c3 = JSON.parse(JSON.stringify(c)), W3 = c3.world, strip = function (cc) { var q = JSON.parse(JSON.stringify(cc)); delete q.coach; q.world.P = q.world.P.filter(function (p) { return p.i !== a.i && p.i !== b.i; }); return JSON.stringify(q); };
+      var o0 = [wdById(W3, a.i).o, wdById(W3, b.i).o], bef = strip(c3), cd = JSON.stringify(c3.dk), r0 = c3.coach.r; coWeek(c3); var p3 = c3.coach.pairs[0];
+      out.weekKeeps = c3.coach.pairs.length === 1 && strip(c3) === bef && JSON.stringify(c3.dk) === cd;
+      out.trained = !!(p3.lw && p3.st && p3.st.length === 2 && p3.tr && p3.pk === 'bal') && c3.coach.r === r0 + 1 && p3.st[0].e !== 90;
+      var cA = JSON.parse(JSON.stringify(c)), cB = JSON.parse(JSON.stringify(c)), k; for (k = 0; k < 30; k++) { coWeek(cA); coWeek(cB); }
+      out.repeat = JSON.stringify(cA.coach) === JSON.stringify(cB.coach) && JSON.stringify(wdById(cA.world, a.i)) === JSON.stringify(wdById(cB.world, a.i));
+      var s30 = wdById(cA.world, a.i).s, s00 = a.s, up = 0; Object.keys(s30).forEach(function (x) { up += s30[x] - s00[x]; }); out.grew = up;
+      var cR = JSON.parse(JSON.stringify(c)); coPreset(cR, cR.coach.pairs[0], 'rest'); var eR; cR.coach.pairs[0].st = [{ e: 40, inj: 0, injN: 0 }, { e: 40, inj: 0, injN: 0 }]; coWeek(cR); eR = cR.coach.pairs[0].st[0].e; out.rest = eR > 40 && cR.coach.pairs[0].pk === 'rest';
+      var cH = JSON.parse(JSON.stringify(c)), prH = cH.coach.pairs[0], B = coPairBudget(cH, prH); coHours(cH, prH, 'serve', 0.5); out.hours = prH.pk === '' && prH.tr.serve === trPreset('bal', B).serve + 0.5; coHours(cH, prH, 'nope', 1); out.budget = B;
+      var vw = JSON.stringify(c); coPlanView(c, pr); out.viewPure = JSON.stringify(c) === vw;
       coEnd(c, pr, 'split'); var back = [a, b].map(function (p) { var q = JSON.parse(JSON.stringify(p)); delete q.k; delete q.m; return q; }), was = JSON.parse(snap).map(function (q) { delete q.k; delete q.m; return q; });
       out.endThin = JSON.stringify(back) === JSON.stringify(was); out.hist = c.coach.hist.length === 1 && c.coach.hist[0].why === 'split' && c.coach.pairs.length === 0;
       return out; })())`));
@@ -124,7 +143,11 @@ const lilySide = (cmJson) => { const c = JSON.parse(cmJson); delete c.coach; con
     check(R.lastYes, 'the last one left to ask always says yes');
     check(R.pairDice, 'making the pair uses one roll of the seat\'s own dice and none of the career\'s or the world\'s');
     check(R.oneAtATime, 'the first rung is one pair: nobody else can be asked while it lasts');
-    check(R.weekKeeps && R.weekEnds, 'the week\'s hook leaves a healthy pair alone and ends one the world has parted');
+    check(R.weekKeeps && R.weekEnds, 'the week\'s hook touches only the pair and the seat (not Lily, the rest of the world or the career\'s dice) and ends a pair the world has parted');
+    check(R.trained, 'a week trains the pair: a plan (Balanced to start), energy moves, a line for last week, one roll of the seat\'s dice');
+    check(R.repeat && R.grew > 0, 'thirty weeks of training repeat exactly and the players improve (+' + R.grew + ' skill points for one of them)');
+    check(R.rest, 'a Rest week refills energy');
+    check(R.hours && R.viewPure, 'hours move by the half hour (budget ' + R.budget + ' a week) and looking at the plan never changes the save');
     check(R.endThin && R.hist, 'a pair that ends: both are the same plain world players as before, and the seat keeps a line of history');
 
     // a season with a pair

@@ -1,13 +1,14 @@
   /* ---------- coach mode: the coach seat's rules (docs/coach-mode.md) ----------
      The coach seat lives inside Lily's career, in her world and on her clock: c.coach =
        { v, n coach's name, r dice counter, rep reputation, job rung ('pair'), y0 first season,
-         pairs: [{ a, b world player ids, y0 }], yes: [ids who said yes, waiting for a second], ask: { id: season asked },
+         pairs: [{ a, b world player ids, y0, tr the week's training hours (Lily's shape), pk the preset it came from ('' = set by hand), B the budget it was made for,
+                   st: [{ e energy, inj weeks out, injN }, ...] one per player, lw last week { w, ev, ups, hurt } }], yes: [ids who said yes, waiting for a second], ask: { id: season asked },
          last: { id, yes } the latest answer, hist: [{ a, b, n, y0, y1, why }] }.
      Coached players are full players (src/18) on their world players, marked co: 1 (and k: 1, kept).
      Rules here use their own dice (coDice), read Lily's career only through c.world, and write only c.coach and the
      coached players. Career code calls coWeek once a week and nothing else. Every name starts with co. */
   var CO_V = 1;
-  var CO_NEEDS = ['clamp', 'rnd', 'hashN', 'srng', 'fpMake', 'fpDrop', 'wdById', 'wdDiv', 'wdLvl', 'wdPair'];
+  var CO_NEEDS = ['clamp', 'rnd', 'hashN', 'srng', 'fpMake', 'fpDrop', 'fpTrainWeek', 'wdById', 'wdDiv', 'wdLvl', 'wdPair', 'wdWk', 'wdDec', 'trPreset', 'trNorm', 'trBudgetCM', 'TRK'];
   // asking a junior to train with you: the best in her age group says yes 2 times in 10 to an unknown coach, the lowest 9 in 10;
   // each reputation point adds 0.4 points (docs/realism.md has no source for this; a game assumption, kept simple)
   var CO_ASK = { top: 0.2, last: 0.9, rep: 0.004, lo: 0.1, hi: 0.97 };
@@ -67,6 +68,7 @@
     coDice(c, function () { fpMake(W, a); fpMake(W, b); });
     wdPair(W, W.y, true, wdLvl(a, W.y));   // their old partners find new ones; no dice
     var pr = { a: a.i, b: b.i, y0: W.y };
+    coPlanFix(c, pr);
     co.pairs.push(pr); return pr;
   }
   function coPlayers(c, pr) { var W = c.world, a = wdById(W, pr.a), b = wdById(W, pr.b); return a && b ? [a, b] : null; }
@@ -79,11 +81,43 @@
     if (co.hist.length > 30) co.hist.length = 30;
     co.pairs.splice(i, 1);
   }
-  // once a week, from the career's week end: a pair the world has parted (one stopped playing, or they left for different levels) ends
+  /* ---- Stage 3: the training week. One plan for the pair (they train together), Lily's own weekly rules per player (fpTrainWeek). ---- */
+  var CO_PRE = [['bal', 'Balanced'], ['skill', 'Skills'], ['athl', 'Athletic'], ['taper', 'Taper'], ['rest', 'Rest']];
+  function coAge(c, p) { return c.world.y - p.by; }
+  function coBudget(age) { return trBudgetCM({ stage: 'youth', age: age }); }   // a junior's weekly hours: Lily's own rule
+  function coPairBudget(c, pr) { var ps = coPlayers(c, pr); return ps ? coBudget(Math.min(coAge(c, ps[0]), coAge(c, ps[1]))) : 8; }
+  // a pair always has a plan and a state per player (a pair saved before Stage 3 gets them here, from the week's hook or a plan change)
+  function coPlanFix(c, pr) {
+    if (!pr.st) pr.st = [{ e: 90, inj: 0, injN: 0 }, { e: 90, inj: 0, injN: 0 }];
+    if (!pr.tr || (pr.pk && pr.B !== coPairBudget(c, pr))) coPresetSet(c, pr, pr.tr ? pr.pk : 'bal');   // a preset follows the budget as they grow up; hand-set hours are left alone
+    return pr;
+  }
+  // what the screen reads: never changes the save
+  function coPlanView(c, pr) { var q = coPlanFix(c, JSON.parse(JSON.stringify(pr))); return { tr: q.tr, pk: q.pk, st: q.st, B: coPairBudget(c, pr) }; }
+  function coPresetSet(c, pr, kind) {
+    var ps = coPlayers(c, pr), B = coPairBudget(c, pr), weak = null;
+    if (ps && ps[0].s && ps[1].s) SK.forEach(function (k) { if (k !== 'mental' && (weak === null || ps[0].s[k] + ps[1].s[k] < ps[0].s[weak] + ps[1].s[weak])) weak = k; });
+    pr.tr = trPreset(kind, B, weak); pr.pk = kind; pr.B = B;   // Skills leans on the pair's weakest skill
+  }
+  function coPreset(c, pr, kind) { if (!coPlayers(c, pr) || !CO_PRE.some(function (x) { return x[0] === kind; })) return; coPlanFix(c, pr); coPresetSet(c, pr, kind); }
+  function coHours(c, pr, k, d) { if (TRK.indexOf(k) < 0) return; coPlanFix(c, pr); var t = {}; TRK.forEach(function (x) { t[x] = pr.tr[x] || 0; }); t[k] += d; pr.tr = trNorm(t); pr.pk = ''; }
+  // did they play an event this week? (the world's events have run when the hook is called)
+  function coPlayed(p, wk) { return (p.res || []).some(function (x) { return wdDec(x).wk === wk; }); }
+  function coTrain(c, pr, yr, wkN) {
+    var ps = coPlayers(c, pr); if (!ps) return;
+    coPlanFix(c, pr);
+    var wk = wdWk(yr, wkN), B = coPairBudget(c, pr), ev = coPlayed(ps[0], wk) || coPlayed(ps[1], wk), lw = { w: wk, ev: ev ? 1 : 0, ups: [[], []], hurt: [0, 0] };
+    coDice(c, function () {
+      ps.forEach(function (p, i) { var r = fpTrainWeek(p, pr.st[i], pr.tr, coAge(c, p), wkN / 52 - 0.5, B, ev); lw.ups[i] = r.ups; lw.hurt[i] = r.hurt; });
+    });
+    pr.lw = lw;
+  }
+  // once a week, from the career's week end, after the world's events: each pair's training week, then a pair the world has parted (one stopped playing, or they left for different levels) ends
   function coWeek(c) {
     if (!coHas(c)) return;
     c.coach.pairs.slice().forEach(function (pr) {
       var ps = coPlayers(c, pr);
       if (!ps || ps[0].m !== ps[1].i || ps[1].m !== ps[0].i || ps[0].st === 'x' || ps[1].st === 'x') coEnd(c, pr, ps && (ps[0].st !== 'y' || ps[1].st !== 'y') ? 'grown' : 'split');
     });
+    c.coach.pairs.forEach(function (pr) { coTrain(c, pr, c.year, c.week); });
   }

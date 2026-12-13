@@ -687,7 +687,7 @@
     return t;
   }
   function cmInjure(c, R) {
-    var kn = R.knee >= R.shoulder; c.inj = kn ? 1 + Math.floor(rnd() * 4) : 1 + Math.floor(rnd() * 3); c.injN = (c.injN || 0) + 1;
+    var kn = R.knee >= R.shoulder; c.inj = trInjWeeks(R); c.injN = (c.injN || 0) + 1;
     cmNews('Injury: ' + oneOf(kn ? ['sore knee (jumper\'s knee)', 'heel pain from all the jumping', 'rolled an ankle', 'strained a hamstring'] : ['tweaked a shoulder', 'sore hitting shoulder', 'jammed a finger', 'tight back']) + '. Out ' + c.inj + ' week' + (c.inj > 1 ? 's' : '') + '.' + (R.over > 0 ? ' The extra hours caught up with her.' : ''), true);
   }
   /* ---- step 5 (Eli's pick 1C, first half): energy and injuries by day ----
