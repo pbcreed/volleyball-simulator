@@ -9,6 +9,7 @@
     <nav class="mmList" aria-label="Main menu">
       <button type="button" class="mmSm mmResume" id="mmResume" data-mm="resume" hidden>&#9654; Resume match</button>
       <button type="button" class="mmBig" data-mm="cm">Lily's Career</button>
+      <button type="button" class="mmBig" data-mm="co">Coach Mode</button>
       <button type="button" class="mmBig" data-mm="idle" hidden>Idle Tour</button>
       <button type="button" class="mmBig" data-mm="sim">Simulator</button>
       <button type="button" class="mmSm" data-mm="opt">Options</button>
@@ -24,6 +25,7 @@
   <nav class="tabs" aria-label="Mode"><button type="button" class="btn ghost" id="menuBtn" aria-label="Main menu">&#9664; Menu</button><span class="modeLbl" id="modeLbl"></span><button type="button" class="btn ghost" id="tabSim" aria-pressed="true"><span class="tl">Simulator</span><span class="ts">Sim</span></button><button type="button" class="btn ghost" id="tabCM" aria-pressed="false"><span class="tl">Lily's Career</span><span class="ts">Lily</span></button><span class="tabsp"></span><button type="button" class="btn ghost" id="musBtn" aria-pressed="true" aria-label="Music" title="Music">♪</button><button type="button" class="btn ghost" id="visBtn" aria-pressed="false" aria-label="Visuals"><span class="tl">Visuals</span><span class="ts">⚙</span></button></nav>
   <section class="card" id="visPanel" hidden><div class="row between"><h2>Visuals</h2><button type="button" class="btn ghost" id="visClose">Close</button></div><div class="mini">Court and scene settings apply to every match. Player looks (hair, face, tops, numbers, shorts, feet, hats, eyewear, gear) are edited on each player: your card, each roster teammate, the sideline, and Lily's style and look.</div><div class="setup" id="visGrid"></div><canvas id="visPrev" width="640" height="320" style="width:100%;aspect-ratio:2/1;image-rendering:pixelated;border:3px solid var(--line);border-radius:3px" role="img" aria-label="Scene preview"></canvas></section>
   <div id="idleRoot"><div id="idleTop"></div><div id="idleArenaSlot"></div><div id="idleBottom"></div></div>
+  <div id="coRoot"><div id="coScreen"></div><div id="coArenaSlot"></div></div>
   <div id="cmRoot"><div id="cmHud"></div><div id="cmScreen"></div><div id="cmArenaSlot"></div><nav id="cmNav" aria-label="Career"></nav><div id="cmToasts" aria-live="polite"></div><div id="cmOverlay" hidden></div><div id="cmStory"></div></div>
   <section class="card sim" aria-labelledby="sh">
     <h2 id="sh">Volley Sim</h2><div class="mini">Pick any two teams from your players, or play against random opponents at any level.</div>

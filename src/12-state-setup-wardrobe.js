@@ -1,6 +1,6 @@
   /* ---------- state ---------- */
   var eli = Object.assign({}, DEFAULT_ELI), eliMeta = null;
-  var C = { unl: {}, roster: JSON.parse(JSON.stringify(DEFAULT_ROSTER)), matches: [], eliLook: Object.assign({}, ELI_LOOK), fans: cleanFans(null), eliSR: cleanSR(null, ELI_SR), eliATK: cleanATK(null), tour: null, tourHist: [], cm: null, scene: {} };
+  var C = { unl: {}, roster: JSON.parse(JSON.stringify(DEFAULT_ROSTER)), matches: [], eliLook: Object.assign({}, ELI_LOOK), fans: cleanFans(null), eliSR: cleanSR(null, ELI_SR), eliATK: cleanATK(null), tour: null, tourHist: [], cm: null, co: null, scene: {} };
   C.roster.forEach(function (m) { m.sr = cleanSR(m.sr); m.atk = cleanATK(m.atk); m.g = guessG(m); });
   var setup = { fmt: 2, ev: 'League', mates: ['eli', 'tavren'], opps: [], len: 'best3', oppSrc: 'rand', oppMates: [], usSrc: 'mine', rollA: null };
   var ref = null, pending = 0, saveT = null, saveLz = 0, writing = Promise.resolve();
@@ -31,6 +31,7 @@
     o.tourHist = Array.isArray(raw && raw.tourHist) ? raw.tourHist.slice(-50) : [];
     // copy (not reference) saved objects: data loaded from the account save is read-only
     o.cm = raw && raw.cm && raw.cm.v === 1 ? JSON.parse(JSON.stringify(raw.cm)) : null;
+    o.co = raw && raw.co && raw.co.v === 1 && raw.co.world && raw.co.coach ? JSON.parse(JSON.stringify(raw.co)) : null;   // Coach Mode's own career (src/36c)
     o.ec = raw && raw.ec && raw.ec.v === 1 ? JSON.parse(JSON.stringify(raw.ec)) : null;
     o.scene = raw && raw.scene && typeof raw.scene === 'object' ? JSON.parse(JSON.stringify(raw.scene)) : {};
     o.idle = raw && raw.idle && raw.idle.v === 1 && Array.isArray(raw.idle.duo) && raw.idle.duo.length === 2 ? JSON.parse(JSON.stringify(raw.idle)) : null;
