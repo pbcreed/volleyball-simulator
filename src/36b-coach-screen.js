@@ -38,8 +38,25 @@
     L.sort(function (a, b) { return b.wk - a.wk; });
     var T = wdTable(W, wdLvl(ps[0], W.y), W.y, wk), rk = function (p) { for (var i = 0; i < T.length; i++) if (T[i].ids[0] === p.i) return (T[i].rk || i + 1); return T.length; };
     var rows = L.slice(0, 6).map(function (r) { return '<div class="corow"><b>' + (CO_TIERL[r.tier] || r.tier) + '</b><span class="mini">' + Math.floor(r.wk / 52) + ' · week ' + (r.wk % 52) + '</span><span>' + (FINL[r.fin] || r.fin) + '</span></div>'; }).join('');
-    return '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' <span class="tt" tabindex="0"' + tipA('Results', 'Their age group\'s events. Their own matches are played out point by point by the match engine, and each one teaches them something: more against a stronger team. Rankings count each junior\'s best four results of the last year.') + '>RESULTS</span></div>' +
-      '<div class="plan">' + ps.map(function (p) { return '<div><span class="mini">' + esc(p.n.split(' ')[0]) + '</span><b>' + wdDiv(W.y - p.by) + ' #' + rk(p) + '</b></div>'; }).join('') + '<div><span class="mini">Matches</span><b>' + (pr.w || 0) + '-' + (pr.l || 0) + '</b></div></div>' + coMatchesHtml(pr) + (rows ? '<div class="mini cosub">Finishes</div>' + rows : '<div class="mini">No events together yet.</div>') + '</section>';
+    return '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' <span class="tt" tabindex="0"' + tipA('Results', 'Their age group\'s events. Their own matches are played out point by point by the match engine, and each one teaches them something: more against a stronger team. Rankings count each junior\'s best four results of the last year. Stop for their matches: when on, the clock waits on Saturday at each of their matches so you can watch it or skip it; when off, their matches are played at the end of the week and you read the scores here.') + '>RESULTS</span></div>' +
+      '<div class="plan">' + ps.map(function (p) { return '<div><span class="mini">' + esc(p.n.split(' ')[0]) + '</span><b>' + wdDiv(W.y - p.by) + ' #' + rk(p) + '</b></div>'; }).join('') + '<div><span class="mini">Matches</span><b>' + (pr.w || 0) + '-' + (pr.l || 0) + '</b></div></div>' +
+      '<div class="seg cochips"><button type="button" class="btn' + (c.coach.stop ? '' : ' ghost') + '" data-co="stop" aria-pressed="' + !!c.coach.stop + '">Stop for their matches: ' + (c.coach.stop ? 'On' : 'Off') + '</button></div>' + coMatchesHtml(pr) + (rows ? '<div class="mini cosub">Finishes</div>' + rows : '<div class="mini">No events together yet.</div>') + '</section>';
+  }
+  // match day: the pair's next match waits for you (only with "Stop for their matches" on)
+  function coDayHtml(c, w) {
+    var S = w.S, d = S.m - S.o, odds = wdWin(S.m, S.o);
+    return '<section class="panel coday"><div class="ptitle px">' + icon('flag', 12) + ' <span class="tt" tabindex="0"' + tipA('Match day', 'Your pair\'s next match. Watch it on the court or skip it: either way it is the same match, point for point. Skip the day plays every match they have left in this event. The clock waits until their day is done.') + '>MATCH DAY</span></div>' +
+      '<div class="corow"><b>' + esc(w.ev) + '</b><span class="mini">' + (CO_RDL[w.fin] || w.fin) + (w.n ? ' · match ' + (w.n + 1) + ' today' : '') + '</span></div>' +
+      '<div class="plan"><div><span class="mini">Against</span><b>' + esc(S.oN) + '</b></div><div><span class="mini tt" tabindex="0"' + tipA('Ratings', 'Your pair\'s rating against theirs. ' + (Math.abs(d) < 1.5 ? 'An even match.' : d > 0 ? 'Your pair is the stronger team.' : 'They are the stronger team.')) + '>Ratings</span><b>' + Math.round(S.m) + ' v ' + Math.round(S.o) + '</b></div><div><span class="mini tt" tabindex="0"' + tipA('Chance', 'What the ratings alone say. The match itself is played out point by point.') + '>Chance</span><b>' + Math.round(odds * 100) + '%</b></div></div>' +
+      '<div class="seg cochips"><button type="button" class="btn" data-co="watch">Watch</button><button type="button" class="btn ghost" data-co="skip">Skip this match</button><button type="button" class="btn ghost" data-co="skipall">Skip the day</button></div></section>';
+  }
+  // watching: the match is already decided by its own dice, so this is the same match Skip would give
+  function coWatch(c) {
+    var w = coWaits(c); if (!w || cmBusy) return;
+    var S = w.S, M = coMatchSim(S);
+    cmBusy = true; renderCM();
+    launchMatch({ M: M, us: S.us, them: S.them, fmt: 2, len: S.len, plan: S.plan, crowd: 0.3, view: true, usLabel: S.us[0].name + ' + ' + S.us[1].name, themLabel: S.oN + ' (' + S.ev + ', ' + (CO_RDL[S.f] || S.f) + ')', evName: S.ev,
+      onDone: function () { cmBusy = false; coAnswer(C.cm, M); cmTab = 'coach'; save(); renderCM(); } });
   }
   function coHistHtml(co) {
     return co.hist.length ? '<section class="panel"><div class="ptitle px">' + icon('medal', 12) + ' FORMER PAIRS</div>' + co.hist.map(function (h) { return '<div class="corow"><b>' + esc(h.n) + '</b><span class="mini">' + h.y0 + (h.y1 > h.y0 ? ' to ' + h.y1 : '') + ' · ' + (h.why === 'grown' ? 'moved on from juniors' : 'went separate ways') + '</span></div>'; }).join('') + '</section>' : '';
@@ -51,8 +68,8 @@
       '<div class="costart"><input type="text" id="coName" maxlength="20" placeholder="Your name" aria-label="Your name as a coach" autocomplete="off"><button type="button" class="btn" data-co="start">Start coaching</button></div></section>';
     var co = c.coach;
     if (co.pairs.length) {
-      var pr = co.pairs[0], ps = coPlayers(c, pr), V = ps ? coPlanView(c, pr) : null;
-      return (ps ? '<section class="panel">' + head('Your pair', 'Coach ' + co.n + '\'s pair since ' + pr.y0 + ', playing ' + wdDiv(W.y - ps[0].by) + '.') + '<div class="copair">' + ps.map(function (p, i) { return '<div class="coP">' + coCard(W, p) + coStateHtml(V, pr, i) + '</div>'; }).join('') + '</div></section>' + coPlanHtml(c, pr) + coResultsHtml(c, pr) : '') + coHistHtml(co);
+      var pr = co.pairs[0], ps = coPlayers(c, pr), V = ps ? coPlanView(c, pr) : null, wt = ps ? coWaits(c) : null;
+      return (wt ? coDayHtml(c, wt) : '') + (ps ? '<section class="panel">' + head('Your pair', 'Coach ' + co.n + '\'s pair since ' + pr.y0 + ', playing ' + wdDiv(W.y - ps[0].by) + '.') + '<div class="copair">' + ps.map(function (p, i) { return '<div class="coP">' + coCard(W, p) + coStateHtml(V, pr, i) + '</div>'; }).join('') + '</div></section>' + coPlanHtml(c, pr) + coResultsHtml(c, pr) : '') + coHistHtml(co);
     }
     var divs = coDivs(cmDiv(c.week >= CM_BDAY ? c.age : c.age + 1)), first = co.yes.length ? wdById(W, co.yes[0]) : null;
     if (divs.indexOf(coDivSel) < 0) coDivSel = divs[0];
@@ -74,6 +91,10 @@
     if (a === 'start') { if (!coStart(c, ($('coName') || {}).value)) return; sfx('blip', 0.8); }
     else if (a === 'pre' && coHas(c) && c.coach.pairs[0]) { coPreset(c, c.coach.pairs[0], b.dataset.v); sfx('blip', 0.6); }
     else if (a === 'hr' && coHas(c) && c.coach.pairs[0]) { coHours(c, c.coach.pairs[0], b.dataset.k, +b.dataset.d); }
+    else if (a === 'watch') { coWatch(c); return; }
+    else if (a === 'skip' && coWaits(c)) { coAnswer(c, null); sfx('blip', 0.7); }
+    else if (a === 'skipall' && coWaits(c)) { coSkipAll(c); sfx('blip', 0.7); }
+    else if (a === 'stop' && coHas(c)) { if (c.coach.stop) { if (coMd(c) && !coMd(c).done) coSkipAll(c); delete c.coach.stop; } else c.coach.stop = 1; sfx('blip', 0.6); }
     else if (a === 'ask') { var y = coAsk(c, +b.dataset.id); if (y == null) return; sfx('blip', y ? 1 : 0.5); }
     else return;
     save(); renderCM();

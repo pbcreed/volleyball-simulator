@@ -264,21 +264,22 @@
   }
 
   // one event week for everyone: events Lily isn't playing (skip: their keys) and the odd mid-season pro split
-  function wdWeek(W, y, w, skip, busy, play) {
+  // only (optional): one level's events alone, ahead of the week's end (a coach's match day, src/36a)
+  function wdWeek(W, y, w, skip, busy, play, only) {
     var wk = wdWk(y, w), ev = wdEvents(y, w), used = {}, st = { games: 0, upsets: 0, gap: [[0, 0], [0, 0], [0, 0]] };   // st: the pro matches' upsets, for the realism check
     // the seed-gap rates count the top level only (Elite16, Worlds, Olympics), like the real FIVB and AVP numbers they are checked against
     var add = function (s2, top) { st.games += s2.games; st.upsets += s2.upsets; if (top) s2.gap.forEach(function (x, i) { st.gap[i][0] += x[0]; st.gap[i][1] += x[1]; }); };
     Object.keys(busy || {}).forEach(function (k) { used[k] = 1; });
     if (!ev.length) return st;
     ev.forEach(function (e) {
-      if (W.done[e.key] || (skip && skip[e.key])) return;
+      if (W.done[e.key] || (skip && skip[e.key]) || (only && e.lvl !== only)) return;
       if (e.tour) { add(wdTourRun(W, e, y, wk, used), /^(elite|worlds|olympics)$/.test(e.tier)); W.done[e.key] = 1; return; }
       var f = wdField(W, e, y, wk, e.n || WD_SET.n, e.lvl === 'p' ? used : null);
       if (e.lvl === 'p') f.forEach(function (t) { used[t.p[0].i] = used[t.p[1].i] = 1; });
       if (f.length >= 2) wdBracket(W, e, f, wk, play);
       W.done[e.key] = 1;
     });
-    if (ev.some(function (e) { return e.lvl === 'p'; })) {
+    if (!only && ev.some(function (e) { return e.lvl === 'p'; })) {
       var M = wdIdx(W), any = false;
       W.P.forEach(function (p) { if (p.st === 'p' && typeof p.m === 'number' && p.m && p.i < p.m && !(p.rv && M[p.m].rv) && wdR(W) < WD_SET.split) { M[p.m].m = 0; p.m = 0; any = true; } });
       if (any) wdPair(W, y, true, 'p');
