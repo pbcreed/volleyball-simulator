@@ -220,7 +220,7 @@
     off.name = p.n; off.look = Object.assign({}, cmWdLook(p), { body: off.look.body }); off.wid = p.i; off.arch = arch;
     var d = cmOvr(off.s) - o, age = W.y - p.by;
     Object.assign(off, cmTerms(d >= 3 ? 'star' : d <= -3 ? 'project' : 'grinder'), { growth: age <= 23 ? 'rising' : age >= 29 ? 'peaked' : 'steady' });
-    off.ask = cmRepAsk(c, ptAskOdds(d, fr, cmFit(c.arch, arch), typeof p.m === 'number' && p.m ? p.k || 1 : 0));   // her reputation (src/30e)
+    off.ask = cmRepAsk(c, ptAskOdds(d, fr, cmFit(c.arch, arch), typeof p.m === 'number' && p.m ? p.k || 1 : 0, c.stage));   // her reputation (src/30e)
     return off;
   }
   // the partner pick: the draft in youth, asking in college and the pros. She can only be kept if she isn't leaving (3B).

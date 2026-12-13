@@ -244,14 +244,17 @@
     return !(lv.st === 'talk' && rnd() < ptLeaveStay(c));
   }
   // Asking: how likely a player is to say yes. d = her OVR minus Lily's, fr = Lily's ranking (0 top, 1 bottom),
-  // fit from cmFit, mate = their own partnership (0 none, 1 new, 2+ settled). A player 4 or more below Lily always says yes,
-  // so Lily is never left without a partner.
-  var PT_ASK = { base: 0.65, rank: 0.5, gap: 0.06, fit: 0.1, mate: 0.06, mateMax: 0.18, sure: -4, lo: 0.05, hi: 0.97 };
-  function ptAskOdds(d, fr, fit, mate) {
+  // fit from cmFit, mate = their own partnership (0 none, 1 new, 2+ settled), st = Lily's stage. A player 4 or more below
+  // Lily always says yes, so Lily is never left without a partner.
+  // Each OVR point above Lily costs PT_ASK.gap, by stage (Eli, Dec 13, re-tune 3B): less in college, where a slightly better
+  // teammate says yes more often, and more as a pro, where a much better player rarely teams up with a weaker one.
+  var PT_ASK = { base: 0.65, rank: 0.5, gap: 0.06, gapBy: { college: 0.045, pro: 0.1 }, fit: 0.1, mate: 0.06, mateMax: 0.18, sure: -4, lo: 0.05, hi: 0.97 };
+  function ptAskOdds(d, fr, fit, mate, st) {
     if (d <= PT_ASK.sure) return { p: 1, why: ['She is rated below Lily: she always says yes'] };
     var p = PT_ASK.base, why = [], rk = PT_ASK.rank * (0.5 - fr), mt = Math.min(PT_ASK.mateMax, PT_ASK.mate * (mate || 0)), fa = fit === 'great' ? PT_ASK.fit : fit === 'poor' ? -PT_ASK.fit : 0;
+    var gp = d > 0 && PT_ASK.gapBy[st] != null ? PT_ASK.gapBy[st] : PT_ASK.gap;
     p += rk; why.push((rk >= 0 ? '+' : '') + Math.round(rk * 100) + '% Lily\'s ranking');
-    p -= PT_ASK.gap * d; if (d) why.push((d > 0 ? '-' : '+') + Math.round(Math.abs(PT_ASK.gap * d) * 100) + '% she is ' + Math.abs(Math.round(d)) + ' OVR ' + (d > 0 ? 'above' : 'below') + ' Lily');
+    p -= gp * d; if (d) why.push((d > 0 ? '-' : '+') + Math.round(Math.abs(gp * d) * 100) + '% she is ' + Math.abs(Math.round(d)) + ' OVR ' + (d > 0 ? 'above' : 'below') + ' Lily');
     p += fa; if (fa) why.push((fa > 0 ? '+' : '') + Math.round(fa * 100) + '% ' + fit + ' fit');
     p -= mt; if (mt) why.push('-' + Math.round(mt * 100) + '% she has a partner');
     return { p: Math.round(Math.max(PT_ASK.lo, Math.min(PT_ASK.hi, p)) * 100) / 100, why: why };
