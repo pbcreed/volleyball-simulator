@@ -23,6 +23,7 @@ When Eli decides something, list it under a **Decisions** heading in the pull re
 - Volleyball IQ (Key Rallies K4, 2026-12-06): IQ comes from Mental, Reading and age; real volleyball is the reference for what it does to the match numbers (let them move, then re-tune toward `docs/realism.md`); the team-level "They adjust" is removed; smarts are worth a small edge, as built. Details: `docs/key-rallies.md`, "K4 plan".
 - Player world and calendar (audit R11 and R12, 2026-12-06): a named field of players who age, improve and retire, with other teams' results from a quick formula and Lily's matches on the engine (W2); the world is made of individual players who pair up, and team points are the two players' points added together (U2); the calendar is a data table with the real tour shape: Futures, Challenge and Elite16 tiers, qualifiers, entry by ranking, World Championships, Olympics and The Finals, and the player chooses which events to enter (C2); the real rolling 365-day ranking (K2). Options doc: https://claude.ai/artifact/HUUN32Kk3QTCywC3xvi2sx. Build order not yet decided.
 - Key Rallies K4b (2026-12-07): smarter defense and deception in every doubles match. Who digs comes from where everyone stands; hard balls are dug from their path; hitters see the defense, the hole and an open net; hitters can hesitate and setters can fake on two, from their stats; seam calls on serves, digs and free balls, with Lily calling "mine" or "yours" in key rallies; real volleyball is the target, with realism gap 2 decided as option B. One pull request.
+- **Coach and manager mode** (approved 2026-12-13): its own mode, a coaching career ladder starting with one junior pair, in one living world shared with Lily. Picks and stages: `docs/coach-mode.md`.
 
 ## Open questions (Eli hasn't decided)
 - Key Rallies K3R playtest: does the planning → replay loop work (the replay right after your decisions, its lead-in, speed and camera, Skip replay)? Then K4.
@@ -37,6 +38,9 @@ When Eli decides something, list it under a **Decisions** heading in the pull re
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-13: The coach mode building thread may merge its own coach mode pull requests on green for the night of Dec 13. Eli.
+- 2026-12-13: Coach mode Stages 1 to 3 (shared player rules, the shell, a playable season with one junior pair) start now (10C). Later stages each wait for a go. Eli.
+- 2026-12-13: Coach and manager mode is approved as its own mode (options page https://claude.ai/artifact/MLs5zrGMpStLY7Khb4ze6K): a coaching career ladder starting with one junior pair (1E); the week is the practice planner, pairings and lineups, program management and opponent prep (2A to 2D); in matches the coach speaks only in the real windows and can draw up a rally at a time-out (3C); every coached match uses the full engine, shown as live score boxes (4C); an open partner market (5D); one living world shared with Lily, two seats (6D); coach reputation, job offers and legacy (7C, 7D); the world as it is (8A); part of the base game at launch (9A). Eli.
 - 2026-12-10: What Lily learns about opponents carries to the next meeting as scouting notes (choice 2C). Eli.
 - 2026-12-10: Take rally needs a data bar at least half full, with the cap of 3 per match kept (choice 13D). Eli.
 - 2026-12-10: Opponent habits scale with level and volleyball IQ; bad sets are shown clearly (choice 1C). Eli.
