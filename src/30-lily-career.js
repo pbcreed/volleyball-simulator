@@ -138,10 +138,11 @@
   function cmBest(a, b) { if (!a) return b; var ia = CM_FIN.indexOf(a), ib = CM_FIN.indexOf(b); return ib >= 0 && ib < ia ? b : a; }
   // XP into skills: younger players grow faster, growth slows near her ceiling, better schools train faster
   function cmGain(x, mult, tgt) {
-    var c = CM, T = tgt || c, ups = [], sch = c.stage === 'college' && c.school ? c.school.tb : 1;
+    // tgt (docs/coach-mode.md, Stage 1): another full player { s, xp, cap, age, sch? } grows by the same rule, at her own age
+    var c = CM, T = tgt || c, ups = [], sch = tgt ? tgt.sch || 1 : c.stage === 'college' && c.school ? c.school.tb : 1, age = tgt && tgt.age != null ? tgt.age : c.age;
     SK.forEach(function (k) {
       if (!x[k] || x[k] <= 0) return;
-      var capM = clamp((T.cap[k] - T.s[k]) / 18, 0.08, 1), before = T.s[k], add = x[k] * mult * cmAgeMult(c.age) * capM * sch * (tgt ? 1 : cmDiff(c, 'gro') * cmCoachX(c, k));
+      var capM = clamp((T.cap[k] - T.s[k]) / 18, 0.08, 1), before = T.s[k], add = x[k] * mult * cmAgeMult(age) * capM * sch * (tgt ? 1 : cmDiff(c, 'gro') * cmCoachX(c, k));
       T.xp[k] += add; if (!tgt && c._wk) c._wk.xp[k] = (c._wk.xp[k] || 0) + add; if (tgt && tgt.log) tgt.log[k] = (tgt.log[k] || 0) + add;
       while (T.xp[k] >= cmNeed(T.s[k]) && T.s[k] < 99) { T.xp[k] -= cmNeed(T.s[k]); T.s[k]++; }
       if (T.s[k] > before) ups.push(SKL[k] + ' ' + T.s[k]);
@@ -175,9 +176,11 @@
     return c;
   }
   var CM_PARCH = { defender: ['def', 'pass'], blocker: ['block', 'hit'], allround: [], setter: ['set', 'serve'] };
+  // a skill sheet around a rating, shaped by playing type (one draw per skill)
+  function cmGenSheet(base, arch) { var s = {}; SK.forEach(function (k) { s[k] = clamp(Math.round(base + rnd() * 6 - 3 + (CM_PARCH[arch].indexOf(k) >= 0 ? 6 : arch === 'allround' ? 1 : -2)), 5, 95); }); return s; }
   function cmGenPartner(base, archIn) {
-    var arch = archIn || oneOf(Object.keys(CM_PARCH)), s = {}, rp = function (k) { return LOOKS[k][Math.floor(rnd() * LOOKS[k].length)]; };
-    SK.forEach(function (k) { s[k] = clamp(Math.round(base + rnd() * 6 - 3 + (CM_PARCH[arch].indexOf(k) >= 0 ? 6 : arch === 'allround' ? 1 : -2)), 5, 95); });
+    var arch = archIn || oneOf(Object.keys(CM_PARCH)), rp = function (k) { return LOOKS[k][Math.floor(rnd() * LOOKS[k].length)]; };
+    var s = cmGenSheet(base, arch);
     var pbd = genBody('f', base * TVK, CM && CM.stage === 'youth' ? CM.age : null);
     return { name: cmName(), arch: arch, s: s, g: 'f', bd: pbd, look: Object.assign({}, BASE_LOOK, { body: pbd.build, hair: oneOf(['long', 'ponytail', 'ponytail', 'braids', 'bun', 'curly']), hc: LOOKS.hc[1 + Math.floor(rnd() * 4)], sk: rp('sk'), top: oneOf(['tank', 'sports bra', 'crop top']), slen: oneOf(['short', 'regular', 'compression']), shorts: rp('shorts'), head: oneOf(['none', 'visor', 'headband', 'none']), headc: rp('headc'), glasses: rnd() < 0.25 ? 'sunglasses' : 'none' }) };
   }
@@ -684,7 +687,7 @@
     return t;
   }
   function cmInjure(c, R) {
-    var kn = R.knee >= R.shoulder; c.inj = kn ? 1 + Math.floor(rnd() * 4) : 1 + Math.floor(rnd() * 3); c.injN = (c.injN || 0) + 1;
+    var kn = R.knee >= R.shoulder; c.inj = trInjWeeks(R); c.injN = (c.injN || 0) + 1;
     cmNews('Injury: ' + oneOf(kn ? ['sore knee (jumper\'s knee)', 'heel pain from all the jumping', 'rolled an ankle', 'strained a hamstring'] : ['tweaked a shoulder', 'sore hitting shoulder', 'jammed a finger', 'tight back']) + '. Out ' + c.inj + ' week' + (c.inj > 1 ? 's' : '') + '.' + (R.over > 0 ? ' The extra hours caught up with her.' : ''), true);
   }
   /* ---- step 5 (Eli's pick 1C, first half): energy and injuries by day ----

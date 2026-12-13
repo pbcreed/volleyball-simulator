@@ -170,10 +170,11 @@
   // end of each week: the rest of the world plays its events; her partner's rating follows their skill sheet
   function cmWorldWeek(c) {
     var W = c.world; if (!W || c.retired) return;
-    var p = ptHome(c); if (p) p.o = Math.round(cmOvr(p.s) * 10) / 10;
+    fpSync(ptHome(c));
     var busy = {}; if (c.ev && c.ev.wd) c.ev.wd.f.forEach(function (x) { busy[x[0]] = busy[x[1]] = 1; });
     if (c.ev && c.ev.td) c.ev.td.dir.concat(c.ev.td.q).forEach(function (id) { if (id !== 'L') id.split('-').forEach(function (pid) { busy[+pid] = 1; }); });
-    wdWeek(W, c.year, c.week, null, busy);
+    wdWeek(W, c.year, c.week, null, busy, coPlayFn(c));
+    coWeek(c);   // the coach seat's week, after the world's events (src/36a): nothing unless c.coach exists
   }
 
   /* ---- Lily's ranking (decision K2): her place in the world's table at her level (src/17 wdTable). Youth: her own best

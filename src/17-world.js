@@ -112,7 +112,7 @@
     W.y = y;
     for (var i = 0; i < WD_SET.cohort; i++) wdAdd(W, y - 11);
     W.P.forEach(function (p) {
-      if (p.st === 'x' || p.m === 'L') return;
+      if (p.st === 'x' || p.m === 'L' || p.s) return;   // a full player's rating comes from her skill sheet (src/18), not from the curve
       var age = y - p.by, dev = p.o - p.pt * wdAgeF(age - 1);   // form above or below their curve fades, plus a new year's luck
       p.o = wdR1(wdClamp(p.pt * wdAgeF(age) + dev * 0.6 + wdN(W) * 1.2, 1, 99));
     });
@@ -148,7 +148,7 @@
       if (typeof p.m !== 'number' || !p.m) return;
       var q = M[p.m], lv = wdLvl(p, y);
       if (!q || q.m !== p.i || q.st === 'x' || p.st === 'x' || wdLvl(q, y) !== lv || (lv === 'c' && q.sc !== p.sc)) { p.m = 0; return; }
-      if (mid || p.i > q.i || (only && only !== lv) || (p.rv && q.rv)) return;
+      if (mid || p.i > q.i || (only && only !== lv) || (p.rv && q.rv) || (p.co && q.co)) return;   // rivals and a coach's pair (src/36a) don't split by lot
       var s = lv === 'p' ? (wdOly(y - 1) ? stay.pOly : stay.p) : lv === 'c' ? stay.c : stay.y;
       if (wdR(W) > s) { p.m = 0; q.m = 0; }
     });
@@ -214,7 +214,9 @@
   function wdSlots(n) { var s = [1]; while (s.length < n) { var m = s.length * 2 + 1, t = []; s.forEach(function (x) { t.push(x, m - x); }); s = t; } return s; }
 
   // an event Lily isn't in: a seeded bracket, every match by the formula. Returns the upset count for the realism check.
-  function wdBracket(W, ev, field, wk) {
+  // play (optional): a caller's own match. play(teamA, teamB, ev, the loser's finish) returns true when A won, or null to keep the formula's answer.
+  // The formula's roll is always drawn first, so everyone else's dice are the same with or without it.
+  function wdBracket(W, ev, field, wk, play) {
     var S = wdSeeded(field, wk), n = 1; while (n < S.length) n *= 2;
     var slots = wdSlots(n).map(function (sd) { return S[sd - 1] ? { t: S[sd - 1], sd: sd } : null; });
     var fin = {}, st = { games: 0, upsets: 0, gap: [[0, 0], [0, 0], [0, 0]] }, rounds = Math.log(n) / Math.log(2), r = 0;
@@ -224,7 +226,8 @@
       for (var i = 0; i < slots.length; i += 2) {
         var a = slots[i], b = slots[i + 1];
         if (!a || !b) { next.push(a || b); continue; }
-        var aw = wdR(W) < wdWin(a.t.o, b.t.o), win = aw ? a : b, lose = aw ? b : a;
+        var aw = wdR(W) < wdWin(a.t.o, b.t.o), pv = play ? play(a.t, b.t, ev, finOf(r)) : null; if (pv != null) aw = !!pv;
+        var win = aw ? a : b, lose = aw ? b : a;
         st.games++; if (win.sd > lose.sd) st.upsets++;
         var gb = Math.abs(a.sd - b.sd) <= 4 ? 0 : Math.abs(a.sd - b.sd) <= 12 ? 1 : 2; st.gap[gb][1]++; if (win.sd < lose.sd) st.gap[gb][0]++;   // better seed won, by seed gap
         fin[lose.t.id] = finOf(r); next.push(win);
@@ -261,7 +264,7 @@
   }
 
   // one event week for everyone: events Lily isn't playing (skip: their keys) and the odd mid-season pro split
-  function wdWeek(W, y, w, skip, busy) {
+  function wdWeek(W, y, w, skip, busy, play) {
     var wk = wdWk(y, w), ev = wdEvents(y, w), used = {}, st = { games: 0, upsets: 0, gap: [[0, 0], [0, 0], [0, 0]] };   // st: the pro matches' upsets, for the realism check
     // the seed-gap rates count the top level only (Elite16, Worlds, Olympics), like the real FIVB and AVP numbers they are checked against
     var add = function (s2, top) { st.games += s2.games; st.upsets += s2.upsets; if (top) s2.gap.forEach(function (x, i) { st.gap[i][0] += x[0]; st.gap[i][1] += x[1]; }); };
@@ -272,7 +275,7 @@
       if (e.tour) { add(wdTourRun(W, e, y, wk, used), /^(elite|worlds|olympics)$/.test(e.tier)); W.done[e.key] = 1; return; }
       var f = wdField(W, e, y, wk, e.n || WD_SET.n, e.lvl === 'p' ? used : null);
       if (e.lvl === 'p') f.forEach(function (t) { used[t.p[0].i] = used[t.p[1].i] = 1; });
-      if (f.length >= 2) wdBracket(W, e, f, wk);
+      if (f.length >= 2) wdBracket(W, e, f, wk, play);
       W.done[e.key] = 1;
     });
     if (ev.some(function (e) { return e.lvl === 'p'; })) {

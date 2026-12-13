@@ -25,7 +25,7 @@
 //                      athletic  Athletic preset (strength, jump, sand speed), picks the "rising" partner.
 //                      setonce   A casual player: Balanced once at 12, never opens Train again, takes the
 //                                first partner and offer, never learns abilities by hand.
-//                      grinder   Drags every training slider to the max (well over budget), never tapers.
+//                      grinder   Fills every training hours row to its max (well over budget), never tapers.
 //   --json FILE      Also writes a summary (birthdays, injuries, problems, result) as JSON.
 //
 // Exit code 0 = played through cleanly. 1 = page errors, a lost save, or the game got stuck.
@@ -165,8 +165,11 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
     // the phone's stat strip has no stage line: read the stage (and specializations, which the computer HUD lists) from the save
     if (!stage) stage = await page.evaluate(() => { try { const c = JSON.parse(localStorage.getItem('eli-career')).cm, sp = Object.keys(c.spec || {}).filter((k) => c.spec[k] > 0).map((k) => k + ' ' + ['', 'I', 'II', 'III'][c.spec[k]]); return (c.stage || '') + (sp.length ? ' · ' + sp.join(', ') : ''); } catch (e) { return ''; } });
     const energy = +((h.match(/Energy (\d+)/) || [])[1] || 100);
+    // injuries: the game's own count in the save (c.injN). The computer's top bar doesn't always say "Injured", so
+    // reading the screen alone missed every injury on the computer layout (nightly Dec 10-12: 0 on computer, 6-9 on phone).
     const injured = /Injured|injured, out/.test(h);
-    if (injured && !wasInjured) { injuries++; log('  injured (age ' + age + ', energy ' + energy + ')'); }
+    const injN = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('eli-career')).cm.injN || 0; } catch (e) { return 0; } });
+    if (injN > injuries || (injured && !wasInjured && injN === 0)) { injuries = Math.max(injN, injuries + 1); log('  injured (age ' + age + ', energy ' + energy + ')'); }
     wasInjured = injured;
     if (age !== null && age !== lastAge) {
       const rec = (h.match(/Record (\d+-\d+)/) || [])[1] || '';
@@ -241,7 +244,8 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
     if (STRATEGY === 'grinder') {
       if (maxedAt !== lastBudget && await tab('train')) {   // drag every slider to its max, like a player going all in
         await click('[data-act=sub][data-v=hours]');
-        const n = await page.evaluate(() => { const els = [].filter.call(document.querySelectorAll('#cmRoot input[type=range][data-tr]'), (e) => e.offsetParent); els.forEach((e) => { e.value = e.max; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); return els.length; });
+        // Lily's hours are half-hour block rows (since the day-by-day week plan, #142): press each row's + until it stops
+        const n = await page.evaluate(() => { const rows = [].filter.call(document.querySelectorAll('#cmRoot .hb[data-hbk]'), (e) => e.offsetParent); rows.forEach((r) => { for (let i = 0; i < 80; i++) { const p = r.querySelector('[data-hb="1"]'); if (!p || p.getAttribute('aria-disabled') === 'true') break; p.click(); } }); return rows.length; });
         log('  grinder: maxed ' + n + ' sliders'); maxedAt = lastBudget; plan = 'max'; await tab('home');
       }
     } else {
