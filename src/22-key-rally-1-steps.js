@@ -316,10 +316,12 @@
   var KR_READ_FX = { stop: 150, win: 320 };   // ms the step freezes, and how long that freeze is let through (src/22-match-playback)
   function krReadMoment(R, K, t0, t1, motion) {
     var j = K && K.hist ? K.hist.length - 1 : -1, h = j >= 0 ? K.hist[j] : null; if (!h) return;
+    var swE = R.tl.acts.filter(function (a) { return a.a === 'attack' && a.s === 0 && a.i === K.ci && a.t > t0 && a.t <= t1; })[0];   // Dec 14: she saw the block and changed her pick: say so as she swings
+    if (swE) { var swEv = tlrEvs(R.r, R.tl)[R.tl.acts.indexOf(swE)]; if (swEv && swEv.adj) { if (arena.sides[0][1 - K.ci]) R.tags = (R.tags || []).concat([{ pl: arena.sides[0][1 - K.ci], txt: KC_SWITCH[(K.k + j) % KC_SWITCH.length], t0: swE.t, t1: swE.t + 1.3, res: Infinity, good: null, stamp: 'cheer', ping: true }]); } }
     var f = krOutcome(K, h, R.r.ev, R.tl, 0), rs = f && f.read === true && f.mine ? kcResT(R.tl, h) : null;
     if (rs == null || !isFinite(rs) || rs <= t0 || rs > t1) return;
     var her = arena.sides[0][K.ci], mate = arena.sides[0][1 - K.ci];
-    R.tags = [{ pl: her, txt: f.called === true ? 'Called it!' : 'Read it!', t0: rs, t1: rs + 1.5, res: Infinity, good: null, row: 0, stamp: 'read' }];
+    R.tags = (R.tags || []).concat([{ pl: her, txt: f.called === true ? 'Called it!' : 'Read it!', t0: rs, t1: rs + 1.5, res: Infinity, good: null, row: 0, stamp: 'read' }]);
     if (mate) R.tags.push({ pl: mate, txt: KC_CHEER[(K.k * 3 + j) % KC_CHEER.length], t0: rs + 0.25, t1: rs + 1.6, res: Infinity, good: null, stamp: 'cheer' });
     R.cues.push({ t: rs, fn: function () {
       var nw = performance.now(), b = arena.ball; R.rdAt = nw; arena.cheer = nw;

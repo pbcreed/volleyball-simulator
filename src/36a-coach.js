@@ -227,9 +227,10 @@
     md.ans[w.S.key] = coMatchApply(c, pr, w.S, M || coMatchSim(w.S)) ? 1 : 0;
     if (!coWaits(c)) coCommit(c);
   }
-  // Saturday with the stop on and no match for the pair in the look-ahead: their age group's events are still played now, from
-  // the same world dice the look-ahead used. Left to the week's end they would be drawn after the other levels' events, from
-  // other dice, and could then hold a match for the pair that the calendar never stopped for.
+  // With "Stop for their matches" on, coWaits looks ahead on a copy of the world with only the pair's level. When that look finds
+  // no match for the pair, the Saturday plays nothing, and the week's end would play every level in a different order on
+  // different dice, so the pair could land in a match the calendar never stopped for. Play the pair's level first, as the
+  // look-ahead did, so the week's end finds nothing new for them.
   function coSettle(c) {
     if (!coHas(c) || !c.coach.stop || !c.coach.pairs.length || cmDay(c) < CM_EVDAY || coMd(c) || coWaits(c)) return;
     var W = c.world, ps = coPlayers(c, c.coach.pairs[0]); if (!ps) return;

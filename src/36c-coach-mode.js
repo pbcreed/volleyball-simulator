@@ -16,7 +16,7 @@
   function coStepDay(c) {
     if (!coHas(c)) return 'none';
     if (coWaits(c)) return 'need';
-    coSettle(c);   // with the stop on, a Saturday without a match for the pair still plays their age group's events now (src/36a)
+    coSettle(c);
     if (c.day < 6) { c.day++; return 'day'; }
     wdWeek(c.world, c.year, c.week, null, null, coPlayFn(c));
     coWeek(c);

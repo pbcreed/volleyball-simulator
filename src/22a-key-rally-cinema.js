@@ -35,6 +35,7 @@
     for (var j = 0; j < tl.acts.length; j++) { var a = tl.acts[j]; if (a.t <= h.t + 1e-6 || a.a === 'block jump') continue; if (k++ === n) return a.t; }
     var lf = tl.fl[tl.fl.length - 1]; return lf ? lf.t0 + lf.T : tl.end;
   }
+  var KC_SWITCH = ['Smart!', 'Nice switch!', 'Good eyes!', 'There you go!'];
   var KC_CHEER = ['Knew it!', 'Great read!', 'Called it!', 'Nice eyes!', 'You saw that!', 'All day!'];
   // everything K7 needs, worked out once when the replay starts
   function kcPlan(R) {
@@ -50,6 +51,11 @@
       var fin = a.a === 'attack' && !big && (/^(roll|cut|poke|highline|soft|tip)$/.test(e.dir || '') || swKind(e) !== 'hard');
       if (big) slow.push({ t0: a.t - FX.slowBigPre, t1: a.t + FX.slowBigPost, k: FX.slowBig });
       else if (fin) slow.push({ t0: a.t - FX.slowSoftPre, t1: a.t + FX.slowSoftPost, k: FX.slowSoft });
+    });
+    // Eli, Dec 14: when Lily sees the block and changes her pick, her partner says so as she swings
+    tl.acts.forEach(function (a, j) {
+      var e = EV[j]; if (!e || a.a !== 'attack' || !(a.s === 0 && a.i === me) || !e.adj) return;
+      var mate0 = arena.sides[0][1 - me]; if (mate0) tags.push({ pl: mate0, txt: KC_SWITCH[(play.ri + j) % KC_SWITCH.length], t0: a.t, t1: a.t + 1.3, res: Infinity, good: null, stamp: 'cheer', ping: true });   // Eli, Dec 14 (1F, 2A): her partner says it as she swings
     });
     // 4C: the turning point, the touch that decided the rally (not hers, not a hero shot): an error, a touch the losing
     // side got poorly, else the winners' last dig that kept the rally alive
@@ -110,9 +116,11 @@
       var dx = b1.x - b0.x, dy = b1.y - b0.y, L = Math.sqrt(dx * dx + dy * dy);
       if (L > 2) items.push({ d: clamp(arena.ball.d, 0, 1) - 0.0005, draw: function () {
         var ux = dx / L, uy = dy / L;
-        [[-3, 9], [0, 14], [3, 9]].forEach(function (q) {
-          var ox = -uy * q[0], oy = ux * q[0], sx = b1.x - ux * 5 + ox, sy = b1.y - 1 - uy * 5 + oy;
-          cx.globalAlpha = 0.55; line(sx, sy, sx - ux * q[1], sy - uy * q[1], white);
+        // Eli, Dec 14: a hard ball must feel fast. Five streaks, longer the faster it moves, and a hot core right behind it
+        var sp = Math.min(2.2, 0.8 + L / 14);
+        [[-6, 8], [-3, 16], [0, 26], [3, 16], [6, 8]].forEach(function (q, i) {
+          var ox = -uy * q[0], oy = ux * q[0], sx = b1.x - ux * 5 + ox, sy = b1.y - 1 - uy * 5 + oy, ln = Math.round(q[1] * sp);
+          cx.globalAlpha = i === 2 ? 0.8 : 0.5; line(sx, sy, sx - ux * ln, sy - uy * ln, i === 2 ? tok('--fx-hard') : white);
         });
         cx.globalAlpha = 1;
       } });
@@ -139,6 +147,7 @@
       cx.font = '6px "Press Start 2P", monospace'; cx.textAlign = 'left';
       var txt = g.txt.toUpperCase(), tw = Math.ceil(cx.measureText(txt).width), w = tw + 6 + (done ? 9 : 0), x0 = Math.round(clamp(p.x - w / 2, 2, W - w - 2)), y0 = Math.round(clamp(p.y - 11 - 13 * (g.row || 0), 2, H - 13));
       var edge = g.turn || g.stamp === 'cheer' ? '#FFFFFF' : g.stamp ? tok('--good') : gold;
+      if (g.ping && !g.fired) { g.fired = true; if (speed < 8) sfx('tap', 0.8); }   // the soft ping of a switch (1F)
       if (g.stamp === 'read' && !g.fired) { g.fired = true; arena.crowdOoh = performance.now(); if (speed < 8) sfx('clap', 0.7); }   // 6C: the crowd reacts once
       px(cx, x0 - 1, y0 - 1, w + 2, 12, edge); px(cx, x0, y0, w, 10, ink);
       cx.fillStyle = pal(edge); cx.fillText(txt, x0 + 3, y0 + 8);
