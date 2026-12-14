@@ -278,7 +278,8 @@
     coDice(c, function () {
       ps.forEach(function (p, i) {
         var st = pr.st[i], o = { lift: coLift(coTrainMul(c, p, st, pr)), risk: coRisk(at.phy), tire: 2 - coAtMul(at.phy) };
-        var r = fpTrainWeek(p, st, pr.tr, coAge(c, p), wkN / 52 - 0.5, B, ev, o); lw.ups[i] = r.ups; lw.hurt[i] = r.hurt;
+        var was = st.inj > 0, r = fpTrainWeek(p, st, coFoPlan(pr, i), coAge(c, p), wkN / 52 - 0.5, B, ev, o); lw.ups[i] = r.ups; lw.hurt[i] = r.hurt;
+        if (!ev && !was) coMoAdd(st, coLoadMo(c, p, pr.tr, B));   // a Workhorse likes a full week and a Free spirit a light one (Stage 6)
         coMoAdd(st, (CO_MO.rest + (at.mot - CO_AT0) * CO_MO.mot - coMo(st)) * CO_MO.back - (r.hurt ? CO_MO.hurt : 0) - (st.e < CO_MO.tiredE ? CO_MO.tired : 0));
       });
     });
@@ -287,6 +288,7 @@
     if (!out) { coChem(c, pr, 'com', PT_CP.week.com); coChem(c, pr, 'tru', PT_CP.week.tru); }
     if (!ev) coChem(c, pr, 'rhy', out ? PT_CP.apart : PT_CP.day * PT_SH.cap.youth);
     pr.lw = lw;
+    coCtlWeek(c, pr, wk, ev);
     var bits = ps.map(function (p, i) { return lw.hurt[i] ? coFirst(p) + ' is hurt, out ' + lw.hurt[i] + ' wk' + (lw.hurt[i] > 1 ? 's' : '') : lw.ups[i].length ? coFirst(p) + ' +' + lw.ups[i].join(', +') : ''; }).filter(function (x) { return x; });
     if (bits.length) coNews(c, 'Training: ' + bits.join(' · '));
   }
@@ -330,6 +332,7 @@
     }
     var MF = coMatchFx(c, pr); ptFxApply(us, MF);   // chemistry and style fit, by the partner rule: Trust -> morale, Rhythm -> the set, Communication -> calls and receive
     var plan = autoPlan({ net: netOf('f', age), age: age, autoFire: true, opp: them, chem: MF.com, blocker: us[0].block >= us[1].block ? 'eli' : 'partner' }, us, them);
+    coGpApply(pr, plan);   // the coach's standing match plan (Stage 6); none set, and it is the pair's own plan
     return { key: coKey(ev, fin, opp), us: us, them: them, plan: plan, len: fin === 'pool' || fin === 'early' ? 'one21' : 'best3', seed: seed, oN: oN, o: opp.o, m: mine.o, ev: ev.name, f: fin, uN: cmSurname(ps[0]) + ' / ' + cmSurname(ps[1]), pr2: pr2 ? coPrKey(pr2) : '' };
   }
   function coMatchSim(S) { return seededSim(S.us, S.them, 2, S.plan, S.len, S.seed); }
@@ -386,7 +389,7 @@
     if (!coHas(c) || !c.coach.stop || !c.coach.pairs.length || !c.world || c.retired || c.pending || c.ev || cmDay(c) < CM_EVDAY) return [];
     var md = coMd(c); if (md && md.done) return [];
     var L = coLvls(c); if (!L.length) return [];
-    var k = [c.world.seed, wdWk(c.year, c.week), c.world.r, coFocus(c), md ? Object.keys(md.ans).sort().join(',') : ''].concat(c.coach.pairs.map(coPrKey)).join('|');
+    var k = [c.world.seed, wdWk(c.year, c.week), c.world.r, coFocus(c), md ? Object.keys(md.ans).sort().join(',') : '', coCtlKey(c)].concat(c.coach.pairs.map(coPrKey)).join('|');
     if (coPM.c !== c || coPM.k !== k) coPM = { c: c, k: k, v: coProbe(c, L) };
     return coPM.v;
   }
@@ -406,7 +409,7 @@
         busy[coPrKey(pr)] = 1; if (pa && pb) busy[coPrKey(pb)] = 1;
         unsure[ta.id] = unsure[tb.id] = 1;
         return null;
-      }, lvl);
+      }, lvl, coEntFn(c));
     });
     return hits.map(function (h) { return { pr: h.pr, pr2: h.pr2, S: coMatchSet(c, h.pr, h.mine, h.opp, h.ev, h.fin, h.pr2), ev: h.ev.name, fin: h.fin, n: md && md.n ? md.n[coPrKey(h.pr)] || 0 : 0 }; });
   }
@@ -446,7 +449,7 @@
   // look-ahead did, so the week's end finds nothing new for them.
   function coSettle(c) {
     if (!coHas(c) || !c.coach.stop || !c.coach.pairs.length || cmDay(c) < CM_EVDAY || coMd(c) || coWaits(c)) return;
-    coLvls(c).forEach(function (lvl) { wdWeek(c.world, c.year, c.week, null, null, coPlayFn(c), lvl); });
+    coLvls(c).forEach(function (lvl) { wdWeek(c.world, c.year, c.week, null, null, coPlayFn(c), lvl, coEntFn(c)); });
   }
   function coSkipAll(c) { var n = 0; while (coWaits(c) && n++ < 40) coAnswer(c, null); }
   function coCommit(c) {
@@ -460,7 +463,7 @@
           var a = md.ans[coKey(ev, fin, pa ? tb : ta)];
           if (a == null) a = coMatch(c, pa || pb, pa ? ta : tb, pa ? tb : ta, ev, fin, pa && pb ? pb : null) ? 1 : 0;   // never expected: a match the look-ahead did not see is played now
           return pa ? !!a : !a;
-        }, lvl);
+        }, lvl, coEntFn(c));
       });
     } finally { P.forEach(function (p) { p.o = now[p.i]; fpSync(p); }); }
     md.done = 1; md.ans = {}; delete md.live; delete md.acts;
@@ -477,7 +480,7 @@
   }
   function coSeason(c, lvl) {
     var out = [], W = c.world;
-    for (var w = 1; w <= 52; w++) wdEvents(c.year, w).forEach(function (e) { if (e.lvl === lvl) out.push({ name: e.name, tier: e.tier, w: w, done: !!W.done[e.key] }); });
+    for (var w = 1; w <= 52; w++) wdEvents(c.year, w).forEach(function (e) { if (e.lvl === lvl) out.push({ key: e.key, name: e.name, tier: e.tier, w: w, done: !!W.done[e.key] }); });
     return out;
   }
   // once a week, from the career's week end, after the world's events: each pair's training week, then a pair the world has parted (one stopped playing, or they left for different levels) ends
