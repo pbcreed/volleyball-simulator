@@ -19,7 +19,7 @@
     if (coDayOn(c)) coCommit(c);   // a match day left open with nothing waiting (a save from an older build whose bracket has since changed): close it
     coSettle(c);
     if (c.day < 6) { c.day++; return 'day'; }
-    wdWeek(c.world, c.year, c.week, null, null, coPlayFn(c));
+    wdWeek(c.world, c.year, c.week, null, null, coPlayFn(c), null, coEntFn(c));
     coWeek(c);
     c.day = 0; c.week++;
     if (c.week > 52) { c.year++; c.week = 1; wdSeason(c.world, c.year); coCarYear(c); }

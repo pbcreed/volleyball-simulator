@@ -197,9 +197,11 @@
   }
 
   // an event's entry list: teams near the event's level (the top events take the teams with the most points)
-  function wdField(W, ev, y, wk, n, skip, width) {
+  // add (optional): team ids entered ahead of the draw (a coach's entry, src/36f); never for a field taken from the top
+  function wdField(W, ev, y, wk, n, skip, width, add) {
     var T = wdTeams(W, ev.lvl, y, ev.sc).filter(function (t) { return !skip || (!skip[t.p[0].i] && !skip[t.p[1].i]); }), out = [];
     if (ev.top) return T.sort(function (a, b) { return (wdTeamEntry(b, wk) - wdTeamEntry(a, wk)) || (b.o - a.o); }).slice(0, n);
+    if (add) T = T.filter(function (t) { if (!add[t.id] || out.length >= n) return true; out.push(t); return false; });
     var wt = T.map(function (t) { var d = (t.o - ev.base) / (width || WD_SET.field); return Math.exp(-d * d) + 1e-6; });
     while (out.length < n && T.length) {
       var sum = wt.reduce(function (a, b) { return a + b; }, 0), r = wdR(W) * sum, j = 0;
@@ -265,7 +267,8 @@
 
   // one event week for everyone: events Lily isn't playing (skip: their keys) and the odd mid-season pro split
   // only (optional): one level's events alone, ahead of the week's end (a coach's match day, src/36a)
-  function wdWeek(W, y, w, skip, busy, play, only) {
+  // ent (optional): function (event) -> { skip: { player id: 1 }, add: { team id: 1 } } or null, a coach's entries (src/36f)
+  function wdWeek(W, y, w, skip, busy, play, only, ent) {
     var wk = wdWk(y, w), ev = wdEvents(y, w), used = {}, st = { games: 0, upsets: 0, gap: [[0, 0], [0, 0], [0, 0]] };   // st: the pro matches' upsets, for the realism check
     // the seed-gap rates count the top level only (Elite16, Worlds, Olympics), like the real FIVB and AVP numbers they are checked against
     var add = function (s2, top) { st.games += s2.games; st.upsets += s2.upsets; if (top) s2.gap.forEach(function (x, i) { st.gap[i][0] += x[0]; st.gap[i][1] += x[1]; }); };
@@ -274,7 +277,8 @@
     ev.forEach(function (e) {
       if (W.done[e.key] || (skip && skip[e.key]) || (only && e.lvl !== only)) return;
       if (e.tour) { add(wdTourRun(W, e, y, wk, used), /^(elite|worlds|olympics)$/.test(e.tier)); W.done[e.key] = 1; return; }
-      var f = wdField(W, e, y, wk, e.n || WD_SET.n, e.lvl === 'p' ? used : null);
+      var en = ent && e.lvl !== 'p' ? ent(e) : null;
+      var f = wdField(W, e, y, wk, e.n || WD_SET.n, e.lvl === 'p' ? used : en ? en.skip : null, null, en ? en.add : null);
       if (e.lvl === 'p') f.forEach(function (t) { used[t.p[0].i] = used[t.p[1].i] = 1; });
       if (f.length >= 2) wdBracket(W, e, f, wk, play);
       W.done[e.key] = 1;
