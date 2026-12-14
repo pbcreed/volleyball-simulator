@@ -511,7 +511,7 @@
     hlNewMatch();   // (the round's opponent, E.opp, is used up when the result comes in: cmAfterMatch)
     // fit, chemistry's three parts and court side (src/30a, ptMatchFx): Trust -> morale, Rhythm -> the set, Communication -> calls and receive
     var MF = ptMatchFx(c, ({ great: 4, poor: -4 })[cmFit(c.arch, pp.arch)] || 0, !!E.sub), chem = MF.com;
-    us.forEach(function (p, i) { var o = MF.p[i]; ['mental', 'set', 'pass', 'hit'].forEach(function (k) { if (o[k]) p[k] = clamp(p[k] + o[k], 1, 99); }); });
+    ptFxApply(us, MF);
     var len = evLen(E), stk = evStakes(E); rd = evRd(E);
     var ps = cmPS(c), plan = autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: watch !== true, big: stk.big, opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, blocker: ps.blk === 'none' ? 'none' : ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' }, us, them);
     var kn = cmNotesOf(c, O.tid); if (kn) plan.krNotes = kn;   // 2C: her notes on these two sharpen her reads in a key rally (no result changes)

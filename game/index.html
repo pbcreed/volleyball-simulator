@@ -1248,6 +1248,29 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 .cosub { margin: 8px 0 2px; }
 .coday { border-color: var(--accent, #c8452c); }
 #coTalk .sheet { z-index: 151; } #coTalk .sheetbg { z-index: 150; }
+/* Coach Mode, who they are: personality badges, the ring of types, chemistry and trait bars, the coach's sheet */
+.cops { display: inline-block; flex: none; padding: 1px 8px; border: 2px solid var(--pc); border-radius: var(--r); background: color-mix(in srgb, var(--pc) 16%, transparent); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.cofit, .corec { flex-wrap: wrap; } .cofit > b:last-child { margin-left: auto; }
+.corec > b.tt { font-size: 13px; }
+.cotr, .coat { display: grid; grid-template-columns: minmax(104px, 32%) minmax(0, 1fr) 40px; gap: 8px; align-items: center; padding: 3px 0; font-size: 14px; }
+.coat { grid-template-columns: minmax(104px, 32%) minmax(0, 1fr) 30px; }
+.coat:has(.btn) { grid-template-columns: minmax(96px, 30%) minmax(0, 1fr) 36px 26px 36px; }
+.cotr b, .coat b { text-align: right; } .coat:has(.btn) b { text-align: center; } .coat .btn { min-height: 34px; padding: 0; }
+.cobar.wide { flex: none; width: 100%; position: relative; }
+.cobar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--line); }
+.cobar.mo i { background: var(--sand); }
+.copsrow { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: center; }
+:root[data-lay="phone"] .copsrow { grid-template-columns: 1fr; justify-items: center; } :root[data-lay="phone"] .copsrow > div { width: 100%; }
+.copsd { margin: 6px 0 8px; }
+.coring { width: 200px; max-width: 100%; height: auto; }
+.coring line { stroke-width: 3; } .coring .rgc { stroke: var(--good, #3a9a5c); } .coring .rgx { stroke: var(--bad, #b3402a); stroke-dasharray: 5 4; }
+.coring text { font-size: 10px; font-weight: 700; text-anchor: middle; fill: #fff; stroke: #1c2433; stroke-width: 2.5px; paint-order: stroke; }
+.coring .me circle { stroke: var(--line); stroke-width: 3; } .coring .me.self circle { stroke: var(--bad, #b3402a); stroke-dasharray: 5 4; }
+.coring .mate circle { stroke: var(--sand); stroke-width: 3; }
+.coP > .btn { margin-top: 8px; min-height: 36px; }
+.comk { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; }
+.comkL { display: flex; flex-direction: column; gap: 8px; align-items: center; } .comkL .btn { min-height: 36px; padding: 4px 10px; }
+:root[data-lay="phone"] .comk { grid-template-columns: 1fr; }
 .cotalkb { padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; } .cotalkb .corow { align-items: center; } .cotalkb .cochips .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .costep { margin-top: 10px; } .coev.past { opacity: .6; } .coev.next { border-color: var(--sand); box-shadow: inset 3px 0 0 var(--sand); } .coev > span:last-child { flex: none; font-size: 13px; }
 .coav { flex: none; } .bwho .coav { width: 30px; height: 30px; } .coib { padding: 12px; }
@@ -6165,18 +6188,66 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // things up faster, above it slower, so a player nobody coaches specially ends up about where the world expected her,
   // and good or bad coaching moves her a few points around that. Used for a coach's players, never for Lily or her partner.
   var FP_TAL = { k: 1.6, g: 4, lo: 0.5, hi: 4 };
-  function fpTalent(p, age) { return p.pt == null ? 1 : clamp(FP_TAL.k * Math.exp((p.pt * wdAgeF(age) - p.o) / FP_TAL.g), FP_TAL.lo, FP_TAL.hi); }
-  function fpTrainWeek(p, st, t, age, yrFrac, B, ev) {
+  // lift (optional): rating points added to where her curve points, for a player whose coaching is better or worse than ordinary
+  function fpTalent(p, age, lift) { return p.pt == null ? 1 : clamp(FP_TAL.k * Math.exp((p.pt * wdAgeF(age) + (lift || 0) - p.o) / FP_TAL.g), FP_TAL.lo, FP_TAL.hi); }
+  // o (optional, a coach's doing; left out it is exactly the plain week): lift rating points on where her talent settles (fpTalent), risk times her injury risk, tire times the energy a week costs her
+  function fpTrainWeek(p, st, t, age, yrFrac, B, ev, o) {
+    o = o || {};
     var out = { ups: [], hurt: 0, spurt: bodyGrowAt(p.bd, age + yrFrac) ? 1 : 0 };
     if (st.inj > 0) { st.inj--; st.e = clamp(st.e + 25, 0, 100); bodyWeek(p.bd, { rec: 2 }, age); return out; }
     if (ev) { st.e = clamp(st.e + 12, 0, 100); bodyWeek(p.bd, { hit: 1, block: 0.6, def: 0.8, pass: 0.6, serve: 0.4, set: 0.5, sand: 0.5 }, age); return out; }
     var R = trCalc(p, t, { B: B, age: age, energy: st.e, base: 20 });
-    out.ups = fpGain(p, R.x, clamp(st.e / 70, 0.45, 1.1) * fpTalent(p, age), age);
+    out.ups = fpGain(p, R.x, clamp(st.e / 70, 0.45, 1.1) * fpTalent(p, age, o.lift), age);
     bodyWeek(p.bd, t, age);
-    st.e = clamp(st.e + R.dE, 0, 100);
-    if (rnd() < R.risk) { out.hurt = st.inj = trInjWeeks(R); st.injN = (st.injN || 0) + 1; }
+    st.e = clamp(st.e + (R.dE < 0 ? R.dE * (o.tire || 1) : R.dE), 0, 100);
+    if (rnd() < R.risk * (o.risk || 1)) { out.hurt = st.inj = trInjWeeks(R); st.injN = (st.injN || 0) + 1; }
     return out;
   }
+  /* ---------- personalities (docs/coach-mode.md section 14, Stage 2; Eli 2026-12-14: "each and every character an
+     individual with personality types that match well like pokemon") ----------
+     Every world player has a personality type and five traits. Both are worked out from who she is (the world's seed and
+     her id): nothing is saved, nothing changes over her career, and no dice move. One rule for every player. Only Coach
+     Mode reads it today; Lily's partners keep their moods (CM_TRAITS, src/30a) until Eli decides otherwise.
+     Nothing here reads a career, the page or storage: tests/personality.js runs it in plain Node. */
+  var PS_NEEDS = ['hashN', 'srng', 'clamp'];   // srng: her own fixed generator, never the game's dice
+  // the eight types in ring order: neighbors on the ring click. k key, n name, d what she is like, b her trait leanings
+  var PS_TYPES = [
+    { k: 'fb', n: 'Firebrand', c: '#C8452C', d: 'Plays on emotion. Lifts a team when it is going well and boils over when it is not.', b: { drive: 3, voice: 3, comp: -4 } },
+    { k: 'ic', n: 'Ice', c: '#1F8FC4', d: 'Nothing shows. Steady under pressure, quiet between points.', b: { comp: 5, voice: -3 } },
+    { k: 'ge', n: 'General', c: '#5C6485', d: 'Runs the court and wants it run her way.', b: { voice: 5, drive: 1, loyal: -1 } },
+    { k: 'wh', n: 'Workhorse', c: '#8A5A2B', d: 'First to practice, last to leave. Does what the plan says.', b: { work: 5, loyal: 2, voice: -2 } },
+    { k: 'pf', n: 'Perfectionist', c: '#7A4FA3', d: 'Chases the perfect rep. Hard on herself, and on a partner.', b: { work: 3, drive: 2, comp: -3 } },
+    { k: 'cp', n: 'Competitor', c: '#C9921C', d: 'Lives for the score. Hates losing more than she likes winning.', b: { drive: 5, loyal: -2 } },
+    { k: 'fs', n: 'Free spirit', c: '#1E9E95', d: 'Plays loose and by feel. Brilliant some days, somewhere else on others.', b: { comp: 3, work: -4, voice: 1 } },
+    { k: 'gl', n: 'Glue', c: '#2E9E5B', d: 'Makes a partner better. Keeps a team together when it is hard.', b: { loyal: 5, voice: 2, drive: -2 } }
+  ];
+  // pairs that clash (either order). Everything that neither clicks nor clashes is neutral.
+  var PS_CLASH = ['fb:fb', 'fb:pf', 'ic:ic', 'ge:ge', 'ge:fs', 'ge:cp', 'wh:fs', 'pf:fs'];
+  // the five traits, each 1 to 20 (10 or 11 is ordinary)
+  var PS_TR = ['drive', 'comp', 'work', 'loyal', 'voice'];
+  var PS_TRL = { drive: 'Drive', comp: 'Composure', work: 'Work ethic', loyal: 'Loyalty', voice: 'Voice' };
+  // what a match-up does to a pair's chemistry (the partner chemistry rule, src/30a): where it starts, and how fast it rises (up) and falls (dn)
+  var PS_FIT = {
+    '1': { n: 'They click', cp: { com: 25, tru: 30, rhy: 20 }, up: 1.3, dn: 0.7 },
+    '0': { n: 'Neutral', cp: { com: 12, tru: 12, rhy: 12 }, up: 1, dn: 1 },
+    '-1': { n: 'They clash', cp: { com: 6, tru: 0, rhy: 8 }, up: 0.7, dn: 1.3 }
+  };
+  function psIdx(k) { for (var i = 0; i < PS_TYPES.length; i++) if (PS_TYPES[i].k === k) return i; return -1; }
+  function psType(k) { return PS_TYPES[psIdx(k)] || null; }
+  // who she is: { k, n, c, d, tr: { drive, comp, work, loyal, voice } }. Reads the world's seed and her id only.
+  function psOf(W, p) {
+    var R = srng(hashN(W.seed + ':ps:' + p.i)), T = PS_TYPES[Math.floor(R() * PS_TYPES.length)], tr = {};
+    PS_TR.forEach(function (k) { tr[k] = clamp(3 + Math.floor(R() * 8) + Math.floor(R() * 8) + (T.b[k] || 0), 1, 20); });
+    return { k: T.k, n: T.n, c: T.c, d: T.d, tr: tr };
+  }
+  // two types together: 1 they click (neighbors on the ring), -1 they clash, 0 neutral. The same either way round.
+  function psFit(a, b) {
+    var i = psIdx(a), j = psIdx(b), n = PS_TYPES.length; if (i < 0 || j < 0) return 0;
+    if (PS_CLASH.indexOf(a + ':' + b) >= 0 || PS_CLASH.indexOf(b + ':' + a) >= 0) return -1;
+    return i !== j && ((i + 1) % n === j || (j + 1) % n === i) ? 1 : 0;
+  }
+  // the names of the types that click (v 1) or clash (v -1) with type k
+  function psList(k, v) { return PS_TYPES.filter(function (T) { return psFit(k, T.k) === v; }).map(function (T) { return T.n; }); }
   /* ---------- mannequin sheet (placeholder art) ---------- */
   // The match players' layers as one PNG: body, bottoms, tops and hair in the atlas layout. Read by MQS in src/20.
   // Written only by art/mannequin/build-game-sheet.py (then npm run build); kept apart so the drawing code stays small to read.
@@ -11839,7 +11910,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     hlNewMatch();   // (the round's opponent, E.opp, is used up when the result comes in: cmAfterMatch)
     // fit, chemistry's three parts and court side (src/30a, ptMatchFx): Trust -> morale, Rhythm -> the set, Communication -> calls and receive
     var MF = ptMatchFx(c, ({ great: 4, poor: -4 })[cmFit(c.arch, pp.arch)] || 0, !!E.sub), chem = MF.com;
-    us.forEach(function (p, i) { var o = MF.p[i]; ['mental', 'set', 'pass', 'hit'].forEach(function (k) { if (o[k]) p[k] = clamp(p[k] + o[k], 1, 99); }); });
+    ptFxApply(us, MF);
     var len = evLen(E), stk = evStakes(E); rd = evRd(E);
     var ps = cmPS(c), plan = autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: watch !== true, big: stk.big, opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, blocker: ps.blk === 'none' ? 'none' : ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' }, us, them);
     var kn = cmNotesOf(c, O.tid); if (kn) plan.krNotes = kn;   // 2C: her notes on these two sharpen her reads in a key rally (no result changes)
@@ -12204,7 +12275,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // change one part (k) or all three (k null) by d; a team coach speeds up gains (Stage 4)
   function ptChemP(c, k, d) {
     var r = c && c.partner; if (!r || !d) return; var P = r.cp = ptCp(c);
-    (k ? [k] : PT_CP.k).forEach(function (q) { P[q] = clamp(P[q] + (d > 0 && r.tc ? d * PT_COACH.chem : d), 0, PT_CHEM.max); });
+    (k ? [k] : PT_CP.k).forEach(function (q) { ptCpAdd(P, q, d > 0 && r.tc ? d * PT_COACH.chem : d); });
     ptCpSync(r);
   }
   // story choices and her requests: a yes builds Trust (a no that costs her something is the request's own text)
@@ -12226,14 +12297,23 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // With all three parts at one number x this is exactly the rule before Stage 3: mental +fb, set +round(fb*0.75),
   // pass +round(fb*0.5) for fb = fit + floor(x/25), and plan.chem x.
   function ptMatchFx(c, fit, sub) {
-    var P = sub ? { com: 0, tru: 0, rhy: 0 } : ptCp(c) || { com: 0, tru: 0, rhy: 0 }, f = sub ? 0 : fit || 0;
-    var fm = f + Math.floor(P.tru / 25), fs = f + Math.floor(P.rhy / 25), fp = f + Math.floor(P.com / 25), S = sub ? null : ptSideFx(c);
+    var Z = { com: 0, tru: 0, rhy: 0 };
+    return ptFxOf(sub ? Z : ptCp(c) || Z, sub ? 0 : fit || 0, sub ? null : ptSideFx(c));
+  }
+  // the formula itself, for any pair: P the three parts, f the fit bonus, S what each player's court side costs her (or null).
+  // Lily's team comes here through ptMatchFx, a coach's pair through src/36a: one chemistry rule.
+  function ptFxOf(P, f, S) {
+    var fm = f + Math.floor(P.tru / 25), fs = f + Math.floor(P.rhy / 25), fp = f + Math.floor(P.com / 25);
     return { com: Math.round(P.com), p: [0, 1].map(function (i) {
       var o = { mental: fm, set: Math.round(fs * 0.75), pass: Math.round(fp * 0.5), hit: 0 };
       if (S && S[i]) { o.pass -= S[i]; o.hit -= S[i]; }
       return o;
     }) };
   }
+  // put it on the two match players
+  function ptFxApply(us, MF) { us.forEach(function (p, i) { var o = MF.p[i]; ['mental', 'set', 'pass', 'hit'].forEach(function (k) { if (o[k]) p[k] = clamp(p[k] + o[k], 1, 99); }); }); }
+  // one part of a chemistry moved by d, kept between 0 and the top
+  function ptCpAdd(P, k, d) { P[k] = clamp(P[k] + d, 0, PT_CHEM.max); }
   // partners train on the same XP rules Lily does: a skill point costs the same, younger is faster, higher is slower.
   // A rising partner trains like Lily on a normal Balanced week; a steady one a bit less; a peaked one doesn't improve
   // (now and then she slips a point). They coast once they're clearly better than Lily.
@@ -13485,7 +13565,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function netTxt(cm) { return UNITS === 'met' ? (cm / 100).toFixed(2) + ' m' : NETTXT[cm] || fLen(cm); }
   function fDlt(k, v) { if (Math.abs(v) < 0.005) return '±0'; if (k === 'vj') return (v >= 0 ? '+' : '-') + (UNITS === 'met' ? Math.abs(v).toFixed(1) + ' cm' : (Math.abs(v) / 2.54).toFixed(2) + '"'); return (v >= 0 ? '+' : '') + v.toFixed(2); }
   function unitsBtn() { return '<button type="button" class="btn ghost unitb" data-units="1"' + tipA('Units', 'Switch between feet and inches and metric. Everything in the game follows it.') + '>' + (UNITS === 'met' ? 'Metric' : 'Feet + inches') + '</button>'; }
-  document.addEventListener('click', function (e) { var u = e.target.closest && e.target.closest('[data-units]'); if (!u) return; UNITS = UNITS === 'met' ? 'imp' : 'met'; try { localStorage.setItem('eli-units', UNITS); } catch (x) {} if ($('askSheet') && !$('askSheet').hidden) askRender(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); });
+  document.addEventListener('click', function (e) { var u = e.target.closest && e.target.closest('[data-units]'); if (!u) return; UNITS = UNITS === 'met' ? 'imp' : 'met'; try { localStorage.setItem('eli-units', UNITS); } catch (x) {} if ($('askSheet') && !$('askSheet').hidden) askRender(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); else if (tab === 'co') renderCO(); });
   // the body card: what the game knows about a body, and what it means at the net
   function bodyHtml(b, o) {
     o = o || {}; if (!b) return '';
@@ -15738,12 +15818,16 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
                    st: [{ e energy, inj weeks out, injN }, ...] one per player, lw last week { w, ev, ups, hurt },
                    stop: 1 when the clock waits at the pair's matches, md: today's match day { wk, o the pair's ratings when it began, ans results so far, done },
          (on a pair) w, l their match record, ms their last matches [{ w, ev, f round, opp, o their rating, m the pair's, res, sets, ups }] }], yes: [ids who said yes, waiting for a second], ask: { id: season asked },
-         last: { id, yes } the latest answer, hist: [{ a, b, n, y0, y1, why }] }.
+         last: { id, yes } the latest answer, hist: [{ a, b, n, y0, y1, why }],
+         at: { tec, phy, tac, mot, sco } the coach's own sheet, 1 to 20 each, bg the background it began from, ls the coach's look seed
+         (overhaul Stage 2; a seat from before has none and coaches as a plain 6 in everything, which changes nothing) }.
+       Also on a pair (Stage 2): cp { com, tru, rhy } its chemistry (the partner rule's three parts, src/30a), ls losses in a row;
+       and on each st: mo her morale, 0 to 100.
      Coached players are full players (src/18) on their world players, marked co: 1 (and k: 1, kept).
      Rules here use their own dice (coDice), read the coach's career only through c.world and its date, and write only c.coach and the
      coached players. Career code calls coWeek once a week and nothing else. Every name starts with co. */
   var CO_V = 1;
-  var CO_NEEDS = ['clamp', 'rnd', 'hashN', 'srng', 'fpMake', 'fpDrop', 'fpTrainWeek', 'fpBodyCap', 'fpTalent', 'fpGain', 'wdById', 'wdDiv', 'wdLvl', 'wdPair', 'wdWk', 'wdDec', 'wdEvents', 'FINL', 'trPreset', 'trNorm', 'trBudgetCM', 'TRK'];
+  var CO_NEEDS = ['clamp', 'rnd', 'hashN', 'srng', 'fpMake', 'fpDrop', 'fpTrainWeek', 'fpBodyCap', 'fpTalent', 'fpGain', 'wdById', 'wdDiv', 'wdLvl', 'wdPair', 'wdWk', 'wdDec', 'wdEvents', 'FINL', 'trPreset', 'trNorm', 'trBudgetCM', 'TRK', 'psOf', 'psFit', 'PS_FIT', 'ptFxOf', 'ptFxApply', 'ptCpAdd', 'PT_CP', 'PT_SH', 'cmFit'];
   // asking a junior to train with you: the best in her age group says yes 2 times in 10 to an unknown coach, the lowest 9 in 10;
   // each reputation point adds 0.4 points (docs/realism.md has no source for this; a game assumption, kept simple)
   var CO_ASK = { top: 0.2, last: 0.9, rep: 0.004, lo: 0.1, hi: 0.97 };
@@ -15767,9 +15851,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     rnd = function () { return gen(); };
     try { return run(); } finally { rnd = r0; }
   }
-  function coStart(c, name) {
+  function coStart(c, name, mk) {
     if (!c || !c.world || c.coach) return null;
     c.coach = { v: CO_V, n: String(name || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Coach', r: 0, rep: 0, job: 'pair', y0: c.world.y, pairs: [], yes: [], ask: {}, last: null, hist: [] };
+    coSetup(c, mk);
     coNews(c, 'Welcome, Coach ' + c.coach.n + '. Start by asking two players from one age group, born the same year.', true);
     return c.coach;
   }
@@ -15834,6 +15919,89 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     co.pairs.splice(i, 1);
     coNews(c, co.hist[0].n + (why === 'grown' ? ' have moved on from juniors.' : ' went separate ways.') + ' You can ask a new pair.', true);
   }
+  /* ---- overhaul Stage 2: individuals. The coach has a sheet of five attributes; every player has a personality (src/18a:
+     a type and five traits, worked out, never saved); a pair has chemistry by the partner rule (src/30a) that its match-up
+     starts and paces; each player has morale. All of it acts only on the coach's own players, by a few percent, so the
+     world's own growth and Lily's career do not move. The sizes are game assumptions (docs/realism.md). ---- */
+  var CO_AT = ['tec', 'phy', 'tac', 'mot', 'sco'], CO_AT0 = 6, CO_ATMAX = 20;
+  var CO_ATL = { tec: 'Technical', phy: 'Physical', tac: 'Tactical', mot: 'Motivation', sco: 'Scouting' };
+  var CO_MAKE = { pts: 6, cap: 14 };   // making a coach: points to place freely, and the most one attribute can start at
+  // where a coach comes from: key, name, what it says, the attributes it starts higher in
+  var CO_BG = [
+    ['player', 'Former player', 'You played for years. You can show every skill yourself, and players listen to someone who has been there.', { tec: 4, mot: 2 }],
+    ['trainer', 'Strength coach', 'You come from the weight room. Your players stay fresher and get hurt less.', { phy: 4, tec: 2 }],
+    ['student', 'Student of the game', 'You have watched more film than anyone. Your players learn the most from their matches.', { tac: 4, sco: 2 }],
+    ['teacher', 'Teacher', 'You have taught young people for years. Your players stay in good spirits and trust each other sooner.', { mot: 4, tac: 2 }],
+    ['spotter', 'Talent spotter', 'You have an eye for a player. You see what someone is worth before others do.', { sco: 4, phy: 2 }]
+  ];
+  function coBg(k) { return CO_BG.filter(function (b) { return b[0] === k; })[0] || null; }
+  // a background's starting sheet, before the free points
+  function coAtBase(bg) { var B = coBg(bg), at = {}; CO_AT.forEach(function (k) { at[k] = CO_AT0 + ((B && B[3][k]) || 0); }); return at; }
+  // a sheet a new coach may start with: the background's base, no attribute lowered or past the cap, free points not overspent
+  function coMakeOk(mk) {
+    if (!mk || !coBg(mk.bg) || !mk.at) return false;
+    var b = coAtBase(mk.bg), sp = 0;
+    return CO_AT.every(function (k) { var v = mk.at[k]; sp += v - b[k]; return v === Math.round(v) && v >= b[k] && v <= Math.max(b[k], CO_MAKE.cap); }) && sp <= CO_MAKE.pts;
+  }
+  // the coach's sheet is set once: at the start, or the first time a seat from before Stage 2 is given one
+  function coSetup(c, mk) {
+    var co = c && c.coach; if (!co || co.at || !coMakeOk(mk)) return false;
+    co.at = {}; CO_AT.forEach(function (k) { co.at[k] = mk.at[k]; }); co.bg = mk.bg; co.ls = (mk.ls >>> 0) || 1;
+    return true;
+  }
+  // what the rules read (never changes the save): a seat without a sheet is a plain 6 in everything
+  function coAt(c) { var a = c.coach.at, o = {}; CO_AT.forEach(function (k) { o[k] = a && a[k] >= 1 ? a[k] : CO_AT0; }); return o; }
+  // an attribute as a multiplier: 1 gives 0.95, 6 gives 1 (an ordinary coach), 20 gives 1.15. Lily's private coach (+10%) is the yardstick.
+  function coAtMul(a) { return a <= CO_AT0 ? 0.95 + (a - 1) * 0.05 / (CO_AT0 - 1) : 1 + (a - CO_AT0) / (CO_ATMAX - CO_AT0) * 0.15; }
+  // What better teaching is worth. A world player's growth is pulled toward her own curve (fpTalent, src/18), so a plain
+  // XP multiplier would be swallowed by that pull. Instead a coach's multiplier m moves where she settles: CO_LIFT rating
+  // points for each +100%, so +15% (the best coach) is about 2 points and -5% about two thirds of a point down.
+  var CO_LIFT = 13;
+  function coLift(m) { return CO_LIFT * (m - 1); }
+  // Physical on injuries: an ordinary coach changes nothing, the best cuts training injuries by about 40%, the worst adds about 13%
+  function coRisk(phy) { return 1 - (coAtMul(phy) - 1) * 2.67; }
+  // a trait of 1 to 20 as a multiplier around 1: w each way at the ends (0.06: 0.94 to 1.06)
+  function coTrMul(v, w) { return 1 + (v - 10.5) / 9.5 * (w == null ? 0.06 : w); }
+  function coPs(c, p) { return psOf(c.world, p); }
+  // the pair's match-up (1 they click, 0 neutral, -1 they clash) and their playing-style fit (the partner rule's: great, good, poor)
+  function coFit(c, pr) { var ps = coPlayers(c, pr); return ps ? psFit(coPs(c, ps[0]).k, coPs(c, ps[1]).k) : 0; }
+  function coStyleFit(c, pr) { var ps = coPlayers(c, pr); return ps ? cmFit(WD_ARCH[ps[0].a] || 'allround', WD_ARCH[ps[1].a] || 'allround') : 'good'; }
+  // the pair's chemistry (read only: a pair that has none yet reads as where its match-up starts)
+  function coCp(c, pr) {
+    var P = pr.cp, S = PS_FIT[coFit(c, pr)].cp, o = {};
+    PT_CP.k.forEach(function (k) { o[k] = P && typeof P[k] === 'number' && P[k] === P[k] ? P[k] : S[k]; });
+    return o;
+  }
+  // change one part by the partner rule's own step d: the match-up paces it, Voice helps Communication, Loyalty and the
+  // coach's Motivation help Trust
+  function coChem(c, pr, k, d) {
+    var ps = coPlayers(c, pr); if (!ps || !d) return;
+    var P = coCp(c, pr), F = PS_FIT[coFit(c, pr)], A = coPs(c, ps[0]).tr, B = coPs(c, ps[1]).tr, m = F.dn;
+    if (d > 0) m = F.up * (k === 'com' ? coTrMul((A.voice + B.voice) / 2, 0.15) : k === 'tru' ? coTrMul((A.loyal + B.loyal) / 2, 0.15) * coAtMul(coAt(c).mot) : 1);
+    ptCpAdd(P, k, d * m); P[k] = Math.round(P[k] * 100) / 100;
+    pr.cp = P;
+  }
+  // what their chemistry and style fit give them in a match now (the partner rule's formula)
+  function coMatchFx(c, pr) { return ptFxOf(coCp(c, pr), ({ great: 4, poor: -4 })[coStyleFit(c, pr)] || 0, null); }
+  // morale, 0 to 100: wins lift it and losses cost it (less for a composed player), a title lifts it more, an injury and
+  // tired weeks cost it, and each week it drifts back toward a resting level the coach's Motivation sets.
+  // It moves her Mental in a match by up to 3 either way and her training by a few percent (coLift).
+  var CO_MO = { base: 60, win: 5, loss: 5, champ: 8, hurt: 6, tired: 3, tiredE: 30, back: 0.08, rest: 55, mot: 1.5, mental: 10, cap: 3, xp: 400 };   // xp: morale points for +100% training (100 morale is +10%, 0 is -15%)
+  function coMo(st) { return st && typeof st.mo === 'number' ? st.mo : CO_MO.base; }
+  function coMoAdd(st, d) { st.mo = Math.round(clamp(coMo(st) + d, 0, 100) * 10) / 10; }
+  // what a training week is worth to her next to an ordinary coach and an ordinary player: the coach's Technical, her Work ethic, her morale
+  function coTrainMul(c, p, st) { return coAtMul(coAt(c).tec) * coTrMul(coPs(c, p).tr.work) * (1 + (coMo(st) - CO_MO.base) / CO_MO.xp); }
+  // and a match: the coach's Tactical and her Drive
+  function coMatchMul(c, p) { return coAtMul(coAt(c).tac) * coTrMul(coPs(c, p).tr.drive); }
+  function coMoMental(st) { return clamp(Math.round((coMo(st) - CO_MO.base) / CO_MO.mental), -CO_MO.cap, CO_MO.cap); }
+  // Composure in a match: up to 2 Mental either way
+  function coCompMental(tr) { return Math.round((tr.comp - 10.5) / 5); }
+  // how a free player's rating looks to this coach: a range that always holds her true rating, narrower with Scouting
+  // (20 sees it exactly). No dice: where the range sits is fixed for each player.
+  function coSeen(c, p) {
+    var w = clamp(Math.round(5 - (coAt(c).sco - 1) * 0.25), 0, 5), o = Math.round(p.o), lo = o - hashN(c.world.seed + ':sc:' + p.i) % (2 * w + 1);
+    return { lo: Math.max(1, lo), hi: Math.max(1, lo) + 2 * w, w: w };
+  }
   /* ---- Stage 3: the training week. One plan for the pair (they train together), Lily's own weekly rules per player (fpTrainWeek). ---- */
   var CO_PRE = [['bal', 'Balanced'], ['skill', 'Skills'], ['athl', 'Athletic'], ['taper', 'Taper'], ['rest', 'Rest']];
   function coAge(c, p) { return c.world.y - p.by; }
@@ -15861,9 +16029,18 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var ps = coPlayers(c, pr); if (!ps) return;
     coPlanFix(c, pr);
     var wk = wdWk(yr, wkN), B = coPairBudget(c, pr), ev = coPlayed(ps[0], wk) || coPlayed(ps[1], wk), lw = { w: wk, ev: ev ? 1 : 0, ups: [[], []], hurt: [0, 0] };
+    var at = coAt(c), out = pr.st[0].inj > 0 || pr.st[1].inj > 0;
     coDice(c, function () {
-      ps.forEach(function (p, i) { var r = fpTrainWeek(p, pr.st[i], pr.tr, coAge(c, p), wkN / 52 - 0.5, B, ev); lw.ups[i] = r.ups; lw.hurt[i] = r.hurt; });
+      ps.forEach(function (p, i) {
+        var st = pr.st[i], o = { lift: coLift(coTrainMul(c, p, st)), risk: coRisk(at.phy), tire: 2 - coAtMul(at.phy) };
+        var r = fpTrainWeek(p, st, pr.tr, coAge(c, p), wkN / 52 - 0.5, B, ev, o); lw.ups[i] = r.ups; lw.hurt[i] = r.hurt;
+        coMoAdd(st, (CO_MO.rest + (at.mot - CO_AT0) * CO_MO.mot - coMo(st)) * CO_MO.back - (r.hurt ? CO_MO.hurt : 0) - (st.e < CO_MO.tiredE ? CO_MO.tired : 0));
+      });
     });
+    // the pair's chemistry by the partner rule's weekly steps: a little Communication and Trust while both are fit, Rhythm
+    // from training together (a pair shares its training days), and Rhythm fades in a training week one of them sat out
+    if (!out) { coChem(c, pr, 'com', PT_CP.week.com); coChem(c, pr, 'tru', PT_CP.week.tru); }
+    if (!ev) coChem(c, pr, 'rhy', out ? PT_CP.apart : PT_CP.day * PT_SH.cap.youth);
     pr.lw = lw;
     var bits = ps.map(function (p, i) { return lw.hurt[i] ? coFirst(p) + ' is hurt, out ' + lw.hurt[i] + ' wk' + (lw.hurt[i] > 1 ? 's' : '') : lw.ups[i].length ? coFirst(p) + ' +' + lw.ups[i].join(', +') : ''; }).filter(function (x) { return x; });
     if (bits.length) coNews(c, 'Training: ' + bits.join(' · '));
@@ -15875,6 +16052,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function coAsPlayer(c, p, st) {
     var q = { name: p.n.split(' ')[0], isEli: false, look: cmWdLook(p), g: 'f', bd: p.bd, age: coAge(c, p), _spm: 'auto', trait: null }, f = clamp(0.86 + (st ? st.e : 100) / 700, 0.86, 1), arch = WD_ARCH[p.a];
     SK.forEach(function (k) { q[k] = clamp(Math.round(p.s[k] * f), 1, 99); });
+    q.mental = clamp(q.mental + coMoMental(st) + coCompMental(coPs(c, p).tr), 1, 99);   // her morale and her Composure (Stage 2)
     q.sr = cmServes(p.s.serve, null, null); q.atk = cmShots(p.s.hit, arch === 'blocker' ? 'power' : arch === 'setter' ? 'placement' : 'balanced', null, null);
     return q;
   }
@@ -15901,7 +16079,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       them.forEach(function (q, j) { q.look = Object.assign({}, cmWdLook(opp.p[j]), { body: q.look.body, height: q.look.height }); cmHabit(q, opp.p[j]); });
       applyIdn(them, pickIdn(opp.o * TVK), true);
     } finally { rnd = r0; }
-    var plan = autoPlan({ net: netOf('f', age), age: age, autoFire: true, opp: them, blocker: us[0].block >= us[1].block ? 'eli' : 'partner' }, us, them);
+    var MF = coMatchFx(c, pr); ptFxApply(us, MF);   // chemistry and style fit, by the partner rule: Trust -> morale, Rhythm -> the set, Communication -> calls and receive
+    var plan = autoPlan({ net: netOf('f', age), age: age, autoFire: true, opp: them, chem: MF.com, blocker: us[0].block >= us[1].block ? 'eli' : 'partner' }, us, them);
     return { key: coKey(ev, fin, opp), us: us, them: them, plan: plan, len: fin === 'pool' || fin === 'early' ? 'one21' : 'best3', seed: seed, oN: oN, o: opp.o, m: mine.o, ev: ev.name, f: fin };
   }
   function coMatchSim(S) { return seededSim(S.us, S.them, 2, S.plan, S.len, S.seed); }
@@ -15909,12 +16088,16 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function coMatchApply(c, pr, S, M) {
     var ps = coPlayers(c, pr), win = M.res === 'W';
     var ups = ps.map(function (p, i) {
-      var s0 = Object.assign({}, p.s), mult = clamp(1 + (S.o - p.o) / 14, 0.45, 2.2) * 0.6 * fpTalent(p, coAge(c, p));
+      var s0 = Object.assign({}, p.s), tr = coPs(c, p).tr, mult = clamp(1 + (S.o - p.o) / 14, 0.45, 2.2) * 0.6 * fpTalent(p, coAge(c, p), coLift(coMatchMul(c, p)));
+      coMoAdd(pr.st[i], win ? CO_MO.win : -CO_MO.loss * (1.5 - tr.comp / 20));
       xpStepsAt(M, XPF.cm, i, function (d) { fpGain(p, d, mult, coAge(c, p)); });
       pr.st[i].e = clamp(pr.st[i].e - 7, 0, 100);
       return SK.filter(function (k) { return p.s[k] > s0[k]; }).map(function (k) { return SKL[k] + ' ' + p.s[k]; });
     });
     pr.w = (pr.w || 0) + (win ? 1 : 0); pr.l = (pr.l || 0) + (win ? 0 : 1);
+    // a match together, by the partner rule's steps: Communication and Rhythm, Trust more for a win; a losing run wears on Trust
+    coChem(c, pr, 'com', PT_CP.match.com); coChem(c, pr, 'rhy', PT_CP.match.rhy); coChem(c, pr, 'tru', win ? PT_CP.match.win : PT_CP.match.loss);
+    pr.ls = win ? 0 : (pr.ls || 0) + 1; if (pr.ls >= PT_CP.run) coChem(c, pr, 'tru', PT_CP.runFall);
     pr.ms = (pr.ms || []).concat([{ w: wdWk(c.year, c.week), ev: S.ev, f: S.f, opp: S.oN, o: S.o, m: S.m, res: M.res, sets: M.sets.map(function (x) { return x[0] + '-' + x[1]; }).join(', '), ups: ups }]).slice(-CO_MS);
     coNews(c, (win ? 'Won ' : 'Lost ') + pr.ms[pr.ms.length - 1].sets + ' against ' + S.oN + ' (' + S.ev + ', ' + (CO_RDL[S.f] || S.f) + ')');
     return win;
@@ -16006,7 +16189,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var ps = coPlayers(c, pr); if (!ps) return;
       var lvl = wdLvl(ps[0], c.world.y), mine = {};
       (ps[0].res || []).forEach(function (x) { mine[x] = 1; });
-      (ps[1].res || []).forEach(function (x) { var r = wdDec(x); if (!mine[x] || r.wk !== wk) return; var ev = evs.filter(function (e) { return e.lvl === lvl && e.tier === r.tier; })[0]; coNews(c, (ev ? ev.name : (CO_TIERL[r.tier] || r.tier) + ' event') + ': ' + (FINL[r.fin] || r.fin), r.fin === 'champ' || r.fin === 'final'); });
+      (ps[1].res || []).forEach(function (x) { var r = wdDec(x); if (!mine[x] || r.wk !== wk) return; var ev = evs.filter(function (e) { return e.lvl === lvl && e.tier === r.tier; })[0]; coNews(c, (ev ? ev.name : (CO_TIERL[r.tier] || r.tier) + ' event') + ': ' + (FINL[r.fin] || r.fin), r.fin === 'champ' || r.fin === 'final'); if (r.fin === 'champ' && pr.st) pr.st.forEach(function (st) { coMoAdd(st, CO_MO.champ); }); });
     });
     c.coach.pairs.slice().forEach(function (pr) {
       var ps = coPlayers(c, pr);
@@ -16019,14 +16202,15 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function coTypeL(p) { return (CM_ARCH[WD_ARCH[p.a]] || CM_ARCH.allround).l; }
   function coOddsTxt(o) { return o >= 1 ? 'She will say yes' : 'About ' + Math.max(1, Math.round(o * 10)) + ' in 10 say yes'; }
   function coCard(W, p) {
-    return '<div class="pcard">' + sprC(cmWdLook(p), tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + esc(p.n) + '</div><div class="mini">Age ' + (W.y - p.by) + ' · ' + coTypeL(p) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div></div></div>' +
+    return '<div class="pcard">' + sprC(cmWdLook(p), tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + esc(p.n) + '</div><div class="mini">Age ' + (W.y - p.by) + ' · ' + coTypeL(p) + '</div><div>' + coPsBadge(psOf(W, p)) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div></div></div>' +
       '<div class="sk7">' + SK.map(function (k) { return '<span class="tt" tabindex="0"' + tipA(SKL[k], 'Now ' + p.s[k] + '. Her ceiling is about ' + p.cp[k] + '.') + '>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>';
   }
   // one player's state under her card: energy, an injury, what last week did
   function coStateHtml(V, pr, i) {
-    var st = V.st[i], lw = pr.lw, e = Math.round(st.e);
+    var st = V.st[i], lw = pr.lw, e = Math.round(st.e), mo = Math.round(coMo(st)), mm = coMoMental(st);
     var last = !lw ? '' : lw.hurt[i] ? 'Hurt in training: out ' + lw.hurt[i] + ' wk' + (lw.hurt[i] > 1 ? 's' : '') : lw.ev ? 'Played an event' : lw.ups[i].length ? '+' + lw.ups[i].join(', +') : st.inj ? 'Resting' : 'Trained';
     return '<div class="coSt"><span class="tt" tabindex="0"' + tipA('Energy', 'Training spends it, rest and recovery hours refill it. Under 25 she learns less and gets hurt about three times as often.') + '>Energy <b>' + e + '</b></span><span class="cobar"><i style="width:' + e + '%"></i></span>' +
+      '<span class="tt" tabindex="0"' + tipA('Morale', 'Wins lift it and losses cost it, less for a composed player. A title lifts it more; an injury and tired weeks cost it. Each week it drifts back toward a resting level your Motivation sets. Now: Mental ' + (mm >= 0 ? '+' : '') + mm + ' in a match, and ' + coPts(1 + (coMo(st) - CO_MO.base) / CO_MO.xp) + ' on where training takes her.') + '>Morale <b>' + mo + '</b></span><span class="cobar mo"><i style="width:' + mo + '%"></i></span>' +
       (st.inj ? '<span class="coinj">Out ' + st.inj + ' wk' + (st.inj > 1 ? 's' : '') + '</span>' : '') + '<span class="mini">' + esc(last) + '</span></div>';
   }
   // the pair's training week: presets and half-hour steps, with the same hours Lily plans
@@ -16076,6 +16260,111 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function coHistHtml(co) {
     return co.hist.length ? '<section class="panel"><div class="ptitle px">' + icon('medal', 12) + ' FORMER PAIRS</div>' + co.hist.map(function (h) { return '<div class="corow"><b>' + esc(h.n) + '</b><span class="mini">' + h.y0 + (h.y1 > h.y0 ? ' to ' + h.y1 : '') + ' · ' + (h.why === 'grown' ? 'moved on from juniors' : 'went separate ways') + '</span></div>'; }).join('') + '</section>' : '';
   }
+  /* ---- overhaul Stage 2: who they are. Personality badges and the ring of types, the pair's chemistry, a page per
+     player, the coach's own sheet and how a coach is made. Draws only; the rules are src/18a and src/36a. ---- */
+  var coView = 0, coDraft = null;   // the open player page (her id) and a coach being made { n, bg, at, ls }: neither is saved
+  function coAnd(L) { return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || 'nobody'; }
+  function coPct(m) { var d = Math.round((m - 1) * 100); return (d >= 0 ? '+' : '') + d + '%'; }
+  // a multiplier as the rating points it is worth to a player (coLift)
+  function coPts(m) { var d = Math.round(coLift(m) * 10) / 10; return (d >= 0 ? '+' : '') + d.toFixed(1) + ' rating point' + (Math.abs(d) === 1 ? '' : 's'); }
+  function coBar(v, max, cls, mark) { return '<span class="cobar' + (cls ? ' ' + cls : '') + '"><i style="width:' + clamp(Math.round(v / max * 100), 0, 100) + '%"></i>' + (mark != null ? '<u style="left:' + clamp(Math.round(mark / max * 100), 0, 100) + '%"></u>' : '') + '</span>'; }
+  function coPsTip(T) { return T.d + ' Clicks with ' + coAnd(psList(T.k, 1)) + '. Clashes with ' + coAnd(psList(T.k, -1)) + '.'; }
+  function coPsBadge(T) { return '<span class="cops tt" tabindex="0" style="--pc:' + T.c + '"' + tipA(T.n, coPsTip(T)) + '>' + esc(T.n) + '</span>'; }
+  var CO_FITC = { '1': 'cow', '0': '', '-1': 'col' };
+  function coFitTip(v) {
+    var F = PS_FIT[v];
+    return v > 0 ? 'Neighbors on the ring of types. Their chemistry starts higher, grows about ' + Math.round((F.up - 1) * 100) + '% faster and falls slower.' :
+      v < 0 ? 'These two types rub each other the wrong way. Their chemistry starts low, grows about ' + Math.round((1 - F.up) * 100) + '% slower and falls faster. Time, and a coach who handles people well, can still make it work.' :
+      'Neither a click nor a clash. Their chemistry starts ordinary and grows at the ordinary pace.';
+  }
+  function coFitB(v) { return '<b class="tt ' + CO_FITC[v] + '" tabindex="0"' + tipA(PS_FIT[v].n, coFitTip(v)) + '>' + PS_FIT[v].n + '</b>'; }
+  // the ring of eight types, seen from type k: green lines to the types she clicks with, red dashes to the ones she clashes with; k2 marks her partner
+  function coRingSvg(k, k2) {
+    var n = PS_TYPES.length, me = psIdx(k), h = '', pt = function (i) { var a = i / n * Math.PI * 2 - Math.PI / 2; return [Math.round((100 + 74 * Math.cos(a)) * 10) / 10, Math.round((100 + 74 * Math.sin(a)) * 10) / 10]; }, A = pt(me);
+    PS_TYPES.forEach(function (T, i) { var f = psFit(k, T.k), B = pt(i); if (f && i !== me) h += '<line x1="' + A[0] + '" y1="' + A[1] + '" x2="' + B[0] + '" y2="' + B[1] + '" class="' + (f > 0 ? 'rgc' : 'rgx') + '"/>'; });
+    PS_TYPES.forEach(function (T, i) { var B = pt(i); h += '<g class="' + (i === me ? 'me' + (psFit(k, k) < 0 ? ' self' : '') : T.k === k2 ? 'mate' : '') + '"><circle cx="' + B[0] + '" cy="' + B[1] + '" r="' + (i === me ? 19 : 15) + '" fill="' + T.c + '"/><text x="' + B[0] + '" y="' + (B[1] + 3.5) + '">' + T.n.slice(0, 2).toUpperCase() + '</text></g>'; });
+    var T0 = PS_TYPES[me];
+    return '<svg class="coring" viewBox="0 0 200 200" role="img" aria-label="' + esc(T0.n + ' on the ring of eight types. Clicks with ' + coAnd(psList(k, 1)) + '. Clashes with ' + coAnd(psList(k, -1)) + '.') + '">' + h + '</svg>';
+  }
+  var CO_CPT = {
+    com: 'Block calls, seam calls and serve-receive calls. In a match it sharpens their calls and adds to Pass. Matches together build it most; players with Voice build it faster.',
+    tru: 'How the two carry wins and losses together. In a match it adds to Mental. Wins build it and a losing run wears on it; loyal players and a coach with Motivation build it faster.',
+    rhy: 'The set and the hit connecting. In a match it adds to Set. Training weeks together build it; it fades in a week one of them sits out.'
+  };
+  function coChemHtml(c, pr) {
+    var ps = coPlayers(c, pr), v = coFit(c, pr), P = coCp(c, pr), sf = coStyleFit(c, pr), fx = coMatchFx(c, pr).p[0];
+    return '<section class="panel">' + coHead('team', 'Chemistry', 'How well the two play as one team: three parts, each 0 to 100, by the same rule as Lily and her partner. Their personalities set where it starts and how fast it moves; their playing styles add a fit of their own.') +
+      '<div class="corow cofit">' + coPsBadge(coPs(c, ps[0])) + '<span class="mini">+</span>' + coPsBadge(coPs(c, ps[1])) + coFitB(v) + '</div>' +
+      '<div class="corow cofit"><span>' + coTypeL(ps[0]) + ' + ' + coTypeL(ps[1]) + '</span><b class="tt" tabindex="0"' + tipA('Playing styles', 'A blocker with a defender is a great fit: +4 Mental, +3 Set and +2 Pass for both in every match. Two of the same specialist is a poor fit: the same, taken away. Anything else is a good fit and changes nothing.') + '>' + ({ great: 'Great fit', poor: 'Poor fit' }[sf] || 'Good fit') + '</b></div>' +
+      PT_CP.k.map(function (k) { return '<div class="cotr"><span class="tt" tabindex="0"' + tipA(PT_CPN[k], CO_CPT[k] + ' Every 25 points is one more step.') + '>' + PT_CPN[k] + '</span>' + coBar(P[k], 100, 'wide') + '<b>' + Math.round(P[k]) + '</b></div>'; }).join('') +
+      '<div class="corow"><span class="mini tt" tabindex="0"' + tipA('In a match now', 'What chemistry and style fit add to each of them in their next match.') + '>In a match now</span><b>' + ['mental', 'set', 'pass'].map(function (k) { return SKL[k] + ' ' + (fx[k] >= 0 ? '+' : '') + fx[k]; }).join(' · ') + '</b></div></section>';
+  }
+  // what each trait does for this player, in her own numbers
+  function coTraitTip(k, tr) {
+    var v = tr[k];
+    return k === 'drive' ? 'How much she takes from a match. Hers: ' + coPts(coTrMul(v)) + ' on where her matches take her.' :
+      k === 'comp' ? 'How she carries pressure and defeat. Hers: Mental ' + (coCompMental(tr) >= 0 ? '+' : '') + coCompMental(tr) + ' in a match, and a loss costs her ' + (CO_MO.loss * (1.5 - v / 20)).toFixed(1) + ' morale.' :
+      k === 'work' ? 'How much she takes from a training week. Hers: ' + coPts(coTrMul(v)) + ' on where training takes her.' :
+      k === 'loyal' ? 'How readily she trusts a partner. The pair\'s Trust grows by the two players\' Loyalty together: two like her would be ' + coPct(coTrMul(v, 0.15)) + '.' :
+      'How much she talks on the court. The pair\'s Communication grows by the two players\' Voice together: two like her would be ' + coPct(coTrMul(v, 0.15)) + '.';
+  }
+  // one player's page: who she is, how she is, what she can do
+  function coPlayerHtml(c, P, i) {
+    var W = c.world, pr = P.pr, p = P.ps[i], q = P.ps[1 - i], T = coPs(c, p), T2 = coPs(c, q), V = coPlanView(c, pr), age = W.y - p.by, v = psFit(T.k, T2.k);
+    var wk = wdWk(c.year, c.week), Tb = wdTable(W, wdLvl(p, W.y), W.y, wk), rk = Tb.length; for (var j = 0; j < Tb.length; j++) if (Tb[j].ids[0] === p.i) { rk = Tb[j].rk || j + 1; break; }
+    var res = (p.res || []).map(wdDec).sort(function (a, b) { return b.wk - a.wk; }).slice(0, 5).map(function (r) { return '<div class="corow"><b>' + (CO_TIERL[r.tier] || r.tier) + '</b><span class="mini">' + Math.floor(r.wk / 52) + ' · week ' + (r.wk % 52) + '</span><span>' + (FINL[r.fin] || r.fin) + '</span></div>'; }).join('');
+    return '<section class="panel"><div class="seg cochips"><button type="button" class="btn ghost" data-co="view" data-id="0">&#9666; Squad</button><button type="button" class="btn ghost" data-co="view" data-id="' + q.i + '">' + esc(coFirst(q)) + ' &#9656;</button></div>' +
+      '<div class="coP">' + coCard(W, p) + coStateHtml(V, pr, i) + '</div></section>' +
+      '<section class="panel">' + coHead('star', 'Personality', 'Every player is one of eight types, set for life. Types that sit next to each other on the ring click; some pairs clash. Her five traits run from 1 to 20, with 10 or 11 ordinary. They act on what she gets from your coaching, never on who she plays against.') +
+      '<div class="copsrow">' + coRingSvg(T.k, T2.k) + '<div><div class="corow cofit">' + coPsBadge(T) + '<span class="mini">with ' + esc(coFirst(q)) + '</span>' + coFitB(v) + '</div><div class="copsd">' + esc(T.d) + '<div class="mini">Clicks with ' + coAnd(psList(T.k, 1)) + ' · Clashes with ' + coAnd(psList(T.k, -1)) + '</div></div>' +
+      PS_TR.map(function (k) { return '<div class="cotr"><span class="tt" tabindex="0"' + tipA(PS_TRL[k], coTraitTip(k, T.tr)) + '>' + PS_TRL[k] + '</span>' + coBar(T.tr[k], 20, 'wide') + '<b>' + T.tr[k] + '</b></div>'; }).join('') + '</div></div></section>' +
+      '<section class="panel">' + coHead('train', 'Skills', 'Her seven skills now. The mark on each bar is her ceiling: she slows down as she nears it.') +
+      SK.map(function (k) { return '<div class="cotr"><span>' + SKL[k] + '</span>' + coBar(p.s[k], 99, 'wide', p.cp[k]) + '<b class="tt" tabindex="0"' + tipA(SKL[k], 'Now ' + p.s[k] + '. Her ceiling is about ' + p.cp[k] + '.') + '>' + p.s[k] + '</b></div>'; }).join('') + '</section>' +
+      '<section class="panel">' + coHead('body', 'Body', 'Height and reach come from growth; vertical, strength, sand speed and conditioning come from the training hours. Each tile compares her with a typical player at her level.') +
+      bodyHtml(p.bd, { net: netOf('f', age), ref: { tv: p.o * TVK, age: age < 19 ? age : null }, age: age, proj: p.bd.adultH && age < 17 ? cmHtProj(p.bd, age) : null }) + '<div class="row">' + unitsBtn() + '</div></section>' +
+      '<section class="panel">' + coHead('trophy', 'Her results', 'Her own finishes in the last year, and where she stands in her age group. Rankings count each junior\'s best four results.') +
+      '<div class="plan"><div><span class="mini">Ranking</span><b>' + wdDiv(age) + ' #' + rk + '</b></div><div><span class="mini">Rating</span><b>' + Math.round(cmOvr(p.s)) + ' OVR</b></div><div><span class="mini">Injuries</span><b>' + (V.st[i].injN || 0) + '</b></div></div>' + (res || '<div class="mini">No finishes in the last year.</div>') + '</section>';
+  }
+  // the coach's own sheet
+  var CO_ATT = {
+    tec: 'How well you teach the skills. A player settles at a rating her talent sets; your teaching moves where training takes her, up or down from there.',
+    phy: 'How well you look after bodies. It moves how often your players get hurt in training and how much a week tires them.',
+    tac: 'How well you read the game. It moves where your players\' matches take them, the same way Technical does for training.',
+    mot: 'How well you handle people. It moves where your players\' morale settles and how fast a pair builds Trust.',
+    sco: 'How well you judge a player you do not coach. It moves how exactly you see the rating of a player you could ask.'
+  };
+  function coAtNow(k, v) {
+    var m = coAtMul(v);
+    return k === 'tec' ? coPts(m) + ' from training' : k === 'phy' ? coPct(coRisk(v)) + ' training injuries, ' + coPct(2 - m) + ' tiredness' : k === 'tac' ? coPts(m) + ' from matches' :
+      k === 'mot' ? coPct(m) + ' Trust, and morale rests at ' + Math.round(CO_MO.rest + (v - CO_AT0) * CO_MO.mot) : (function (w) { return w ? 'ratings shown within ' + 2 * w + ' points' : 'ratings shown exactly'; })(clamp(Math.round(5 - (v - 1) * 0.25), 0, 5));
+  }
+  function coLook(ls) { return Object.assign({}, cmWdLook({ ls: ls >>> 0 }), { top: 'tee', head: 'visor', glasses: 'none' }); }
+  function coAtRow(k, v, extra) { return '<div class="coat"><span class="tt" tabindex="0"' + tipA(CO_ATL[k], CO_ATT[k] + ' At ' + v + ': ' + coAtNow(k, v) + '. An ordinary coach is a 6.') + '>' + CO_ATL[k] + '</span>' + coBar(v, CO_ATMAX, 'wide') + (extra || '<b>' + v + '</b>') + '</div>'; }
+  function coDraftGet() { if (!coDraft) coDraft = { n: '', bg: CO_BG[0][0], at: coAtBase(CO_BG[0][0]), ls: hashN('coach:' + Date.now()) || 1 }; return coDraft; }
+  function coDraftLeft(D) { var b = coAtBase(D.bg), sp = 0; CO_AT.forEach(function (k) { sp += D.at[k] - b[k]; }); return CO_MAKE.pts - sp; }
+  // making a coach: a look, a background and points to place. named: with the name box (a new coach); without, for a coach from before Stage 2
+  function coMakeHtml(named) {
+    var D = coDraftGet(), b = coAtBase(D.bg), left = coDraftLeft(D);
+    return '<div class="comk"><div class="comkL">' + sprC(coLook(D.ls), tok('--up'), 'idle', 'big', 1, 1) + '<button type="button" class="btn ghost" data-co="mklook">New look</button></div><div class="comkR">' +
+      (named ? '<div class="costart"><input type="text" id="coName" maxlength="20" placeholder="Your name" aria-label="Your name as a coach" autocomplete="off" value="' + esc(D.n) + '"></div>' : '') +
+      '<div class="mini cosub"><span class="tt" tabindex="0"' + tipA('Background', 'Where you come from as a coach. It sets where your attributes start; you place ' + CO_MAKE.pts + ' more points yourself, up to ' + CO_MAKE.cap + ' in one attribute. Attributes grow later with your career.') + '>Background</span></div>' +
+      '<div class="seg cochips">' + CO_BG.map(function (g) { return '<button type="button" class="btn' + (g[0] === D.bg ? '' : ' ghost') + '" data-co="mkbg" data-v="' + g[0] + '" aria-pressed="' + (g[0] === D.bg) + '"' + tipA(g[1], g[2]) + '>' + g[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="mini cosub">Attributes · <b id="coLeft">' + left + '</b> point' + (left === 1 ? '' : 's') + ' to place</div>' +
+      CO_AT.map(function (k) { var v = D.at[k]; return coAtRow(k, v, '<button type="button" class="btn ghost" data-co="mk" data-k="' + k + '" data-d="-1" aria-label="Less ' + CO_ATL[k] + '"' + (v <= b[k] ? ' disabled' : '') + '>-</button><b>' + v + '</b><button type="button" class="btn ghost" data-co="mk" data-k="' + k + '" data-d="1" aria-label="More ' + CO_ATL[k] + '"' + (left <= 0 || v >= CO_MAKE.cap ? ' disabled' : '') + '>+</button>'); }).join('') +
+      '<div class="seg cochips costep"><button type="button" class="btn" data-co="' + (named ? 'new' : 'mkset') + '">' + (named ? 'Start coaching' : 'Set my coach') + '</button></div></div></div>';
+  }
+  function coSheetHtml(c) {
+    var co = c.coach, at = coAt(c), B = coBg(co.bg);
+    if (!co.at) return '<section class="panel">' + coHead('star', 'Set up your coach', 'This coach began before coaches had attributes. Until you set them, you coach as an ordinary 6 in everything, which is how it has been so far. Setting them is done once.') + coMakeHtml(false) + '</section>';
+    return '<section class="panel">' + coHead('star', 'Your coaching', 'Your five attributes, from 1 to 20. An ordinary coach is a 6 in each. They grow with your career.') +
+      '<div class="comk"><div class="comkL">' + sprC(coLook(co.ls), tok('--up'), 'idle', 'big', 1, 1) + '<span class="mini tt" tabindex="0"' + tipA(B ? B[1] : 'Coach', B ? B[2] : '') + '>' + (B ? B[1] : 'Coach') + '</span></div><div class="comkR">' + CO_AT.map(function (k) { return coAtRow(k, at[k]); }).join('') + '</div></div></section>';
+  }
+  function coDraftAct(a, b) {
+    var D = coDraftGet(), nm = $('coName'); if (nm) D.n = nm.value;
+    if (a === 'mklook') D.ls = hashN(D.ls + ':next') || 1;
+    else if (a === 'mkbg' && coBg(b.dataset.v)) { D.bg = b.dataset.v; D.at = coAtBase(D.bg); }
+    else if (a === 'mk') { var k = b.dataset.k, d = +b.dataset.d, base = coAtBase(D.bg); if (CO_AT.indexOf(k) < 0) return; if (d > 0 ? coDraftLeft(D) > 0 && D.at[k] < CO_MAKE.cap : D.at[k] > base[k]) D.at[k] += d > 0 ? 1 : -1; }
+  }
   /* ---- the tabs of the coach's screen (the shell around them is src/36c): Home, Squad, Train, Recruit, Calendar, Office ---- */
   function coHead(ic, t, tip) { return '<div class="ptitle px">' + icon(ic, 12) + ' <span class="tt" tabindex="0"' + tipA(t, tip) + '>' + t.toUpperCase() + '</span></div>'; }
   function coPair0(c) { var pr = c.coach.pairs[0], ps = pr && coPlayers(c, pr); return ps ? { pr: pr, ps: ps } : null; }
@@ -16107,8 +16396,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function coSquadHtml(c) {
     var P = coPair0(c), co = c.coach; if (!P) return coNoPairHtml(c) + coHistHtml(co);
-    var W = c.world, V = coPlanView(c, P.pr);
-    return '<section class="panel">' + coHead('team', 'Your pair', 'Coach ' + co.n + '\'s pair since ' + P.pr.y0 + ', playing ' + wdDiv(W.y - P.ps[0].by) + '.') + '<div class="copair">' + P.ps.map(function (p, i) { return '<div class="coP">' + coCard(W, p) + coStateHtml(V, P.pr, i) + '</div>'; }).join('') + '</div></section>' + coResultsHtml(c, P.pr) + coHistHtml(co);
+    var W = c.world, V = coPlanView(c, P.pr), vi = coView === P.ps[0].i ? 0 : coView === P.ps[1].i ? 1 : -1;
+    if (vi >= 0) return coPlayerHtml(c, P, vi);
+    return '<section class="panel">' + coHead('team', 'Your pair', 'Coach ' + co.n + '\'s pair since ' + P.pr.y0 + ', playing ' + wdDiv(W.y - P.ps[0].by) + '.') + '<div class="copair">' + P.ps.map(function (p, i) { return '<div class="coP">' + coCard(W, p) + coStateHtml(V, P.pr, i) + '<button type="button" class="btn ghost" data-co="view" data-id="' + p.i + '">' + esc(coFirst(p)) + '\'s page</button></div>'; }).join('') + '</div></section>' + coChemHtml(c, P.pr) + coResultsHtml(c, P.pr) + coHistHtml(co);
   }
   function coTrainHtml(c) { var P = coPair0(c); return P ? coPlanHtml(c, P.pr) : coNoPairHtml(c); }
   function coRecruitHtml(c) {
@@ -16121,11 +16411,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       '<div class="seg cochips">' + divs.map(function (d) { return '<button type="button" class="btn' + (d === div ? '' : ' ghost') + '" data-co="div" data-v="' + d + '" aria-pressed="' + (d === div) + '">' + d + '</button>'; }).join('') + '</div>';
     var last = co.last && wdById(W, co.last.id), note = last && !co.last.yes ? '<div class="mini conote">' + esc(last.n) + ' said no this season.</div>' : '';
     var rows = L.map(function (p) {
-      var asked = coAsked(c, p), o = coAskOdds(c, p);
-      return '<div class="corow"><b>' + esc(p.n) + '</b><span class="mini">' + (W.y - p.by) + ' · ' + coTypeL(p) + ' · ' + Math.round(p.o) + ' OVR</span>' +
+      var asked = coAsked(c, p), o = coAskOdds(c, p), T = coPs(c, p), S = coSeen(c, p);
+      return '<div class="corow corec"><b>' + esc(p.n) + '</b><span class="mini">' + (W.y - p.by) + ' · ' + coTypeL(p) + ' · ' + (S.w ? S.lo + '-' + S.hi : S.lo) + ' OVR</span>' + coPsBadge(T) + (first ? coFitB(psFit(coPs(c, first).k, T.k)) : '') +
         '<button type="button" class="btn ghost" data-co="ask" data-id="' + p.i + '"' + (asked ? ' disabled' : '') + tipA('Ask ' + p.n, asked ? 'She said no. One answer a season.' : coOddsTxt(o) + ' to a coach with your reputation. One answer a season.') + '>' + (asked ? 'Said no' : 'Ask') + '</button></div>';
     }).join('');
-    return '<section class="panel">' + coHead('flag', 'Find a pair', 'Ask two players from one age group, born the same year so they stay together as they grow up. The better the player, the harder she is to win over.') + chips + note + '<div class="colist">' + (rows || '<div class="mini">Nobody is free to ask here this season.</div>') + '</div></section>';
+    return '<section class="panel">' + coHead('flag', 'Find a pair', 'Ask two players from one age group, born the same year so they stay together as they grow up. The better the player, the harder she is to win over. Each has a personality: two that click build chemistry faster. A rating is a range until you coach her; better Scouting narrows it.') + chips + note + '<div class="colist">' + (rows || '<div class="mini">Nobody is free to ask here this season.</div>') + '</div></section>';
   }
   function coCalHtml(c) {
     var P = coPair0(c), divs = coDivs(null); if (divs.indexOf(coDivSel) < 0) coDivSel = divs[0];
@@ -16144,7 +16434,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var co = c.coach, n = co.hist.length + co.pairs.length, P = coPair0(c);
     return '<section class="panel">' + coHead('medal', 'Coach ' + co.n, 'Your coaching career. It has its own world of players and its own save, apart from Lily\'s career.') +
       '<div class="plan"><div><span class="mini">Job</span><b>Private coach</b></div><div><span class="mini">Coaching since</span><b>' + co.y0 + '</b></div><div><span class="mini">Pairs coached</span><b>' + n + '</b></div></div>' +
-      (P ? '<div class="corow"><b>' + esc(P.ps[0].n + ' / ' + P.ps[1].n) + '</b><span class="mini">since ' + P.pr.y0 + ' · ' + (P.pr.w || 0) + '-' + (P.pr.l || 0) + '</span></div>' : '') + '</section>' + coHistHtml(co) +
+      (P ? '<div class="corow"><b>' + esc(P.ps[0].n + ' / ' + P.ps[1].n) + '</b><span class="mini">since ' + P.pr.y0 + ' · ' + (P.pr.w || 0) + '-' + (P.pr.l || 0) + '</span></div>' : '') + '</section>' + coSheetHtml(c) + coHistHtml(co) +
       '<section class="panel">' + coHead('gear', 'This save', 'Start over erases this coach and their world. Lily\'s career is not touched.') + '<div class="seg cochips"><button type="button" class="btn ghost" data-co="erase">' + (Date.now() - coEraseAt < 4000 ? 'Press again to erase this coach' : 'Start over') + '</button></div></section>';
   }
   // who "sent" a line in the coach's inbox
@@ -16218,8 +16508,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-co]'); if (!b || b.disabled || tab !== 'co') return;
     var a = b.dataset.co, c = C.co;
+    if (a === 'mk' || a === 'mkbg' || a === 'mklook') { coDraftAct(a, b); renderCO(); return; }
     if (a === 'new' || a === 'day' || a === 'week' || a === 'erase' || a === 'tab' || a === 'cont' || a === 'clkgo' || a === 'clksp') { coModeAct(a, b); return; }
     if (!c) return;
+    if (a === 'view') { coView = +b.dataset.id || 0; renderCO(); window.scrollTo(0, 0); return; }
+    if (a === 'mkset' && coHas(c)) { var D = coDraftGet(); if (!coSetup(c, { bg: D.bg, at: D.at, ls: D.ls })) return; coDraft = null; sfx('blip', 0.8); save(); renderCO(); return; }
     if (a === 'div') { coDivSel = b.dataset.v; renderCO(); return; }
     if (a === 'pre' && coHas(c) && c.coach.pairs[0]) { coPreset(c, c.coach.pairs[0], b.dataset.v); sfx('blip', 0.6); }
     else if (a === 'hr' && coHas(c) && c.coach.pairs[0]) { coHours(c, c.coach.pairs[0], b.dataset.k, +b.dataset.d); }
@@ -16238,10 +16531,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var CO_MODE_V = 1, coBusy = false, coEraseAt = 0;
   var CO_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   // a new coach: a fresh world from its own seed, with last season played out so entry lists and rankings have history
-  function coNew(name, seed) {
+  function coNew(name, seed, mk) {
     var c = { v: CO_MODE_V, year: CM_Y0, week: 1, day: 0, seed: seed == null ? newSeed() : seed };
     c.world = cmWorldMake(c, c.seed);
-    coStart(c, name);
+    coStart(c, name, mk);   // mk: the coach's sheet { bg, at, ls } (src/36a coSetup); without one the coach is a plain 6 in everything
     C.co = c; return c;
   }
   // one day on. 'need': the pair's match waits (only with "Stop for their matches" on). On Sunday night the world plays
@@ -16272,7 +16565,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var CO_TABS = [['home', 'Home', 'home'], ['squad', 'Squad', 'team'], ['train', 'Train', 'train'], ['recruit', 'Recruit', 'flag'], ['cal', 'Calendar', 'cal'], ['office', 'Office', 'cup']];
   function coStartHtml() {
     return '<section class="panel">' + coHead('flag', 'Coach Mode', 'Your own career as a coach, in its own world of players. It starts with one junior pair you ask yourself: plan their training week, follow their events, watch their matches and talk to them at time-outs and between sets. Lily\'s career is a different mode and is not touched.') +
-      '<div class="costart"><input type="text" id="coName" maxlength="20" placeholder="Your name" aria-label="Your name as a coach" autocomplete="off"><button type="button" class="btn" data-co="new">Start coaching</button></div></section>';
+      coMakeHtml(true) + '</section>';
   }
   // what Continue runs to
   function coStopTxt(c) { var nx = coNextEv(c); return nx ? nx.name + (nx.inW ? ' · ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : ' · this week') : 'the new season'; }
@@ -16323,7 +16616,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     R.setAttribute('data-look', 'youth'); lookSync();
     R.classList.toggle('watching', !!coBusy); R.classList.toggle('nocar', !has);
     if (!has) { COK.on = false; $('coHud').innerHTML = ''; $('coNav').innerHTML = ''; $('coInbox').innerHTML = ''; $('coScreen').innerHTML = coStartHtml(); sprFlush(); return; }
-    var F = document.activeElement, fa = F && F.closest && F.closest('#coHud, #coNav') ? [F.getAttribute('data-co'), F.getAttribute('data-v')] : null;
+    var F = document.activeElement, fa = F && F.closest && F.closest('#coHud, #coNav') ? [F.getAttribute('data-co'), F.getAttribute('data-v')] : null, fk = F && F.closest && F.closest('#coScreen') && F.getAttribute('data-k') ? [F.getAttribute('data-co'), F.getAttribute('data-k'), F.getAttribute('data-d')] : null;
     COK.held = COK.on ? cokHeld(c) : '';
     $('coHud').innerHTML = coHudHtml(c);
     var T = { home: coHomeHtml, squad: coSquadHtml, train: coTrainHtml, recruit: coRecruitHtml, cal: coCalHtml, office: coOfficeHtml }[coTab] || coHomeHtml;
@@ -16331,6 +16624,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     $('coInbox').innerHTML = ph ? '' : inboxHtml(c, coBubble, 'co');
     if (!ph || coTab === 'home') inboxSeen(c);
     if (fa && fa[0]) { var nb = document.querySelector(':is(#coHud, #coNav) [data-co="' + fa[0] + '"]' + (fa[1] ? '[data-v="' + fa[1] + '"]' : '')); if (nb) nb.focus(); }
+    if (fk) { var kb = document.querySelector('#coScreen [data-co="' + fk[0] + '"][data-k="' + fk[1] + '"][data-d="' + fk[2] + '"]'); if (kb && !kb.disabled) kb.focus(); }
     sprFlush();
     if ((coTab === 'home' || !T) && coHeroLooks() && $('coHero')) { HERO_ID = 'coHero'; heroLoop(); }
   }
@@ -16344,10 +16638,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function coModeAct(a, b) {
     var c = C.co;
-    if (a === 'new') { if (c && coHas(c)) return; coNew(($('coName') || {}).value); coTab = 'recruit'; sfx('blip', 0.8); }
+    if (a === 'new') { if (c && coHas(c)) return; var D = coDraftGet(); coNew(($('coName') || {}).value, null, { bg: D.bg, at: D.at, ls: D.ls }); coDraft = null; coView = 0; coTab = 'recruit'; sfx('blip', 0.8); }
     else if (a === 'erase') { if (coBusy) return; if (Date.now() - coEraseAt < 4000) { C.co = null; coEraseAt = 0; coTab = 'home'; cokSet(false); } else { coEraseAt = Date.now(); renderCO(); return; } }
     else if (!c) return;
-    else if (a === 'tab') { var v = b.dataset.v; if (!CO_TABS.some(function (t) { return t[0] === v; }) || v === coTab) return; coTab = v; renderCO(); window.scrollTo(0, 0); return; }
+    else if (a === 'tab') { var v = b.dataset.v; if (!CO_TABS.some(function (t) { return t[0] === v; }) || (v === coTab && !coView)) return; coTab = v; coView = 0; renderCO(); window.scrollTo(0, 0); return; }
     else if (a === 'clkgo') { cokSet(!COK.on); return; }
     else if (a === 'clksp') { COK.sp = clamp(+b.dataset.v || 2, 1, 3); COK.acc = 0; cokKeep(); cokDraw(); return; }
     else if (coBusy) return;

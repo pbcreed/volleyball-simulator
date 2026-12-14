@@ -532,6 +532,29 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 .cosub { margin: 8px 0 2px; }
 .coday { border-color: var(--accent, #c8452c); }
 #coTalk .sheet { z-index: 151; } #coTalk .sheetbg { z-index: 150; }
+/* Coach Mode, who they are: personality badges, the ring of types, chemistry and trait bars, the coach's sheet */
+.cops { display: inline-block; flex: none; padding: 1px 8px; border: 2px solid var(--pc); border-radius: var(--r); background: color-mix(in srgb, var(--pc) 16%, transparent); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.cofit, .corec { flex-wrap: wrap; } .cofit > b:last-child { margin-left: auto; }
+.corec > b.tt { font-size: 13px; }
+.cotr, .coat { display: grid; grid-template-columns: minmax(104px, 32%) minmax(0, 1fr) 40px; gap: 8px; align-items: center; padding: 3px 0; font-size: 14px; }
+.coat { grid-template-columns: minmax(104px, 32%) minmax(0, 1fr) 30px; }
+.coat:has(.btn) { grid-template-columns: minmax(96px, 30%) minmax(0, 1fr) 36px 26px 36px; }
+.cotr b, .coat b { text-align: right; } .coat:has(.btn) b { text-align: center; } .coat .btn { min-height: 34px; padding: 0; }
+.cobar.wide { flex: none; width: 100%; position: relative; }
+.cobar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--line); }
+.cobar.mo i { background: var(--sand); }
+.copsrow { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: center; }
+:root[data-lay="phone"] .copsrow { grid-template-columns: 1fr; justify-items: center; } :root[data-lay="phone"] .copsrow > div { width: 100%; }
+.copsd { margin: 6px 0 8px; }
+.coring { width: 200px; max-width: 100%; height: auto; }
+.coring line { stroke-width: 3; } .coring .rgc { stroke: var(--good, #3a9a5c); } .coring .rgx { stroke: var(--bad, #b3402a); stroke-dasharray: 5 4; }
+.coring text { font-size: 10px; font-weight: 700; text-anchor: middle; fill: #fff; stroke: #1c2433; stroke-width: 2.5px; paint-order: stroke; }
+.coring .me circle { stroke: var(--line); stroke-width: 3; } .coring .me.self circle { stroke: var(--bad, #b3402a); stroke-dasharray: 5 4; }
+.coring .mate circle { stroke: var(--sand); stroke-width: 3; }
+.coP > .btn { margin-top: 8px; min-height: 36px; }
+.comk { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; }
+.comkL { display: flex; flex-direction: column; gap: 8px; align-items: center; } .comkL .btn { min-height: 36px; padding: 4px 10px; }
+:root[data-lay="phone"] .comk { grid-template-columns: 1fr; }
 .cotalkb { padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; } .cotalkb .corow { align-items: center; } .cotalkb .cochips .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .costep { margin-top: 10px; } .coev.past { opacity: .6; } .coev.next { border-color: var(--sand); box-shadow: inset 3px 0 0 var(--sand); } .coev > span:last-child { flex: none; font-size: 13px; }
 .coav { flex: none; } .bwho .coav { width: 30px; height: 30px; } .coib { padding: 12px; }

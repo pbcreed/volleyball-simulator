@@ -82,7 +82,7 @@
   // change one part (k) or all three (k null) by d; a team coach speeds up gains (Stage 4)
   function ptChemP(c, k, d) {
     var r = c && c.partner; if (!r || !d) return; var P = r.cp = ptCp(c);
-    (k ? [k] : PT_CP.k).forEach(function (q) { P[q] = clamp(P[q] + (d > 0 && r.tc ? d * PT_COACH.chem : d), 0, PT_CHEM.max); });
+    (k ? [k] : PT_CP.k).forEach(function (q) { ptCpAdd(P, q, d > 0 && r.tc ? d * PT_COACH.chem : d); });
     ptCpSync(r);
   }
   // story choices and her requests: a yes builds Trust (a no that costs her something is the request's own text)
@@ -104,14 +104,23 @@
   // With all three parts at one number x this is exactly the rule before Stage 3: mental +fb, set +round(fb*0.75),
   // pass +round(fb*0.5) for fb = fit + floor(x/25), and plan.chem x.
   function ptMatchFx(c, fit, sub) {
-    var P = sub ? { com: 0, tru: 0, rhy: 0 } : ptCp(c) || { com: 0, tru: 0, rhy: 0 }, f = sub ? 0 : fit || 0;
-    var fm = f + Math.floor(P.tru / 25), fs = f + Math.floor(P.rhy / 25), fp = f + Math.floor(P.com / 25), S = sub ? null : ptSideFx(c);
+    var Z = { com: 0, tru: 0, rhy: 0 };
+    return ptFxOf(sub ? Z : ptCp(c) || Z, sub ? 0 : fit || 0, sub ? null : ptSideFx(c));
+  }
+  // the formula itself, for any pair: P the three parts, f the fit bonus, S what each player's court side costs her (or null).
+  // Lily's team comes here through ptMatchFx, a coach's pair through src/36a: one chemistry rule.
+  function ptFxOf(P, f, S) {
+    var fm = f + Math.floor(P.tru / 25), fs = f + Math.floor(P.rhy / 25), fp = f + Math.floor(P.com / 25);
     return { com: Math.round(P.com), p: [0, 1].map(function (i) {
       var o = { mental: fm, set: Math.round(fs * 0.75), pass: Math.round(fp * 0.5), hit: 0 };
       if (S && S[i]) { o.pass -= S[i]; o.hit -= S[i]; }
       return o;
     }) };
   }
+  // put it on the two match players
+  function ptFxApply(us, MF) { us.forEach(function (p, i) { var o = MF.p[i]; ['mental', 'set', 'pass', 'hit'].forEach(function (k) { if (o[k]) p[k] = clamp(p[k] + o[k], 1, 99); }); }); }
+  // one part of a chemistry moved by d, kept between 0 and the top
+  function ptCpAdd(P, k, d) { P[k] = clamp(P[k] + d, 0, PT_CHEM.max); }
   // partners train on the same XP rules Lily does: a skill point costs the same, younger is faster, higher is slower.
   // A rising partner trains like Lily on a normal Balanced week; a steady one a bit less; a peaked one doesn't improve
   // (now and then she slips a point). They coast once they're clearly better than Lily.
