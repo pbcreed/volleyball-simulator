@@ -75,7 +75,7 @@ const instrumented = instrument(html, `
       var R = play.tlr, me = play.krCi || 0, her = R.tl.acts.filter(function (a) { return a.s === 0 && a.i === me && a.a !== 'block jump'; });
       var slowHer = her.filter(function (a) { return a.a === 'set' || a.a === 'serve'; }).filter(function (a) { return R.slow.some(function (w) { return a.t > w.t0 && a.t < w.t1 && w.k !== FX.slowCall; }); }).length;
       var gaps = [kcGap({ x: 8.04, y: 1 }), kcGap({ x: -3, y: -4.1 }), kcGap({ x: 7.97, y: 0 })];
-      return { her: her.length, slowHer: slowHer, tags: R.tags.filter(function (g) { return !g.turn && !g.stamp; }).length, stamps: R.tags.filter(function (g) { return g.stamp === 'read'; }).length, cheers: R.tags.filter(function (g) { return g.stamp === 'cheer'; }).length, picks: play.krLast === play.ri && play.krHist ? play.krHist.length : 0,
+      return { her: her.length, slowHer: slowHer, tags: R.tags.filter(function (g) { return !g.turn && !g.stamp; }).length, stamps: R.tags.filter(function (g) { return g.stamp === 'read'; }).length, cheers: R.tags.filter(function (g) { return g.stamp === 'cheer' && !g.ping; }).length, picks: play.krLast === play.ri && play.krHist ? play.krHist.length : 0,
         labels: R.tags.every(function (g) { return typeof g.txt === 'string' && g.txt.length > 0 && g.t1 > g.t0; }), turns: R.tags.filter(function (g) { return g.turn; }).length,
         gapOk: gaps[0].base && Math.abs(gaps[0].gap - 0.04) < 1e-9 && !gaps[1].base && Math.abs(gaps[1].gap - 0.1) < 1e-9 && Math.abs(gaps[2].gap + 0.03) < 1e-9 };
     },
