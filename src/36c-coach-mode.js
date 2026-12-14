@@ -22,7 +22,7 @@
     wdWeek(c.world, c.year, c.week, null, null, coPlayFn(c));
     coWeek(c);
     c.day = 0; c.week++;
-    if (c.week > 52) { c.year++; c.week = 1; wdSeason(c.world, c.year); }
+    if (c.week > 52) { c.year++; c.week = 1; wdSeason(c.world, c.year); coCarYear(c); }
     return 'week';
   }
   // to the next Monday, or to the pair's match if it waits first
@@ -50,19 +50,20 @@
   }
   function coHudHtml(c) {
     var co = c.coach, P = coPair0(c), nx = coNextEv(c), np = co.pairs.length, tot = co.pairs.reduce(function (a, pr) { return [a[0] + (pr.w || 0), a[1] + (pr.l || 0)]; }, [0, 0]);
-    var av = '<span class="mav px coav" aria-hidden="true">' + esc(co.n.charAt(0).toUpperCase()) + '</span>', job = 'Private coach · since ' + co.y0;
+    var av = '<span class="mav px coav" aria-hidden="true">' + esc(co.n.charAt(0).toUpperCase()) + '</span>', job = coJobL(c) + ' · since ' + co.y0;
     var pairT = np > 1 ? np + ' pairs' : P ? esc(coFirst(P.ps[0]) + ' + ' + coFirst(P.ps[1])) : 'None', date = cmMon(c.week) + ' ' + c.year;
     var pairsTip = co.pairs.map(function (pr) { var ps = coPlayers(c, pr); return ps ? ps[0].n + ' and ' + ps[1].n + ', ' + wdDiv(c.world.y - ps[0].by) + ', since ' + pr.y0 : ''; }).filter(function (x) { return x; }).join('\n');
     if (LAY() === 'phone') {
-      var all = job + '\n' + (np > 1 ? 'Pairs:\n' + pairsTip : 'Pair: ' + (P ? P.ps[0].n + ' and ' + P.ps[1].n + ', ' + wdDiv(c.world.y - P.ps[0].by) : 'none yet')) + '\nMatches ' + tot[0] + '-' + tot[1] + (nx ? '\nNext event: ' + nx.name + (nx.inW ? ', in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : ', this week') : '') + '\nWeek ' + c.week + ' · ' + date;
+      var all = job + '\n' + coCarLines(c) + '\n' + (np > 1 ? 'Pairs:\n' + pairsTip : 'Pair: ' + (P ? P.ps[0].n + ' and ' + P.ps[1].n + ', ' + wdDiv(c.world.y - P.ps[0].by) : 'none yet')) + '\nMatches ' + tot[0] + '-' + tot[1] + (nx ? '\nNext event: ' + nx.name + (nx.inW ? ', in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : ', this week') : '') + '\nWeek ' + c.week + ' · ' + date;
       return '<div class="pstrip tt" tabindex="0"' + tipA('Coach ' + co.n, all) + '>' + av + '<span class="psm"><b>Coach ' + esc(co.n) + '</b><br><span>Wk ' + c.week + ' · ' + date + '</span></span><span class="psr">' + pairT + '<br>' + tot[0] + '-' + tot[1] + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (coBusy ? '' : '<div class="phone-cont">' + cokHtml(c) + coContBtn(c) + '</div>');
     }
     var chips = [
       bChip(np > 1 ? 'Pairs' : 'Pair', np > 1 ? String(np) : pairT, np > 1 ? 'Your pairs' : 'Your pair', np > 1 ? pairsTip : P ? P.ps[0].n + ' and ' + P.ps[1].n + ', playing ' + wdDiv(c.world.y - P.ps[0].by) + ' since ' + P.pr.y0 + '.' : 'No pair yet. Sign two players on Recruit.'),
       bChip('Matches', tot[0] + '-' + tot[1], 'Matches', 'Your pairs\' own matches, won and lost.'),
+    ].concat(coCarChips(c)).concat([
       bChip('Next', nx ? esc(nx.name) : 'None', 'Next event', nx ? (nx.inW ? 'In ' + nx.inW + ' week' + (nx.inW > 1 ? 's' : '') : 'This Saturday') + '. The season is on Calendar.' : 'No event is left for your pairs this season.'),
       bChip('Wk ' + c.week, date, 'Calendar', 'Week ' + c.week + ' of 52.')
-    ];
+    ]);
     return '<div class="bbar"><div class="bwho">' + av + '<div><div class="bnm">Coach ' + esc(co.n) + '</div><div class="bsub">' + job + '</div></div></div><div class="bchips">' + chips.join('') + '</div>' + cokHtml(c) + coContBtn(c) + '</div>';
   }
   function coWatchList(c) {
@@ -73,7 +74,7 @@
       var ps = coPlayers(c, pr); if (!ps) return; var V = coPlanView(c, pr);
       ps.forEach(function (p, i) { var st = V.st[i]; if (st.inj) L.push(wlItem(esc(coFirst(p)) + ' is hurt', 'Out ' + st.inj + ' wk' + (st.inj > 1 ? 's' : ''), at, 'squad', 'hot')); else if (st.e < 30) L.push(wlItem(esc(coFirst(p)) + ': low energy', Math.round(st.e) + ' of 100', at, 'train', 'warn')); });
     });
-    if (P && coPairable(c).length && co.pairs.length < CO_PAIRS) L.push(wlItem('A new pair', 'Two can be paired', at, 'squad', 'warn'));
+    if (P && coPairable(c).length && co.pairs.length < coPairsMax(c)) L.push(wlItem('A new pair', 'Two can be paired', at, 'squad', 'warn'));
     if (nx && !w) L.push(wlItem(esc(nx.name), nx.inW ? 'in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : 'this Saturday', at, 'cal'));
     return L.join('');
   }

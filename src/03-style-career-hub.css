@@ -558,6 +558,8 @@ body.stadium-on #arena.stadium #coCourts { position: fixed; z-index: 96; top: 6p
 .cobar.wide { flex: none; width: 100%; position: relative; }
 .cobar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--line); }
 .cobar.mo i { background: var(--sand); }
+.cogood { color: var(--good, #2f7d4b); font-weight: 700; } .cobad { color: var(--bad, #b3402a); font-weight: 700; }
+.cotr.cocar { grid-template-columns: minmax(104px, 32%) minmax(0, 1fr) minmax(64px, auto); margin-top: 6px; }
 .copsrow { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: center; }
 :root[data-lay="phone"] .copsrow { grid-template-columns: 1fr; justify-items: center; } :root[data-lay="phone"] .copsrow > div { width: 100%; }
 .copsd { margin: 6px 0 8px; }
