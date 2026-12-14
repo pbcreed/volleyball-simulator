@@ -4,7 +4,7 @@
 - **Merged since the last run (December 13):** coach mode Stage 4a, match days and watching the pair's matches (#204); Stage 4b, the coach's voice at time-outs and set breaks (#205); roadmap (#206).
 - **Merged by this run:** nothing. All three open pull requests wait on Eli.
 - **Waiting on Eli:** #203 weekly re-tune (playtest to 16, then merge: balance changes are his); #207 Key Rallies replay slow motion only on big moments (playtest); #208 Coach Mode as its own game mode with its own world (playtest; a new mode).
-- **Live page:** `main` at `cd6922a` (#215, Key Rallies reads stage 1: her odds on each ball; published 2026-12-14 17:27 UTC, checked by checksum).
+- **Live page:** `main` at `e5feb2e` (#219, Coach Mode overhaul stage 3: recruiting by interest; published 2026-12-14 18:43 UTC, checked by checksum).
 
 **Updated:** December 14, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** the nightly run, or a Claude session in the Project when Eli asks. Pull requests don't edit statuses (`AGENTS.md`, rule 5). The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
