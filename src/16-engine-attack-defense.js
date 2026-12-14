@@ -680,6 +680,12 @@
             if (!krAim && iqAI && iqPart(plan, 'aim')) krAim = krAimAI(aimA, spLoc(D.cs, spDefAt(ev.sp, T, 1 - side, 1 - blI, blI, bz, dz, hpA)), iqW(hitter, plan));
             if (krAim) ev.sp.aim = krAim; else delete ev.sp.aim;
           }
+          // Eli, Dec 14 (2D, card: only when the hitter switches): a hitter who changes her shot after seeing the block (or
+          // hearing her partner) shows the new shot as she commits, and every defender who reads it makes a late second move:
+          // KR_LATE.t seconds of head start toward the real shot, times how well she sees through this hitter (krTellSee).
+          // A blocker who is up has no second move. No dice.
+          var lateW = adjusted && ev.sp && iqOn(plan) && !over ? [0, 1].map(function (i) { return i === blI && bz !== 'none' ? 0 : KR_LATE.t * krTellSee(dps[i], hitter, plan); }) : null;
+          if (ev.sp) { if (lateW) ev.sp.late = lateW; else delete ev.sp.late; }
           digWho = ev.sp && iqOn(plan) ? spDigAdj(ev.sp, T, side, hitI, blI, bz, dz, dir, hardD, soft, sq === 'option' ? 'tight' : over ? 'off' : sq) : null;
           if (bz !== 'none' && hardD && rD < 0.12) digI = blI;
           else if (digWho) digI = digWho.i;
@@ -712,7 +718,7 @@
         if (seal && bz !== 'none') abU(dps[blI], 'seal');
         var pBlk = blockChance(dir, a, CQ, bz !== 'none');
         var spA = ev.sp ? spCoverAdj(ev.sp, T, side, hitI, digI, blI, bz, dz, dir, hardB, soft, sq === 'option' ? 'tight' : over ? 'off' : sq) : null;
-        if (ev.sp) delete ev.sp.aim;
+        if (ev.sp) { delete ev.sp.aim; delete ev.sp.late; }
         if (digWho && digI === digWho.i) dig += digWho.d;   // K4b: where everyone stands, against the AI's spots
         if (seamRes) dig -= seamRes === 'both' ? SEAM.both : SEAM.none;
         else if (spA && spA.d) dig += spA.d;
@@ -728,6 +734,7 @@
         if (seamBall) attackEvent.seam = seamRes || 'ok';   // a seam ball: 'ok' (called cleanly), 'both' or 'none'
         if (ev.sp && ev.sp.seam) { if (seamPick) attackEvent.seamCall = seamPick.call; ev.sp.seam = null; }
         if (krAim) attackEvent.aim = krAim;
+        if (lateW && lateW[digI] > 0) attackEvent.lt = { i: digI, w: Math.round(lateW[digI] * 100) / 100 };   // 2D: the digger's late second move (seconds of head start)
         if (krPc) attackEvent.pc = { i: krPc.i, t: krPc.t };   // 7B: her partner's call, heard
         if (krTell) attackEvent.tl = krTell.ap + ':' + krTell.arm;   // 1B: what her approach and arm showed
         if (coached) {

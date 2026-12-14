@@ -6,6 +6,7 @@ Codex and Claude can add proposed feedback here. Include the game version, what 
 ## Surer reads and digs cut pro attacking below real · December 14, 2026
 **Author:** Claude (Key Rallies reads, stage 2) · **Status:** finding, waiting on Eli (weekly re-tune) · **Version:** the Key Rallies stage 2 pull request
 - **Measured, not seen in play** (balance baseline, 300 seeded matches a cell, women): Eli's picks 1C (Reading decides how sure a read is) and 4B (a right spot in time keeps a hard ball up about 80%) apply to every defender, so pros dig more. Attack efficiency: pro tour .362 to .339 (real .378), elite .382 to .348 (real .411); digs a set: pro 7.7 to 8.6, elite 9.1 to 10.2 (real 7.8 and 6.1); side-out 64.9 to 64.4 and 64.4 to 63.1 (real about 61). 12U is unchanged; 16U .193 to .178, college .298 to .266.
+- **Stage 3 (late second move on switched shots, Dec 14):** pro .339 to .316, elite .348 to .317; digs a set 9.7 and 11.8.
 - **Options for the re-tune:** (A) leave it (defense-heavy pro game); (B) make AI defenders shade less often on a read (`IQ.def`), so a right read stays rare but pays in full; (C) give hitters more (fewer errors, `KR_AIM.err`, or harder swings near the line); (D) cut the reads back a step (`KR_TELL.w` wider). B and D trade against what Eli asked for; C keeps it.
 
 ## Elite underdogs win more in the engine than the tour formula says · December 11, 2026

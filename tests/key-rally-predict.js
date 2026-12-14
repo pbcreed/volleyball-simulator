@@ -136,7 +136,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     // 7. an unmoved defender stays where she stands (the screen's own krChoice, as Commit sends it)
     var six = { n: 0, sent: 0, kept: 0 };
     cases.forEach(function (c, ci) {
-      for (var k = 2; k < 40; k += 2) {
+      for (var k = 2; k < 40; k += 1) {   // every rally (every other one before Dec 14: engine changes left 10 cases, too few)
         var S = setup(c, k, (ci + k) % 2), st = S.src.from && S.src.from.r.state, c0 = st && st.flip ? 1 : 0, mine = [];
         playRally(S, function (d) {
           if (!(d.kind === 'defend' && d.info.role === 'defend' && d.area)) return d._ai;

@@ -353,6 +353,23 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
       });
     }
     out.od = od;
+    // 2D (Eli, Dec 14, only when the hitter switches): a late second move comes only on a shot changed after seeing the block,
+    // is never more than KR_LATE.t, draws no dice of its own, and keeps more switched shots up than with no second move
+    var lt = { n: 0, adj: 0, bad: 0, up: [0, 0], sw: [0, 0] }, t0L = KR_LATE.t;
+    [t0L, 0].forEach(function (tL, w) {
+      KR_LATE.t = tL;
+      try {
+        for (var q = 0; q < 60; q++) {
+          var tq = teams(7100 + q, 8.25, 'f', 24), Mq = seededSim(tq.us, tq.them, 2, plan(24, 'f', { iq: true }), 'best3', 7300 + q);
+          Mq.rallies.forEach(function (rr) { rr.ev.forEach(function (e, k) {
+            if (e.a !== 'attack' || e.shot === 'free' || e.over) return;
+            if (w === 0 && e.lt) { lt.n++; if (!e.adj || !(e.lt.w > 0 && e.lt.w <= tL + 1e-9)) lt.bad++; }
+            if (e.adj) { lt.sw[w]++; var nx = rr.ev[k + 1]; if (nx && nx.a === 'dig' && !nx.lost) lt.up[w]++; }
+          }); });
+        }
+      } finally { KR_LATE.t = t0L; }
+    });
+    out.lt = lt;
     return out;
   })()`));
 
@@ -395,6 +412,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   const odGap = (B) => Math.max.apply(null, ['err', 'blk', 'kill', 'up'].map((k) => Math.abs((B.p[k] || 0) - (B.a[k] || 0)) / B.n));
   check(r.od.same && !r.od.threw, 'her odds (3B): worked out at every decision they draw no dice and change nothing (4 matches, 12U to elite)');
   check(r.od.def.n > 1500 && r.od.atk.n > 500 && odGap(r.od.def) < 0.04 && odGap(r.od.atk) < 0.05, 'her odds are honest (shown/real %, 140 pro matches): on defense ' + odTxt(r.od.def) + ' over ' + r.od.def.n + ' attacks; on her attack ' + odTxt(r.od.atk) + ' over ' + r.od.atk.n);
+  check(r.lt.n > 50 && r.lt.bad === 0 && r.lt.up[0] / r.lt.sw[0] > r.lt.up[1] / r.lt.sw[1] + 0.03, 'late second move (2D): only on switched shots and within ' + 'its limit (' + r.lt.n + ' moves, ' + r.lt.bad + ' wrong); switched shots kept up ' + (100 * r.lt.up[0] / r.lt.sw[0]).toFixed(0) + '% of ' + r.lt.sw[0] + ' with it, ' + (100 * r.lt.up[1] / r.lt.sw[1]).toFixed(0) + '% of ' + r.lt.sw[1] + ' without');
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   if (r.bad.length) console.log('  first problems: ' + r.bad.join('\n                  '));
 

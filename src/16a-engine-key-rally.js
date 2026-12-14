@@ -116,6 +116,9 @@
   // 0.1, lo 0.45 to 0.75) and how much a defender trusts them is her Reading against the hitter's disguise (her Hitting and
   // head, and the Magician), over KR_TELL.w points: level with the hitter, half; 20 points better, all of it.
   var KR_TELL = { q: 0.97, hide: 0.1, lo: 0.75, see0: 30, see1: 80, w: 40 };
+  // Eli, Dec 14 (2D, only when the hitter switches): the late second move's head start, seconds, for a defender who sees
+  // through the hitter fully (krTellSee 1); level with her, half of it.
+  var KR_LATE = { t: 0.3 };
   var KR_TAP = { line: 'line', highline: 'line', cross: 'cross', cut: 'cross', middle: 'mid', poke: 'mid', roll: 'mid' };
   function krTellQ(h, plan) { return clamp(KR_TELL.q - KR_TELL.hide * clamp(((h.hit || 50) + aiIQ(h, plan)) / 2 - 40, 0, 50) / 50 - 0.1 * Math.min(1.2, spk(h, 'magician')), KR_TELL.lo, 0.97); }
   function krTellDraw(R, dir, swing, h, plan) {
