@@ -185,7 +185,7 @@
   // A hitter who isn't given an aim picks her own (krAimAI, no dice): away from the defender she can see, as far as
   // her volleyball IQ carries (KR_AIM.ai of the area's radius at full IQ), never closer to a line than KR_AIM.safe
   // unless the usual spot already is. Lily's own choice with no aim is that same aim, so copying the AI is the AI's match.
-  var KR_AIM = { err: 0.7, lo: 0.6, hi: 2.5, ai: 0.6, safe: 0.6 };
+  var KR_AIM = { err: 0.45, lo: 0.6, hi: 2.5, ai: 0.6, safe: 0.6 };
   function krAimM(p) { return Math.min(p.u, 8 - p.u, 4 - Math.abs(p.v)); }
   function krAimErr(A, a) { return A && a ? clamp(Math.exp((krAimM(A) - krAimM(a)) * KR_AIM.err), KR_AIM.lo, KR_AIM.hi) : 1; }
   function krAimAI(A, g, w) {

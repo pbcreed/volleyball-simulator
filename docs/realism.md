@@ -59,6 +59,8 @@ Engine columns: even teams at pro tour (age 24, tv 8.25) and elite pro (age 30, 
 
 **December 11, before the next weekly re-tune.** Eli's Key Rallies picks 3B and 5C (the right read lands in full, opponents adapt harder; `key-rallies-systems.md`, "Dig placement" and "Memory") moved the pro numbers again, toward defense: women at 24 and 30 now side out 64.1 and 63.1, efficiency is .341 and .352 (real .378 and .411), and digs per set are 8.9 and 10.7 (real 7.8 and 6.1). The table below still shows the December 9 numbers. The next weekly re-tune starts from `reports/match-stats/baseline.md`.
 
+**December 13 weekly re-tune (Eli, 1A).** Most of the Dec 11 drop came from extra attack errors after "aim matters" (4C): errors with blocked attacks were 15.1% and 12.6% of attacks (real 12.4% and 10.1%). Aiming near a line now raises the error chance less (`KR_AIM.err` 0.45, was 0.7; `key-rallies-systems.md`). Women at 24 and 30 now: side-out 64.9 and 64.4, kills 50.5 and 50.1%, errors with blocks 14.3 and 11.9%, efficiency .362 and .382 (real .378 and .411), digs per set 7.7 and 9.1 (real 7.8 and 6.1). Youth and the level gaps are unchanged. Elite digs stay high; the other two options measured were fewer pro digs (`GAP2.dig` 0.30: efficiency .381 and .409, kills 52.9%) and half of each (.372 and .405).
+
 | Measure | Real (elite) | Grade | Engine 24 | Engine 30 | Verdict |
 |---|---|---|---:|---:|---|
 | Side-out (receiving team wins the point) | Women 61% of points in side-out, 39% in break point | A | 64.7% | 65.0% | **About 4 points high** (was 2 to 3 before K4b; see gap 2; the Dec 8 serve receive change moved it 0.1 to 0.3 down) |

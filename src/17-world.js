@@ -27,7 +27,7 @@
   // college add to the school's base (or a fixed base), pro a fixed base or the tour formula.
   var CM_CAL = {
     youth: {
-      base: { 12: 14, 13: 21.5, 14: 27.5, 15: 33.5, 16: 38.5, 17: 43.5, 18: 46 },   // field strength by age; CM_DIV if missing
+      base: { 12: 11, 13: 18.5, 14: 24.5, 15: 30.5, 16: 35.5, 17: 40.5, 18: 43 },   // field strength by age; CM_DIV if missing (Eli, Dec 13, 2B: 3 points easier than before)
       events: [
         { w: 18, n: 'Spring Club Open', add: 0, tier: 'local', fmt: 'pool' },
         { w: 21, n: 'Beach Bash', add: 0, tier: 'local', fmt: 'kotb' },
