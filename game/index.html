@@ -1274,6 +1274,8 @@ body.stadium-on #arena.stadium #coCourts { position: fixed; z-index: 96; top: 6p
 .cobar.wide { flex: none; width: 100%; position: relative; }
 .cobar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--line); }
 .cobar.mo i { background: var(--sand); }
+.cogood { color: var(--good, #2f7d4b); font-weight: 700; } .cobad { color: var(--bad, #b3402a); font-weight: 700; }
+.cotr.cocar { grid-template-columns: minmax(104px, 32%) minmax(0, 1fr) minmax(64px, auto); margin-top: 6px; }
 .copsrow { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: center; }
 :root[data-lay="phone"] .copsrow { grid-template-columns: 1fr; justify-items: center; } :root[data-lay="phone"] .copsrow > div { width: 100%; }
 .copsd { margin: 6px 0 8px; }
@@ -16063,6 +16065,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var pr = { a: a.i, b: b.i, y0: W.y };
     coPlanFix(c, pr);
     co.pairs.push(pr);
+    coCarPair(c, pr);   // what they were when they came to him, and the season's goal (Stage 5)
     coNews(c, a.n + ' and ' + b.n + ' are your pair. They play ' + wdDiv(W.y - a.by) + '.', true);
     return pr;
   }
@@ -16071,11 +16074,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function coEnd(c, pr, why) {
     var W = c.world, co = c.coach, i = co.pairs.indexOf(pr); if (i < 0) return;
     var ps = [wdById(W, pr.a), wdById(W, pr.b)];
+    coCarEnd(c, pr, ps);
     ps.forEach(function (p) { if (p) { fpDrop(p); delete p.co; } });
     co.hist.unshift({ a: pr.a, b: pr.b, n: ps.map(function (p) { return p ? p.n : '?'; }).join(' / '), y0: pr.y0, y1: W.y, why: why });
     if (co.hist.length > 30) co.hist.length = 30;
     co.pairs.splice(i, 1);
-    coNews(c, co.hist[0].n + (why === 'grown' ? ' have moved on from juniors.' : ' went separate ways.') + ' You can pair two new players.', true);
+    if (why !== 'left') coNews(c, co.hist[0].n + (why === 'grown' ? ' have moved on from juniors.' : ' went separate ways.') + ' You can pair two new players.', true);
   }
   /* ---- overhaul Stage 2: individuals. The coach has a sheet of five attributes; every player has a personality (src/18a:
      a type and five traits, worked out, never saved); a pair has chemistry by the partner rule (src/30a) that its match-up
@@ -16123,10 +16127,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function coPrByKey(c, k) { return c.coach.pairs.filter(function (pr) { return coPrKey(pr) === k; })[0] || null; }
   function coFocus(c) { var f = c.coach.focus; return f && coPrByKey(c, f) ? f : ''; }
   function coShare(c, pr) {
-    var n = c.coach.pairs.length, f = coFocus(c); if (n <= 1) return 1;
-    if (!f) return 1 / n;
-    var top = Math.max(1 / n, CO_SHARE);
-    return coPrKey(pr) === f ? top : (1 - top) / (n - 1);
+    var n = c.coach.pairs.length, f = coFocus(c), S = coStaff(c); if (n <= 1) return 1;   // (S: himself and any assistant, Stage 5)
+    if (!f) return Math.min(1, S / n);
+    var top = Math.min(1, Math.max(1 / n, CO_SHARE) * S);
+    return coPrKey(pr) === f ? top : Math.min(1, (S - top) / (n - 1));
   }
   // (not while a match of theirs waits or is on: the courts' matches are made with the shares the day began with)
   function coFocusSet(c, k) { if (coDayHeld(c)) return false; if (k && coPrByKey(c, k)) c.coach.focus = k; else delete c.coach.focus; return true; }
@@ -16202,7 +16206,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function coInterest(c, p) {
     var W = c.world, co = c.coach, G = coGroup(c, wdDiv(W.y - p.by)), i = G.indexOf(p), f = G.length > 1 ? (i < 0 ? 0 : i) / (G.length - 1) : 1;
     var T = coPs(c, p), at = coAt(c), sc = coScOf(c, p), L = [['A coach is asking', CO_REC.base]], add = function (t, v) { v = Math.round(v); if (v) L.push([t, v]); };
-    add('Your reputation', co.rep * CO_REC.rep);
+    add('Your reputation', coRep(c) * CO_REC.rep);
     add(CO_ATL[CO_WANT[T.k]] + ' ' + at[CO_WANT[T.k]] + ': what a ' + T.n + ' looks for', (at[CO_WANT[T.k]] - CO_AT0) * CO_REC.want);
     var n = 0, w = 0; co.pairs.forEach(function (pr) { n += (pr.w || 0) + (pr.l || 0); w += pr.w || 0; });
     if (n >= CO_REC.recMin) add('Your pair\'s results (' + w + '-' + (n - w) + ')', clamp((w / n - 0.5) * CO_REC.rec, CO_REC.recLo, CO_REC.recHi));
@@ -16224,7 +16228,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var p = wdById(c.world, id); if (!p || !coFree(p) || (coScOf(c, p) || {}).p || !CO_PITCH.some(function (x) { return x[0] === k; }) || !coApLeft(c)) return false;
     coApUse(c); coScSet(c, p).p = k; return true;
   }
-  function coSquadRoom(c) { return CO_REC.sq - c.coach.yes.length; }
+  function coSquadRoom(c) { return coSquadMax(c) - c.coach.yes.length; }
   // sign her: only when her interest has reached her bar, and there is room
   function coSign(c, id) {
     var p = wdById(c.world, id), co = c.coach; if (!p || !coFree(p) || coIsSigned(c, p) || coSquadRoom(c) <= 0 || !coInterest(c, p).yes) return false;
@@ -16234,7 +16238,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function coRelease(c, id) { var co = c.coach, i = co.yes.indexOf(id), p = wdById(c.world, id); if (i < 0) return false; co.yes.splice(i, 1); if (p) coNews(c, p.n + ' was released from your squad.'); return true; }
   // can these two signed players be paired? Born the same year (they stay in one age group), both still free juniors, room for
   // another pair (CO_PAIRS, Stage 4), and not in the middle of a match day
-  function coCanPair(c, a, b) { var W = c.world, p = wdById(W, a), q = wdById(W, b), co = c.coach; return !!(p && q && a !== b && co.pairs.length < CO_PAIRS && !coDayHeld(c) && co.yes.indexOf(a) >= 0 && co.yes.indexOf(b) >= 0 && p.by === q.by && coFree(p) && coFree(q)); }
+  function coCanPair(c, a, b) { var W = c.world, p = wdById(W, a), q = wdById(W, b), co = c.coach; return !!(p && q && a !== b && co.pairs.length < coPairsMax(c) && !coDayHeld(c) && co.yes.indexOf(a) >= 0 && co.yes.indexOf(b) >= 0 && p.by === q.by && coFree(p) && coFree(q)); }
   function coPairUp(c, a, b) { return coCanPair(c, a, b) ? coPair(c, a, b) : null; }
   // every week: signed players who are no longer free juniors leave the squad; scouting notes from older seasons go
   function coSquadWeek(c) {
@@ -16344,6 +16348,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       return SK.filter(function (k) { return p.s[k] > s0[k]; }).map(function (k) { return SKL[k] + ' ' + p.s[k]; });
     });
     pr.w = (pr.w || 0) + (win ? 1 : 0); pr.l = (pr.l || 0) + (win ? 0 : 1);
+    coCarMatch(c, win);
     // a match together, by the partner rule's steps: Communication and Rhythm, Trust more for a win; a losing run wears on Trust
     coChem(c, pr, 'com', PT_CP.match.com); coChem(c, pr, 'rhy', PT_CP.match.rhy); coChem(c, pr, 'tru', win ? PT_CP.match.win : PT_CP.match.loss);
     pr.ls = win ? 0 : (pr.ls || 0) + 1; if (pr.ls >= PT_CP.run) coChem(c, pr, 'tru', PT_CP.runFall);
@@ -16484,7 +16489,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var ps = coPlayers(c, pr); if (!ps) return;
       var lvl = wdLvl(ps[0], c.world.y), mine = {};
       (ps[0].res || []).forEach(function (x) { mine[x] = 1; });
-      (ps[1].res || []).forEach(function (x) { var r = wdDec(x); if (!mine[x] || r.wk !== wk) return; var ev = evs.filter(function (e) { return e.lvl === lvl && e.tier === r.tier; })[0]; coNews(c, (ev ? ev.name : (CO_TIERL[r.tier] || r.tier) + ' event') + ': ' + (FINL[r.fin] || r.fin), r.fin === 'champ' || r.fin === 'final'); if (r.fin === 'champ' && pr.st) pr.st.forEach(function (st) { coMoAdd(st, CO_MO.champ); }); });
+      (ps[1].res || []).forEach(function (x) { var r = wdDec(x); if (!mine[x] || r.wk !== wk) return; var ev = evs.filter(function (e) { return e.lvl === lvl && e.tier === r.tier; })[0]; coNews(c, (ev ? ev.name : (CO_TIERL[r.tier] || r.tier) + ' event') + ': ' + (FINL[r.fin] || r.fin), r.fin === 'champ' || r.fin === 'final'); coCarFinish(c, pr, r.tier, r.fin); if (r.fin === 'champ' && pr.st) pr.st.forEach(function (st) { coMoAdd(st, CO_MO.champ); }); });
     });
     c.coach.pairs.slice().forEach(function (pr) {
       var ps = coPlayers(c, pr);
@@ -16492,6 +16497,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     });
     c.coach.pairs.forEach(function (pr) { coTrain(c, pr, c.year, c.week); });
     coSquadWeek(c);
+    coCarWeek(c);
   }
   /* ---------- Coach Mode's panels (docs/coach-mode.md). Draw from c.coach and the world of the coach's career (C.co, src/36c); change them only through src/36a. ---------- */
   var coDivSel = '', coSel = '';   // the age group on show, and the pair on show (its key): neither is saved
@@ -16638,7 +16644,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (fa && fa[0]) { var nb = el.querySelector('[data-co="' + fa[0] + '"]' + (fa[1] ? '[data-k="' + fa[1] + '"]' : '')); if (nb) nb.focus(); }
   }
   function coHistHtml(co) {
-    return co.hist.length ? '<section class="panel"><div class="ptitle px">' + icon('medal', 12) + ' FORMER PAIRS</div>' + co.hist.map(function (h) { return '<div class="corow"><b>' + esc(h.n) + '</b><span class="mini">' + h.y0 + (h.y1 > h.y0 ? ' to ' + h.y1 : '') + ' · ' + (h.why === 'grown' ? 'moved on from juniors' : 'went separate ways') + '</span></div>'; }).join('') + '</section>' : '';
+    return co.hist.length ? '<section class="panel"><div class="ptitle px">' + icon('medal', 12) + ' FORMER PAIRS</div>' + co.hist.map(function (h) { return '<div class="corow"><b>' + esc(h.n) + '</b><span class="mini">' + h.y0 + (h.y1 > h.y0 ? ' to ' + h.y1 : '') + ' · ' + (h.why === 'grown' ? 'moved on from juniors' : h.why === 'left' ? 'left for another coach' : 'went separate ways') + '</span></div>'; }).join('') + '</section>' : '';
   }
   /* ---- overhaul Stage 2: who they are. Personality badges and the ring of types, the pair's chemistry, a page per
      player, the coach's own sheet and how a coach is made. Draws only; the rules are src/18a and src/36a. ---- */
@@ -16737,8 +16743,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function coSheetHtml(c) {
     var co = c.coach, at = coAt(c), B = coBg(co.bg);
     if (!co.at) return '<section class="panel">' + coHead('star', 'Set up your coach', 'This coach began before coaches had attributes. Until you set them, you coach as an ordinary 6 in everything, which is how it has been so far. Setting them is done once.') + coMakeHtml(false) + '</section>';
-    return '<section class="panel">' + coHead('star', 'Your coaching', 'Your five attributes, from 1 to 20. An ordinary coach is a 6 in each. They grow with your career.') +
-      '<div class="comk"><div class="comkL">' + sprC(coLook(co.ls), tok('--up'), 'idle', 'big', 1, 1) + '<span class="mini tt" tabindex="0"' + tipA(B ? B[1] : 'Coach', B ? B[2] : '') + '>' + (B ? B[1] : 'Coach') + '</span></div><div class="comkR">' + CO_AT.map(function (k) { return coAtRow(k, at[k]); }).join('') + '</div></div></section>';
+    var pts = co.pts || 0, plus = function (k) { return pts ? '<span></span><b>' + at[k] + '</b><button type="button" class="btn" data-co="spend" data-k="' + k + '"' + (at[k] >= CO_ATMAX ? ' disabled' : '') + ' aria-label="Raise ' + CO_ATL[k] + '">+</button>' : ''; };
+    return '<section class="panel">' + coHead('star', 'Your coaching', 'Your five attributes, from 1 to 20. An ordinary coach is a 6 in each. Each coach level gives one point to add here.') +
+      (pts ? '<div class="mini conote">' + pts + ' attribute point' + (pts > 1 ? 's' : '') + ' to spend</div>' : '') +
+      '<div class="comk"><div class="comkL">' + sprC(coLook(co.ls), tok('--up'), 'idle', 'big', 1, 1) + '<span class="mini tt" tabindex="0"' + tipA(B ? B[1] : 'Coach', B ? B[2] : '') + '>' + (B ? B[1] : 'Coach') + '</span></div><div class="comkR">' + CO_AT.map(function (k) { return coAtRow(k, at[k], plus(k)); }).join('') + '</div></div></section>';
   }
   function coDraftAct(a, b) {
     var D = coDraftGet(), nm = $('coName'); if (nm) D.n = nm.value;
@@ -16788,7 +16796,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       hubStage('coHero', 'Your pair passing a ball on the beach', esc(coFirst(ps[0]) + ' + ' + coFirst(ps[1])) + ' · ' + wdDiv(W.y - ps[0].by), head, sub, '') +
       '<section class="panel">' + coHead('train', 'This week', 'What this pair is doing this week. Change the plan on Train. No training in a week they play an event.') +
       '<div class="plan"><div><span class="mini">Plan</span><b>' + (pre ? pre[1] : 'Your own') + '</b></div><div><span class="mini">Hours</span><b>' + trLoad(V.tr) + ' / ' + V.B + '</b></div><div><span class="mini">Matches</span><b>' + (pr.w || 0) + '-' + (pr.l || 0) + '</b></div></div>' +
-      coStepBtns(c) + '<div class="seg cochips">' + coGoBtn('train', 'Change the plan', 1) + coGoBtn('squad', 'See the pair', 1) + coStopBtn(c) + '</div></section>' +
+      coGoalLine(c, pr) + coStepBtns(c) + '<div class="seg cochips">' + coGoBtn('train', 'Change the plan', 1) + coGoBtn('squad', 'See the pair', 1) + coStopBtn(c) + '</div></section>' +
       '<section class="panel">' + coHead('trophy', 'Latest matches', 'Their own matches, played out point by point by the match engine. All of them are on Squad.') + last + '</section>' + ib;
   }
   function coSquadHtml(c) {
@@ -16818,7 +16826,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       return '<button type="button" class="corow corec' + (sg ? ' signed' : I.yes ? ' ready' : '') + '" data-co="view" data-id="' + p.i + '" aria-label="' + esc(p.n + ', interest ' + I.v + ', needs ' + I.bar) + '"><b>' + esc(p.n) + '</b><span class="mini">' + (W.y - p.by) + ' · ' + coTypeL(p) + ' · ' + coRateTxt(c, p) + ' OVR</span>' + coPsBadge(coPs(c, p), true) + coMeter(I) + '<span class="coiv">' + (sg ? 'Signed' : I.yes ? 'Ready' : I.v + ' / ' + I.bar) + '</span></button>';
     }).join('');
     return '<section class="panel">' + coHead('flag', 'Recruit', 'Every free junior in the age group, best first. The bar on a row is her interest in you and the mark is what she needs to sign: the better she is, the more she needs. Nothing is left to chance. Open a player to see what her interest is made of and to work on it. A rating is a range until you watch her; better Scouting narrows it.') +
-      '<div class="corow"><span>Squad: <b>' + co.yes.length + '</b> of ' + CO_REC.sq + ' signed and waiting</span>' + coApHtml(c) + '</div>' + chips + '<div class="colist">' + (rows || '<div class="mini">Nobody is free to sign here this season.</div>') + '</div></section>';
+      '<div class="corow"><span>Squad: <b>' + co.yes.length + '</b> of ' + coSquadMax(c) + ' signed and waiting</span>' + coApHtml(c) + '</div>' + chips + '<div class="colist">' + (rows || '<div class="mini">Nobody is free to sign here this season.</div>') + '</div></section>';
   }
   function coProspectHtml(c, p) {
     var W = c.world, I = coInterest(c, p), T = coPs(c, p), sc = coScOf(c, p) || {}, sg = coIsSigned(c, p), ap = coApLeft(c), known = !!sc.s || sg, room = coSquadRoom(c);
@@ -16839,7 +16847,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   // the signed players waiting in the squad, and the pairs you could make of them
   function coBenchHtml(c) {
-    var W = c.world, L = coSigned(c), has = c.coach.pairs.length >= CO_PAIRS, day = coDayHeld(c); if (!L.length) return '';
+    var W = c.world, L = coSigned(c), has = c.coach.pairs.length >= coPairsMax(c), day = coDayHeld(c); if (!L.length) return '';
     var duos = []; for (var i = 0; i < L.length; i++) for (var j = i + 1; j < L.length; j++) if (L[i].by === L[j].by) duos.push([L[i], L[j]]);
     return '<section class="panel">' + coHead('team', 'Signed players', 'Players who signed with you and wait for a partner. Pair two who were born the same year. Their match-up and playing styles show before you choose.') +
       L.map(function (p) { return '<div class="corow corec"><b>' + esc(p.n) + '</b><span class="mini">' + (W.y - p.by) + ' · born ' + p.by + ' · ' + coTypeL(p) + ' · ' + Math.round(p.o) + ' OVR</span>' + coPsBadge(coPs(c, p)) + '<button type="button" class="btn ghost" data-co="release" data-id="' + p.i + '">Release</button></div>'; }).join('') +
@@ -16859,13 +16867,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       '<div class="corow"><b>' + CO_DAYS[cmDay(c)] + '</b><span class="mini">week ' + c.week + ' of 52 · ' + cmMon(c.week) + ' ' + c.year + '</span></div>' + coStepBtns(c) +
       '<div class="seg cochips">' + coStopBtn(c) + '</div></section>' +
       '<section class="panel">' + coHead('trophy', 'Events', 'This season\'s events, first to last.') + pick + coPairPick(c) + '<div class="colist">' + (rows || '<div class="mini">No events for this age group.</div>') + '</div></section>';
-  }
-  function coOfficeHtml(c) {
-    var co = c.coach, n = co.hist.length + co.pairs.length, P = coPair0(c);
-    return '<section class="panel">' + coHead('medal', 'Coach ' + co.n, 'Your coaching career. It has its own world of players and its own save, apart from Lily\'s career.') +
-      '<div class="plan"><div><span class="mini">Job</span><b>Private coach</b></div><div><span class="mini">Coaching since</span><b>' + co.y0 + '</b></div><div><span class="mini">Pairs coached</span><b>' + n + '</b></div></div>' +
-      co.pairs.map(function (pr) { var ps = coPlayers(c, pr); return ps ? '<div class="corow"><b>' + esc(ps[0].n + ' / ' + ps[1].n) + '</b><span class="mini">since ' + pr.y0 + ' · ' + (pr.w || 0) + '-' + (pr.l || 0) + '</span></div>' : ''; }).join('') + '</section>' + coSheetHtml(c) + coHistHtml(co) +
-      '<section class="panel">' + coHead('gear', 'This save', 'Start over erases this coach and their world. Lily\'s career is not touched.') + '<div class="seg cochips"><button type="button" class="btn ghost" data-co="erase">' + (Date.now() - coEraseAt < 4000 ? 'Press again to erase this coach' : 'Start over') + '</button></div></section>';
   }
   // who "sent" a line in the coach's inbox
   function coWho(t) {
@@ -16951,6 +16952,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var P0 = coHas(c) ? coPair0(c) : null;
     if (a === 'pre' && P0) { coPreset(c, P0.pr, b.dataset.v); sfx('blip', 0.6); }
     else if (a === 'hr' && P0) { coHours(c, P0.pr, b.dataset.k, +b.dataset.d); }
+    else if (a === 'spend' && coHas(c)) { if (!coSpend(c, b.dataset.k)) return; sfx('blip', 0.7); }
+    else if (a === 'asst' && coHas(c)) { if (!coHelpSet(c, b.dataset.v === '1')) return; sfx('blip', 0.6); }
+    else if (a === 'job' && coHas(c)) { if (!coJobTake(c, b.dataset.v === 'yes')) return; sfx('blip', 0.8); }
     else if (a === 'focus' && coHas(c)) { if (!coFocusSet(c, b.dataset.v)) return; sfx('blip', 0.6); }
     else if (a === 'watch') { coWatch(c, b.dataset.k); return; }
     else if (a === 'skip' && coWaits(c)) { var ws = b.dataset.k ? coRoundOf(c, b.dataset.k) : coWaits(c); if (!ws) return; var Ms = coLiveM(c, ws); coLiveDrop(ws.S.key); coAnswer(c, Ms, ws); sfx('blip', 0.7); }
@@ -16988,7 +16992,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     wdWeek(c.world, c.year, c.week, null, null, coPlayFn(c));
     coWeek(c);
     c.day = 0; c.week++;
-    if (c.week > 52) { c.year++; c.week = 1; wdSeason(c.world, c.year); }
+    if (c.week > 52) { c.year++; c.week = 1; wdSeason(c.world, c.year); coCarYear(c); }
     return 'week';
   }
   // to the next Monday, or to the pair's match if it waits first
@@ -17016,19 +17020,20 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function coHudHtml(c) {
     var co = c.coach, P = coPair0(c), nx = coNextEv(c), np = co.pairs.length, tot = co.pairs.reduce(function (a, pr) { return [a[0] + (pr.w || 0), a[1] + (pr.l || 0)]; }, [0, 0]);
-    var av = '<span class="mav px coav" aria-hidden="true">' + esc(co.n.charAt(0).toUpperCase()) + '</span>', job = 'Private coach · since ' + co.y0;
+    var av = '<span class="mav px coav" aria-hidden="true">' + esc(co.n.charAt(0).toUpperCase()) + '</span>', job = coJobL(c) + ' · since ' + co.y0;
     var pairT = np > 1 ? np + ' pairs' : P ? esc(coFirst(P.ps[0]) + ' + ' + coFirst(P.ps[1])) : 'None', date = cmMon(c.week) + ' ' + c.year;
     var pairsTip = co.pairs.map(function (pr) { var ps = coPlayers(c, pr); return ps ? ps[0].n + ' and ' + ps[1].n + ', ' + wdDiv(c.world.y - ps[0].by) + ', since ' + pr.y0 : ''; }).filter(function (x) { return x; }).join('\n');
     if (LAY() === 'phone') {
-      var all = job + '\n' + (np > 1 ? 'Pairs:\n' + pairsTip : 'Pair: ' + (P ? P.ps[0].n + ' and ' + P.ps[1].n + ', ' + wdDiv(c.world.y - P.ps[0].by) : 'none yet')) + '\nMatches ' + tot[0] + '-' + tot[1] + (nx ? '\nNext event: ' + nx.name + (nx.inW ? ', in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : ', this week') : '') + '\nWeek ' + c.week + ' · ' + date;
+      var all = job + '\n' + coCarLines(c) + '\n' + (np > 1 ? 'Pairs:\n' + pairsTip : 'Pair: ' + (P ? P.ps[0].n + ' and ' + P.ps[1].n + ', ' + wdDiv(c.world.y - P.ps[0].by) : 'none yet')) + '\nMatches ' + tot[0] + '-' + tot[1] + (nx ? '\nNext event: ' + nx.name + (nx.inW ? ', in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : ', this week') : '') + '\nWeek ' + c.week + ' · ' + date;
       return '<div class="pstrip tt" tabindex="0"' + tipA('Coach ' + co.n, all) + '>' + av + '<span class="psm"><b>Coach ' + esc(co.n) + '</b><br><span>Wk ' + c.week + ' · ' + date + '</span></span><span class="psr">' + pairT + '<br>' + tot[0] + '-' + tot[1] + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (coBusy ? '' : '<div class="phone-cont">' + cokHtml(c) + coContBtn(c) + '</div>');
     }
     var chips = [
       bChip(np > 1 ? 'Pairs' : 'Pair', np > 1 ? String(np) : pairT, np > 1 ? 'Your pairs' : 'Your pair', np > 1 ? pairsTip : P ? P.ps[0].n + ' and ' + P.ps[1].n + ', playing ' + wdDiv(c.world.y - P.ps[0].by) + ' since ' + P.pr.y0 + '.' : 'No pair yet. Sign two players on Recruit.'),
       bChip('Matches', tot[0] + '-' + tot[1], 'Matches', 'Your pairs\' own matches, won and lost.'),
+    ].concat(coCarChips(c)).concat([
       bChip('Next', nx ? esc(nx.name) : 'None', 'Next event', nx ? (nx.inW ? 'In ' + nx.inW + ' week' + (nx.inW > 1 ? 's' : '') : 'This Saturday') + '. The season is on Calendar.' : 'No event is left for your pairs this season.'),
       bChip('Wk ' + c.week, date, 'Calendar', 'Week ' + c.week + ' of 52.')
-    ];
+    ]);
     return '<div class="bbar"><div class="bwho">' + av + '<div><div class="bnm">Coach ' + esc(co.n) + '</div><div class="bsub">' + job + '</div></div></div><div class="bchips">' + chips.join('') + '</div>' + cokHtml(c) + coContBtn(c) + '</div>';
   }
   function coWatchList(c) {
@@ -17039,7 +17044,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var ps = coPlayers(c, pr); if (!ps) return; var V = coPlanView(c, pr);
       ps.forEach(function (p, i) { var st = V.st[i]; if (st.inj) L.push(wlItem(esc(coFirst(p)) + ' is hurt', 'Out ' + st.inj + ' wk' + (st.inj > 1 ? 's' : ''), at, 'squad', 'hot')); else if (st.e < 30) L.push(wlItem(esc(coFirst(p)) + ': low energy', Math.round(st.e) + ' of 100', at, 'train', 'warn')); });
     });
-    if (P && coPairable(c).length && co.pairs.length < CO_PAIRS) L.push(wlItem('A new pair', 'Two can be paired', at, 'squad', 'warn'));
+    if (P && coPairable(c).length && co.pairs.length < coPairsMax(c)) L.push(wlItem('A new pair', 'Two can be paired', at, 'squad', 'warn'));
     if (nx && !w) L.push(wlItem(esc(nx.name), nx.inW ? 'in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : 'this Saturday', at, 'cal'));
     return L.join('');
   }
@@ -17168,6 +17173,241 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (k === ' ') { e.preventDefault(); cokSet(!COK.on); }
     else if (k === '1' || k === '2' || k === '3') { COK.sp = +k; COK.acc = 0; cokKeep(); cokDraw(); }
   });
+  /* ================= Coach Mode, overhaul Stage 5: the coach's own career (docs/coach-mode.md, section 14) =================
+     Levels, reputation, money, season goals, the first job above private coach, and a legacy. Rules only (the screens are
+     in src/36e). Nothing here rolls dice or touches the world: it reads what the pairs did and keeps the coach's books.
+     Saved on c.coach, every field optional so an older coach is a level 1 coach with the starting cash:
+       xp, pts (attribute points not spent yet), rep (0 to 100), cash, asst (1: an assistant is hired),
+       led { y, fee, pay, trv, help } this season's money, offer ('club', or 'no:<year>' once declined), since (the year
+       the job began), leg [{ i, n, y0, y1, o0, o1, bf, t }] the players he coached, book { w, l, t [local, regional,
+       nationals titles], bf, met, miss, ss [{ y, w, l, t, rep, cash, lv }] }.
+     On a pair: o0 [ratings when paired], hi [highest whole rating reached with him], sb (best finish this season, in
+     ranking points), bf (best finish with him), t (titles), goal { y, s } and miss (seasons in a row the goal was missed). */
+  var CO_CAR = {
+    lvMax: 25, lv0: 60, lvStep: 40,            // level L to L + 1 takes lv0 + lvStep * L experience
+    xpWeek: 2, xpMatch: 1, xpWin: 2, xpUp: 3, xpFin: 0.1,   // a pair's training week, a match, a win, a rating point a player gains, a finish (per ranking point)
+    repFin: 0.01, repMin: 30, repFade: 0.15, repGoal: 3, repMiss: -3, repSteps: [30, 65],   // a finish worth repMin ranking points or more counts
+    cash0: 2000, fee: [120, 180, 260],         // a pair's weekly fee by reputation step: two sessions at $60, $90 and $130 (docs/realism.md 6h)
+    trv: { local: 40, regional: 250, nationals: 900 },   // the coach's own trip to an event, per pair
+    help: 300, helpShare: 0.5, helpBack: 1200, // an assistant: weekly wage, the extra coaching he adds, the cash needed to hire one
+    club: { rep: 30, lv: 5, pay: 350, pairs: 5, sq: 6 },
+    slack: 8, leave: 2, leg: 60, ss: 30
+  };
+  var CO_JOBS = [['pair', 'Private coach', 'You coach pairs whose families pay you by the week. Up to three pairs.'],
+    ['club', 'Club director', 'You run a junior beach club: a weekly salary on top of the fees, an assistant coach on the staff, up to five pairs and a squad of six.'],
+    ['colA', 'College assistant', 'Not open yet. The college and pro jobs wait for the real rules and money at those levels.'],
+    ['colH', 'College head coach', 'Not open yet. The college and pro jobs wait for the real rules and money at those levels.'],
+    ['pro', 'Pro pair coach', 'Not open yet. The college and pro jobs wait for the real rules and money at those levels.']];
+  var CO_REPL = ['Local', 'Regional', 'National'];
+  // what a season's goal can ask for, by the ranking points the finish is worth (wdPtsOf, src/17: one table for what a finish is worth)
+  var CO_GOALS = [[30, 'a local quarterfinal'], [45, 'a local semifinal'], [54, 'a regional quarterfinal'], [70, 'a local final'], [81, 'a regional semifinal'], [100, 'a local title'], [126, 'a regional final'], [135, 'a nationals semifinal'], [180, 'a regional title'], [210, 'the nationals final'], [300, 'the national title']];
+  // the goal by where the pair stands among the teams of its age group (0 the best, 1 the last)
+  var CO_GOALBY = [[0.1, 135], [0.2, 126], [0.35, 100], [0.55, 70], [1, 45]];
+  function coJob(c) { var j = c.coach.job; return j === 'club' ? 'club' : 'pair'; }
+  function coJobL(c) { var j = coJob(c); return CO_JOBS.filter(function (x) { return x[0] === j; })[0][1]; }
+  function coPairsMax(c) { return coJob(c) === 'club' ? CO_CAR.club.pairs : CO_PAIRS; }
+  function coSquadMax(c) { return coJob(c) === 'club' ? CO_CAR.club.sq : CO_REC.sq; }
+  // how much coach there is to share: himself, the club's assistant, an assistant he pays
+  function coStaff(c) { return 1 + (coJob(c) === 'club' ? CO_CAR.helpShare : 0) + (c.coach.asst ? CO_CAR.helpShare : 0); }
+  // ---- levels
+  function coXp(c) { return c.coach.xp || 0; }
+  function coLvNeed(L) { return CO_CAR.lv0 + CO_CAR.lvStep * L; }
+  function coLvOf(xp) { var L = 1; while (L < CO_CAR.lvMax && xp >= coLvNeed(L)) { xp -= coLvNeed(L); L++; } return { lv: L, in: xp, need: L < CO_CAR.lvMax ? coLvNeed(L) : 0 }; }
+  function coLv(c) { return coLvOf(coXp(c)).lv; }
+  function coXpAdd(c, n) {
+    if (!(n > 0)) return;
+    var co = c.coach, l0 = coLv(c); co.xp = Math.round((coXp(c) + n) * 10) / 10;
+    var up = coLv(c) - l0; if (up > 0) { co.pts = (co.pts || 0) + up; coNews(c, 'You reached coach level ' + coLv(c) + '. ' + (up > 1 ? up + ' attribute points' : 'An attribute point') + ' to spend on Office.', true); }
+  }
+  // spend a point: one attribute up by one, to 20 at most
+  function coSpend(c, k) {
+    var co = c.coach; if (!co.at || !(co.pts > 0) || CO_AT.indexOf(k) < 0 || !(co.at[k] < CO_ATMAX)) return false;
+    co.at[k]++; co.pts--; if (!co.pts) delete co.pts; return true;
+  }
+  // ---- reputation: 0 to 100 in three steps. Finishes raise it, it fades by the week down to his level, goals move it.
+  function coRep(c) { return c.coach.rep || 0; }
+  function coRepStep(c) { var r = coRep(c); return r >= CO_CAR.repSteps[1] ? 2 : r >= CO_CAR.repSteps[0] ? 1 : 0; }
+  function coRepAdd(c, n) { var co = c.coach, s0 = coRepStep(c); co.rep = Math.round(clamp(coRep(c) + n, 0, 100) * 100) / 100; var s1 = coRepStep(c); if (s1 > s0) coNews(c, 'Your name now carries ' + ['', 'across the region', 'across the country'][s1] + ': ' + CO_REPL[s1] + ' reputation. Families pay more, and better players will listen.', true); }
+  // ---- money
+  function coCash(c) { return c.coach.cash == null ? CO_CAR.cash0 : c.coach.cash; }
+  function coLed(c) { var co = c.coach; if (!co.led || co.led.y !== c.year) co.led = { y: c.year, fee: 0, pay: 0, trv: 0, help: 0 }; return co.led; }
+  function coPay(c, k, n) { if (!n) return; var co = c.coach, L = coLed(c), out = k === 'trv' || k === 'help'; L[k] = (L[k] || 0) + n; co.cash = coCash(c) + (out ? -n : n); }
+  function coFee(c) { return CO_CAR.fee[coRepStep(c)]; }
+  function coHelpCan(c) { return !c.coach.asst && coCash(c) >= CO_CAR.helpBack; }
+  function coHelpSet(c, on) {
+    var co = c.coach; if (coDayHeld(c)) return false;   // the courts' matches were made with the coaching the day began with
+    if (on) { if (!coHelpCan(c)) return false; co.asst = 1; coNews(c, 'You hired an assistant coach for $' + CO_CAR.help + ' a week. Each pair gets more coaching.'); }
+    else { if (!co.asst) return false; delete co.asst; coNews(c, 'Your assistant coach has left the staff.'); }
+    return true;
+  }
+  // ---- season goals
+  function coGoalL(s) { var g = CO_GOALS.filter(function (x) { return x[0] === s; })[0]; return g ? g[1] : s + ' ranking points'; }
+  // where the pair stands among the teams of its level: 0 the best, 1 the last
+  function coStand(c, pr) {
+    var ps = coPlayers(c, pr); if (!ps) return 1;
+    var W = c.world, T = wdTeams(W, wdLvl(ps[0], W.y), W.y), o = (ps[0].o + ps[1].o) / 2, above = T.filter(function (t) { return t.o > o && t.p.indexOf(ps[0]) < 0; }).length;
+    return T.length > 1 ? clamp(above / (T.length - 1), 0, 1) : 1;
+  }
+  function coGoalSet(c, pr) {
+    var f = coStand(c, pr), g = CO_GOALBY.filter(function (x) { return f <= x[0]; })[0] || CO_GOALBY[CO_GOALBY.length - 1];
+    pr.goal = { y: c.year, s: g[1] }; pr.sb = 0;
+    return pr.goal;
+  }
+  function coGoalMet(pr) { return !!pr.goal && (pr.sb || 0) >= pr.goal.s; }
+  // ---- the record book and the players he coached
+  function coBook(c) { var co = c.coach; if (!co.book) co.book = { w: 0, l: 0, t: [0, 0, 0], bf: 0, met: 0, miss: 0, ss: [] }; return co.book; }
+  // a pair is his (coPair): what its players were then, and the season's goal
+  function coCarPair(c, pr) {
+    var ps = coPlayers(c, pr); if (!ps) return;
+    if (!pr.o0) pr.o0 = [ps[0].o, ps[1].o];
+    if (!pr.hi) pr.hi = [Math.floor(ps[0].o), Math.floor(ps[1].o)];
+    if (!pr.goal || pr.goal.y !== c.year) coGoalSet(c, pr);
+  }
+  // a pair is over (coEnd): both players go on the list of players he coached
+  function coCarEnd(c, pr, ps) {
+    var co = c.coach; if (!co.leg) co.leg = [];
+    ps.forEach(function (p, i) { if (!p) return; co.leg.unshift({ i: p.i, n: p.n, y0: pr.y0, y1: c.world.y, o0: pr.o0 ? pr.o0[i] : p.o, o1: p.o, bf: pr.bf || 0, t: pr.t || 0 }); });
+    if (co.leg.length > CO_CAR.leg) co.leg.length = CO_CAR.leg;
+  }
+  // a match of a pair's is counted (coMatchApply)
+  function coCarMatch(c, win) { var B = coBook(c); if (win) B.w++; else B.l++; coXpAdd(c, CO_CAR.xpMatch + (win ? CO_CAR.xpWin : 0)); }
+  // a finish the two hold together this week (coWeek): experience, reputation, the trip, the season's best, the book
+  function coCarFinish(c, pr, tier, fin, name) {
+    var pts = wdPtsOf(tier, fin), B = coBook(c), ti = ['local', 'regional', 'nationals'].indexOf(tier);
+    coXpAdd(c, pts * CO_CAR.xpFin);
+    if (pts >= CO_CAR.repMin) coRepAdd(c, pts * CO_CAR.repFin);
+    coPay(c, 'trv', CO_CAR.trv[tier] || 0);
+    pr.sb = Math.max(pr.sb || 0, pts); pr.bf = Math.max(pr.bf || 0, pts); B.bf = Math.max(B.bf, pts);
+    if (fin === 'champ') { pr.t = (pr.t || 0) + 1; if (ti >= 0) B.t[ti]++; }
+  }
+  // the week's end for his career, after the pairs' training week: experience, fees and wages, fading reputation, second
+  // thoughts in the squad, a job offer
+  function coCarWeek(c) {
+    var co = c.coach, n = co.pairs.length;
+    co.pairs.forEach(function (pr) {
+      coCarPair(c, pr);
+      var ps = coPlayers(c, pr); if (!ps) return;
+      coXpAdd(c, CO_CAR.xpWeek);
+      ps.forEach(function (p, i) { var o = Math.floor(p.o); if (o > pr.hi[i]) { coXpAdd(c, (o - pr.hi[i]) * CO_CAR.xpUp); pr.hi[i] = o; } });
+    });
+    if (n) coPay(c, 'fee', n * coFee(c));
+    if (coJob(c) === 'club') coPay(c, 'pay', CO_CAR.club.pay);
+    if (co.asst) { coPay(c, 'help', CO_CAR.help); if (coCash(c) < 0) { delete co.asst; coNews(c, 'You could not pay your assistant coach, and he has left the staff.', true); } }
+    var floor = Math.min(coLv(c), CO_CAR.repSteps[0]); if (coRep(c) > floor) co.rep = Math.round(Math.max(floor, coRep(c) - CO_CAR.repFade) * 100) / 100;
+    // a signed player who waits weighs you again each week: well under what she needs now, she leaves
+    co.yes.slice().forEach(function (id) { var p = wdById(c.world, id); if (!p || !coFree(p)) return; var I = coInterest(c, p); if (I.v < I.bar - CO_CAR.slack) { co.yes.splice(co.yes.indexOf(id), 1); coNews(c, p.n + ' has had second thoughts and left your squad. Her interest in you fell well under what she needs.'); } });
+    if (coJob(c) === 'pair' && !co.offer && coRep(c) >= CO_CAR.club.rep && coLv(c) >= CO_CAR.club.lv) { co.offer = 'club'; coNews(c, 'A junior beach club wants you as its director. The offer is on Office.', true); }
+  }
+  // take or turn down the job on offer
+  function coJobTake(c, yes) {
+    var co = c.coach; if (co.offer !== 'club' || coDayHeld(c)) return false;
+    if (!yes) { co.offer = 'no:' + c.year; coNews(c, 'You turned the club down. They will ask again next season if your name still stands.'); return true; }
+    delete co.offer; co.job = 'club'; co.since = c.year;
+    coNews(c, 'You are the director of a junior beach club: $' + CO_CAR.club.pay + ' a week, an assistant coach on the staff, up to ' + CO_CAR.club.pairs + ' pairs.', true);
+    return true;
+  }
+  // the season turns (after the world's own new season): each pair's goal is settled and a new one set, the book gets its line
+  function coCarYear(c) {
+    var co = c.coach, B = coBook(c), y = c.year - 1, w = 0, l = 0;
+    co.pairs.slice().forEach(function (pr) {
+      var ps = coPlayers(c, pr), nm = ps ? coFirst(ps[0]) + ' and ' + coFirst(ps[1]) : 'Your pair';
+      if (pr.goal && pr.goal.y === y) {
+        if (coGoalMet(pr)) { B.met++; pr.miss = 0; coRepAdd(c, CO_CAR.repGoal); if (pr.st) pr.st.forEach(function (st) { coMoAdd(st, CO_MO.champ); }); coNews(c, nm + ' met the season\'s goal (' + coGoalL(pr.goal.s) + '). The families are pleased.', true); }
+        else {
+          B.miss++; pr.miss = (pr.miss || 0) + 1; coRepAdd(c, CO_CAR.repMiss);
+          if (pr.miss >= CO_CAR.leave && ps) { coNews(c, nm + ' missed the season\'s goal for the second year running. Their families have found another coach.', true); coEnd(c, pr, 'left'); return; }
+          coNews(c, nm + ' missed the season\'s goal (' + coGoalL(pr.goal.s) + '). Another miss and their families will look elsewhere.', true);
+        }
+      }
+      if (ps) coGoalSet(c, pr);
+    });
+    w = B.w - B.ss.reduce(function (s, x) { return s + x.w; }, 0); l = B.l - B.ss.reduce(function (s, x) { return s + x.l; }, 0);
+    B.ss.unshift({ y: y, w: w, l: l, t: B.t[0] + B.t[1] + B.t[2] - B.ss.reduce(function (s, x) { return s + x.t; }, 0), rep: Math.round(coRep(c)), cash: Math.round(coCash(c)), lv: coLv(c) });
+    if (B.ss.length > CO_CAR.ss) B.ss.length = CO_CAR.ss;
+    if (typeof co.offer === 'string' && co.offer.indexOf('no:') === 0) delete co.offer;   // a job turned down can be offered again
+  }
+  // where a player he once coached is now (read from the world as it stands; nothing saved)
+  function coLegNow(c, e) {
+    var p = wdById(c.world, e.i); if (!p || p.st === 'x') return { o: null, txt: 'No longer playing' };
+    return { o: p.o, txt: p.st === 'y' ? wdDiv(c.world.y - p.by) + ' junior' : p.st === 'c' ? 'College player' : p.st === 'p' ? 'Pro' : 'Playing' };
+  }
+  /* ---- Coach Mode, overhaul Stage 5: the coach's career on screen (rules: src/36d). Office is the coach's own page:
+     his job, level, reputation and money, his sheet with points to spend, each pair's goal for the season, the ladder of
+     jobs, and what he leaves behind. ---- */
+  function coUsd(n) { n = Math.round(n); return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US'); }
+  function coRepTxt(c) { return CO_REPL[coRepStep(c)] + ' ' + Math.round(coRep(c)); }
+  // top bar chips for his career
+  function coCarChips(c) {
+    var L = coLvOf(coXp(c)), pts = c.coach.pts || 0, rs = coRepStep(c);
+    return [
+      bChip('Lv', String(L.lv) + (pts ? ' <span class="mini">+' + pts + '</span>' : ''), 'Coach level ' + L.lv, (L.need ? L.in.toFixed(0) + ' of ' + L.need + ' experience to the next level. ' : 'The highest level. ') + 'Experience comes from your pairs\' training weeks, their matches and wins, their finishes, and every rating point a player gains with you. Each level is one attribute point to spend on Office.' + (pts ? '\n' + pts + ' to spend now.' : ''), pts ? 'hot' : ''),
+      bChip('Rep', coRepTxt(c), 'Reputation', 'From 0 to 100: Local, Regional from ' + CO_CAR.repSteps[0] + ', National from ' + CO_CAR.repSteps[1] + '. Quarterfinals and better raise it, more at bigger events; a season\'s goal met raises it and a goal missed costs it; it fades a little every week. It decides which players will listen and what families pay' + (rs < 2 ? ' ($' + CO_CAR.fee[rs] + ' a pair a week now, $' + CO_CAR.fee[rs + 1] + ' at ' + CO_REPL[rs + 1] + ').' : ' ($' + CO_CAR.fee[rs] + ' a pair a week).')),
+      bChip('Cash', coUsd(coCash(c)), 'Money', 'Fees come in every week for each pair. Your trips to their events go out, and an assistant\'s wage if you hire one. The season\'s books are on Office.', coCash(c) < 0 ? 'hot' : '')
+    ];
+  }
+  function coCarLines(c) { var L = coLvOf(coXp(c)); return 'Level ' + L.lv + ((c.coach.pts || 0) ? ' (' + c.coach.pts + ' to spend)' : '') + '\nReputation: ' + coRepTxt(c) + '\nCash: ' + coUsd(coCash(c)); }
+  // his job, level, reputation and money
+  function coCareerHtml(c) {
+    var co = c.coach, L = coLvOf(coXp(c)), n = co.hist.length + co.pairs.length, rs = coRepStep(c), Ld = co.led && co.led.y === c.year ? co.led : { fee: 0, pay: 0, trv: 0, help: 0 };
+    var net = (Ld.fee || 0) + (Ld.pay || 0) - (Ld.trv || 0) - (Ld.help || 0), wk = co.pairs.length * coFee(c) + (coJob(c) === 'club' ? CO_CAR.club.pay : 0) - (co.asst ? CO_CAR.help : 0);
+    var row = function (lbl, tipH, tipT, bar, val) { return '<div class="cotr cocar"><span class="tt" tabindex="0"' + tipA(tipH, tipT) + '>' + lbl + '</span>' + bar + '<b>' + val + '</b></div>'; };
+    var led = function (lbl, v, tipT) { return '<div class="corow"><span class="tt" tabindex="0"' + tipA(lbl, tipT) + '>' + lbl + '</span><span class="mini"></span><b>' + coUsd(v) + '</b></div>'; };
+    var off = coDayHeld(c) ? ' disabled' : '';
+    return '<section class="panel">' + coHead('medal', 'Coach ' + co.n, 'Your coaching career. It has its own world of players and its own save, apart from Lily\'s career.') +
+      '<div class="plan"><div><span class="mini">Job</span><b>' + coJobL(c) + '</b></div><div><span class="mini">Coaching since</span><b>' + co.y0 + '</b></div><div><span class="mini">Pairs coached</span><b>' + n + '</b></div></div>' +
+      row('Level ' + L.lv, 'Coach level', 'Experience comes from your pairs\' training weeks, their matches and wins, their finishes, and every rating point a player gains with you. Each level is one attribute point.', coBar(L.need ? L.in : 1, L.need || 1, 'wide'), L.need ? Math.floor(L.in) + '/' + L.need : 'Max') +
+      row('Reputation', 'Reputation', 'Local, Regional from ' + CO_CAR.repSteps[0] + ', National from ' + CO_CAR.repSteps[1] + '. Quarterfinals and better raise it, more at bigger events. A goal met raises it, a goal missed costs it, and it fades a little each week, never below your level.', '<span class="cobar wide"><i style="width:' + clamp(Math.round(coRep(c)), 0, 100) + '%"></i><u style="left:' + CO_CAR.repSteps[0] + '%"></u><u style="left:' + CO_CAR.repSteps[1] + '%"></u></span>', coRepTxt(c)) +
+      '</section><section class="panel">' + coHead('gear', 'Money', 'This season\'s books. Families pay a weekly fee for each pair, set by your reputation. You pay for your own trip to each event a pair plays. Juniors play for no prize money.') +
+      '<div class="plan"><div><span class="mini">Cash</span><b' + (coCash(c) < 0 ? ' class="warn"' : '') + '>' + coUsd(coCash(c)) + '</b></div><div><span class="mini">This season</span><b' + (net < 0 ? ' class="warn"' : '') + '>' + (net >= 0 ? '+' : '') + coUsd(net) + '</b></div><div><span class="mini">A week now</span><b' + (wk < 0 ? ' class="warn"' : '') + '>' + (wk >= 0 ? '+' : '') + coUsd(wk) + '</b></div></div>' +
+      led('Fees', Ld.fee || 0, coUsd(coFee(c)) + ' a pair a week at ' + CO_REPL[rs] + ' reputation (two sessions a week; $' + CO_CAR.fee.join(', $') + ' by reputation).') +
+      (coJob(c) === 'club' || Ld.pay ? led('Club salary', Ld.pay || 0, coUsd(CO_CAR.club.pay) + ' a week as the club\'s director.') : '') +
+      led('Travel', -(Ld.trv || 0), 'Your own trip to each event a pair plays: $' + CO_CAR.trv.local + ' local, $' + CO_CAR.trv.regional + ' regional, $' + CO_CAR.trv.nationals + ' nationals.') +
+      led('Assistant coach', -(Ld.help || 0), coUsd(CO_CAR.help) + ' a week while one is hired.') +
+      '<div class="seg cochips"><button type="button" class="btn' + (co.asst ? '' : ' ghost') + '" data-co="asst" data-v="' + (co.asst ? 0 : 1) + '" role="switch" aria-checked="' + !!co.asst + '"' + (off || (!co.asst && !coHelpCan(c)) ? ' disabled' : '') + tipA('Assistant coach', 'An assistant adds half a coach to what your pairs share: two pairs get 75% of you each instead of 50%. One pair already has all of you. He costs ' + coUsd(CO_CAR.help) + ' a week, you need ' + coUsd(CO_CAR.helpBack) + ' in hand to hire him, and he leaves if you cannot pay.') + '>Assistant coach: ' + (co.asst ? 'Hired' : 'None') + '</button></div></section>';
+  }
+  // each pair's goal for the season
+  function coGoalsHtml(c) {
+    var co = c.coach; if (!co.pairs.length) return '';
+    return '<section class="panel">' + coHead('flag', 'Season goals', 'Each pair\'s families set a goal for the season from where the pair stands in its age group. A finish worth as much or more meets it: ' + CO_GOALS.map(function (g) { return g[1]; }).join(', ') + ', in that order. Met: your reputation rises and the pair is lifted. Missed: your reputation drops, and after two misses in a row the pair leaves you.') +
+      co.pairs.map(function (pr) {
+        var g = pr.goal, met = coGoalMet(pr);
+        return '<div class="corow"><b>' + esc(coPairName(c, pr)) + '</b><span class="mini">' + (g ? 'Reach ' + coGoalL(g.s) + (pr.miss ? ' · missed last season' : '') : 'Set at the end of the week') + '</span><span class="' + (met ? 'cogood' : pr.miss ? 'cobad' : '') + '">' + (!g ? '' : met ? 'Met' : (pr.sb || 0) >= CO_GOALS[0][0] ? 'Best: ' + coGoalL(coGoalNear(pr.sb)) : 'Not yet') + '</span></div>';
+      }).join('') + '</section>';
+  }
+  // the named finish at or under a number of ranking points
+  function coGoalNear(s) { var best = CO_GOALS[0][0]; CO_GOALS.forEach(function (g) { if (g[0] <= s) best = g[0]; }); return best; }
+  function coGoalLine(c, pr) {
+    var g = pr.goal; if (!g) return '';
+    return '<div class="corow"><span class="tt" tabindex="0"' + tipA('Season goal', 'Set by their families from where the pair stands. A finish worth as much or more meets it. All goals are on Office.') + '>Season goal</span><span class="mini">Reach ' + coGoalL(g.s) + '</span><span class="' + (coGoalMet(pr) ? 'cogood' : pr.miss ? 'cobad' : '') + '">' + (coGoalMet(pr) ? 'Met' : pr.miss ? 'Missed last season' : 'Not yet') + '</span></div>';
+  }
+  // the ladder of jobs, and the offer when there is one
+  function coLadderHtml(c) {
+    var co = c.coach, j = coJob(c), K = CO_CAR.club, off = coDayHeld(c) ? ' disabled' : '';
+    return '<section class="panel">' + coHead('trophy', 'Jobs', 'The ladder. A junior beach club offers you its director\'s job once your reputation is Regional (' + K.rep + ') and you are a level ' + K.lv + ' coach.') +
+      CO_JOBS.map(function (J) {
+        var cur = J[0] === j, done = J[0] === 'pair' && j === 'club', open = J[0] === 'pair' || J[0] === 'club';
+        var st = cur ? 'Your job' + (co.since && J[0] === 'club' ? ' since ' + co.since : '') : done ? 'Done' : J[0] === 'club' ? (co.offer === 'club' ? 'Offered to you' : 'Reputation ' + Math.round(coRep(c)) + ' of ' + K.rep + ' · level ' + coLv(c) + ' of ' + K.lv) : 'Later';
+        return '<div class="corow coev' + (done ? ' past' : cur ? ' next' : '') + '"><b class="tt" tabindex="0"' + tipA(J[1], J[2]) + '>' + J[1] + '</b><span class="mini">' + (open ? '' : 'Not open yet') + '</span><span>' + st + '</span></div>';
+      }).join('') +
+      (co.offer === 'club' ? '<div class="seg cochips"><button type="button" class="btn" data-co="job" data-v="yes"' + off + tipA('Take the job', 'You become the club\'s director: ' + coUsd(K.pay) + ' a week on top of the fees, an assistant coach on the staff at no cost to you, up to ' + K.pairs + ' pairs and a squad of ' + K.sq + '. Your pairs come with you.') + '>Take the job</button><button type="button" class="btn ghost" data-co="job" data-v="no"' + off + tipA('Not now', 'You stay a private coach. The club asks again next season if your name still stands.') + '>Not now</button></div>' : '') + '</section>';
+  }
+  // what he leaves behind: the record book, the seasons, the players
+  function coLegacyHtml(c) {
+    var co = c.coach, B = co.book || { w: 0, l: 0, t: [0, 0, 0], bf: 0, met: 0, miss: 0, ss: [] }, leg = co.leg || [];
+    var now = []; co.pairs.forEach(function (pr) { var ps = coPlayers(c, pr); if (ps) ps.forEach(function (p, i) { now.push({ p: p, o0: pr.o0 ? pr.o0[i] : p.o, y0: pr.y0 }); }); });
+    return '<section class="panel">' + coHead('medal', 'Record book', 'Everything your pairs have done with you.') +
+      '<div class="plan"><div><span class="mini">Matches</span><b>' + B.w + '-' + B.l + '</b></div><div><span class="mini tt" tabindex="0"' + tipA('Titles', B.t[0] + ' local, ' + B.t[1] + ' regional, ' + B.t[2] + ' national.') + '>Titles</span><b>' + (B.t[0] + B.t[1] + B.t[2]) + '</b></div><div><span class="mini">Goals met</span><b>' + B.met + ' of ' + (B.met + B.miss) + '</b></div></div>' +
+      (B.bf >= CO_GOALS[0][0] ? '<div class="corow"><span>Best finish</span><span class="mini"></span><b>' + coGoalL(coGoalNear(B.bf)).replace(/^(a|the) /, '') + '</b></div>' : '') +
+      B.ss.slice(0, 6).map(function (s) { return '<div class="corow"><b>' + s.y + '</b><span class="mini">' + s.w + '-' + s.l + (s.t ? ' · ' + s.t + ' title' + (s.t > 1 ? 's' : '') : '') + ' · level ' + s.lv + ' · reputation ' + s.rep + '</span><span>' + coUsd(s.cash) + '</span></div>'; }).join('') + '</section>' +
+      (now.length || leg.length ? '<section class="panel">' + coHead('team', 'Your players', 'Every player you have coached: her rating when she came to you, when she left, and where she is now. The world goes on after they leave you.') +
+        now.map(function (x) { return '<div class="corow"><b>' + esc(x.p.n) + '</b><span class="mini">with you since ' + x.y0 + ' · came at ' + Math.round(x.o0) + '</span><span>' + Math.round(x.p.o) + ' now</span></div>'; }).join('') +
+        leg.slice(0, 24).map(function (e) { var N = coLegNow(c, e); return '<div class="corow coev past"><b>' + esc(e.n) + '</b><span class="mini">' + e.y0 + (e.y1 > e.y0 ? ' to ' + e.y1 : '') + ' · ' + Math.round(e.o0) + ' to ' + Math.round(e.o1) + (e.t ? ' · ' + e.t + ' title' + (e.t > 1 ? 's' : '') : '') + '</span><span>' + N.txt + (N.o != null ? ' · ' + Math.round(N.o) : '') + '</span></div>'; }).join('') + '</section>' : '');
+  }
+  function coOfficeHtml(c) {
+    var co = c.coach;
+    return coCareerHtml(c) + coSheetHtml(c) + coGoalsHtml(c) + coLadderHtml(c) + coLegacyHtml(c) + coHistHtml(co) +
+      '<section class="panel">' + coHead('gear', 'This save', 'Start over erases this coach and their world. Lily\'s career is not touched.') + '<div class="seg cochips"><button type="button" class="btn ghost" data-co="erase">' + (Date.now() - coEraseAt < 4000 ? 'Press again to erase this coach' : 'Start over') + '</button></div></section>';
+  }
   /* ================= Match XP, rally by rally (Lily's career and the Idle Tour) =================
      Bare's rec career was retired (Eli, 2026-12-09): a save that has one keeps C.ec untouched until Bare is rebuilt on Lily's systems. */
   // the same steps run live in the log and for real after the match

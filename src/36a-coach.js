@@ -65,6 +65,7 @@
     var pr = { a: a.i, b: b.i, y0: W.y };
     coPlanFix(c, pr);
     co.pairs.push(pr);
+    coCarPair(c, pr);   // what they were when they came to him, and the season's goal (Stage 5)
     coNews(c, a.n + ' and ' + b.n + ' are your pair. They play ' + wdDiv(W.y - a.by) + '.', true);
     return pr;
   }
@@ -73,11 +74,12 @@
   function coEnd(c, pr, why) {
     var W = c.world, co = c.coach, i = co.pairs.indexOf(pr); if (i < 0) return;
     var ps = [wdById(W, pr.a), wdById(W, pr.b)];
+    coCarEnd(c, pr, ps);
     ps.forEach(function (p) { if (p) { fpDrop(p); delete p.co; } });
     co.hist.unshift({ a: pr.a, b: pr.b, n: ps.map(function (p) { return p ? p.n : '?'; }).join(' / '), y0: pr.y0, y1: W.y, why: why });
     if (co.hist.length > 30) co.hist.length = 30;
     co.pairs.splice(i, 1);
-    coNews(c, co.hist[0].n + (why === 'grown' ? ' have moved on from juniors.' : ' went separate ways.') + ' You can pair two new players.', true);
+    if (why !== 'left') coNews(c, co.hist[0].n + (why === 'grown' ? ' have moved on from juniors.' : ' went separate ways.') + ' You can pair two new players.', true);
   }
   /* ---- overhaul Stage 2: individuals. The coach has a sheet of five attributes; every player has a personality (src/18a:
      a type and five traits, worked out, never saved); a pair has chemistry by the partner rule (src/30a) that its match-up
@@ -125,10 +127,10 @@
   function coPrByKey(c, k) { return c.coach.pairs.filter(function (pr) { return coPrKey(pr) === k; })[0] || null; }
   function coFocus(c) { var f = c.coach.focus; return f && coPrByKey(c, f) ? f : ''; }
   function coShare(c, pr) {
-    var n = c.coach.pairs.length, f = coFocus(c); if (n <= 1) return 1;
-    if (!f) return 1 / n;
-    var top = Math.max(1 / n, CO_SHARE);
-    return coPrKey(pr) === f ? top : (1 - top) / (n - 1);
+    var n = c.coach.pairs.length, f = coFocus(c), S = coStaff(c); if (n <= 1) return 1;   // (S: himself and any assistant, Stage 5)
+    if (!f) return Math.min(1, S / n);
+    var top = Math.min(1, Math.max(1 / n, CO_SHARE) * S);
+    return coPrKey(pr) === f ? top : Math.min(1, (S - top) / (n - 1));
   }
   // (not while a match of theirs waits or is on: the courts' matches are made with the shares the day began with)
   function coFocusSet(c, k) { if (coDayHeld(c)) return false; if (k && coPrByKey(c, k)) c.coach.focus = k; else delete c.coach.focus; return true; }
@@ -204,7 +206,7 @@
   function coInterest(c, p) {
     var W = c.world, co = c.coach, G = coGroup(c, wdDiv(W.y - p.by)), i = G.indexOf(p), f = G.length > 1 ? (i < 0 ? 0 : i) / (G.length - 1) : 1;
     var T = coPs(c, p), at = coAt(c), sc = coScOf(c, p), L = [['A coach is asking', CO_REC.base]], add = function (t, v) { v = Math.round(v); if (v) L.push([t, v]); };
-    add('Your reputation', co.rep * CO_REC.rep);
+    add('Your reputation', coRep(c) * CO_REC.rep);
     add(CO_ATL[CO_WANT[T.k]] + ' ' + at[CO_WANT[T.k]] + ': what a ' + T.n + ' looks for', (at[CO_WANT[T.k]] - CO_AT0) * CO_REC.want);
     var n = 0, w = 0; co.pairs.forEach(function (pr) { n += (pr.w || 0) + (pr.l || 0); w += pr.w || 0; });
     if (n >= CO_REC.recMin) add('Your pair\'s results (' + w + '-' + (n - w) + ')', clamp((w / n - 0.5) * CO_REC.rec, CO_REC.recLo, CO_REC.recHi));
@@ -226,7 +228,7 @@
     var p = wdById(c.world, id); if (!p || !coFree(p) || (coScOf(c, p) || {}).p || !CO_PITCH.some(function (x) { return x[0] === k; }) || !coApLeft(c)) return false;
     coApUse(c); coScSet(c, p).p = k; return true;
   }
-  function coSquadRoom(c) { return CO_REC.sq - c.coach.yes.length; }
+  function coSquadRoom(c) { return coSquadMax(c) - c.coach.yes.length; }
   // sign her: only when her interest has reached her bar, and there is room
   function coSign(c, id) {
     var p = wdById(c.world, id), co = c.coach; if (!p || !coFree(p) || coIsSigned(c, p) || coSquadRoom(c) <= 0 || !coInterest(c, p).yes) return false;
@@ -236,7 +238,7 @@
   function coRelease(c, id) { var co = c.coach, i = co.yes.indexOf(id), p = wdById(c.world, id); if (i < 0) return false; co.yes.splice(i, 1); if (p) coNews(c, p.n + ' was released from your squad.'); return true; }
   // can these two signed players be paired? Born the same year (they stay in one age group), both still free juniors, room for
   // another pair (CO_PAIRS, Stage 4), and not in the middle of a match day
-  function coCanPair(c, a, b) { var W = c.world, p = wdById(W, a), q = wdById(W, b), co = c.coach; return !!(p && q && a !== b && co.pairs.length < CO_PAIRS && !coDayHeld(c) && co.yes.indexOf(a) >= 0 && co.yes.indexOf(b) >= 0 && p.by === q.by && coFree(p) && coFree(q)); }
+  function coCanPair(c, a, b) { var W = c.world, p = wdById(W, a), q = wdById(W, b), co = c.coach; return !!(p && q && a !== b && co.pairs.length < coPairsMax(c) && !coDayHeld(c) && co.yes.indexOf(a) >= 0 && co.yes.indexOf(b) >= 0 && p.by === q.by && coFree(p) && coFree(q)); }
   function coPairUp(c, a, b) { return coCanPair(c, a, b) ? coPair(c, a, b) : null; }
   // every week: signed players who are no longer free juniors leave the squad; scouting notes from older seasons go
   function coSquadWeek(c) {
@@ -346,6 +348,7 @@
       return SK.filter(function (k) { return p.s[k] > s0[k]; }).map(function (k) { return SKL[k] + ' ' + p.s[k]; });
     });
     pr.w = (pr.w || 0) + (win ? 1 : 0); pr.l = (pr.l || 0) + (win ? 0 : 1);
+    coCarMatch(c, win);
     // a match together, by the partner rule's steps: Communication and Rhythm, Trust more for a win; a losing run wears on Trust
     coChem(c, pr, 'com', PT_CP.match.com); coChem(c, pr, 'rhy', PT_CP.match.rhy); coChem(c, pr, 'tru', win ? PT_CP.match.win : PT_CP.match.loss);
     pr.ls = win ? 0 : (pr.ls || 0) + 1; if (pr.ls >= PT_CP.run) coChem(c, pr, 'tru', PT_CP.runFall);
@@ -486,7 +489,7 @@
       var ps = coPlayers(c, pr); if (!ps) return;
       var lvl = wdLvl(ps[0], c.world.y), mine = {};
       (ps[0].res || []).forEach(function (x) { mine[x] = 1; });
-      (ps[1].res || []).forEach(function (x) { var r = wdDec(x); if (!mine[x] || r.wk !== wk) return; var ev = evs.filter(function (e) { return e.lvl === lvl && e.tier === r.tier; })[0]; coNews(c, (ev ? ev.name : (CO_TIERL[r.tier] || r.tier) + ' event') + ': ' + (FINL[r.fin] || r.fin), r.fin === 'champ' || r.fin === 'final'); if (r.fin === 'champ' && pr.st) pr.st.forEach(function (st) { coMoAdd(st, CO_MO.champ); }); });
+      (ps[1].res || []).forEach(function (x) { var r = wdDec(x); if (!mine[x] || r.wk !== wk) return; var ev = evs.filter(function (e) { return e.lvl === lvl && e.tier === r.tier; })[0]; coNews(c, (ev ? ev.name : (CO_TIERL[r.tier] || r.tier) + ' event') + ': ' + (FINL[r.fin] || r.fin), r.fin === 'champ' || r.fin === 'final'); coCarFinish(c, pr, r.tier, r.fin); if (r.fin === 'champ' && pr.st) pr.st.forEach(function (st) { coMoAdd(st, CO_MO.champ); }); });
     });
     c.coach.pairs.slice().forEach(function (pr) {
       var ps = coPlayers(c, pr);
@@ -494,4 +497,5 @@
     });
     c.coach.pairs.forEach(function (pr) { coTrain(c, pr, c.year, c.week); });
     coSquadWeek(c);
+    coCarWeek(c);
   }
