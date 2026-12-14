@@ -112,16 +112,19 @@
     var ch = s === 0 && plan && plan.chem != null ? plan.chem : 40;
     return clamp((KR_PCALL.base + (ch - 40) / KR_PCALL.chem) * clamp((aiIQ(caller, plan) - KR_PCALL.iq0) / KR_PCALL.iq, 0.1, 1.2), KR_PCALL.lo, KR_PCALL.hi);
   }
-  var KR_TELL = { q: 0.85, hide: 0.2, lo: 0.45, see0: 30, see1: 80 };
+  // Eli, Dec 14 (1C, Reading decides how sure a read is, for everyone): tells are clearer (q 0.85 to 0.97, hide 0.2 to
+  // 0.1, lo 0.45 to 0.75) and how much a defender trusts them is her Reading against the hitter's disguise (her Hitting and
+  // head, and the Magician), over KR_TELL.w points: level with the hitter, half; 20 points better, all of it.
+  var KR_TELL = { q: 0.97, hide: 0.1, lo: 0.75, see0: 30, see1: 80, w: 40 };
   var KR_TAP = { line: 'line', highline: 'line', cross: 'cross', cut: 'cross', middle: 'mid', poke: 'mid', roll: 'mid' };
-  function krTellQ(h, plan) { return clamp(KR_TELL.q - KR_TELL.hide * clamp(((h.hit || 50) + aiIQ(h, plan)) / 2 - 40, 0, 50) / 50 - 0.1 * Math.min(1.2, spk(h, 'magician')), KR_TELL.lo, 0.9); }
+  function krTellQ(h, plan) { return clamp(KR_TELL.q - KR_TELL.hide * clamp(((h.hit || 50) + aiIQ(h, plan)) / 2 - 40, 0, 50) / 50 - 0.1 * Math.min(1.2, spk(h, 'magician')), KR_TELL.lo, 0.97); }
   function krTellDraw(R, dir, swing, h, plan) {
     var q = krTellQ(h, plan), ap = KR_TAP[dir] || 'mid', arm = swing ? 'hard' : 'soft', r1 = R(), r2 = R();
     if (r1 >= q) ap = ['line', 'cross', 'mid'].filter(function (x) { return x !== ap; })[r1 - q < (1 - q) / 2 ? 0 : 1];
     if (r2 >= q) arm = arm === 'hard' ? 'soft' : 'hard';
     return { ap: ap, arm: arm, q: Math.round(q * 100) / 100 };
   }
-  function krTellSee(p) { return clamp(((p._rd || 50) - KR_TELL.see0) / (KR_TELL.see1 - KR_TELL.see0), 0, 1); }
+  function krTellSee(p, h, plan) { return h ? clamp(0.5 + ((p._rd || 50) - ((h.hit || 50) + aiIQ(h, plan)) / 2 - 10 * Math.min(1.2, spk(h, 'magician'))) / KR_TELL.w, 0, 1) : clamp(((p._rd || 50) - KR_TELL.see0) / (KR_TELL.see1 - KR_TELL.see0), 0, 1); }
   function krTellRead(mix, tell, nt) {
     if (!tell || !mix) return mix;
     var q3 = 1 / 3 + (tell.q - 1 / 3) * nt, q2 = 0.5 + (tell.q - 0.5) * nt, o = {}, tot = 0;
