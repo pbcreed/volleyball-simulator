@@ -101,7 +101,7 @@
   function spDigWho(sp, T, side, hitI, blI, bz, dz, dir, hard, soft, sq) {
     var ds = 1 - side, dcs = T[ds].cs, pl = sp.plan || {}, hp = spHitPt(T[side].cs, hitI, sq || 'perfect'), hB = spBody(T[side].ps[hitI], pl); hp.z = hB.touch * 0.97;
     var tp = sp.aim ? spP(dcs, sp.aim.u, sp.aim.v) : spShotPt(dcs, hp.y, dir), Tf = spShotT(hp, tp, dir, soft, (pl.net || NETS.f) / 100, hB), R = hard ? 0.9 : 1.6;   // sp.aim: where the hitter aims inside the shot's area (4C)
-    var s = [0, 1].map(function (i) { var v = spDigSlack(spBody(T[ds].ps[i], pl), spDefAt(sp, T, ds, i, blI, bz, dz, hp), hp, tp, Tf, R, hard); return i === blI && bz !== 'none' ? v - SP_LAND : v; });
+    var s = [0, 1].map(function (i) { var v = spDigSlack(spBody(T[ds].ps[i], pl), spDefAt(sp, T, ds, i, blI, bz, dz, hp), hp, tp, Tf, R, hard); return (i === blI && bz !== 'none' ? v - SP_LAND : v) + (sp.late ? sp.late[i] : 0); });   // sp.late: a late second move on a switched shot (2D)
     return { i: s[0] >= s[1] ? 0 : 1, gap: Math.abs(s[0] - s[1]), best: Math.max(s[0], s[1]), s: s };
   }
   // ... and what that is worth in dig points against the AI's spots for the call (anchored, as K1: with everyone on her

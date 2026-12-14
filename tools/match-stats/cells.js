@@ -30,7 +30,9 @@ function grid() {
   AGES.forEach((a) => {
     const base = { age: a.age, tvBase: a.tv, label: a.label };
     Object.keys(TIERS).forEach((t) => out.push(cell(Object.assign({ group: 'core', tier: t }, base))));
-    OPP_STEPS.forEach((d) => out.push(cell(Object.assign({ group: 'opp', opp: d }, base))));
+    // pro underdogs one level apart: tests/world.js holds the tour's results formula to these cells, and the elite one sits
+    // near its limit, so four times the matches keep chance out of it (Dec 14: 300 matches read 13%, 2,400 read 9.6%)
+    OPP_STEPS.forEach((d) => out.push(cell(Object.assign({ group: 'opp', opp: d }, a.age >= 24 && Math.abs(d) === 1 ? { mult: 4 } : {}, base))));
     // body cells change one player, so the effect is small: three times the matches to see it through the noise
     BODIES.forEach((b) => out.push(cell(Object.assign({ group: 'body', body: b, mult: 3 }, base))));
     WEATHER.forEach((w) => out.push(cell(Object.assign({ group: 'weather', wx: w }, base))));
