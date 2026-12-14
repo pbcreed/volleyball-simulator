@@ -133,7 +133,8 @@ html = instrument(html.replace(DRAW, 'var dir = chosenDir || (function (d) { ret
     // shot through those tells and through nothing else. Checked two ways: with the tells off nothing changes at all,
     // and with them on nothing changes whenever the swapped shot shows the same tells. The block call never changes.
     var same = 0, swapped = 0, compared = 0, shaded = 0, tl = { n: 0, same: 0, call: 0, all: 0, moved: 0 };
-    for (var n2 = 0; n2 < 300; n2++) {
+    // 500 (300 before Dec 14): with truer tells (1C) fewer swapped shots show the same tells, so more are needed for 20
+    for (var n2 = 0; n2 < 500; n2++) {
       var c2 = cases[2 + n2 % 5], t2a = teams(600 + n2, c2[1], c2[2], c2[3]), t2b = teams(600 + n2, c2[1], c2[2], c2[3]);
       window.__dirX = null;
       var A7 = first(seededSim(t2a.us, t2a.them, 2, plan(c2[3], c2[2], IQP), 'best3', 8600 + n2));
