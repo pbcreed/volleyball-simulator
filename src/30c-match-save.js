@@ -83,6 +83,7 @@
     var M = play.M; matchResim(M, k, why, current.plan, current.fmt, current.len);
     current.res = M.res; current.sets = M.sets; current.line = M.line;
     if (mresLive()) { MRES.acts.push({ k: k, t: why, plan: mresClone(current.plan) }); mresCheckpoint(); }
+    if (current.co) coLiveAct(k, why);   // Coach Mode keeps what the coach changed with its match day (src/36b)
   }
 
   // The career is put back to how it was at the first serve, whenever it was last saved during the match: her abilities

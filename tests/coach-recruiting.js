@@ -7,7 +7,7 @@
 //     notes last the season. None of it rolls dice or touches the world.
 //  4. The squad: signing needs room (four wait at once) and leaves her a plain world player with her partner; release;
 //     a signed player who stops being a free junior leaves by herself; the old asking rule's notes are dropped.
-//  5. Pairing: two signed players born the same year, one pair at a time; signing goes on while a pair plays.
+//  5. Pairing: two signed players born the same year; signing goes on while a pair plays, and a second pair can be made.
 //  6. The screen, computer and phone: every row shows her interest against her bar, the player page lists the lines
 //     that add up to it, traits and exact rating appear once she is watched, buttons switch off when they cannot be
 //     used, Squad offers the pairs you could make, nothing overflows, a reload keeps it all.
@@ -104,7 +104,7 @@ const SEAT = "(function () { cokSet(false); var c = coNew('Coach T', 21); coTab 
       R.can = coCanPair(c, low.i, mate.i) === true; var pr = coPairUp(c, low.i, mate.i);
       R.paired = !!pr && c.coach.pairs.length === 1 && c.coach.yes.length === 1 && c.coach.yes[0] === far.i && low.m === mate.i && mate.m === low.i && !!low.s && !!mate.s;
       var third = G.filter(function (p) { return coFree(p) && p.by === far.by && p !== far; }).pop(); c.coach.rep = 100;
-      R.signOn = coSign(c, third.i) === true && coCanPair(c, far.i, third.i) === false && coPairUp(c, far.i, third.i) === null;
+      R.signOn = coSign(c, third.i) === true && coCanPair(c, far.i, third.i) === true && c.coach.pairs.length === 1;
       return R;
     })()`);
     check(R.pure && R.sums && R.again, 'her interest is the sum of its lines, she signs only at her bar, reading it changes nothing and the same seed gives the same ' + R.n + ' answers');
@@ -124,7 +124,7 @@ const SEAT = "(function () { cokSet(false); var c = coNew('Coach T', 21); coTab 
     check(R.loyal, 'a player with a partner weighs her loyalty: a loyal one is harder to take, a restless one easier');
     check(R.gone && R.release, 'a signed player who is no longer a free junior leaves the squad by herself, and a release frees her place');
     check(R.unsigned && R.years && R.self && R.can && R.paired, 'only two signed players born the same year can be paired; pairing takes them off the waiting list and makes them full players');
-    check(R.signOn, 'while a pair plays, signing goes on but a second pair has to wait');
+    check(R.signOn, 'while a pair plays, signing goes on and a second pair can be made (several pairs: coach-courts)');
     check(!R0.errs.length, 'no page errors ' + R0.errs.slice(0, 2).join(' | '));
     await R0.ctx.close();
 
@@ -158,7 +158,7 @@ const SEAT = "(function () { cokSet(false); var c = coNew('Coach T', 21); coTab 
       check(end.pairs === 1 && end.tab === 'home' && end.yes === 0 && steps[steps.length - 1] === 'pair', L + 'working on two players born the same year, signing both and pairing them on Squad takes ' + steps.length + ' more steps and lands on Home (week ' + end.wk + ')');
       // while the pair plays: sign two more and see them wait on Squad
       const more = await evJ(page, "(function () { var c = C.co, G = coPool(c, '16U'), a = G[G.length - 1], b = G.filter(function (p) { return p.by === a.by && p !== a; }).pop(); c.coach.rep = 100; var ok = coSign(c, a.i) && coSign(c, b.i); c.coach.rep = 0; coTab = 'squad'; coView = 0; save(true); renderCO(); var S = document.querySelector('#coScreen'); return { ok: ok, rel: S.querySelectorAll('[data-co=release]').length, duo: S.querySelectorAll('[data-co=pairup]').length, off: S.querySelectorAll('[data-co=pairup][disabled]').length, a: a.i }; })()");
-      check(more.ok && more.rel === 2 && more.duo === 1 && more.off === 1 && await fits(page), L + 'Squad lists the signed players who wait, with the pair they could make switched off while a pair plays');
+      check(more.ok && more.rel === 2 && more.duo === 1 && more.off === 0 && await fits(page), L + 'Squad lists the signed players who wait, with the second pair they could make');
       await goTab(page, 'recruit'); await page.locator('[data-co=div][data-v="16U"]').click(); await page.waitForTimeout(100);
       check(await page.locator('#coScreen button.corec.signed').count() === 2 && await ev(page, "/2<\\/b> of 4/.test(document.querySelector('#coScreen').innerHTML) ? 1 : 0") === 1, L + 'Recruit marks them as signed and counts the squad');
       await page.locator('#coScreen [data-co=view][data-id="' + more.a + '"]').click(); await page.waitForTimeout(100);

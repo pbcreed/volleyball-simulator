@@ -531,6 +531,21 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 .cow { color: var(--good, #3a9a5c); } .col { color: var(--bad, #b3402a); }
 .cosub { margin: 8px 0 2px; }
 .coday { border-color: var(--accent, #c8452c); }
+/* Coach Mode, the match day center (overhaul Stage 4): one court per match, in step; the strip of other courts inside the match view */
+.cocourts { display: grid; gap: 8px; margin: 6px 0 8px; } .cocourts.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cocourts.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:root[data-lay="phone"] .cocourts { grid-template-columns: 1fr; }
+.coct { display: grid; gap: 5px; padding: 8px 10px; border: 2px solid color-mix(in srgb, var(--line) 55%, transparent); border-radius: var(--r); background: color-mix(in srgb, var(--panel) 92%, var(--ink)); min-width: 0; }
+.coct.live { border-color: var(--accent, #c8452c); } .coct.won { border-color: var(--good, #3a9a5c); } .coct.lost { border-color: var(--bad, #b3402a); }
+.coctt { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; } .coctt .lbl { font-size: 9px; flex: none; } .coctt .mini { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coct.live .lbl { color: var(--accent, #c8452c); } .coct.won .lbl { color: var(--good, #3a9a5c); } .coct.lost .lbl { color: var(--bad, #b3402a); }
+.cocts { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; } .cocts b { font-size: 16px; white-space: nowrap; }
+.cocts .lbn { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cocts .lbn:last-child { text-align: right; }
+.coctx { text-align: center; min-height: 16px; } .coct .cochips { margin: 0; } .coct .cochips .btn { flex: 1 1 0; min-height: 34px; padding: 4px 8px; }
+#coCourts { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 8px; align-items: center; order: -1; } #coCourts[hidden] { display: none; }
+body.stadium-on #arena.stadium #coCourts { position: fixed; z-index: 96; top: 6px; left: 50%; transform: translateX(-50%); max-width: min(560px, 44vw); justify-content: center; padding: 0; }
+:root[data-lay="phone"] body.stadium-on #arena.stadium #coCourts { top: auto; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); left: 8px; right: 8px; transform: none; max-width: none; }
+#coCourts .btn { min-height: 32px; padding: 3px 10px; } #coCourts .coctl.won b { color: var(--good, #3a9a5c); } #coCourts .coctl.lost b { color: var(--bad, #b3402a); }
+.copick { margin-bottom: 8px; } .copick .btn .mini { margin-left: 4px; }
 #coTalk .sheet { z-index: 151; } #coTalk .sheetbg { z-index: 150; }
 /* Coach Mode, who they are: personality badges, the ring of types, chemistry and trait bars, the coach's sheet */
 .cops { display: inline-block; flex: none; padding: 1px 8px; border: 2px solid var(--pc); border-radius: var(--r); background: color-mix(in srgb, var(--pc) 16%, transparent); font-weight: 700; font-size: 13px; white-space: nowrap; }
