@@ -149,7 +149,8 @@
     // of it gone (KR_FOCUS.see): the same read, sharper, never a second guess to average with the first.
     d.focus = info.focusOk && info.see ? function () { if (!d.focused) { d.focused = true; d.see = info.see(srng(hashN('krsee:' + m.seed + ':' + d.n)), KR_FOCUS.see); } return d.see; } : null;
     d.cover = info.cover || null;
-    d.own = info.own || null;   // 4B: her own numbers for a pick (never anything about their answer)
+    d.own = info.own || null;
+    d.odds = info.odds || null;   // Eli, Dec 14 (3B): her odds on each ball (atkOdds in src/16), never anything she can't see   // 4B: her own numbers for a pick (never anything about their answer)
     d.open = info.open || null;
     d.callOk = info.callOk || null;   // 9B: the shots she may call
     d.resume = function (choice) {
@@ -202,7 +203,12 @@
     var driver = ctx.run(function () { return matchDriver(us, them, fmt, pl, len, from, kr); }), next = driver.next;
     driver.seed = driver.M.seed = ctx.seed; driver.kr = kr;
     driver.next = function (choice) { return ctx.run(function () { return next(choice); }); };
-    driver.decision = function () { var p = driver.pending(); return p && p.kr ? p : null; };
+    driver.decision = function () {
+      var p = driver.pending(); if (!p || !p.kr) return null;
+      // her odds read the match's own state (morale, pressure, weather): worked out inside the match, never with its dice
+      if (p.odds && !p._oddsIn) { var f = p.odds; p._oddsIn = true; p.odds = function () { var A = arguments, r0 = ctx.random; ctx.random = function () { throw new Error('odds drew a die'); }; try { return ctx.run(function () { return f.apply(null, A); }); } finally { ctx.random = r0; } }; }
+      return p;
+    };
     driver.commit = function (d, choice) { if (!d || driver.pending() !== d) return false; driver.next(choice); return true; };
     driver.dice = function (R) { ctx.random = R; };   // Key Rallies K5: a prediction's copy switches to dice of its own at the decision
     return driver;

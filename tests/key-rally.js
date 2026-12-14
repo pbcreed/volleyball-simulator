@@ -322,6 +322,37 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
       sds[0].forEach(function (v, q) { if (sds[1][q] != null) { nk.n++; nk.sd0 += v; nk.sd1 += sds[1][q]; } });
     }
     out.nk = nk;
+    // 3B (Eli, Dec 14): her odds on each ball. Working them out at every decision draws no dice and changes nothing; and
+    // they are honest: what they say for the shot that was hit matches what happened, over many pro-level attacks.
+    var od = { same: true, threw: 0, def: { n: 0, p: {}, a: {} }, atk: { n: 0, p: {}, a: {} } }, OK = ['err', 'blk', 'fault', 'kill', 'up'];
+    var odCls = function (a, nx) { if (!nx) return null; if (nx.a === 'aerr' || nx.a === 'whistle' || (nx.a === 'net' && nx.s === a.s)) return 'err'; if (nx.a === 'block') return 'blk'; if (nx.a === 'net') return 'fault'; if (nx.a === 'kill') return 'kill'; if (nx.a === 'dig') return 'up'; return null; };
+    var odSpot = function (d) { var f = d.info || {}; return f.role === 'block' || !d.area || !f.bases || !f.bases[f.call] ? null : krClamp(d.area, f.bases[f.call]); };
+    var odAsk = function (d) {
+      try { if (d.kind === 'defend' && d.odds) return d.odds((d.info || {}).role === 'block' ? d._ai.tech : d.info.call, odSpot(d)); if (d.kind === 'attack' && d.odds && d.see) return d.odds(d._ai.tech, !!d._ai.hes, null, d.see.calls); }
+      catch (e) { od.threw++; }
+      return null;
+    };
+    for (var oi = 0; oi < 4; oi++) {
+      var oc = cases[oi * 2 + 1], Mo = [false, true].map(function (ask) { var to = teams(950 + oi, oc[1], oc[2], oc[3]); return play(krMatch(to.us, to.them, 2, plan(oc[3], oc[2], { iq: true }), 'best3', 9950 + oi, null, oi % 2), function (d) { if (ask) odAsk(d); return d._ai; }); });
+      if (strip(Mo[0]) !== strip(Mo[1])) od.same = false;
+    }
+    for (var oj = 0; oj < 140; oj++) {
+      var tq = teams(1300 + oj, 8.25, 'f', null), pend = [];
+      play(krMatch(tq.us, tq.them, 2, plan(null, 'f', { iq: true, krAuto: AUTO }), 'best3', 13000 + oj, null, oj % 2), function (d) {
+        var O = odAsk(d), ch = d._ai;
+        if (d.kind === 'defend') { var sp = odSpot(d); if ((d.info || {}).role !== 'block' && !sp) O = null; else ch = { tech: d._ai.tech, spot: sp }; }
+        if (O) pend.push({ d: d, O: O, ev: d.ev, n: d.ev.length });
+        return ch;
+      });
+      pend.forEach(function (x) {
+        var a = null, nx = null; for (var q = x.n; q < x.ev.length; q++) if (x.ev[q].a === 'attack') { a = x.ev[q]; nx = x.ev[q + 1]; break; }
+        if (!a) return;
+        var p = x.d.kind === 'defend' ? x.O[a.dir] : x.d.odds(a.dir, !!a.hes, a.aim || null, (function () { var o = {}; o[a.call] = 1; return o; })()), c = odCls(a, nx), B = x.d.kind === 'defend' ? od.def : od.atk;
+        if (!p || !c) return;
+        B.n++; B.a[c] = (B.a[c] || 0) + 1; OK.forEach(function (k) { B.p[k] = (B.p[k] || 0) + p[k]; });
+      });
+    }
+    out.od = od;
     return out;
   })()`));
 
@@ -360,6 +391,10 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   const fo = r.fo;
   check(fo.n > 80 && fo.sharper === fo.n && fo.same > 0.8 * fo.n && fo.adj[1] / fo.att[1] > fo.adj[0] / fo.att[0] + 0.03, 'What if on her attack (12C): her block read got sharper on ' + fo.sharper + ' of ' + fo.n + ' and a second look changed nothing; she saw the block move on ' + fo.adj[1] + ' of ' + fo.att[1] + ' attacks with it, ' + fo.adj[0] + ' of ' + fo.att[0] + ' without');
   check(r.nk.n > 10 && r.nk.same && r.nk.sd1 < 0.8 * r.nk.sd0, 'scouting notes (2C): her first reads of a team she knows are sharper (doubt ' + (r.nk.sd0 / r.nk.n).toFixed(3) + ' without notes, ' + (r.nk.sd1 / r.nk.n).toFixed(3) + ' with) and the matches are the same');
+  const odTxt = (B) => ['err', 'blk', 'kill', 'up'].map((k) => k + ' ' + (100 * (B.p[k] || 0) / B.n).toFixed(1) + '/' + (100 * (B.a[k] || 0) / B.n).toFixed(1)).join(', ');
+  const odGap = (B) => Math.max.apply(null, ['err', 'blk', 'kill', 'up'].map((k) => Math.abs((B.p[k] || 0) - (B.a[k] || 0)) / B.n));
+  check(r.od.same && !r.od.threw, 'her odds (3B): worked out at every decision they draw no dice and change nothing (4 matches, 12U to elite)');
+  check(r.od.def.n > 1500 && r.od.atk.n > 500 && odGap(r.od.def) < 0.04 && odGap(r.od.atk) < 0.05, 'her odds are honest (shown/real %, 140 pro matches): on defense ' + odTxt(r.od.def) + ' over ' + r.od.def.n + ' attacks; on her attack ' + odTxt(r.od.atk) + ' over ' + r.od.atk.n);
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   if (r.bad.length) console.log('  first problems: ' + r.bad.join('\n                  '));
 
