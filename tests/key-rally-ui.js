@@ -20,7 +20,7 @@ const instrumented = instrument(html, `
   // slow run could miss it). Only how often the call comes changes; what it does is still checked.
   KR_PCALL.lo = KR_PCALL.hi;
   var krReadMoment0 = krReadMoment;
-  krReadMoment = function (R, K, t0, t1, motion) { krReadMoment0(R, K, t0, t1, motion); if (R.tags) { window.krTest.rm++; var c = R.cues.filter(function (q) { return q.t > t0 && q.t <= t1 && Math.abs(q.t - R.tags[0].t0) < 1e-9; }); if (R.tags[0].stamp !== 'read' || !c.length) window.krTest.rmBad++; } };
+  krReadMoment = function (R, K, t0, t1, motion) { var rd = function () { return (R.tags || []).filter(function (g) { return g.stamp === 'read'; }); }, n0 = rd().length; krReadMoment0(R, K, t0, t1, motion); var rt = rd(); if (rt.length > n0) { window.krTest.rm++; var tg = rt[rt.length - 1], c = R.cues.filter(function (q) { return q.t > t0 && q.t <= t1 && Math.abs(q.t - tg.t0) < 1e-9; }); if (!c.length) window.krTest.rmBad++; } };   // only a read stamp counts (#212's "Switched!" line is a tag too)
   window.krTest = {
     choice: function () { return play && play.kr && play.kr.d ? krChoice(play.kr.d, play.kr.sel) : null; },
     seeded: function (seed) { return function () { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 4294967296; }; },
