@@ -11,7 +11,7 @@
     $('cmHud').innerHTML = cmHudHtml();
     if (CM.retired) { $('cmNav').innerHTML = ''; $('cmInbox').innerHTML = ''; $('cmScreen').innerHTML = cmRetiredHtml(); sprFlush(); heroLoop(); return; }
     if (cmTab === 'inbox' && !ph) cmTab = 'home';
-    var T = { home: cmHomeHtml, train: cmTrainScreen, cal: cmCalScreen, team: cmTeamScreen, career: cmCareerScreen, inbox: cmInboxScreen, coach: cmCoachScreen }[cmTab] || cmHomeHtml;
+    var T = { home: cmHomeHtml, train: cmTrainScreen, cal: cmCalScreen, team: cmTeamScreen, career: cmCareerScreen, inbox: cmInboxScreen }[cmTab] || cmHomeHtml;
     $('cmScreen').innerHTML = T(); $('cmNav').innerHTML = cmNavHtml(); guideRefresh(); scrAnim('cm', cmTab, cmTab === 'train' ? cmSubV : '');
     if (cmWeekHeld(CM)) $('cmScreen').querySelectorAll('[data-act="week"],[data-act="toevent"],[data-act="practice"]').forEach(function (b2) { b2.disabled = true; });
     $('cmInbox').innerHTML = ph ? '' : inboxHtml(CM, bubble, 'cm'); if (!ph) inboxSeen(CM);
@@ -31,6 +31,7 @@
     var cm = C.cm; if (cm) CM = cm; var cl = cm ? cm.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', sk: 2, top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
     var name, sub, stage;
     if (k === 'cm') { name = 'Lily'; sub = cm ? (cm.retired ? 'Retired legend' : 'Age ' + cm.age + ' · ' + cmStageLbl.call(null) + ' · OVR ' + Math.round(cmOvr(cm.s))) + ' · ' + cm.titles.length + ' titles' : 'Age 12 to the pros · new career'; stage = sprC(cl, tok('--leg'), 'idle', 'show', 1, 0); }
+    else if (k === 'co') { var co0 = C.co; name = 'Coach Mode'; sub = co0 && co0.coach ? 'Coach ' + co0.coach.n + ' · ' + co0.year + ', week ' + co0.week + (co0.coach.pairs.length ? ' · one pair' : ' · no pair yet') : 'Coach a junior pair · new career'; stage = sprC(cl, tok('--up'), 'idle', 'show', 1, 0); }
     else if (k === 'sim') { name = 'Simulator'; sub = (C.roster.length + 1) + ' players · any matchup'; stage = (C.roster[0] ? sprC(C.roster[0].look, tok('--opp'), 'ready', 'side') : '') + sprC(C.eliLook, tok('--up'), 'ready', 'show') + (C.roster[1] ? sprC(C.roster[1].look, tok('--opp'), 'ready', 'side', -1) : ''); }
     else if (k === 'idle') { var I0 = C.idle; name = 'Idle Tour'; sub = I0 ? idleTier(I0.tier).n + ' · ' + I0.rec.w + '-' + I0.rec.l + ' · $' + idleMoney(I0.money) : 'An endless ladder that plays itself while the app is open'; stage = I0 ? sprC(I0.duo[1].look, tok('--leg'), 'ready', 'side') + sprC(I0.duo[0].look, tok('--leg'), 'ready', 'show') : sprC(Object.assign({}, BASE_LOOK, { hair: 'spiky', hc: 'blond', sk: 3, head: 'visor', headc: 'teal' }), tok('--leg'), 'ready', 'show'); }
     else if (k === 'opt') { name = 'Options'; sub = 'Music · sound · visuals · save file'; stage = sprC(C.eliLook, tok('--up'), 'idle', 'show'); }
@@ -196,8 +197,8 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
       if (play && !play.done) skipToEnd();   // finish it so the result counts
       if (current && current.cm && $('cmDone')) $('cmDone').click();   // careers: apply the result like pressing Continue
     }
-    mmClose(); setTab(m); window.scrollTo(0, 0); wipeGo(({ cm: "LILY'S CAREER", sim: 'SIMULATOR', idle: 'IDLE TOUR' })[m] || '');
-    $('modeLbl').textContent = ({ cm: "Lily's Career", sim: 'Simulator', idle: 'Idle Tour' })[m] || '';
+    mmClose(); setTab(m); window.scrollTo(0, 0); wipeGo(({ cm: "LILY'S CAREER", co: 'COACH MODE', sim: 'SIMULATOR', idle: 'IDLE TOUR' })[m] || '');
+    $('modeLbl').textContent = ({ cm: "Lily's Career", co: 'Coach Mode', sim: 'Simulator', idle: 'Idle Tour' })[m] || '';
   });
   document.addEventListener('keydown', function (e) {
     if (!$('menu').hidden) {

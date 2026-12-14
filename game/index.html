@@ -1112,7 +1112,8 @@ body.bigpic .nb { flex-direction: row; gap: 10px; font-size: 13px; min-height: 4
 }
 .tabs { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; }
 .tabs .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
-main[data-tab="cm"] .sim, main[data-tab="idle"] .sim { display: none !important; }
+main[data-tab="cm"] .sim, main[data-tab="idle"] .sim, main[data-tab="co"] .sim { display: none !important; }
+main:not([data-tab="co"]) #coRoot { display: none !important; }
 main:not([data-tab="idle"]) #idleRoot { display: none !important; }
 main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 #cmRoot, #cmScreen { display: flex; flex-direction: column; gap: 14px; }
@@ -1248,6 +1249,8 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 .coday { border-color: var(--accent, #c8452c); }
 #coTalk .sheet { z-index: 151; } #coTalk .sheetbg { z-index: 150; }
 .cotalkb { padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; } .cotalkb .corow { align-items: center; } .cotalkb .cochips .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+#coRoot { display: grid; gap: 12px; } #coScreen { display: grid; gap: 12px; } #coRoot.watching #coScreen { display: none; }
+.cotop .corow { flex-wrap: wrap; } .coerase { justify-content: flex-end; }
 /* ================= v107: strategy-game layout, cleaner chrome around the pixel art ================= */
 .ptitle .px { font-size: 10px; }
 .bad { color: var(--leg); } .pos { color: var(--good); font-weight: 600; } .neg { color: var(--leg); font-weight: 600; }
@@ -1899,6 +1902,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     <nav class="mmList" aria-label="Main menu">
       <button type="button" class="mmSm mmResume" id="mmResume" data-mm="resume" hidden>&#9654; Resume match</button>
       <button type="button" class="mmBig" data-mm="cm">Lily's Career</button>
+      <button type="button" class="mmBig" data-mm="co">Coach Mode</button>
       <button type="button" class="mmBig" data-mm="idle" hidden>Idle Tour</button>
       <button type="button" class="mmBig" data-mm="sim">Simulator</button>
       <button type="button" class="mmSm" data-mm="opt">Options</button>
@@ -1914,6 +1918,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   <nav class="tabs" aria-label="Mode"><button type="button" class="btn ghost" id="menuBtn" aria-label="Main menu">&#9664; Menu</button><span class="modeLbl" id="modeLbl"></span><button type="button" class="btn ghost" id="tabSim" aria-pressed="true"><span class="tl">Simulator</span><span class="ts">Sim</span></button><button type="button" class="btn ghost" id="tabCM" aria-pressed="false"><span class="tl">Lily's Career</span><span class="ts">Lily</span></button><span class="tabsp"></span><button type="button" class="btn ghost" id="musBtn" aria-pressed="true" aria-label="Music" title="Music">♪</button><button type="button" class="btn ghost" id="visBtn" aria-pressed="false" aria-label="Visuals"><span class="tl">Visuals</span><span class="ts">⚙</span></button></nav>
   <section class="card" id="visPanel" hidden><div class="row between"><h2>Visuals</h2><button type="button" class="btn ghost" id="visClose">Close</button></div><div class="mini">Court and scene settings apply to every match. Player looks (hair, face, tops, numbers, shorts, feet, hats, eyewear, gear) are edited on each player: your card, each roster teammate, the sideline, and Lily's style and look.</div><div class="setup" id="visGrid"></div><canvas id="visPrev" width="640" height="320" style="width:100%;aspect-ratio:2/1;image-rendering:pixelated;border:3px solid var(--line);border-radius:3px" role="img" aria-label="Scene preview"></canvas></section>
   <div id="idleRoot"><div id="idleTop"></div><div id="idleArenaSlot"></div><div id="idleBottom"></div></div>
+  <div id="coRoot"><div id="coScreen"></div><div id="coArenaSlot"></div></div>
   <div id="cmRoot"><div id="cmHud"></div><div id="cmScreen"></div><div id="cmArenaSlot"></div><nav id="cmNav" aria-label="Career"></nav><div id="cmToasts" aria-live="polite"></div><div id="cmOverlay" hidden></div><div id="cmStory"></div></div>
   <section class="card sim" aria-labelledby="sh">
     <h2 id="sh">Volley Sim</h2><div class="mini">Pick any two teams from your players, or play against random opponents at any level.</div>
@@ -2724,7 +2729,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
 
   /* ---------- state ---------- */
   var eli = Object.assign({}, DEFAULT_ELI), eliMeta = null;
-  var C = { unl: {}, roster: JSON.parse(JSON.stringify(DEFAULT_ROSTER)), matches: [], eliLook: Object.assign({}, ELI_LOOK), fans: cleanFans(null), eliSR: cleanSR(null, ELI_SR), eliATK: cleanATK(null), tour: null, tourHist: [], cm: null, scene: {} };
+  var C = { unl: {}, roster: JSON.parse(JSON.stringify(DEFAULT_ROSTER)), matches: [], eliLook: Object.assign({}, ELI_LOOK), fans: cleanFans(null), eliSR: cleanSR(null, ELI_SR), eliATK: cleanATK(null), tour: null, tourHist: [], cm: null, co: null, scene: {} };
   C.roster.forEach(function (m) { m.sr = cleanSR(m.sr); m.atk = cleanATK(m.atk); m.g = guessG(m); });
   var setup = { fmt: 2, ev: 'League', mates: ['eli', 'tavren'], opps: [], len: 'best3', oppSrc: 'rand', oppMates: [], usSrc: 'mine', rollA: null };
   var ref = null, pending = 0, saveT = null, saveLz = 0, writing = Promise.resolve();
@@ -2755,6 +2760,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     o.tourHist = Array.isArray(raw && raw.tourHist) ? raw.tourHist.slice(-50) : [];
     // copy (not reference) saved objects: data loaded from the account save is read-only
     o.cm = raw && raw.cm && raw.cm.v === 1 ? JSON.parse(JSON.stringify(raw.cm)) : null;
+    o.co = raw && raw.co && raw.co.v === 1 && raw.co.world && raw.co.coach ? JSON.parse(JSON.stringify(raw.co)) : null;   // Coach Mode's own career (src/36c)
     o.ec = raw && raw.ec && raw.ec.v === 1 ? JSON.parse(JSON.stringify(raw.ec)) : null;
     o.scene = raw && raw.scene && typeof raw.scene === 'object' ? JSON.parse(JSON.stringify(raw.scene)) : {};
     o.idle = raw && raw.idle && raw.idle.v === 1 && Array.isArray(raw.idle.duo) && raw.idle.duo.length === 2 ? JSON.parse(JSON.stringify(raw.idle)) : null;
@@ -12609,8 +12615,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     fpSync(ptHome(c));
     var busy = {}; if (c.ev && c.ev.wd) c.ev.wd.f.forEach(function (x) { busy[x[0]] = busy[x[1]] = 1; });
     if (c.ev && c.ev.td) c.ev.td.dir.concat(c.ev.td.q).forEach(function (id) { if (id !== 'L') id.split('-').forEach(function (pid) { busy[+pid] = 1; }); });
-    wdWeek(W, c.year, c.week, null, busy, coPlayFn(c));
-    coWeek(c);   // the coach seat's week, after the world's events (src/36a): nothing unless c.coach exists
+    wdWeek(W, c.year, c.week, null, busy);
   }
 
   /* ---- Lily's ranking (decision K2): her place in the world's table at her level (src/17 wdTable). Youth: her own best
@@ -13688,6 +13693,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       ptCpFix(c);   // and her chemistry splits into its three parts, and Lily gets a preferred court side (src/30a, Stage 3)
       if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank
       if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
+      if (c.coach) coSeatOut(c);   // a coach seat saved inside her career (Dec 13 builds) ends: Coach Mode is its own mode now (src/36c)
       if (!LOOK_N[c.lk] || (c.stage === 'pro' && c.lk !== 'pro')) c.lk = cmLookGuess(c);   // a pro wears the pro look (older saves kept varsity until season end)
     }
     C.sv = SAVE_V;
@@ -14230,7 +14236,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (a === 'dskip') cmDrillStop();   // no result, no dice: the drill can be played again this week
     else if (a === 'drill') cmDrillStart(b.dataset.k);
     else if (a === 'toevent') cmUntil();
-    else if (a === 'enter' && coWaits(c)) cmTab = 'coach';   // the pair's match day first: it must not share the day's dice with Lily's event
     else if (a === 'enter') { var N = cmEventNow(); if (N) { if (cmDay(c) < CM_EVDAY) c.day = CM_EVDAY;   // entering early skips to Saturday
       c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; if (c.ev.wc) { cmWcUse(c); cmNews('Wildcard: the organizers invite Lily to ' + N.name + '.', true); } cmWorldEnter(c, c.ev); cmNews('Entered ' + N.name + (c.ev.cost ? ' (travel ' + money(c.ev.cost) + ')' : '') + '.');
       if (c.partner && c.partner.rel && rnd() < c.partner.rel) { c.ev.sub = cmGenPartner(cmOvr(ptSheet(c)) - 8); cmNews(ptFirst(c) + ' can\'t make it this week, so ' + c.ev.sub.name + ' subs in.', true); } } }
@@ -14746,7 +14751,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!c || c.retired) return '';
     var P = c.pending; if (P) return ({ partner: 'Partner draft', recruit: 'Offer letters', choice: 'A decision', spec: 'Specialization pick', retire: 'Retirement' })[P.type] || 'A decision';
     if (c.ev && !c.ev.done) return 'Match day: ' + c.ev.name;
-    var cw = coWaits(c); if (cw) return 'Your pair plays: ' + cw.ev;   // the coach seat's match day comes before Lily's own event (src/36a)
     var N = cmEventNow(); if (N && N.q && !c.inj && cmDay(c) >= CM_EVDAY) return 'Event today: ' + N.name;   // before Saturday the days can still pass
     return '';
   }
@@ -14779,20 +14783,20 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmStepDay(c, s0, on) {
     var d = cmDay(c); if (d >= 6) return cmStepWeek(c, s0, on);
     cmDayRules(c, d); c.day = d + 1;   // the day's energy and injury dice (step 5)
-    if (c.day >= CM_EVDAY && (coWaits(c) || cmEvWaits(c))) return 'need';
+    if (c.day >= CM_EVDAY && cmEvWaits(c)) return 'need';
     if (!!c.inj !== s0.inj && (!on || on.inj)) return 'inj';
     if (s0.e && c.energy < 25 && (!on || on.energy)) return 'energy';
     return '';
   }
   // where a stop sends the player: something that needs her goes to Home, a new ability to Train > Abilities
   function cmStopTab(c, s0) {
-    if (coWaits(c)) cmTab = 'coach'; else if (cmNeedsYou(c) || cmSpecDue(c)) cmTab = 'home';
+    if (cmNeedsYou(c) || cmSpecDue(c)) cmTab = 'home';
     else if (!s0.ab && !c.proj && abReady(c).length) { cmTab = 'train'; cmSubV = 'abil'; }
   }
   function cmContinue() {
     var c = CM = C.cm; if (!c || c.retired || cmBusy) return;
     if (c.ev && c.ev.done) cmWeek(false);
-    if (cmNeedsYou(c)) { cmTab = coWaits(c) ? 'coach' : 'home'; return; }
+    if (cmNeedsYou(c)) { cmTab = 'home'; return; }
     var s0 = cmStop0(c), n = 0, why = '';
     while (n++ < 420 && !why) why = cmStepDay(c, s0);
     cmStopTab(c, s0);
@@ -14833,7 +14837,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function cmNavHtml() {
     var c = CM, ph = LAY() === 'phone', un = unreadN(c), N = [['home', 'Home', 'home'], ['train', 'Train', 'train'], ['cal', 'Calendar', 'cal'], ['team', 'Team', 'team'], ['career', 'Career', 'cup']];
-    if (c.world) N.push(['coach', 'Coach', 'flag']);   // the coach seat (src/36a, src/36b)
     if (ph) N.push(['inbox', 'Inbox', 'chat']);
     var dot = c.pending || cmEventNow() || (c.ev && !c.ev.done) ? 'home' : '', tdot = (c.ab && !c.proj && abReady(c).length) || cmSpecDue(c);
     return N.map(function (n) { var on = (dot === n[0] || (tdot && n[0] === 'train')) && cmTab !== n[0]; return '<button type="button" class="nb' + (cmTab === n[0] ? ' on' : '') + '" data-act="tab" data-v="' + n[0] + '"' + (cmTab === n[0] ? ' aria-current="page"' : '') + '>' + icon(n[2], ph ? 18 : 14) + '<span>' + n[1] + '</span>' + (on ? '<em></em>' : '') + (n[0] === 'inbox' && un ? '<i class="nbn">' + un + '</i>' : '') + '</button>'; }).join('') +
@@ -15687,11 +15690,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (t === 'idle') t = 'cm';   // Idle Tour is retired from the menu; its saved data stays put
     if (t === 'ec') t = 'cm';   // Bare's rec career is retired (Eli, 2026-12-09); a save that has one keeps it untouched
     tab = t; $('mainWrap').dataset.tab = t;
-    var ml = $('modeLbl'); if (ml) ml.textContent = ({ cm: "Lily's Career", sim: 'Simulator', idle: 'Idle Tour' })[t] || '';
+    var ml = $('modeLbl'); if (ml) ml.textContent = ({ cm: "Lily's Career", co: 'Coach Mode', sim: 'Simulator', idle: 'Idle Tour' })[t] || '';
     if (!play || play.done) musPlay('chill');
     $('tabSim').setAttribute('aria-pressed', String(t === 'sim')); $('tabCM').setAttribute('aria-pressed', String(t === 'cm'));
     try { localStorage.setItem('eli-career-tab', t); } catch (e) {}
-    if (t === 'cm') { renderCM(); setTimeout(mresMaybe, 0); }   // a career match left mid-way picks up where it was (src/30c)
+    if (t === 'cm') { renderCM(); setTimeout(mresMaybe, 0); }
+    if (t === 'co') renderCO();   // Coach Mode (src/36c)   // a career match left mid-way picks up where it was (src/30c)
     if (t === 'idle') idleEnter(); else idleLeave();
     lookSync();
     try { askMaybe(); } catch (e) {}
@@ -15705,7 +15709,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   ['musBtn', 'musBtn2'].forEach(function (id) { var b = $(id); if (b) b.setAttribute('aria-pressed', String(MUS.on)); });
 
   /* ---------- coach mode: the coach seat's rules (docs/coach-mode.md) ----------
-     The coach seat lives inside Lily's career, in her world and on her clock: c.coach =
+     The coach seat lives in the coach's own career (C.co, src/36c: its own world and calendar): c.coach =
        { v, n coach's name, r dice counter, rep reputation, job rung ('pair'), y0 first season,
          pairs: [{ a, b world player ids, y0, tr the week's training hours (Lily's shape), pk the preset it came from ('' = set by hand), B the budget it was made for,
                    st: [{ e energy, inj weeks out, injN }, ...] one per player, lw last week { w, ev, ups, hurt },
@@ -15713,7 +15717,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
          (on a pair) w, l their match record, ms their last matches [{ w, ev, f round, opp, o their rating, m the pair's, res, sets, ups }] }], yes: [ids who said yes, waiting for a second], ask: { id: season asked },
          last: { id, yes } the latest answer, hist: [{ a, b, n, y0, y1, why }] }.
      Coached players are full players (src/18) on their world players, marked co: 1 (and k: 1, kept).
-     Rules here use their own dice (coDice), read Lily's career only through c.world, and write only c.coach and the
+     Rules here use their own dice (coDice), read the coach's career only through c.world and its date, and write only c.coach and the
      coached players. Career code calls coWeek once a week and nothing else. Every name starts with co. */
   var CO_V = 1;
   var CO_NEEDS = ['clamp', 'rnd', 'hashN', 'srng', 'fpMake', 'fpDrop', 'fpTrainWeek', 'fpBodyCap', 'fpTalent', 'fpGain', 'wdById', 'wdDiv', 'wdLvl', 'wdPair', 'wdWk', 'wdDec', 'trPreset', 'trNorm', 'trBudgetCM', 'TRK'];
@@ -15734,7 +15738,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     c.coach = { v: CO_V, n: String(name || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Coach', r: 0, rep: 0, job: 'pair', y0: c.world.y, pairs: [], yes: [], ask: {}, last: null, hist: [] };
     return c.coach;
   }
-  // the age groups a coach can work in: not Lily's own (docs/coach-mode.md, open question 1)
+  // the age groups a coach can work in (pass an age group to leave one out)
   function coDivs(lilyDiv) { return CO_DIVS.filter(function (d) { return d !== lilyDiv; }); }
   function coFree(p) { return p.st === 'y' && p.m !== 'L' && !p.rv && !p.k && !p.co && !p.s; }
   // everyone in an age group a coach could ask, best first
@@ -15876,7 +15880,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
      you can watch it or skip it. The world's bracket can't pause, so the seat looks ahead instead: it runs the week's events
      for the pair's age group on a COPY of the world, stopping at the pair's first match without a result (coProbe). Each
      result you get is kept (c.coach.md.ans); when none is left the events are run once for real with those results
-     (coCommit). Nothing else may move the world's dice in between, so the match day comes before Lily's own event. ---- */
+     (coCommit). Nothing else may move the world's dice in between, so the calendar waits until their day is done. ---- */
   var CO_STOP = { stop: 1 }, coPM = { k: '', v: null };
   function coKey(ev, fin, opp) { return ev.key + ':' + fin + ':' + opp.id; }
   function coMd(c) { var m = c.coach.md; return m && m.wk === wdWk(c.year, c.week) ? m : null; }
@@ -15937,7 +15941,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     });
     c.coach.pairs.forEach(function (pr) { coTrain(c, pr, c.year, c.week); });
   }
-  /* ---------- coach mode: the Coach tab (docs/coach-mode.md). Draws from c.coach and the world; changes them only through src/36a. ---------- */
+  /* ---------- Coach Mode's panels (docs/coach-mode.md). Draw from c.coach and the world of the coach's career (C.co, src/36c); change them only through src/36a. ---------- */
   var coDivSel = '';
   function coTypeL(p) { return (CM_ARCH[WD_ARCH[p.a]] || CM_ARCH.allround).l; }
   function coOddsTxt(o) { return o >= 1 ? 'She will say yes' : 'About ' + Math.max(1, Math.round(o * 10)) + ' in 10 say yes'; }
@@ -15991,27 +15995,25 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   // watching: the match is already decided by its own dice, so this is the same match Skip would give
   function coWatch(c) {
-    var w = coWaits(c); if (!w || cmBusy) return;
+    var w = coWaits(c); if (!w || coBusy) return;
     var S = w.S, M = coMatchSim(S);
-    cmBusy = true; renderCM();
+    coBusy = true; renderCO();
     var plan = {}; Object.keys(S.plan).forEach(function (k) { plan[k] = S.plan[k]; });   // the talk changes this copy, never the match's recipe
-      launchMatch({ M: M, us: S.us, them: S.them, fmt: 2, len: S.len, plan: plan, crowd: 0.3, view: true, co: true, usLabel: S.us[0].name + ' + ' + S.us[1].name, themLabel: S.oN + ' (' + S.ev + ', ' + (CO_RDL[S.f] || S.f) + ')', evName: S.ev,
-      onDone: function () { cmBusy = false; coAnswer(C.cm, M); cmTab = 'coach'; save(); renderCM(); } });
+      launchMatch({ slot: 'coArenaSlot', M: M, us: S.us, them: S.them, fmt: 2, len: S.len, plan: plan, crowd: 0.3, view: true, co: true, usLabel: S.us[0].name + ' + ' + S.us[1].name, themLabel: S.oN + ' (' + S.ev + ', ' + (CO_RDL[S.f] || S.f) + ')', evName: S.ev,
+      onDone: function () { coBusy = false; coAnswer(C.co, M); save(); renderCO(); } });
   }
   function coHistHtml(co) {
     return co.hist.length ? '<section class="panel"><div class="ptitle px">' + icon('medal', 12) + ' FORMER PAIRS</div>' + co.hist.map(function (h) { return '<div class="corow"><b>' + esc(h.n) + '</b><span class="mini">' + h.y0 + (h.y1 > h.y0 ? ' to ' + h.y1 : '') + ' · ' + (h.why === 'grown' ? 'moved on from juniors' : 'went separate ways') + '</span></div>'; }).join('') + '</section>' : '';
   }
-  function cmCoachScreen() {
-    var c = CM, W = c.world; if (!W) return '';
+  function coPanels(c) {
+    var W = c.world;
     var head = function (t, tip) { return '<div class="ptitle px">' + icon('flag', 12) + ' <span class="tt" tabindex="0"' + tipA(t, tip) + '>' + t.toUpperCase() + '</span></div>'; };
-    if (!coHas(c)) return '<section class="panel">' + head('Coach', 'A second seat in Lily\'s world: you coach a junior pair while her career runs on the same clock. It starts with one pair you ask yourself.') +
-      '<div class="costart"><input type="text" id="coName" maxlength="20" placeholder="Your name" aria-label="Your name as a coach" autocomplete="off"><button type="button" class="btn" data-co="start">Start coaching</button></div></section>';
     var co = c.coach;
     if (co.pairs.length) {
       var pr = co.pairs[0], ps = coPlayers(c, pr), V = ps ? coPlanView(c, pr) : null, wt = ps ? coWaits(c) : null;
       return (wt ? coDayHtml(c, wt) : '') + (ps ? '<section class="panel">' + head('Your pair', 'Coach ' + co.n + '\'s pair since ' + pr.y0 + ', playing ' + wdDiv(W.y - ps[0].by) + '.') + '<div class="copair">' + ps.map(function (p, i) { return '<div class="coP">' + coCard(W, p) + coStateHtml(V, pr, i) + '</div>'; }).join('') + '</div></section>' + coPlanHtml(c, pr) + coResultsHtml(c, pr) : '') + coHistHtml(co);
     }
-    var divs = coDivs(cmDiv(c.week >= CM_BDAY ? c.age : c.age + 1)), first = co.yes.length ? wdById(W, co.yes[0]) : null;
+    var divs = coDivs(null), first = co.yes.length ? wdById(W, co.yes[0]) : null;
     if (divs.indexOf(coDivSel) < 0) coDivSel = divs[0];
     var div = first ? wdDiv(W.y - first.by) : coDivSel, L = coPool(c, div);
     var chips = first ? '<div class="corow"><b>' + esc(first.n) + '</b><span class="mini">said yes · needs a partner born in ' + first.by + '</span></div>' :
@@ -16022,7 +16024,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       return '<div class="corow"><b>' + esc(p.n) + '</b><span class="mini">' + (W.y - p.by) + ' · ' + coTypeL(p) + ' · ' + Math.round(p.o) + ' OVR</span>' +
         '<button type="button" class="btn ghost" data-co="ask" data-id="' + p.i + '"' + (asked ? ' disabled' : '') + tipA('Ask ' + p.n, asked ? 'She said no. One answer a season.' : coOddsTxt(o) + ' to a coach with your reputation. One answer a season.') + '>' + (asked ? 'Said no' : 'Ask') + '</button></div>';
     }).join('');
-    return '<section class="panel">' + head('Find a pair', 'Ask two players from one age group, born the same year so they stay together as they grow up. The better the player, the harder she is to win over. Lily\'s own age group is left out.') + chips + note + '<div class="colist">' + (rows || '<div class="mini">Nobody is free to ask here this season.</div>') + '</div></section>' + coHistHtml(co);
+    return '<section class="panel">' + head('Find a pair', 'Ask two players from one age group, born the same year so they stay together as they grow up. The better the player, the harder she is to win over.') + chips + note + '<div class="colist">' + (rows || '<div class="mini">Nobody is free to ask here this season.</div>') + '</div></section>' + coHistHtml(co);
   }
   // ---- the coach's voice (Stage 4b): a talk in the real windows of a watched match ----
   // Windows (docs/coach-mode.md section 4): the pair's time-out (yours by the Timeout button, or the one the pair calls
@@ -16082,11 +16084,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else { v = v.split(':'); coTK.pick[v[0]] = v[1]; coTalkDraw(); }
   });
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-co]'); if (!b || !CM || b.disabled) return;
-    var a = b.dataset.co, c = CM;
-    if (a === 'div') { coDivSel = b.dataset.v; renderCM(); return; }
-    if (a === 'start') { if (!coStart(c, ($('coName') || {}).value)) return; sfx('blip', 0.8); }
-    else if (a === 'pre' && coHas(c) && c.coach.pairs[0]) { coPreset(c, c.coach.pairs[0], b.dataset.v); sfx('blip', 0.6); }
+    var b = e.target.closest && e.target.closest('[data-co]'); if (!b || b.disabled || tab !== 'co') return;
+    var a = b.dataset.co, c = C.co;
+    if (a === 'new' || a === 'day' || a === 'week' || a === 'erase') { coModeAct(a, b); return; }
+    if (!c) return;
+    if (a === 'div') { coDivSel = b.dataset.v; renderCO(); return; }
+    if (a === 'pre' && coHas(c) && c.coach.pairs[0]) { coPreset(c, c.coach.pairs[0], b.dataset.v); sfx('blip', 0.6); }
     else if (a === 'hr' && coHas(c) && c.coach.pairs[0]) { coHours(c, c.coach.pairs[0], b.dataset.k, +b.dataset.d); }
     else if (a === 'watch') { coWatch(c); return; }
     else if (a === 'skip' && coWaits(c)) { coAnswer(c, null); sfx('blip', 0.7); }
@@ -16094,8 +16097,66 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (a === 'stop' && coHas(c)) { if (c.coach.stop) { if (coMd(c) && !coMd(c).done) coSkipAll(c); delete c.coach.stop; } else c.coach.stop = 1; sfx('blip', 0.6); }
     else if (a === 'ask') { var y = coAsk(c, +b.dataset.id); if (y == null) return; sfx('blip', y ? 1 : 0.5); }
     else return;
-    save(); renderCM();
+    save(); renderCO();
   });
+  /* ---------- Coach Mode: its own game mode (Eli, 2026-12-13: "an entirely separate game mode", "fully separate world").
+     The coach's career is C.co = { v, year, week, day, seed, world, coach }: its own save slot, its own player world (src/17)
+     and its own calendar. Lily is not in this world and her career (C.cm) is never read or written here. The rules in
+     src/36a take a career `c` with a world, a date and a coach seat, so they run on C.co unchanged; src/36b draws the panels. ---------- */
+  var CO_MODE_V = 1, coBusy = false, coEraseAt = 0;
+  var CO_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  // a new coach: a fresh world from its own seed, with last season played out so entry lists and rankings have history
+  function coNew(name, seed) {
+    var c = { v: CO_MODE_V, year: CM_Y0, week: 1, day: 0, seed: seed == null ? newSeed() : seed };
+    c.world = cmWorldMake(c, c.seed);
+    coStart(c, name);
+    C.co = c; return c;
+  }
+  // one day on. 'need': the pair's match waits (only with "Stop for their matches" on). On Sunday night the world plays
+  // the week's events (the pair's own matches by the engine), then the pair trains; week 52 rolls the season.
+  function coStepDay(c) {
+    if (!coHas(c)) return 'none';
+    if (coWaits(c)) return 'need';
+    if (c.day < 6) { c.day++; return 'day'; }
+    wdWeek(c.world, c.year, c.week, null, null, coPlayFn(c));
+    coWeek(c);
+    c.day = 0; c.week++;
+    if (c.week > 52) { c.year++; c.week = 1; wdSeason(c.world, c.year); }
+    return 'week';
+  }
+  // to the next Monday, or to the pair's match if it waits first
+  function coStepWeek(c) { var r = 'day', n = 0; while (r === 'day' && n++ < 8) r = coStepDay(c); return r; }
+  // a coach seat saved inside a Lily career (the Dec 13 builds, before Coach Mode was its own mode): the pair goes back
+  // to being world players and the seat is removed. Called once from the save repairs (src/31 migrate).
+  function coSeatOut(c) {
+    if (c.coach && c.coach.pairs && c.world) c.coach.pairs.forEach(function (pr) { [pr.a, pr.b].forEach(function (id) { var p = wdById(c.world, id); if (p) { fpDrop(p); delete p.co; } }); });
+    delete c.coach;
+  }
+  function coModeHtml() {
+    var c = C.co, head = function (t, tip) { return '<div class="ptitle px">' + icon('flag', 12) + ' <span class="tt" tabindex="0"' + tipA(t, tip) + '>' + t.toUpperCase() + '</span></div>'; };
+    if (!c || !coHas(c)) return '<section class="panel">' + head('Coach Mode', 'Your own career as a coach, in its own world of players. It starts with one junior pair you ask yourself: plan their training week, follow their events, watch their matches and talk to them at time-outs and between sets. Lily\'s career is a different mode and is not touched.') +
+      '<div class="costart"><input type="text" id="coName" maxlength="20" placeholder="Your name" aria-label="Your name as a coach" autocomplete="off"><button type="button" class="btn" data-co="new">Start coaching</button></div></section>';
+    var w = coWaits(c), co = c.coach, ev = wdEvents(c.year, c.week).length;
+    return '<section class="panel cotop"><div class="corow"><b>Coach ' + esc(co.n) + '</b><span class="mini tt" tabindex="0"' + tipA('The calendar', 'Days pass when you press a button. Events are played on Saturday; at the end of Sunday the week\'s results come in and your pair\'s training week is counted.' + (ev ? ' This week has ' + ev + ' event' + (ev > 1 ? 's' : '') + ' somewhere in the world.' : '')) + '>' + CO_DAYS[cmDay(c)] + ' · week ' + c.week + ' · ' + c.year + '</span>' +
+      '<button type="button" class="btn ghost" data-co="day"' + (w || coBusy ? ' disabled' : '') + '>Next day</button><button type="button" class="btn" data-co="week"' + (w || coBusy ? ' disabled' : '') + '>Next week</button></div>' +
+      (w ? '<div class="mini conote">Your pair plays: ' + esc(w.ev) + '. The calendar waits.</div>' : '') + '</section>' +
+      coPanels(c) +
+      '<div class="seg cochips coerase"><button type="button" class="btn ghost" data-co="erase">' + (Date.now() - coEraseAt < 4000 ? 'Press again to erase this coach' : 'Start over') + '</button></div>';
+  }
+  function renderCO() {
+    var R = $('coRoot'); if (!R) return;
+    R.classList.toggle('watching', !!coBusy);
+    $('coScreen').innerHTML = coModeHtml(); sprFlush();
+  }
+  function coModeAct(a, b) {
+    var c = C.co;
+    if (a === 'new') { if (c && coHas(c)) return; coNew(($('coName') || {}).value); sfx('blip', 0.8); }
+    else if (a === 'erase') { if (coBusy) return; if (Date.now() - coEraseAt < 4000) { C.co = null; coEraseAt = 0; } else { coEraseAt = Date.now(); renderCO(); return; } }
+    else if (!c || coBusy) return;
+    else if (a === 'day') { coStepDay(c); sfx('blip', 0.5); }
+    else if (a === 'week') { coStepWeek(c); sfx('blip', 0.6); }
+    save(); renderCO();
+  }
   /* ================= Match XP, rally by rally (Lily's career and the Idle Tour) =================
      Bare's rec career was retired (Eli, 2026-12-09): a save that has one keeps C.ec untouched until Bare is rebuilt on Lily's systems. */
   // the same steps run live in the log and for real after the match
@@ -16197,7 +16258,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     $('cmHud').innerHTML = cmHudHtml();
     if (CM.retired) { $('cmNav').innerHTML = ''; $('cmInbox').innerHTML = ''; $('cmScreen').innerHTML = cmRetiredHtml(); sprFlush(); heroLoop(); return; }
     if (cmTab === 'inbox' && !ph) cmTab = 'home';
-    var T = { home: cmHomeHtml, train: cmTrainScreen, cal: cmCalScreen, team: cmTeamScreen, career: cmCareerScreen, inbox: cmInboxScreen, coach: cmCoachScreen }[cmTab] || cmHomeHtml;
+    var T = { home: cmHomeHtml, train: cmTrainScreen, cal: cmCalScreen, team: cmTeamScreen, career: cmCareerScreen, inbox: cmInboxScreen }[cmTab] || cmHomeHtml;
     $('cmScreen').innerHTML = T(); $('cmNav').innerHTML = cmNavHtml(); guideRefresh(); scrAnim('cm', cmTab, cmTab === 'train' ? cmSubV : '');
     if (cmWeekHeld(CM)) $('cmScreen').querySelectorAll('[data-act="week"],[data-act="toevent"],[data-act="practice"]').forEach(function (b2) { b2.disabled = true; });
     $('cmInbox').innerHTML = ph ? '' : inboxHtml(CM, bubble, 'cm'); if (!ph) inboxSeen(CM);
@@ -16217,6 +16278,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var cm = C.cm; if (cm) CM = cm; var cl = cm ? cm.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', sk: 2, top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
     var name, sub, stage;
     if (k === 'cm') { name = 'Lily'; sub = cm ? (cm.retired ? 'Retired legend' : 'Age ' + cm.age + ' · ' + cmStageLbl.call(null) + ' · OVR ' + Math.round(cmOvr(cm.s))) + ' · ' + cm.titles.length + ' titles' : 'Age 12 to the pros · new career'; stage = sprC(cl, tok('--leg'), 'idle', 'show', 1, 0); }
+    else if (k === 'co') { var co0 = C.co; name = 'Coach Mode'; sub = co0 && co0.coach ? 'Coach ' + co0.coach.n + ' · ' + co0.year + ', week ' + co0.week + (co0.coach.pairs.length ? ' · one pair' : ' · no pair yet') : 'Coach a junior pair · new career'; stage = sprC(cl, tok('--up'), 'idle', 'show', 1, 0); }
     else if (k === 'sim') { name = 'Simulator'; sub = (C.roster.length + 1) + ' players · any matchup'; stage = (C.roster[0] ? sprC(C.roster[0].look, tok('--opp'), 'ready', 'side') : '') + sprC(C.eliLook, tok('--up'), 'ready', 'show') + (C.roster[1] ? sprC(C.roster[1].look, tok('--opp'), 'ready', 'side', -1) : ''); }
     else if (k === 'idle') { var I0 = C.idle; name = 'Idle Tour'; sub = I0 ? idleTier(I0.tier).n + ' · ' + I0.rec.w + '-' + I0.rec.l + ' · $' + idleMoney(I0.money) : 'An endless ladder that plays itself while the app is open'; stage = I0 ? sprC(I0.duo[1].look, tok('--leg'), 'ready', 'side') + sprC(I0.duo[0].look, tok('--leg'), 'ready', 'show') : sprC(Object.assign({}, BASE_LOOK, { hair: 'spiky', hc: 'blond', sk: 3, head: 'visor', headc: 'teal' }), tok('--leg'), 'ready', 'show'); }
     else if (k === 'opt') { name = 'Options'; sub = 'Music · sound · visuals · save file'; stage = sprC(C.eliLook, tok('--up'), 'idle', 'show'); }
@@ -16382,8 +16444,8 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
       if (play && !play.done) skipToEnd();   // finish it so the result counts
       if (current && current.cm && $('cmDone')) $('cmDone').click();   // careers: apply the result like pressing Continue
     }
-    mmClose(); setTab(m); window.scrollTo(0, 0); wipeGo(({ cm: "LILY'S CAREER", sim: 'SIMULATOR', idle: 'IDLE TOUR' })[m] || '');
-    $('modeLbl').textContent = ({ cm: "Lily's Career", sim: 'Simulator', idle: 'Idle Tour' })[m] || '';
+    mmClose(); setTab(m); window.scrollTo(0, 0); wipeGo(({ cm: "LILY'S CAREER", co: 'COACH MODE', sim: 'SIMULATOR', idle: 'IDLE TOUR' })[m] || '');
+    $('modeLbl').textContent = ({ cm: "Lily's Career", co: 'Coach Mode', sim: 'Simulator', idle: 'Idle Tour' })[m] || '';
   });
   document.addEventListener('keydown', function (e) {
     if (!$('menu').hidden) {

@@ -1,4 +1,4 @@
-  /* ---------- coach mode: the Coach tab (docs/coach-mode.md). Draws from c.coach and the world; changes them only through src/36a. ---------- */
+  /* ---------- Coach Mode's panels (docs/coach-mode.md). Draw from c.coach and the world of the coach's career (C.co, src/36c); change them only through src/36a. ---------- */
   var coDivSel = '';
   function coTypeL(p) { return (CM_ARCH[WD_ARCH[p.a]] || CM_ARCH.allround).l; }
   function coOddsTxt(o) { return o >= 1 ? 'She will say yes' : 'About ' + Math.max(1, Math.round(o * 10)) + ' in 10 say yes'; }
@@ -52,27 +52,25 @@
   }
   // watching: the match is already decided by its own dice, so this is the same match Skip would give
   function coWatch(c) {
-    var w = coWaits(c); if (!w || cmBusy) return;
+    var w = coWaits(c); if (!w || coBusy) return;
     var S = w.S, M = coMatchSim(S);
-    cmBusy = true; renderCM();
+    coBusy = true; renderCO();
     var plan = {}; Object.keys(S.plan).forEach(function (k) { plan[k] = S.plan[k]; });   // the talk changes this copy, never the match's recipe
-      launchMatch({ M: M, us: S.us, them: S.them, fmt: 2, len: S.len, plan: plan, crowd: 0.3, view: true, co: true, usLabel: S.us[0].name + ' + ' + S.us[1].name, themLabel: S.oN + ' (' + S.ev + ', ' + (CO_RDL[S.f] || S.f) + ')', evName: S.ev,
-      onDone: function () { cmBusy = false; coAnswer(C.cm, M); cmTab = 'coach'; save(); renderCM(); } });
+      launchMatch({ slot: 'coArenaSlot', M: M, us: S.us, them: S.them, fmt: 2, len: S.len, plan: plan, crowd: 0.3, view: true, co: true, usLabel: S.us[0].name + ' + ' + S.us[1].name, themLabel: S.oN + ' (' + S.ev + ', ' + (CO_RDL[S.f] || S.f) + ')', evName: S.ev,
+      onDone: function () { coBusy = false; coAnswer(C.co, M); save(); renderCO(); } });
   }
   function coHistHtml(co) {
     return co.hist.length ? '<section class="panel"><div class="ptitle px">' + icon('medal', 12) + ' FORMER PAIRS</div>' + co.hist.map(function (h) { return '<div class="corow"><b>' + esc(h.n) + '</b><span class="mini">' + h.y0 + (h.y1 > h.y0 ? ' to ' + h.y1 : '') + ' · ' + (h.why === 'grown' ? 'moved on from juniors' : 'went separate ways') + '</span></div>'; }).join('') + '</section>' : '';
   }
-  function cmCoachScreen() {
-    var c = CM, W = c.world; if (!W) return '';
+  function coPanels(c) {
+    var W = c.world;
     var head = function (t, tip) { return '<div class="ptitle px">' + icon('flag', 12) + ' <span class="tt" tabindex="0"' + tipA(t, tip) + '>' + t.toUpperCase() + '</span></div>'; };
-    if (!coHas(c)) return '<section class="panel">' + head('Coach', 'A second seat in Lily\'s world: you coach a junior pair while her career runs on the same clock. It starts with one pair you ask yourself.') +
-      '<div class="costart"><input type="text" id="coName" maxlength="20" placeholder="Your name" aria-label="Your name as a coach" autocomplete="off"><button type="button" class="btn" data-co="start">Start coaching</button></div></section>';
     var co = c.coach;
     if (co.pairs.length) {
       var pr = co.pairs[0], ps = coPlayers(c, pr), V = ps ? coPlanView(c, pr) : null, wt = ps ? coWaits(c) : null;
       return (wt ? coDayHtml(c, wt) : '') + (ps ? '<section class="panel">' + head('Your pair', 'Coach ' + co.n + '\'s pair since ' + pr.y0 + ', playing ' + wdDiv(W.y - ps[0].by) + '.') + '<div class="copair">' + ps.map(function (p, i) { return '<div class="coP">' + coCard(W, p) + coStateHtml(V, pr, i) + '</div>'; }).join('') + '</div></section>' + coPlanHtml(c, pr) + coResultsHtml(c, pr) : '') + coHistHtml(co);
     }
-    var divs = coDivs(cmDiv(c.week >= CM_BDAY ? c.age : c.age + 1)), first = co.yes.length ? wdById(W, co.yes[0]) : null;
+    var divs = coDivs(null), first = co.yes.length ? wdById(W, co.yes[0]) : null;
     if (divs.indexOf(coDivSel) < 0) coDivSel = divs[0];
     var div = first ? wdDiv(W.y - first.by) : coDivSel, L = coPool(c, div);
     var chips = first ? '<div class="corow"><b>' + esc(first.n) + '</b><span class="mini">said yes · needs a partner born in ' + first.by + '</span></div>' :
@@ -83,7 +81,7 @@
       return '<div class="corow"><b>' + esc(p.n) + '</b><span class="mini">' + (W.y - p.by) + ' · ' + coTypeL(p) + ' · ' + Math.round(p.o) + ' OVR</span>' +
         '<button type="button" class="btn ghost" data-co="ask" data-id="' + p.i + '"' + (asked ? ' disabled' : '') + tipA('Ask ' + p.n, asked ? 'She said no. One answer a season.' : coOddsTxt(o) + ' to a coach with your reputation. One answer a season.') + '>' + (asked ? 'Said no' : 'Ask') + '</button></div>';
     }).join('');
-    return '<section class="panel">' + head('Find a pair', 'Ask two players from one age group, born the same year so they stay together as they grow up. The better the player, the harder she is to win over. Lily\'s own age group is left out.') + chips + note + '<div class="colist">' + (rows || '<div class="mini">Nobody is free to ask here this season.</div>') + '</div></section>' + coHistHtml(co);
+    return '<section class="panel">' + head('Find a pair', 'Ask two players from one age group, born the same year so they stay together as they grow up. The better the player, the harder she is to win over.') + chips + note + '<div class="colist">' + (rows || '<div class="mini">Nobody is free to ask here this season.</div>') + '</div></section>' + coHistHtml(co);
   }
   // ---- the coach's voice (Stage 4b): a talk in the real windows of a watched match ----
   // Windows (docs/coach-mode.md section 4): the pair's time-out (yours by the Timeout button, or the one the pair calls
@@ -143,11 +141,12 @@
     else { v = v.split(':'); coTK.pick[v[0]] = v[1]; coTalkDraw(); }
   });
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-co]'); if (!b || !CM || b.disabled) return;
-    var a = b.dataset.co, c = CM;
-    if (a === 'div') { coDivSel = b.dataset.v; renderCM(); return; }
-    if (a === 'start') { if (!coStart(c, ($('coName') || {}).value)) return; sfx('blip', 0.8); }
-    else if (a === 'pre' && coHas(c) && c.coach.pairs[0]) { coPreset(c, c.coach.pairs[0], b.dataset.v); sfx('blip', 0.6); }
+    var b = e.target.closest && e.target.closest('[data-co]'); if (!b || b.disabled || tab !== 'co') return;
+    var a = b.dataset.co, c = C.co;
+    if (a === 'new' || a === 'day' || a === 'week' || a === 'erase') { coModeAct(a, b); return; }
+    if (!c) return;
+    if (a === 'div') { coDivSel = b.dataset.v; renderCO(); return; }
+    if (a === 'pre' && coHas(c) && c.coach.pairs[0]) { coPreset(c, c.coach.pairs[0], b.dataset.v); sfx('blip', 0.6); }
     else if (a === 'hr' && coHas(c) && c.coach.pairs[0]) { coHours(c, c.coach.pairs[0], b.dataset.k, +b.dataset.d); }
     else if (a === 'watch') { coWatch(c); return; }
     else if (a === 'skip' && coWaits(c)) { coAnswer(c, null); sfx('blip', 0.7); }
@@ -155,5 +154,5 @@
     else if (a === 'stop' && coHas(c)) { if (c.coach.stop) { if (coMd(c) && !coMd(c).done) coSkipAll(c); delete c.coach.stop; } else c.coach.stop = 1; sfx('blip', 0.6); }
     else if (a === 'ask') { var y = coAsk(c, +b.dataset.id); if (y == null) return; sfx('blip', y ? 1 : 0.5); }
     else return;
-    save(); renderCM();
+    save(); renderCO();
   });

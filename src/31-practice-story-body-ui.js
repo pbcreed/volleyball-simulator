@@ -515,6 +515,7 @@
       ptCpFix(c);   // and her chemistry splits into its three parts, and Lily gets a preferred court side (src/30a, Stage 3)
       if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank
       if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
+      if (c.coach) coSeatOut(c);   // a coach seat saved inside her career (Dec 13 builds) ends: Coach Mode is its own mode now (src/36c)
       if (!LOOK_N[c.lk] || (c.stage === 'pro' && c.lk !== 'pro')) c.lk = cmLookGuess(c);   // a pro wears the pro look (older saves kept varsity until season end)
     }
     C.sv = SAVE_V;

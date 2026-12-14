@@ -396,7 +396,8 @@ body.bigpic .nb { flex-direction: row; gap: 10px; font-size: 13px; min-height: 4
 }
 .tabs { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; }
 .tabs .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
-main[data-tab="cm"] .sim, main[data-tab="idle"] .sim { display: none !important; }
+main[data-tab="cm"] .sim, main[data-tab="idle"] .sim, main[data-tab="co"] .sim { display: none !important; }
+main:not([data-tab="co"]) #coRoot { display: none !important; }
 main:not([data-tab="idle"]) #idleRoot { display: none !important; }
 main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 #cmRoot, #cmScreen { display: flex; flex-direction: column; gap: 14px; }
@@ -532,3 +533,5 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 .coday { border-color: var(--accent, #c8452c); }
 #coTalk .sheet { z-index: 151; } #coTalk .sheetbg { z-index: 150; }
 .cotalkb { padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; } .cotalkb .corow { align-items: center; } .cotalkb .cochips .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+#coRoot { display: grid; gap: 12px; } #coScreen { display: grid; gap: 12px; } #coRoot.watching #coScreen { display: none; }
+.cotop .corow { flex-wrap: wrap; } .coerase { justify-content: flex-end; }

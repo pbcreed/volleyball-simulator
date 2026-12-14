@@ -1,5 +1,5 @@
   /* ---------- coach mode: the coach seat's rules (docs/coach-mode.md) ----------
-     The coach seat lives inside Lily's career, in her world and on her clock: c.coach =
+     The coach seat lives in the coach's own career (C.co, src/36c: its own world and calendar): c.coach =
        { v, n coach's name, r dice counter, rep reputation, job rung ('pair'), y0 first season,
          pairs: [{ a, b world player ids, y0, tr the week's training hours (Lily's shape), pk the preset it came from ('' = set by hand), B the budget it was made for,
                    st: [{ e energy, inj weeks out, injN }, ...] one per player, lw last week { w, ev, ups, hurt },
@@ -7,7 +7,7 @@
          (on a pair) w, l their match record, ms their last matches [{ w, ev, f round, opp, o their rating, m the pair's, res, sets, ups }] }], yes: [ids who said yes, waiting for a second], ask: { id: season asked },
          last: { id, yes } the latest answer, hist: [{ a, b, n, y0, y1, why }] }.
      Coached players are full players (src/18) on their world players, marked co: 1 (and k: 1, kept).
-     Rules here use their own dice (coDice), read Lily's career only through c.world, and write only c.coach and the
+     Rules here use their own dice (coDice), read the coach's career only through c.world and its date, and write only c.coach and the
      coached players. Career code calls coWeek once a week and nothing else. Every name starts with co. */
   var CO_V = 1;
   var CO_NEEDS = ['clamp', 'rnd', 'hashN', 'srng', 'fpMake', 'fpDrop', 'fpTrainWeek', 'fpBodyCap', 'fpTalent', 'fpGain', 'wdById', 'wdDiv', 'wdLvl', 'wdPair', 'wdWk', 'wdDec', 'trPreset', 'trNorm', 'trBudgetCM', 'TRK'];
@@ -28,7 +28,7 @@
     c.coach = { v: CO_V, n: String(name || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Coach', r: 0, rep: 0, job: 'pair', y0: c.world.y, pairs: [], yes: [], ask: {}, last: null, hist: [] };
     return c.coach;
   }
-  // the age groups a coach can work in: not Lily's own (docs/coach-mode.md, open question 1)
+  // the age groups a coach can work in (pass an age group to leave one out)
   function coDivs(lilyDiv) { return CO_DIVS.filter(function (d) { return d !== lilyDiv; }); }
   function coFree(p) { return p.st === 'y' && p.m !== 'L' && !p.rv && !p.k && !p.co && !p.s; }
   // everyone in an age group a coach could ask, best first
@@ -170,7 +170,7 @@
      you can watch it or skip it. The world's bracket can't pause, so the seat looks ahead instead: it runs the week's events
      for the pair's age group on a COPY of the world, stopping at the pair's first match without a result (coProbe). Each
      result you get is kept (c.coach.md.ans); when none is left the events are run once for real with those results
-     (coCommit). Nothing else may move the world's dice in between, so the match day comes before Lily's own event. ---- */
+     (coCommit). Nothing else may move the world's dice in between, so the calendar waits until their day is done. ---- */
   var CO_STOP = { stop: 1 }, coPM = { k: '', v: null };
   function coKey(ev, fin, opp) { return ev.key + ':' + fin + ':' + opp.id; }
   function coMd(c) { var m = c.coach.md; return m && m.wk === wdWk(c.year, c.week) ? m : null; }

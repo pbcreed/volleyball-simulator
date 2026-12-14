@@ -2,7 +2,9 @@
 
 **Status:** the design is **approved** (Eli, 2026-12-13, his picks from the options page https://claude.ai/artifact/MLs5zrGMpStLY7Khb4ze6K). Eli said go on Stages 1 to 3 the same day (pick 10C). Later stages each wait for his go. Nothing here is built until its stage says so in section 6.
 
-Read this before you change coach mode code (`src/36a-coach.js`, `src/36b-coach-screen.js`, names starting `co`) or the shared player rules it uses. How the world, the partner and the clock work today: `docs/world.md`, `docs/partners.md`, `docs/career-clock.md`.
+**Changed 2026-12-13 (Eli):** coach mode is **an entirely separate game mode** with a **fully separate world**, not a tab inside Lily's career. Section 13 says how it is built today. Where sections 7 to 12 say "the Coach tab", "Lily's career", "her clock" or `c.coach` on Lily's save, read Coach Mode, the coach's own career `C.co` and its own calendar.
+
+Read this before you change coach mode code (`src/36a-coach.js`, `src/36b-coach-screen.js`, `src/36c-coach-mode.js`, names starting `co`) or the shared player rules it uses. How the world, the partner and the clock work today: `docs/world.md`, `docs/partners.md`, `docs/career-clock.md`.
 
 ## 1. What Eli picked
 
@@ -13,7 +15,7 @@ Read this before you change coach mode code (`src/36a-coach.js`, `src/36b-coach-
 | 3 | Your voice in a match | **Real-rule windows, plus draw up a rally** (3C): you change the plan only when a real coach may speak (time-outs and set breaks, side switches in college), and at your time-out you play the next rally as a Key Rally. |
 | 4 | Matches you aren't watching | **Full engine for all, shown as live score boxes** (4C); you enlarge one court. |
 | 5 | Finding players | **An open partner market** (5D): players choose partners and coaches, pairs split, and you can lose a pair or be let go. |
-| 6 | Link to Lily | **One living world, two seats** (6D): you switch between playing Lily and coaching inside the same running world. |
+| 6 | Link to Lily | First **one living world, two seats** (6D). **Replaced by Eli on 2026-12-13: an entirely separate game mode with a fully separate world.** Lily is not in the coach's world and the two modes never touch. |
 | 7 | What you chase | **Coach reputation and job offers** (7C) and **legacy** (7D: the players you developed, their titles, a hall of fame). |
 | 8 | Whose game | **The world as it is** (8A). |
 | 9 | Product | **In the base game at launch** (9A). |
@@ -21,10 +23,10 @@ Read this before you change coach mode code (`src/36a-coach.js`, `src/36b-coach-
 
 ## 2. How the picks fit together
 
-- **One world, one clock, two seats.** The coach seat lives inside Lily's career: her world (`c.world`) and her clock. Time passes once for both seats. When Lily's seat needs the player (an event, a choice), the clock stops as it does today; the coach seat adds its own stops. Nobody plays Lily for you.
+- **Its own mode, world and calendar.** Coach Mode is opened from the main menu. The coach's career (`C.co`) has its own player world and its own calendar; Lily's career (`C.cm`) is never read or written by it.
 - **The ladder comes in rungs.** The first rung is one junior pair. Each later rung (club, college, national) is its own stage with its own rules, sources and go. Picks that need several pairs wait for the rung that has them: lineups (2B), program management (2C), live boxes for many courts (4C).
 - **The first pair** comes from the market in its smallest form: you ask two players in one age group who have no coach, and they answer from your reputation and their fit (the partner system's "ask anyone" rule from the other side). The full open market (5D: splits, being let go) arrives with the pro rung.
-- **A coach-only game** ("play a career or coach one", 9A) needs the world and the clock to run without Lily. That is its own stage (7), because today both hang on her career. Until then the coach seat is opened from inside a Lily career.
+- **A coach-only game** ("play a career or coach one", 9A) is how the mode works from the start (section 13); the old Stage 7 is done.
 - **Draw up a rally** (3C) waits for the Key Rallies update. Until then the match voice is the real-rule windows alone.
 
 ## 3. Rules for the build
@@ -33,9 +35,9 @@ Read this before you change coach mode code (`src/36a-coach.js`, `src/36b-coach-
 - **A full player is a world player with a sheet.** Lily's partner already works this way (`docs/partners.md`, Stage 0): skill sheet `s`, XP `xp`, body `bd` on her world player. A coached player is the same shape, made and removed by the same functions.
 - **The match engine's door stays shut.** Coaching may change only what the engine already takes: the two teams' ratings (through training), the game plan, a time-out, the lineup. No hidden coaching bonus.
 - **Its own dice.** Everything coach mode rolls uses its own fixed dice, saved with the coach seat. It never draws from Lily's career dice, the world's dice or a match's dice.
-- **Its own home.** Source parts `src/36a-coach.js` (rules) and `src/36b-coach-screen.js` (screen), every name starting `co`. It reads Lily's career and the world through their existing functions and never writes Lily's fields. Career code never reads coach fields; the clock calls one coach hook per day.
-- **The save.** One optional field, `c.coach`, with its own version number (shape in section 5). A career without it is exactly today's career. Old saves load unchanged; each stage that adds to the shape adds a fixture.
-- **A career without a coach seat does not change.** The balance baseline and the seeded Lily careers stay identical through every stage. With a coach seat the world can differ (your pair wins matches someone else would have): that is the living world, and it is the only way the seats touch.
+- **Its own home.** Source parts `src/36a-coach.js` (rules) and `src/36b-coach-screen.js` (screen), every name starting `co`. `src/36c-coach-mode.js` is the mode itself (the coach's career, calendar and screen). It never reads or writes Lily's career, and career code never reads coach fields.
+- **The save.** One optional top-level field, `C.co` (the coach's career, section 13), which holds the seat `coach` with its own version number (shape in section 5). A save without it is exactly today's save. Old saves load unchanged; each stage that adds to the shape adds a fixture.
+- **Lily's career does not change.** The balance baseline and the seeded Lily careers stay identical through every stage, with or without a coach's career in the save.
 - **Realism first.** Every coaching rule and number gets a sourced entry in `docs/realism.md` before it is built. Where no good source exists the entry says so and the effect stays small.
 - **Tooltips, two layouts.** No permanent explanatory text; everything works on computer and phone.
 
@@ -61,7 +63,7 @@ One stage at a time, each its own pull request, done when its checks pass. Stage
 | 4 | Watching the pair's matches (watch, live box or skip). Your voice in matches (3C): the plan changes only in the real windows; opponent scouting and match prep (2D). Draw up a rally joins after the Key Rallies update. | Sourced rule table by level. Leaving every choice to the computer gives the computer's match. A match closed and reopened is the same match. |
 | 5 | Reputation, job offers and legacy (7C, 7D); the pair can leave and you can be let go (5D, first part). | Repeatable. A warning always comes before a pair leaves. Being let go always leads to a next job. |
 | 6 | The club rung: several pairs, pairings (2B), budget and travel (2C), live boxes for every court (4C). | Speed and save size measured with six pairs. Chemistry works for any two full players with the same rules Lily and her partner use. |
-| 7 | A coach-only game from the main menu (9A): the world and the clock run without Lily. | Lily's careers identical. A coach-only season repeats exactly. |
+| 7 | A coach-only game from the main menu (9A): the world and the calendar run without Lily. **Built 2026-12-13 (section 13).** | Lily's careers identical. A coach-only season repeats exactly. |
 | 8+ | The college rung, then the national rung. Each gets its own options round first. | Set in that round. |
 
 ## 7. Stage 1 as built (2026-12-13)
@@ -136,8 +138,22 @@ One stage at a time, each its own pull request, done when its checks pass. Stage
 - **Not measured yet:** how much a good or bad instruction moves a match. It uses the same plan knobs as the computer's own plan, so it can't leave the engine's range; the weekly re-tune can measure it.
 - **Checked by** `tests/coach-voice.js`.
 
-## 13. Open questions for Eli
+## 13. Coach Mode as its own mode (2026-12-13)
 
-1. **Meeting Lily.** May your pair be in Lily's own age group, so the two seats can meet in a bracket? Stage 3 as planned keeps them in a different age group, which avoids one event having two watched matches at once.
+Eli: "It shouldn't be in a tab in Lily's career, it should be an entirely separate game mode", then "Fully separate world".
+
+- **Where:** **Coach Mode** on the main menu, next to Lily's Career and the Simulator. Its screen is `#coRoot`; Lily's career has no Coach tab.
+- **The coach's career** is `C.co = { v, year, week, day, seed, world, coach }` (`coNew` in `src/36c-coach-mode.js`): a fresh player world from its own seed (`cmWorldMake`, last season played out so rankings and entry lists have history), a calendar, and the seat `coach` (section 5's shape). Lily is not in this world. The rules in `src/36a-coach.js` take a career with a world, a date and a seat, so they run on `C.co` unchanged.
+- **The calendar** (`coStepDay`, `coStepWeek`): **Next day** and **Next week**. Events are played on Saturday. At the end of Sunday the world plays the week's events (`wdWeek`, the pair's own matches by the engine), then the pair's training week is counted (`coWeek`); after week 52 the season rolls (`wdSeason`). With "Stop for their matches" on, the calendar waits at each of the pair's matches (section 11) and the talk works as in section 12.
+- **All four junior age groups** can be asked (there is no Lily age group to leave out).
+- **Start over** (pressed twice) erases the coach's career. Lily's career is untouched.
+- **Repeatable:** the same seed and the same choices give the same seasons, whatever the page's own dice do.
+- **Older saves:** a coach seat saved inside a Lily career by the builds of December 13 is ended once on load (`coSeatOut`, from `migrate`): the pair are plain world players again and Lily's career is kept. Fixtures `v125` to `v128` are such saves. `v129-coach-mode.json` is a coach's career two seasons in with no Lily career; `v130-coach-match-day.json` is one in the middle of a match day.
+- **Not yet:** a running clock like Lily's (days pass by button for now), more than one coach save, a coach character with a look.
+- **Checked by** `tests/coach.js`, `tests/coach-match-day.js`, `tests/coach-voice.js`.
+
+## 14. Open questions for Eli
+
+1. **Meeting Lily.** Settled 2026-12-13: Lily is not in the coach's world.
 2. **Who the coach is.** A named character with a look, or just "Coach"? Stage 2 uses a name you type and no look.
 3. **Pro tour coaching.** If the real 2026 rule turns out to be "no coach at the court", should the pro rung follow it (prepare only), or keep the time-out windows as a game rule?

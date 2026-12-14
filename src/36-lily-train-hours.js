@@ -152,11 +152,12 @@
     if (t === 'idle') t = 'cm';   // Idle Tour is retired from the menu; its saved data stays put
     if (t === 'ec') t = 'cm';   // Bare's rec career is retired (Eli, 2026-12-09); a save that has one keeps it untouched
     tab = t; $('mainWrap').dataset.tab = t;
-    var ml = $('modeLbl'); if (ml) ml.textContent = ({ cm: "Lily's Career", sim: 'Simulator', idle: 'Idle Tour' })[t] || '';
+    var ml = $('modeLbl'); if (ml) ml.textContent = ({ cm: "Lily's Career", co: 'Coach Mode', sim: 'Simulator', idle: 'Idle Tour' })[t] || '';
     if (!play || play.done) musPlay('chill');
     $('tabSim').setAttribute('aria-pressed', String(t === 'sim')); $('tabCM').setAttribute('aria-pressed', String(t === 'cm'));
     try { localStorage.setItem('eli-career-tab', t); } catch (e) {}
-    if (t === 'cm') { renderCM(); setTimeout(mresMaybe, 0); }   // a career match left mid-way picks up where it was (src/30c)
+    if (t === 'cm') { renderCM(); setTimeout(mresMaybe, 0); }
+    if (t === 'co') renderCO();   // Coach Mode (src/36c)   // a career match left mid-way picks up where it was (src/30c)
     if (t === 'idle') idleEnter(); else idleLeave();
     lookSync();
     try { askMaybe(); } catch (e) {}
