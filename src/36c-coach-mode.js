@@ -66,7 +66,7 @@
   function coWatchList(c) {
     var L = [], at = 'data-co', co = c.coach, P = coPair0(c), w = coWaits(c), nx = coNextEv(c);
     if (w) L.push(wlItem('Match day', esc(w.ev), at, 'home', 'hot'));
-    if (!P) L.push(wlItem('No pair yet', co.yes.length ? 'One said yes' : 'Ask two players', at, 'recruit', 'warn'));
+    if (!P) L.push(coPairable(c).length ? wlItem('No pair yet', 'Two can be paired', at, 'squad', 'hot') : wlItem('No pair yet', co.yes.length ? co.yes.length + ' signed' : 'Sign two players', at, 'recruit', 'warn'));
     else {
       var V = coPlanView(c, P.pr);
       P.ps.forEach(function (p, i) { var st = V.st[i]; if (st.inj) L.push(wlItem(esc(coFirst(p)) + ' is hurt', 'Out ' + st.inj + ' wk' + (st.inj > 1 ? 's' : ''), at, 'squad', 'hot')); else if (st.e < 30) L.push(wlItem(esc(coFirst(p)) + ': low energy', Math.round(st.e) + ' of 100', at, 'train', 'warn')); });

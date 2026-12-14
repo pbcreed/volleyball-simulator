@@ -1,12 +1,12 @@
 // Coach Mode (docs/coach-mode.md): its own game mode. src/36a-coach.js (rules), src/36b-coach-screen.js (panels),
 // src/36c-coach-mode.js (the mode: its own career C.co, world and calendar).
 //  1. Coach Mode is on the main menu. With no coach it offers a name and Start coaching, and opening it changes no save.
-//  2. Starting makes a coach's career with its own world and no Lily; asking players through the screen makes a pair:
+//  2. Starting makes a coach's career with its own world and no Lily; recruiting through the screen makes a pair:
 //     two juniors born the same year, both full players, paired with each other in the world.
-//  3. Kept after a reload; computer and phone get the same answers and the same pair from the same seed.
+//  3. Kept after a reload; computer and phone take the same steps to the same pair from the same seed.
 //  4. Lily's career is a different mode: a save with a Lily career is byte-for-byte the same after a coach is started,
 //     a pair is made and weeks are played. Lily's career screens have no Coach tab.
-//  5. Rules: better players are harder to win over, reputation helps, one answer a season, the last one left says yes.
+//  5. Rules: only signed players can be paired, one pair at a time (the recruiting rules have their own check, coach-recruiting).
 //  6. A pair ends cleanly; the week trains the pair and repeats exactly; the pair's matches are the engine's.
 //  7. The calendar: days and weeks pass by button, two seasons repeat exactly from the same seed, the pair stays together.
 //  8. A coach seat saved inside a Lily career by an older build is ended on load: the pair are plain world players again.
@@ -41,9 +41,10 @@ async function open(browser, ctxOpt, save) {
 }
 const reload = async (page) => { await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.RT, null, { timeout: 15000 }); await page.waitForTimeout(300); };
 const stored = (page, k) => page.evaluate((key) => JSON.stringify(JSON.parse(localStorage.getItem('eli-career'))[key] || null), k);
+const { RECRUIT, recruitUI } = require('./coach-helpers');
 const SEAT = "(function () { var c = coNew('Coach T', 21); save(true); renderCO(); return c.coach.n; })()";
 // a seeded coach with a pair, made by the rules (the same pair every time), on Home with the clock paused
-const PAIRED = "(function () { cokSet(false); var c = coNew('Coach T', 33), n = 0; while (!c.coach.pairs.length && n++ < 300) { var f = c.coach.yes.length ? wdById(c.world, c.coach.yes[0]) : null, L = coPool(c, f ? wdDiv(c.world.y - f.by) : '14U').filter(function (p) { return !coAsked(c, p); }); if (!L.length) break; coAsk(c, L[L.length - 1].i); } coTab = 'home'; save(true); renderCO(); return c.coach.pairs.length; })()";
+const PAIRED = "(function () { cokSet(false); var c = coNew('Coach T', 33); " + RECRUIT.replace(/\s*\n\s*/g, ' ') + "(c, '14U'); coTab = 'home'; coView = 0; save(true); renderCO(); return c.coach.pairs.length; })()";
 const CAREER = "(function () { var c = JSON.parse(JSON.stringify(C.co)); delete c.seenId; return JSON.stringify(c); })()";
 const goTab = async (page, v) => { await page.locator('#coNav .nb[data-v=' + v + ']').click(); await page.waitForTimeout(120); };
 
@@ -66,14 +67,9 @@ const goTab = async (page, v) => { await page.locator('#coNav .nb[data-v=' + v +
       await ev(page, SEAT);
       const chips = await page.locator('[data-co=div]').allTextContents();
       check(chips.length === 4, L + 'four age groups to look in: ' + chips.join(' '));
-      let asks = 0, answers = [];
       check(await ev(page, 'coTab') === 'recruit', L + 'a new coach lands on Recruit');
-      while (asks < 60 && !(await ev(page, 'C.co.coach.pairs.length'))) {
-        const btn = page.locator('[data-co=ask]:not([disabled])'); const n = await btn.count(); if (!n) break;
-        await btn.nth(n - 1).click(); await page.waitForTimeout(60); asks++;
-        answers.push(await ev(page, 'C.co.coach.last ? C.co.coach.last.id + ":" + C.co.coach.last.yes : ""'));
-      }
-      check(await ev(page, 'coTab') === 'home' && await page.locator('#coScreen #coHero').isVisible(), L + 'asking makes a pair after ' + asks + ' asks, and Home shows them on the beach');
+      const answers = await recruitUI(page, '14U');
+      check(await ev(page, 'coTab') === 'home' && await page.locator('#coScreen #coHero').isVisible(), L + 'recruiting through the buttons makes a pair in ' + answers.length + ' steps (' + answers.filter((x) => x === 'week').length + ' weeks pass), and Home shows them on the beach');
       await goTab(page, 'squad');
       check(await page.locator('.copair .coP').count() === 2, L + 'Squad shows the two players');
       const pr = JSON.parse(await ev(page, 'JSON.stringify((function () { var c = C.co, ps = coPlayers(c, c.coach.pairs[0]); return ps.map(function (p) { return { i: p.i, by: p.by, m: p.m, s: p.s, cp: p.cp, xp: p.xp, bd: !!p.bd, co: p.co, k: p.k, st: p.st, o: p.o, ovr: cmOvr(p.s) }; }); })())'));
@@ -93,7 +89,7 @@ const goTab = async (page, v) => { await page.locator('#coNav .nb[data-v=' + v +
         return JSON.stringify({ bsh: R.classList.contains('bsh'), look: R.getAttribute('data-look'), root: document.documentElement.getAttribute('data-cmlook'), bar: q('#coHud .bbar'), strip: q('#coHud .pstrip'), clk: q('#coHud [data-coclk]'), cont: q('#coHud [data-co=cont]'), tabs: q('#coNav .nb'), wl: q('#coNav .wli'), ib: q('#coInbox .ibIt'), ibVis: vis('coInbox'), lily: vis('cmRoot') }); }));
       check(sh.bsh && sh.look === 'youth' && sh.root === 'youth' && sh.clk === 1 && sh.cont === 1 && sh.tabs === 6 && !sh.lily && (ph ? sh.strip === 1 : sh.bar === 1 && sh.wl > 0 && sh.ib > 1 && sh.ibVis), L + 'the screen is Lily\'s frame in the youth look: top bar with clock and Continue, six tabs' + (ph ? '' : ', a watch list and an inbox'));
       const news = JSON.parse(await ev(page, 'JSON.stringify(C.co.news.map(function (n) { return n.t; }))'));
-      check(/are your pair/.test(news[0]) && news.filter((t) => / said yes/.test(t)).length === 2 && /^Welcome, Coach Coach T\./.test(news[news.length - 1]) && await ev(page, 'C.co.news.every(function (n, i, L) { return n.id > 0 && (!i || L[i - 1].id > n.id); }) ? 1 : 0') === 1, L + 'the inbox holds the coach\'s news, newest first: the welcome, each yes, the pair');
+      check(/are your pair/.test(news[0]) && news.filter((t) => / signed with you/.test(t)).length === 2 && /^Welcome, Coach Coach T\./.test(news[news.length - 1]) && await ev(page, 'C.co.news.every(function (n, i, L) { return n.id > 0 && (!i || L[i - 1].id > n.id); }) ? 1 : 0') === 1, L + 'the inbox holds the coach\'s news, newest first: the welcome, each signing, the pair');
       for (const t of ['home', 'train', 'recruit', 'cal', 'office', 'squad']) {
         await goTab(page, t);
         if (!(await page.locator('#coNav .nb[data-v=' + t + '][aria-current=page]').count()) || !(await page.locator('#coScreen .panel, #coScreen .herobox').count())) check(false, L + 'the ' + t + ' tab opens');
@@ -165,7 +161,7 @@ const goTab = async (page, v) => { await page.locator('#coNav .nb[data-v=' + v +
       check(!errs.length, L + 'no page errors ' + errs.slice(0, 2).join(' | '));
       await ctx.close();
     }
-    check(pairs.computer === pairs.phone, 'computer and phone get the same answers and the same pair from the same seed');
+    check(pairs.computer === pairs.phone, 'computer and phone take the same steps to the same pair from the same seed');
 
     // rules, on copies of a seeded coach's career with no Lily career in the save
     const { ctx, page, errs } = await open(browser, { viewport: { width: 1366, height: 860 } }, '');
@@ -176,16 +172,11 @@ const goTab = async (page, v) => { await page.locator('#coNav .nb[data-v=' + v +
       var c = mk(), W = c.world; out.noSeat = JSON.stringify(c); coWeek(c); out.noSeatSame = JSON.stringify(c) === out.noSeat; delete out.noSeat;
       coStart(c, 'T'); out.again = coStart(c, 'U') === null;
       var G = coGroup(c, '16U'); out.n = G.length;
-      out.oTop = coAskOdds(c, G[0]); out.oLast = coAskOdds(c, G[G.length - 1]); c.coach.rep = 50; out.oTopRep = coAskOdds(c, G[0]); c.coach.rep = 0;
-      // one answer a season
-      var p0 = G[0], y = null; c.coach.ask[p0.i] = W.y; out.askedTwice = coAsk(c, p0.i) === null; delete c.coach.ask[p0.i];
-      // the last one left always says yes
-      G.forEach(function (p) { c.coach.ask[p.i] = W.y; }); delete c.coach.ask[G[0].i]; out.lastYes = coAskOdds(c, G[0]) === 1; c.coach.ask = {};
       // a pair, then its end
       var a = G[G.length - 1], b = G.filter(function (p) { return p.by === a.by && p !== a; }).pop();
-      var snap = JSON.stringify([a, b]); c.coach.yes = [a.i, b.i]; var r0 = c.coach.r, wr = W.r, dk = JSON.stringify(c.dk); var pr = coPair(c);
+      var snap = JSON.stringify([a, b]); var r0 = c.coach.r, wr = W.r, dk = JSON.stringify(c.dk); out.unsigned = coPairUp(c, a.i, b.i) === null; var pr = coPair(c, a.i, b.i);
       out.pairDice = c.coach.r === r0 + 1 && W.r === wr && JSON.stringify(c.dk) === dk;
-      out.oneAtATime = coAsk(c, G[1].i) === null;
+      c.coach.yes = [G[1].i, G.filter(function (p) { return p.by === G[1].by && p !== G[1]; })[0].i]; out.oneAtATime = coPairUp(c, c.coach.yes[0], c.coach.yes[1]) === null; c.coach.yes = [];
       var c2 = JSON.parse(JSON.stringify(c)), W2 = c2.world; wdById(W2, a.i).st = 'x'; coWeek(c2); out.weekEnds = c2.coach.pairs.length === 0 && c2.coach.hist.length === 1 && !wdById(W2, b.i).s && !wdById(W2, b.i).co;
       var c3 = JSON.parse(JSON.stringify(c)), W3 = c3.world, strip = function (cc) { var q = JSON.parse(JSON.stringify(cc)); delete q.coach; q.world.P = q.world.P.filter(function (p) { return p.i !== a.i && p.i !== b.i; }); return JSON.stringify(q); };
       var o0 = [wdById(W3, a.i).o, wdById(W3, b.i).o], bef = strip(c3), cd = JSON.stringify(c3.dk), r0 = c3.coach.r; coWeek(c3); var p3 = c3.coach.pairs[0];
@@ -215,12 +206,8 @@ const goTab = async (page, v) => { await page.locator('#coNav .nb[data-v=' + v +
       return out; })())`));
     check(R.noSeatSame, 'the week\'s hook does nothing without a seat');
     check(R.again, 'a coach\'s career has one seat');
-    check(R.n > 20 && R.oTop < 0.3 && R.oLast > 0.8, 'the best of ' + R.n + ' in an age group is hard to win over (' + R.oTop.toFixed(2) + '), the lowest easy (' + R.oLast.toFixed(2) + ')');
-    check(R.oTopRep > R.oTop, 'reputation raises the odds (' + R.oTopRep.toFixed(2) + ')');
-    check(R.askedTwice, 'one answer per player per season');
-    check(R.lastYes, 'the last one left to ask always says yes');
     check(R.pairDice, 'making the pair uses one roll of the seat\'s own dice and none of the career\'s or the world\'s');
-    check(R.oneAtATime, 'the first rung is one pair: nobody else can be asked while it lasts');
+    check(R.unsigned && R.oneAtATime, 'only signed players can be paired, and one pair at a time for now');
     check(R.weekKeeps && R.weekEnds, 'the week\'s hook touches only the pair and the seat (not the rest of the world) and ends a pair the world has parted');
     check(R.trained, 'a week trains the pair: a plan (Balanced to start), energy moves, a line for last week, one roll of the seat\'s dice');
     check(R.repeat && R.grew > 0, 'thirty weeks of training repeat exactly and the players improve (+' + R.grew + ' skill points for one of them)');
@@ -234,7 +221,7 @@ const goTab = async (page, v) => { await page.locator('#coNav .nb[data-v=' + v +
 
     // the calendar: two seasons, twice, from one seed
     const yr = JSON.parse(await ev(page, `JSON.stringify((function () {
-      var run = function () { var c = coNew('T', 21), G = coGroup(c, '14U'), a = G[Math.floor(G.length / 2)], b = G.filter(function (p) { return p.by === a.by && p !== a; })[2]; c.coach.yes = [a.i, b.i]; coPair(c);
+      var run = function () { var c = coNew('T', 21), G = coGroup(c, '14U'), a = G[Math.floor(G.length / 2)], b = G.filter(function (p) { return p.by === a.by && p !== a; })[2]; coPair(c, a.i, b.i);
         var y0 = c.year, n = 0, r; while (c.year < y0 + 2 && n++ < 120) r = coStepWeek(c); return c; };
       RT.seed(5); var c1 = run(), j1 = JSON.stringify(c1); RT.seed(77); rnd(); var c2 = run(), same = JSON.stringify(c2) === j1;
       var c = c2, pr = c.coach.pairs[0] || {}, ps = c.coach.pairs.length ? coPlayers(c, pr) : null; save(true);

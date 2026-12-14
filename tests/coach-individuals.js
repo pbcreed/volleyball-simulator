@@ -4,7 +4,7 @@
 //  2. The sheet's rules: what a new coach may start with, the attribute and trait multipliers, a coach without a sheet is
 //     a plain 6 in everything and reading it never changes the save; the sheet is set once.
 //  3. Recruit shows each player's personality and her rating as this coach sees it: a range that always holds the true
-//     rating and narrows with Scouting. After a first yes the list shows who clicks and who clashes with her.
+//     rating and narrows with Scouting.
 //  4. Squad shows the pair's chemistry; a player's page opens with her type on the ring, five traits, seven skills with
 //     ceilings, her body and her results, fits the screen and goes back.
 //  5. Chemistry: a new pair reads as its match-up's start without touching the save; the partner rule's steps move it,
@@ -42,7 +42,8 @@ const stored = (page, k) => page.evaluate((key) => JSON.stringify(JSON.parse(loc
 const goTab = async (page, v) => { await page.locator('#coNav .nb[data-v=' + v + ']').click(); await page.waitForTimeout(120); };
 const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 // ask by the rules until there is a pair: always the middle of who can still be asked (the same pair every time)
-const PAIR = "(function () { var c = C.co, n = 0; while (!c.coach.pairs.length && n++ < 300) { var f = c.coach.yes.length ? wdById(c.world, c.coach.yes[0]) : null, L = coPool(c, f ? wdDiv(c.world.y - f.by) : '14U').filter(function (p) { return !coAsked(c, p); }); if (!L.length) { coStepWeek(c); continue; } coAsk(c, L[Math.floor(L.length / 2)].i); } save(true); renderCO(); return c.coach.pairs.length; })()";
+const { RECRUIT } = require('./coach-helpers');
+const PAIR = "(function () { var c = C.co; " + RECRUIT.replace(/\s*\n\s*/g, ' ') + "(c, '14U'); coView = 0; save(true); renderCO(); return c.coach.pairs.length; })()";
 
 (async () => {
   const srv = await serve(GAME, PORT), browser = await chromium.launch();
@@ -80,7 +81,7 @@ const PAIR = "(function () { var c = C.co, n = 0; while (!c.coach.pairs.length &
       const rec = await evJ(page, "(function () { var c = C.co, L = coPool(c, coDivSel), ok = true, w = -1; L.forEach(function (p) { var S = coSeen(c, p); w = S.w; if (!(S.lo <= Math.round(p.o) && Math.round(p.o) <= S.hi && S.hi - S.lo === 2 * S.w)) ok = false; }); var at = c.coach.at; c.coach.at = { tec: 6, phy: 6, tac: 6, mot: 6, sco: 20 }; var x = L.every(function (p) { var S = coSeen(c, p); return S.w === 0 && S.lo === Math.round(p.o) && S.hi === S.lo; }); c.coach.at = { tec: 6, phy: 6, tac: 6, mot: 6, sco: 1 }; var w1 = coSeen(c, L[0]).w; c.coach.at = at; return { n: L.length, ok: ok, w: w, exact: x, w1: w1, badges: document.querySelectorAll('#coScreen .corec .cops').length, rows: document.querySelectorAll('#coScreen .corec').length, rng: /\\d+-\\d+ OVR/.test(document.querySelector('#coScreen .corec .mini').textContent) }; })()");
       check(rec.n > 10 && rec.rows === rec.n && rec.badges === rec.n, L + 'every one of the ' + rec.n + ' players on Recruit shows her personality');
       check(rec.ok && rec.rng && rec.w === 4 && rec.exact && rec.w1 === 5, L + 'her rating is a range that always holds the true rating: within 8 points at Scouting 7, exact at 20, widest at 1');
-      check(await ev(page, PAIR) === 1, L + 'asking makes a pair');
+      check(await ev(page, PAIR) === 1, L + 'recruiting makes a pair');
       const who = await evJ(page, "(function () { var c = C.co, pr = c.coach.pairs[0], ps = coPlayers(c, pr); return { a: coPs(c, ps[0]), b: coPs(c, ps[1]), fit: coFit(c, pr), cp: coCp(c, pr), saved: pr.cp || null, style: coStyleFit(c, pr), start: PS_FIT[coFit(c, pr)].cp }; })()");
       check(JSON.stringify(who.cp) === JSON.stringify(who.start) && who.saved === null, L + 'a new pair (' + who.a.n + ' + ' + who.b.n + ': ' + ['they clash', 'neutral', 'they click'][who.fit + 1] + ') reads as its match-up\'s starting chemistry, and reading it saves nothing');
 

@@ -49,7 +49,7 @@ Read this before you change coach mode code (`src/36a-coach.js`, `src/36b-coach-
 
 ## 5. The save
 
-`c.coach` (version 1, Stage 2) = `{ v, n (the coach's name), r (dice counter), rep (reputation, 0 for now), job ('pair'), y0 (first season), pairs: [{ a, b (world player ids), y0 }], yes: [ids who said yes and wait for a second], ask: { id: season asked }, last: { id, yes }, hist: [{ a, b, n, y0, y1, why }] }`. Who the players are stays on their world players: `s`, `xp`, `bd`, `g`, `cp` (ceilings), plus `co: 1` (a coach's player) and `k: 1` (kept). A career without `c.coach` is exactly today's career. Fixtures: `tests/fixtures/v125-lily-coach.json`, `v126-lily-coach-week.json` with a pair's training week (section 9) and `v127-lily-coach-matches.json` with its matches (section 10).
+`c.coach` (version 1, Stage 2) = `{ v, n (the coach's name), r (dice counter), rep (reputation, 0 for now), job ('pair'), y0 (first season), pairs: [{ a, b (world player ids), y0 }], yes: [ids signed and waiting to be paired], hist: [{ a, b, n, y0, y1, why }] }`. Who the players are stays on their world players: `s`, `xp`, `bd`, `g`, `cp` (ceilings), plus `co: 1` (a coach's player) and `k: 1` (kept). A career without `c.coach` is exactly today's career. Fixtures: `tests/fixtures/v125-lily-coach.json`, `v126-lily-coach-week.json` with a pair's training week (section 9) and `v127-lily-coach-matches.json` with its matches (section 10).
 
 ## 6. Stages
 
@@ -75,7 +75,7 @@ One stage at a time, each its own pull request, done when its checks pass. Stage
 ## 8. Stage 2 as built (2026-12-13)
 
 - **The Coach tab** (`src/36b-coach-screen.js`) sits in Lily's career next to Team, on computer and phone. Without a seat it asks for a name. With a seat and no pair it lists an age group's free players to ask. With a pair it shows both players' cards (skills, with each ceiling in the tooltip) and former pairs.
-- **Asking** (`src/36a-coach.js`, `coAsk`): Lily's own age group is left out, and so is everyone tied to her story (her partner, rivals, kept players). A player's chance of yes runs from 2 in 10 for the best of her age group to 9 in 10 for the lowest, plus 0.4 points per reputation point (`CO_ASK`; a game assumption, no source found). One answer per player per season. After a first yes, only players born the same year can join her, so the pair stays in one age group as it grows up; everyone can be asked again for that new question, and the last one left always says yes.
+- **Asking** (replaced on December 14 by recruiting by interest, section 14 Stage 3; `coAsk` is gone): Lily's own age group is left out, and so is everyone tied to her story (her partner, rivals, kept players). A player's chance of yes runs from 2 in 10 for the best of her age group to 9 in 10 for the lowest, plus 0.4 points per reputation point (`CO_ASK`; a game assumption, no source found). One answer per player per season. After a first yes, only players born the same year can join her, so the pair stays in one age group as it grows up; everyone can be asked again for that new question, and the last one left always says yes.
 - **The pair** (`coPair`): both leave their old partners (who re-pair without dice), become full players on the seat's dice (`fpMake`), and are marked `co` and kept. The world never splits them by lot (`wdPair`).
 - **The seat's dice** (`coDice`): each roll is seeded from the world's seed and the seat's own counter `c.coach.r`. Lily's career dice and the world's dice never move.
 - **The week's hook** (`coWeek`, called from `cmWorldWeek`): a pair the world has parted (one stopped playing, or they reached different levels) ends: both are plain world players again and `hist` gets a line. Training joined it in Stage 3 (section 9); reputation waits for Stage 5.
@@ -201,6 +201,28 @@ Design points settled in the plan (Eli can overturn any before its stage):
 - **New in the save:** `coach.at`, `coach.bg`, `coach.ls`; `pair.cp`, `pair.ls` (losses in a row); `st.mo` on each player's state. All read with defaults, so an older coach save loads unchanged and gains them as weeks pass. Fixture `v132-coach-individuals.json`.
 - **Checked by** `tests/personality.js` (the shared rule) and `tests/coach-individuals.js` (making a coach, the sheet's rules, Recruit, Squad, a player's page, chemistry and morale by the weeks, an older save, computer and phone from one seed).
 - **Not in Stage 2:** asking still works by place in the age group (Stage 3 replaces it with interest); one pair only (Stage 4); attributes do not grow yet (Stage 5).
+
+### Stage 3 as built: recruiting by interest
+
+Eli: "Make asking to be your pair much less arbitrary." The old asking rule (a roll against odds set by her place in the age group, section 8) is gone. Recruiting has no dice at all.
+
+- **Interest against a bar** (`coInterest`, `src/36a`, reads only). A free junior signs when her interest in you reaches what she needs. What she needs comes from her place in her age group: 78 for the best, 36 for the lowest (`CO_REC.barHi`, `barLo`). Her interest is a sum of named lines, and the screen shows every one:
+  - a coach is asking: 30;
+  - your reputation: 0.4 a point (nothing raises reputation until Stage 5);
+  - the attribute her type looks for (`CO_WANT`: Firebrand and Free spirit Motivation, Ice and General Tactical, Workhorse and Competitor Physical, Perfectionist and Glue Technical): 2 for each point above 6;
+  - your pair's results, once it has played ten matches: from -8 to +12;
+  - you came to watch her: 6;
+  - your pitch: 2 for each point her trait is above 10, from -6 to +14 (`CO_PITCH`: "We will win" speaks to Drive, "You will get better" to Work ethic, "You will have a home here" to Loyalty);
+  - a signed player born her year whose type clicks with hers: +8, or -8 for a clash (the best one counts);
+  - a player who has a partner weighs her Loyalty: 1 a point either side of 10.
+- **Scouting time** (`coach.ap = { w, n }`): three pieces a week, counted against the week so it refills by itself. Watching a player (`coScout`) takes one, once a season: it shows her five traits and her exact rating. A pitch (`coPitch`) takes one, one pitch per player a season. Notes are `coach.sc = { id: { y, s, p } }` and last the season.
+- **The squad** is `coach.yes`: up to four signed players (`CO_REC.sq`) who wait. Signing (`coSign`) changes nothing in the world: she is still a world junior with her partner until she is paired. `coRelease` frees a place. Each week (`coSquadWeek`) a signed player who is no longer a free junior leaves by herself, and older seasons' notes are dropped.
+- **Pairing is yours** (`coPairUp`, on Squad): any two signed players born the same year, so the pair stays in one age group. Squad shows each pair you could make with its match-up and its playing-style fit before you choose. One pair at a time until Stage 4; signing goes on while a pair plays.
+- **How far a new coach reaches** (seeded world, 56 free juniors in each age group): an ordinary sheet (6 in everything) can sign nobody without work and 10 to 12 with a watch and the right pitch; a new Teacher (Motivation 14, Tactical 8) can sign 2 to 4 at once and 16 to 21 with work. The top of each age group is out of reach until reputation and results arrive (Stage 5). Two signings and a pair take one or two weeks of scouting time.
+- **Screens** (`src/36b`): Recruit rows are buttons with her interest bar and the mark she needs (`coMeter`), "Ready" or "Signed" when she is; a prospect's page (`coProspectHtml`) has the lines, Watch her play, the three pitches, Sign her, her ring, her traits once watched, and her match-up with each signed player; Squad has the Signed players panel (`coBenchHtml`) with "Pairs you could make".
+- **New in the save:** `coach.sc`, `coach.ap`. `coach.yes` now means signed and waiting; a player who had said yes under the old rule simply counts as signed. The old rule's `coach.ask` and `coach.last` are dropped at the next week. Fixture `v133-coach-recruiting.json` (a pair, two signed players waiting, scouting notes, time used).
+- **Checked by** `tests/coach-recruiting.js` (the rules, the screen on computer and phone from one seed, an older save). The other coach checks make their pair through the same rules (`tests/coach-helpers.js`).
+- **Not in Stage 3:** rival coaches do not compete for players, and a signed player never changes her mind while she waits. Both belong with reputation in Stage 5.
 
 ## 15. Open questions for Eli
 

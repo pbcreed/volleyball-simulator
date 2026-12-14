@@ -1,7 +1,6 @@
   /* ---------- Coach Mode's panels (docs/coach-mode.md). Draw from c.coach and the world of the coach's career (C.co, src/36c); change them only through src/36a. ---------- */
   var coDivSel = '';
   function coTypeL(p) { return (CM_ARCH[WD_ARCH[p.a]] || CM_ARCH.allround).l; }
-  function coOddsTxt(o) { return o >= 1 ? 'She will say yes' : 'About ' + Math.max(1, Math.round(o * 10)) + ' in 10 say yes'; }
   function coCard(W, p) {
     return '<div class="pcard">' + sprC(cmWdLook(p), tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + esc(p.n) + '</div><div class="mini">Age ' + (W.y - p.by) + ' · ' + coTypeL(p) + '</div><div>' + coPsBadge(psOf(W, p)) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div></div></div>' +
       '<div class="sk7">' + SK.map(function (k) { return '<span class="tt" tabindex="0"' + tipA(SKL[k], 'Now ' + p.s[k] + '. Her ceiling is about ' + p.cp[k] + '.') + '>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>';
@@ -70,7 +69,8 @@
   function coPts(m) { var d = Math.round(coLift(m) * 10) / 10; return (d >= 0 ? '+' : '') + d.toFixed(1) + ' rating point' + (Math.abs(d) === 1 ? '' : 's'); }
   function coBar(v, max, cls, mark) { return '<span class="cobar' + (cls ? ' ' + cls : '') + '"><i style="width:' + clamp(Math.round(v / max * 100), 0, 100) + '%"></i>' + (mark != null ? '<u style="left:' + clamp(Math.round(mark / max * 100), 0, 100) + '%"></u>' : '') + '</span>'; }
   function coPsTip(T) { return T.d + ' Clicks with ' + coAnd(psList(T.k, 1)) + '. Clashes with ' + coAnd(psList(T.k, -1)) + '.'; }
-  function coPsBadge(T) { return '<span class="cops tt" tabindex="0" style="--pc:' + T.c + '"' + tipA(T.n, coPsTip(T)) + '>' + esc(T.n) + '</span>'; }
+  // plain: without the tooltip, for inside a row that is itself a button
+  function coPsBadge(T, plain) { return '<span class="cops' + (plain ? '"' : ' tt" tabindex="0"' + tipA(T.n, coPsTip(T))) + ' style="--pc:' + T.c + '">' + esc(T.n) + '</span>'; }
   var CO_FITC = { '1': 'cow', '0': '', '-1': 'col' };
   function coFitTip(v) {
     var F = PS_FIT[v];
@@ -177,9 +177,9 @@
       (w ? '<div class="mini conote">Your pair plays: ' + esc(w.ev) + '. The calendar waits.</div>' : '');
   }
   function coNoPairHtml(c) {
-    var co = c.coach, first = co.yes.length ? wdById(c.world, co.yes[0]) : null;
-    return '<section class="panel">' + coHead('flag', 'No pair yet', 'A coach works with one pair of juniors. Ask two players from one age group, born the same year so they stay together as they grow up.') +
-      '<div class="corow"><span class="mini">' + (first ? esc(first.n) + ' said yes and waits for a partner born in ' + first.by + '.' : 'Ask two players to start coaching.') + '</span>' + coGoBtn('recruit', 'Find a pair') + '</div></section>';
+    var n = c.coach.yes.length, can = coPairable(c).length;
+    return '<section class="panel">' + coHead('flag', 'No pair yet', 'A coach works with a pair of juniors. Sign players on Recruit, then pair two who were born the same year, so they stay together as they grow up.') +
+      '<div class="corow"><span class="mini">' + (can ? 'Two of your signed players can be paired.' : n ? n + ' signed. A pair needs two born the same year.' : 'Sign two players to start coaching.') + '</span>' + (can ? coGoBtn('squad', 'Pair them') : coGoBtn('recruit', 'Recruit')) + '</div></section>';
   }
   function coEvWhen(c, e) { var d = e.w - c.week; return e.done ? 'Played' : d < 0 ? 'Missed' : d === 0 ? 'This Saturday' : 'In ' + d + ' wk' + (d > 1 ? 's' : ''); }
   function coHomeHtml(c) {
@@ -196,27 +196,59 @@
       '<section class="panel">' + coHead('trophy', 'Latest matches', 'Their own matches, played out point by point by the match engine. All of them are on Squad.') + last + '</section>' + ib;
   }
   function coSquadHtml(c) {
-    var P = coPair0(c), co = c.coach; if (!P) return coNoPairHtml(c) + coHistHtml(co);
+    var P = coPair0(c), co = c.coach; if (!P) return coNoPairHtml(c) + coBenchHtml(c) + coHistHtml(co);
     var W = c.world, V = coPlanView(c, P.pr), vi = coView === P.ps[0].i ? 0 : coView === P.ps[1].i ? 1 : -1;
     if (vi >= 0) return coPlayerHtml(c, P, vi);
-    return '<section class="panel">' + coHead('team', 'Your pair', 'Coach ' + co.n + '\'s pair since ' + P.pr.y0 + ', playing ' + wdDiv(W.y - P.ps[0].by) + '.') + '<div class="copair">' + P.ps.map(function (p, i) { return '<div class="coP">' + coCard(W, p) + coStateHtml(V, P.pr, i) + '<button type="button" class="btn ghost" data-co="view" data-id="' + p.i + '">' + esc(coFirst(p)) + '\'s page</button></div>'; }).join('') + '</div></section>' + coChemHtml(c, P.pr) + coResultsHtml(c, P.pr) + coHistHtml(co);
+    return '<section class="panel">' + coHead('team', 'Your pair', 'Coach ' + co.n + '\'s pair since ' + P.pr.y0 + ', playing ' + wdDiv(W.y - P.ps[0].by) + '.') + '<div class="copair">' + P.ps.map(function (p, i) { return '<div class="coP">' + coCard(W, p) + coStateHtml(V, P.pr, i) + '<button type="button" class="btn ghost" data-co="view" data-id="' + p.i + '">' + esc(coFirst(p)) + '\'s page</button></div>'; }).join('') + '</div></section>' + coChemHtml(c, P.pr) + coBenchHtml(c) + coResultsHtml(c, P.pr) + coHistHtml(co);
   }
   function coTrainHtml(c) { var P = coPair0(c); return P ? coPlanHtml(c, P.pr) : coNoPairHtml(c); }
+  /* ---- overhaul Stage 3: recruiting by interest. The list, a prospect's page (what her interest is made of, and the
+     work that raises it), and the squad's signed players with the pairs you could make of them. ---- */
+  function coMeter(I) { return '<span class="cobar wide coint' + (I.yes ? ' yes' : '') + '"><i style="width:' + I.v + '%"></i><u style="left:' + I.bar + '%"></u></span>'; }
+  // her rating as this coach knows it: exact once watched or signed, a range before
+  function coRateTxt(c, p) { var S = coSeen(c, p); return (coScOf(c, p) || {}).s || coIsSigned(c, p) || !S.w ? '' + Math.round(p.o) : S.lo + '-' + S.hi; }
+  function coApHtml(c) { var n = coApLeft(c), h = ''; for (var i = 0; i < CO_REC.ap; i++) h += '<i' + (i < n ? ' class="on"' : '') + '></i>'; return '<span class="coap tt" tabindex="0"' + tipA('Scouting time', 'Three pieces a week. Watching a player takes one and a pitch takes one. It refills every Monday.') + '>Scouting time <span class="coapd">' + h + '</span></span>'; }
+  // signed players who could be paired now: [[a, b], ...]
+  function coPairable(c) { var L = coSigned(c), out = []; for (var i = 0; i < L.length; i++) for (var j = i + 1; j < L.length; j++) if (coCanPair(c, L[i].i, L[j].i)) out.push([L[i], L[j]]); return out; }
   function coRecruitHtml(c) {
-    var W = c.world, co = c.coach;
-    if (co.pairs.length) return '<section class="panel">' + coHead('flag', 'Recruiting', 'A coach has one pair for now. When they move on from juniors or go separate ways, you ask a new pair here.') + '<div class="mini">Your pair is set. You can ask new players when this pair moves on.</div><div class="seg cochips">' + coGoBtn('squad', 'See the pair', 1) + '</div></section>';
-    var divs = coDivs(null), first = co.yes.length ? wdById(W, co.yes[0]) : null;
-    if (divs.indexOf(coDivSel) < 0) coDivSel = divs[0];
-    var div = first ? wdDiv(W.y - first.by) : coDivSel, L = coPool(c, div);
-    var chips = first ? '<div class="corow"><b>' + esc(first.n) + '</b><span class="mini">said yes · needs a partner born in ' + first.by + '</span></div>' :
-      '<div class="seg cochips">' + divs.map(function (d) { return '<button type="button" class="btn' + (d === div ? '' : ' ghost') + '" data-co="div" data-v="' + d + '" aria-pressed="' + (d === div) + '">' + d + '</button>'; }).join('') + '</div>';
-    var last = co.last && wdById(W, co.last.id), note = last && !co.last.yes ? '<div class="mini conote">' + esc(last.n) + ' said no this season.</div>' : '';
+    var W = c.world, co = c.coach, V = coView ? wdById(W, coView) : null;
+    if (V && coFree(V)) return coProspectHtml(c, V);
+    var divs = coDivs(null); if (divs.indexOf(coDivSel) < 0) coDivSel = divs[0];
+    var L = coPool(c, coDivSel);
+    var chips = '<div class="seg cochips">' + divs.map(function (d) { return '<button type="button" class="btn' + (d === coDivSel ? '' : ' ghost') + '" data-co="div" data-v="' + d + '" aria-pressed="' + (d === coDivSel) + '">' + d + '</button>'; }).join('') + '</div>';
     var rows = L.map(function (p) {
-      var asked = coAsked(c, p), o = coAskOdds(c, p), T = coPs(c, p), S = coSeen(c, p);
-      return '<div class="corow corec"><b>' + esc(p.n) + '</b><span class="mini">' + (W.y - p.by) + ' · ' + coTypeL(p) + ' · ' + (S.w ? S.lo + '-' + S.hi : S.lo) + ' OVR</span>' + coPsBadge(T) + (first ? coFitB(psFit(coPs(c, first).k, T.k)) : '') +
-        '<button type="button" class="btn ghost" data-co="ask" data-id="' + p.i + '"' + (asked ? ' disabled' : '') + tipA('Ask ' + p.n, asked ? 'She said no. One answer a season.' : coOddsTxt(o) + ' to a coach with your reputation. One answer a season.') + '>' + (asked ? 'Said no' : 'Ask') + '</button></div>';
+      var I = coInterest(c, p), sg = coIsSigned(c, p);
+      return '<button type="button" class="corow corec' + (sg ? ' signed' : I.yes ? ' ready' : '') + '" data-co="view" data-id="' + p.i + '" aria-label="' + esc(p.n + ', interest ' + I.v + ', needs ' + I.bar) + '"><b>' + esc(p.n) + '</b><span class="mini">' + (W.y - p.by) + ' · ' + coTypeL(p) + ' · ' + coRateTxt(c, p) + ' OVR</span>' + coPsBadge(coPs(c, p), true) + coMeter(I) + '<span class="coiv">' + (sg ? 'Signed' : I.yes ? 'Ready' : I.v + ' / ' + I.bar) + '</span></button>';
     }).join('');
-    return '<section class="panel">' + coHead('flag', 'Find a pair', 'Ask two players from one age group, born the same year so they stay together as they grow up. The better the player, the harder she is to win over. Each has a personality: two that click build chemistry faster. A rating is a range until you coach her; better Scouting narrows it.') + chips + note + '<div class="colist">' + (rows || '<div class="mini">Nobody is free to ask here this season.</div>') + '</div></section>';
+    return '<section class="panel">' + coHead('flag', 'Recruit', 'Every free junior in the age group, best first. The bar on a row is her interest in you and the mark is what she needs to sign: the better she is, the more she needs. Nothing is left to chance. Open a player to see what her interest is made of and to work on it. A rating is a range until you watch her; better Scouting narrows it.') +
+      '<div class="corow"><span>Squad: <b>' + co.yes.length + '</b> of ' + CO_REC.sq + ' signed and waiting</span>' + coApHtml(c) + '</div>' + chips + '<div class="colist">' + (rows || '<div class="mini">Nobody is free to sign here this season.</div>') + '</div></section>';
+  }
+  function coProspectHtml(c, p) {
+    var W = c.world, I = coInterest(c, p), T = coPs(c, p), sc = coScOf(c, p) || {}, sg = coIsSigned(c, p), ap = coApLeft(c), known = !!sc.s || sg, room = coSquadRoom(c);
+    var parts = I.parts.map(function (x) { return '<div class="corow coipt"><b class="' + (x[1] > 0 ? 'cow' : 'col') + '">' + (x[1] > 0 ? '+' : '') + x[1] + '</b><span>' + esc(x[0]) + '</span></div>'; }).join('');
+    var pitch = CO_PITCH.map(function (P) {
+      var d = clamp((T.tr[P[2]] - 10) * CO_REC.pitch, CO_REC.pitchLo, CO_REC.pitchHi);
+      return '<button type="button" class="btn' + (sc.p === P[0] ? '' : ' ghost') + '" data-co="pitch" data-id="' + p.i + '" data-v="' + P[0] + '" aria-pressed="' + (sc.p === P[0]) + '"' + (sc.p || !ap || sg ? ' disabled' : '') + tipA(P[1], 'A pitch speaks to one trait: this one to her ' + PS_TRL[P[2]] + '. ' + (known ? 'Hers is ' + T.tr[P[2]] + ', so it is worth ' + (d >= 0 ? '+' : '') + d + '.' : 'Watch her play first to learn it.') + ' One pitch per player a season, one piece of scouting time.') + '>' + P[1] + '</button>'; }).join('');
+    var mates = coSigned(c).filter(function (q) { return q !== p; }).map(function (q) { return '<div class="corow cofit"><span>With ' + esc(q.n) + '</span>' + (q.by === p.by ? coFitB(psFit(T.k, coPs(c, q).k)) : '<span class="mini">born ' + q.by + ', she ' + p.by + ': they cannot pair</span>') + '</div>'; }).join('');
+    return '<section class="panel"><div class="seg cochips"><button type="button" class="btn ghost" data-co="view" data-id="0">&#9666; Recruit</button></div>' +
+      '<div class="pcard">' + sprC(cmWdLook(p), tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + esc(p.n) + '</div><div class="mini">Age ' + (W.y - p.by) + ' · born ' + p.by + ' · ' + coTypeL(p) + '</div><div>' + coPsBadge(T) + '</div><div class="ovrbig px">' + coRateTxt(c, p) + '<small>OVR</small></div></div></div></section>' +
+      '<section class="panel">' + coHead('flag', 'Interest', 'She signs when her interest in you reaches what she needs. What she needs comes from her place in her age group. Her interest is the sum of the lines below: nothing is rolled.') +
+      '<div class="cotr"><span>' + (sg ? 'Signed' : I.yes ? 'Ready to sign' : 'Not yet') + '</span>' + coMeter(I) + '<b>' + I.v + ' / ' + I.bar + '</b></div>' + parts +
+      '<div class="corow">' + coApHtml(c) + '</div><div class="seg cochips"><button type="button" class="btn ghost" data-co="scout" data-id="' + p.i + '"' + (sc.s || !ap || sg ? ' disabled' : '') + tipA('Watch her play', 'One piece of scouting time. You learn her five traits and her exact rating, and she notices you came: +' + CO_REC.scout + ' interest.') + '>' + (sc.s ? 'Watched' : 'Watch her play') + '</button>' + pitch + '</div>' +
+      '<div class="seg cochips costep"><button type="button" class="btn" data-co="sign" data-id="' + p.i + '"' + (sg || !I.yes || room <= 0 ? ' disabled' : '') + tipA('Sign her', sg ? 'She is in your squad.' : room <= 0 ? 'Your squad is full: ' + CO_REC.sq + ' signed players can wait at once.' : I.yes ? 'She joins your squad and waits there until you pair her with a player born in ' + p.by + '.' : 'Her interest is ' + (I.bar - I.v) + ' short of what she needs.') + '>' + (sg ? 'Signed' : I.yes ? 'Sign her' : 'Needs ' + (I.bar - I.v) + ' more') + '</button>' + (sg ? '<button type="button" class="btn ghost" data-co="release" data-id="' + p.i + '">Release</button>' : '') + '</div></section>' +
+      '<section class="panel">' + coHead('star', 'Personality', 'Her type is plain to see. Her five traits you learn by watching her play.') +
+      '<div class="copsrow">' + coRingSvg(T.k, '') + '<div><div class="copsd">' + esc(T.d) + '<div class="mini">Clicks with ' + coAnd(psList(T.k, 1)) + ' · Clashes with ' + coAnd(psList(T.k, -1)) + '</div></div>' +
+      (known ? PS_TR.map(function (k) { return '<div class="cotr"><span>' + PS_TRL[k] + '</span>' + coBar(T.tr[k], 20, 'wide') + '<b>' + T.tr[k] + '</b></div>'; }).join('') : '<div class="corow"><span class="mini">Traits unknown: watch her play.</span></div>') + mates + '</div></div></section>';
+  }
+  // the signed players waiting in the squad, and the pairs you could make of them
+  function coBenchHtml(c) {
+    var W = c.world, L = coSigned(c), has = c.coach.pairs.length; if (!L.length) return '';
+    var duos = []; for (var i = 0; i < L.length; i++) for (var j = i + 1; j < L.length; j++) if (L[i].by === L[j].by) duos.push([L[i], L[j]]);
+    return '<section class="panel">' + coHead('team', 'Signed players', 'Players who signed with you and wait for a partner. Pair two who were born the same year. Their match-up and playing styles show before you choose.') +
+      L.map(function (p) { return '<div class="corow corec"><b>' + esc(p.n) + '</b><span class="mini">' + (W.y - p.by) + ' · born ' + p.by + ' · ' + coTypeL(p) + ' · ' + Math.round(p.o) + ' OVR</span>' + coPsBadge(coPs(c, p)) + '<button type="button" class="btn ghost" data-co="release" data-id="' + p.i + '">Release</button></div>'; }).join('') +
+      (duos.length ? '<div class="mini cosub">Pairs you could make</div>' + duos.map(function (d) {
+        var sf = cmFit(WD_ARCH[d[0].a] || 'allround', WD_ARCH[d[1].a] || 'allround');
+        return '<div class="corow corec"><b>' + esc(coFirst(d[0]) + ' + ' + coFirst(d[1])) + '</b>' + coFitB(psFit(coPs(c, d[0]).k, coPs(c, d[1]).k)) + '<span class="mini">' + coTypeL(d[0]) + ' + ' + coTypeL(d[1]) + ': ' + ({ great: 'great fit', poor: 'poor fit' }[sf] || 'good fit') + '</span><button type="button" class="btn" data-co="pairup" data-a="' + d[0].i + '" data-b="' + d[1].i + '"' + (has ? ' disabled' : '') + tipA('Pair them', has ? 'You coach one pair for now. When they move on you can pair two new players.' : 'They leave their old partners and become your pair.') + '>Pair them</button></div>'; }).join('') : '<div class="mini conote">No two of them were born the same year yet.</div>') + '</section>';
   }
   function coCalHtml(c) {
     var P = coPair0(c), divs = coDivs(null); if (divs.indexOf(coDivSel) < 0) coDivSel = divs[0];
@@ -242,7 +274,7 @@
   function coWho(t) {
     if (/^Training/.test(t)) return ['Training', '#2E9E5B'];
     if (/^(Won|Lost) /.test(t)) return ['Scoreboard', '#1F8FC4'];
-    if (/ said (yes|no)/.test(t)) return ['Recruiting', '#7A7F99'];
+    if (/ said yes| signed with you|released from your squad|left your squad/.test(t)) return ['Recruiting', '#7A7F99'];
     if (/are your pair|moved on from juniors|separate ways/.test(t)) return ['Your pair', '#1E9E95'];
     if (/^Welcome/.test(t)) return ['Club office', '#C9921C'];
     if (/: [A-Z0-9]/.test(t)) return ['Tournament desk', '#1F8FC4'];
@@ -321,7 +353,11 @@
     else if (a === 'skip' && coWaits(c)) { coAnswer(c, null); sfx('blip', 0.7); }
     else if (a === 'skipall' && coWaits(c)) { coSkipAll(c); sfx('blip', 0.7); }
     else if (a === 'stop' && coHas(c)) { if (c.coach.stop) { if (coMd(c) && !coMd(c).done) coSkipAll(c); delete c.coach.stop; } else c.coach.stop = 1; sfx('blip', 0.6); }
-    else if (a === 'ask') { var y = coAsk(c, +b.dataset.id); if (y == null) return; if (c.coach.pairs.length) coTab = 'home'; sfx('blip', y ? 1 : 0.5); }
+    else if (a === 'scout') { if (!coScout(c, +b.dataset.id)) return; sfx('blip', 0.7); }
+    else if (a === 'pitch') { if (!coPitch(c, +b.dataset.id, b.dataset.v)) return; sfx('blip', 0.7); }
+    else if (a === 'sign') { if (!coSign(c, +b.dataset.id)) return; sfx('blip', 1); }
+    else if (a === 'release') { if (!coRelease(c, +b.dataset.id)) return; sfx('blip', 0.5); }
+    else if (a === 'pairup') { if (!coPairUp(c, +b.dataset.a, +b.dataset.b)) return; coTab = 'home'; coView = 0; sfx('blip', 1); }
     else return;
     save(); renderCO();
   });

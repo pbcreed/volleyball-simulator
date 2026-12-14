@@ -20,7 +20,7 @@ const ev = (page, code) => page.evaluate((a) => window.RT.ev(a), code);
 // a seeded coach's career and a button-free way to pass weeks (stops when the pair's match waits)
 const START = "(function () { if (!$('menu').hidden) mmClose(); setTab('co'); coNew('Coach T', SEED); return 1; })()";
 const PRESS = (n) => "(function () { var c = C.co, r = ''; for (var i = 0; i < " + n + "; i++) { r = coStepWeek(c); if (r === 'need') break; } save(true); renderCO(); return r; })()";
-const PAIR = "(function () { var c = C.co; var d = coDivs(null)[1], G = coGroup(c, d), a = G[Math.floor(G.length / 6)], b = G.filter(function (p) { return p.by === a.by && p !== a; })[3]; c.coach.yes = [a.i, b.i]; coPair(c); if (STOP) c.coach.stop = 1; save(true); renderCO(); return 1; })()";
+const PAIR = "(function () { var c = C.co; var d = coDivs(null)[1], G = coGroup(c, d), a = G[Math.floor(G.length / 6)], b = G.filter(function (p) { return p.by === a.by && p !== a; })[3]; coPair(c, a.i, b.i); if (STOP) c.coach.stop = 1; save(true); renderCO(); return 1; })()";
 const STATE = "JSON.stringify((function () { var c = C.co, w = coWaits(c), pr = c.coach.pairs[0], ps = coPlayers(c, pr); return { wk: c.week, need: w ? 'Your pair plays: ' + w.ev : '', tab: $('mainWrap').dataset.tab === 'co' ? 'coach' : '', w: w ? { ev: w.ev, fin: w.fin, opp: w.S.oN, n: w.n, key: w.S.key } : null, rec: (pr.w || 0) + '-' + (pr.l || 0), last: (pr.ms || []).slice(-1)[0] || null, ans: c.coach.md ? Object.keys(c.coach.md.ans).length : 0, done: !!(c.coach.md && c.coach.md.done), res: ps[0].res.length, res2: ps[1].res.length, dk: JSON.stringify(c.dk), wr: c.world.r, coach: JSON.stringify(c.coach) }; })())";
 
 async function open(browser, lay) {
