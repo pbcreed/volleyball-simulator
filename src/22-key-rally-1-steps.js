@@ -317,7 +317,7 @@
   function krReadMoment(R, K, t0, t1, motion) {
     var j = K && K.hist ? K.hist.length - 1 : -1, h = j >= 0 ? K.hist[j] : null; if (!h) return;
     var swE = R.tl.acts.filter(function (a) { return a.a === 'attack' && a.s === 0 && a.i === K.ci && a.t > t0 && a.t <= t1; })[0];   // Dec 14: she saw the block and changed her pick: say so as she swings
-    if (swE) { var swEv = tlrEvs(R.r, R.tl)[R.tl.acts.indexOf(swE)]; if (swEv && swEv.adj) { R.tags = (R.tags || []).concat([{ pl: arena.sides[0][K.ci], txt: 'Switched!', t0: swE.t, t1: swE.t + 1.3, res: Infinity, good: null, row: 1, stamp: 'switch' }]); } }
+    if (swE) { var swEv = tlrEvs(R.r, R.tl)[R.tl.acts.indexOf(swE)]; if (swEv && swEv.adj) { if (arena.sides[0][1 - K.ci]) R.tags = (R.tags || []).concat([{ pl: arena.sides[0][1 - K.ci], txt: KC_SWITCH[(K.k + j) % KC_SWITCH.length], t0: swE.t, t1: swE.t + 1.3, res: Infinity, good: null, stamp: 'cheer', ping: true }]); } }
     var f = krOutcome(K, h, R.r.ev, R.tl, 0), rs = f && f.read === true && f.mine ? kcResT(R.tl, h) : null;
     if (rs == null || !isFinite(rs) || rs <= t0 || rs > t1) return;
     var her = arena.sides[0][K.ci], mate = arena.sides[0][1 - K.ci];

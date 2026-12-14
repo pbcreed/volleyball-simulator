@@ -35,6 +35,7 @@
     for (var j = 0; j < tl.acts.length; j++) { var a = tl.acts[j]; if (a.t <= h.t + 1e-6 || a.a === 'block jump') continue; if (k++ === n) return a.t; }
     var lf = tl.fl[tl.fl.length - 1]; return lf ? lf.t0 + lf.T : tl.end;
   }
+  var KC_SWITCH = ['Smart!', 'Nice switch!', 'Good eyes!', 'There you go!'];
   var KC_CHEER = ['Knew it!', 'Great read!', 'Called it!', 'Nice eyes!', 'You saw that!', 'All day!'];
   // everything K7 needs, worked out once when the replay starts
   function kcPlan(R) {
@@ -51,10 +52,10 @@
       if (big) slow.push({ t0: a.t - FX.slowBigPre, t1: a.t + FX.slowBigPost, k: FX.slowBig });
       else if (fin) slow.push({ t0: a.t - FX.slowSoftPre, t1: a.t + FX.slowSoftPost, k: FX.slowSoft });
     });
-    // Eli, Dec 14: when Lily sees the block and changes her pick, say so by her as she swings
+    // Eli, Dec 14: when Lily sees the block and changes her pick, her partner says so as she swings
     tl.acts.forEach(function (a, j) {
       var e = EV[j]; if (!e || a.a !== 'attack' || !(a.s === 0 && a.i === me) || !e.adj) return;
-      var pl0 = arena.sides[0][me]; if (pl0) tags.push({ pl: pl0, txt: 'Switched!', t0: a.t, t1: a.t + 1.3, res: Infinity, good: null, row: 1, stamp: 'switch' });
+      var mate0 = arena.sides[0][1 - me]; if (mate0) tags.push({ pl: mate0, txt: KC_SWITCH[(play.ri + j) % KC_SWITCH.length], t0: a.t, t1: a.t + 1.3, res: Infinity, good: null, stamp: 'cheer', ping: true });   // Eli, Dec 14 (1F, 2A): her partner says it as she swings
     });
     // 4C: the turning point, the touch that decided the rally (not hers, not a hero shot): an error, a touch the losing
     // side got poorly, else the winners' last dig that kept the rally alive
@@ -146,6 +147,7 @@
       cx.font = '6px "Press Start 2P", monospace'; cx.textAlign = 'left';
       var txt = g.txt.toUpperCase(), tw = Math.ceil(cx.measureText(txt).width), w = tw + 6 + (done ? 9 : 0), x0 = Math.round(clamp(p.x - w / 2, 2, W - w - 2)), y0 = Math.round(clamp(p.y - 11 - 13 * (g.row || 0), 2, H - 13));
       var edge = g.turn || g.stamp === 'cheer' ? '#FFFFFF' : g.stamp ? tok('--good') : gold;
+      if (g.ping && !g.fired) { g.fired = true; if (speed < 8) sfx('tap', 0.8); }   // the soft ping of a switch (1F)
       if (g.stamp === 'read' && !g.fired) { g.fired = true; arena.crowdOoh = performance.now(); if (speed < 8) sfx('clap', 0.7); }   // 6C: the crowd reacts once
       px(cx, x0 - 1, y0 - 1, w + 2, 12, edge); px(cx, x0, y0, w, 10, ink);
       cx.fillStyle = pal(edge); cx.fillText(txt, x0 + 3, y0 + 8);
