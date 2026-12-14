@@ -4,8 +4,8 @@
          pairs: [{ a, b world player ids, y0, tr the week's training hours (Lily's shape), pk the preset it came from ('' = set by hand), B the budget it was made for,
                    st: [{ e energy, inj weeks out, injN }, ...] one per player, lw last week { w, ev, ups, hurt },
                    stop: 1 when the clock waits at the pair's matches, md: today's match day { wk, o the pair's ratings when it began, ans results so far, done },
-         (on a pair) w, l their match record, ms their last matches [{ w, ev, f round, opp, o their rating, m the pair's, res, sets, ups }] }], yes: [ids who said yes, waiting for a second], ask: { id: season asked },
-         last: { id, yes } the latest answer, hist: [{ a, b, n, y0, y1, why }],
+         (on a pair) w, l their match record, ms their last matches [{ w, ev, f round, opp, o their rating, m the pair's, res, sets, ups }] }], yes: [ids of signed players waiting in the squad for a partner], sc: { id: { y, s, p } } scouting notes, ap: { w, n } scouting time used this week
+         (ask and last, in saves from before overhaul Stage 3, are no longer read), hist: [{ a, b, n, y0, y1, why }],
          at: { tec, phy, tac, mot, sco } the coach's own sheet, 1 to 20 each, bg the background it began from, ls the coach's look seed
          (overhaul Stage 2; a seat from before has none and coaches as a plain 6 in everything, which changes nothing) }.
        Also on a pair (Stage 2): cp { com, tru, rhy } its chemistry (the partner rule's three parts, src/30a), ls losses in a row;
@@ -15,9 +15,6 @@
      coached players. Career code calls coWeek once a week and nothing else. Every name starts with co. */
   var CO_V = 1;
   var CO_NEEDS = ['clamp', 'rnd', 'hashN', 'srng', 'fpMake', 'fpDrop', 'fpTrainWeek', 'fpBodyCap', 'fpTalent', 'fpGain', 'wdById', 'wdDiv', 'wdLvl', 'wdPair', 'wdWk', 'wdDec', 'wdEvents', 'FINL', 'trPreset', 'trNorm', 'trBudgetCM', 'TRK', 'psOf', 'psFit', 'PS_FIT', 'ptFxOf', 'ptFxApply', 'ptCpAdd', 'PT_CP', 'PT_SH', 'cmFit'];
-  // asking a junior to train with you: the best in her age group says yes 2 times in 10 to an unknown coach, the lowest 9 in 10;
-  // each reputation point adds 0.4 points (docs/realism.md has no source for this; a game assumption, kept simple)
-  var CO_ASK = { top: 0.2, last: 0.9, rep: 0.004, lo: 0.1, hi: 0.97 };
   var CO_DIVS = ['12U', '14U', '16U', '18U'];
   function coHas(c) { return !!(c && c.coach && c.coach.v === CO_V && c.world); }
   // the coach's inbox: plain lines on the coach's career, newest first (the same shape as Lily's news, so the shell's inbox draws it). No dice.
@@ -40,9 +37,9 @@
   }
   function coStart(c, name, mk) {
     if (!c || !c.world || c.coach) return null;
-    c.coach = { v: CO_V, n: String(name || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Coach', r: 0, rep: 0, job: 'pair', y0: c.world.y, pairs: [], yes: [], ask: {}, last: null, hist: [] };
+    c.coach = { v: CO_V, n: String(name || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Coach', r: 0, rep: 0, job: 'pair', y0: c.world.y, pairs: [], yes: [], hist: [] };
     coSetup(c, mk);
-    coNews(c, 'Welcome, Coach ' + c.coach.n + '. Start by asking two players from one age group, born the same year.', true);
+    coNews(c, 'Welcome, Coach ' + c.coach.n + '. Start on Recruit: sign two players born the same year, then pair them on Squad.', true);
     return c.coach;
   }
   // the age groups a coach can work in (pass an age group to leave one out)
@@ -53,38 +50,14 @@
     var W = c.world;
     return W.P.filter(function (p) { return coFree(p) && wdDiv(W.y - p.by) === div; }).sort(function (a, b) { return (b.o - a.o) || (a.i - b.i); });
   }
-  // who can be asked now: after a first yes, only players born the same year in her group (a pair stays in one age group as it grows up)
-  function coPool(c, div) {
-    var W = c.world, f = c.coach.yes.length ? wdById(W, c.coach.yes[0]) : null;
-    if (!f) return coGroup(c, div);
-    return coGroup(c, wdDiv(W.y - f.by)).filter(function (p) { return p.by === f.by && p !== f; });
-  }
-  function coAsked(c, p) { return c.coach.ask[p.i] === c.world.y; }
-  // her chance of yes: from her place in her age group and the coach's reputation; the last one left to ask always says yes
-  function coAskOdds(c, p) {
-    var W = c.world, G = coGroup(c, wdDiv(W.y - p.by)), i = G.indexOf(p); if (i < 0) return 0;
-    var left = coPool(c, wdDiv(W.y - p.by)).filter(function (q) { return !coAsked(c, q); });
-    if (left.length === 1 && left[0] === p) return 1;
-    var f = G.length > 1 ? i / (G.length - 1) : 1;
-    return clamp(CO_ASK.top + (CO_ASK.last - CO_ASK.top) * f + c.coach.rep * CO_ASK.rep, CO_ASK.lo, CO_ASK.hi);
-  }
-  // ask her: one answer per player per season. A first yes waits for a second; the second makes the pair.
-  function coAsk(c, id) {
-    var W = c.world, co = c.coach, p = wdById(W, id);
-    if (!p || co.pairs.length || !coFree(p) || coAsked(c, p) || co.yes.indexOf(id) >= 0 || coPool(c, wdDiv(W.y - p.by)).indexOf(p) < 0) return null;
-    var odds = coAskOdds(c, p), yes = coDice(c, function () { return rnd() < odds; });
-    Object.keys(co.ask).forEach(function (k) { if (co.ask[k] !== W.y) delete co.ask[k]; });
-    co.ask[id] = W.y; co.last = { id: id, yes: yes ? 1 : 0 };
-    if (yes) {   // after the first yes the question is new: who joins her
-      co.yes.push(id);
-      if (co.yes.length === 1) { co.ask = {}; coNews(c, p.n + ' said yes. She needs a partner born in ' + p.by + '.'); } else { coNews(c, p.n + ' said yes.'); coPair(c); }
-    }
-    return yes;
-  }
-  // two yeses: they leave their old partners, pair up, and become full players (sheet, ceilings, body) on the coach's dice
-  function coPair(c) {
-    var W = c.world, co = c.coach, a = wdById(W, co.yes[0]), b = wdById(W, co.yes[1]); co.yes = []; co.ask = {};
+  // everyone you could sign in an age group, best first
+  function coPool(c, div) { return coGroup(c, div); }
+  // two signed players become a pair (coPairUp, Stage 3, checks they may): they leave the squad's waiting list and their old
+  // partners, pair up, and become full players (sheet, ceilings, body) on the coach's dice
+  function coPair(c, ia, ib) {
+    var W = c.world, co = c.coach, a = wdById(W, ia), b = wdById(W, ib);
     if (!a || !b) return null;
+    co.yes = co.yes.filter(function (id) { return id !== ia && id !== ib; });
     [a, b].forEach(function (p) { if (typeof p.m === 'number' && p.m) { var q = wdById(W, p.m); if (q) q.m = 0; } });
     a.m = b.i; b.m = a.i; a.k = b.k = 1; a.co = b.co = 1;
     coDice(c, function () { fpMake(W, a); fpMake(W, b); });
@@ -104,7 +77,7 @@
     co.hist.unshift({ a: pr.a, b: pr.b, n: ps.map(function (p) { return p ? p.n : '?'; }).join(' / '), y0: pr.y0, y1: W.y, why: why });
     if (co.hist.length > 30) co.hist.length = 30;
     co.pairs.splice(i, 1);
-    coNews(c, co.hist[0].n + (why === 'grown' ? ' have moved on from juniors.' : ' went separate ways.') + ' You can ask a new pair.', true);
+    coNews(c, co.hist[0].n + (why === 'grown' ? ' have moved on from juniors.' : ' went separate ways.') + ' You can pair two new players.', true);
   }
   /* ---- overhaul Stage 2: individuals. The coach has a sheet of five attributes; every player has a personality (src/18a:
      a type and five traits, worked out, never saved); a pair has chemistry by the partner rule (src/30a) that its match-up
@@ -188,6 +161,67 @@
   function coSeen(c, p) {
     var w = clamp(Math.round(5 - (coAt(c).sco - 1) * 0.25), 0, 5), o = Math.round(p.o), lo = o - hashN(c.world.seed + ':sc:' + p.i) % (2 * w + 1);
     return { lo: Math.max(1, lo), hi: Math.max(1, lo) + 2 * w, w: w };
+  }
+  /* ---- overhaul Stage 3: recruiting by interest (Eli 2026-12-14: "Make asking to be your pair much less arbitrary").
+     No dice. A player signs when her interest in you reaches the bar her standing sets, and every point of both is shown.
+     You raise interest by work you choose, on scouting time that refills each week: watch her play, make the pitch that
+     fits her, have someone signed she would click with. Signed players wait in the squad (coach.yes) until you pair two
+     born the same year. coach.sc = { id: { y season, s 1 watched, p pitch made } }, coach.ap = { w week, n time used }. ---- */
+  var CO_REC = { ap: 3, sq: 4, base: 30, barLo: 36, barHi: 78, rep: 0.4, want: 2, scout: 6, pitch: 2, pitchLo: -6, pitchHi: 14, mate: 8, loyal: 1, rec: 40, recLo: -8, recHi: 12, recMin: 10 };
+  // what each type looks for in a coach
+  var CO_WANT = { fb: 'mot', ic: 'tac', ge: 'tac', wh: 'phy', pf: 'tec', cp: 'phy', fs: 'mot', gl: 'tec' };
+  // the three pitches: key, what you say, the trait it speaks to
+  var CO_PITCH = [['win', 'We will win', 'drive'], ['grow', 'You will get better', 'work'], ['home', 'You will have a home here', 'loyal']];
+  function coScOf(c, p) { var x = c.coach.sc && c.coach.sc[p.i]; return x && x.y === c.world.y ? x : null; }
+  function coScSet(c, p) { var co = c.coach; if (!co.sc) co.sc = {}; if (!co.sc[p.i] || co.sc[p.i].y !== c.world.y) co.sc[p.i] = { y: c.world.y }; return co.sc[p.i]; }
+  // scouting time left this week (it refills by itself: the count belongs to its week)
+  function coApLeft(c) { var a = c.coach.ap; return a && a.w === wdWk(c.year, c.week) ? Math.max(0, CO_REC.ap - a.n) : CO_REC.ap; }
+  function coApUse(c) { var wk = wdWk(c.year, c.week), co = c.coach; if (!co.ap || co.ap.w !== wk) co.ap = { w: wk, n: 0 }; if (co.ap.n >= CO_REC.ap) return false; co.ap.n++; return true; }
+  function coSigned(c) { return c.coach.yes.map(function (id) { return wdById(c.world, id); }).filter(function (p) { return p; }); }
+  function coIsSigned(c, p) { return c.coach.yes.indexOf(p.i) >= 0; }
+  // her interest in you against the bar she sets: { v, bar, yes, parts: [[what, points]] }. Reads only; no dice.
+  function coInterest(c, p) {
+    var W = c.world, co = c.coach, G = coGroup(c, wdDiv(W.y - p.by)), i = G.indexOf(p), f = G.length > 1 ? (i < 0 ? 0 : i) / (G.length - 1) : 1;
+    var T = coPs(c, p), at = coAt(c), sc = coScOf(c, p), L = [['A coach is asking', CO_REC.base]], add = function (t, v) { v = Math.round(v); if (v) L.push([t, v]); };
+    add('Your reputation', co.rep * CO_REC.rep);
+    add(CO_ATL[CO_WANT[T.k]] + ' ' + at[CO_WANT[T.k]] + ': what a ' + T.n + ' looks for', (at[CO_WANT[T.k]] - CO_AT0) * CO_REC.want);
+    var n = 0, w = 0; co.pairs.forEach(function (pr) { n += (pr.w || 0) + (pr.l || 0); w += pr.w || 0; });
+    if (n >= CO_REC.recMin) add('Your pair\'s results (' + w + '-' + (n - w) + ')', clamp((w / n - 0.5) * CO_REC.rec, CO_REC.recLo, CO_REC.recHi));
+    if (sc && sc.s) add('You came to watch her', CO_REC.scout);
+    if (sc && sc.p) { var P = CO_PITCH.filter(function (x) { return x[0] === sc.p; })[0]; if (P) add('Your pitch: ' + P[1], clamp((T.tr[P[2]] - 10) * CO_REC.pitch, CO_REC.pitchLo, CO_REC.pitchHi)); }
+    var best = null; coSigned(c).forEach(function (q) { if (q === p || q.by !== p.by) return; var v = psFit(T.k, coPs(c, q).k); if (!best || v > best.v) best = { v: v, q: q }; });
+    if (best && best.v) add(best.v > 0 ? 'She would click with ' + coFirst(best.q) : 'She would clash with ' + coFirst(best.q), best.v * CO_REC.mate);
+    if (typeof p.m === 'number' && p.m) add(T.tr.loyal > 10 ? 'Loyal to her partner' : 'Ready for a change', -(T.tr.loyal - 10) * CO_REC.loyal);
+    var v = L.reduce(function (s, x) { return s + x[1]; }, 0), bar = Math.round(CO_REC.barHi - (CO_REC.barHi - CO_REC.barLo) * f);
+    return { v: clamp(v, 0, 100), bar: bar, yes: v >= bar, parts: L };
+  }
+  // watch her play: one piece of scouting time. You learn her traits and her exact rating, and she notices.
+  function coScout(c, id) {
+    var p = wdById(c.world, id); if (!p || !coFree(p) || (coScOf(c, p) || {}).s || !coApLeft(c)) return false;
+    coApUse(c); coScSet(c, p).s = 1; return true;
+  }
+  // make your pitch: one piece of scouting time, one pitch per player a season
+  function coPitch(c, id, k) {
+    var p = wdById(c.world, id); if (!p || !coFree(p) || (coScOf(c, p) || {}).p || !CO_PITCH.some(function (x) { return x[0] === k; }) || !coApLeft(c)) return false;
+    coApUse(c); coScSet(c, p).p = k; return true;
+  }
+  function coSquadRoom(c) { return CO_REC.sq - c.coach.yes.length; }
+  // sign her: only when her interest has reached her bar, and there is room
+  function coSign(c, id) {
+    var p = wdById(c.world, id), co = c.coach; if (!p || !coFree(p) || coIsSigned(c, p) || coSquadRoom(c) <= 0 || !coInterest(c, p).yes) return false;
+    co.yes.push(id); coNews(c, p.n + ' signed with you. She waits in your squad for a partner born in ' + p.by + '.');
+    return true;
+  }
+  function coRelease(c, id) { var co = c.coach, i = co.yes.indexOf(id), p = wdById(c.world, id); if (i < 0) return false; co.yes.splice(i, 1); if (p) coNews(c, p.n + ' was released from your squad.'); return true; }
+  // can these two signed players be paired? Born the same year (they stay in one age group), both still free juniors, no pair yet
+  function coCanPair(c, a, b) { var W = c.world, p = wdById(W, a), q = wdById(W, b), co = c.coach; return !!(p && q && a !== b && !co.pairs.length && co.yes.indexOf(a) >= 0 && co.yes.indexOf(b) >= 0 && p.by === q.by && coFree(p) && coFree(q)); }
+  function coPairUp(c, a, b) { return coCanPair(c, a, b) ? coPair(c, a, b) : null; }
+  // every week: signed players who are no longer free juniors leave the squad; scouting notes from older seasons go
+  function coSquadWeek(c) {
+    var co = c.coach, W = c.world;
+    co.yes.slice().forEach(function (id) { var p = wdById(W, id); if (!p || !coFree(p)) { co.yes.splice(co.yes.indexOf(id), 1); if (p) coNews(c, p.n + ' has moved on and left your squad.'); } });
+    if (co.sc) Object.keys(co.sc).forEach(function (k) { if (co.sc[k].y !== W.y) delete co.sc[k]; });
+    delete co.ask; delete co.last;   // the old asking rule's notes (before Stage 3): nothing reads them
   }
   /* ---- Stage 3: the training week. One plan for the pair (they train together), Lily's own weekly rules per player (fpTrainWeek). ---- */
   var CO_PRE = [['bal', 'Balanced'], ['skill', 'Skills'], ['athl', 'Athletic'], ['taper', 'Taper'], ['rest', 'Rest']];
@@ -383,4 +417,5 @@
       if (!ps || ps[0].m !== ps[1].i || ps[1].m !== ps[0].i || ps[0].st === 'x' || ps[1].st === 'x') coEnd(c, pr, ps && (ps[0].st !== 'y' || ps[1].st !== 'y') ? 'grown' : 'split');
     });
     c.coach.pairs.forEach(function (pr) { coTrain(c, pr, c.year, c.week); });
+    coSquadWeek(c);
   }

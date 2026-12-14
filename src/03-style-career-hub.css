@@ -555,6 +555,16 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 .comk { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; }
 .comkL { display: flex; flex-direction: column; gap: 8px; align-items: center; } .comkL .btn { min-height: 36px; padding: 4px 10px; }
 :root[data-lay="phone"] .comk { grid-template-columns: 1fr; }
+/* Coach Mode, recruiting: a prospect row is a button; her interest is a bar with a mark at what she needs */
+button.corow { width: 100%; text-align: left; font: inherit; color: inherit; background: none; cursor: pointer; }
+button.corow:hover, button.corow:focus-visible { background: color-mix(in srgb, var(--sand) 14%, transparent); }
+.corec .cobar { flex: 0 0 110px; width: 110px; } .corec .coiv { flex: 0 0 62px; text-align: right; font-size: 13px; font-weight: 700; }
+.corec.ready { border-color: var(--good, #3a9a5c); box-shadow: inset 3px 0 0 var(--good, #3a9a5c); } .corec.signed { opacity: .65; }
+.coint i { background: var(--up); } .coint.yes i { background: var(--good, #3a9a5c); }
+.coipt b { flex: 0 0 34px; text-align: right; }
+.coap { display: inline-flex; gap: 8px; align-items: center; margin-left: auto; font-size: 13px; }
+.coapd { display: inline-flex; gap: 3px; } .coapd i { width: 10px; height: 10px; border: 2px solid var(--line); border-radius: var(--r); } .coapd i.on { background: var(--sand); }
+:root[data-lay="phone"] .corec .cobar { flex-basis: 80px; width: 80px; }
 .cotalkb { padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; } .cotalkb .corow { align-items: center; } .cotalkb .cochips .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .costep { margin-top: 10px; } .coev.past { opacity: .6; } .coev.next { border-color: var(--sand); box-shadow: inset 3px 0 0 var(--sand); } .coev > span:last-child { flex: none; font-size: 13px; }
 .coav { flex: none; } .bwho .coav { width: 30px; height: 30px; } .coib { padding: 12px; }
