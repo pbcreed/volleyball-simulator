@@ -248,6 +248,7 @@
     if (!c || c.retired) return '';
     var P = c.pending; if (P) return ({ partner: 'Partner draft', recruit: 'Offer letters', choice: 'A decision', spec: 'Specialization pick', retire: 'Retirement' })[P.type] || 'A decision';
     if (c.ev && !c.ev.done) return 'Match day: ' + c.ev.name;
+    var cw = coWaits(c); if (cw) return 'Your pair plays: ' + cw.ev;   // the coach seat's match day comes before Lily's own event (src/36a)
     var N = cmEventNow(); if (N && N.q && !c.inj && cmDay(c) >= CM_EVDAY) return 'Event today: ' + N.name;   // before Saturday the days can still pass
     return '';
   }
@@ -280,20 +281,20 @@
   function cmStepDay(c, s0, on) {
     var d = cmDay(c); if (d >= 6) return cmStepWeek(c, s0, on);
     cmDayRules(c, d); c.day = d + 1;   // the day's energy and injury dice (step 5)
-    if (c.day >= CM_EVDAY && cmEvWaits(c)) return 'need';
+    if (c.day >= CM_EVDAY && (coWaits(c) || cmEvWaits(c))) return 'need';
     if (!!c.inj !== s0.inj && (!on || on.inj)) return 'inj';
     if (s0.e && c.energy < 25 && (!on || on.energy)) return 'energy';
     return '';
   }
   // where a stop sends the player: something that needs her goes to Home, a new ability to Train > Abilities
   function cmStopTab(c, s0) {
-    if (cmNeedsYou(c) || cmSpecDue(c)) cmTab = 'home';
+    if (coWaits(c)) cmTab = 'coach'; else if (cmNeedsYou(c) || cmSpecDue(c)) cmTab = 'home';
     else if (!s0.ab && !c.proj && abReady(c).length) { cmTab = 'train'; cmSubV = 'abil'; }
   }
   function cmContinue() {
     var c = CM = C.cm; if (!c || c.retired || cmBusy) return;
     if (c.ev && c.ev.done) cmWeek(false);
-    if (cmNeedsYou(c)) { cmTab = 'home'; return; }
+    if (cmNeedsYou(c)) { cmTab = coWaits(c) ? 'coach' : 'home'; return; }
     var s0 = cmStop0(c), n = 0, why = '';
     while (n++ < 420 && !why) why = cmStepDay(c, s0);
     cmStopTab(c, s0);

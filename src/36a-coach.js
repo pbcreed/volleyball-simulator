@@ -3,7 +3,8 @@
        { v, n coach's name, r dice counter, rep reputation, job rung ('pair'), y0 first season,
          pairs: [{ a, b world player ids, y0, tr the week's training hours (Lily's shape), pk the preset it came from ('' = set by hand), B the budget it was made for,
                    st: [{ e energy, inj weeks out, injN }, ...] one per player, lw last week { w, ev, ups, hurt },
-                   w, l their match record, ms their last matches [{ w, ev, f round, opp, o their rating, m the pair's, res, sets, ups }] }], yes: [ids who said yes, waiting for a second], ask: { id: season asked },
+                   stop: 1 when the clock waits at the pair's matches, md: today's match day { wk, o the pair's ratings when it began, ans results so far, done },
+         (on a pair) w, l their match record, ms their last matches [{ w, ev, f round, opp, o their rating, m the pair's, res, sets, ups }] }], yes: [ids who said yes, waiting for a second], ask: { id: season asked },
          last: { id, yes } the latest answer, hist: [{ a, b, n, y0, y1, why }] }.
      Coached players are full players (src/18) on their world players, marked co: 1 (and k: 1, kept).
      Rules here use their own dice (coDice), read Lily's career only through c.world, and write only c.coach and the
@@ -135,9 +136,11 @@
     };
   }
   // one match of the pair's: fin is the finish the loser gets, which names the round
-  function coMatch(c, pr, mine, opp, ev, fin) {
+  function coMatch(c, pr, mine, opp, ev, fin) { var S = coMatchSet(c, pr, mine, opp, ev, fin); return coMatchApply(c, pr, S, coMatchSim(S)); }
+  // the match before it is played: both teams, the plan and its own seed
+  function coMatchSet(c, pr, mine, opp, ev, fin) {
     coPlanFix(c, pr);
-    var W = c.world, ps = coPlayers(c, pr), wk = wdWk(c.year, c.week), seed = hashN(W.seed + ':co:' + ev.key + ':' + fin + ':' + opp.id), age = Math.max(coAge(c, ps[0]), coAge(c, ps[1]));
+    var W = c.world, ps = coPlayers(c, pr), seed = hashN(W.seed + ':co:' + ev.key + ':' + fin + ':' + opp.id), age = Math.max(coAge(c, ps[0]), coAge(c, ps[1]));
     var us = [coAsPlayer(c, ps[0], pr.st[0]), coAsPlayer(c, ps[1], pr.st[1])], oN = cmSurname(opp.p[0]) + ' / ' + cmSurname(opp.p[1]), them, r0 = rnd;
     rnd = srng(seed);   // the other team is made on this match's own dice
     try {
@@ -146,22 +149,82 @@
       applyIdn(them, pickIdn(opp.o * TVK), true);
     } finally { rnd = r0; }
     var plan = autoPlan({ net: netOf('f', age), age: age, autoFire: true, opp: them, blocker: us[0].block >= us[1].block ? 'eli' : 'partner' }, us, them);
-    var M = seededSim(us, them, 2, plan, fin === 'pool' || fin === 'early' ? 'one21' : 'best3', seed), win = M.res === 'W';
-    // match XP by Lily's rule: what each of them did, times how strong the other team was
+    return { key: coKey(ev, fin, opp), us: us, them: them, plan: plan, len: fin === 'pool' || fin === 'early' ? 'one21' : 'best3', seed: seed, oN: oN, o: opp.o, m: mine.o, ev: ev.name, f: fin };
+  }
+  function coMatchSim(S) { return seededSim(S.us, S.them, 2, S.plan, S.len, S.seed); }
+  // the result goes on the pair: match XP by Lily's rule (what each of them did, times how strong the other team was), energy, their record
+  function coMatchApply(c, pr, S, M) {
+    var ps = coPlayers(c, pr), win = M.res === 'W';
     var ups = ps.map(function (p, i) {
-      var s0 = Object.assign({}, p.s), mult = clamp(1 + (opp.o - p.o) / 14, 0.45, 2.2) * 0.6 * fpTalent(p, coAge(c, p));
+      var s0 = Object.assign({}, p.s), mult = clamp(1 + (S.o - p.o) / 14, 0.45, 2.2) * 0.6 * fpTalent(p, coAge(c, p));
       xpStepsAt(M, XPF.cm, i, function (d) { fpGain(p, d, mult, coAge(c, p)); });
       pr.st[i].e = clamp(pr.st[i].e - 7, 0, 100);
       return SK.filter(function (k) { return p.s[k] > s0[k]; }).map(function (k) { return SKL[k] + ' ' + p.s[k]; });
     });
     pr.w = (pr.w || 0) + (win ? 1 : 0); pr.l = (pr.l || 0) + (win ? 0 : 1);
-    pr.ms = (pr.ms || []).concat([{ w: wk, ev: ev.name, f: fin, opp: oN, o: opp.o, m: mine.o, res: M.res, sets: M.sets.map(function (x) { return x[0] + '-' + x[1]; }).join(', '), ups: ups }]).slice(-CO_MS);
+    pr.ms = (pr.ms || []).concat([{ w: wdWk(c.year, c.week), ev: S.ev, f: S.f, opp: S.oN, o: S.o, m: S.m, res: M.res, sets: M.sets.map(function (x) { return x[0] + '-' + x[1]; }).join(', '), ups: ups }]).slice(-CO_MS);
     return win;
+  }
+
+  /* ---- Stage 4: match days. With "Stop for their matches" on, the clock waits on Saturday at each of the pair's matches, so
+     you can watch it or skip it. The world's bracket can't pause, so the seat looks ahead instead: it runs the week's events
+     for the pair's age group on a COPY of the world, stopping at the pair's first match without a result (coProbe). Each
+     result you get is kept (c.coach.md.ans); when none is left the events are run once for real with those results
+     (coCommit). Nothing else may move the world's dice in between, so the match day comes before Lily's own event. ---- */
+  var CO_STOP = { stop: 1 }, coPM = { k: '', v: null };
+  function coKey(ev, fin, opp) { return ev.key + ':' + fin + ':' + opp.id; }
+  function coMd(c) { var m = c.coach.md; return m && m.wk === wdWk(c.year, c.week) ? m : null; }
+  // the pair's next match today that has no result yet: { S (the match, ready to play), ev, fin, left: false } or null
+  function coWaits(c) {
+    if (!coHas(c) || !c.coach.stop || !c.coach.pairs.length || !c.world || c.retired || c.pending || c.ev || cmDay(c) < CM_EVDAY) return null;
+    var md = coMd(c); if (md && md.done) return null;
+    var W = c.world, pr = c.coach.pairs[0], ps = coPlayers(c, pr); if (!ps) return null;
+    var lvl = wdLvl(ps[0], W.y); if (!wdEvents(c.year, c.week).some(function (e) { return e.lvl === lvl && !W.done[e.key]; })) return null;
+    var k = [wdWk(c.year, c.week), W.r, md ? Object.keys(md.ans).length : 0, pr.a, pr.b].join(':');
+    if (coPM.k !== k) coPM = { k: k, v: coProbe(c, pr, lvl) };
+    return coPM.v;
+  }
+  function coProbe(c, pr, lvl) {
+    var md = coMd(c), W2 = JSON.parse(JSON.stringify(c.world)), hit = null;
+    if (md) [pr.a, pr.b].forEach(function (id, i) { wdById(W2, id).o = md.o[i]; });   // the ratings the day began with: the field and seeds must not move between matches
+    try {
+      wdWeek(W2, c.year, c.week, null, null, function (ta, tb, ev, fin) {
+        var pa = coPairOf(c, ta), pb = coPairOf(c, tb); if (!pa === !pb) return null;
+        var mine = pa ? ta : tb, opp = pa ? tb : ta, key = coKey(ev, fin, opp), a = md && md.ans[key];
+        if (a == null) { hit = { mine: mine, opp: opp, ev: ev, fin: fin }; throw CO_STOP; }
+        return pa ? !!a : !a;
+      }, lvl);
+    } catch (e) { if (e !== CO_STOP) throw e; }
+    if (!hit) return null;
+    return { S: coMatchSet(c, pr, hit.mine, hit.opp, hit.ev, hit.fin), ev: hit.ev.name, fin: hit.fin, n: md ? Object.keys(md.ans).length : 0 };
+  }
+  // a result comes in (M: the match as played). When it was the pair's last match today, the events are run for real.
+  function coAnswer(c, M) {
+    var w = coWaits(c); if (!w) return;
+    var pr = c.coach.pairs[0], ps = coPlayers(c, pr), md = coMd(c);
+    if (!md) md = c.coach.md = { wk: wdWk(c.year, c.week), o: [ps[0].o, ps[1].o], ans: {} };
+    md.ans[w.S.key] = coMatchApply(c, pr, w.S, M || coMatchSim(w.S)) ? 1 : 0;
+    if (!coWaits(c)) coCommit(c);
+  }
+  function coSkipAll(c) { var n = 0; while (coWaits(c) && n++ < 12) coAnswer(c, null); }
+  function coCommit(c) {
+    var md = coMd(c), W = c.world, pr = c.coach.pairs[0], ps = coPlayers(c, pr); if (!md || md.done || !ps) return;
+    var now = [ps[0].o, ps[1].o]; ps.forEach(function (p, i) { p.o = md.o[i]; });
+    try {
+      wdWeek(W, c.year, c.week, null, null, function (ta, tb, ev, fin) {
+        var pa = coPairOf(c, ta), pb = coPairOf(c, tb); if (!pa === !pb) return null;
+        var mine = pa ? ta : tb, opp = pa ? tb : ta, a = md.ans[coKey(ev, fin, opp)];
+        if (a == null) a = coMatch(c, pr, mine, opp, ev, fin) ? 1 : 0;   // never expected: a match the look-ahead did not see is played now
+        return pa ? !!a : !a;
+      }, wdLvl(ps[0], W.y));
+    } finally { ps.forEach(function (p, i) { p.o = now[i]; fpSync(p); }); }
+    md.done = 1; md.ans = {};
   }
 
   // once a week, from the career's week end, after the world's events: each pair's training week, then a pair the world has parted (one stopped playing, or they left for different levels) ends
   function coWeek(c) {
     if (!coHas(c)) return;
+    delete c.coach.md;   // yesterday's match day is over
     c.coach.pairs.slice().forEach(function (pr) {
       var ps = coPlayers(c, pr);
       if (!ps || ps[0].m !== ps[1].i || ps[1].m !== ps[0].i || ps[0].st === 'x' || ps[1].st === 'x') coEnd(c, pr, ps && (ps[0].st !== 'y' || ps[1].st !== 'y') ? 'grown' : 'split');
