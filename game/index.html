@@ -5483,7 +5483,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // A hitter who isn't given an aim picks her own (krAimAI, no dice): away from the defender she can see, as far as
   // her volleyball IQ carries (KR_AIM.ai of the area's radius at full IQ), never closer to a line than KR_AIM.safe
   // unless the usual spot already is. Lily's own choice with no aim is that same aim, so copying the AI is the AI's match.
-  var KR_AIM = { err: 0.7, lo: 0.6, hi: 2.5, ai: 0.6, safe: 0.6 };
+  var KR_AIM = { err: 0.45, lo: 0.6, hi: 2.5, ai: 0.6, safe: 0.6 };
   function krAimM(p) { return Math.min(p.u, 8 - p.u, 4 - Math.abs(p.v)); }
   function krAimErr(A, a) { return A && a ? clamp(Math.exp((krAimM(A) - krAimM(a)) * KR_AIM.err), KR_AIM.lo, KR_AIM.hi) : 1; }
   function krAimAI(A, g, w) {
@@ -5630,7 +5630,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // college add to the school's base (or a fixed base), pro a fixed base or the tour formula.
   var CM_CAL = {
     youth: {
-      base: { 12: 14, 13: 21.5, 14: 27.5, 15: 33.5, 16: 38.5, 17: 43.5, 18: 46 },   // field strength by age; CM_DIV if missing
+      base: { 12: 11, 13: 18.5, 14: 24.5, 15: 30.5, 16: 35.5, 17: 40.5, 18: 43 },   // field strength by age; CM_DIV if missing (Eli, Dec 13, 2B: 3 points easier than before)
       events: [
         { w: 18, n: 'Spring Club Open', add: 0, tier: 'local', fmt: 'pool' },
         { w: 21, n: 'Beach Bash', add: 0, tier: 'local', fmt: 'kotb' },
@@ -11539,7 +11539,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     off.name = p.n; off.look = Object.assign({}, cmWdLook(p), { body: off.look.body }); off.wid = p.i; off.arch = arch;
     var d = cmOvr(off.s) - o, age = W.y - p.by;
     Object.assign(off, cmTerms(d >= 3 ? 'star' : d <= -3 ? 'project' : 'grinder'), { growth: age <= 23 ? 'rising' : age >= 29 ? 'peaked' : 'steady' });
-    off.ask = cmRepAsk(c, ptAskOdds(d, fr, cmFit(c.arch, arch), typeof p.m === 'number' && p.m ? p.k || 1 : 0));   // her reputation (src/30e)
+    off.ask = cmRepAsk(c, ptAskOdds(d, fr, cmFit(c.arch, arch), typeof p.m === 'number' && p.m ? p.k || 1 : 0, c.stage));   // her reputation (src/30e)
     return off;
   }
   // the partner pick: the draft in youth, asking in college and the pros. She can only be kept if she isn't leaving (3B).
@@ -12357,14 +12357,17 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return !(lv.st === 'talk' && rnd() < ptLeaveStay(c));
   }
   // Asking: how likely a player is to say yes. d = her OVR minus Lily's, fr = Lily's ranking (0 top, 1 bottom),
-  // fit from cmFit, mate = their own partnership (0 none, 1 new, 2+ settled). A player 4 or more below Lily always says yes,
-  // so Lily is never left without a partner.
-  var PT_ASK = { base: 0.65, rank: 0.5, gap: 0.06, fit: 0.1, mate: 0.06, mateMax: 0.18, sure: -4, lo: 0.05, hi: 0.97 };
-  function ptAskOdds(d, fr, fit, mate) {
+  // fit from cmFit, mate = their own partnership (0 none, 1 new, 2+ settled), st = Lily's stage. A player 4 or more below
+  // Lily always says yes, so Lily is never left without a partner.
+  // Each OVR point above Lily costs PT_ASK.gap, by stage (Eli, Dec 13, re-tune 3B): less in college, where a slightly better
+  // teammate says yes more often, and more as a pro, where a much better player rarely teams up with a weaker one.
+  var PT_ASK = { base: 0.65, rank: 0.5, gap: 0.06, gapBy: { college: 0.045, pro: 0.1 }, fit: 0.1, mate: 0.06, mateMax: 0.18, sure: -4, lo: 0.05, hi: 0.97 };
+  function ptAskOdds(d, fr, fit, mate, st) {
     if (d <= PT_ASK.sure) return { p: 1, why: ['She is rated below Lily: she always says yes'] };
     var p = PT_ASK.base, why = [], rk = PT_ASK.rank * (0.5 - fr), mt = Math.min(PT_ASK.mateMax, PT_ASK.mate * (mate || 0)), fa = fit === 'great' ? PT_ASK.fit : fit === 'poor' ? -PT_ASK.fit : 0;
+    var gp = d > 0 && PT_ASK.gapBy[st] != null ? PT_ASK.gapBy[st] : PT_ASK.gap;
     p += rk; why.push((rk >= 0 ? '+' : '') + Math.round(rk * 100) + '% Lily\'s ranking');
-    p -= PT_ASK.gap * d; if (d) why.push((d > 0 ? '-' : '+') + Math.round(Math.abs(PT_ASK.gap * d) * 100) + '% she is ' + Math.abs(Math.round(d)) + ' OVR ' + (d > 0 ? 'above' : 'below') + ' Lily');
+    p -= gp * d; if (d) why.push((d > 0 ? '-' : '+') + Math.round(Math.abs(gp * d) * 100) + '% she is ' + Math.abs(Math.round(d)) + ' OVR ' + (d > 0 ? 'above' : 'below') + ' Lily');
     p += fa; if (fa) why.push((fa > 0 ? '+' : '') + Math.round(fa * 100) + '% ' + fit + ' fit');
     p -= mt; if (mt) why.push('-' + Math.round(mt * 100) + '% she has a partner');
     return { p: Math.round(Math.max(PT_ASK.lo, Math.min(PT_ASK.hi, p)) * 100) / 100, why: why };
