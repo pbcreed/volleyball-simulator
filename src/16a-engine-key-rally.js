@@ -119,6 +119,8 @@
   // Eli, Dec 14 (2D, only when the hitter switches): the late second move's head start, seconds, for a defender who sees
   // through the hitter fully (krTellSee 1); level with her, half of it.
   var KR_LATE = { t: 0.3 };
+  // Eli, Dec 14 (5B): blockers show their move a beat earlier: how much more often a hitter sees it, and the most she can
+  var KR_SEEB = { early: 0.12, hi: 0.6 };
   var KR_TAP = { line: 'line', highline: 'line', cross: 'cross', cut: 'cross', middle: 'mid', poke: 'mid', roll: 'mid' };
   function krTellQ(h, plan) { return clamp(KR_TELL.q - KR_TELL.hide * clamp(((h.hit || 50) + aiIQ(h, plan)) / 2 - 40, 0, 50) / 50 - 0.1 * Math.min(1.2, spk(h, 'magician')), KR_TELL.lo, 0.97); }
   function krTellDraw(R, dir, swing, h, plan) {

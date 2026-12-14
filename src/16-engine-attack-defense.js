@@ -326,7 +326,11 @@
         };
       }
       // how often this hitter sees the block in time to change her shot (no dice); K4: a smart hitter sees it more often
-      function adjP() { var hsk = eff(hitter, 'hit', side, streak); return clamp(0.08 + ((iqAI && iqPart(plan, 'adj') ? (hsk + aiIQ(hitter, plan)) / 2 : hsk) - 50) / 70 + (sq === 'perfect' ? 0.08 : 0), 0.04, 0.45) * (0.3 + 0.7 * abM(hitter, 'vision')); }
+      // Eli, Dec 14 (5B, see the block before she swings): on the volleyball IQ engine blockers show their move a beat earlier,
+      // so every hitter sees it more often (KR_SEEB.early, up to KR_SEEB.hi); her Vision still decides how much of it she uses.
+      function adjP() { var hsk = eff(hitter, 'hit', side, streak), sb = iqAI && iqPart(plan, 'adj'); return clamp(0.08 + (sb ? KR_SEEB.early : 0) + ((sb ? (hsk + aiIQ(hitter, plan)) / 2 : hsk) - 50) / 70 + (sq === 'perfect' ? 0.08 : 0), 0.04, sb ? KR_SEEB.hi : 0.45) * (0.3 + 0.7 * abM(hitter, 'vision')); }
+      // Eli, Dec 14 (2D): each defender's late second move on a switched shot, seconds of head start (a blocker who is up: none)
+      function lateOf(bz) { return [0, 1].map(function (i) { return i === blI && bz !== 'none' ? 0 : KR_LATE.t * krTellSee(dps[i], hitter, plan); }); }
       // The chances finishAttack rolls, one home each (Eli, Dec 14, 3B): the rally draws its dice against these, and the
       // odds a player sees (atkOdds) are worked out from the very same functions, so the two can't drift apart.
       function missP(call, cam) {   // the call gets lost in transition (a mix-up between the two defenders)
@@ -399,8 +403,9 @@
               var hpA = spHitPt(Tm.cs, hitI, sqS); aimA = krAimArea(D.cs, hpA.y, dir);
               if (aim) aim = krAimClamp(aimA, aim); else if (iqAI && iqPart(plan, 'aim')) aim = krAimAI(aimA, spLoc(D.cs, spDefAt(spX, T, 1 - side, 1 - blI, blI, bz, dz, hpA)), iqW(hitter, plan));
               if (aim) spX.aim = aim; else delete spX.aim;
+              if (o.late && !over) spX.late = lateOf(bz);   // o.late: a shot she switched to, so the defenders make their late second move (2D)
               digWho = spDigAdj(spX, T, side, hitI, blI, bz, dz, dir, hardB, soft, sqS);
-              delete spX.aim;
+              delete spX.aim; delete spX.late;
             }
             // the same die as finishAttack's rD: a blocker gets a hand on 12% of the hard swings she blocks; then the spatial
             // model's digger, or the classic split
@@ -619,6 +624,12 @@
             player: hitter, opponent: dps[blI], now: krNow(manual, ev, T, plan), aims: jAreas,
             options: AK.can.map(function (t) { return { id: t, label: ATL[t], m: abM(hitter, t) || 0.5, swing: SWINGS.indexOf(t) >= 0 }; }),
             facts: { block: seenB, def: seenD, dir: dir, hitter: hitI, sq: sq === 'over' ? 'off' : sq }, ai: { tech: bestT, aim: krAim || null },
+            // Eli, Dec 14 (5B with 3B): her odds on each shot against the block she sees (taken as it looks: a fake that
+            // works fools her odds too), with the defenders' late second move when she changes her shot (2D). No dice.
+            odds: function (t, aim) {
+              var cS = faked ? CALLS.filter(function (c) { return CALLSET[c][0] === seenB && c !== 'fake3' && c !== 'fake4'; })[0] || call : call;
+              return atkOdds(t, cS, { hes: hes, aim: aim && jAreas[t] ? krAimClamp(jAreas[t], aim) : null, late: t !== dir });
+            },
             aimOk: function (a) { return a && isFinite(+a.u) && isFinite(+a.v) ? { u: +a.u, v: +a.v } : null; }
           }, krAdjDone);
           if (bestT !== dir) { dir = bestT; shot = SWINGS.indexOf(dir) >= 0 ? 'swing' : 'shot'; adjusted = true; fooled = faked; if (vsm) abU(hitter, 'vision'); }
@@ -684,7 +695,7 @@
           // hearing her partner) shows the new shot as she commits, and every defender who reads it makes a late second move:
           // KR_LATE.t seconds of head start toward the real shot, times how well she sees through this hitter (krTellSee).
           // A blocker who is up has no second move. No dice.
-          var lateW = adjusted && ev.sp && iqOn(plan) && !over ? [0, 1].map(function (i) { return i === blI && bz !== 'none' ? 0 : KR_LATE.t * krTellSee(dps[i], hitter, plan); }) : null;
+          var lateW = adjusted && ev.sp && iqOn(plan) && !over ? lateOf(bz) : null;
           if (ev.sp) { if (lateW) ev.sp.late = lateW; else delete ev.sp.late; }
           digWho = ev.sp && iqOn(plan) ? spDigAdj(ev.sp, T, side, hitI, blI, bz, dz, dir, hardD, soft, sq === 'option' ? 'tight' : over ? 'off' : sq) : null;
           if (bz !== 'none' && hardD && rD < 0.12) digI = blI;

@@ -146,6 +146,11 @@
       var bz = R.z === 'both' ? 'the blocks you read' : R.z === 'angle' ? 'an angle block' : 'a line block';
       return '<span class="krWhy krOdds"><span' + tipA('Your odds', 'This shot against ' + bz + ', as the court shows it: a kill ' + krPct(A.kill) + '%, blocked ' + krPct(A.blk) + '%, dug ' + krPct(A.up) + '%, your error ' + krPct(A.err) + '%' + (A.fault > 0.005 ? ', their net fault ' + krPct(A.fault) + '%' : '') + '. From the rally\'s own numbers: your Hit and power, the set, the shot and your aim, their block, and their defender getting there from her usual spot. Switch the block on the court to see the other one. It is your chance, not a promise.') + '>Kill ' + krPct(A.kill) + '% · blocked ' + krPct(A.blk) + '% · dug ' + krPct(A.up) + '%</span></span>';
     }
+    if (d.kind === 'adjust' && s.tech) {   // Eli, Dec 14 (5B): against the block she sees as she goes up
+      var J = krOdds(d, JSON.stringify(['j', s.tech, s.aim || null]), function () { return d.odds(s.tech, s.aim || null); });
+      if (!J) return '';
+      return '<span class="krWhy krOdds"><span' + tipA('Your odds', 'This shot against the block you see going up: a kill ' + krPct(J.kill) + '%, blocked ' + krPct(J.blk) + '%, dug ' + krPct(J.up) + '%, your error ' + krPct(J.err) + '%. A shot you change to gives their defenders a late second move, and a blocker who sold a fake fools these numbers too. It is your chance, not a promise.') + '>Kill ' + krPct(J.kill) + '% · blocked ' + krPct(J.blk) + '% · dug ' + krPct(J.up) + '%</span></span>';
+    }
     return '';
   }
   function krOwnHtml(K, d, s) {

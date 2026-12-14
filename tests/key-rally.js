@@ -328,7 +328,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     var odCls = function (a, nx) { if (!nx) return null; if (nx.a === 'aerr' || nx.a === 'whistle' || (nx.a === 'net' && nx.s === a.s)) return 'err'; if (nx.a === 'block') return 'blk'; if (nx.a === 'net') return 'fault'; if (nx.a === 'kill') return 'kill'; if (nx.a === 'dig') return 'up'; return null; };
     var odSpot = function (d) { var f = d.info || {}; return f.role === 'block' || !d.area || !f.bases || !f.bases[f.call] ? null : krClamp(d.area, f.bases[f.call]); };
     var odAsk = function (d) {
-      try { if (d.kind === 'defend' && d.odds) return d.odds((d.info || {}).role === 'block' ? d._ai.tech : d.info.call, odSpot(d)); if (d.kind === 'attack' && d.odds && d.see) return d.odds(d._ai.tech, !!d._ai.hes, null, d.see.calls); }
+      try { if (d.kind === 'defend' && d.odds) return d.odds((d.info || {}).role === 'block' ? d._ai.tech : d.info.call, odSpot(d)); if (d.kind === 'attack' && d.odds && d.see) return d.odds(d._ai.tech, !!d._ai.hes, null, d.see.calls); if (d.kind === 'adjust' && d.odds) return d.odds(d._ai.tech, null); }
       catch (e) { od.threw++; }
       return null;
     };
@@ -370,6 +370,18 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
       } finally { KR_LATE.t = t0L; }
     });
     out.lt = lt;
+    // 5B (Eli, Dec 14): blockers show their move a beat earlier, so hitters see the block and change their shot more often
+    var sb = { att: [0, 0], adj: [0, 0] }, e0 = KR_SEEB.early;
+    [e0, 0].forEach(function (eB, w) {
+      KR_SEEB.early = eB;
+      try {
+        for (var q = 0; q < 30; q++) {
+          var tq = teams(7500 + q, 8.25, 'f', 24), Mq = seededSim(tq.us, tq.them, 2, plan(24, 'f', { iq: true }), 'best3', 7700 + q);
+          Mq.rallies.forEach(function (rr) { rr.ev.forEach(function (e) { if (e.a !== 'attack' || e.shot === 'free' || e.over) return; sb.att[w]++; if (e.adj) sb.adj[w]++; }); });
+        }
+      } finally { KR_SEEB.early = e0; }
+    });
+    out.sb = sb;
     return out;
   })()`));
 
@@ -413,6 +425,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.od.same && !r.od.threw, 'her odds (3B): worked out at every decision they draw no dice and change nothing (4 matches, 12U to elite)');
   check(r.od.def.n > 1500 && r.od.atk.n > 500 && odGap(r.od.def) < 0.04 && odGap(r.od.atk) < 0.05, 'her odds are honest (shown/real %, 140 pro matches): on defense ' + odTxt(r.od.def) + ' over ' + r.od.def.n + ' attacks; on her attack ' + odTxt(r.od.atk) + ' over ' + r.od.atk.n);
   check(r.lt.n > 50 && r.lt.bad === 0 && r.lt.up[0] / r.lt.sw[0] > r.lt.up[1] / r.lt.sw[1] + 0.03, 'late second move (2D): only on switched shots and within ' + 'its limit (' + r.lt.n + ' moves, ' + r.lt.bad + ' wrong); switched shots kept up ' + (100 * r.lt.up[0] / r.lt.sw[0]).toFixed(0) + '% of ' + r.lt.sw[0] + ' with it, ' + (100 * r.lt.up[1] / r.lt.sw[1]).toFixed(0) + '% of ' + r.lt.sw[1] + ' without');
+  check(r.sb.adj[0] / r.sb.att[0] > r.sb.adj[1] / r.sb.att[1] + 0.05, 'seeing the block (5B): pro hitters change their shot on ' + (100 * r.sb.adj[0] / r.sb.att[0]).toFixed(0) + '% of ' + r.sb.att[0] + ' attacks, ' + (100 * r.sb.adj[1] / r.sb.att[1]).toFixed(0) + '% with the block shown no earlier');
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   if (r.bad.length) console.log('  first problems: ' + r.bad.join('\n                  '));
 
