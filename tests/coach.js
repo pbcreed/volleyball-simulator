@@ -6,7 +6,7 @@
 //  3. Kept after a reload; computer and phone take the same steps to the same pair from the same seed.
 //  4. Lily's career is a different mode: a save with a Lily career is byte-for-byte the same after a coach is started,
 //     a pair is made and weeks are played. Lily's career screens have no Coach tab.
-//  5. Rules: only signed players can be paired, one pair at a time (the recruiting rules have their own check, coach-recruiting).
+//  5. Rules: only signed players can be paired, a second pair can be made (the recruiting rules have their own check, coach-recruiting; several pairs: coach-courts).
 //  6. A pair ends cleanly; the week trains the pair and repeats exactly; the pair's matches are the engine's.
 //  7. The calendar: days and weeks pass by button, two seasons repeat exactly from the same seed, the pair stays together.
 //  8. A coach seat saved inside a Lily career by an older build is ended on load: the pair are plain world players again.
@@ -176,7 +176,7 @@ const goTab = async (page, v) => { await page.locator('#coNav .nb[data-v=' + v +
       var a = G[G.length - 1], b = G.filter(function (p) { return p.by === a.by && p !== a; }).pop();
       var snap = JSON.stringify([a, b]); var r0 = c.coach.r, wr = W.r, dk = JSON.stringify(c.dk); out.unsigned = coPairUp(c, a.i, b.i) === null; var pr = coPair(c, a.i, b.i);
       out.pairDice = c.coach.r === r0 + 1 && W.r === wr && JSON.stringify(c.dk) === dk;
-      c.coach.yes = [G[1].i, G.filter(function (p) { return p.by === G[1].by && p !== G[1]; })[0].i]; out.oneAtATime = coPairUp(c, c.coach.yes[0], c.coach.yes[1]) === null; c.coach.yes = [];
+      c.coach.yes = [G[1].i, G.filter(function (p) { return p.by === G[1].by && p !== G[1]; })[0].i]; out.second = coCanPair(c, c.coach.yes[0], c.coach.yes[1]) === true; c.coach.yes = [];
       var c2 = JSON.parse(JSON.stringify(c)), W2 = c2.world; wdById(W2, a.i).st = 'x'; coWeek(c2); out.weekEnds = c2.coach.pairs.length === 0 && c2.coach.hist.length === 1 && !wdById(W2, b.i).s && !wdById(W2, b.i).co;
       var c3 = JSON.parse(JSON.stringify(c)), W3 = c3.world, strip = function (cc) { var q = JSON.parse(JSON.stringify(cc)); delete q.coach; q.world.P = q.world.P.filter(function (p) { return p.i !== a.i && p.i !== b.i; }); return JSON.stringify(q); };
       var o0 = [wdById(W3, a.i).o, wdById(W3, b.i).o], bef = strip(c3), cd = JSON.stringify(c3.dk), r0 = c3.coach.r; coWeek(c3); var p3 = c3.coach.pairs[0];
@@ -207,7 +207,7 @@ const goTab = async (page, v) => { await page.locator('#coNav .nb[data-v=' + v +
     check(R.noSeatSame, 'the week\'s hook does nothing without a seat');
     check(R.again, 'a coach\'s career has one seat');
     check(R.pairDice, 'making the pair uses one roll of the seat\'s own dice and none of the career\'s or the world\'s');
-    check(R.unsigned && R.oneAtATime, 'only signed players can be paired, and one pair at a time for now');
+    check(R.unsigned && R.second, 'only signed players can be paired, and a coach with a pair can make another (several pairs: coach-courts)');
     check(R.weekKeeps && R.weekEnds, 'the week\'s hook touches only the pair and the seat (not the rest of the world) and ends a pair the world has parted');
     check(R.trained, 'a week trains the pair: a plan (Balanced to start), energy moves, a line for last week, one roll of the seat\'s dice');
     check(R.repeat && R.grew > 0, 'thirty weeks of training repeat exactly and the players improve (+' + R.grew + ' skill points for one of them)');

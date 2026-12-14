@@ -16,6 +16,7 @@
   function coStepDay(c) {
     if (!coHas(c)) return 'none';
     if (coWaits(c)) return 'need';
+    if (coDayOn(c)) coCommit(c);   // a match day left open with nothing waiting (a save from an older build whose bracket has since changed): close it
     coSettle(c);
     if (c.day < 6) { c.day++; return 'day'; }
     wdWeek(c.world, c.year, c.week, null, null, coPlayFn(c));
@@ -48,17 +49,18 @@
     return '<button type="button" class="contb' + (nd ? ' need' : '') + '" data-co="cont"' + (coBusy ? ' disabled' : '') + tipA('Continue', nd ? 'Your pair\'s match waits for you. Continue takes you to it.' : 'Skips ahead week by week and stops at: ' + ns + '. It also stops sooner for a match day, an injury, or when your pair moves on.') + '><span>' + (nd ? 'Go to it' : 'Continue') + ' &#9656;</span><small>' + esc(nd ? 'Needs you: ' + nd : 'Stops at: ' + ns) + '</small></button>';
   }
   function coHudHtml(c) {
-    var co = c.coach, P = coPair0(c), nx = coNextEv(c), tot = co.pairs.reduce(function (a, pr) { return [a[0] + (pr.w || 0), a[1] + (pr.l || 0)]; }, [0, 0]);
+    var co = c.coach, P = coPair0(c), nx = coNextEv(c), np = co.pairs.length, tot = co.pairs.reduce(function (a, pr) { return [a[0] + (pr.w || 0), a[1] + (pr.l || 0)]; }, [0, 0]);
     var av = '<span class="mav px coav" aria-hidden="true">' + esc(co.n.charAt(0).toUpperCase()) + '</span>', job = 'Private coach · since ' + co.y0;
-    var pairT = P ? esc(coFirst(P.ps[0]) + ' + ' + coFirst(P.ps[1])) : 'None', date = cmMon(c.week) + ' ' + c.year;
+    var pairT = np > 1 ? np + ' pairs' : P ? esc(coFirst(P.ps[0]) + ' + ' + coFirst(P.ps[1])) : 'None', date = cmMon(c.week) + ' ' + c.year;
+    var pairsTip = co.pairs.map(function (pr) { var ps = coPlayers(c, pr); return ps ? ps[0].n + ' and ' + ps[1].n + ', ' + wdDiv(c.world.y - ps[0].by) + ', since ' + pr.y0 : ''; }).filter(function (x) { return x; }).join('\n');
     if (LAY() === 'phone') {
-      var all = job + '\nPair: ' + (P ? P.ps[0].n + ' and ' + P.ps[1].n + ', ' + wdDiv(c.world.y - P.ps[0].by) : 'none yet') + '\nMatches ' + tot[0] + '-' + tot[1] + (nx ? '\nNext event: ' + nx.name + (nx.inW ? ', in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : ', this week') : '') + '\nWeek ' + c.week + ' · ' + date;
+      var all = job + '\n' + (np > 1 ? 'Pairs:\n' + pairsTip : 'Pair: ' + (P ? P.ps[0].n + ' and ' + P.ps[1].n + ', ' + wdDiv(c.world.y - P.ps[0].by) : 'none yet')) + '\nMatches ' + tot[0] + '-' + tot[1] + (nx ? '\nNext event: ' + nx.name + (nx.inW ? ', in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : ', this week') : '') + '\nWeek ' + c.week + ' · ' + date;
       return '<div class="pstrip tt" tabindex="0"' + tipA('Coach ' + co.n, all) + '>' + av + '<span class="psm"><b>Coach ' + esc(co.n) + '</b><br><span>Wk ' + c.week + ' · ' + date + '</span></span><span class="psr">' + pairT + '<br>' + tot[0] + '-' + tot[1] + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (coBusy ? '' : '<div class="phone-cont">' + cokHtml(c) + coContBtn(c) + '</div>');
     }
     var chips = [
-      bChip('Pair', pairT, 'Your pair', P ? P.ps[0].n + ' and ' + P.ps[1].n + ', playing ' + wdDiv(c.world.y - P.ps[0].by) + ' since ' + P.pr.y0 + '.' : 'No pair yet. Ask two players on Recruit.'),
-      bChip('Matches', tot[0] + '-' + tot[1], 'Matches', 'Your pair\'s own matches, won and lost.'),
-      bChip('Next', nx ? esc(nx.name) : 'None', 'Next event', nx ? (nx.inW ? 'In ' + nx.inW + ' week' + (nx.inW > 1 ? 's' : '') : 'This Saturday') + '. The season is on Calendar.' : 'No event is left for your pair this season.'),
+      bChip(np > 1 ? 'Pairs' : 'Pair', np > 1 ? String(np) : pairT, np > 1 ? 'Your pairs' : 'Your pair', np > 1 ? pairsTip : P ? P.ps[0].n + ' and ' + P.ps[1].n + ', playing ' + wdDiv(c.world.y - P.ps[0].by) + ' since ' + P.pr.y0 + '.' : 'No pair yet. Sign two players on Recruit.'),
+      bChip('Matches', tot[0] + '-' + tot[1], 'Matches', 'Your pairs\' own matches, won and lost.'),
+      bChip('Next', nx ? esc(nx.name) : 'None', 'Next event', nx ? (nx.inW ? 'In ' + nx.inW + ' week' + (nx.inW > 1 ? 's' : '') : 'This Saturday') + '. The season is on Calendar.' : 'No event is left for your pairs this season.'),
       bChip('Wk ' + c.week, date, 'Calendar', 'Week ' + c.week + ' of 52.')
     ];
     return '<div class="bbar"><div class="bwho">' + av + '<div><div class="bnm">Coach ' + esc(co.n) + '</div><div class="bsub">' + job + '</div></div></div><div class="bchips">' + chips.join('') + '</div>' + cokHtml(c) + coContBtn(c) + '</div>';
@@ -67,10 +69,11 @@
     var L = [], at = 'data-co', co = c.coach, P = coPair0(c), w = coWaits(c), nx = coNextEv(c);
     if (w) L.push(wlItem('Match day', esc(w.ev), at, 'home', 'hot'));
     if (!P) L.push(coPairable(c).length ? wlItem('No pair yet', 'Two can be paired', at, 'squad', 'hot') : wlItem('No pair yet', co.yes.length ? co.yes.length + ' signed' : 'Sign two players', at, 'recruit', 'warn'));
-    else {
-      var V = coPlanView(c, P.pr);
-      P.ps.forEach(function (p, i) { var st = V.st[i]; if (st.inj) L.push(wlItem(esc(coFirst(p)) + ' is hurt', 'Out ' + st.inj + ' wk' + (st.inj > 1 ? 's' : ''), at, 'squad', 'hot')); else if (st.e < 30) L.push(wlItem(esc(coFirst(p)) + ': low energy', Math.round(st.e) + ' of 100', at, 'train', 'warn')); });
-    }
+    else co.pairs.forEach(function (pr) {
+      var ps = coPlayers(c, pr); if (!ps) return; var V = coPlanView(c, pr);
+      ps.forEach(function (p, i) { var st = V.st[i]; if (st.inj) L.push(wlItem(esc(coFirst(p)) + ' is hurt', 'Out ' + st.inj + ' wk' + (st.inj > 1 ? 's' : ''), at, 'squad', 'hot')); else if (st.e < 30) L.push(wlItem(esc(coFirst(p)) + ': low energy', Math.round(st.e) + ' of 100', at, 'train', 'warn')); });
+    });
+    if (P && coPairable(c).length && co.pairs.length < CO_PAIRS) L.push(wlItem('A new pair', 'Two can be paired', at, 'squad', 'warn'));
     if (nx && !w) L.push(wlItem(esc(nx.name), nx.inW ? 'in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : 'this Saturday', at, 'cal'));
     return L.join('');
   }
@@ -107,13 +110,13 @@
     if (coWaits(c)) { coTab = 'home'; return; }
     var y0 = c.year, n = 0, r, pr;
     do { r = coStepWeek(c); n++; pr = c.coach.pairs[0]; }
-    while (r === 'week' && n < 53 && c.year === y0 && !(pr && pr.lw && (pr.lw.ev || pr.lw.hurt[0] || pr.lw.hurt[1])) && !(n > 0 && !pr && c.coach.hist.length && c.coach.hist[0].y1 === c.world.y && c.news && c.news[0] && c.news[0].w === c.week - 1 && /moved on|separate ways/.test(c.news[0].t)));
+    while (r === 'week' && n < 53 && c.year === y0 && !c.coach.pairs.some(function (x) { return x.lw && (x.lw.ev || x.lw.hurt[0] || x.lw.hurt[1]); }) && !(n > 0 && !pr && c.coach.hist.length && c.coach.hist[0].y1 === c.world.y && c.news && c.news[0] && c.news[0].w === c.week - 1 && /moved on|separate ways/.test(c.news[0].t)));
     if (coWaits(c)) coTab = 'home';
   }
   function coModeAct(a, b) {
     var c = C.co;
     if (a === 'new') { if (c && coHas(c)) return; var D = coDraftGet(); coNew(($('coName') || {}).value, null, { bg: D.bg, at: D.at, ls: D.ls }); coDraft = null; coView = 0; coTab = 'recruit'; sfx('blip', 0.8); }
-    else if (a === 'erase') { if (coBusy) return; if (Date.now() - coEraseAt < 4000) { C.co = null; coEraseAt = 0; coTab = 'home'; cokSet(false); } else { coEraseAt = Date.now(); renderCO(); return; } }
+    else if (a === 'erase') { if (coBusy) return; if (Date.now() - coEraseAt < 4000) { C.co = null; coEraseAt = 0; coTab = 'home'; coSel = ''; LIVE.on = false; LIVE.M = {}; LIVE.plan = {}; LIVE.end = {}; cokSet(false); } else { coEraseAt = Date.now(); renderCO(); return; } }
     else if (!c) return;
     else if (a === 'tab') { var v = b.dataset.v; if (!CO_TABS.some(function (t) { return t[0] === v; }) || (v === coTab && !coView)) return; coTab = v; coView = 0; renderCO(); window.scrollTo(0, 0); return; }
     else if (a === 'clkgo') { cokSet(!COK.on); return; }
@@ -175,6 +178,7 @@
   }
   function cokTick() {
     var c = C.co, now = Date.now(), dt = Math.min(now - COK.t, 250); COK.t = now;
+    coLiveTick(c, dt);   // the match day's courts keep their own time (src/36b)
     if (!COK.on) return;
     if (!c || !coHas(c)) { COK.on = false; return; }
     if (COK.down) return;   // a press is half way down: a redraw now would swallow the click
@@ -188,7 +192,7 @@
     if (r === 'week') { save(true); renderCO(); } else cokDraw();
   }
   setInterval(cokTick, 40);
-  document.addEventListener('visibilitychange', function () { if (document.hidden && COK.on) cokSet(false); });   // a hidden game never plays on by itself
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { if (LIVE.on) { LIVE.on = false; save(); } if (COK.on) cokSet(false); } });   // a hidden game never plays on by itself
   $('coRoot').addEventListener('pointerdown', function () { COK.down = true; });
   ['pointerup', 'pointercancel'].forEach(function (k) { window.addEventListener(k, function () { COK.down = false; }); });
   document.addEventListener('keydown', function (e) {
