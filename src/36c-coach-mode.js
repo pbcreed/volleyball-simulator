@@ -5,10 +5,10 @@
   var CO_MODE_V = 1, coBusy = false, coEraseAt = 0;
   var CO_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   // a new coach: a fresh world from its own seed, with last season played out so entry lists and rankings have history
-  function coNew(name, seed) {
+  function coNew(name, seed, mk) {
     var c = { v: CO_MODE_V, year: CM_Y0, week: 1, day: 0, seed: seed == null ? newSeed() : seed };
     c.world = cmWorldMake(c, c.seed);
-    coStart(c, name);
+    coStart(c, name, mk);   // mk: the coach's sheet { bg, at, ls } (src/36a coSetup); without one the coach is a plain 6 in everything
     C.co = c; return c;
   }
   // one day on. 'need': the pair's match waits (only with "Stop for their matches" on). On Sunday night the world plays
@@ -39,7 +39,7 @@
   var CO_TABS = [['home', 'Home', 'home'], ['squad', 'Squad', 'team'], ['train', 'Train', 'train'], ['recruit', 'Recruit', 'flag'], ['cal', 'Calendar', 'cal'], ['office', 'Office', 'cup']];
   function coStartHtml() {
     return '<section class="panel">' + coHead('flag', 'Coach Mode', 'Your own career as a coach, in its own world of players. It starts with one junior pair you ask yourself: plan their training week, follow their events, watch their matches and talk to them at time-outs and between sets. Lily\'s career is a different mode and is not touched.') +
-      '<div class="costart"><input type="text" id="coName" maxlength="20" placeholder="Your name" aria-label="Your name as a coach" autocomplete="off"><button type="button" class="btn" data-co="new">Start coaching</button></div></section>';
+      coMakeHtml(true) + '</section>';
   }
   // what Continue runs to
   function coStopTxt(c) { var nx = coNextEv(c); return nx ? nx.name + (nx.inW ? ' · ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : ' · this week') : 'the new season'; }
@@ -90,7 +90,7 @@
     R.setAttribute('data-look', 'youth'); lookSync();
     R.classList.toggle('watching', !!coBusy); R.classList.toggle('nocar', !has);
     if (!has) { COK.on = false; $('coHud').innerHTML = ''; $('coNav').innerHTML = ''; $('coInbox').innerHTML = ''; $('coScreen').innerHTML = coStartHtml(); sprFlush(); return; }
-    var F = document.activeElement, fa = F && F.closest && F.closest('#coHud, #coNav') ? [F.getAttribute('data-co'), F.getAttribute('data-v')] : null;
+    var F = document.activeElement, fa = F && F.closest && F.closest('#coHud, #coNav') ? [F.getAttribute('data-co'), F.getAttribute('data-v')] : null, fk = F && F.closest && F.closest('#coScreen') && F.getAttribute('data-k') ? [F.getAttribute('data-co'), F.getAttribute('data-k'), F.getAttribute('data-d')] : null;
     COK.held = COK.on ? cokHeld(c) : '';
     $('coHud').innerHTML = coHudHtml(c);
     var T = { home: coHomeHtml, squad: coSquadHtml, train: coTrainHtml, recruit: coRecruitHtml, cal: coCalHtml, office: coOfficeHtml }[coTab] || coHomeHtml;
@@ -98,6 +98,7 @@
     $('coInbox').innerHTML = ph ? '' : inboxHtml(c, coBubble, 'co');
     if (!ph || coTab === 'home') inboxSeen(c);
     if (fa && fa[0]) { var nb = document.querySelector(':is(#coHud, #coNav) [data-co="' + fa[0] + '"]' + (fa[1] ? '[data-v="' + fa[1] + '"]' : '')); if (nb) nb.focus(); }
+    if (fk) { var kb = document.querySelector('#coScreen [data-co="' + fk[0] + '"][data-k="' + fk[1] + '"][data-d="' + fk[2] + '"]'); if (kb && !kb.disabled) kb.focus(); }
     sprFlush();
     if ((coTab === 'home' || !T) && coHeroLooks() && $('coHero')) { HERO_ID = 'coHero'; heroLoop(); }
   }
@@ -111,10 +112,10 @@
   }
   function coModeAct(a, b) {
     var c = C.co;
-    if (a === 'new') { if (c && coHas(c)) return; coNew(($('coName') || {}).value); coTab = 'recruit'; sfx('blip', 0.8); }
+    if (a === 'new') { if (c && coHas(c)) return; var D = coDraftGet(); coNew(($('coName') || {}).value, null, { bg: D.bg, at: D.at, ls: D.ls }); coDraft = null; coView = 0; coTab = 'recruit'; sfx('blip', 0.8); }
     else if (a === 'erase') { if (coBusy) return; if (Date.now() - coEraseAt < 4000) { C.co = null; coEraseAt = 0; coTab = 'home'; cokSet(false); } else { coEraseAt = Date.now(); renderCO(); return; } }
     else if (!c) return;
-    else if (a === 'tab') { var v = b.dataset.v; if (!CO_TABS.some(function (t) { return t[0] === v; }) || v === coTab) return; coTab = v; renderCO(); window.scrollTo(0, 0); return; }
+    else if (a === 'tab') { var v = b.dataset.v; if (!CO_TABS.some(function (t) { return t[0] === v; }) || (v === coTab && !coView)) return; coTab = v; coView = 0; renderCO(); window.scrollTo(0, 0); return; }
     else if (a === 'clkgo') { cokSet(!COK.on); return; }
     else if (a === 'clksp') { COK.sp = clamp(+b.dataset.v || 2, 1, 3); COK.acc = 0; cokKeep(); cokDraw(); return; }
     else if (coBusy) return;

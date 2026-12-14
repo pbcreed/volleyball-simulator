@@ -45,15 +45,18 @@
   // things up faster, above it slower, so a player nobody coaches specially ends up about where the world expected her,
   // and good or bad coaching moves her a few points around that. Used for a coach's players, never for Lily or her partner.
   var FP_TAL = { k: 1.6, g: 4, lo: 0.5, hi: 4 };
-  function fpTalent(p, age) { return p.pt == null ? 1 : clamp(FP_TAL.k * Math.exp((p.pt * wdAgeF(age) - p.o) / FP_TAL.g), FP_TAL.lo, FP_TAL.hi); }
-  function fpTrainWeek(p, st, t, age, yrFrac, B, ev) {
+  // lift (optional): rating points added to where her curve points, for a player whose coaching is better or worse than ordinary
+  function fpTalent(p, age, lift) { return p.pt == null ? 1 : clamp(FP_TAL.k * Math.exp((p.pt * wdAgeF(age) + (lift || 0) - p.o) / FP_TAL.g), FP_TAL.lo, FP_TAL.hi); }
+  // o (optional, a coach's doing; left out it is exactly the plain week): lift rating points on where her talent settles (fpTalent), risk times her injury risk, tire times the energy a week costs her
+  function fpTrainWeek(p, st, t, age, yrFrac, B, ev, o) {
+    o = o || {};
     var out = { ups: [], hurt: 0, spurt: bodyGrowAt(p.bd, age + yrFrac) ? 1 : 0 };
     if (st.inj > 0) { st.inj--; st.e = clamp(st.e + 25, 0, 100); bodyWeek(p.bd, { rec: 2 }, age); return out; }
     if (ev) { st.e = clamp(st.e + 12, 0, 100); bodyWeek(p.bd, { hit: 1, block: 0.6, def: 0.8, pass: 0.6, serve: 0.4, set: 0.5, sand: 0.5 }, age); return out; }
     var R = trCalc(p, t, { B: B, age: age, energy: st.e, base: 20 });
-    out.ups = fpGain(p, R.x, clamp(st.e / 70, 0.45, 1.1) * fpTalent(p, age), age);
+    out.ups = fpGain(p, R.x, clamp(st.e / 70, 0.45, 1.1) * fpTalent(p, age, o.lift), age);
     bodyWeek(p.bd, t, age);
-    st.e = clamp(st.e + R.dE, 0, 100);
-    if (rnd() < R.risk) { out.hurt = st.inj = trInjWeeks(R); st.injN = (st.injN || 0) + 1; }
+    st.e = clamp(st.e + (R.dE < 0 ? R.dE * (o.tire || 1) : R.dE), 0, 100);
+    if (rnd() < R.risk * (o.risk || 1)) { out.hurt = st.inj = trInjWeeks(R); st.injN = (st.injN || 0) + 1; }
     return out;
   }
