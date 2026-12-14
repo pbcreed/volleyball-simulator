@@ -325,7 +325,8 @@ async function decide(page, touch, label, step) {
     if (mineK && cur.d.sel.tech) { assert(/Your error \d+(–\d+)?%/.test(sum), `her own error chance shows for her pick (${sum.slice(0, 90)})`); owns++; }
     if (!mineK) assert(!/Your error/.test(sum), 'no error chance on a decision that isn\'t her own serve or swing');
     // Eli, Dec 14 (3B, replacing 4B's "nothing about their answer"): her odds on the ball, on her attack and her defense
-    if (s.d.kind === 'attack' && cur.d.sel.tech) { assert(/Kill \d+% · blocked \d+% · dug \d+%/.test(sum), `her odds show for her swing (${sum.slice(0, 120)})`); odds++; }
+    // 5B: the adjust step too, against the block she sees
+    if ((s.d.kind === 'attack' || s.d.kind === 'adjust') && cur.d.sel.tech) { assert(/Kill \d+% · blocked \d+% · dug \d+%/.test(sum), `her odds show for her swing (${sum.slice(0, 120)})`); odds++; }
     else if (s.d.kind === 'defend') { assert(/Dig: [a-z ]+ \d+%/.test(sum), `her dig odds show on defense (${sum.slice(0, 120)})`); odds++; }
     else assert(!/\b(ace|kill|block(ed)?|dug|dig)\b:? [a-z ]*\d+%/i.test(sum), 'no odds on a decision that has none (' + s.d.kind + ')');
   }

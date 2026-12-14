@@ -79,7 +79,7 @@ Test in proportion to the change. Never delete or weaken a check to get a pass, 
 | `key-rally-motion` | Key rallies play smoothly frame by frame: no jumps or impossible speeds, held decisions, no camera snaps, teammates never on top of each other, no sliding poses | about 30 s |
 | `match-motion` | Watched matches play smoothly frame by frame: no jumps, runs at real sand speeds, no pose flashes, no sliding passes or sets, no ball skips | about 25 s |
 | `ai-iq` | Volleyball IQ: off is exact, on is repeatable, no manual bonus, no peeking at the hidden shot | about 13 s |
-| `key-rally` | Key rally decisions: copying the AI gives the AI's match, commitment, perception, her odds draw no dice and are honest, the late second move comes only on switched shots | about 50 s |
+| `key-rally` | Key rally decisions: copying the AI gives the AI's match, commitment, perception, her odds draw no dice and are honest, the late second move comes only on switched shots, hitters see the block more often | about 55 s |
 | `spatial` | The hidden spatial model changes no results and obeys physics | about 2 s |
 | `match-dice` | Each match uses only its own seeded dice; screens never draw game dice | about 1 s |
 | `engine` | The match engine (`src/10` to `src/16a`) plays seeded matches in plain Node, no browser: identical to the balance baseline, and it never touches the page, storage or screen code | about 15 s |
