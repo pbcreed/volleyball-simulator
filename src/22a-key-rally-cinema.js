@@ -51,6 +51,11 @@
       if (big) slow.push({ t0: a.t - FX.slowBigPre, t1: a.t + FX.slowBigPost, k: FX.slowBig });
       else if (fin) slow.push({ t0: a.t - FX.slowSoftPre, t1: a.t + FX.slowSoftPost, k: FX.slowSoft });
     });
+    // Eli, Dec 14: when Lily sees the block and changes her pick, say so by her as she swings
+    tl.acts.forEach(function (a, j) {
+      var e = EV[j]; if (!e || a.a !== 'attack' || !(a.s === 0 && a.i === me) || !e.adj) return;
+      var pl0 = arena.sides[0][me]; if (pl0) tags.push({ pl: pl0, txt: 'Switched!', t0: a.t, t1: a.t + 1.3, res: Infinity, good: null, row: 1, stamp: 'switch' });
+    });
     // 4C: the turning point, the touch that decided the rally (not hers, not a hero shot): an error, a touch the losing
     // side got poorly, else the winners' last dig that kept the rally alive
     var best = null;
@@ -110,9 +115,11 @@
       var dx = b1.x - b0.x, dy = b1.y - b0.y, L = Math.sqrt(dx * dx + dy * dy);
       if (L > 2) items.push({ d: clamp(arena.ball.d, 0, 1) - 0.0005, draw: function () {
         var ux = dx / L, uy = dy / L;
-        [[-3, 9], [0, 14], [3, 9]].forEach(function (q) {
-          var ox = -uy * q[0], oy = ux * q[0], sx = b1.x - ux * 5 + ox, sy = b1.y - 1 - uy * 5 + oy;
-          cx.globalAlpha = 0.55; line(sx, sy, sx - ux * q[1], sy - uy * q[1], white);
+        // Eli, Dec 14: a hard ball must feel fast. Five streaks, longer the faster it moves, and a hot core right behind it
+        var sp = Math.min(2.2, 0.8 + L / 14);
+        [[-6, 8], [-3, 16], [0, 26], [3, 16], [6, 8]].forEach(function (q, i) {
+          var ox = -uy * q[0], oy = ux * q[0], sx = b1.x - ux * 5 + ox, sy = b1.y - 1 - uy * 5 + oy, ln = Math.round(q[1] * sp);
+          cx.globalAlpha = i === 2 ? 0.8 : 0.5; line(sx, sy, sx - ux * ln, sy - uy * ln, i === 2 ? tok('--fx-hard') : white);
         });
         cx.globalAlpha = 1;
       } });

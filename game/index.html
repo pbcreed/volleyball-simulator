@@ -6743,7 +6743,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     net: 520, netPx: 2, netReach: 0.22,    // net ripple: how long, how far the mesh moves, how far along the net it spreads
     // the key rally replay (K7, Eli 2026-12-07; times in seconds of replay time)
     camZoom: 0.30, camLead: 0.4, camEase: 220,      // action camera: how far in, how far it leans toward the next touch, how slowly it follows (ms)
-    slowBig: 0.3, slowBigPre: 0.3, slowBigPost: 0.55, slowSoft: 0.7, slowSoftPre: 0.08, slowSoftPost: 0.22,   // replay slow motion (Dec 13): speed and seconds around a big moment (hard swing, block, strong dig) and a light one (cut, roll, soft swing)
+    slowBig: 0.3, slowBigPre: 0.3, slowBigPost: 0.12, slowSoft: 0.7, slowSoftPre: 0.08, slowSoftPost: 0.22,   // replay slow motion (Dec 13): speed and seconds around a big moment (slow before contact, a beat at it, then the ball flies at full speed: Dec 14) (hard swing, block, strong dig) and a light one (cut, roll, soft swing)
     slowCall: 0.12,                                  // replay speed as a close ball lands (her touches and the turning point play at full speed since Dec 7)
     speedRun: 170,                                   // a player running faster than this (world px/s) trails speed lines
     // after a key rally (Eli, 2026-12-07: less dead time, and a hard swing's ball bounces)
@@ -8153,10 +8153,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var KR_READ_FX = { stop: 150, win: 320 };   // ms the step freezes, and how long that freeze is let through (src/22-match-playback)
   function krReadMoment(R, K, t0, t1, motion) {
     var j = K && K.hist ? K.hist.length - 1 : -1, h = j >= 0 ? K.hist[j] : null; if (!h) return;
+    var swE = R.tl.acts.filter(function (a) { return a.a === 'attack' && a.s === 0 && a.i === K.ci && a.t > t0 && a.t <= t1; })[0];   // Dec 14: she saw the block and changed her pick: say so as she swings
+    if (swE) { var swEv = tlrEvs(R.r, R.tl)[R.tl.acts.indexOf(swE)]; if (swEv && swEv.adj) { R.tags = (R.tags || []).concat([{ pl: arena.sides[0][K.ci], txt: 'Switched!', t0: swE.t, t1: swE.t + 1.3, res: Infinity, good: null, row: 1, stamp: 'switch' }]); } }
     var f = krOutcome(K, h, R.r.ev, R.tl, 0), rs = f && f.read === true && f.mine ? kcResT(R.tl, h) : null;
     if (rs == null || !isFinite(rs) || rs <= t0 || rs > t1) return;
     var her = arena.sides[0][K.ci], mate = arena.sides[0][1 - K.ci];
-    R.tags = [{ pl: her, txt: f.called === true ? 'Called it!' : 'Read it!', t0: rs, t1: rs + 1.5, res: Infinity, good: null, row: 0, stamp: 'read' }];
+    R.tags = (R.tags || []).concat([{ pl: her, txt: f.called === true ? 'Called it!' : 'Read it!', t0: rs, t1: rs + 1.5, res: Infinity, good: null, row: 0, stamp: 'read' }]);
     if (mate) R.tags.push({ pl: mate, txt: KC_CHEER[(K.k * 3 + j) % KC_CHEER.length], t0: rs + 0.25, t1: rs + 1.6, res: Infinity, good: null, stamp: 'cheer' });
     R.cues.push({ t: rs, fn: function () {
       var nw = performance.now(), b = arena.ball; R.rdAt = nw; arena.cheer = nw;
@@ -9871,6 +9873,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (big) slow.push({ t0: a.t - FX.slowBigPre, t1: a.t + FX.slowBigPost, k: FX.slowBig });
       else if (fin) slow.push({ t0: a.t - FX.slowSoftPre, t1: a.t + FX.slowSoftPost, k: FX.slowSoft });
     });
+    // Eli, Dec 14: when Lily sees the block and changes her pick, say so by her as she swings
+    tl.acts.forEach(function (a, j) {
+      var e = EV[j]; if (!e || a.a !== 'attack' || !(a.s === 0 && a.i === me) || !e.adj) return;
+      var pl0 = arena.sides[0][me]; if (pl0) tags.push({ pl: pl0, txt: 'Switched!', t0: a.t, t1: a.t + 1.3, res: Infinity, good: null, row: 1, stamp: 'switch' });
+    });
     // 4C: the turning point, the touch that decided the rally (not hers, not a hero shot): an error, a touch the losing
     // side got poorly, else the winners' last dig that kept the rally alive
     var best = null;
@@ -9930,9 +9937,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var dx = b1.x - b0.x, dy = b1.y - b0.y, L = Math.sqrt(dx * dx + dy * dy);
       if (L > 2) items.push({ d: clamp(arena.ball.d, 0, 1) - 0.0005, draw: function () {
         var ux = dx / L, uy = dy / L;
-        [[-3, 9], [0, 14], [3, 9]].forEach(function (q) {
-          var ox = -uy * q[0], oy = ux * q[0], sx = b1.x - ux * 5 + ox, sy = b1.y - 1 - uy * 5 + oy;
-          cx.globalAlpha = 0.55; line(sx, sy, sx - ux * q[1], sy - uy * q[1], white);
+        // Eli, Dec 14: a hard ball must feel fast. Five streaks, longer the faster it moves, and a hot core right behind it
+        var sp = Math.min(2.2, 0.8 + L / 14);
+        [[-6, 8], [-3, 16], [0, 26], [3, 16], [6, 8]].forEach(function (q, i) {
+          var ox = -uy * q[0], oy = ux * q[0], sx = b1.x - ux * 5 + ox, sy = b1.y - 1 - uy * 5 + oy, ln = Math.round(q[1] * sp);
+          cx.globalAlpha = i === 2 ? 0.8 : 0.5; line(sx, sy, sx - ux * ln, sy - uy * ln, i === 2 ? tok('--fx-hard') : white);
         });
         cx.globalAlpha = 1;
       } });
