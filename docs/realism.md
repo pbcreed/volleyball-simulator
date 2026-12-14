@@ -233,6 +233,11 @@ K1 needs physical numbers that today's engine doesn't have. They are hidden, and
 - **Real:** focused practice with clear feedback on each rep teaches more than the same hours done on autopilot (the "deliberate practice" idea from expertise research), but no study gives a number for one good session (C: no number found).
 - **What the game does:** a well-played drill raises one skill's training for the rest of the week, up to x1.5 for five perfect reps (Eli's pick, a deliberate exception to "no manual bonus"). It is a game assumption, capped so a drill can't outweigh her real hours; measured effect on a whole career is in `docs/handoff.md`, "Playable drills".
 
+## 6h. Coach Mode: personalities, chemistry, morale and the coach's attributes (December 14)
+
+- **Real:** coaches and sport psychologists describe pairs in two-person sports in terms of roles and temperaments that fit or grate, and name communication and trust as what a partnership is built from (the sources under 6c). Coach quality shows up in athlete development, injury rates and motivation in the coaching literature, but no study gives numbers for beach volleyball (C).
+- **What the game does:** eight personality types on a ring with a fixed chart of clicks and clashes, five traits from 1 to 20, a coach's five attributes, and morale. Every size is a game assumption with no data behind it, kept small on purpose: the best coach is worth about 2 rating points to a player next to an ordinary one, about 40% fewer training injuries, and a faster-growing partnership. The numbers and the measured effect are in `docs/coach-mode.md` (section 14, Stage 2 as built).
+
 ## 7. Questions for Eli
 Answered December 5:
 - **Gap 1 (level gaps):** keep (A).
