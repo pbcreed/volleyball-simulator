@@ -1,11 +1,11 @@
-/* ================= Lily's career: stage looks (data-look on #cmRoot) =================
+/* ================= Lily's career: stage looks (data-look on :is(#cmRoot, #coRoot)) =================
    One layout, three skins. The career root carries data-look="youth|college|pro"; the chrome children carry .lkS.
    Each look sets only colors (the game's palette variables, so every panel, chip and button follows) and its header bands.
    Shapes and fonts are the same in every look: the Boardwalk ledger set in src/02 (docs/UI_STYLE_GUIDE.md).
-   The match arena, story scenes and overlays inside #cmRoot are not .lkS, so they keep the game's own look.
+   The match arena, story scenes and overlays inside :is(#cmRoot, #coRoot) are not .lkS, so they keep the game's own look.
    A highlight replay can reuse a look later: wrap it in any element with data-look and give the inner box .lkS.
    College colors come from the school (--sc-p primary, --sc-s secondary, --sc-hi highlight), set by lookApply(). */
-[data-look="youth"] > .lkS, :root[data-cmlook="youth"] main[data-tab="cm"] > .tabs {
+[data-look="youth"] > .lkS, :root[data-cmlook="youth"] main:is([data-tab="cm"], [data-tab="co"]) > .tabs {
   --bg: #F2DDB0; --panel: #FFF8EC; --panel2: #F7E3C0; --ink: #2B2118; --mute: #6B5A48; --line: #1F6F80; --ball: #FFF8EC;
   --sand: #F6B93B; --leg: #A83A22; --up: #1F6F80; --good: #2E7D4F; --on-accent: #2B2118; --opp: #1F6F80; --sky: #CFE3EE;
   --bd: #E2C48F; --bd2: #D9B77B; --sh: 0 3px 0 rgba(138, 90, 59, .18);
@@ -13,7 +13,7 @@
   --lk-cell: #E8664A; --lk-cell2: #1F6F80; --lk-off: #F7E3C0; --lk-off-bd: #E2C48F; --lk-wood: #8A5A3B; --lk-coral: #E8664A;
   color-scheme: light;
 }
-[data-look="college"] > .lkS, :root[data-cmlook="college"] main[data-tab="cm"] > .tabs {
+[data-look="college"] > .lkS, :root[data-cmlook="college"] main:is([data-tab="cm"], [data-tab="co"]) > .tabs {
   --bg: #F4EEE2; --panel: #FBF6EC; --panel2: #EFE6D4; --ink: #24152E; --mute: #615070; --line: var(--sc-p, #3A1E4D); --ball: #FBF6EC;
   --sand: var(--sc-hi, #E3B23C); --leg: #B23A2E; --up: var(--sc-p, #3A1E4D); --good: #2E7D4F; --on-accent: #24152E; --opp: var(--sc-p, #3A1E4D); --sky: #DCE6EE;
   --bd: color-mix(in srgb, var(--sc-p, #3A1E4D) 55%, transparent); --bd2: var(--sc-p, #3A1E4D); --sh: none;
@@ -21,7 +21,7 @@
   --lk-cell: var(--sc-s, #B54A17); --lk-cell2: var(--sc-p, #3A1E4D); --lk-off: transparent; --lk-off-bd: #D2C2A4;
   color-scheme: light;
 }
-[data-look="pro"] > .lkS, :root[data-cmlook="pro"] main[data-tab="cm"] > .tabs {
+[data-look="pro"] > .lkS, :root[data-cmlook="pro"] main:is([data-tab="cm"], [data-tab="co"]) > .tabs {
   --bg: #0B1229; --panel: #18234A; --panel2: #22305E; --ink: #EEF2FF; --mute: #8EA0D8; --line: #2B3A6E; --ball: #EEF2FF;
   --sand: #FFC93C; --leg: #FF6B5E; --up: #FFC93C; --good: #5BE38C; --on-accent: #0B1229; --opp: #8EA0D8; --sky: #1D2A5A;
   --bd: #2B3A6E; --bd2: #33437A; --sh: none;
@@ -82,26 +82,26 @@
 :root[data-lay="phone"] .ccRow .ccB { grid-column: 1 / -1; justify-content: flex-start; }
 :root[data-lay="phone"] .hlGo, :root[data-lay="phone"] .hlTab, :root[data-lay="phone"] .hlMore { min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .hlWrap[data-look="pro"] .hlGo { transform: none; } }
-:root[data-cmlook] main[data-tab="cm"] > .tabs { color: var(--ink); }
+:root[data-cmlook] main:is([data-tab="cm"], [data-tab="co"]) > .tabs { color: var(--ink); }
 :root[data-cmlook="youth"] body { background: #F2DDB0 repeating-linear-gradient(115deg, rgba(255, 255, 255, .18) 0 2px, transparent 2px 14px) fixed; }
 :root[data-cmlook="college"] body { background: #F4EEE2; }
 :root[data-cmlook="pro"] body { background: #0B1229; }
-#cmRoot[data-look] > .lkS .panel, #cmRoot[data-look] > .lkS .inbox { background: var(--panel); color: var(--ink); box-shadow: var(--sh); }
-#cmRoot[data-look] > .lkS .btn { color: var(--on-accent); }
-#cmRoot[data-look] > .lkS .btn.ghost { background: var(--panel2); color: var(--ink); }
-#cmRoot[data-look] > .lkS :focus-visible { outline: 3px solid var(--up); outline-offset: 2px; }
-#cmRoot[data-look] .scrT { font-family: var(--f-ui2); }
-#cmRoot[data-look] .ptitle { font-family: var(--f-ui2); }
-#cmRoot[data-look] .contb { background: var(--lk-acc); color: var(--lk-acc-ink); }
-#cmRoot[data-look] .contb.need { background: var(--leg); color: var(--ball); }
-#cmRoot[data-look] .clkb[aria-pressed="true"], #cmRoot[data-look] .clkb[aria-expanded="true"] { background: var(--lk-acc); color: var(--lk-acc-ink); }
-#cmRoot[data-look] .bbar, #cmRoot[data-look] .pstrip { background: var(--lk-bar); color: var(--lk-bar-ink); }
-#cmRoot[data-look] .bbar .bchip { background: color-mix(in srgb, var(--lk-bar-ink) 13%, transparent); color: var(--lk-bar-ink); }
-#cmRoot[data-look] .bbar .bchip.warn b { color: var(--sand); }
-#cmRoot[data-look] .bsub { color: var(--lk-bar-ink); }
-#cmRoot[data-look] .mav { box-shadow: inset 0 0 0 99px rgba(0, 0, 0, .25); }
-:root[data-lay="phone"] #cmRoot[data-look] #cmNav .nb { color: var(--ball); }
-:root[data-lay="phone"] #cmRoot[data-look] #cmNav .nb.on { color: var(--on-accent); }
+:is(#cmRoot, #coRoot)[data-look] > .lkS .panel, :is(#cmRoot, #coRoot)[data-look] > .lkS .inbox { background: var(--panel); color: var(--ink); box-shadow: var(--sh); }
+:is(#cmRoot, #coRoot)[data-look] > .lkS .btn { color: var(--on-accent); }
+:is(#cmRoot, #coRoot)[data-look] > .lkS .btn.ghost { background: var(--panel2); color: var(--ink); }
+:is(#cmRoot, #coRoot)[data-look] > .lkS :focus-visible { outline: 3px solid var(--up); outline-offset: 2px; }
+:is(#cmRoot, #coRoot)[data-look] .scrT { font-family: var(--f-ui2); }
+:is(#cmRoot, #coRoot)[data-look] .ptitle { font-family: var(--f-ui2); }
+:is(#cmRoot, #coRoot)[data-look] .contb { background: var(--lk-acc); color: var(--lk-acc-ink); }
+:is(#cmRoot, #coRoot)[data-look] .contb.need { background: var(--leg); color: var(--ball); }
+:is(#cmRoot, #coRoot)[data-look] .clkb[aria-pressed="true"], :is(#cmRoot, #coRoot)[data-look] .clkb[aria-expanded="true"] { background: var(--lk-acc); color: var(--lk-acc-ink); }
+:is(#cmRoot, #coRoot)[data-look] .bbar, :is(#cmRoot, #coRoot)[data-look] .pstrip { background: var(--lk-bar); color: var(--lk-bar-ink); }
+:is(#cmRoot, #coRoot)[data-look] .bbar .bchip { background: color-mix(in srgb, var(--lk-bar-ink) 13%, transparent); color: var(--lk-bar-ink); }
+:is(#cmRoot, #coRoot)[data-look] .bbar .bchip.warn b { color: var(--sand); }
+:is(#cmRoot, #coRoot)[data-look] .bsub { color: var(--lk-bar-ink); }
+:is(#cmRoot, #coRoot)[data-look] .mav { box-shadow: inset 0 0 0 99px rgba(0, 0, 0, .25); }
+:root[data-lay="phone"] :is(#cmRoot, #coRoot)[data-look] :is(#cmNav, #coNav) .nb { color: var(--ball); }
+:root[data-lay="phone"] :is(#cmRoot, #coRoot)[data-look] :is(#cmNav, #coNav) .nb.on { color: var(--on-accent); }
 
 /* ---- the court strip: caption above the scene (never over the players) ---- */
 .lkStrip { display: flex; flex-direction: column; }
@@ -112,7 +112,7 @@
 .lkStrip .mostH { background: color-mix(in srgb, var(--ball) 14%, transparent); padding: 3px 9px; border-radius: var(--r); font-size: 12.5px; white-space: nowrap; }
 .lkStrip .tcam { display: none; }
 .lkStrip .nowD { display: inline-block; }
-#cmRoot[data-look="college"] .lkStrip .nowD::first-letter, #cmRoot[data-look="pro"] .lkStrip .nowD::first-letter { text-transform: uppercase; }
+:is(#cmRoot, #coRoot)[data-look="college"] .lkStrip .nowD::first-letter, :is(#cmRoot, #coRoot)[data-look="pro"] .lkStrip .nowD::first-letter { text-transform: uppercase; }
 .pstrip .lkCrest .shield { width: 28px; height: 32px; font-size: 14px; padding-bottom: 6px; }
 .lkStrip .stripH .bchip { background: var(--panel); color: var(--ink); }
 
@@ -138,12 +138,12 @@
 :root[data-lay="phone"] .hbb, .hbb.big { width: 44px; height: 44px; font-size: 20px; }
 :root[data-lay="phone"] .hbc i { height: 18px; }
 @media (pointer: coarse) { .hbb { width: 44px; height: 44px; } }
-#cmRoot[data-look] .trp > .ptitle { flex-wrap: wrap; row-gap: 8px; }
-:root[data-lay="phone"] #cmRoot[data-look="pro"] .subtabs { flex-wrap: wrap; overflow: visible; }
-:root[data-lay="phone"] #cmRoot[data-look="pro"] .stab, :root[data-lay="phone"] #cmRoot[data-look="pro"] .trpre .btn { padding: 6px 14px; }
-:root[data-lay="phone"] #cmRoot[data-look] .trp .trpre { flex-wrap: wrap; overflow: visible; row-gap: 6px; }
-:root[data-lay="phone"] #cmRoot[data-look="college"] .subtabs { flex-wrap: wrap; overflow: visible; }
-#cmRoot[data-look="pro"] .echip { white-space: nowrap; }
-#cmRoot[data-look="pro"] .echips { display: flex; flex-wrap: wrap; gap: 4px 6px; }
-.trpre .btn[aria-pressed="true"], #cmRoot[data-look] > .lkS .trpre .btn[aria-pressed="true"] { background: var(--line); color: var(--ball); }
+:is(#cmRoot, #coRoot)[data-look] .trp > .ptitle { flex-wrap: wrap; row-gap: 8px; }
+:root[data-lay="phone"] :is(#cmRoot, #coRoot)[data-look="pro"] .subtabs { flex-wrap: wrap; overflow: visible; }
+:root[data-lay="phone"] :is(#cmRoot, #coRoot)[data-look="pro"] .stab, :root[data-lay="phone"] :is(#cmRoot, #coRoot)[data-look="pro"] .trpre .btn { padding: 6px 14px; }
+:root[data-lay="phone"] :is(#cmRoot, #coRoot)[data-look] .trp .trpre { flex-wrap: wrap; overflow: visible; row-gap: 6px; }
+:root[data-lay="phone"] :is(#cmRoot, #coRoot)[data-look="college"] .subtabs { flex-wrap: wrap; overflow: visible; }
+:is(#cmRoot, #coRoot)[data-look="pro"] .echip { white-space: nowrap; }
+:is(#cmRoot, #coRoot)[data-look="pro"] .echips { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.trpre .btn[aria-pressed="true"], :is(#cmRoot, #coRoot)[data-look] > .lkS .trpre .btn[aria-pressed="true"] { background: var(--line); color: var(--ball); }
 

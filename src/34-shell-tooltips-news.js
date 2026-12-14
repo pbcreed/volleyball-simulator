@@ -443,7 +443,7 @@
     if (lk === 'college') { var S = lookSchool(cmSchoolOf(c)); R.style.setProperty('--sc-p', S.p); R.style.setProperty('--sc-s', S.s); R.style.setProperty('--sc-hi', S.hi); }
     lookSync();
   }
-  // the page background and the mode bar follow the look only while Lily's career is on screen
-  function lookSync() { var R = $('cmRoot'), lk = typeof tab !== 'undefined' && tab === 'cm' && R ? R.getAttribute('data-look') : ''; if (lk) document.documentElement.setAttribute('data-cmlook', lk); else document.documentElement.removeAttribute('data-cmlook'); }
+  // the page background and the mode bar follow the look only while Lily's career, or Coach Mode (src/36c), is on screen
+  function lookSync() { var R = typeof tab === 'undefined' ? null : tab === 'cm' ? $('cmRoot') : tab === 'co' ? $('coRoot') : null, lk = R ? R.getAttribute('data-look') : ''; if (lk) document.documentElement.setAttribute('data-cmlook', lk); else document.documentElement.removeAttribute('data-cmlook'); }
   function lookCrestHtml(c, small) { var S = lookSchool(cmSchoolOf(c)); return '<div class="lkCrest"><span class="shield" aria-hidden="true">' + esc(S.ini) + '</span>' + (small ? '' : '<span class="sname">' + esc(S.n) + '</span>') + '</div>'; }
 

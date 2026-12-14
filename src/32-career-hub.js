@@ -105,6 +105,7 @@
     g.drawImage(bgCanvas(false), 0, 0); drawCrowd(g, performance.now(), true);
     var me = c ? c.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
     var mate = c && c.partner ? ptView(c).look : C.eliLook;
+    if (HERO_ID === 'coHero') { var hl = coHeroLooks(); if (!hl) return; me = hl[0]; mate = hl[1]; }   // Coach Mode's Home: the coach's pair (src/36c)
     // Dec 9 (Eli: 4B): nobody stands with her arms down. Each waits in a ready stance, takes a small step in under the ball with
     // her hands up, sets it, follows through, and steps back. Existing poses only.
     var A = { x: 126, y: 90 }, B = { x: 194, y: 88 }, per = 1300, ph = (t % (per * 2)) / per, toB = ph < 1, k = toB ? ph : ph - 1, STEP = 2;
