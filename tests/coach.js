@@ -10,7 +10,11 @@
 //  6. A pair ends cleanly; the week trains the pair and repeats exactly; the pair's matches are the engine's.
 //  7. The calendar: days and weeks pass by button, two seasons repeat exactly from the same seed, the pair stays together.
 //  8. A coach seat saved inside a Lily career by an older build is ended on load: the pair are plain world players again.
-// Run: node tests/coach.js   (about 20 s)
+//  9. The screen is Lily's frame (overhaul Stage 1): top bar, six tabs, an inbox with the coach's news, the youth look.
+// 10. The clock: paused on open, it takes the same days the Next day button takes (the same career, byte for byte),
+//     waits while the menu is open, stops when the game is hidden; Continue runs to the next stop.
+// 11. A coach's save from before the inbox loads and gets an empty inbox.
+// Run: node tests/coach.js   (about 35 s)
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -19,6 +23,7 @@ const { serve } = require('./lib-career');
 const PORT = 8807, GAME = path.join(__dirname, '..', 'game', 'index.html');
 const LILY = fs.readFileSync(path.join(__dirname, 'fixtures', 'v124-lily-drill.json'), 'utf8');
 const OLDSEAT = fs.readFileSync(path.join(__dirname, 'fixtures', 'v127-lily-coach-matches.json'), 'utf8');
+const NONEWS = fs.readFileSync(path.join(__dirname, 'fixtures', 'v130-coach-match-day.json'), 'utf8');
 const fails = [];
 const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) fails.push(msg); };
 const ev = (page, code) => page.evaluate((a) => window.RT.ev(a), code);
@@ -37,6 +42,10 @@ async function open(browser, ctxOpt, save) {
 const reload = async (page) => { await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.RT, null, { timeout: 15000 }); await page.waitForTimeout(300); };
 const stored = (page, k) => page.evaluate((key) => JSON.stringify(JSON.parse(localStorage.getItem('eli-career'))[key] || null), k);
 const SEAT = "(function () { var c = coNew('Coach T', 21); save(true); renderCO(); return c.coach.n; })()";
+// a seeded coach with a pair, made by the rules (the same pair every time), on Home with the clock paused
+const PAIRED = "(function () { cokSet(false); var c = coNew('Coach T', 33), n = 0; while (!c.coach.pairs.length && n++ < 300) { var f = c.coach.yes.length ? wdById(c.world, c.coach.yes[0]) : null, L = coPool(c, f ? wdDiv(c.world.y - f.by) : '14U').filter(function (p) { return !coAsked(c, p); }); if (!L.length) break; coAsk(c, L[L.length - 1].i); } coTab = 'home'; save(true); renderCO(); return c.coach.pairs.length; })()";
+const CAREER = "(function () { var c = JSON.parse(JSON.stringify(C.co)); delete c.seenId; return JSON.stringify(c); })()";
+const goTab = async (page, v) => { await page.locator('#coNav .nb[data-v=' + v + ']').click(); await page.waitForTimeout(120); };
 
 (async () => {
   const srv = await serve(GAME, PORT), browser = await chromium.launch();
@@ -58,12 +67,15 @@ const SEAT = "(function () { var c = coNew('Coach T', 21); save(true); renderCO(
       const chips = await page.locator('[data-co=div]').allTextContents();
       check(chips.length === 4, L + 'four age groups to look in: ' + chips.join(' '));
       let asks = 0, answers = [];
-      while (asks < 60 && !(await page.locator('.copair').count())) {
+      check(await ev(page, 'coTab') === 'recruit', L + 'a new coach lands on Recruit');
+      while (asks < 60 && !(await ev(page, 'C.co.coach.pairs.length'))) {
         const btn = page.locator('[data-co=ask]:not([disabled])'); const n = await btn.count(); if (!n) break;
         await btn.nth(n - 1).click(); await page.waitForTimeout(60); asks++;
         answers.push(await ev(page, 'C.co.coach.last ? C.co.coach.last.id + ":" + C.co.coach.last.yes : ""'));
       }
-      check(await page.locator('.copair .coP').count() === 2, L + 'asking makes a pair after ' + asks + ' asks');
+      check(await ev(page, 'coTab') === 'home' && await page.locator('#coScreen #coHero').isVisible(), L + 'asking makes a pair after ' + asks + ' asks, and Home shows them on the beach');
+      await goTab(page, 'squad');
+      check(await page.locator('.copair .coP').count() === 2, L + 'Squad shows the two players');
       const pr = JSON.parse(await ev(page, 'JSON.stringify((function () { var c = C.co, ps = coPlayers(c, c.coach.pairs[0]); return ps.map(function (p) { return { i: p.i, by: p.by, m: p.m, s: p.s, cp: p.cp, xp: p.xp, bd: !!p.bd, co: p.co, k: p.k, st: p.st, o: p.o, ovr: cmOvr(p.s) }; }); })())'));
       check(pr[0].by === pr[1].by && pr[0].st === 'y' && pr[1].st === 'y', L + 'both are juniors born the same year');
       check(pr.every((p) => p.s && p.cp && p.xp && p.bd && p.co === 1 && p.k === 1), L + 'both are full players (sheet, ceilings, body) marked as the coach\'s');
@@ -73,7 +85,22 @@ const SEAT = "(function () { var c = coNew('Coach T', 21); save(true); renderCO(
       await reload(page);
       check(await ev(page, "$('mainWrap').dataset.tab") === 'co', L + 'a reload opens on Coach Mode again');
       await ev(page, "if (!$('menu').hidden) mmClose(); setTab('co'); save(true); 1");
+      await goTab(page, 'squad');
       check(await stored(page, 'co') === s1 && await page.locator('.copair .coP').count() === 2, L + 'the coach and the pair are the same after a reload');
+      // the frame: Lily's shell with the coach's own parts
+      const ph = lay.name === 'phone';
+      const sh = JSON.parse(await page.evaluate(() => { const R = document.getElementById('coRoot'), q = (x) => R.querySelectorAll(x).length, vis = (id) => { const e = document.getElementById(id); return !!e && e.offsetParent !== null; };
+        return JSON.stringify({ bsh: R.classList.contains('bsh'), look: R.getAttribute('data-look'), root: document.documentElement.getAttribute('data-cmlook'), bar: q('#coHud .bbar'), strip: q('#coHud .pstrip'), clk: q('#coHud [data-coclk]'), cont: q('#coHud [data-co=cont]'), tabs: q('#coNav .nb'), wl: q('#coNav .wli'), ib: q('#coInbox .ibIt'), ibVis: vis('coInbox'), lily: vis('cmRoot') }); }));
+      check(sh.bsh && sh.look === 'youth' && sh.root === 'youth' && sh.clk === 1 && sh.cont === 1 && sh.tabs === 6 && !sh.lily && (ph ? sh.strip === 1 : sh.bar === 1 && sh.wl > 0 && sh.ib > 1 && sh.ibVis), L + 'the screen is Lily\'s frame in the youth look: top bar with clock and Continue, six tabs' + (ph ? '' : ', a watch list and an inbox'));
+      const news = JSON.parse(await ev(page, 'JSON.stringify(C.co.news.map(function (n) { return n.t; }))'));
+      check(/are your pair/.test(news[0]) && news.filter((t) => / said yes/.test(t)).length === 2 && /^Welcome, Coach Coach T\./.test(news[news.length - 1]) && await ev(page, 'C.co.news.every(function (n, i, L) { return n.id > 0 && (!i || L[i - 1].id > n.id); }) ? 1 : 0') === 1, L + 'the inbox holds the coach\'s news, newest first: the welcome, each yes, the pair');
+      for (const t of ['home', 'train', 'recruit', 'cal', 'office', 'squad']) {
+        await goTab(page, t);
+        if (!(await page.locator('#coNav .nb[data-v=' + t + '][aria-current=page]').count()) || !(await page.locator('#coScreen .panel, #coScreen .herobox').count())) check(false, L + 'the ' + t + ' tab opens');
+      }
+      await goTab(page, 'home');
+      check(ph ? await page.locator('#coScreen .coib .ibIt').count() > 1 : await page.locator('#coScreen .coib').count() === 0, L + (ph ? 'on the phone the inbox is on Home' : 'on the computer the inbox has its own column'));
+      await goTab(page, 'train');
       pairs[lay.name] = JSON.stringify({ answers, pr, co: JSON.parse(s1).coach });
       // the training week panel
       const pair0 = async () => JSON.parse(await stored(page, 'co')).coach.pairs[0];
@@ -84,6 +111,8 @@ const SEAT = "(function () { var c = coNew('Coach T', 21); save(true); renderCO(
       const pH = await pair0(); check(pH.pk === '' && pH.tr.serve === pA.tr.serve + 0.5, L + 'a + adds half an hour and the plan is then hand-set');
       await page.locator('[data-co=pre][data-v=bal]').click(); await page.waitForTimeout(150);
       // the calendar
+      await goTab(page, 'cal');
+      check(await page.locator('#coScreen .coev').count() >= 4 && await page.locator('#coScreen .coev.next').count() === 1 && await page.locator('#coScreen [data-co=stop][role=switch]').count() === 1, L + 'Calendar lists the season\'s events with the next one marked, and the Stop for their matches switch');
       const d0 = JSON.parse(await ev(page, 'JSON.stringify([C.co.year, C.co.week, C.co.day])'));
       await page.locator('[data-co=day]').click(); await page.waitForTimeout(80);
       const d1 = JSON.parse(await ev(page, 'JSON.stringify([C.co.year, C.co.week, C.co.day])'));
@@ -91,7 +120,36 @@ const SEAT = "(function () { var c = coNew('Coach T', 21); save(true); renderCO(
       const d2 = JSON.parse(await ev(page, 'JSON.stringify([C.co.year, C.co.week, C.co.day, !!C.co.coach.pairs[0].lw])'));
       check(d1[2] === d0[2] + 1 && d1[1] === d0[1] && d2[1] === d0[1] + 1 && d2[2] === 0 && d2[3], L + 'Next day moves one day, Next week goes to Monday and the pair\'s training week is counted');
       for (let i = 0; i < 6; i++) { await page.locator('[data-co=week]').click(); await page.waitForTimeout(40); }
-      check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), L + 'Coach Mode fits the screen');
+      check(await ev(page, 'C.co.news.some(function (n) { return /^Training: /.test(n.t); }) ? 1 : 0') === 1, L + 'the weeks\' training arrives in the inbox');
+      for (const t of ['home', 'squad', 'train', 'recruit', 'cal', 'office']) { await goTab(page, t); if (!(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))) check(false, L + t + ' fits the screen'); }
+      check(true, L + 'every tab of Coach Mode fits the screen');
+      // the clock: the same days as the button, and it never runs on its own when it should not
+      check(await ev(page, PAIRED) === 1 && await ev(page, 'COK.on ? 1 : 0') === 0 && await page.locator('#coHud .clkgo[aria-pressed=false]').count() === 1, L + 'the clock opens paused');
+      const k0 = JSON.parse(await ev(page, 'JSON.stringify([C.co.week, C.co.day])'));
+      await page.locator('#coHud [data-co=clksp][data-v="3"]').click(); await page.locator('#coHud [data-co=clkgo]').click();
+      await page.waitForFunction((w) => window.RT.ev('C.co.week') >= w + 2, k0[0], { timeout: 20000 });
+      await page.locator('#coHud [data-co=clkgo]').click(); await page.waitForTimeout(150);
+      const k1 = JSON.parse(await ev(page, 'JSON.stringify([C.co.week, C.co.day, COK.on])')), days = (k1[0] - k0[0]) * 7 + k1[1] - k0[1], byClock = await ev(page, CAREER);
+      await page.waitForTimeout(400);
+      check(!k1[2] && days >= 14 && await ev(page, CAREER) === byClock && JSON.parse(await stored(page, 'co')).week === k1[0], L + 'the clock runs the days by itself (' + days + ' days), stops when paused, and pausing saves');
+      await ev(page, PAIRED); await goTab(page, 'cal');
+      for (let i = 0; i < days; i++) { await page.locator('#coScreen [data-co=day]').click(); }
+      await page.waitForTimeout(100);
+      check(await ev(page, CAREER) === byClock, L + 'the same days by the Next day button give the same career, byte for byte');
+      await page.locator('#coHud [data-co=clkgo]').click(); await page.click('#menuBtn'); await page.waitForTimeout(250);
+      const m0 = await ev(page, 'C.co.week * 7 + C.co.day'); await page.waitForTimeout(500);
+      check(await ev(page, 'COK.on ? 1 : 0') === 1 && await ev(page, 'C.co.week * 7 + C.co.day') === m0, L + 'no day passes while the menu is open');
+      await page.click('.mmList [data-mm="co"]'); await page.waitForTimeout(300);
+      check(await ev(page, 'C.co.week * 7 + C.co.day') > m0, L + 'and the clock carries on when Coach Mode is back');
+      await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+      const hid = await ev(page, 'COK.on ? 1 : 0'); await page.evaluate(() => { delete document.hidden; });
+      check(hid === 0, L + 'the clock stops when the game is hidden');
+      // Continue: to the pair's next event (the stop is off, so the week it is played)
+      await ev(page, PAIRED); const nx = JSON.parse(await ev(page, 'JSON.stringify(coNextEv(C.co))'));
+      await page.locator('#coHud [data-co=cont]').click(); await page.waitForTimeout(200);
+      const cn = JSON.parse(await ev(page, 'JSON.stringify({ w: C.co.week, d: C.co.day, lw: C.co.coach.pairs[0].lw })'));
+      check(!!nx && cn.d === 0 && cn.w <= nx.w + 1 && cn.w > 1 && (cn.w === nx.w + 1 ? cn.lw.ev === 1 : !!(cn.lw.hurt[0] || cn.lw.hurt[1])), L + 'Continue runs week by week to the pair\'s next event (' + (nx ? nx.name + ', week ' + nx.w : 'none') + ') or an injury before it');
+      await ev(page, SEAT);
       await ev(page, 'save(true)');
       check(await stored(page, 'cm') === lily0, L + 'Lily\'s career is byte-for-byte the same after a coach, a pair and weeks of coaching');
       await page.click('#menuBtn'); await page.waitForTimeout(200); await page.click('.mmList [data-mm="cm"]'); await page.waitForTimeout(500);
@@ -99,6 +157,7 @@ const SEAT = "(function () { var c = coNew('Coach T', 21); save(true); renderCO(
       check(await page.locator('#cmNav [data-act=tab]').count() > 3 && await page.locator('#cmNav [data-act=tab][data-v=coach]').count() === 0 && !(await page.locator('#coRoot').isVisible()), L + 'Lily\'s career has no Coach tab');
       // start over
       await page.click('#menuBtn'); await page.waitForTimeout(200); await page.click('.mmList [data-mm="co"]'); await page.waitForTimeout(500);
+      await ev(page, PAIRED); await goTab(page, 'office');
       await page.locator('[data-co=erase]').click(); await page.waitForTimeout(80);
       const kept = await ev(page, 'C.co ? 1 : 0');
       await page.locator('[data-co=erase]').click(); await page.waitForTimeout(120);
@@ -185,7 +244,7 @@ const SEAT = "(function () { var c = coNew('Coach T', 21); save(true); renderCO(
     check(yr.ms > 0 && yr.lw, 'over those seasons the pair trains every week and plays its own matches (' + yr.rec + ')');
     check(yr.pair && yr.full && yr.lv[0] === yr.lv[1], 'the pair is still together two seasons on, in one age group (' + yr.lv[0] + ')');
     check(!yr.cm && yr.kb < 900, 'no Lily career was made, and the coach\'s career stays small (' + yr.kb + ' KB)');
-    if (process.env.WRITE_FIXTURE) fs.writeFileSync(path.join(__dirname, 'fixtures', 'v129-coach-mode.json'), await page.evaluate(() => localStorage.getItem('eli-career')));
+    if (process.env.WRITE_FIXTURE) fs.writeFileSync(path.join(__dirname, 'fixtures', 'v131-coach-inbox.json'), await page.evaluate(() => localStorage.getItem('eli-career')));
     check(!errs.length, 'no page errors ' + errs.slice(0, 2).join(' | '));
     await ctx.close();
 
@@ -195,6 +254,16 @@ const SEAT = "(function () { var c = coNew('Coach T', 21); save(true); renderCO(
     check(!old.seat && !old.co && old.marked === 0 && old.full === 0 && old.age >= 12, 'an older save with a coach seat inside Lily\'s career loads: the seat is ended, the pair are plain world players again, Lily\'s career is kept');
     check(!O.errs.length, 'no page errors ' + O.errs.slice(0, 2).join(' | '));
     await O.ctx.close();
+
+    // a coach's save from before the inbox (the Dec 14 morning build)
+    const N = await open(browser, { viewport: { width: 1366, height: 860 } }, NONEWS);
+    await ev(N.page, "if (!$('menu').hidden) mmClose(); setTab('co'); 1"); await N.page.waitForTimeout(300);
+    const nn = JSON.parse(await ev(N.page, "JSON.stringify({ co: !!(C.co && coHas(C.co)), pair: C.co.coach.pairs.length, news: C.co.news ? C.co.news.length : -1 })"));
+    check(nn.co && nn.pair === 1 && nn.news === -1 && await N.page.locator('#coHud .bbar').count() === 1 && /Nothing yet/.test(await N.page.locator('#coInbox').innerText()), 'an older coach save loads into the new screen with an empty inbox, and nothing is added to it by looking');
+    await ev(N.page, "coStepWeek(C.co); coStepWeek(C.co); save(true); renderCO(); 1");
+    check(await ev(N.page, 'C.co.news && C.co.news.length > 0 ? 1 : 0') === 1 || await ev(N.page, 'C.co.coach.pairs[0].lw && !C.co.coach.pairs[0].lw.ups[0].length && !C.co.coach.pairs[0].lw.ups[1].length ? 1 : 0') === 1, 'its inbox starts filling as the weeks go on');
+    check(!N.errs.length, 'no page errors ' + N.errs.slice(0, 2).join(' | '));
+    await N.ctx.close();
   } finally { await browser.close(); srv.close(); }
   console.log(fails.length ? '\n' + fails.length + ' FAILED' : '\ncoach: ok');
   process.exit(fails.length ? 1 : 0);

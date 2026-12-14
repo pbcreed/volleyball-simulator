@@ -59,6 +59,13 @@ async function open(browser, lay) {
       await page.waitForTimeout(150);
       check(await page.locator('.coday [data-co=watch]').count() === 1 && await page.locator('.coday [data-co=skip]').count() === 1 && await page.locator('.coday [data-co=skipall]').count() === 1, L + 'the Coach tab shows Match day with Watch, Skip this match and Skip the day');
       check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), L + 'the Match day panel fits the screen');
+      // the running clock waits at their match too, and brings Home up
+      await ev(page, "coTab = 'squad'; renderCO(); 1"); await page.waitForTimeout(80);
+      const ck0 = await ev(page, 'C.co.week * 7 + C.co.day');
+      await page.locator('#coHud [data-co=clkgo]').click(); await page.waitForTimeout(450);
+      const ck = JSON.parse(await ev(page, "JSON.stringify({ on: COK.on, held: COK.held, tab: coTab, at: C.co.week * 7 + C.co.day })"));
+      check(ck.on && ck.held === 'Match day' && ck.tab === 'home' && ck.at === ck0 && await page.locator('.coday').isVisible() && await page.locator('#coHud .contb.need').count() === 1, L + 'the running clock waits at their match, opens Home and Continue says it needs you');
+      await page.locator('#coHud [data-co=clkgo]').click(); await page.waitForTimeout(80);
       const held = await ev(page, PRESS(3)), d0b = await T.st();
       check(d0b.w && d0b.w.key === d0.w.key && d0b.wk === d0.wk, L + 'Continue does not pass a match day');
 
@@ -97,6 +104,7 @@ async function open(browser, lay) {
       if (d5) {
         await ev(page, "coAnswer(C.co, null); save(true); 1"); const mid = await T.st();
         await ev(page, "renderCO(); 1"); await page.waitForTimeout(100);
+        await ev(page, "coTab = 'cal'; renderCO(); 1"); await page.waitForTimeout(100);
         await page.locator('[data-co=stop]').click(); await page.waitForTimeout(150);
         const d6 = await T.st();
         check(!d6.w && (!mid.w || d6.done) && !JSON.parse(d6.coach).stop, L + 'switching the stop off in the middle finishes their day');

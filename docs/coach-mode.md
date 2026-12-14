@@ -144,15 +144,50 @@ Eli: "It shouldn't be in a tab in Lily's career, it should be an entirely separa
 
 - **Where:** **Coach Mode** on the main menu, next to Lily's Career and the Simulator. Its screen is `#coRoot`; Lily's career has no Coach tab.
 - **The coach's career** is `C.co = { v, year, week, day, seed, world, coach }` (`coNew` in `src/36c-coach-mode.js`): a fresh player world from its own seed (`cmWorldMake`, last season played out so rankings and entry lists have history), a calendar, and the seat `coach` (section 5's shape). Lily is not in this world. The rules in `src/36a-coach.js` take a career with a world, a date and a seat, so they run on `C.co` unchanged.
-- **The calendar** (`coStepDay`, `coStepWeek`): **Next day** and **Next week**. Events are played on Saturday. At the end of Sunday the world plays the week's events (`wdWeek`, the pair's own matches by the engine), then the pair's training week is counted (`coWeek`); after week 52 the season rolls (`wdSeason`). With "Stop for their matches" on, the calendar waits at each of the pair's matches (section 11) and the talk works as in section 12.
+- **The calendar** (`coStepDay`, `coStepWeek`): **Next day** and **Next week**. Events are played on Saturday. At the end of Sunday the world plays the week's events (`wdWeek`, the pair's own matches by the engine), then the pair's training week is counted (`coWeek`); after week 52 the season rolls (`wdSeason`). With "Stop for their matches" on, the calendar waits at each of the pair's matches (section 11) and the talk works as in section 12. On a Saturday with the stop on and no match for the pair, their age group's events are still played then (`coSettle`), from the same world dice the look-ahead used: left to Sunday they would be drawn after the other levels, from other dice, and could hold a match the calendar never stopped for.
 - **All four junior age groups** can be asked (there is no Lily age group to leave out).
 - **Start over** (pressed twice) erases the coach's career. Lily's career is untouched.
 - **Repeatable:** the same seed and the same choices give the same seasons, whatever the page's own dice do.
 - **Older saves:** a coach seat saved inside a Lily career by the builds of December 13 is ended once on load (`coSeatOut`, from `migrate`): the pair are plain world players again and Lily's career is kept. Fixtures `v125` to `v128` are such saves. `v129-coach-mode.json` is a coach's career two seasons in with no Lily career; `v130-coach-match-day.json` is one in the middle of a match day.
-- **Not yet:** a running clock like Lily's (days pass by button for now), more than one coach save, a coach character with a look.
+- **Not yet:** more than one coach save, a coach character with a look. (The running clock arrived with the overhaul's Stage 1, section 15.)
 - **Checked by** `tests/coach.js`, `tests/coach-match-day.js`, `tests/coach-voice.js`.
 
-## 14. Open questions for Eli
+## 14. The overhaul (2026-12-14)
+
+Eli: "Overhaul coaching mode like it's a standalone game. No holds. Take inspiration from some of the top sports management games. Right now it feels extremely bare. I want complete control and depth over the players, the coach, if I'm coaching multiple pairs I want to be able to watch all of their matches at once, or focus in on one. Make each and every character an individual with personality types that match well like pokemon. Make asking to be your pair much less arbitrary. Make the ui look nice. Match it with lily's career."
+
+The plan Eli was shown (with mock-ups): https://claude.ai/artifact/CLcMZ4EtimKQAHBWVRPKNq. Six stages, each its own pull request, merged when its checks pass and then published. Lily's career, her saves and the balance baseline stay identical in every stage; the match engine is not touched.
+
+| Stage | What it adds | New in the save |
+|---|---|---|
+| 1. The look | Lily's frame, six tabs, the inbox, a running clock, Continue | `C.co.news`, `nid`, `seenId` |
+| 2. Individuals | Eight personality types with a match-up chart, five traits, a page per player, coach creation, chemistry for coached pairs | the coach's sheet, pair chemistry, morale |
+| 3. Recruiting | Interest against a bar you can see (no dice), scouting, pitches, a squad you pair up yourself | the squad, what is scouted |
+| 4. The club | Several pairs; match day with every court at once or one in focus | none in shape (`pairs` is a list) |
+| 5. The coach's career | Levels and attributes, reputation, money, season goals, a job ladder, legacy | coach progress, money, history |
+| 6. Deeper control | Individual training, event entry, match prep, talks and promises | plans, promises |
+
+Design points settled in the plan (Eli can overturn any before its stage):
+
+- **Types (Stage 2):** Firebrand, Ice, General, Workhorse, Perfectionist, Competitor, Free spirit, Glue, in that order around a ring. Neighbors click. Clashes: Firebrand with Firebrand and Perfectionist; Ice with Ice; General with General, Free spirit and Competitor; Workhorse with Free spirit; Perfectionist with Free spirit. Everything else is neutral. A type is worked out from who the player is (no save cost).
+- **A match-up sets chemistry,** not a separate match bonus: starting chemistry and how fast it grows, fed to matches through the partner chemistry rule (`src/30a`), so there is one chemistry rule.
+- **Traits** (Drive, Composure, Work ethic, Loyalty, Voice) act only on players the coach has, by a few percent, so the world's own growth does not move.
+- **Coach attributes** (Technical, Physical, Tactical, Motivation, Scouting) move training from about 5% slower to 15% faster. Lily's private coach (+10%) is the anchor. Game assumptions go in `docs/realism.md` when built.
+- **Lily's partner moods** (`CM_TRAITS`: Fiery, Steady, Nervous, Hype, Critic) stay as they are. The types are built as a shared player rule so Lily's career can adopt them later, if Eli decides so.
+- **Match day (Stage 4):** every court advances one rally at a time, in step; the coach talks only at the court in focus. Fallback if the group view is not smooth: one court in focus and a score line for the rest.
+
+### Stage 1 as built: the look
+
+- **The frame** is Lily's shell (`shEnsure('co')`, `src/34`): `#coHud` (top bar), `#coNav` (tabs and watch list), `#coScreen`, `#coInbox`, `#coArenaSlot`. Lily's style rules name both roots (`:is(#cmRoot, #coRoot)` and so on in `src/03` to `src/06`), so there is one set of shell styles. `#coRoot` carries `data-look="youth"`; `lookSync` puts the look on the page while Coach Mode is open.
+- **Tabs** (`coTab`, not saved; `src/36b`): **Home** (match day when one waits, the pair on the beach, this week, latest matches; the inbox too on the phone), **Squad** (the two players, results, former pairs), **Train** (the week plan), **Recruit** (Find a pair), **Calendar** (the date, Next day and Next week, the "Stop for their matches" switch, the season's events), **Office** (the coach, Start over). A new coach lands on Recruit; when the pair forms the screen goes Home.
+- **The inbox** is `C.co.news` (`coNews` in `src/36a`; newest first, 40 kept, the shape of Lily's news): the welcome, each yes, the pair formed, each week's training gains and injuries, each match, each finish, a pair ending. No dice.
+- **The clock** (`COK`, `cokTick` in `src/36c`): pause and three speeds, Lily's markup and speeds (`CLK_MS`). It holds no rules: a tick is one `coStepDay`, the step the Next day button takes. It opens paused, waits while a match day or a match needs the coach or the menu is open, and stops when the game is hidden. On a match day it brings Home up once. Space pauses; 1 to 3 set the speed. The speed is kept on the device (`eli-co-clock`).
+- **Continue** (`coContinue`): week by week to the pair's next event, a match day, an injury, a pair ending or the new season, whichever is first.
+- **Reputation** exists in the save (`coach.rep`) but nothing raises it yet, so it is not shown. It arrives with Stage 5.
+- **Fixture:** `v131-coach-inbox.json` (a coach two seasons in, with an inbox). Coach saves from before the inbox (`v129`, `v130`) load with an empty one.
+- **Checked by** `tests/coach.js` (the frame, tabs, inbox, the clock against the button byte for byte, the menu and hidden-page holds, Continue, an older save) and `tests/coach-match-day.js` (the running clock waits at a match).
+
+## 15. Open questions for Eli
 
 1. **Meeting Lily.** Settled 2026-12-13: Lily is not in the coach's world.
 2. **Who the coach is.** A named character with a look, or just "Coach"? Stage 2 uses a name you type and no look.

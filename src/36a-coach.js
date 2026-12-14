@@ -10,12 +10,23 @@
      Rules here use their own dice (coDice), read the coach's career only through c.world and its date, and write only c.coach and the
      coached players. Career code calls coWeek once a week and nothing else. Every name starts with co. */
   var CO_V = 1;
-  var CO_NEEDS = ['clamp', 'rnd', 'hashN', 'srng', 'fpMake', 'fpDrop', 'fpTrainWeek', 'fpBodyCap', 'fpTalent', 'fpGain', 'wdById', 'wdDiv', 'wdLvl', 'wdPair', 'wdWk', 'wdDec', 'trPreset', 'trNorm', 'trBudgetCM', 'TRK'];
+  var CO_NEEDS = ['clamp', 'rnd', 'hashN', 'srng', 'fpMake', 'fpDrop', 'fpTrainWeek', 'fpBodyCap', 'fpTalent', 'fpGain', 'wdById', 'wdDiv', 'wdLvl', 'wdPair', 'wdWk', 'wdDec', 'wdEvents', 'FINL', 'trPreset', 'trNorm', 'trBudgetCM', 'TRK'];
   // asking a junior to train with you: the best in her age group says yes 2 times in 10 to an unknown coach, the lowest 9 in 10;
   // each reputation point adds 0.4 points (docs/realism.md has no source for this; a game assumption, kept simple)
   var CO_ASK = { top: 0.2, last: 0.9, rep: 0.004, lo: 0.1, hi: 0.97 };
   var CO_DIVS = ['12U', '14U', '16U', '18U'];
   function coHas(c) { return !!(c && c.coach && c.coach.v === CO_V && c.world); }
+  // the coach's inbox: plain lines on the coach's career, newest first (the same shape as Lily's news, so the shell's inbox draws it). No dice.
+  var CO_NEWS = 40;
+  var CO_RDL = { pool: 'Pool', early: 'Early round', qf: 'Quarterfinal', semi: 'Semifinal', final: 'Final', kob2: 'Final', kob3: 'Semifinal' };
+  var CO_TIERL = { local: 'Local', regional: 'Regional', nationals: 'Nationals' };
+  function coNews(c, t, big) {
+    if (!c.news) c.news = [];
+    c.nid = (c.nid || 0) + 1;
+    c.news.unshift({ y: c.year, w: c.week, t: t, big: !!big, id: c.nid });
+    if (c.news.length > CO_NEWS) c.news.length = CO_NEWS;
+  }
+  function coFirst(p) { return String(p.n).split(' ')[0]; }
   // the seat's own fixed dice: its nth roll in this world. Never the career's, the world's or a match's dice.
   function coDice(c, run) {
     var co = c.coach, r0 = rnd, gen = srng(hashN(c.world.seed + ':coach:' + co.r));
@@ -26,6 +37,7 @@
   function coStart(c, name) {
     if (!c || !c.world || c.coach) return null;
     c.coach = { v: CO_V, n: String(name || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Coach', r: 0, rep: 0, job: 'pair', y0: c.world.y, pairs: [], yes: [], ask: {}, last: null, hist: [] };
+    coNews(c, 'Welcome, Coach ' + c.coach.n + '. Start by asking two players from one age group, born the same year.', true);
     return c.coach;
   }
   // the age groups a coach can work in (pass an age group to leave one out)
@@ -58,7 +70,10 @@
     var odds = coAskOdds(c, p), yes = coDice(c, function () { return rnd() < odds; });
     Object.keys(co.ask).forEach(function (k) { if (co.ask[k] !== W.y) delete co.ask[k]; });
     co.ask[id] = W.y; co.last = { id: id, yes: yes ? 1 : 0 };
-    if (yes) { co.yes.push(id); if (co.yes.length === 1) co.ask = {}; else coPair(c); }   // after the first yes the question is new: who joins her
+    if (yes) {   // after the first yes the question is new: who joins her
+      co.yes.push(id);
+      if (co.yes.length === 1) { co.ask = {}; coNews(c, p.n + ' said yes. She needs a partner born in ' + p.by + '.'); } else { coNews(c, p.n + ' said yes.'); coPair(c); }
+    }
     return yes;
   }
   // two yeses: they leave their old partners, pair up, and become full players (sheet, ceilings, body) on the coach's dice
@@ -71,7 +86,9 @@
     wdPair(W, W.y, true, wdLvl(a, W.y));   // their old partners find new ones; no dice
     var pr = { a: a.i, b: b.i, y0: W.y };
     coPlanFix(c, pr);
-    co.pairs.push(pr); return pr;
+    co.pairs.push(pr);
+    coNews(c, a.n + ' and ' + b.n + ' are your pair. They play ' + wdDiv(W.y - a.by) + '.', true);
+    return pr;
   }
   function coPlayers(c, pr) { var W = c.world, a = wdById(W, pr.a), b = wdById(W, pr.b); return a && b ? [a, b] : null; }
   // a pair is over: both are plain world players again, and the seat keeps a line of history
@@ -82,6 +99,7 @@
     co.hist.unshift({ a: pr.a, b: pr.b, n: ps.map(function (p) { return p ? p.n : '?'; }).join(' / '), y0: pr.y0, y1: W.y, why: why });
     if (co.hist.length > 30) co.hist.length = 30;
     co.pairs.splice(i, 1);
+    coNews(c, co.hist[0].n + (why === 'grown' ? ' have moved on from juniors.' : ' went separate ways.') + ' You can ask a new pair.', true);
   }
   /* ---- Stage 3: the training week. One plan for the pair (they train together), Lily's own weekly rules per player (fpTrainWeek). ---- */
   var CO_PRE = [['bal', 'Balanced'], ['skill', 'Skills'], ['athl', 'Athletic'], ['taper', 'Taper'], ['rest', 'Rest']];
@@ -114,6 +132,8 @@
       ps.forEach(function (p, i) { var r = fpTrainWeek(p, pr.st[i], pr.tr, coAge(c, p), wkN / 52 - 0.5, B, ev); lw.ups[i] = r.ups; lw.hurt[i] = r.hurt; });
     });
     pr.lw = lw;
+    var bits = ps.map(function (p, i) { return lw.hurt[i] ? coFirst(p) + ' is hurt, out ' + lw.hurt[i] + ' wk' + (lw.hurt[i] > 1 ? 's' : '') : lw.ups[i].length ? coFirst(p) + ' +' + lw.ups[i].join(', +') : ''; }).filter(function (x) { return x; });
+    if (bits.length) coNews(c, 'Training: ' + bits.join(' · '));
   }
   /* ---- Stage 3: the pair's matches. In their age group's events the pair's own matches are played by the match engine
      (the world's formula still plays everyone else's). Each match has its own seeded dice; nothing else's dice move. ---- */
@@ -163,6 +183,7 @@
     });
     pr.w = (pr.w || 0) + (win ? 1 : 0); pr.l = (pr.l || 0) + (win ? 0 : 1);
     pr.ms = (pr.ms || []).concat([{ w: wdWk(c.year, c.week), ev: S.ev, f: S.f, opp: S.oN, o: S.o, m: S.m, res: M.res, sets: M.sets.map(function (x) { return x[0] + '-' + x[1]; }).join(', '), ups: ups }]).slice(-CO_MS);
+    coNews(c, (win ? 'Won ' : 'Lost ') + pr.ms[pr.ms.length - 1].sets + ' against ' + S.oN + ' (' + S.ev + ', ' + (CO_RDL[S.f] || S.f) + ')');
     return win;
   }
 
@@ -206,6 +227,15 @@
     md.ans[w.S.key] = coMatchApply(c, pr, w.S, M || coMatchSim(w.S)) ? 1 : 0;
     if (!coWaits(c)) coCommit(c);
   }
+  // Saturday with the stop on and no match for the pair in the look-ahead: their age group's events are still played now, from
+  // the same world dice the look-ahead used. Left to the week's end they would be drawn after the other levels' events, from
+  // other dice, and could then hold a match for the pair that the calendar never stopped for.
+  function coSettle(c) {
+    if (!coHas(c) || !c.coach.stop || !c.coach.pairs.length || cmDay(c) < CM_EVDAY || coMd(c) || coWaits(c)) return;
+    var W = c.world, ps = coPlayers(c, c.coach.pairs[0]); if (!ps) return;
+    var lvl = wdLvl(ps[0], W.y); if (!wdEvents(c.year, c.week).some(function (e) { return e.lvl === lvl && !W.done[e.key]; })) return;
+    wdWeek(W, c.year, c.week, null, null, coPlayFn(c), lvl);
+  }
   function coSkipAll(c) { var n = 0; while (coWaits(c) && n++ < 12) coAnswer(c, null); }
   function coCommit(c) {
     var md = coMd(c), W = c.world, pr = c.coach.pairs[0], ps = coPlayers(c, pr); if (!md || md.done || !ps) return;
@@ -221,10 +251,29 @@
     md.done = 1; md.ans = {};
   }
 
+  // the pair's next event this season (null when none is left), and every event of one level this season
+  function coLvl(c) { var pr = c.coach.pairs[0], ps = pr && coPlayers(c, pr); return ps ? wdLvl(ps[0], c.world.y) : ''; }
+  function coNextEv(c) {
+    var lvl = coLvl(c), W = c.world; if (!lvl) return null;
+    for (var w = c.week; w <= 52; w++) { var L = wdEvents(c.year, w).filter(function (e) { return e.lvl === lvl && !W.done[e.key]; }); if (L.length) return { name: L[0].name, tier: L[0].tier, w: w, inW: w - c.week }; }
+    return null;
+  }
+  function coSeason(c, lvl) {
+    var out = [], W = c.world;
+    for (var w = 1; w <= 52; w++) wdEvents(c.year, w).forEach(function (e) { if (e.lvl === lvl) out.push({ name: e.name, tier: e.tier, w: w, done: !!W.done[e.key] }); });
+    return out;
+  }
   // once a week, from the career's week end, after the world's events: each pair's training week, then a pair the world has parted (one stopped playing, or they left for different levels) ends
   function coWeek(c) {
     if (!coHas(c)) return;
     delete c.coach.md;   // yesterday's match day is over
+    var wk = wdWk(c.year, c.week), evs = wdEvents(c.year, c.week);
+    c.coach.pairs.forEach(function (pr) {   // the finish the two hold together this week
+      var ps = coPlayers(c, pr); if (!ps) return;
+      var lvl = wdLvl(ps[0], c.world.y), mine = {};
+      (ps[0].res || []).forEach(function (x) { mine[x] = 1; });
+      (ps[1].res || []).forEach(function (x) { var r = wdDec(x); if (!mine[x] || r.wk !== wk) return; var ev = evs.filter(function (e) { return e.lvl === lvl && e.tier === r.tier; })[0]; coNews(c, (ev ? ev.name : (CO_TIERL[r.tier] || r.tier) + ' event') + ': ' + (FINL[r.fin] || r.fin), r.fin === 'champ' || r.fin === 'final'); });
+    });
     c.coach.pairs.slice().forEach(function (pr) {
       var ps = coPlayers(c, pr);
       if (!ps || ps[0].m !== ps[1].i || ps[1].m !== ps[0].i || ps[0].st === 'x' || ps[1].st === 'x') coEnd(c, pr, ps && (ps[0].st !== 'y' || ps[1].st !== 'y') ? 'grown' : 'split');
