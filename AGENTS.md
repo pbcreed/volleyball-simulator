@@ -8,7 +8,7 @@ Rules for Claude, ChatGPT/Codex and any other assistant. Read this file in full 
 | `docs/roadmap.md` | Priorities and status | You're choosing what to do next, or your pull request changes an item's status |
 | `docs/handoff.md` | How the game's systems work: data model, balance tables, tuning knobs | Before you change game logic, in the sections your change touches |
 | `docs/world.md` | The player world, world ranking, real pro tour and Lily's calendar | Before you change `src/17-world.js`, `src/30b-lily-world.js`, rankings, events or the tour |
-| `docs/key-rallies.md` | The approved Key Rallies design and plan | Before you touch the match engine, coaching, the Simulator, playback or replays |
+| `docs/key-rallies.md` | The Key Rallies rules as they stand today, on one page | Before you touch the match engine, coaching, the Simulator, playback or replays |
 | `docs/key-rallies-systems.md` | How the Key Rallies, match dice, Legend and Volleyball IQ systems work today, and where the key rally code lives | Before you change those systems, in the sections your change touches |
 | `docs/career-clock.md` | How Lily's career runs day by day: the clock, career dice, days, the week plan, daily rules, the live score box | Before you change `src/34a-career-clock.js`, `cmWeek`, `cmStepDay` or the daily rules |
 | `docs/partners.md` | The approved partner system design and its build stages | Before you change partner code, chemistry, the partner draft or the Team screen |
@@ -130,7 +130,7 @@ The whole suite takes about 7 minutes. In a cloud session the pinned Playwright 
 | Nightly | The nightly session's playtests, plus `npm test` if `main` changed (see **Nightly playtest**). |
 | Docs only (`.md`) | No local game tests. Check that links and file names are right. GitHub's save check runs on its own. |
 
-Reuse statistical baselines that already passed (in `docs/handoff.md` and `docs/key-rallies.md`) instead of re-measuring them, unless your change can move them.
+Reuse statistical baselines that already passed (in `docs/handoff.md` and `docs/realism.md`) instead of re-measuring them, unless your change can move them.
 
 ## Using AI time well
 - Read only the `src/` parts you need: find them with `npm run map -- <word>` or a search. Read everything only when the task needs it.
