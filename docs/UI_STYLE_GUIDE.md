@@ -62,6 +62,15 @@ Ideas from the "Match screen: UI ideas" doc, all built on this branch (display o
 - Face tooltips show each player's live line. Results lead with one factual story line (longest run, errors, close sets), four key numbers, and the rest folded; the gold Analysis button is now a quiet outline button.
 - Left out on purpose: a Plan tab (the Game plan panel overlaps Key Rallies work).
 
+## Layout: court-first (Eli, Dec 15 2026)
+Eli's picks from the layout options page (https://claude.ai/artifact/A2F9NgtafBuA8FQJcRTJ6e): 1B 2B 3A 4A 5B 6B 7B 8B. The three looks (youth, college, pro) are unchanged; these rules are about where things sit.
+- **One header bar.** In Lily's career the old top row (Menu, music, Visuals) hides; a menu button at the bar's left end holds them (`bmHtml`, src/34). The old buttons stay in the page and the menu presses them.
+- **The screen never scrolls.** The bar, nav and Inbox stay put; each panel scrolls inside (computer and phone). A watched match keeps the old flow.
+- **The court fills Home on a computer.** `#cmBg` draws the beach behind the nav, screen and Inbox in whole pixels (heroLoop fit mode, src/32), with Lily's feet about 40% down. The nav and Inbox float over it as solid panels; the week banner sits top-center and this week's days and panel sit at the bottom, never over the pair.
+- **Phone Home:** the court on top, then cards that swipe sideways (this week; goals, rivals, season, inbox), tabs at the bottom.
+- **Kept where they are:** the Inbox column (4A) and the four "needs you" places: Go to it, Watch list, the event panel and the nav dot (3A).
+- **The other tabs on a computer** (Train, Calendar, Team, Career) keep the same court behind them, still and dimmed (one frame, no animation); their panels sit over it, and the Training header gets a panel too.
+
 ## Ownership and rules while architecture work is in progress
 - UI experiments live only on `claude/ui-lab-*` branches; none merge until remediation (R1-R3, then the R7 source split) is done.
 - After the split, the UI layer gets its own files (tokens and components, screens), and screens may not read game state except through the same accessors they use today.

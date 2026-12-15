@@ -321,6 +321,8 @@
     // Eli, Dec 14 (2D): the hitter switched and she saw it as the hitter committed: her late second move, said as the ball is hit
     var ltE = R.tl.acts.filter(function (a) { return a.a === 'attack' && a.s === 1 && a.t > t0 && a.t <= t1; })[0], ltEv = ltE ? tlrEvs(R.r, R.tl)[R.tl.acts.indexOf(ltE)] : null;
     if (ltEv && ltEv.lt && ltEv.lt.i === K.ci && arena.sides[0][K.ci]) R.tags = (R.tags || []).concat([{ pl: arena.sides[0][K.ci], txt: 'Second move!', t0: ltE.t, t1: ltE.t + 1.2, res: Infinity, good: null, stamp: 'late', ping: true }]);
+    if (ltEv && ltEv.lt && ltEv.lt.i === K.ci && motion) R.cues.push({ t: ltE.t, fn: function () { arena.hitstop = performance.now() + KR_READ_FX.stop; } });   // Dec 15: a beat to see her set off for it
+    R.cues.sort(function (a, b) { return a.t - b.t; });
     var f = krOutcome(K, h, R.r.ev, R.tl, 0), rs = f && f.read === true && f.mine ? kcResT(R.tl, h) : null;
     if (rs == null || !isFinite(rs) || rs <= t0 || rs > t1) return;
     var her = arena.sides[0][K.ci], mate = arena.sides[0][1 - K.ci];
