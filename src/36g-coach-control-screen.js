@@ -23,11 +23,12 @@
   }
   // Calendar: one event's entry for the pair on show
   function coEntHtml(c, pr, e) {
-    var v = coEntOf(pr, e.key), open = coEntOpen(c, e) && !coDayHeld(c), cost = CO_CAR.trv[e.tier] || 0;
+    var v = coEntOf(pr, e.key), open = coEntOpen(c, e) && !coDayHeld(c), cost = CO_CAR.trv[e.tier] || 0, top = e.tier === 'nationals' || e.tier === 'ncaa';
+    if (e.tier === 'dual') return '';   // a dual is the whole team's: nobody enters it or sits it out
     if (!open) return v && !e.done ? '<span class="mini coentv">' + (v > 0 ? 'Entered' : 'Sitting out') + '</span>' : '';
     var b = function (val, lbl, tip, off) { return '<button type="button" class="btn' + (v === val ? '' : ' ghost') + '" data-co="ent" data-k="' + e.key + '" data-v="' + val + '" aria-pressed="' + (v === val) + '"' + (off ? ' disabled' : '') + tipA(lbl, tip) + '>' + lbl + '</button>'; };
     return '<div class="seg cochips coent" role="group" aria-label="Entry for ' + esc(e.name) + '">' +
-      b(1, 'Enter', e.tier === 'nationals' ? 'Nationals takes the teams at its level: a place there is earned, not entered.' : 'They play it for certain, taking one of the field\'s places. Your trip costs ' + coUsd(cost) + '. An event week has no training.', e.tier === 'nationals') +
+      b(1, 'Enter', top ? 'The national event takes the teams at its level: a place there is earned, not entered.' : 'They play it for certain, taking one of the field\'s places. ' + (cost ? 'Your trip costs ' + coUsd(cost) + '. ' : '') + 'An event week has no training.', top) +
       b(0, 'Draw', 'Leave it to the field\'s own draw: teams near the event\'s level get in, so they may or may not play.') +
       b(-1, 'Sit out', 'They stay home and train that week.') + '</div>';
   }
