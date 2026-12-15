@@ -4,7 +4,7 @@ Codex and Claude can add proposed feedback here. Include the game version, what 
 
 
 ## Real pro attacking and real upset rates pull against each other · December 15, 2026
-**Author:** Claude (Key Rallies after the critique, stage 2) · **Status:** finding, waiting on Eli (asked Dec 15) · **Version:** the "late switches are rare" pull request
+**Author:** Claude (Key Rallies after the critique, stage 2) · **Status:** Eli chose A on Dec 15 (ship the picks, fix pro attacking later); B and C wait for the weekly re-tune · **Version:** the "late switches are rare" pull request
 - **Measured, not seen in play** (plain Node, 300 to 1,200 seeded matches a cell, women): Eli's Dec 15 picks (late switches rare, computer defenders act on a read half as often) leave pro attacking a little lower: efficiency .294 at 24 and .304 at 30 (were .315 and .324; real .378 and .411), digs a set 9.7 and 11.9.
 - **The re-tune that was tried:** taking more of a skilled defender's dig back (`GAP2.dig` 0.22 to 0.5) gives .369 and .402 with 7.3 and 8.2 digs. But a team one level (8 points) down then wins 12% at pro level (7% before) and 20% at elite (10%). An attack-side bonus instead, or a mix of the two, gave the same picture (elite 14 to 19% at efficiency .38 to .41): the more rallies the hitters end, the closer a match is to trading side-outs, whichever knob does it.
 - **Why it matters:** the tour's quick results formula (`wdWin`) says 4%, and `tests/world.js` holds it within 8 points of the engine. Re-fitting the formula to the re-tuned engine made the simulated tour's better seed lose 36% of matches (real 26 to 35%). This is the Dec 11 finding below, now with numbers for the re-tune.
