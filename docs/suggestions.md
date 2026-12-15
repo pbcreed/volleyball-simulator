@@ -3,8 +3,15 @@
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
 
+## Real pro attacking and real upset rates pull against each other · December 15, 2026
+**Author:** Claude (Key Rallies after the critique, stage 2) · **Status:** finding, waiting on Eli (asked Dec 15) · **Version:** the "late switches are rare" pull request
+- **Measured, not seen in play** (plain Node, 300 to 1,200 seeded matches a cell, women): Eli's Dec 15 picks (late switches rare, computer defenders act on a read half as often) leave pro attacking a little lower: efficiency .294 at 24 and .304 at 30 (were .315 and .324; real .378 and .411), digs a set 9.7 and 11.9.
+- **The re-tune that was tried:** taking more of a skilled defender's dig back (`GAP2.dig` 0.22 to 0.5) gives .369 and .402 with 7.3 and 8.2 digs. But a team one level (8 points) down then wins 12% at pro level (7% before) and 20% at elite (10%). An attack-side bonus instead, or a mix of the two, gave the same picture (elite 14 to 19% at efficiency .38 to .41): the more rallies the hitters end, the closer a match is to trading side-outs, whichever knob does it.
+- **Why it matters:** the tour's quick results formula (`wdWin`) says 4%, and `tests/world.js` holds it within 8 points of the engine. Re-fitting the formula to the re-tuned engine made the simulated tour's better seed lose 36% of matches (real 26 to 35%). This is the Dec 11 finding below, now with numbers for the re-tune.
+- **Options:** (A) ship the picks without the attacking re-tune (done in this pull request; nothing else moves); (B) real attacking, re-fit the formula and accept more upsets than the real tour; (C) real attacking and real upsets: also widen the skill gaps between pro teams in the player world (or make skill count for more at the top), a world re-tune that changes tour results in every career.
+
 ## Surer reads and digs cut pro attacking below real · December 14, 2026
-**Author:** Claude (Key Rallies reads, stage 2) · **Status:** answered Dec 15 (Eli's Key Rallies critique picks: option B, with a re-tune of `GAP2.dig`; numbers in `docs/realism.md`) · **Version:** the Key Rallies stage 2 pull request
+**Author:** Claude (Key Rallies reads, stage 2) · **Status:** finding, waiting on Eli (weekly re-tune; see the Dec 15 entry on pro attacking and upsets) · **Version:** the Key Rallies stage 2 pull request
 - **Measured, not seen in play** (balance baseline, 300 seeded matches a cell, women): Eli's picks 1C (Reading decides how sure a read is) and 4B (a right spot in time keeps a hard ball up about 80%) apply to every defender, so pros dig more. Attack efficiency: pro tour .362 to .339 (real .378), elite .382 to .348 (real .411); digs a set: pro 7.7 to 8.6, elite 9.1 to 10.2 (real 7.8 and 6.1); side-out 64.9 to 64.4 and 64.4 to 63.1 (real about 61). 12U is unchanged; 16U .193 to .178, college .298 to .266.
 - **Stage 3 (late second move on switched shots, Dec 14):** pro .339 to .316, elite .348 to .317; digs a set 9.7 and 11.8.
 - **Stage 4 (hitters see the block a beat earlier, Dec 14):** about even: pro .316 to .315, elite .317 to .324; digs a set 9.5 and 11.8.

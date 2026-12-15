@@ -19,9 +19,7 @@
   // as her Block rises from GAP2.blk0 to GAP2.blk0 + 20. Youth numbers have no reference (gap 4), so they barely move.
   // Weekly re-tune (Dec 9): dig 0.2 -> 0.22 and dig0 55 -> 45, giving back the pro kill rate that graded digs took.
   var KR_HAB = { k: 0.8 };   // 1C: how much harder a hitter with no volleyball IQ leans on her favourites (0 = everyone mixes alike)
-  // Re-tune with the Dec 15 Key Rallies picks: dig 0.22 -> 0.5. The Dec 11 and Dec 14 stages (surer reads, a right spot keeps
-  // it up, the late second move) had cut pro attacking to .315 and elite to .324 (real .378 and .411); this gives .375 and .405.
-  var GAP2 = { dig: 0.5, dig0: 45, blk: 0.8, blk0: 45 };
+  var GAP2 = { dig: 0.22, dig0: 45, blk: 0.8, blk0: 45 };
   function realDig(plan, raw) { return iqOn(plan) ? GAP2.dig * Math.max(0, raw - GAP2.dig0) : 0; }
   function realBlk(plan, bs) { return iqOn(plan) ? 1 - (1 - GAP2.blk) * clamp((bs - GAP2.blk0) / 20, 0, 1) : 1; }
   var SEAM = { gap: 0.15, reach: -0.4, base: 0.84, both: 10, none: 35 };

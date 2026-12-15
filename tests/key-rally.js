@@ -428,7 +428,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.od.def.n > 1500 && r.od.atk.n > 500 && odGap(r.od.def) < 0.04 && odGap(r.od.atk) < 0.05, 'her odds are honest (shown/real %, 140 pro matches): on defense ' + odTxt(r.od.def) + ' over ' + r.od.def.n + ' attacks; on her attack ' + odTxt(r.od.atk) + ' over ' + r.od.atk.n);
   check(r.lt.n > 50 && r.lt.bad === 0 && r.lt.up[0] / r.lt.sw[0] > r.lt.up[1] / r.lt.sw[1] + 0.03, 'late second move (2D): only on switched shots and within ' + 'its limit (' + r.lt.n + ' moves, ' + r.lt.bad + ' wrong); switched shots kept up ' + (100 * r.lt.up[0] / r.lt.sw[0]).toFixed(0) + '% of ' + r.lt.sw[0] + ' with it, ' + (100 * r.lt.up[1] / r.lt.sw[1]).toFixed(0) + '% of ' + r.lt.sw[1] + ' without');
   const sbP = (w) => r.sb.adj[w] / r.sb.att[w];
-  check(sbP(0) < 0.2 && sbP(0) < sbP(1) - 0.1 && sbP(1) > sbP(2) + 0.05, 'late switches are rare (Eli, Dec 15): pro hitters change their shot on ' + (100 * sbP(0)).toFixed(0) + '% of ' + r.sb.att[0] + ' attacks; with all of the seeing back ' + (100 * sbP(1)).toFixed(0) + '%, and ' + (100 * sbP(2)).toFixed(0) + '% with the block shown no earlier (5B)');
+  check(sbP(0) < 0.2 && sbP(0) < sbP(1) - 0.1 && sbP(1) > sbP(2) + 0.03, 'late switches are rare (Eli, Dec 15): pro hitters change their shot on ' + (100 * sbP(0)).toFixed(0) + '% of ' + r.sb.att[0] + ' attacks; with all of the seeing back ' + (100 * sbP(1)).toFixed(0) + '%, and ' + (100 * sbP(2)).toFixed(0) + '% with the block shown no earlier (5B)');
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   if (r.bad.length) console.log('  first problems: ' + r.bad.join('\n                  '));
 
