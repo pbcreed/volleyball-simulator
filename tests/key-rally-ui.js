@@ -151,7 +151,7 @@ async function open(browser, options) {
 const shots = process.env.KR_SHOTS;
 const state = (page) => page.evaluate(() => window.krTest.state());
 const seen = new Set();
-let undone = null, owns = 0, odds = 0;   // 8D: the one take-back of the match was tried; 4B and 5B: her own numbers showed
+let undone = null, owns = 0, odds = 0, cores = 0;   // 8D: the one take-back of the match was tried; 4B and 5B: her own numbers showed
 let clips = 0, lines = 0, covers = 0, whats = 0, poolOut = 0, stays = 0, defs = 0, ghostFollows = 0, k7tags = 0, k7turns = 0, k7stamps = 0, backups = 0, calls = 0;   // key rally steps, their result lines and what-ifs, per layout
 // waits for the match to reach a state
 async function until(page, fn, arg, timeout) {
@@ -198,6 +198,13 @@ async function decide(page, touch, label, step) {
   }
   assert(await page.locator('#krPanel').isVisible(), 'the key rally panel is visible');
   assert(await page.evaluate(() => window.krTest.noLeak()), 'the panel shows no recommendation');
+  {   // Eli, Dec 15 (3B, core first): seam, Call it, the block switch, Hesitate and the backup open with More
+    const more = page.locator('#krTrail');
+    assert.equal(await more.getAttribute('aria-pressed'), 'false', 'a decision opens with More off');
+    assert.equal(await page.locator('#krPanel [data-krs], #krPanel [data-krc], #krPanel [data-krb], #krPanel [data-krh], #krPanel [data-kra]').count(), 0, 'with More off the panel shows only the core: no seam, Call it, block switch, Hesitate or backup');
+    assert(!/Full swing/.test(await page.locator('#krSum').textContent()), 'with More off the summary has no full-swing number');
+    await more.click(); cores++;
+  }
   assert(!(await page.evaluate(() => window.krTest.readPct())), 'More shows no read shares or passing numbers: those are What if\'s (Eli, Dec 8 playtest)');
   const commit = page.locator('#krCommit');
   if (s.d.options.length > 1) {
@@ -324,12 +331,10 @@ async function decide(page, touch, label, step) {
     assert.equal(/They've seen: /.test(sum), mineK, `"they've seen" shows on her serve and attack only (${s.d.kind}: ${sum.slice(0, 90)})`);
     if (mineK && cur.d.sel.tech) { assert(/Your error \d+(–\d+)?%/.test(sum), `her own error chance shows for her pick (${sum.slice(0, 90)})`); owns++; }
     if (!mineK) assert(!/Your error/.test(sum), 'no error chance on a decision that isn\'t her own serve or swing');
-    // Eli, Dec 14 (3B, replacing 4B's "nothing about their answer"): her odds on the ball, on her attack and her defense
-    // 5B: the adjust step too, against the block she sees
-    if ((s.d.kind === 'attack' || s.d.kind === 'adjust') && cur.d.sel.tech) { assert(/Kill \d+% · blocked \d+% · dug \d+%/.test(sum), `her odds show for her swing (${sum.slice(0, 120)})`); odds++; }
-    else if (s.d.kind === 'defend') { assert(/Dig: [a-z ]+ \d+%/.test(sum), `her dig odds show on defense (${sum.slice(0, 120)})`); odds++; }
-    else assert(!/\b(ace|kill|block(ed)?|dug|dig)\b:? [a-z ]*\d+%/i.test(sum), 'no odds on a decision that has none (' + s.d.kind + ')');
+    // Eli, Dec 15 (2B, the mind game, replacing Dec 14's 3B odds line): no odds for the ball on any decision
+    assert(!/\b(ace|kill|block(ed)?|dug|dig)\b:? [a-z ]*\d+%/i.test(sum), 'no odds for the ball on screen (' + s.d.kind + ': ' + sum.slice(0, 120) + ')'); odds++;
   }
+  await page.locator('#krTrail').click();   // More off again: the next decision opens on its core
   if (shots) await page.screenshot({ path: path.join(shots, label + '-' + step + '-' + s.d.kind + '.png') });
   await page.waitForTimeout(Math.max(0, 330 - (Date.now() - t0)));   // a click right after a decision appears is ignored, and Commit shows it is off until then
   assert(await commit.isEnabled(), 'Commit is ready');
@@ -384,7 +389,7 @@ async function slice(browser, options, label) {
     await btn.click(); assert((await state(page)).req, 'Take rally queues the next rally');
     await btn.click(); assert(!(await state(page)).req, 'a second press cancels it');
     await page.locator('#pauseBtn').click();
-    undone = null; owns = 0; odds = 0; await page.evaluate(() => { window.krTest.rm = 0; window.krTest.rmBad = 0; });
+    undone = null; owns = 0; odds = 0; cores = 0; await page.evaluate(() => { window.krTest.rm = 0; window.krTest.rmBad = 0; });
     clips = 0; lines = 0; covers = 0; whats = 0; poolOut = 0; stays = 0; defs = 0; ghostFollows = 0; k7tags = 0; k7turns = 0; k7stamps = 0; backups = 0;
     let rallies = 0, decisions = 0, handBack = false, instant = false, replays = 0, watched = false, skipped = 0;
     const want = options.every ? ['receive', 'serve', 'set', 'attack', 'defend'] : ['serve', 'attack', 'defend'], mine = new Set();
@@ -467,7 +472,7 @@ async function slice(browser, options, label) {
     assert(handBack, 'Hand back was tried');
     assert(undone, 'the match\'s one take-back was tried');
     assert(owns > 0, `her own error chance showed on her serves and swings (${owns} times)`);
-    assert(odds > 0, `her odds showed on her swings and defenses (${odds} times)`);
+    assert(odds > 0 && cores > 0, `no odds for the ball on any decision (${odds} looked at), and each opened on its core with More off (${cores})`);
     const rm = await page.evaluate(() => ({ n: window.krTest.rm, bad: window.krTest.rmBad, big: window.krTest.big() }));
     assert.equal(rm.bad, 0, `a read that comes true is marked in the step itself, at its own moment (${rm.n} marked)`);
     assert.deepEqual(rm.big, [false, true, true, true, true, true], '11B: a set point, a match point, a long rally, a great dig or a read that came true make a rally big; a plain one isn\'t');
