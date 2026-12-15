@@ -15,7 +15,7 @@ Eli's picks are in `decisions.md` (2026-12-09). The goal is a true daily simulat
 
 **Step 1, how it works** (`src/34a-career-clock.js`):
 - The clock holds no rules. `clkTick` (every 40 ms) counts seven days at `CLK_MS` per day (700, 250 or 80 ms), then `clkWeek` asks for one week of Continue: `cmStepWeek(c, s0, on)` in `src/34`, the same function `cmContinue` loops over (since step 3 both go day by day through `cmStepDay`). So a career played on the clock is the career Continue plays. Speed decides only when the next week is asked for.
-- **Waiting** (`clkHeld`): a match, anything `cmNeedsYou` names, an event result, a specialization pick, a message, a drill, an open panel, the main menu or another mode. The clock stays on and carries on by itself when it clears. A press that is half way down also delays the week, because a redraw would swallow the click.
+- **Waiting** (`clkHeld`): a match, anything `cmNeedsYou` names, an event result, a specialization pick, a message, an open panel, the main menu or another mode. The clock stays on and carries on by itself when it clears. A press that is half way down also delays the week, because a redraw would swallow the click.
 - **Stops** (`CLK_STOPS`, the player's list): injury or recovery, ability ready, low energy (all on), big news (off). These pause the clock. Continue ignores the list and stops for all but big news, as before.
 - **Only the day is in the save** (step 3). Speed and stops live in localStorage `eli-cm-clock`. A career opens paused. A hidden page pauses the clock.
 - **Saving:** `save(true)` after each clock week writes the device copy at once and the account copy at most every 4 seconds; pausing calls `save()`.
@@ -26,7 +26,7 @@ Eli's picks are in `decisions.md` (2026-12-09). The goal is a true daily simulat
 - **New save field:** `c.dk = { w: week number, n: steps drawn this week }`. A save without it counts from 0. Test save: `v114-lily-fixed-dice.json`.
 - A watched match's seed is one draw from these dice, so `cmPlay` saves right after launching it (the count must survive a reload mid-match). Matches keep their own dice (`matchCtx`).
 - Rival ids no longer use the clock (`'r' + week number + ...`).
-- Not covered: starting a career (it draws the world's seed from the page's dice) and the drill mini-game's timing.
+- Not covered: starting a career (it draws the world's seed from the page's dice).
 - Since step 3 the key is the day (`cmAbsD`: week × 7 + day) and the field is `c.dk = { d, n }`; an older `{ w, n }` counts from 0. Test: `tests/career-dice.js`.
 
 **Step 3, days exist** (`cmStepDay` in `src/34`, `cmDay`, `cmEvWaits` in `src/30`):

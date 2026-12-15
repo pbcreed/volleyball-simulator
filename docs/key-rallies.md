@@ -27,7 +27,7 @@ An optional, turn-based rally for the career character. The player presses **Tak
 | 11 | AI | Every player has her own volleyball IQ, habits, memory of this match and deception, and gets the same information and physical limits as the human. Since December 15 computer players act on a read half as often, and a hitter rarely changes her shot at the last moment after seeing the block (about 1 pro attack in 7, almost never in youth play). |
 | 12 | Screen | On the computer, decisions are made right on the match view; the phone uses the overhead court. Core first (Eli, December 15, choice 3B): a decision shows her options, what she reads and Commit. Seam, Call it, the block guess, Hesitate, Backup and Full swing are behind **More**. |
 | 13 | Turn by turn | After each Commit the match view plays the rally up to her next decision and holds there, with a one-line result of her last pick and markers for where she chose and where the ball went. |
-| 14 | No manual bonus | Taking a rally gives no built-in edge. Copying the computer's choices gives exactly the computer's match. Advantages come only from better decisions. (Open question below.) |
+| 14 | No manual bonus | Taking a rally gives no built-in edge. Copying the computer's choices gives exactly the computer's match. Advantages come only from better decisions. (Eli kept it whole on December 15, see below.) |
 | 15 | Learning | No recommendations and no grading. The result line states what she read next to what came, as a fact; a read that comes true on a ball she wins gets "Read it!". No tutorial yet (Eli, December 15, choice 6A). |
 | 16 | Replay | A full replay after the rally (with Rallies on Manual, only after a big rally), with the Legend presentation. It plays the recording; it never simulates the rally again and never changes a result. |
 | 17 | Replay storage | Immediate playback only. Key rallies are not archived. |
@@ -53,6 +53,6 @@ Eli, December 15 (choices 4A and 5A): keep building in stages, one pull request 
 
 ## Open with Eli
 
-- **A surer read only when she takes a rally.** Eli wants taking a rally to pay. On December 15 he chose to drop this, measure, then decide. Measured after the December 15 changes (points won in 100 key rallies, careful decisions against automatic): pro defender 46 against 39, pro attack 67 against 65, pro blocker 43 against 39; 16U defender 46 against 37, 16U attack level. A manual-only edge would change rule 14.
-- **Pro attacking against upsets.** Pro hitting is below real (efficiency .294 and .304 against .378 and .411), and every re-tune that lifted it made upsets about twice as common. Options are in [`suggestions.md`](suggestions.md), December 15.
+- **Settled December 15: no surer read only when she takes a rally.** Eli wanted taking a rally to pay, chose to measure first, and found the gap enough. Points won in 100 key rallies, careful decisions against automatic: pro defender 46 against 39, pro attack 67 against 65, pro blocker 43 against 39; 16U defender 46 against 37, 16U attack level. Rule 14 stays whole.
+- **Pro attacking against upsets.** Pro hitting is below real (efficiency .294 and .304 against .378 and .411), and every re-tune that lifted it made upsets about twice as common. Eli chose to ship as is and fix it in the weekly re-tune; the options are in [`suggestions.md`](suggestions.md), December 15.
 - **A playtest.** Key Rallies were built faster than they were played. What is fun, what confuses and what takes too long needs Eli's hands on it.
