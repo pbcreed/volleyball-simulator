@@ -1516,11 +1516,11 @@ main.wrap[data-tab="cm"].cmbar > .tabs { display: none; }
    the nav and Inbox float over it as panels, and this week's banner, days and panel sit over the court.
    Phone: the court on top, then two cards (this week; goals, rivals, season, inbox) that swipe sideways. */
 #cmBg { display: none; }
-:root[data-lay="desk"] main.cmbar #cmRoot.homebg > #cmBg { display: block; grid-row: 3 / -1; grid-column: 1 / -1; z-index: 0; width: 100%; height: 100%; min-height: 0; image-rendering: pixelated; border: 2px solid var(--line); border-radius: var(--r); background: var(--sky); }
-:root[data-lay="desk"] main.cmbar #cmRoot.homebg { row-gap: 12px; }
-:root[data-lay="desk"] main.cmbar #cmRoot.homebg > :is(#cmNav, #cmScreen, #cmInbox) { z-index: 1; margin-block: 12px; }
-:root[data-lay="desk"] main.cmbar #cmRoot.homebg > #cmNav { margin-left: 12px; background: var(--panel); border: 2px solid var(--line); border-radius: var(--r); padding: 8px; box-shadow: 0 3px 0 var(--line); }
-:root[data-lay="desk"] main.cmbar #cmRoot.homebg > #cmInbox { margin-right: 12px; box-shadow: 0 3px 0 var(--line); }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmBg { display: block; grid-row: 3 / -1; grid-column: 1 / -1; z-index: 0; width: 100%; height: 100%; min-height: 0; image-rendering: pixelated; border: 2px solid var(--line); border-radius: var(--r); background: var(--sky); }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg { row-gap: 12px; }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg > :is(#cmNav, #cmScreen, #cmInbox) { z-index: 1; margin-block: 12px; }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmNav { margin-left: 12px; background: var(--panel); border: 2px solid var(--line); border-radius: var(--r); padding: 8px; box-shadow: 0 3px 0 var(--line); }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmInbox { margin-right: 12px; box-shadow: 0 3px 0 var(--line); }
 :root[data-lay="desk"] main.cmbar #cmRoot.homebg > #cmScreen { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; overflow: hidden; padding: 0; }
 #cmScreen > .hubhud { position: relative; display: flex; justify-content: center; flex: none; min-height: 40px; }
 #cmScreen > .hubhud .jumbo { position: static; transform: none; box-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
@@ -1537,6 +1537,11 @@ main.wrap[data-tab="cm"].cmbar > .tabs { display: none; }
 .swc .dweek { border-top: 2px solid var(--line); border-radius: var(--r) var(--r) 0 0; }
 .swc .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen > :not(.hubbot):not(.swipe) { flex-shrink: 0; }   /* a fixed screen scrolls its panels; it never squeezes them */
+
+/* the other tabs on a computer: the same court, still and dimmed, behind their panels (Eli, Dec 15: 1B "panels over the court") */
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg:not(.homebg) > #cmBg { filter: brightness(.5) saturate(.7); }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg:not(.homebg) > #cmScreen { padding: 0 6px 12px 0; }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmScreen > .scrhd { background: var(--panel); border: 2px solid var(--line); border-radius: var(--r); padding: 6px 10px 0; }
 /* ================= Lily's career: stage looks (data-look on :is(#cmRoot, #coRoot)) =================
    One layout, three skins. The career root carries data-look="youth|college|pro"; the chrome children carry .lkS.
    Each look sets only colors (the game's palette variables, so every panel, chip and button follows) and its header bands.
@@ -17842,13 +17847,13 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     lookApply(); $('mainWrap').classList.toggle('cmbar', !!CM);
     R.classList.toggle('watching', !!cmBusy);
     if (!$('cmBg')) { var bgc = document.createElement('canvas'); bgc.id = 'cmBg'; bgc.dataset.fit = '1'; bgc.setAttribute('aria-hidden', 'true'); R.insertBefore(bgc, R.firstChild); }
-    R.classList.remove('homebg', 'phhome'); R.classList.toggle('nocar', !CM || !!CM.retired);
+    R.classList.remove('homebg', 'phhome', 'courtbg'); R.classList.toggle('nocar', !CM || !!CM.retired);
     HERO_ID = 'hero';
     if (!CM) { $('cmHud').innerHTML = ''; $('cmNav').innerHTML = ''; $('cmInbox').innerHTML = ''; $('cmScreen').innerHTML = cmStartHtml(); sprFlush(); heroLoop(); return; }
     $('cmHud').innerHTML = cmHudHtml();
     if (CM.retired) { $('cmNav').innerHTML = ''; $('cmInbox').innerHTML = ''; $('cmScreen').innerHTML = cmRetiredHtml(); sprFlush(); heroLoop(); return; }
     if (cmTab === 'inbox' && !ph) cmTab = 'home';
-    R.classList.toggle('homebg', cmTab === 'home' && cmHomeBg()); R.classList.toggle('phhome', cmTab === 'home' && !cmBusy && ph);
+    R.classList.toggle('courtbg', cmHomeBg()); R.classList.toggle('homebg', cmTab === 'home' && cmHomeBg()); R.classList.toggle('phhome', cmTab === 'home' && !cmBusy && ph);
     var T = { home: cmHomeHtml, train: cmTrainScreen, cal: cmCalScreen, team: cmTeamScreen, career: cmCareerScreen, inbox: cmInboxScreen }[cmTab] || cmHomeHtml;
     $('cmScreen').innerHTML = T(); $('cmNav').innerHTML = cmNavHtml(); guideRefresh(); scrAnim('cm', cmTab, cmTab === 'train' ? cmSubV : '');
     if (cmWeekHeld(CM)) $('cmScreen').querySelectorAll('[data-act="week"],[data-act="toevent"],[data-act="practice"]').forEach(function (b2) { b2.disabled = true; });
@@ -17857,7 +17862,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var sth = cmBusy ? '' : (CM.recap ? cmRecapHtml() : cmStoryHtml()); $('cmStory').innerHTML = sth; if (CM.recap) sth = ''; if (sth) { var P0 = CM.pending, A0 = CM.storyAfter, wq = A0 ? (cmChoiceQ(A0) || {}).w : P0 ? (cmChoiceQ(P0) || {}).w : 'Coach'; stStart($('cmStory'), wq, CM.look, A0 ? 1 : 0, 'cm'); }
     if (cmWkFocus >= 0) { var wf = $('cmScreen').querySelector('[data-act="wkd"][data-i="' + cmWkFocus + '"]'); cmWkFocus = -1; if (wf) wf.focus(); }
     boxDraw();
-    sprFlush(); if (cmTab === 'home') { HERO_ID = R.classList.contains('homebg') ? 'cmBg' : 'hero'; heroLoop(); } if (cmTab === 'train' && cmSubV === 'hours') stripStart('cm'); if (cmDrill) drillLoop();
+    sprFlush(); if (cmTab === 'home') { HERO_ID = R.classList.contains('homebg') ? 'cmBg' : 'hero'; heroLoop(); } else if (R.classList.contains('courtbg')) { HERO_ID = 'cmBg'; heroLoop(); cancelAnimationFrame(heroRAF); }   // other tabs: one still frame of the court, dimmed behind the panels if (cmTab === 'train' && cmSubV === 'hours') stripStart('cm'); if (cmDrill) drillLoop();
   }
 
   /* ---- main menu (big picture) ---- */
