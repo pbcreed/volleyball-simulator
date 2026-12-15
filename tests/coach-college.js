@@ -197,7 +197,7 @@ const LIB = MK + `
       const txt = async () => page.locator('#coScreen').textContent();
       const flat = "(function () { var c = JSON.parse(JSON.stringify(C.co)); delete c.seenId; return JSON.stringify(c); })()";
       // making a coach who starts in college
-      check(await page.locator('#coStartAs [data-co=mkstart]').count() === 3 && await page.locator('#coStartAs [data-co=mkstart][data-v=pair][aria-pressed=true]').count() === 1 && await fits(page), L + 'making a coach asks where to start: private coach (as before), college assistant or college head coach');
+      check(await page.locator('#coStartAs [data-co=mkstart]').count() === 4 && await page.locator('#coStartAs [data-co=mkstart][data-v=pair][aria-pressed=true]').count() === 1 && await fits(page), L + 'making a coach asks where to start: private coach (as before), college assistant, college head coach or pro pair coach (src/36j)');
       await page.fill('#coName', 'Coach T');
       await page.locator('#coStartAs [data-co=mkstart][data-v=colH]').click(); await page.waitForTimeout(120);
       await page.locator('#coScreen [data-co=mkbg][data-v=teacher]').click(); await page.waitForTimeout(120);

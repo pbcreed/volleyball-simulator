@@ -298,7 +298,7 @@
       hubStage('coHero', 'Your pair passing a ball on the beach', esc(coFirst(ps[0]) + ' + ' + coFirst(ps[1])) + ' · ' + (coIsCol(c) ? esc(coSchoolN(c)) : coDivL(c, ps[0])), head, sub, '') +
       '<section class="panel">' + coHead('train', 'This week', 'What this pair is doing this week. Change the plan on Train. No training in a week they play an event.') +
       '<div class="plan"><div><span class="mini">Plan</span><b>' + (pre ? pre[1] : 'Your own') + '</b></div><div><span class="mini">Hours</span><b>' + trLoad(V.tr) + ' / ' + V.B + '</b></div><div><span class="mini">Matches</span><b>' + (pr.w || 0) + '-' + (pr.l || 0) + '</b></div></div>' +
-      coGoalLine(c, pr) + coStepBtns(c) + '<div class="seg cochips">' + coGoBtn('train', 'Change the plan', 1) + coGoBtn('squad', 'See the pair', 1) + coStopBtn(c) + '</div></section>' +
+      coGoalLine(c, pr) + (coJob(c) === 'pro' ? coProLine(c, pr) : '') + coStepBtns(c) + '<div class="seg cochips">' + coGoBtn('train', 'Change the plan', 1) + coGoBtn('squad', 'See the pair', 1) + coStopBtn(c) + '</div></section>' +
       '<section class="panel">' + coHead('trophy', 'Latest matches', 'Their own matches, played out point by point by the match engine. All of them are on Squad.') + last + '</section>' + ib;
   }
   function coSquadHtml(c) {
@@ -321,6 +321,7 @@
   function coRecruitHtml(c) {
     var W = c.world, co = c.coach, V = coView ? wdById(W, coView) : null;
     var col = coIsCol(c); if (col && coJob(c) !== 'colH') return coNoRecruitHtml(c);
+    if (coJob(c) === 'pro') return coProNoRecruitHtml(c);
     if (V && coFree(V)) return coProspectHtml(c, V);
     var divs = coDivs(null); if (divs.indexOf(coDivSel) < 0) coDivSel = divs[0];
     var L = col ? coClass(c) : coPool(c, coDivSel);
@@ -371,7 +372,7 @@
       var up = !e.done && e.w >= c.week && !nxt; if (up) nxt = true;
       return '<div class="corow coev' + (e.done || e.w < c.week ? ' past' : '') + (up ? ' next' : '') + '"><b>' + esc(e.name) + '</b><span class="mini">' + (CO_TIERL[e.tier] || e.tier) + ' · week ' + e.w + ' · ' + cmMon(e.w) + '</span><span>' + (e.res || coEvWhen(c, e)) + '</span>' + (P ? coEntHtml(c, P.pr, e) : '') + '</div>';
     }).join('');
-    return '<section class="panel">' + coHead('cal', 'Season ' + c.year, coIsCol(c) ? 'Your team\'s season: a dual against another school every week from week ' + CM_CAL.college.duals.from + ' to ' + CM_CAL.college.duals.to + ', then the college events for pairs. Everything is played on Saturday. Left alone, a pair gets into an event by the world\'s own draw; Enter puts it in for certain and Sit out keeps it home.' : 'The ' + (P ? 'events of your pair\'s age group' : coDivSel + ' events') + ' this season. Events are played on Saturday. Left alone, a pair is entered by the world\'s own draw: fields are drawn from teams near the event\'s level, so they do not play every one. Enter puts them in a Local or Regional event for certain; Sit out keeps them home to train.') +
+    return '<section class="panel">' + coHead('cal', 'Season ' + c.year, coJob(c) === 'pro' ? 'The tour events your pair is in line for by its place on the entry list today: one event a week, Friday to Sunday in real life and played on Saturday here. The tour\'s list decides who plays, so there is nothing to enter, but you can sit them out: left alone they play about four weeks in five, every match costs energy, and a tired pair plays worse. As their results move them up the list, bigger events open.' : coIsCol(c) ? 'Your team\'s season: a dual against another school every week from week ' + CM_CAL.college.duals.from + ' to ' + CM_CAL.college.duals.to + ', then the college events for pairs. Everything is played on Saturday. Left alone, a pair gets into an event by the world\'s own draw; Enter puts it in for certain and Sit out keeps it home.' : 'The ' + (P ? 'events of your pair\'s age group' : coDivSel + ' events') + ' this season. Events are played on Saturday. Left alone, a pair is entered by the world\'s own draw: fields are drawn from teams near the event\'s level, so they do not play every one. Enter puts them in a Local or Regional event for certain; Sit out keeps them home to train.') +
       '<div class="corow"><b>' + CO_DAYS[cmDay(c)] + '</b><span class="mini">week ' + c.week + ' of 52 · ' + cmMon(c.week) + ' ' + c.year + '</span></div>' + coStepBtns(c) +
       '<div class="seg cochips">' + coStopBtn(c) + '</div></section>' +
       '<section class="panel">' + coHead('trophy', 'Events', 'This season\'s events, first to last.') + pick + coPairPick(c) + '<div class="colist">' + (rows || '<div class="mini">No events for this age group.</div>') + '</div></section>';
@@ -383,8 +384,8 @@
     if (/ said yes| signed with you|released from your squad|left your squad|has committed to|has arrived at|turned pro instead|not going on to play|had no place left/.test(t)) return ['Recruiting', '#7A7F99'];
     if (/^You are (the head coach|an assistant coach)|has let you go|the school\'s goal|wants you as/.test(t)) return ['Athletics office', '#C9921C'];
     if (/^New pairings|last season together/.test(t)) return ['Your team', '#1E9E95'];
-    if (/are your pair|moved on from juniors|separate ways/.test(t)) return ['Your pair', '#1E9E95'];
-    if (/^Welcome/.test(t)) return [/Your pairs are on Squad/.test(t) ? 'Athletics office' : 'Club office', '#C9921C'];
+    if (/are your pair|moved on from juniors|separate ways|^You are the coach of |want you as their coach|are a pair no more|^You have no pro pair/.test(t)) return ['Your pair', '#1E9E95'];
+    if (/^Welcome/.test(t)) return [/Your pairs are on Squad/.test(t) ? 'Athletics office' : /Your pair is on Squad/.test(t) ? 'Tour desk' : 'Club office', '#C9921C'];
     if (/: [A-Z0-9]/.test(t)) return ['Tournament desk', '#1F8FC4'];
     return ['News', '#5C6485'];
   }

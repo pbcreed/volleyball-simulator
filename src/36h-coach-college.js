@@ -38,10 +38,10 @@
   function coColUp(c) { var co = c.coach; return coJob(c) === 'colH' && coColTierFor(coRep(c), 'colH') < coTierI(co.sch); }
   // a new coach who starts with years behind him: the level and reputation the job asks for, and the job
   function coStartAt(c, job) {
-    var co = c.coach, lv = job === 'colH' ? CO_COL.head.lv : job === 'colA' ? CO_COL.asst.lv : 0, xp = 0; if (!lv) return false;
+    var co = c.coach, lv = job === 'pro' ? CO_PRO.lv : job === 'colH' ? CO_COL.head.lv : job === 'colA' ? CO_COL.asst.lv : 0, xp = 0; if (!lv) return false;
     for (var L = 1; L < lv; L++) xp += coLvNeed(L);
-    co.xp = xp; co.pts = lv - 1; co.rep = job === 'colH' ? CO_COL.floor.colH + 5 : CO_COL.asst.rep;
-    coColTake(c, job, coColPick(c, job));
+    co.xp = xp; co.pts = lv - 1; co.rep = job === 'pro' ? CO_PRO.rep + 5 : job === 'colH' ? CO_COL.floor.colH + 5 : CO_COL.asst.rep;
+    if (job === 'pro') coProTake(c, coProPick(c)); else coColTake(c, job, coColPick(c, job));
     return true;
   }
   // ---- the team
