@@ -112,3 +112,17 @@
 
 /* ---- phone: the swipe-card Home and bottom tabs stay; only words lose their capitals ---- */
 :root[data-lay="phone"] #cmRoot :is(#cmScreen .btn, .phbar .psm b) { text-transform: none !important; }
+
+/* ---- the main menu's Options panel wears Lily's current look (#menu carries data-look while it is open) ---- */
+#mmOpt.lkS { --f-body: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; background: var(--panel); color: var(--ink); border-color: var(--lk-bar); box-shadow: 0 8px 0 var(--lk-acc); padding-top: 0; font-family: var(--f-body); }
+#mmOpt.lkS > .ptitle:first-child { background: var(--lk-bar); color: var(--lk-bar-ink); margin: 0 -22px 4px; padding: 10px 22px; font: 800 22px/1.1 var(--f-body); text-transform: none; letter-spacing: 0; }
+#mmOpt.lkS .orow2 > span { font-family: var(--f-body); font-size: 16px; }
+#mmOpt.lkS .btn { font-family: var(--f-body); text-transform: none; border-radius: 3px; }
+
+/* ---- the Wardrobe (Eli, Dec 15: "clean up the ui"): the body face, sentence-case labels, plain ink on the chips ---- */
+#wardrobe { --f-body: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-family: var(--f-body); }
+#wardrobe :is(.label, .wdhead .px) { font-family: var(--f-body); text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; }
+#wardrobe .wdhead .px { font-size: 13px; }
+#wardrobe .wchip { font-family: var(--f-body); font-size: 14px; color: var(--ink); border-radius: 3px; }
+#wardrobe .wchip.on { color: var(--on-accent); box-shadow: none; }
+#wardrobe .btn { font-family: var(--f-body); text-transform: none; }

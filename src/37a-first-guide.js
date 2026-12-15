@@ -27,7 +27,7 @@
     GUIDE.i = i;
     if (!box) { box = document.createElement('div'); box.id = 'guideBox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Getting started'); document.body.appendChild(box); }
     box.innerHTML = '<div class="gdT px">' + esc(S.t) + '</div><div class="gdB">' + glRich(S.b) + '</div><div class="gdF"><span class="mini">' + (i + 1) + ' of ' + GUIDE_STEPS.length + '</span>' +
-      '<button type="button" class="btn ghost" data-gd="skip">Skip</button><button type="button" class="btn" data-gd="next">' + (i === GUIDE_STEPS.length - 1 ? 'Done' : 'Next') + '</button></div>';
+      '<button type="button" class="btn ghost" data-gd="skip">Skip</button>' + (i ? '<button type="button" class="btn ghost" data-gd="back">Back</button>' : '') + '<button type="button" class="btn" data-gd="next">' + (i === GUIDE_STEPS.length - 1 ? 'Done' : 'Next') + '</button></div>';
     box.hidden = false; guideMark(S.hi);
   }
   function guideMark(v) {
@@ -41,7 +41,7 @@
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-gd]') : null; if (!b || GUIDE.i < 0) return;
-    if (b.dataset.gd === 'skip') guideEnd(); else guideShow(GUIDE.i + 1);
+    if (b.dataset.gd === 'skip') guideEnd(); else if (b.dataset.gd === 'back') guideShow(Math.max(0, GUIDE.i - 1)); else guideShow(GUIDE.i + 1);
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && GUIDE.i >= 0) guideEnd(); });
   // the nav is redrawn on every screen change: keep the highlight on it

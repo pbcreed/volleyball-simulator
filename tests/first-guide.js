@@ -27,6 +27,9 @@ async function run(browser, lay, how) {
   check(await shown(), L + 'shows when a new career starts, once the splash is closed');
   if (how === 'next') {
     const n = await page.evaluate(() => window.RT.ev('GUIDE_STEPS.length'));
+    check(!(await page.$('#guideBox [data-gd="back"]')), L + 'no Back on the first step');
+    await page.click('[data-gd="next"]'); await page.click('[data-gd="back"]');
+    check(new RegExp('1 of ' + n).test(await page.textContent('#guideBox')), L + 'Back returns to the step before');
     for (let i = 0; i < n - 1; i++) { await page.click('[data-gd="next"]'); }
     check(new RegExp(n + ' of ' + n).test(await page.textContent('#guideBox')), L + 'walks through all ' + n + ' steps');
     await page.click('[data-gd="next"]');

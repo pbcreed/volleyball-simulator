@@ -37,9 +37,9 @@
     var name, sub, stage;
     if (k === 'cm') { name = 'Lily'; sub = cm ? (cm.retired ? 'Retired legend' : 'Age ' + cm.age + ' · ' + cmStageLbl.call(null) + ' · OVR ' + Math.round(cmOvr(cm.s))) + ' · ' + cm.titles.length + ' titles' : 'Age 12 to the pros · new career'; stage = sprC(cl, tok('--leg'), 'idle', 'show', 1, 0); }
     else if (k === 'co') { var co0 = C.co; name = 'Coach Mode'; sub = co0 && co0.coach ? 'Coach ' + co0.coach.n + ' · ' + co0.year + ', week ' + co0.week + (co0.coach.pairs.length ? ' · one pair' : ' · no pair yet') : 'Coach a junior pair · new career'; stage = sprC(cl, tok('--up'), 'idle', 'show', 1, 0); }
-    else if (k === 'sim') { name = 'Simulator'; sub = (C.roster.length + 1) + ' players · any matchup'; stage = (C.roster[0] ? sprC(C.roster[0].look, tok('--opp'), 'ready', 'side') : '') + sprC(C.eliLook, tok('--up'), 'ready', 'show') + (C.roster[1] ? sprC(C.roster[1].look, tok('--opp'), 'ready', 'side', -1) : ''); }
-    else if (k === 'idle') { var I0 = C.idle; name = 'Idle Tour'; sub = I0 ? idleTier(I0.tier).n + ' · ' + I0.rec.w + '-' + I0.rec.l + ' · $' + idleMoney(I0.money) : 'An endless ladder that plays itself while the app is open'; stage = I0 ? sprC(I0.duo[1].look, tok('--leg'), 'ready', 'side') + sprC(I0.duo[0].look, tok('--leg'), 'ready', 'show') : sprC(Object.assign({}, BASE_LOOK, { hair: 'spiky', hc: 'blond', sk: 3, head: 'visor', headc: 'teal' }), tok('--leg'), 'ready', 'show'); }
-    else if (k === 'opt') { name = 'Options'; sub = 'Music · sound · visuals · save file'; stage = sprC(C.eliLook, tok('--up'), 'idle', 'show'); }
+    else if (k === 'sim') { name = 'Simulator'; sub = (C.roster.length + 1) + ' players · any matchup'; stage = (C.roster[0] ? sprC(C.roster[0].look, tok('--opp'), 'ready', 'side', 1, 2) : '') + sprC(cl, tok('--leg'), 'ready', 'show', 1, 0) + (C.roster[1] ? sprC(C.roster[1].look, tok('--opp'), 'ready', 'side', -1, 3) : ''); }
+    else if (k === 'idle') { var I0 = C.idle; name = 'Idle Tour'; sub = I0 ? idleTier(I0.tier).n + ' · ' + I0.rec.w + '-' + I0.rec.l + ' · $' + idleMoney(I0.money) : 'An endless ladder that plays itself while the app is open'; stage = I0 ? sprC(I0.duo[1].look, tok('--leg'), 'ready', 'side', 1, 1) + sprC(I0.duo[0].look, tok('--leg'), 'ready', 'show', 1, 0) : sprC(Object.assign({}, BASE_LOOK, { hair: 'spiky', hc: 'blond', sk: 3, head: 'visor', headc: 'teal' }), tok('--leg'), 'ready', 'show', 1, 0); }
+    else if (k === 'opt') { name = 'Options'; sub = 'Music · sound · visuals · save file'; stage = sprC(cl, tok('--leg'), 'idle', 'show', 1, 0); }
     else { name = 'Exit'; sub = 'Take a break'; stage = sprC(cl, tok('--leg'), 'idle', 'show', 1, 0); }
     $('mmShow').innerHTML = '<div class="mmStage">' + stage + '</div><div class="mmName">' + esc(name) + '</div><div class="mmSub">' + esc(sub) + '</div>';
     sprFlush();
@@ -47,7 +47,7 @@
   function mmBg() { try { var g = $('mmBg').getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 640, 320); g.setTransform(2, 0, 0, 2, 0, 0); g.drawImage(bgCanvas(false), 0, 0); drawCrowd(g, 0, true); g.setTransform(1, 0, 0, 1, 0, 0); } catch (e) {} }
   function mmOptHtml() {
     var tg = function (id, on, lbl) { return '<div class="orow2"><span>' + lbl + '</span><button type="button" class="btn ghost" data-mmo="' + id + '" aria-pressed="' + on + '">' + (on ? 'On' : 'Off') + '</button></div>'; };
-    return '<div class="ptitle px">OPTIONS</div>' + tg('music', MUS.on, 'Music') + tg('sound', SND.on, 'Sound effects') +
+    return '<div class="ptitle px">Options</div>' + tg('music', MUS.on, 'Music') + tg('sound', SND.on, 'Sound effects') +
       '<div class="orow2"><span>Look' + infoChip('Look', 'Lily\'s career only. Follow Lily\'s stage: a beach club in youth, varsity in her school\'s colors in college, a TV broadcast as a pro. The look changes at the end of a season. Or pick one look to keep.') + '</span><button type="button" class="btn ghost" data-mmo="look">' + esc(lookPrefTxt()) + '</button></div>' +
       '<div class="orow2"><span>Key rallies' + infoChip('Key rallies', 'Lily\'s career only. Take rally: in a match you watch, play up to ' + KR_USES + ' rallies a match yourself, from before the serve to the point. You play her serve, her attack and her defense; she picks her own receive spot and set. A rally that never comes to her doesn\'t count. Every touch: you also pick her receive spot and set, and pause when she sees the block move. Off: her matches always play on their own. On the match screen, Rallies: Manual plays every rally as a key rally instead (for playtesting). Saved on this device.') + '</span><button type="button" class="btn ghost" data-mmo="kr">' + esc(KR_PREF_L[krPref()]) + '</button></div>' +
       '<div class="orow2"><span>Court, scene and player looks</span><button type="button" class="btn ghost" data-mmo="vis">Visuals</button></div>' +
@@ -192,7 +192,7 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
     }
     var b = e.target.closest('[data-mm]'); if (!b) return;
     var m = b.dataset.mm; sfx('blip');
-    if (m === 'opt') { $('mmOpt').innerHTML = mmOptHtml(); $('mmOpt').hidden = false; return; }
+    if (m === 'opt') { $('menu').setAttribute('data-look', cmLook(C.cm)); $('mmOpt').classList.add('lkS'); $('mmOpt').innerHTML = mmOptHtml(); $('mmOpt').hidden = false; return; }
     if (m === 'exit') { $('mmBye').hidden = false; musStop(); return; }
     if (m === 'back') { $('mmBye').hidden = true; musPlay(MM_LIVE ? 'match' : 'chill'); return; }
     if (m === 'resume') { mmResume(); return; }
