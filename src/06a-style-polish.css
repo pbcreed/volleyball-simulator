@@ -88,7 +88,7 @@
 :root[data-lay="desk"] #cmScreen .btn.wide.ghost { border: 0 !important; text-decoration: underline; text-underline-offset: 4px; justify-content: flex-start; padding: 0 !important; width: auto; min-height: 0 !important; align-self: flex-start; font-size: 15px !important; }
 :root[data-lay="desk"] #cmScreen .xcard { border: 0 !important; border-left: 4px solid var(--leg) !important; border-radius: 0 !important; background: var(--panel2) !important; flex-direction: row !important; align-items: center !important; gap: 12px !important; }
 :root[data-lay="desk"] #cmScreen .xcard .xtop { gap: 6px; } :root[data-lay="desk"] #cmScreen .xcard .xtop svg { display: none; }
-:root[data-lay="desk"] #cmScreen .xcard .dpick .btn { font-size: 15px !important; min-height: 34px; }
+
 :root[data-lay="desk"] #cmScreen .tiles { display: flex !important; gap: 0 !important; border-top: 2px solid var(--bd); background: var(--panel); padding: 0 !important; }
 :root[data-lay="desk"] #cmScreen .tile { flex: 1 1 0; border: 0 !important; border-left: 2px solid var(--bd) !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; padding: 8px 12px !important; min-height: 0 !important; }
 :root[data-lay="desk"] #cmScreen .tile:first-child { border-left: 0 !important; }
