@@ -120,7 +120,8 @@ html = instrument(html.replace(DRAW, 'var dir = chosenDir || (function (d) { ret
           if (a.a !== 'serve' && a.a !== 'attack') return;
           [0, 1].forEach(function (i) {
             nW++;
-            tl.segs[1 - a.s][i].forEach(function (g) { if (Math.abs(g.x1 - g.x0) + Math.abs(g.y1 - g.y0) > 0.01 && g.t0 > a.t + 1e-6 && g.t0 < a.t + bodies[1 - a.s][i].react - 1e-6) note('early', id + ' ' + a.a + ' ' + g.act + ' ' + (g.t0 - a.t).toFixed(2) + ' s after'); });
+            // 2D (Dec 15): a defender making her late second move saw the switch as the hitter committed: she may start sooner by its head start
+            tl.segs[1 - a.s][i].forEach(function (g) { if (Math.abs(g.x1 - g.x0) + Math.abs(g.y1 - g.y0) > 0.01 && g.t0 > a.t + 1e-6 && g.t0 < a.t + bodies[1 - a.s][i].react - (a.lt && a.lt.i === i ? a.lt.w : 0) - 1e-6) note('early', id + ' ' + a.a + ' ' + g.act + ' ' + (g.t0 - a.t).toFixed(2) + ' s after'); });
           });
         });
       });
