@@ -317,6 +317,21 @@
     if (BM_OPEN && !t.closest('.bmw')) bmClose();
   });
   document.addEventListener('keydown', function (e) { if (BM_OPEN && e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); bmClose(); var b = document.querySelector('#cmHud [data-bmenu]'); if (b) b.focus(); } }, true);
+  // The Inbox drawer (Eli, Dec 15: "the inbox takes up the most unnecessary space"): on a computer the Inbox is a button in
+  // the bar with the unread count; it slides the list over the right side of the screen. Open or shut is not saved.
+  var IBX_OPEN = false;
+  function ibxBtn(c) { var n = unreadN(c); return '<button type="button" class="bibx" data-ibx aria-expanded="' + IBX_OPEN + '" aria-controls="cmInbox"' + tipA('Inbox', (n ? n + ' new' : 'All read') + '. News, results and messages.') + '>' + icon('chat', 14) + '<span>Inbox</span>' + (n ? '<i class="nbn">' + n + '</i>' : '') + '</button>'; }
+  function ibxSet(on) { if (IBX_OPEN === on) return; IBX_OPEN = on; renderCM(); var f = on ? document.querySelector('#cmInbox [data-ibx]') : document.querySelector('#cmHud [data-ibx]'); if (f) f.focus(); }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target : null; if (!t || !CM) return;
+    if (t.closest('[data-ibx]')) ibxSet(!IBX_OPEN);
+  });
+  document.addEventListener('click', function (e) {   // a click elsewhere shuts the drawer; capture phase, so the click still does its own job
+    var t = e.target && e.target.closest ? e.target : null;
+    if (!IBX_OPEN || !t || t.closest('#cmInbox') || t.closest('[data-ibx]')) return;
+    IBX_OPEN = false; setTimeout(function () { var R = $('cmRoot'); if (CM && R && R.classList.contains('ibopen')) renderCM(); }, 0);
+  }, true);
+  document.addEventListener('keydown', function (e) { if (IBX_OPEN && e.key === 'Escape' && CM) { e.stopImmediatePropagation(); e.preventDefault(); ibxSet(false); } }, true);
   function cmHudHtml() {
     var c = CM, o = cmOvr(c.s), E = Math.round(c.energy), nd = cmNeedsYou(c), ns = c.retired ? '' : cmNextStop(c), S = cmShopCfg(c);
     var chips = [
@@ -333,7 +348,7 @@
       var all = 'OVR ' + Math.round(o) + ' · ' + cmRankLbl() + '\nRecord ' + c.rec.w + '-' + c.rec.l + ' (this season ' + c.season.w + '-' + c.season.l + ')\n[[energy|Energy]] ' + E + (c.inj ? ' · injured, out ' + c.inj + ' wk' : ' · healthy') + '\n' + S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '\nWeek ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year;
       return '<div class="phbar">' + bmHtml() + '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + clkHtml(c) + contBtn('cm', nd, ns) + '</div>');
     }
-    return '<div class="bbar">' + bmHtml() + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : clkHtml(c) + contBtn('cm', nd, ns)) + '</div>';
+    return '<div class="bbar">' + bmHtml() + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : ibxBtn(c) + clkHtml(c) + contBtn('cm', nd, ns)) + '</div>';
   }
   function cmWatch(c) {
     var L = [], at = 'data-act', nd = cmNeedsYou(c);
