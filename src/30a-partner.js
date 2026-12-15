@@ -295,31 +295,41 @@
     return yes;
   }
 
-  /* ---- Stage 4 part (docs/partners.md, 7B): training days with her partner. Skills that need a second player (pass, set, hit,
-     defense, block) grow faster on a day Lily trains with her partner than on a day she trains them alone; serving, the mental
-     side and body work are the same either way. The partner's own schedule caps the shared days a week (a youth partner has her
-     own club and school, a college partner is on the same team most days, a pro partner splits her time). c.wkP holds the days
-     the player chose (7 true/false); null means auto: the training days with the most together-skill hours, up to the cap. ---- */
-  var PT_SH = { solo: 0.85, on: 1.1, cap: { youth: 2, college: 4, pro: 3 }, sk: ['pass', 'set', 'hit', 'def', 'block'] };
+  /* ---- Stage 4 part (docs/partners.md, 7B), reworked Dec 15 2026 (Eli's picks 5A, 6A): training with her partner, by skill.
+     Skills that need a second player (pass, set, hit, defense, block) grow faster when Lily trains them with her partner and
+     slower alone; serving, the mental side and body work are the same either way. The partner's own schedule caps how many of
+     those skills they work on together (youth 2, college 3, pro 4). c.ptK holds the skills the player checked on Train > Hours;
+     null means auto: the together-skills with the most hours, up to the cap. A day counts as a day together (Rhythm, the Home
+     strip) when it trains a checked skill. ---- */
+  var PT_SH = { solo: 0.85, on: 1.1, cap: { youth: 2, college: 3, pro: 4 }, sk: ['pass', 'set', 'hit', 'def', 'block'] };
   function ptShareCap(c) { var r = c.partner; return r && !r.sub ? PT_SH.cap[c.stage] || 0 : 0; }
-  function ptShareTog(D, i) { return D[i].a.reduce(function (s, x) { return s + (PT_SH.sk.indexOf(x[0]) >= 0 ? x[1] : 0); }, 0); }
-  // the days she trains with her partner this week (true/false for each of the 7), given the week's day plan D (cmDayPlan)
+  // the checked skills this week, as { skill: true }
+  function ptShareSk(c) {
+    var cap = ptShareCap(c), o = {}, t = c.tr || {}, K;
+    if (!cap) return o;
+    if (Array.isArray(c.ptK)) K = PT_SH.sk.filter(function (k) { return c.ptK.indexOf(k) >= 0; });
+    else K = PT_SH.sk.filter(function (k) { return (t[k] || 0) > 0; }).sort(function (a, b) { return (t[b] || 0) - (t[a] || 0) || PT_SH.sk.indexOf(a) - PT_SH.sk.indexOf(b); });
+    K.slice(0, cap).forEach(function (k) { o[k] = true; });
+    return o;
+  }
+  // check or uncheck a skill (false when it can't: not a together-skill, no partner, or the cap is full)
+  function ptShareSet(c, k) {
+    var cap = ptShareCap(c); if (!cap || PT_SH.sk.indexOf(k) < 0) return false;
+    var on = ptShareSk(c), L = PT_SH.sk.filter(function (x) { return on[x]; });
+    if (on[k]) L.splice(L.indexOf(k), 1); else if (L.length < cap) L.push(k); else return false;
+    c.ptK = PT_SH.sk.filter(function (x) { return L.indexOf(x) >= 0; }); return true;
+  }
+  // the days she trains with her partner (true/false for each of the 7), given the week's day plan D (cmDayPlan)
   function ptShareDays(c, D) {
-    var cap = ptShareCap(c), out = [false, false, false, false, false, false, false], i, n = 0, W = c.wkP, can = [];
-    if (!cap || !D) return out;
-    for (i = 0; i < 7; i++) if (D[i] && !D[i].ev && ptShareTog(D, i) > 0) can.push(i);
-    if (W && W.length === 7) { can.forEach(function (d) { if (W[d] && n < cap) { out[d] = true; n++; } }); return out; }
-    can.sort(function (x, y) { return ptShareTog(D, y) - ptShareTog(D, x) || x - y; }).slice(0, cap).forEach(function (d) { out[d] = true; });
+    var K = ptShareSk(c), out = [false, false, false, false, false, false, false], i;
+    if (!D) return out;
+    for (i = 0; i < 7; i++) out[i] = !!(D[i] && !D[i].ev && D[i].a.some(function (x) { return K[x[0]] && x[1] > 0; }));
     return out;
   }
-  // XP multipliers for the week (only the together-skills appear): for each, solo on its hours alone and the shared rate on its hours with her
-  function ptShareX(c, D) {
-    var o = {}, S = ptShareDays(c, D);
-    if (!ptShareCap(c)) return o;   // no partner (or a stand-in): nothing changes
-    PT_SH.sk.forEach(function (k) {
-      var on = 0, all = 0; (D || []).forEach(function (d, i) { d.a.forEach(function (x) { if (x[0] === k) { all += x[1]; if (S[i]) on += x[1]; } }); });
-      o[k] = all > 0 ? PT_SH.solo + (PT_SH.on - PT_SH.solo) * on / all : 1;
-    });
+  // XP multipliers for the week (only the together-skills appear): the shared rate on a checked skill, solo on the others
+  function ptShareX(c) {
+    var o = {}; if (!ptShareCap(c)) return o;   // no partner (or a stand-in): nothing changes
+    var K = ptShareSk(c); PT_SH.sk.forEach(function (k) { o[k] = K[k] ? PT_SH.on : PT_SH.solo; });
     return o;
   }
 

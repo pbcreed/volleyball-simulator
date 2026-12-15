@@ -229,7 +229,6 @@
     var w = c && c.wk7, ok = w && w.length === 7 && w.every(function (k) { return k in CM_DK; });
     return ok ? w : CM_WKP[0][3];
   }
-  function cmWkPre(c) { var w = cmWk7(c); return (CM_WKP.filter(function (p) { return p[3].join() === w.join(); })[0] || [''])[0]; }
   function cmDayPlan(c) {
     var D = [], i, t = c.tr || {}, N = c.ev && !c.ev.done ? c.ev : cmEvWaits(c), W = cmWk7(c), on = [], tot = 0, S = [];
     for (i = 0; i < 7; i++) D.push({ l: CM_DK[W[i]][1], k: W[i], a: [], ev: '', h: 0 });
@@ -267,30 +266,6 @@
   }
   // a day ticked by on the clock: move the marker without rebuilding the screen
   function cmDaysDraw() { var c = C.cm, el = document.querySelector('#cmScreen [data-dweek]'); if (c && el) el.innerHTML = cmDaysHtml(c); }
-  // Train > Week: the plan of hard, easy and rest days (5C)
-  var cmWkFocus = -1;   // the day just changed keeps the keyboard focus after the redraw
-  function cmWeekPlanHtml(c) {
-    var D = cmDayPlan(c), now = cmDay(c), pre = cmWkPre(c);
-    var cols = D.map(function (d, i) {
-      var lock = !!d.ev || !!c.inj, nm = d.ev ? 'Event' : c.inj ? d.l : CM_DK[d.k][1], h = Math.round(d.h * 2) / 2;
-      var tip = (d.ev ? d.ev + ' is on Saturday.' : c.inj ? 'She is injured: the week is rehab.' : CM_DK[d.k][2] + (d.h ? ' About ' + h + ' h.' : '') + ' Click to change: Hard, Normal, Easy, Rest.') + (d.a.length && !d.ev ? '\n' + cmDayTxt(d) : '');
-      return '<button type="button" class="wkd k-' + d.k + (i === now ? ' now' : '') + '" data-act="wkd" data-i="' + i + '"' + (lock ? ' disabled' : '') + tipA(CM_DAYL[i], tip) + '><b>' + CM_DAYN[i] + '</b><span class="wkk">' + esc(nm) + '</span><span class="wkh">' + (d.ev ? '' : d.h ? h + ' h' : '') + '</span><span class="wka">' + (d.ev || c.inj ? '' : d.a.slice(0, 2).map(function (x) { return '<i>' + esc(SKL[x[0]] || TRL[x[0]]) + '</i>'; }).join('')) + '</span></button>';
-    }).join('');
-    return '<section class="panel wkplan"><div class="ptitle">Week plan' + infoChip('Week plan', 'Choose the hard, easy and rest days. Every hour set on Hours is still trained: the plan decides which day it happens. Each day costs [[energy]] for its hours and gives some back, so hard days tire her and easy and rest days let her recover. A long day, and a hard day right after another, raise the [[injury]] risk that day. Each day gives its skill and body gains that day, and she gets more out of a day she starts with more energy. See [[budget|hours budget]].') + '<div class="trpre">' + CM_WKP.map(function (p) { return '<button type="button" class="btn ghost" data-act="wkp" data-v="' + p[0] + '" aria-pressed="' + (pre === p[0]) + '"' + tipA(p[1], p[2]) + '>' + p[1] + '</button>'; }).join('') + '</div></div>' +
-      '<div class="wkgrid">' + cols + '</div>' + cmWkPtHtml(c, D) + '</section>';
-  }
-  // Train > Week: the days with her partner (docs/partners.md 7B; rules in src/30a, ptShareDays)
-  function cmWkPtHtml(c, D) {
-    var cap = ptShareCap(c); if (!cap || c.inj) return '';
-    var S = ptShareDays(c, D), n = S.filter(Boolean).length, nm = ptFirst(c), auto = !c.wkP;
-    var X = ptShareX(c, D), pct = Math.round((PT_SH.on - 1) * 100), spct = Math.round((1 - PT_SH.solo) * 100);
-    var gain = PT_SH.sk.filter(function (k) { return X[k] != null; }).map(function (k) { return SKL[k] + ' x' + X[k].toFixed(2); }).join(', ');
-    return '<div class="wkpt"><span class="mini">With ' + esc(nm) + ' ' + n + ' / ' + cap + infoChip('Training with your partner', 'Passing, setting, hitting, defense and blocking need a second player: on a day with ' + esc(nm) + ' those hours give ' + pct + '% more XP, and alone ' + spct + '% less. Serving, mental and body work are the same either way. Her own schedule allows ' + cap + ' day' + (cap > 1 ? 's' : '') + ' a week. Auto picks the days with the most of those skills.' + (gain ? '\nThis week: ' + gain + '.' : '')) + '</span>' +
-      '<div class="wkptd">' + D.map(function (d, i) {
-        var can = !d.ev && d.a.some(function (x) { return PT_SH.sk.indexOf(x[0]) >= 0; }), full = !S[i] && n >= cap;
-        return '<button type="button" class="wkpb' + (S[i] ? ' on' : '') + '" data-act="wkpt" data-i="' + i + '" aria-pressed="' + S[i] + '"' + (!can || full ? ' disabled' : '') + tipA(CM_DAYL[i], S[i] ? 'Training with ' + nm + '. Click to train alone.' : !can ? 'No passing, setting, hitting, defense or blocking that day.' : full ? 'Her schedule is full: ' + cap + ' day' + (cap > 1 ? 's' : '') + ' a week. Free one first.' : 'Click to train with ' + nm + '.') + '>' + CM_DAYN[i] + '</button>';
-      }).join('') + '<button type="button" class="btn ghost wkpa" data-act="wkpt" data-i="auto" aria-pressed="' + auto + '"' + tipA('Auto', 'Pick the days with the most passing, setting, hitting, defense and blocking.') + '>Auto</button></div></div>';
-  }
   function cmGoalsMini() {
     var c = CM; if (!c.goals) return '';
     return '<section class="panel"><div class="ptitle px">' + icon('flag', 12) + ' Season goals</div>' + c.goals.list.map(function (g) {
@@ -540,12 +515,8 @@
     else if (a === 'sim') { if (BOX) cmBoxEnd(); else cmPlay(false); return; }
     else if (a === 'simall') { if (BOX) cmBoxEnd(); var g = 0; while (c.ev && !c.ev.done && g++ < 12) cmPlay(false); return; }
     else if (a === 'cont') cmContinue();
-    else if (a === 'wkd') { var W7 = cmWk7(c).slice(), di = +b.dataset.i, nk = CM_DKO[(CM_DKO.indexOf(W7[di]) + 1) % CM_DKO.length]; W7[di] = nk;
-      if (W7.some(function (k2, j2) { return CM_DK[k2][0] > 0 && j2 !== 5; }) || nk !== 'rest') c.wk7 = W7; else { W7[di] = 'hard'; c.wk7 = W7; }   // keep at least one training day besides Saturday
-      cmWkFocus = di; }
     else if (a === 'pside') { var SS = ptSides(c); if (SS) ptSideSet(c, SS.l === 'L' ? 'R' : 'L'); }
-    else if (a === 'wkpt') { if (b.dataset.i === 'auto') c.wkP = null; else { var DP = cmDayPlan(c), SP = ptShareDays(c, DP), pi = +b.dataset.i; SP[pi] = !SP[pi]; if (SP.filter(Boolean).length <= ptShareCap(c)) c.wkP = SP; } }
-    else if (a === 'wkp') { var WP = CM_WKP.filter(function (p) { return p[0] === b.dataset.v; })[0]; if (WP) c.wk7 = WP[3].slice(); }
+    else if (a === 'ptk') ptShareSet(c, b.dataset.k);   // Train > Hours: a skill with her partner (src/30a)
     else if (a === 'sub') { cmSubV = b.dataset.v; try { localStorage.setItem('eli-cm-sub', cmSubV); } catch (x) {} }
     else if (a === 'next') cmWeek(false);
     else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; if (!po || po.no) return;

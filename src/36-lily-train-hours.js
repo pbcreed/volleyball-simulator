@@ -85,12 +85,11 @@
   function scrHead(title, tabs) { return '<div class="scrhd"><h1 class="scrT">' + title + '</h1>' + (tabs || '') + '</div>'; }
   function cmTrainScreen() {
     var c = CM; cmBodyFix(c); var S = cmShopCfg(c);
-    var subs = [['hours', 'Hours'], ['week', 'Week'], ['body', 'Body'], ['abil', 'Abilities', !c.proj && abReady(c).length > 0], ['spec', 'Specialization', cmSpecDue(c)], ['shop', S.key === 'bud' ? 'Club shop' : S.key === 'nil' ? 'NIL' : 'Shop']];
+    var subs = [['hours', 'Hours'], ['body', 'Body'], ['abil', 'Abilities', !c.proj && abReady(c).length > 0], ['spec', 'Specialization', cmSpecDue(c)], ['shop', S.key === 'bud' ? 'Club shop' : S.key === 'nil' ? 'NIL' : 'Shop']];
     if (!subs.some(function (s) { return s[0] === cmSubV; })) cmSubV = 'hours';
     var sub = cmSubV, body;
     if (sub === 'body') body = '<section class="panel"><div class="ptitle">Body' + infoChip('Body', 'Height and [[reach]] come from growth; [[vert|vertical]], [[str|strength]], [[spd|sand speed]] and [[cond|conditioning]] come from the hours. Each tile compares her with a typical player at her level.') + '</div>' + cmBodyHtml(c) + '<div class="row">' + unitsBtn() + '</div></section>';
     else if (sub === 'abil') body = abPanelHtml(c, 'Lily', 'data-act');
-    else if (sub === 'week') body = cmWeekPlanHtml(c);
     else if (sub === 'spec') body = specPanelHtml(c);
     else if (sub === 'shop') body = cmShopHtml();
     else body = stripHtml('cm', c.tr, 'Lily', '<span class="bchip coachN" tabindex="0"' + tipA('Coach', cmCoachTip(c)) + '>Coach\'s note</span>') + trPanelHtml('cm') + '<section class="panel">' + dsubHtml(c, 'data-act') + '</section>';   // defense's three skills sit with the hours (Eli, Dec 15)
@@ -103,6 +102,7 @@
     var R = D.R, B = R.B, o = D.T.o, eA = clamp(o.energy + R.dE, 0, 100), rk = R.risk * 100, w = o === C.cm ? 'cm' : 'ec';
     return '<div class="trm"><b class="tt" tabindex="0"' + tipA('Hours this week', (Math.round(R.L * 2) / 2) + ' of ' + B + ' hours. See [[budget|hours budget]].' + (R.over > 0 ? '\nOver by ' + (Math.round(R.over * 2) / 2) + ' h: [[energy]] drains faster and [[injury]] risk climbs steeply.' + (w === 'ec' ? ' For Bare the extra hours also come out of family and work.' : '') : '')) + '>' + (Math.round(R.L * 2) / 2) + ' / ' + B + ' h</b><span class="trbar' + (R.over > 0 ? ' over' : '') + '"><i style="width:' + clamp(R.L / (B * 1.6) * 100, 0, 100) + '%"></i><s style="left:' + (100 / 1.6) + '%"></s></span></div>' +
       '<div class="echips"><span class="echip" tabindex="0"' + tipA('Energy ' + Math.round(o.energy) + ' → ' + Math.round(eA), energyTip(o, D.T.t, D.T.ctx, R)) + '>Energy ' + Math.round(o.energy) + ' → ' + Math.round(eA) + '</span><span class="echip ' + (rk >= 3 ? 'bad' : rk >= 1.5 ? 'warn' : 'dark') + '" tabindex="0"' + tipA('Injury risk this week', riskTip(o, D.T.t, D.T.ctx, R)) + '>Injury risk ' + (rk < 0.95 ? rk.toFixed(1) : Math.round(rk)) + '%</span>' +
+      (w === 'cm' && !o.inj && ptShareCap(o) ? '<span class="echip" tabindex="0"' + tipA('With ' + ptFirst(o), 'Passing, setting, hitting, defense and blocking need a second player. Checked skills train with ' + esc(ptFirst(o)) + ' (x' + PT_SH.on + ' XP); the rest of those train alone (x' + PT_SH.solo + '). Her own schedule allows ' + ptShareCap(o) + ' at ' + ({ youth: 'youth', college: 'college', pro: 'pro' })[o.stage] + ' level. Serving, mental and body work are the same either way.') + '>With ' + esc(ptFirst(o)) + ' ' + Object.keys(ptShareSk(o)).length + ' / ' + ptShareCap(o) + '</span>' : '') +
       (R.over > 0 ? '<span class="echip bad">+' + (Math.round(R.over * 2) / 2) + ' h over</span>' : '') + '</div>';
   }
   function trNow(o, k) {
@@ -125,14 +125,21 @@
     var at = w === 'cm' ? 'data-act' : 'data-ec', weak = w === 'cm' ? cmRoleWeak(o) : SK.slice().sort(function (a, b) { return o.s[a] - o.s[b]; })[0];
     var tipOf = function (k, nm) { var base = SKD[k] ? SKD[k].replace(/\bher\b/g, he ? 'his' : 'her').replace(/\bshe\b/g, he ? 'he' : 'she') : TRD[k]; return base + (SK.indexOf(k) >= 0 ? '\n\nNow ' + o.s[k] + ', [[ceiling]] ' + o.cap[k] + '. The first hours in a skill each week count most. See [[xp|XP]].' : ''); };
     var slider = function (k, nm) { return '<input type="range" min="0" max="' + mx + '" step="0.5" value="' + (t[k] || 0) + '" data-tr="' + k + '" data-trw="' + w + '" id="tr-' + w + '-' + k + '" aria-label="' + nm + ' hours"' + (ro ? ' disabled' : '') + '>'; };
+    // training with her partner (src/30a): a check by each together-skill, up to her schedule's cap
+    var pCap = w === 'cm' && !o.inj ? ptShareCap(o) : 0, pOn = pCap ? ptShareSk(o) : {}, pN = Object.keys(pOn).length, pNm = pCap ? ptFirst(o) : '';
+    var ptChk = function (k, nm) {
+      if (!pCap || PT_SH.sk.indexOf(k) < 0) return '';
+      var on = !!pOn[k], full = !on && pN >= pCap;
+      return '<button type="button" class="ptk' + (on ? ' on' : '') + '" data-act="ptk" data-k="' + k + '" aria-pressed="' + on + '"' + (full ? ' aria-disabled="true"' : '') + tipA(nm + (on ? ' with ' + pNm : ' alone'), on ? 'Trained with ' + esc(pNm) + ': x' + PT_SH.on + ' XP.' : 'Trained alone: x' + PT_SH.solo + ' XP.' + (full ? ' Her schedule is full: uncheck another skill first.' : ' Check to train it with ' + esc(pNm) + '.')) + '>' + (on ? '&#10003;' : '') + '</button>';
+    };
     var rows = function (list) {
       return list.map(function (k) {
         var nm = SKL[k] || TRL[k], N = trNow(o, k), isS = N.v != null;
         var rate = isS ? '<span class="rcap"><b id="trv-' + w + '-' + k + '">' + N.v + '</b><span class="rbars"><span class="cbar2" tabindex="0"' + tipA(nm + ' ' + N.v, 'Ceiling ' + N.cap + ' (the red tick). The thin bar under it is her [[xp|XP]] toward the next point: it fills a little each day she trains ' + nm + '.') + '><i id="trc-' + w + '-' + k + '" style="width:' + N.v + '%"></i><s style="left:' + N.cap + '%"></s></span><span class="xpm" aria-hidden="true"><i id="trx-' + w + '-' + k + '" style="width:' + N.pr + '%"></i></span></span></span>' : '<span class="rnow">' + N.t + '</span>';
         if (w === 'cm') {
           var hb = hbHtml(w, k, nm, Math.min(t[k] || 0, k === 'rec' ? TR_RECMAX : mx), k === 'rec' ? TR_RECMAX : mx, TRB.indexOf(k) >= 0);
-          if (ph) return '<div class="trrow3"><span class="trn tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span>' + rate + '<b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</span>' + hb + '</div>';
-          return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span></th><td class="thb">' + hb + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</td><td>' + rate + '</td><td class="tnx"' + (isS ? ' id="trn-' + w + '-' + k + '">' + N.nx + ' XP' : '>') + '</td></tr>';
+          if (ph) return '<div class="trrow3"><span class="trn"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span>' + ptChk(k, nm) + '</span>' + rate + '<b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</span>' + hb + '</div>';
+          return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span>' + ptChk(k, nm) + '</th><td class="thb">' + hb + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</td><td>' + rate + '</td><td class="tnx"' + (isS ? ' id="trn-' + w + '-' + k + '">' + N.nx + ' XP' : '>') + '</td></tr>';
         }
         if (ph) return '<div class="trrow2"><span class="trn tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + (isS ? ' <small>' + N.v + '</small>' : '') + '</span>' + slider(k, nm) + '<b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</span></div>';
         return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span></th><td class="tsl">' + slider(k, nm) + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</td><td>' + rate + '</td><td class="tnx">' + (isS ? N.nx + ' XP' : '') + '</td></tr>';

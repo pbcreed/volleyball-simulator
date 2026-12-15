@@ -329,6 +329,10 @@
     var D = trRowsData(w), t = D.T.t; var s = $('trs-' + w); if (s) s.innerHTML = trSumHtml(D);
     TRK.forEach(function (k) { var h = $('trh-' + w + '-' + k), g = $('trg-' + w + '-' + k); if (h) h.textContent = (t[k] || 0) + ' h'; if (g) g.innerHTML = trGainHtml(w, k, D.g[k], D.T.o, t); });
     hbSync(w); if (w === 'cm') stripLive('cm', t);
+    if (w === 'cm' && C.cm && !Array.isArray(C.cm.ptK)) {   // auto partner skills follow the hours (src/30a): keep the checks in step
+      var on = ptShareSk(C.cm), cap = ptShareCap(C.cm), n = Object.keys(on).length, pk = document.querySelectorAll('#trp-' + w + ' .ptk');
+      for (var j = 0; j < pk.length; j++) { var kk = pk[j].dataset.k; pk[j].classList.toggle('on', !!on[kk]); pk[j].setAttribute('aria-pressed', String(!!on[kk])); pk[j].innerHTML = on[kk] ? '&#10003;' : ''; if (!on[kk] && n >= cap) pk[j].setAttribute('aria-disabled', 'true'); else pk[j].removeAttribute('aria-disabled'); }
+    }
     var pb = document.querySelectorAll('#trp-' + w + ' .trpre [data-v]'); for (var i = 0; i < pb.length; i++) pb[i].setAttribute('aria-pressed', String(trPresetOn(w, pb[i].dataset.v)));
   }
   function trSet(w, k, v) {
@@ -479,6 +483,7 @@
       ptCpFix(c);   // and her chemistry splits into its three parts, and Lily gets a preferred court side (src/30a, Stage 3)
       if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank
       if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
+      if (c.wk7 || c.wkP) { c.wk7 = null; c.wkP = null; }   // the week plan and partner days were removed (Eli, Dec 15 2026: 7A, 5A): every week is Steady
       if (c.coach) coSeatOut(c);   // a coach seat saved inside her career (Dec 13 builds) ends: Coach Mode is its own mode now (src/36c)
       if (!LOOK_N[c.lk] || (c.stage === 'pro' && c.lk !== 'pro')) c.lk = cmLookGuess(c);   // a pro wears the pro look (older saves kept varsity until season end)
     }

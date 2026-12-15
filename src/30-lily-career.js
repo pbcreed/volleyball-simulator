@@ -667,9 +667,9 @@
     };
     try { return run(); } finally { rnd = r0; }
   }
-  // the week's XP multipliers by skill: specializations, then days with her partner (src/30a, ptShareX; days from cmDayPlan)
+  // the week's XP multipliers by skill: specializations, then the skills she trains with her partner (src/30a, ptShareX)
   function cmXpM(c) {
-    var o = specXpM(c), P = ptShareX(c, cmDayPlan(c));
+    var o = specXpM(c), P = ptShareX(c);
     Object.keys(P).forEach(function (k) { o[k] = (o[k] || 1) * P[k]; });
     return o;
   }
@@ -702,10 +702,10 @@
   // the month's practice, played on its first training day unless she watched it first (Train > Practice); its grade counts for the rest of the month
   // one training day's skill XP (into c.wd.x through cmGain): today's hours of each skill take their part of the week's XP
   function cmDayGain(c, W, D, d, t, e) {
-    var tot = {}, i, S = ptShareDays(c, D), pm = ptShareCap(c) ? (S[d] ? PT_SH.on : PT_SH.solo) : 1;
+    var tot = {}, i, PX = ptShareX(c);
     for (i = 0; i < 7; i++) D[i].a.forEach(function (y) { tot[y[0]] = (tot[y[0]] || 0) + y[1]; });
     var A = cmAsp(c), R = trCalc(c, t, { B: trBudgetCM(c), age: c.age, energy: 70, asp: A.asp, aspF: A.aspF, spx: specXpM(c), riskM: 1, base: 20 }), x = {};
-    D[d].a.forEach(function (y) { var k = y[0]; if (R.x[k] > 0 && tot[k] > 0) x[k] = (x[k] || 0) + R.x[k] * y[1] / tot[k] * (PT_SH.sk.indexOf(k) >= 0 ? pm : 1); });
+    D[d].a.forEach(function (y) { var k = y[0]; if (R.x[k] > 0 && tot[k] > 0) x[k] = (x[k] || 0) + R.x[k] * y[1] / tot[k] * (PX[k] || 1); });
     var m = clamp(e / 70, 0.45, 1.1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1);
     var k0 = c._wk; c._wk = { xp: W.x }; try { cmGain(x, m); } finally { c._wk = k0; }
   }
