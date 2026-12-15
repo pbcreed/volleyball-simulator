@@ -88,8 +88,8 @@
   /* ---------- training: a weekly hours budget split across skills and body work ---------- */
   var TRS = SK.slice(), TRB = ['str', 'plyo', 'cond', 'sand', 'rec'], TRK = TRS.concat(TRB);
   var TRL = { str: 'Strength', plyo: 'Jump / plyo', cond: 'Conditioning', sand: 'Sand speed', rec: 'Recovery' };
-  var TRD = { str: 'Lifting. Raises the ceiling for power and vertical. Slow to build, slow to fade.', plyo: 'Jumps, bounds and approach work. Turns strength into vertical. Big doses are hard on knees and heels.', cond: 'Intervals and long sand sessions. Fast to build, fast to lose. Pays off late in sets and on long tournament days.', sand: 'Footwork and sprints in the sand. More defensive range, and it narrows the gap between a hard-court and a sand jump.', rec: 'Mobility, stretching, sleep and soft tissue. Lowers injury risk and gives back energy. Does not count against the budget.' };
-  var XMAX = 71, XHC = 6;
+  var TRD = { str: 'Lifting. Raises the ceiling for power and vertical. Slow to build, slow to fade.', plyo: 'Jumps, bounds and approach work. Turns strength into vertical. Big doses are hard on knees and heels.', cond: 'Intervals and long sand sessions. Fast to build, fast to lose. Pays off late in sets and on long tournament days.', sand: 'Footwork and sprints in the sand. More defensive range, and it narrows the gap between a hard-court and a sand jump.', rec: 'Mobility, stretching, sleep and soft tissue. Lowers injury risk and gives back energy. Up to 3 hours a week help; it does not count against the budget.' };
+  var XMAX = 71, XHC = 6, TR_RECMAX = 3;   // recovery helps up to 3 hours a week; more does nothing, so the row stops there
   function trHe(h) { return 2.4 * (1 - Math.exp(-(h || 0) / 2.4)); }   // the first hours of anything count most
   function trNorm(t) { var o = {}; t = t || {}; TRK.forEach(function (k) { o[k] = clamp(Math.round((+t[k] || 0) * 2) / 2, 0, 15); }); return o; }
   function trLoad(t) { return TRK.reduce(function (a, k) { return a + (k === 'rec' ? 0 : t[k] || 0); }, 0); }
@@ -130,7 +130,7 @@
   function trInt(t, B) { var L = trLoad(t); return L <= 0.01 ? 'rest' : L < B * 0.75 ? 'light' : L > B * 1.2 ? 'hard' : 'normal'; }
   // what a week does: XP per skill, body changes, energy, injury risk. Pure: works on copies when previewing.
   function trCalc(o, t, ctx) {
-    var B = Math.max(1, ctx.B), L = trLoad(t), Lr = L / B, bd = o.bd, rec = Math.min(3, t.rec || 0), x = {}, sh = trSkH(t);
+    var B = Math.max(1, ctx.B), L = trLoad(t), Lr = L / B, bd = o.bd, rec = Math.min(TR_RECMAX, t.rec || 0), x = {}, sh = trSkH(t);
     // two kinds of diminishing returns: the first hours in a skill count most, and a body and brain only absorb so much in a week
     var heS = {}, sumHe = 0; TRS.forEach(function (k) { heS[k] = trHe(t[k]); sumHe += heS[k]; });
     var tot = XMAX * (1 - Math.exp(-sumHe / XHC));

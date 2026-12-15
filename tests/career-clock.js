@@ -129,7 +129,6 @@ async function run(browser, lay) {
   await ev(page, 'C.cm.day = 2; renderCM(); 1'); await tap('[data-act="enter"]');
   check(await ev(page, 'C.cm.day === 5 && !!C.cm.ev'), L + 'entering early skips to Saturday');
   await start(page, 11); await ev(page, 'C.cm.day = 3; renderCM(); 1'); const wT = await week(page); await tap('[data-act="week"]');
-  await ev(page, "if (cmDrill) { cmDrill = null; cancelAnimationFrame(drillRAF); cmWeek(true); renderCM(); } 1");
   check(await week(page) === wT + 1 && await ev(page, 'C.cm.day') === 0, L + 'Train 1 week finishes the week and the next one opens on Monday');
   // 6c. the week plan (step 4)
   await start(page, 11); await ev(page, "cmTab = 'train'; cmSubV = 'week'; renderCM(); 1");
