@@ -1150,6 +1150,13 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 .realc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; border: 2px solid var(--line); border-left: 6px solid var(--up); border-radius: var(--r); padding: 6px 10px; background: var(--panel2); font-size: 13px; }
 .realc .btn { padding: 4px 10px; font-size: 12px; }
 .bgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.bpic { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 8px; }
+.bpic canvas { width: 240px; height: 210px; flex: 0 0 auto; color: var(--ink); }
+.beff { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
+.beff li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+.beff b { min-width: 6.5em; font-variant-numeric: tabular-nums; }
+.beff b.up { color: var(--good); } .beff b.dn { color: var(--leg); }
+@media (max-width: 460px) { .bpic { flex-direction: column; align-items: center; } .bpic > div { align-self: stretch; } }
 @media (max-width: 460px) { .bgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .trrow { grid-template-columns: minmax(70px, 6.5em) minmax(0, 1fr) 3em 5em; gap: 6px; } }
 .bt { display: flex; flex-direction: column; gap: 2px; background: var(--bg); border: 2px solid var(--line); border-radius: var(--r); padding: 6px 8px; min-width: 0; cursor: help; }
 .bt .label { font-size: 9px; } .bt b { font-size: 16px; font-variant-numeric: tabular-nums; } .bt .mini { font-size: 11px; line-height: 1.3; }
@@ -14212,6 +14219,54 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var a = c.age + ((c.week - CM_BDAY + 52) % 52) / 52;
     return bodyHtml(c.bd, { net: netOf('f', c.age), ref: { tv: cmLevelTV(c), age: c.stage === 'youth' ? c.age : null }, age: c.age, proj: c.bd.adultH && a < 17 ? cmHtProj(c.bd, a) : null });
   }
+  /* ---- Train > Body: her body beside the net and a typical player's, and what it adds in a match (Eli, Dec 15 2026: 1D).
+     The figures are her own match sprite (the atlas body, never drawn here), scaled to each height; the typical player is the same sprite as a shadow. ---- */
+  function cmBodyRef(c) { var R = refBody('f', cmLevelTV(c), c.stage === 'youth' ? c.age : null); return { R: R, net: netOf('f', c.age) }; }
+  function cmBodyPicHtml(c) {
+    var b = c.bd; if (!b || !b.h) return '';
+    var X = cmBodyRef(c), R = X.R, net = X.net, M = bodyMods(b, net, R, net, false), MR = bodyMods(R, net, R, net, false), S = bodyStats(b), RS = bodyStats(R);
+    var id = 'bpic' + (++SPRN), n1 = function (v) { var r = Math.round(v * 10) / 10; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1); };
+    SPRQ.push({ id: id, ci: 0, fn: function () { bodyPicDraw(id, c); } });
+    var dT = S.touch - RS.touch, dS = S.spdE - RS.spdE, dP = S.pow - RS.pow, fade = MR.fr ? Math.round((M.fr / MR.fr - 1) * 100) : 0;
+    var why = function (d, more, less) { return Math.abs(d) < 0.5 ? 'about typical' : d > 0 ? more : less; };
+    var L = [
+      ['Block', M.block, dT, 'touch ' + (Math.abs(dT) < 1 ? 'the same as' : fLen(Math.abs(dT), true) + (dT > 0 ? ' higher than' : ' lower than')) + ' typical', 'Blocking: every 7 cm (about 3") of extra touch over the net is about +1. Capped at 5.5 either way.'],
+      ['Hit', M.hit, dT, 'touch and power: ' + why(dT + dP / 2, 'more room over the net', 'less room over the net'), 'Hitting: every 9 cm (about 3.5") of extra touch is about +1, plus up to 2.5 from power (strength, weight and jump).'],
+      ['Serve', M.serve, dP, 'power ' + why(dP, 'above', 'below') + (Math.abs(dP) < 0.5 ? '' : ' typical'), 'Serving: a little from power and from reach.'],
+      ['Pass', M.pass, dS, 'sand speed ' + (Math.abs(dS) < 0.5 ? 'about typical' : (dS > 0 ? '+' : '−') + Math.round(Math.abs(dS)) + ' vs typical'), 'Passing and setting: quicker first steps in the sand get her to more balls. Every 24 points of speed is about +1 to passing (36 for setting).'],
+      ['Set', M.set, dS, 'from sand speed too', 'Setting: every 36 points of sand speed over typical is about +1.']
+    ];
+    var row = function (r) { var cl = r[1] >= 0.05 ? 'up' : r[1] <= -0.05 ? 'dn' : ''; return '<li tabindex="0"' + tipA(r[0] + ' ' + n1(r[1]), r[4] + '\n\nThese are rating points added to her ' + r[0].toLowerCase() + ' in every match, before tiredness.') + '><b class="' + cl + '">' + r[0] + ' ' + n1(r[1]) + '</b><span>' + esc(r[3]) + '</span></li>'; };
+    var fl = '<li tabindex="0"' + tipA('Late in sets', 'Conditioning sets how fast the legs fade during a match and a long tournament day. Typical for the level is 0%.') + '><b class="' + (fade <= -3 ? 'up' : fade >= 3 ? 'dn' : '') + '">Fade ' + (fade > 0 ? '+' : fade < 0 ? '−' : '') + Math.abs(fade) + '%</b><span>' + (Math.abs(fade) < 3 ? 'tires like a typical player' : fade < 0 ? 'tires slower than typical' : 'tires faster than typical') + '</span></li>';
+    var wx = b.wt - S.wi, wl = wx > 1.5 ? '<li tabindex="0"' + tipA('Weight', 'Each kilogram over her frame\'s usual weight costs about 0.9 sand speed, unless strength above 50 covers it.') + '><b class="' + (S.spdE < b.spd - 0.5 ? 'dn' : '') + '">Speed ' + n1(S.spdE - b.spd) + '</b><span>' + fWt(wx) + ' over her frame\'s usual weight</span></li>' : '';
+    var aria = 'Lily, ' + fLen(b.h) + ', touches ' + fLen(S.touch) + ' on sand; a typical player at her level is ' + fLen(R.h) + ' and touches ' + fLen(RS.touch) + '; the net is ' + fLen(net) + '.';
+    return '<div class="bpic"><canvas id="' + id + '" width="240" height="210" role="img" aria-label="' + esc(aria) + '"></canvas><div><div class="mini">In a match, compared with a typical player at her level' + infoChip('Body in a match', 'Her body adds to or takes from her skill ratings in every match, measured against a typical player at the level she plays. Height and jump decide how high her hand gets over the net; strength and weight decide power; sand speed decides range.') + '</div><ul class="beff">' + L.map(row).join('') + fl + wl + '</ul></div></div>';
+  }
+  function bodyPicDraw(id, c) {
+    var el = $(id); if (!el || !c || !c.bd) return;
+    var b = c.bd, X = cmBodyRef(c), R = X.R, net = X.net, S = bodyStats(b), RS = bodyStats(R), cs = getComputedStyle(el), ink = cs.color || '#222';
+    var dpr = Math.min(3, window.devicePixelRatio || 1), W = 240, H = 210; el.width = W * dpr; el.height = H * dpr;
+    var g = el.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.imageSmoothingEnabled = false;
+    var top = Math.max(S.touch, RS.touch, net) + 18, y0 = H - 14, k = (y0 - 6) / top, yOf = function (cm) { return Math.round(y0 - cm * k) + 0.5; };
+    // her sprite, drawn once off screen and cropped to the figure, so either height scales the same body
+    var oc = document.createElement('canvas'); oc.width = 32; oc.height = 56; var og = oc.getContext('2d'); og.setTransform(2, 0, 0, 2, 0, 0); og.imageSmoothingEnabled = false;
+    player(0, og, 8, 27, c.look, tok('--leg'), null, 'idle', 1, false, 0);
+    var bx = [0, 0, 32, 56]; try { var d = og.getImageData(0, 0, 32, 56).data, x0 = 32, x1 = -1, t0 = 56, t1 = -1; for (var yy = 0; yy < 56; yy++) for (var xx = 0; xx < 32; xx++) if (d[(yy * 32 + xx) * 4 + 3] > 20) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < t0) t0 = yy; if (yy > t1) t1 = yy; } if (x1 >= x0) bx = [x0, t0, x1 - x0 + 1, t1 - t0 + 1]; } catch (e) {}
+    var sh = document.createElement('canvas'); sh.width = 32; sh.height = 56; var sg = sh.getContext('2d'); sg.drawImage(oc, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = ink; sg.fillRect(0, 0, 32, 56);
+    var fig = function (src, cx0, hcm, a) { var hp = hcm * k, wp = hp * bx[2] / bx[3]; g.globalAlpha = a; g.drawImage(src, bx[0], bx[1], bx[2], bx[3], Math.round(cx0 - wp / 2), Math.round(y0 - hp), Math.round(wp), Math.round(hp)); g.globalAlpha = 1; };
+    var xR = 58, xL = 132, xN = 196;
+    g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(4, y0 + 0.5); g.lineTo(W - 4, y0 + 0.5); g.stroke();   // sand
+    g.fillRect(xN, yOf(net) - 1, 3, y0 - yOf(net) + 1);   // the post; from the side the net is a band one meter deep under the tape
+    g.globalAlpha = 0.35; g.fillRect(xN - 3, yOf(net), 3, yOf(net - 100) - yOf(net)); g.globalAlpha = 1;
+    g.fillRect(xN - 4, yOf(net) - 1, 11, 3);   // the tape
+    fig(sh, xR, R.h, 0.22); fig(oc, xL, b.h, 1);
+    var mark = function (cm, x, lbl, a, dash) { var y = yOf(cm); g.globalAlpha = a; g.setLineDash(dash ? [3, 3] : []); g.beginPath(); g.moveTo(x - 16, y); g.lineTo(xN + 2, y); g.stroke(); g.setLineDash([]); g.font = '10px sans-serif'; g.textBaseline = 'bottom'; g.fillText(lbl, x - 16, y - 2); g.globalAlpha = 1; };
+    mark(RS.touch, xR, 'Typical touch ' + fLen(RS.touch), 0.55, true);
+    mark(S.touch, xL, 'Lily ' + fLen(S.touch), 1, false);
+    g.font = '10px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('Net', xN + 8, yOf(net) + 8); g.fillText(fLen(net), xN + 8, yOf(net) + 20);
+    g.textAlign = 'center'; g.textBaseline = 'bottom'; g.globalAlpha = 0.7; g.fillText(fLen(R.h), xR, H - 1); g.globalAlpha = 1; g.fillText(fLen(b.h), xL, H - 1); g.textAlign = 'left';
+  }
   function cmIdTxt(c) { var s = specTxt(c.spec); return s || (c.stage === 'youth' ? 'Aspiring ' : '') + (CM_ARCH[c.arch] ? CM_ARCH[c.arch].l : 'All-around'); }
   function pastTip(fx) { var t = []; if (fx.vj) t.push('jump ceiling +' + fx.vj + ' cm'); if (fx.str) t.push('strength ceiling +' + fx.str); if (fx.spd) t.push('speed +' + fx.spd); if (fx.cond) t.push('conditioning +' + fx.cond); if (fx.ski) Object.keys(fx.ski).forEach(function (k) { t.push(SKL[k] + ' +' + fx.ski[k]); }); return t.length ? t.join(', ') + '.' : 'No head start.'; }
   function cmPastProj() { var mp = (PAST.mom + PAST.dad) / 2 - 6.5; return 'Projected adult height: about ' + fLen(mp - 8.5) + ' to ' + fLen(mp + 8.5) + '. It narrows as she grows.'; }
@@ -14331,7 +14386,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // sprite portraits: queued while building HTML, drawn right after it lands in the page
   var SPRN = 0;
   function sprC(look, J, pose, cls, f, ci) { var id = 'spc' + SPRQ.length + '_' + (++SPRN); SPRQ.push({ id: id, look: look, J: J, pose: pose || 'idle', f: f || 1, ci: ci }); return '<canvas id="' + id + '" class="sprc ' + (cls || '') + '" width="32" height="56" aria-hidden="true"></canvas>'; }
-  function sprDraw(q) { if (q.wd) { if (WD.tgt) wdRender(); return; } var el = $(q.id); if (!el) return; var g = el.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 32, 56); g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false; player(q.ci, g, 8, 27, q.look, q.J || tok('--leg'), null, q.pose, q.f, false, 0); }
+  function sprDraw(q) { if (q.fn) { q.fn(); return; } if (q.wd) { if (WD.tgt) wdRender(); return; } var el = $(q.id); if (!el) return; var g = el.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 32, 56); g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false; player(q.ci, g, 8, 27, q.look, q.J || tok('--leg'), null, q.pose, q.f, false, 0); }
   function sprFlush() { SPRQ.forEach(function (q) { sprDraw(q); if (q.ci != null && !MQS.ok && mqOn()) MQS.wait.push(q); }); SPRQ = []; }   // portraits drawn before the mannequin sheet loaded get redrawn once it has
   function money(n) { return n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? '$' + Math.round(n / 1e3) + 'K' : '$' + n; }
   function segBar(v, n, col) { var on = Math.round(clamp(v, 0, 100) / 100 * n), h = ''; for (var i = 0; i < n; i++) h += '<i' + (i < on ? ' style="background:' + col + '"' : '') + '></i>'; return '<span class="seg8">' + h + '</span>'; }
@@ -16193,7 +16248,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var subs = [['hours', 'Hours'], ['body', 'Body'], ['abil', 'Abilities', !c.proj && abReady(c).length > 0], ['spec', 'Specialization', cmSpecDue(c)], ['shop', S.key === 'bud' ? 'Club shop' : S.key === 'nil' ? 'NIL' : 'Shop']];
     if (!subs.some(function (s) { return s[0] === cmSubV; })) cmSubV = 'hours';
     var sub = cmSubV, body;
-    if (sub === 'body') body = '<section class="panel"><div class="ptitle">Body' + infoChip('Body', 'Height and [[reach]] come from growth; [[vert|vertical]], [[str|strength]], [[spd|sand speed]] and [[cond|conditioning]] come from the hours. Each tile compares her with a typical player at her level.') + '</div>' + cmBodyHtml(c) + '<div class="row">' + unitsBtn() + '</div></section>';
+    if (sub === 'body') body = '<section class="panel"><div class="ptitle">Body' + infoChip('Body', 'Height and [[reach]] come from growth; [[vert|vertical]], [[str|strength]], [[spd|sand speed]] and [[cond|conditioning]] come from the hours. Each tile compares her with a typical player at her level.') + '</div>' + cmBodyPicHtml(c) + cmBodyHtml(c) + '<div class="row">' + unitsBtn() + '</div></section>';
     else if (sub === 'abil') body = abPanelHtml(c, 'Lily', 'data-act');
     else if (sub === 'spec') body = specPanelHtml(c);
     else if (sub === 'shop') body = cmShopHtml();

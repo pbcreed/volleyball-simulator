@@ -89,7 +89,7 @@
     var subs = [['hours', 'Hours'], ['body', 'Body'], ['abil', 'Abilities', !c.proj && abReady(c).length > 0], ['spec', 'Specialization', cmSpecDue(c)], ['shop', S.key === 'bud' ? 'Club shop' : S.key === 'nil' ? 'NIL' : 'Shop']];
     if (!subs.some(function (s) { return s[0] === cmSubV; })) cmSubV = 'hours';
     var sub = cmSubV, body;
-    if (sub === 'body') body = '<section class="panel"><div class="ptitle">Body' + infoChip('Body', 'Height and [[reach]] come from growth; [[vert|vertical]], [[str|strength]], [[spd|sand speed]] and [[cond|conditioning]] come from the hours. Each tile compares her with a typical player at her level.') + '</div>' + cmBodyHtml(c) + '<div class="row">' + unitsBtn() + '</div></section>';
+    if (sub === 'body') body = '<section class="panel"><div class="ptitle">Body' + infoChip('Body', 'Height and [[reach]] come from growth; [[vert|vertical]], [[str|strength]], [[spd|sand speed]] and [[cond|conditioning]] come from the hours. Each tile compares her with a typical player at her level.') + '</div>' + cmBodyPicHtml(c) + cmBodyHtml(c) + '<div class="row">' + unitsBtn() + '</div></section>';
     else if (sub === 'abil') body = abPanelHtml(c, 'Lily', 'data-act');
     else if (sub === 'spec') body = specPanelHtml(c);
     else if (sub === 'shop') body = cmShopHtml();
