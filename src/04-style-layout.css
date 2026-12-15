@@ -95,7 +95,8 @@
 .trt .tsl { width: 30%; } .trt .tsl input { width: 100%; accent-color: var(--up); } .trt .thr { width: 52px; text-align: right; } .trt .tnx { color: var(--mute); white-space: nowrap; }
 .trt td.trg { color: var(--good); font-weight: 600; white-space: nowrap; }
 .trt tr.on th, .trt tr.on td { background: color-mix(in srgb, var(--sand) 16%, transparent); }
-.rcap { display: flex; align-items: center; gap: 8px; } .rcap b { width: 22px; font-variant-numeric: tabular-nums; }
+.rcap { display: flex; align-items: center; gap: 8px; } .rbars { flex: 1; max-width: 150px; display: flex; flex-direction: column; gap: 3px; } .rbars .cbar2 { max-width: none; flex: none; width: 100%; }
+.xpm { position: relative; height: 4px; background: var(--panel2); border-radius: var(--r); overflow: hidden; } .xpm i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--good); transition: width .3s; } @media (prefers-reduced-motion: reduce) { .xpm i { transition: none; } } .rcap b { width: 22px; font-variant-numeric: tabular-nums; }
 .cbar2 { position: relative; flex: 1; max-width: 150px; height: 6px; background: var(--panel2); border-radius: var(--r); cursor: help; }
 .cbar2 i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); border-radius: var(--r); } .cbar2 s { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--leg); }
 .rnow { color: var(--ink); white-space: nowrap; }
