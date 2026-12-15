@@ -1536,6 +1536,7 @@ main.wrap[data-tab="cm"].cmbar > .tabs { display: none; }
 .swc { flex: 0 0 calc(100% - 26px); min-width: 0; scroll-snap-align: start; overflow-y: auto; overscroll-behavior: contain; }
 .swc .dweek { border-top: 2px solid var(--line); border-radius: var(--r) var(--r) 0 0; }
 .swc .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen > :not(.hubbot):not(.swipe) { flex-shrink: 0; }   /* a fixed screen scrolls its panels; it never squeezes them */
 /* ================= Lily's career: stage looks (data-look on :is(#cmRoot, #coRoot)) =================
    One layout, three skins. The career root carries data-look="youth|college|pro"; the chrome children carry .lkS.
    Each look sets only colors (the game's palette variables, so every panel, chip and button follows) and its header bands.
