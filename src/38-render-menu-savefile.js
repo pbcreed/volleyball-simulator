@@ -22,7 +22,8 @@
     var sth = cmBusy ? '' : (CM.recap ? cmRecapHtml() : cmStoryHtml()); $('cmStory').innerHTML = sth; if (CM.recap) sth = ''; if (sth) { var P0 = CM.pending, A0 = CM.storyAfter, wq = A0 ? (cmChoiceQ(A0) || {}).w : P0 ? (cmChoiceQ(P0) || {}).w : 'Coach'; stStart($('cmStory'), wq, CM.look, A0 ? 1 : 0, 'cm'); }
     if (cmWkFocus >= 0) { var wf = $('cmScreen').querySelector('[data-act="wkd"][data-i="' + cmWkFocus + '"]'); cmWkFocus = -1; if (wf) wf.focus(); }
     boxDraw();
-    sprFlush(); if (cmTab === 'home') { HERO_ID = R.classList.contains('homebg') ? 'cmBg' : 'hero'; heroLoop(); } else if (R.classList.contains('courtbg')) { HERO_ID = 'cmBg'; heroLoop(); cancelAnimationFrame(heroRAF); }   // other tabs: one still frame of the court, dimmed behind the panels if (cmTab === 'train' && cmSubV === 'hours') stripStart('cm'); if (cmDrill) drillLoop();
+    sprFlush(); if (cmTab === 'home') { HERO_ID = R.classList.contains('homebg') ? 'cmBg' : 'hero'; heroLoop(); } else if (R.classList.contains('courtbg')) { HERO_ID = 'cmBg'; heroLoop(); cancelAnimationFrame(heroRAF); }   // other tabs: one still frame of the court, dimmed behind the panels
+    if (cmTab === 'train' && cmSubV === 'hours') stripStart('cm'); if (cmDrill) drillLoop();
   }
 
   /* ---- main menu (big picture) ---- */

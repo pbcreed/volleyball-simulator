@@ -1542,6 +1542,48 @@ main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen > :not(.hubbot):no
 :root[data-lay="desk"] main.cmbar #cmRoot.courtbg:not(.homebg) > #cmBg { filter: brightness(.5) saturate(.7); }
 :root[data-lay="desk"] main.cmbar #cmRoot.courtbg:not(.homebg) > #cmScreen { padding: 0 6px 12px 0; }
 :root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmScreen > .scrhd { background: var(--panel); border: 2px solid var(--line); border-radius: var(--r); padding: 6px 10px 0; }
+
+/* ---- short windows: the claude.ai page, a laptop (Eli, Dec 15: "too much scrolling ... optimize for that screen") ----
+   Inside claude.ai the game gets about 1280-1536 x 560-780 px. There the bar shrinks to two thin rows at most, the frame
+   loses its outer margins, and Home, Train's alert and the training cam give the panels the height. Tall windows are unchanged. */
+@media (max-height: 900px) {
+  :root[data-lay="desk"] main.wrap[data-tab="cm"].cmbar { padding-block: 6px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) { row-gap: 8px; }
+  :root[data-lay="desk"] main.cmbar #cmHud .bbar { padding: 5px 10px; gap: 4px 12px; }
+  :root[data-lay="desk"] main.cmbar #cmHud .bmenu { min-height: 34px; width: 36px; padding: 0 9px; }
+  :root[data-lay="desk"] main.cmbar #cmHud .bwho { gap: 8px; }
+  :root[data-lay="desk"] main.cmbar #cmHud .bwho .hudav { width: 22px; height: 38px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmHud .bnm { font-size: 15px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmHud .bsub { font-size: 11px; }
+  :root[data-lay="desk"] main.cmbar #cmHud .lkCrest { gap: 8px; }
+  :root[data-lay="desk"] main.cmbar #cmHud .lkCrest .shield { width: 30px; height: 34px; font-size: 15px; padding-bottom: 6px; }
+  :root[data-lay="desk"] main.cmbar #cmHud .lkCrest .sname { font-size: 15px; }
+  :root[data-lay="desk"] main.cmbar #cmHud .bchips { gap: 4px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmHud .bchip { font-size: 12px; padding: 2px 7px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look="pro"] #cmHud .bchips { gap: 0; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look="pro"] #cmHud .bchip { font-size: 9px; padding: 2px 10px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look="pro"] #cmHud .bchip b { font-size: 16px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look="pro"] #cmHud .bnm { font-size: 19px; }
+  :root[data-lay="desk"] main.cmbar #cmHud .clkb { min-width: 30px; min-height: 30px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmHud .contb { min-height: 38px; padding: 4px 14px; max-width: 360px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmHud .contb span { font-size: 15px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmHud .contb small { font-size: 11px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot.courtbg > :is(#cmNav, #cmScreen, #cmInbox) { margin-block: 8px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmNav { margin-left: 8px; padding: 6px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmInbox { margin-right: 8px; }
+  :root[data-lay="desk"] main.cmbar .bsh .nb { padding: 6px 12px; min-height: 34px; }
+  :root[data-lay="desk"] main.cmbar .bsh .wlT { margin-top: 8px; }
+  :root[data-lay="desk"] main.cmbar .bsh .wli { padding: 4px 10px; }
+  :root[data-lay="desk"] main.cmbar #cmScreen > .hubbot { max-height: 72%; }
+  :root[data-lay="desk"] main.cmbar #cmScreen > .hubhud .jumbo { padding: 3px 10px 5px; gap: 1px; }
+  :root[data-lay="desk"] main.cmbar #cmScreen > .hubhud .jumbo .jt { display: none; }   /* team and date: the bar shows both */
+  :root[data-lay="desk"] main.cmbar #cmScreen > .hubhud .stagebtn { min-height: 30px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmScreen > .alertp { display: flex; flex-direction: row; align-items: center; gap: 6px 14px; flex-wrap: wrap; padding: 8px 12px; text-align: left; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmScreen > .alertp .btn { width: auto; min-height: 34px; margin: 0 0 0 auto; padding-block: 4px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmScreen > .scrhd { gap: 4px 14px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmScreen > .scrhd .scrT { font-size: 20px; }
+  :root[data-lay="desk"] main.cmbar #cmScreen .lkStrip canvas { height: 84px; object-fit: cover; }
+}
 /* ================= Lily's career: stage looks (data-look on :is(#cmRoot, #coRoot)) =================
    One layout, three skins. The career root carries data-look="youth|college|pro"; the chrome children carry .lkS.
    Each look sets only colors (the game's palette variables, so every panel, chip and button follows) and its header bands.
@@ -17867,7 +17909,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var sth = cmBusy ? '' : (CM.recap ? cmRecapHtml() : cmStoryHtml()); $('cmStory').innerHTML = sth; if (CM.recap) sth = ''; if (sth) { var P0 = CM.pending, A0 = CM.storyAfter, wq = A0 ? (cmChoiceQ(A0) || {}).w : P0 ? (cmChoiceQ(P0) || {}).w : 'Coach'; stStart($('cmStory'), wq, CM.look, A0 ? 1 : 0, 'cm'); }
     if (cmWkFocus >= 0) { var wf = $('cmScreen').querySelector('[data-act="wkd"][data-i="' + cmWkFocus + '"]'); cmWkFocus = -1; if (wf) wf.focus(); }
     boxDraw();
-    sprFlush(); if (cmTab === 'home') { HERO_ID = R.classList.contains('homebg') ? 'cmBg' : 'hero'; heroLoop(); } else if (R.classList.contains('courtbg')) { HERO_ID = 'cmBg'; heroLoop(); cancelAnimationFrame(heroRAF); }   // other tabs: one still frame of the court, dimmed behind the panels if (cmTab === 'train' && cmSubV === 'hours') stripStart('cm'); if (cmDrill) drillLoop();
+    sprFlush(); if (cmTab === 'home') { HERO_ID = R.classList.contains('homebg') ? 'cmBg' : 'hero'; heroLoop(); } else if (R.classList.contains('courtbg')) { HERO_ID = 'cmBg'; heroLoop(); cancelAnimationFrame(heroRAF); }   // other tabs: one still frame of the court, dimmed behind the panels
+    if (cmTab === 'train' && cmSubV === 'hours') stripStart('cm'); if (cmDrill) drillLoop();
   }
 
   /* ---- main menu (big picture) ---- */

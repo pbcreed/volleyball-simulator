@@ -70,6 +70,7 @@ Eli's picks from the layout options page (https://claude.ai/artifact/A2F9NgtafBu
 - **Phone Home:** the court on top, then cards that swipe sideways (this week; goals, rivals, season, inbox), tabs at the bottom.
 - **Kept where they are:** the Inbox column (4A) and the four "needs you" places: Go to it, Watch list, the event panel and the nav dot (3A).
 - **The other tabs on a computer** (Train, Calendar, Team, Career) keep the same court behind them, still and dimmed (one frame, no animation); their panels sit over it, and the Training header gets a panel too.
+- **Short windows fit** (Eli, Dec 15: "too much scrolling" on the claude.ai page, which gives the game about 1280-1536 x 560-780 px). On a computer under 900 px tall (`@media (max-height: 900px)`, end of src/04): the bar shrinks to at most two thin rows of small chips, the outer margins shrink, Home's week banner drops its team/date line and its panel may take 72% of the height, Train's "Decision waiting" is one row, and the training cam is 84 px tall. Check new screens at 1366 x 610 (`tools/ui-shots`), not only at full height.
 
 ## Ownership and rules while architecture work is in progress
 - UI experiments live only on `claude/ui-lab-*` branches; none merge until remediation (R1-R3, then the R7 source split) is done.
