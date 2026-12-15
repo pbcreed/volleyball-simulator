@@ -94,16 +94,12 @@
   function attack(T, side, fromI, q, fmt, plan, streak, line, ev, depth, over, tightP, manual) {
     var Tm = T[side], D = T[1 - side], ps = Tm.ps, nm = function (p) { return p.name || 'Bare'; };
     if (depth > 11) { var w = rnd() < 0.5 ? side : 1 - side; ev.push({ a: 'floor', s: 1 - w }); return { win: w, ev: ev, text: 'Long rally, finally a ball drops.' }; }
-    var dps = D.ps, blI = dps.reduce(function (b, p, i, arr) { return p.block > arr[b].block ? i : b; }, 0);
-    if (side === 1 && plan.blocker === 'eli') { var ei = dps.findIndex(function (p) { return p.isEli; }); if (ei >= 0) blI = ei; }
-    else if (side === 1 && /^p\d$/.test(plan.blocker || '')) { var bpi = +plan.blocker.charAt(1); if (bpi < dps.length) blI = bpi; }
-    else if (side === 1 && plan.blocker === 'partner') { var pi = dps.findIndex(function (p) { return !p.isEli; }); if (pi >= 0) blI = pi; }
-    else if (side === 0 && plan.opp && plan.opp.blk != null && plan.opp.blk < dps.length) blI = plan.opp.blk;   // their identity decides who blocks
+    var dps = D.ps, blI = blkPick(dps, 1 - side, plan);   // who blocks: one rule, shared with the spatial model (src/14)
     var noBlock = side === 1 && plan.blocker === 'none';
     var bestHit = function (arr) { return arr.reduce(function (b, p, i, a2) { return p.hit > a2[b].hit ? i : b; }, 0); };
     // shanked dig or pass that drifts straight over the net
     var hndO = ps.filter(function (q2, i2) { return i2 !== fromI && spk(q2, 'hound'); })[0];
-    if (!over && q === 0 && rnd() < (depth === 0 ? 0.08 : 0.15) && !(hndO && rnd() < 0.6 * spk(hndO, 'hound'))) {
+    if (!over && q === 0 && rnd() < (depth === 0 ? 0.08 : 0.15) && !(hndO && rnd() < 0.6 * spk(hndO, 'hound') && spUse(ev, side, ps.indexOf(hndO), 'hound'))) {
       if (ps.length === 2 && fmt !== 6 && rnd() < 0.45) return joust(T, side, 1 - fromI, fmt, plan, streak, line, ev, depth, manual);
       var oi = bestHit(T[1 - side].ps);
       ev.push({ a: 'over', s: side, i: fromI });
@@ -796,7 +792,7 @@
             return rc;
           });
         }
-        if (r < pErr + pBlk) { if (cs) cs.stuff++; ev.push({ a: 'block', s: 1 - side, i: blI }); hitter.st.ae++; dps[blI].st.blk++; if (dps[blI].isEli) line.blocks++; return { win: 1 - side, ev: ev, text: pre + nm(dps[blI]) + oneOf([' stuffs ', ' roofs ', ' blocks ']) + nm(hitter) + ' at the net!' + (fooled ? ' Sold the fake perfectly.' : '') }; }
+        if (r < pErr + pBlk) { if (cs) cs.stuff++; if (eraser && ldd[0] === dir && ldd[1] === dir) spUse(ev, 1 - side, blI, 'eraser'); ev.push({ a: 'block', s: 1 - side, i: blI }); hitter.st.ae++; dps[blI].st.blk++; if (dps[blI].isEli) line.blocks++; return { win: 1 - side, ev: ev, text: pre + nm(dps[blI]) + oneOf([' stuffs ', ' roofs ', ' blocks ']) + nm(hitter) + ' at the net!' + (fooled ? ' Sold the fake perfectly.' : '') }; }
         return resolveDig(null);
 
         function coveredDig(coverage) {
@@ -830,6 +826,7 @@
             var tch = !tool && rnd() < tchP(dP, hardB);
             if (tch && dps.length === 2 && rnd() < chaseP(dP)) return shankChase(true);
             var onLine = !tool && (dir === 'line' || dir === 'cross' || dir === 'highline' || dir === 'cut') && rnd() < 0.12;
+            if ((shot === 'shot' || soft) && spk(hitter, 'magician')) spUse(ev, side, hitI, 'magician'); else if (brz && (sq === 'off' || sq === 'tight') && shot === 'swing' && !soft) spUse(ev, side, hitI, 'bruiser'); else if (qbF > 0) spUse(ev, side, setterI, 'qb');   // the kill a specialization made (Dec 15)
             ev.push({ a: 'kill', s: 1 - side, ti: digI, tool: tool, close: onLine, tch: tch }); hitter.st.k++; if (setter && sq !== 'option') setter.st.ast++; if (hitter.isEli) line.kills++;
             var kt = (tch ? nm(dP) + ' gets a hand on it, but ' : '') + nm(hitter) + (tool ? oneOf([' wipes it off ' + blkr + "'s hands and out.", ' tools the block. Off ' + blkr + "'s fingers, into the stands.", ' swings off the block on purpose and it sails out.']) : soft ? oneOf(SOFT_T) : oneOf(KILL_T[dir])) + (onLine ? oneOf([' Right on the line.', ' Kicks up chalk... well, sand. In.', ' The line judge says in.']) : '') + (over ? ' Free swing on a ball that came over.' : missTxt ? missTxt : late ? ' ' + blkr + ' was late off the fake.' : adjusted && !fooled ? ' Saw ' + cnm + ' and went around it.' : '');
             if (sq === 'perfect' && rnd() < 0.35) kt += ' Perfect set from ' + nm(setter) + '.';
