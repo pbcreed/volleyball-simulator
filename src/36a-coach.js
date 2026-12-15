@@ -20,7 +20,7 @@
   // the coach's inbox: plain lines on the coach's career, newest first (the same shape as Lily's news, so the shell's inbox draws it). No dice.
   var CO_NEWS = 40;
   var CO_RDL = { pool: 'Pool', early: 'Early round', qf: 'Quarterfinal', semi: 'Semifinal', final: 'Final', kob2: 'Final', kob3: 'Semifinal', d1: 'Court 1', d2: 'Court 2', d3: 'Court 3', d4: 'Court 4', d5: 'Court 5' };
-  var CO_TIERL = { local: 'Local', regional: 'Regional', nationals: 'Nationals', dual: 'Dual', conference: 'Conference', ncaa: 'National', open: 'Open' };
+  var CO_TIERL = { local: 'Local', regional: 'Regional', nationals: 'Nationals', dual: 'Dual', conference: 'Conference', ncaa: 'National', open: 'Open', futures: 'Futures', challenge: 'Challenge', elite: 'Elite16', worlds: 'World Championships', olympics: 'Summit Games', finals: 'Tour Finals' };
   function coNews(c, t, big) {
     if (!c.news) c.news = [];
     c.nid = (c.nid || 0) + 1;
@@ -39,7 +39,7 @@
     if (!c || !c.world || c.coach) return null;
     c.coach = { v: CO_V, n: String(name || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Coach', r: 0, rep: 0, job: 'pair', y0: c.world.y, pairs: [], yes: [], hist: [] };
     coSetup(c, mk);
-    if (mk && mk.start && mk.start !== 'pair' && coStartAt(c, mk.start)) coNews(c, 'Welcome, Coach ' + c.coach.n + '. Your pairs are on Squad, and your attribute points wait on Office.', true);   // (a start with years behind him, src/36h)
+    if (mk && mk.start && mk.start !== 'pair' && coStartAt(c, mk.start)) coNews(c, 'Welcome, Coach ' + c.coach.n + (coJob(c) === 'pro' ? '. Your pair is on Squad' : '. Your pairs are on Squad') + ', and your attribute points wait on Office.', true);   // (a start with years behind him, src/36h)
     else coNews(c, 'Welcome, Coach ' + c.coach.n + '. Start on Recruit: sign two players born the same year, then pair them on Squad.', true);
     return c.coach;
   }
@@ -83,10 +83,11 @@
     if (co.hist.length > 30) co.hist.length = 30;
     co.pairs.splice(i, 1);
     if (why === 'grad') coNews(c, co.hist[0].n + ' have played their last season together.');
-    else if (why !== 'left' && why !== 'job') coNews(c, co.hist[0].n + (why === 'grown' ? ' have moved on from juniors.' : ' went separate ways.') + ' You can pair two new players.', true);
+    else if (why === 'retired') coNews(c, co.hist[0].n + ' are a pair no more: one of them has stopped playing.', true);
+    else if (why !== 'left' && why !== 'job') coNews(c, co.hist[0].n + (why === 'grown' ? ' have moved on from juniors.' : ' went separate ways.') + (coJob(c) === 'pro' ? '' : ' You can pair two new players.'), true);
   }
   // the players his job coaches: juniors for a private coach or a club's director, his school's players for a college coach
-  function coMine(c, p) { return coIsCol(c) ? p.st === 'c' && p.sc === c.coach.sch : p.st === 'y'; }
+  function coMine(c, p) { return coIsCol(c) ? p.st === 'c' && p.sc === c.coach.sch : coJob(c) === 'pro' ? p.st === 'p' : p.st === 'y'; }
   // a pair is still his: both there, still partners, still at the level he coaches
   function coPairLive(c, pr) { var ps = coPlayers(c, pr); return !!ps && ps[0].m === ps[1].i && ps[1].m === ps[0].i && coMine(c, ps[0]) && coMine(c, ps[1]); }
   // pairs the world has parted (one stopped playing, or they moved up a level) end
@@ -94,8 +95,9 @@
     c.coach.pairs.slice().forEach(function (pr) {
       if (coPairLive(c, pr)) return;
       var ps = coPlayers(c, pr);
-      coEnd(c, pr, coIsCol(c) ? 'grad' : ps && (ps[0].st !== 'y' || ps[1].st !== 'y') ? 'grown' : 'split');
+      coEnd(c, pr, coIsCol(c) ? 'grad' : coJob(c) === 'pro' ? (ps && (ps[0].st !== 'p' || ps[1].st !== 'p') ? 'retired' : 'split') : ps && (ps[0].st !== 'y' || ps[1].st !== 'y') ? 'grown' : 'split');
     });
+    coProCheck(c);   // a pro coach without his pair (src/36j)
   }
   /* ---- overhaul Stage 2: individuals. The coach has a sheet of five attributes; every player has a personality (src/18a:
      a type and five traits, worked out, never saved); a pair has chemistry by the partner rule (src/30a) that its match-up
@@ -255,7 +257,7 @@
   function coRelease(c, id) { var co = c.coach, i = co.yes.indexOf(id), p = wdById(c.world, id); if (i < 0) return false; co.yes.splice(i, 1); if (p) coNews(c, p.n + ' was released from your squad.'); return true; }
   // can these two signed players be paired? Born the same year (they stay in one age group), both still free juniors, room for
   // another pair (CO_PAIRS, Stage 4), and not in the middle of a match day
-  function coCanPair(c, a, b) { var W = c.world, p = wdById(W, a), q = wdById(W, b), co = c.coach; return !!(p && q && a !== b && !coIsCol(c) && co.pairs.length < coPairsMax(c) && !coDayHeld(c) && co.yes.indexOf(a) >= 0 && co.yes.indexOf(b) >= 0 && p.by === q.by && coFree(p) && coFree(q)); }
+  function coCanPair(c, a, b) { var W = c.world, p = wdById(W, a), q = wdById(W, b), co = c.coach; return !!(p && q && a !== b && !coPaid(c) && co.pairs.length < coPairsMax(c) && !coDayHeld(c) && co.yes.indexOf(a) >= 0 && co.yes.indexOf(b) >= 0 && p.by === q.by && coFree(p) && coFree(q)); }
   function coPairUp(c, a, b) { return coCanPair(c, a, b) ? coPair(c, a, b) : null; }
   // every week: signed players who are no longer free juniors leave the squad; scouting notes from older seasons go
   function coSquadWeek(c) {
@@ -314,7 +316,10 @@
   var CO_MS = 14;   // matches kept in the list
   // a full world player as a match player: her sheet, body and look; tired legs cost her what they cost Lily
   function coAsPlayer(c, p, st) {
-    var q = { name: p.n.split(' ')[0], isEli: false, look: cmWdLook(p), g: 'f', bd: p.bd, age: coAge(c, p), _spm: 'auto', trait: null }, f = clamp(0.86 + (st ? st.e : 100) / 700, 0.86, 1), arch = WD_ARCH[p.a];
+    var q = { name: p.n.split(' ')[0], isEli: false, look: cmWdLook(p), g: 'f', bd: p.bd, age: coAge(c, p), _spm: 'auto', trait: null }, e = st ? st.e : 100, arch = WD_ARCH[p.a];
+    // tiredness: a rested junior or college player plays at her rating and a tired one under it. A pro's rating is what she plays at
+    // at the tour's usual tiredness (CO_PRO.eMid, src/36j): fresher than that she plays over it, more tired under it.
+    var f = p.st === 'p' ? clamp(1 + (e - CO_PRO.eMid) / 700, 0.9, 1.04) : clamp(0.86 + e / 700, 0.86, 1);
     SK.forEach(function (k) { q[k] = clamp(Math.round(p.s[k] * f), 1, 99); });
     q.mental = clamp(q.mental + coMoMental(st) + coCompMental(coPs(c, p).tr), 1, 99);   // her morale and her Composure (Stage 2)
     q.sr = cmServes(p.s.serve, null, null); q.atk = cmShots(p.s.hit, arch === 'blocker' ? 'power' : arch === 'setter' ? 'placement' : 'balanced', null, null);
@@ -416,7 +421,7 @@
     var md = coMd(c), W2 = JSON.parse(JSON.stringify(c.world)), hits = [], unsure = {}, busy = {}, O = md ? coMdO(c, md) : {};
     Object.keys(O).forEach(function (id) { var p = wdById(W2, +id); if (p) p.o = O[id]; });   // the ratings the day began with: the field and seeds must not move between matches
     L.forEach(function (lvl) {
-      wdWeek(W2, c.year, c.week, null, null, function (ta, tb, ev, fin) {
+      wdWeek(W2, c.year, c.week, null, coProSit(c), function (ta, tb, ev, fin) {
         var pa = coPairOf(c, ta), pb = coPairOf(c, tb), shaky = unsure[ta.id] || unsure[tb.id];
         if (!pa && !pb) { if (shaky) unsure[ta.id] = unsure[tb.id] = 1; return null; }
         var mine = pa ? ta : tb, opp = pa ? tb : ta, pr = pa || pb, a = md && !shaky ? md.ans[coKey(ev, fin, opp)] : null;
@@ -466,7 +471,7 @@
   // look-ahead did, so the week's end finds nothing new for them.
   function coSettle(c) {
     if (!coHas(c) || !c.coach.stop || !c.coach.pairs.length || cmDay(c) < CM_EVDAY || coMd(c) || coWaits(c)) return;
-    coLvls(c).forEach(function (lvl) { wdWeek(c.world, c.year, c.week, null, null, coPlayFn(c), lvl, coEntFn(c)); });
+    coLvls(c).forEach(function (lvl) { wdWeek(c.world, c.year, c.week, null, coProSit(c), coPlayFn(c), lvl, coEntFn(c)); });
   }
   function coSkipAll(c) { var n = 0; while (coWaits(c) && n++ < 40) coAnswer(c, null); }
   function coCommit(c) {
@@ -476,7 +481,7 @@
     c.coach.pairs.forEach(function (pr) { (coPlayers(c, pr) || []).forEach(function (p) { P.push(p); now[p.i] = p.o; if (O[p.i] != null) p.o = O[p.i]; }); });
     try {
       coLvls(c).forEach(function (lvl) {
-        wdWeek(W, c.year, c.week, null, null, function (ta, tb, ev, fin) {
+        wdWeek(W, c.year, c.week, null, coProSit(c), function (ta, tb, ev, fin) {
           var pa = coPairOf(c, ta), pb = coPairOf(c, tb); if (!pa && !pb) return null;
           var a = md.ans[coKey(ev, fin, pa ? tb : ta)];
           if (a == null) a = coMatch(c, pa || pb, pa ? ta : tb, pa ? tb : ta, ev, fin, pa && pb ? pb : null) ? 1 : 0;   // never expected: a match the look-ahead did not see is played now
@@ -494,15 +499,17 @@
     var W = c.world, lv = {}; (pr ? [pr] : c.coach.pairs).forEach(function (x) { var l = coLvl(c, x); if (l) lv[l] = 1; });
     if (!Object.keys(lv).length) return null;
     var D = coDualList(c).filter(function (d) { return !d.done && d.w >= c.week; })[0];   // a college team's next dual
+    var PT = coJob(c) === 'pro' && c.coach.pairs[0] ? coProTiers(c, c.coach.pairs[0]) : null;   // a pro pair: the tour events its place is in line for
     for (var w = c.week; w <= 52; w++) {
       if (D && D.w === w) return { name: D.name, tier: 'dual', w: w, inW: w - c.week };
-      var L = wdEvents(c.year, w).filter(function (e) { return lv[e.lvl] && !W.done[e.key]; }); if (L.length) return { name: L[0].name, tier: L[0].tier, w: w, inW: w - c.week };
+      var L = wdEvents(c.year, w).filter(function (e) { return lv[e.lvl] && !W.done[e.key] && (!PT || PT[e.tier]); }); if (L.length) return { name: L[0].name, tier: L[0].tier, w: w, inW: w - c.week };
     }
     return null;
   }
   function coSeason(c, lvl) {
     var out = [], W = c.world;
-    for (var w = 1; w <= 52; w++) wdEvents(c.year, w).forEach(function (e) { if (e.lvl === lvl) out.push({ key: e.key, name: e.name, tier: e.tier, w: w, done: !!W.done[e.key] }); });
+    var PT = lvl === 'p' && coJob(c) === 'pro' && c.coach.pairs[0] ? coProTiers(c, c.coach.pairs[0]) : null;   // a pro pair's season: the tour events its place is in line for (src/36j)
+    for (var w = 1; w <= 52; w++) wdEvents(c.year, w).forEach(function (e) { if (e.lvl === lvl && (!PT || W.done[e.key] || PT[e.tier])) out.push({ key: e.key, name: e.name, tier: e.tier, w: w, done: !!W.done[e.key] }); });
     if (lvl === 'c') out = coDualList(c).concat(out);   // a college coach's duals come first in the season
     return out;
   }

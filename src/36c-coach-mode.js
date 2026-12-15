@@ -19,7 +19,7 @@
     if (coDayOn(c)) coCommit(c);   // a match day left open with nothing waiting (a save from an older build whose bracket has since changed): close it
     coSettle(c);
     if (c.day < 6) { c.day++; return 'day'; }
-    wdWeek(c.world, c.year, c.week, null, null, coPlayFn(c), null, coEntFn(c));
+    wdWeek(c.world, c.year, c.week, null, coProSit(c), coPlayFn(c), null, coEntFn(c));
     coWeek(c);
     c.day = 0; c.week++;
     if (c.week > 52) { c.year++; c.week = 1; wdSeason(c.world, c.year); coCarYear(c); }
@@ -92,7 +92,7 @@
     cancelAnimationFrame(heroRAF); SPRQ = [];
     shEnsure('co');
     ['coHud', 'coTick', 'coNav', 'coScreen', 'coInbox'].forEach(function (id) { var el = $(id); if (el) el.classList.add('lkS'); });
-    var lk = has && coIsCol(c) ? 'college' : 'youth';   // the look of the level he coaches: Lily's youth look, or her college look in his school's colors
+    var lk = has && coIsCol(c) ? 'college' : has && coJob(c) === 'pro' ? 'pro' : 'youth';   // the look of the level he coaches: Lily's youth look, her college look in his school's colors, or her pro look
     if (lk === 'college') { var SL = lookSchool(CM_SCHOOLS[c.coach.sch]); R.style.setProperty('--sc-p', SL.p); R.style.setProperty('--sc-s', SL.s); R.style.setProperty('--sc-hi', SL.hi); }
     R.setAttribute('data-look', lk); lookSync();
     R.classList.toggle('watching', !!coBusy); R.classList.toggle('nocar', !has);
@@ -119,7 +119,7 @@
   }
   function coModeAct(a, b) {
     var c = C.co;
-    if (a === 'new') { if (c && coHas(c)) return; var D = coDraftGet(); coNew(($('coName') || {}).value, null, { bg: D.bg, at: D.at, ls: D.ls, start: D.start }); coDraft = null; coView = 0; coTab = coIsCol(C.co) ? 'home' : 'recruit'; sfx('blip', 0.8); }
+    if (a === 'new') { if (c && coHas(c)) return; var D = coDraftGet(); coNew(($('coName') || {}).value, null, { bg: D.bg, at: D.at, ls: D.ls, start: D.start }); coDraft = null; coView = 0; coTab = coPaid(C.co) ? 'home' : 'recruit'; sfx('blip', 0.8); }
     else if (a === 'erase') { if (coBusy) return; if (Date.now() - coEraseAt < 4000) { C.co = null; coEraseAt = 0; coTab = 'home'; coSel = ''; LIVE.on = false; LIVE.M = {}; LIVE.plan = {}; LIVE.end = {}; cokSet(false); } else { coEraseAt = Date.now(); renderCO(); return; } }
     else if (!c) return;
     else if (a === 'tab') { var v = b.dataset.v; if (!CO_TABS.some(function (t) { return t[0] === v; }) || (v === coTab && !coView)) return; coTab = v; coView = 0; renderCO(); window.scrollTo(0, 0); return; }

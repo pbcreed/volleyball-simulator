@@ -276,7 +276,7 @@
     if (!ev.length) return st;
     ev.forEach(function (e) {
       if (W.done[e.key] || (skip && skip[e.key]) || (only && e.lvl !== only)) return;
-      if (e.tour) { add(wdTourRun(W, e, y, wk, used), /^(elite|worlds|olympics)$/.test(e.tier)); W.done[e.key] = 1; return; }
+      if (e.tour) { add(wdTourRun(W, e, y, wk, used, play), /^(elite|worlds|olympics)$/.test(e.tier)); W.done[e.key] = 1; return; }
       var en = ent && e.lvl !== 'p' ? ent(e) : null;
       var f = wdField(W, e, y, wk, e.n || WD_SET.n, e.lvl === 'p' ? used : en ? en.skip : null, null, en ? en.add : null);
       if (e.lvl === 'p') f.forEach(function (t) { used[t.p[0].i] = used[t.p[1].i] = 1; });
@@ -285,7 +285,7 @@
     });
     if (!only && ev.some(function (e) { return e.lvl === 'p'; })) {
       var M = wdIdx(W), any = false;
-      W.P.forEach(function (p) { if (p.st === 'p' && typeof p.m === 'number' && p.m && p.i < p.m && !(p.rv && M[p.m].rv) && wdR(W) < WD_SET.split) { M[p.m].m = 0; p.m = 0; any = true; } });
+      W.P.forEach(function (p) { if (p.st === 'p' && typeof p.m === 'number' && p.m && p.i < p.m && !(p.rv && M[p.m].rv) && !(p.co && M[p.m].co) && wdR(W) < WD_SET.split) { M[p.m].m = 0; p.m = 0; any = true; } });
       if (any) wdPair(W, y, true, 'p');
     }
     return st;
@@ -419,7 +419,7 @@
   // walk a draw: res = Lily's results so far (true = won). Returns { next: { rd, opp } } when her next match is due,
   // { fin } when she is out (or never in), and with full = true also every team's finish (fin map) and the upset count.
   var WD_STOP = {};
-  function wdTourWalk(D, res, full) {
+  function wdTourWalk(D, res, full, hook) {
     var T = WD_TOUR[D.t], li = 0, out = { fin: {}, path: [], st: { games: 0, upsets: 0, gap: [[0, 0], [0, 0], [0, 0]] } }, seedOf = {}, lilyIn = false;
     D.dir.concat(D.q).forEach(function (id, i) { seedOf[id] = i + 1; if (id === 'L') lilyIn = true; });
     var play = function (a, b, rd, tag) {
@@ -428,7 +428,8 @@
         if (li >= res.length) { if (!out.next) out.next = { rd: rd, opp: opp }; out.path.push(rd); if (!full) throw WD_STOP; return null; }
         out.path.push(rd); return res[li++] ? 'L' : opp;
       }
-      var w = wdHash(D.seed, tag + ':' + a + ':' + b) < wdWin(D.o[a], D.o[b]) ? a : b, l = w === a ? b : a;
+      var pv = hook ? hook(a, b, rd, tag) : null;   // a match somebody plays for real (a coach's pro pair, src/36j): true = a won
+      var w = (pv != null ? !!pv : wdHash(D.seed, tag + ':' + a + ':' + b) < wdWin(D.o[a], D.o[b])) ? a : b, l = w === a ? b : a;
       out.st.games++; if (seedOf[w] > seedOf[l]) out.st.upsets++;
       var g = Math.abs(seedOf[a] - seedOf[b]), gb = g <= 4 ? 0 : g <= 12 ? 1 : 2; out.st.gap[gb][1]++; if (seedOf[w] < seedOf[l]) out.st.gap[gb][0]++;
       return w;
@@ -516,8 +517,11 @@
     return pl.slice().sort(function (p, q) { return (wins[q] - wins[p]) || (beat[q + '>' + p] ? 1 : beat[p + '>' + q] ? -1 : 0) || (pl.indexOf(p) - pl.indexOf(q)); });
   }
   // a tour event nobody is watching: entry, draw and every match by the formula; everyone gets their finish
-  function wdTourRun(W, e, y, wk, used) {
-    var en = wdTourEntry(W, e.tier, y, wk, null, used), D = wdTourDraw(e.tier, en, Math.floor(wdR(W) * 4294967296)), R = wdTourWalk(D, [], true), M = wdIdx(W);
+  // play (optional, as in wdBracket): play(team a, team b, event, round name) answers true or false for a match played
+  // for real and null for the formula's
+  function wdTourRun(W, e, y, wk, used, play) {
+    var TM = null, hook = !play ? null : function (a, b, rd) { if (!TM) { TM = {}; wdTeams(W, 'p', y).forEach(function (t) { TM[t.id] = t; }); } return TM[a] && TM[b] ? play(TM[a], TM[b], e, rd) : null; };
+    var en = wdTourEntry(W, e.tier, y, wk, null, used), D = wdTourDraw(e.tier, en, Math.floor(wdR(W) * 4294967296)), R = wdTourWalk(D, [], true, hook), M = wdIdx(W);
     D.dir.concat(D.q).forEach(function (id) { var ps = id.split('-'); if (used) { used[ps[0]] = used[ps[1]] = 1; } ps.forEach(function (pid) { var p = M[+pid]; if (p) wdRec(p, wk, e.tier, R.fin[id] || (e.tier === 'finals' ? 'r9' : 'r33')); }); });
     return R.st;
   }
