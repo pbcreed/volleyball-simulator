@@ -94,7 +94,7 @@
   // the top bar again (energy moves by the day since step 5), keeping the focus on the clock's button
   function clkHud(c) {
     var F = document.activeElement, fa = F && F.closest && F.closest('#cmHud') ? [F.getAttribute('data-act'), F.getAttribute('data-v')] : null;
-    $('cmHud').innerHTML = cmHudHtml(); clkDraw();
+    $('cmHud').innerHTML = cmHudHtml(); sprFlush(); clkDraw();   // sprFlush draws her portrait: without it the bar's avatar stayed blank while the clock ran
     if (fa && fa[0]) { var nb = document.querySelector('#cmHud [data-act="' + fa[0] + '"]' + (fa[1] ? '[data-v="' + fa[1] + '"]' : '')); if (nb) nb.focus(); }
   }
   // Monday to Saturday: the day's rules, then the next day. Saturday waits if there is an event she can enter.

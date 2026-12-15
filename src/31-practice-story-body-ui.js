@@ -470,6 +470,8 @@
 
   /* ---- Lily v106: her past, her body, her weekly hours ---- */
   var PAST = { mom: 167.6, dad: 182.9, bg: 'none', kid: 'none', build: 'average', asp: 'allround', inj: 'real', opp: 'real', gro: 'real' };
+  // her look on the start screen (Wardrobe before the career starts); cmNew dresses her in it
+  function pastLook() { if (!PAST.look) PAST.look = Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', sk: 2, top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' }); PAST.look.body = PAST.build; return PAST.look; }
   function cmBodyFix(c) {
     if (!c) return; c.g = 'f';
     if (!c.bd || !c.bd.h) { c.bd = cmBodyGuess(c); c.bdEst = 1; }

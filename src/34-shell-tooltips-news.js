@@ -469,7 +469,7 @@
     return { n: nm || 'Lily', ini: (nm || 'L').charAt(0).toUpperCase(), p: conFit(col[0], [LOOK_PAPER, LOOK_CBG, LOOK_GOLD]), s: conFit(col[1], [LOOK_PAPER, LOOK_CBG]), hi: LOOK_GOLD };
   }
   function lookApply() {
-    var R = $('cmRoot'); if (!R) return; var c = C.cm, lk = c ? cmLook(c) : '';
+    var R = $('cmRoot'); if (!R) return; var c = C.cm, lk = cmLook(c);   // no career yet: the start screen wears the youth look (or the chosen one)
     ['cmHud', 'cmTick', 'cmNav', 'cmScreen', 'cmInbox'].forEach(function (id) { var el = $(id); if (el) el.classList.add('lkS'); });
     if (lk) R.setAttribute('data-look', lk); else R.removeAttribute('data-look');
     if (lk === 'college') { var S = lookSchool(cmSchoolOf(c)); R.style.setProperty('--sc-p', S.p); R.style.setProperty('--sc-s', S.s); R.style.setProperty('--sc-hi', S.hi); }
