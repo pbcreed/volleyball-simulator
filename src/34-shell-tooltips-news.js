@@ -300,6 +300,23 @@
   }
 
   /* ---- Lily: top bar, nav and watch list ---- */
+  // One header bar (Eli, Dec 15, layout pick 2B): Menu, music and Visuals fold into a menu button at the bar's left end.
+  // The old top row (.tabs) stays in the page, hidden while the career bar shows; these items press its buttons.
+  var BM_OPEN = false;
+  function bmHtml() {
+    var mus = $('musBtn') && $('musBtn').getAttribute('aria-pressed') === 'true';
+    return '<span class="bmw"><button type="button" class="bmenu" data-bmenu aria-haspopup="true" aria-expanded="' + BM_OPEN + '" aria-label="Menu, music and visuals"><i></i><i></i><i></i></button>' +
+      (BM_OPEN ? '<span class="bmpop" role="menu"><button type="button" role="menuitem" data-bmi="menu">&#9664; Main menu</button><button type="button" role="menuitemcheckbox" aria-checked="' + mus + '" data-bmi="mus">Music <b>' + (mus ? 'On' : 'Off') + '</b></button><button type="button" role="menuitem" data-bmi="vis">Visuals</button></span>' : '') + '</span>';
+  }
+  function bmClose() { if (!BM_OPEN) return; BM_OPEN = false; if (C.cm) renderCM(); }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target : null; if (!t) return;
+    if (t.closest('[data-bmenu]')) { BM_OPEN = !BM_OPEN; renderCM(); var b = document.querySelector('#cmHud [data-bmi]'); if (b) b.focus(); return; }
+    var it = t.closest('[data-bmi]');
+    if (it) { var k = it.dataset.bmi; if (k === 'mus') { $('musBtn').click(); renderCM(); var m2 = document.querySelector('#cmHud [data-bmi="mus"]'); if (m2) m2.focus(); return; } BM_OPEN = false; renderCM(); $(k === 'menu' ? 'menuBtn' : 'visBtn').click(); return; }
+    if (BM_OPEN && !t.closest('.bmw')) bmClose();
+  });
+  document.addEventListener('keydown', function (e) { if (BM_OPEN && e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); bmClose(); var b = document.querySelector('#cmHud [data-bmenu]'); if (b) b.focus(); } }, true);
   function cmHudHtml() {
     var c = CM, o = cmOvr(c.s), E = Math.round(c.energy), nd = cmNeedsYou(c), ns = c.retired ? '' : cmNextStop(c), S = cmShopCfg(c);
     var chips = [
@@ -314,9 +331,9 @@
     var lk = cmLook(c);
     if (LAY() === 'phone') {
       var all = 'OVR ' + Math.round(o) + ' · ' + cmRankLbl() + '\nRecord ' + c.rec.w + '-' + c.rec.l + ' (this season ' + c.season.w + '-' + c.season.l + ')\n[[energy|Energy]] ' + E + (c.inj ? ' · injured, out ' + c.inj + ' wk' : ' · healthy') + '\n' + S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '\nWeek ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year;
-      return '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + clkHtml(c) + contBtn('cm', nd, ns) + '</div>');
+      return '<div class="phbar">' + bmHtml() + '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + clkHtml(c) + contBtn('cm', nd, ns) + '</div>');
     }
-    return '<div class="bbar">' + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : clkHtml(c) + contBtn('cm', nd, ns)) + '</div>';
+    return '<div class="bbar">' + bmHtml() + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : clkHtml(c) + contBtn('cm', nd, ns)) + '</div>';
   }
   function cmWatch(c) {
     var L = [], at = 'data-act', nd = cmNeedsYou(c);

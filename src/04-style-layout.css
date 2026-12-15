@@ -174,3 +174,54 @@
 #liveBox .lbb { display: grid; grid-template-columns: 1fr auto; gap: 6px; } #liveBox .lbb .btn { padding: 6px 10px; min-height: 34px; }
 :root[data-lay="phone"] #liveBox { left: 8px; right: 8px; width: auto; bottom: 82px; }
 :root[data-lay="phone"] :is(#cmRoot, #coRoot).boxon :is(#cmScreen, #coScreen) { padding-bottom: 150px; }
+
+/* ---- Lily's career: one header bar and a fixed screen (Eli, Dec 15: layout picks 2B and 6B) ----
+   The old top row (Menu, music, Visuals) hides while the career bar shows; its buttons sit in the bar's menu (bmHtml, src/34).
+   The screen never scrolls: the bar, nav and Inbox stay put and each panel scrolls inside. A watched match keeps the old flow. */
+main.wrap[data-tab="cm"].cmbar > .tabs { display: none; }
+.bmw { position: relative; display: flex; align-self: stretch; align-items: center; }
+.bmenu { display: flex; flex-direction: column; justify-content: center; gap: 4px; width: 40px; min-height: 40px; padding: 0 10px; background: transparent; border: 2px solid color-mix(in srgb, currentColor 45%, transparent); border-radius: var(--r); color: inherit; cursor: pointer; }
+.bmenu i { display: block; height: 2px; background: currentColor; }
+.bmenu:hover, .bmenu[aria-expanded="true"] { background: color-mix(in srgb, currentColor 16%, transparent); }
+.bmenu:focus-visible, .bmpop button:focus-visible { outline: 3px solid var(--up); outline-offset: 2px; }
+.bmpop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 45; display: grid; min-width: 190px; padding: 4px; background: var(--panel); color: var(--ink); border: 2px solid var(--line); border-radius: var(--r); box-shadow: 4px 4px 0 color-mix(in srgb, var(--ink) 35%, transparent); }
+.bmpop button { display: flex; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0 10px; background: transparent; border: 0; color: inherit; font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; border-radius: var(--r); }
+.bmpop button:hover { background: var(--panel2); } .bmpop b { color: var(--up); }
+.phbar { display: flex; gap: 8px; align-items: stretch; } .phbar > .pstrip { flex: 1 1 auto; min-width: 0; }
+.phbar .bmenu { color: var(--ink); border-color: var(--line); min-height: 44px; width: 44px; }
+:root[data-lay="desk"] main.wrap[data-tab="cm"].cmbar { height: 100vh; height: 100dvh; padding-block: 12px; overflow: hidden; }
+:root[data-lay="desk"] main.wrap[data-tab="cm"].cmbar > #visPanel { max-height: 55vh; overflow-y: auto; flex: none; }
+:root[data-lay="desk"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) { flex: 1 1 auto; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+:root[data-lay="desk"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > :is(#cmNav, #cmScreen, #cmInbox) { align-self: stretch; min-height: 0; overflow-y: auto; overscroll-behavior: contain; position: static; }
+:root[data-lay="desk"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen { padding: 0 4px 12px 0; }
+:root[data-lay="phone"] main.wrap[data-tab="cm"].cmbar:has(> #cmRoot:not(.watching):not(.nocar)) { height: 100vh; height: 100dvh; padding-block: 8px 0; overflow: hidden; }
+:root[data-lay="phone"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) { flex: 1 1 auto; min-height: 0; padding-bottom: 0; gap: 10px; }
+:root[data-lay="phone"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 12px; }
+:root[data-lay="phone"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmNav { position: static; flex: none; margin-inline: calc(-1 * max(10px, env(safe-area-inset-left, 0px))); }
+:root[data-lay="desk"] main.cmbar #cmHud .bbar { flex-wrap: nowrap; } :root[data-lay="desk"] main.cmbar #cmHud .bchips { flex: 1 1 0; }
+
+/* ---- court-first Home (Eli, Dec 15: layout picks 1B, 5B, 7B) ----
+   Computer: #cmBg, a canvas behind the nav, the screen and the Inbox, draws the beach in whole pixels (heroLoop's fit mode);
+   the nav and Inbox float over it as panels, and this week's banner, days and panel sit over the court.
+   Phone: the court on top, then two cards (this week; goals, rivals, season, inbox) that swipe sideways. */
+#cmBg { display: none; }
+:root[data-lay="desk"] main.cmbar #cmRoot.homebg > #cmBg { display: block; grid-row: 3 / -1; grid-column: 1 / -1; z-index: 0; width: 100%; height: 100%; min-height: 0; image-rendering: pixelated; border: 2px solid var(--line); border-radius: var(--r); background: var(--sky); }
+:root[data-lay="desk"] main.cmbar #cmRoot.homebg { row-gap: 12px; }
+:root[data-lay="desk"] main.cmbar #cmRoot.homebg > :is(#cmNav, #cmScreen, #cmInbox) { z-index: 1; margin-block: 12px; }
+:root[data-lay="desk"] main.cmbar #cmRoot.homebg > #cmNav { margin-left: 12px; background: var(--panel); border: 2px solid var(--line); border-radius: var(--r); padding: 8px; box-shadow: 0 3px 0 var(--line); }
+:root[data-lay="desk"] main.cmbar #cmRoot.homebg > #cmInbox { margin-right: 12px; box-shadow: 0 3px 0 var(--line); }
+:root[data-lay="desk"] main.cmbar #cmRoot.homebg > #cmScreen { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; overflow: hidden; padding: 0; }
+#cmScreen > .hubhud { position: relative; display: flex; justify-content: center; flex: none; min-height: 40px; }
+#cmScreen > .hubhud .jumbo { position: static; transform: none; box-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
+#cmScreen > .hubhud .stagebtn { top: 0; bottom: auto; right: 0; }
+#cmScreen > .hubbot { flex: 0 1 auto; max-height: 50%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }
+#cmScreen > .hubbot .dweek { border-top: 2px solid var(--line); border-radius: var(--r) var(--r) 0 0; }
+#cmScreen > .hubbot .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#cmScreen > .hubbot .tile { min-height: 0; }
+:root[data-lay="phone"] main.cmbar #cmRoot.phhome > #cmScreen { overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
+#cmRoot.phhome .hub { flex: none; }
+.swipe { flex: 1 1 auto; min-height: 0; display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.swipe::-webkit-scrollbar { display: none; }
+.swc { flex: 0 0 calc(100% - 26px); min-width: 0; scroll-snap-align: start; overflow-y: auto; overscroll-behavior: contain; }
+.swc .dweek { border-top: 2px solid var(--line); border-radius: var(--r) var(--r) 0 0; }
+.swc .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }

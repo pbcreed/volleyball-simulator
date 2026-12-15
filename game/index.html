@@ -1485,6 +1485,57 @@ button.corow:hover, button.corow:focus-visible { background: color-mix(in srgb, 
 #liveBox .lbb { display: grid; grid-template-columns: 1fr auto; gap: 6px; } #liveBox .lbb .btn { padding: 6px 10px; min-height: 34px; }
 :root[data-lay="phone"] #liveBox { left: 8px; right: 8px; width: auto; bottom: 82px; }
 :root[data-lay="phone"] :is(#cmRoot, #coRoot).boxon :is(#cmScreen, #coScreen) { padding-bottom: 150px; }
+
+/* ---- Lily's career: one header bar and a fixed screen (Eli, Dec 15: layout picks 2B and 6B) ----
+   The old top row (Menu, music, Visuals) hides while the career bar shows; its buttons sit in the bar's menu (bmHtml, src/34).
+   The screen never scrolls: the bar, nav and Inbox stay put and each panel scrolls inside. A watched match keeps the old flow. */
+main.wrap[data-tab="cm"].cmbar > .tabs { display: none; }
+.bmw { position: relative; display: flex; align-self: stretch; align-items: center; }
+.bmenu { display: flex; flex-direction: column; justify-content: center; gap: 4px; width: 40px; min-height: 40px; padding: 0 10px; background: transparent; border: 2px solid color-mix(in srgb, currentColor 45%, transparent); border-radius: var(--r); color: inherit; cursor: pointer; }
+.bmenu i { display: block; height: 2px; background: currentColor; }
+.bmenu:hover, .bmenu[aria-expanded="true"] { background: color-mix(in srgb, currentColor 16%, transparent); }
+.bmenu:focus-visible, .bmpop button:focus-visible { outline: 3px solid var(--up); outline-offset: 2px; }
+.bmpop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 45; display: grid; min-width: 190px; padding: 4px; background: var(--panel); color: var(--ink); border: 2px solid var(--line); border-radius: var(--r); box-shadow: 4px 4px 0 color-mix(in srgb, var(--ink) 35%, transparent); }
+.bmpop button { display: flex; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0 10px; background: transparent; border: 0; color: inherit; font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; border-radius: var(--r); }
+.bmpop button:hover { background: var(--panel2); } .bmpop b { color: var(--up); }
+.phbar { display: flex; gap: 8px; align-items: stretch; } .phbar > .pstrip { flex: 1 1 auto; min-width: 0; }
+.phbar .bmenu { color: var(--ink); border-color: var(--line); min-height: 44px; width: 44px; }
+:root[data-lay="desk"] main.wrap[data-tab="cm"].cmbar { height: 100vh; height: 100dvh; padding-block: 12px; overflow: hidden; }
+:root[data-lay="desk"] main.wrap[data-tab="cm"].cmbar > #visPanel { max-height: 55vh; overflow-y: auto; flex: none; }
+:root[data-lay="desk"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) { flex: 1 1 auto; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+:root[data-lay="desk"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > :is(#cmNav, #cmScreen, #cmInbox) { align-self: stretch; min-height: 0; overflow-y: auto; overscroll-behavior: contain; position: static; }
+:root[data-lay="desk"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen { padding: 0 4px 12px 0; }
+:root[data-lay="phone"] main.wrap[data-tab="cm"].cmbar:has(> #cmRoot:not(.watching):not(.nocar)) { height: 100vh; height: 100dvh; padding-block: 8px 0; overflow: hidden; }
+:root[data-lay="phone"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) { flex: 1 1 auto; min-height: 0; padding-bottom: 0; gap: 10px; }
+:root[data-lay="phone"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 12px; }
+:root[data-lay="phone"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmNav { position: static; flex: none; margin-inline: calc(-1 * max(10px, env(safe-area-inset-left, 0px))); }
+:root[data-lay="desk"] main.cmbar #cmHud .bbar { flex-wrap: nowrap; } :root[data-lay="desk"] main.cmbar #cmHud .bchips { flex: 1 1 0; }
+
+/* ---- court-first Home (Eli, Dec 15: layout picks 1B, 5B, 7B) ----
+   Computer: #cmBg, a canvas behind the nav, the screen and the Inbox, draws the beach in whole pixels (heroLoop's fit mode);
+   the nav and Inbox float over it as panels, and this week's banner, days and panel sit over the court.
+   Phone: the court on top, then two cards (this week; goals, rivals, season, inbox) that swipe sideways. */
+#cmBg { display: none; }
+:root[data-lay="desk"] main.cmbar #cmRoot.homebg > #cmBg { display: block; grid-row: 3 / -1; grid-column: 1 / -1; z-index: 0; width: 100%; height: 100%; min-height: 0; image-rendering: pixelated; border: 2px solid var(--line); border-radius: var(--r); background: var(--sky); }
+:root[data-lay="desk"] main.cmbar #cmRoot.homebg { row-gap: 12px; }
+:root[data-lay="desk"] main.cmbar #cmRoot.homebg > :is(#cmNav, #cmScreen, #cmInbox) { z-index: 1; margin-block: 12px; }
+:root[data-lay="desk"] main.cmbar #cmRoot.homebg > #cmNav { margin-left: 12px; background: var(--panel); border: 2px solid var(--line); border-radius: var(--r); padding: 8px; box-shadow: 0 3px 0 var(--line); }
+:root[data-lay="desk"] main.cmbar #cmRoot.homebg > #cmInbox { margin-right: 12px; box-shadow: 0 3px 0 var(--line); }
+:root[data-lay="desk"] main.cmbar #cmRoot.homebg > #cmScreen { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; overflow: hidden; padding: 0; }
+#cmScreen > .hubhud { position: relative; display: flex; justify-content: center; flex: none; min-height: 40px; }
+#cmScreen > .hubhud .jumbo { position: static; transform: none; box-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
+#cmScreen > .hubhud .stagebtn { top: 0; bottom: auto; right: 0; }
+#cmScreen > .hubbot { flex: 0 1 auto; max-height: 50%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }
+#cmScreen > .hubbot .dweek { border-top: 2px solid var(--line); border-radius: var(--r) var(--r) 0 0; }
+#cmScreen > .hubbot .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#cmScreen > .hubbot .tile { min-height: 0; }
+:root[data-lay="phone"] main.cmbar #cmRoot.phhome > #cmScreen { overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
+#cmRoot.phhome .hub { flex: none; }
+.swipe { flex: 1 1 auto; min-height: 0; display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.swipe::-webkit-scrollbar { display: none; }
+.swc { flex: 0 0 calc(100% - 26px); min-width: 0; scroll-snap-align: start; overflow-y: auto; overscroll-behavior: contain; }
+.swc .dweek { border-top: 2px solid var(--line); border-radius: var(--r) var(--r) 0 0; }
+.swc .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* ================= Lily's career: stage looks (data-look on :is(#cmRoot, #coRoot)) =================
    One layout, three skins. The career root carries data-look="youth|college|pro"; the chrome children carry .lkS.
    Each look sets only colors (the game's palette variables, so every panel, chip and button follows) and its header bands.
@@ -14145,9 +14196,16 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function heroLoop() {
     cancelAnimationFrame(heroRAF);
     var el = $(HERO_ID); if (!el) return;
-    var g = el.getContext('2d'), t = performance.now(), c = C.cm;
     var Z = 4, X0 = 80, Y0 = 24;
+    if (el.dataset.fit) {   // the full-bleed court behind Home (Eli, Dec 15, layout picks 1B and 5B): whole pixels, cover the box, keep the pair in view
+      var W = el.clientWidth, H = el.clientHeight; if (!W || !H) { heroRAF = requestAnimationFrame(heroLoop); return; }
+      if (el.width !== W || el.height !== H) { el.width = W; el.height = H; }
+      Z = Math.max(Math.ceil(W / 320), Math.ceil(H / 160), 1);
+      X0 = Math.round(clamp(160 - W / Z / 2, 0, Math.max(0, 320 - W / Z))); Y0 = Math.round(Math.max(0, 90 - 0.4 * H / Z));   // her feet 40% down, so this week's panel never covers the pair
+    }
+    var g = el.getContext('2d'), t = performance.now(), c = C.cm;
     g.setTransform(Z, 0, 0, Z, -X0 * Z, -Y0 * Z); g.imageSmoothingEnabled = false;
+    if (el.dataset.fit) g.drawImage(bgCanvas(false), 0, 159, 320, 1, 0, 160, 320, 200);   // more sand below the court's last row
     g.drawImage(bgCanvas(false), 0, 0); drawCrowd(g, performance.now(), true);
     var me = c ? c.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
     var mate = c && c.partner ? ptView(c).look : C.eliLook;
@@ -14172,7 +14230,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function heroHtml(tl, tr) { return '<div class="herobox"><canvas id="hero" width="640" height="288" role="img" aria-label="Lily passing a ball on the beach"></canvas>' + (tl ? '<div class="htag px">' + tl + '</div>' : '') + (tr ? '<div class="htag r">' + tr + '</div>' : '') + '</div>'; }
   // game hub stage: the beach scene with a jumbotron that says what this week is about
-  function hubStage(id, lbl, top, head, sub, wd) { return '<div class="herobox hubstage"><canvas id="' + id + '" width="640" height="288" role="img" aria-label="' + esc(lbl) + '"></canvas>' + (wd ? '<button type="button" class="stagebtn" data-wd="' + wd + '">' + icon('gear', 10) + ' Wardrobe</button>' : '') + '<div class="jumbo"><span class="jt">' + top + '</span><b class="px">' + head + '</b>' + (sub ? '<span class="js">' + sub + '</span>' : '') + '</div></div>'; }
+  function hubJumbo(top, head, sub) { return '<div class="jumbo"><span class="jt">' + top + '</span><b class="px">' + head + '</b>' + (sub ? '<span class="js">' + sub + '</span>' : '') + '</div>'; }
+  function hubWd(wd) { return wd ? '<button type="button" class="stagebtn" data-wd="' + wd + '">' + icon('gear', 10) + ' Wardrobe</button>' : ''; }
+  function hubStage(id, lbl, top, head, sub, wd) { return '<div class="herobox hubstage"><canvas id="' + id + '" width="640" height="288" role="img" aria-label="' + esc(lbl) + '"></canvas>' + hubWd(wd) + hubJumbo(top, head, sub) + '</div>'; }
   var lastSheet = {};
   function hubSheet(body, attr, key, title) { var an = body && lastSheet[attr] !== key ? ' anim' : ''; lastSheet[attr] = body ? key : null; if (!body) return ''; return '<div class="sheetbg' + an + '" data-' + attr + '="hub" data-v="' + key + '"></div><div class="sheet' + an + '" role="dialog" aria-label="' + esc(title) + '"><div class="sheeth"><span class="px">' + esc(title.toUpperCase()) + '</span><button type="button" class="btn ghost" data-' + attr + '="hub" data-v="' + key + '">Close</button></div><div class="sheetb">' + body + '</div></div>'; }
   function hubTiles(T, open, attr) { return '<div class="tiles">' + T.map(function (t) { return '<button type="button" class="tile' + (open === t[0] ? ' on' : '') + '" data-' + attr + '="hub" data-v="' + t[0] + '" aria-expanded="' + (open === t[0]) + '"><span class="tl px">' + icon(t[1], 10) + ' ' + t[2] + '</span><b>' + t[3] + '</b><span class="tsub">' + t[4] + '</span></button>'; }).join('') + '</div>'; }
@@ -14336,6 +14396,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }).join('') + '</section>';
   }
   var cmHub = null;
+  function cmHomeBg() { return LAY() !== 'phone' && !!CM && !CM.retired && !cmBusy; }
   function cmHomeHtml() {
     var c = CM, nx = cmNextEvent(), N = cmEventNow(), E = c.ev, P = c.pending, hd;
     hd = P && P.type === 'spec' ? ['SPECIALIZATION', 'Who does Lily become?'] : P && P.type === 'partner' ? ['PARTNER DRAFT', 'Pick who Lily plays with this season'] : P && P.type === 'recruit' ? ['OFFER LETTERS', 'Choose where she plays next'] : P && P.type === 'choice' ? ['DECISION', 'Something needs an answer'] : P && P.type === 'retire' ? ['LAST DANCE', 'The end of the road'] :
@@ -14350,8 +14411,13 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var dr = cmHub === 'scout' ? cmScoutHtml(cmNextOpp()) : cmHub === 'plan' && E && !E.done ? cmPlayHtml().replace('<details class="fold"', '<details class="fold" open') : cmHub === 'goals' ? cmGoalsMini() : cmHub === 'msgs' ? '<section class="panel"><div class="ptitle px">' + icon('chat', 12) + ' MESSAGES</div><div class="msgs">' + c.news.slice(0, 6).map(bubble).join('') + '</div><button type="button" class="btn ghost wide" data-act="tab" data-v="career">All messages</button></section>' :
       cmHub === 'rivals' ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + (rv.length ? rv.map(function (r) { var I = r.idn && OPP_ID[r.idn]; return '<div class="rvrow"><b>' + esc(r.a + ' / ' + r.b) + '</b><span>Head-to-head <b>' + r.w + '-' + r.l + '</b>' + (I ? ' · ' + esc(I.n) : '') + '</span>' + (r.last ? '<span class="mini">Last: ' + (r.last.res === 'W' ? 'won ' : 'lost ') + esc(r.last.sets) + ' at ' + esc(r.last.ev) + '</span>' : '<span class="mini">Not met yet</span>') + '</div>'; }).join('') : '<div class="mini">Rivals show up as Lily climbs.</div>') + '</section>' :
       cmHub === 'season' ? '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' THIS SEASON</div><div class="plan"><div><span class="mini">Record</span><b>' + c.season.w + '-' + c.season.l + '</b></div><div><span class="mini">Ranking</span><b>' + esc(cmRankLbl()) + '</b></div><div><span class="mini">Titles</span><b>' + (c.season.titles || 0) + '</b></div><div><span class="mini">Best finish</span><b>' + esc(c.season.best || '-') + '</b></div></div>' + cmRankHtml(c) + '<button type="button" class="btn ghost wide" data-act="tab" data-v="cal">Full calendar</button></section>' : '';
-    return '<div class="hub">' + hubStage('hero', 'Lily and her partner passing on the beach', stageBanner() + ' · ' + cmMon(c.week) + ' ' + c.year, hd[0], hd[1], c.retired ? '' : 'clover') + '<div class="hubact">' + (c.retired ? '' : '<div class="dweek" data-dweek>' + cmDaysHtml(c) + '</div>') + cmWeekPanel() + '</div></div>' +
-      hubTiles(T, cmHub, 'act') + hubSheet(dr, 'act', cmHub, ({ scout: 'Scouting report', plan: 'Roles', goals: 'Season goals', rivals: 'Rivals', season: 'This season', msgs: 'Messages' })[cmHub] || '');
+    var top = stageBanner() + ' · ' + cmMon(c.week) + ' ' + c.year, wd = c.retired ? '' : 'clover', act = '<div class="hubact">' + (c.retired ? '' : '<div class="dweek" data-dweek>' + cmDaysHtml(c) + '</div>') + cmWeekPanel() + '</div>',
+      sh = hubSheet(dr, 'act', cmHub, ({ scout: 'Scouting report', plan: 'Roles', goals: 'Season goals', rivals: 'Rivals', season: 'This season', msgs: 'Messages' })[cmHub] || '');
+    // Court-first Home (Eli, Dec 15: layout picks 1B, 5B, 7B). Computer: the court fills the screen behind everything (#cmBg, renderCM)
+    // and this week sits over it. Phone: the court on top, then cards that swipe sideways.
+    if (cmHomeBg()) return '<div class="hubhud">' + hubJumbo(top, hd[0], hd[1]) + hubWd(wd) + '</div><div class="hubbot">' + act + hubTiles(T, cmHub, 'act') + '</div>' + sh;
+    if (LAY() === 'phone') return '<div class="hub">' + hubStage('hero', 'Lily and her partner passing on the beach', top, hd[0], hd[1], wd) + '</div><div class="swipe" aria-label="This week and season">' + '<div class="swc">' + act + '</div><div class="swc">' + hubTiles(T, cmHub, 'act') + '</div></div>' + sh;
+    return '<div class="hub">' + hubStage('hero', 'Lily and her partner passing on the beach', top, hd[0], hd[1], wd) + act + '</div>' + hubTiles(T, cmHub, 'act') + sh;
   }
 
   /* ---- train ---- */
@@ -15136,6 +15202,23 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
 
   /* ---- Lily: top bar, nav and watch list ---- */
+  // One header bar (Eli, Dec 15, layout pick 2B): Menu, music and Visuals fold into a menu button at the bar's left end.
+  // The old top row (.tabs) stays in the page, hidden while the career bar shows; these items press its buttons.
+  var BM_OPEN = false;
+  function bmHtml() {
+    var mus = $('musBtn') && $('musBtn').getAttribute('aria-pressed') === 'true';
+    return '<span class="bmw"><button type="button" class="bmenu" data-bmenu aria-haspopup="true" aria-expanded="' + BM_OPEN + '" aria-label="Menu, music and visuals"><i></i><i></i><i></i></button>' +
+      (BM_OPEN ? '<span class="bmpop" role="menu"><button type="button" role="menuitem" data-bmi="menu">&#9664; Main menu</button><button type="button" role="menuitemcheckbox" aria-checked="' + mus + '" data-bmi="mus">Music <b>' + (mus ? 'On' : 'Off') + '</b></button><button type="button" role="menuitem" data-bmi="vis">Visuals</button></span>' : '') + '</span>';
+  }
+  function bmClose() { if (!BM_OPEN) return; BM_OPEN = false; if (C.cm) renderCM(); }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target : null; if (!t) return;
+    if (t.closest('[data-bmenu]')) { BM_OPEN = !BM_OPEN; renderCM(); var b = document.querySelector('#cmHud [data-bmi]'); if (b) b.focus(); return; }
+    var it = t.closest('[data-bmi]');
+    if (it) { var k = it.dataset.bmi; if (k === 'mus') { $('musBtn').click(); renderCM(); var m2 = document.querySelector('#cmHud [data-bmi="mus"]'); if (m2) m2.focus(); return; } BM_OPEN = false; renderCM(); $(k === 'menu' ? 'menuBtn' : 'visBtn').click(); return; }
+    if (BM_OPEN && !t.closest('.bmw')) bmClose();
+  });
+  document.addEventListener('keydown', function (e) { if (BM_OPEN && e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); bmClose(); var b = document.querySelector('#cmHud [data-bmenu]'); if (b) b.focus(); } }, true);
   function cmHudHtml() {
     var c = CM, o = cmOvr(c.s), E = Math.round(c.energy), nd = cmNeedsYou(c), ns = c.retired ? '' : cmNextStop(c), S = cmShopCfg(c);
     var chips = [
@@ -15150,9 +15233,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var lk = cmLook(c);
     if (LAY() === 'phone') {
       var all = 'OVR ' + Math.round(o) + ' · ' + cmRankLbl() + '\nRecord ' + c.rec.w + '-' + c.rec.l + ' (this season ' + c.season.w + '-' + c.season.l + ')\n[[energy|Energy]] ' + E + (c.inj ? ' · injured, out ' + c.inj + ' wk' : ' · healthy') + '\n' + S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '\nWeek ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year;
-      return '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + clkHtml(c) + contBtn('cm', nd, ns) + '</div>');
+      return '<div class="phbar">' + bmHtml() + '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + clkHtml(c) + contBtn('cm', nd, ns) + '</div>');
     }
-    return '<div class="bbar">' + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : clkHtml(c) + contBtn('cm', nd, ns)) + '</div>';
+    return '<div class="bbar">' + bmHtml() + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : clkHtml(c) + contBtn('cm', nd, ns)) + '</div>';
   }
   function cmWatch(c) {
     var L = [], at = 'data-act', nd = cmNeedsYou(c);
@@ -17755,13 +17838,16 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (CM && !CM.retired && !CM.pending && !(CM.ev && !CM.ev.done)) specMaybe(CM);
     cancelAnimationFrame(heroRAF); cancelAnimationFrame(STRIP.raf); SPRQ = [];
     var R = $('cmRoot'), ph = LAY() === 'phone'; shEnsure('cm');
-    lookApply();
-    R.classList.toggle('watching', !!cmBusy); R.classList.toggle('nocar', !CM || !!CM.retired);
+    lookApply(); $('mainWrap').classList.toggle('cmbar', !!CM);
+    R.classList.toggle('watching', !!cmBusy);
+    if (!$('cmBg')) { var bgc = document.createElement('canvas'); bgc.id = 'cmBg'; bgc.dataset.fit = '1'; bgc.setAttribute('aria-hidden', 'true'); R.insertBefore(bgc, R.firstChild); }
+    R.classList.remove('homebg', 'phhome'); R.classList.toggle('nocar', !CM || !!CM.retired);
     HERO_ID = 'hero';
     if (!CM) { $('cmHud').innerHTML = ''; $('cmNav').innerHTML = ''; $('cmInbox').innerHTML = ''; $('cmScreen').innerHTML = cmStartHtml(); sprFlush(); heroLoop(); return; }
     $('cmHud').innerHTML = cmHudHtml();
     if (CM.retired) { $('cmNav').innerHTML = ''; $('cmInbox').innerHTML = ''; $('cmScreen').innerHTML = cmRetiredHtml(); sprFlush(); heroLoop(); return; }
     if (cmTab === 'inbox' && !ph) cmTab = 'home';
+    R.classList.toggle('homebg', cmTab === 'home' && cmHomeBg()); R.classList.toggle('phhome', cmTab === 'home' && !cmBusy && ph);
     var T = { home: cmHomeHtml, train: cmTrainScreen, cal: cmCalScreen, team: cmTeamScreen, career: cmCareerScreen, inbox: cmInboxScreen }[cmTab] || cmHomeHtml;
     $('cmScreen').innerHTML = T(); $('cmNav').innerHTML = cmNavHtml(); guideRefresh(); scrAnim('cm', cmTab, cmTab === 'train' ? cmSubV : '');
     if (cmWeekHeld(CM)) $('cmScreen').querySelectorAll('[data-act="week"],[data-act="toevent"],[data-act="practice"]').forEach(function (b2) { b2.disabled = true; });
@@ -17770,7 +17856,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var sth = cmBusy ? '' : (CM.recap ? cmRecapHtml() : cmStoryHtml()); $('cmStory').innerHTML = sth; if (CM.recap) sth = ''; if (sth) { var P0 = CM.pending, A0 = CM.storyAfter, wq = A0 ? (cmChoiceQ(A0) || {}).w : P0 ? (cmChoiceQ(P0) || {}).w : 'Coach'; stStart($('cmStory'), wq, CM.look, A0 ? 1 : 0, 'cm'); }
     if (cmWkFocus >= 0) { var wf = $('cmScreen').querySelector('[data-act="wkd"][data-i="' + cmWkFocus + '"]'); cmWkFocus = -1; if (wf) wf.focus(); }
     boxDraw();
-    sprFlush(); if (cmTab === 'home') { HERO_ID = 'hero'; heroLoop(); } if (cmTab === 'train' && cmSubV === 'hours') stripStart('cm'); if (cmDrill) drillLoop();
+    sprFlush(); if (cmTab === 'home') { HERO_ID = R.classList.contains('homebg') ? 'cmBg' : 'hero'; heroLoop(); } if (cmTab === 'train' && cmSubV === 'hours') stripStart('cm'); if (cmDrill) drillLoop();
   }
 
   /* ---- main menu (big picture) ---- */
