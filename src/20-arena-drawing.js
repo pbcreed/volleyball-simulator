@@ -558,7 +558,7 @@
     net: 520, netPx: 2, netReach: 0.22,    // net ripple: how long, how far the mesh moves, how far along the net it spreads
     // the key rally replay (K7, Eli 2026-12-07; times in seconds of replay time)
     camZoom: 0.30, camLead: 0.4, camEase: 220,      // action camera: how far in, how far it leans toward the next touch, how slowly it follows (ms)
-    slowBig: 0.4, slowBigPre: 0.14, slowBigPost: 0.08, slowSoft: 0.8, slowSoftPre: 0.04, slowSoftPost: 0.1,   // replay slow motion (Dec 13; Dec 15 Eli: too much, especially between touches, so it hugs the contact now): speed and seconds around a big moment (slow before contact, a beat at it, then the ball flies at full speed: Dec 14) (hard swing, block, strong dig) and a light one (cut, roll, soft swing)
+    slowBig: 0.62, slowBigPre: 0.28, slowBigPost: 0.2, slowSoft: 0.85, slowSoftPre: 0.12, slowSoftPost: 0.16,   // replay slow motion (Dec 13; Dec 15 Eli: too much, especially between touches, so it hugs the contact now; later that day: longer but shallower, a gentle ease rather than a drag): speed and seconds around a big moment (slow before contact, a beat at it, then the ball flies at full speed: Dec 14) (hard swing, block, strong dig) and a light one (cut, roll, soft swing)
     slowCall: 0.12,                                  // replay speed as a close ball lands (her touches and the turning point play at full speed since Dec 7)
     speedRun: 170,                                   // a player running faster than this (world px/s) trails speed lines
     // after a key rally (Eli, 2026-12-07: less dead time, and a hard swing's ball bounces)

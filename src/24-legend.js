@@ -40,7 +40,7 @@
     if (lgOn() && play.tlr) {   // the replay: bullet time over the last 0.45 s before a hero shot
       var h = lgNextHero(), dtc = h ? h.t - play.tlr.t : 9; if (dtc > 0.3) return cs;   // Dec 15 (Eli: too much slow motion between touches): 0.3 s, down from 0.45
       if (LEGEND.bt !== h) { LEGEND.bt = h; crowdHush(1.6); sfx('swell', 1); }
-      return Math.min(cs, 0.3 + 0.7 * clamp((dtc - 0.18) / 0.12, 0, 1));
+      return Math.min(cs, 0.5 + 0.5 * clamp((dtc - 0.18) / 0.12, 0, 1));
     }
     if (!lgOn() || !play.seg || !play.segs) return cs;
     var nx = play.segs[play.si], k = play.t / play.seg.dur;
