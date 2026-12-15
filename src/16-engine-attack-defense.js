@@ -314,7 +314,7 @@
       function iqDefPrep() {
         if (!iqAI || !iqPart(plan, 'def') || !ev.sp) return null;
         var di = 1 - blI, dp = dps[di], wD = iqW(dp, plan);
-        if (rnd() >= wD * IQ.def) return null;   // IQ.def: how often a reader acts on it (0.5 from the Dec 6 re-tune; 1 since Eli's Dec 11 pick 5C, stronger adapting, with IQ.near 1 to 1.5)
+        if (rnd() >= wD * IQ.def) return null;   // IQ.def: how often a reader acts on it (0.5 from the Dec 6 re-tune; 1 from Eli's Dec 11 pick 5C, stronger adapting, with IQ.near 1 to 1.5; 0.5 again since Dec 15: no computer player should pick the right answer by rote)
         var sg = krSigma(dp._rd || 50, Math.min(1.2, spk(hitter, 'magician'))), mix = krTellRead(iqMix(krBlur(rnd, shotMix(), sg), iqSeen(plan, 'shot', side, hitI), wD), krTell, krTellSee(dp, hitter, plan));
         return function (call) {
           var ds = 1 - side, dcs = T[ds].cs, hp = spHitPt(Tm.cs, hitI, sq === 'option' ? 'tight' : over ? 'off' : sq), hB = spBody(hitter, plan), B = spBody(dp, plan), net = (plan.net || NETS.f) / 100;
@@ -328,7 +328,7 @@
       // how often this hitter sees the block in time to change her shot (no dice); K4: a smart hitter sees it more often
       // Eli, Dec 14 (5B, see the block before she swings): on the volleyball IQ engine blockers show their move a beat earlier,
       // so every hitter sees it more often (KR_SEEB.early, up to KR_SEEB.hi); her Vision still decides how much of it she uses.
-      function adjP() { var hsk = eff(hitter, 'hit', side, streak), sb = iqAI && iqPart(plan, 'adj'); return clamp(0.08 + (sb ? KR_SEEB.early : 0) + ((sb ? (hsk + aiIQ(hitter, plan)) / 2 : hsk) - 50) / 70 + (sq === 'perfect' ? 0.08 : 0), 0.04, sb ? KR_SEEB.hi : 0.45) * (0.3 + 0.7 * abM(hitter, 'vision')); }
+      function adjP(open) { var hsk = eff(hitter, 'hit', side, streak), sb = iqAI && iqPart(plan, 'adj'); return clamp(0.08 + (sb ? KR_SEEB.early : 0) + ((sb ? (hsk + aiIQ(hitter, plan)) / 2 : hsk) - 50) / 70 + (sq === 'perfect' ? 0.08 : 0), 0.04, sb ? KR_SEEB.hi : 0.45) * (0.3 + 0.7 * abM(hitter, 'vision')) * (sb && !open ? KR_SEEB.k : 1); }   // open: a net with no blocker at it is no split-second read
       // Eli, Dec 14 (2D): each defender's late second move on a switched shot, seconds of head start (a blocker who is up: none)
       function lateOf(bz) { return [0, 1].map(function (i) { return i === blI && bz !== 'none' ? 0 : KR_LATE.t * krTellSee(dps[i], hitter, plan); }); }
       // The chances finishAttack rolls, one home each (Eli, Dec 14, 3B): the rally draws its dice against these, and the
@@ -586,7 +586,7 @@
         // a sharp hitter may read the block and go to the open spot (a good fake makes them read it wrong)
         var vsm = abM(hitter, 'vision'), pAdj = adjP();   // K4: a smart hitter sees the block more often
         var awayB = !over && ev.sp && spAway(ev.sp, 1 - side, blI);
-        if (awayB && iqAI) pAdj = Math.min(0.9, pAdj * 2 + 0.25);   // K4b (choice 2A): a blocker who has left the net is easy to see: an open net
+        if (awayB && iqAI) pAdj = Math.min(0.9, adjP(true) * 2 + 0.25);   // K4b (choice 2A): a blocker who has left the net is easy to see: an open net
         if (hes) pAdj = Math.min(0.9, pAdj + 0.08);   // K4b: holding the swing gives her longer to see them
         if (krFocus && krMine(manual, side, hitI)) pAdj = Math.min(0.9, pAdj + KR_FOCUS.adj);   // 12C: a longer look at the block (What if) finds it moving a little more often
         // K4b: the setter showed the attack on two. A blocker who doesn't read the fake honours her and is late to the hitter.
