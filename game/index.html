@@ -17291,7 +17291,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   };
   var CO_JOBS = [['pair', 'Private coach', 'You coach pairs whose families pay you by the week. Up to three pairs.'],
     ['club', 'Club director', 'You run a junior beach club: a weekly salary on top of the fees, an assistant coach on the staff, up to five pairs and a squad of six.'],
-    ['colA', 'College assistant', 'You join a college beach team\'s staff: a salary, and the team\'s two youngest pairs to coach. The head coach picks the pairings and recruits.'],
+    ['colA', 'College assistant', 'You join a college beach team\'s staff: a salary, and two of the team\'s pairs to coach. The head coach picks the pairings and recruits.'],
     ['colH', 'College head coach', 'You run a college beach team: every pair, who plays with whom, next year\'s recruits, two assistants on your staff, and a season goal in duals from the school.'],
     ['pro', 'Pro pair coach', 'Not open yet.']];
   var CO_JOBI = ['pair', 'club', 'colA', 'colH'];   // the ladder, in order (the jobs that are open)
@@ -17380,7 +17380,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     coXpAdd(c, pts * CO_CAR.xpFin);
     if (pts >= CO_CAR.repMin) coRepAdd(c, pts * CO_CAR.repFin);
     coPay(c, 'trv', CO_CAR.trv[tier] || 0);
-    pr.sb = Math.max(pr.sb || 0, pts); pr.bf = Math.max(pr.bf || 0, pts); B.bf = Math.max(B.bf, pts);
+    pr.sb = Math.max(pr.sb || 0, pts); pr.bf = Math.max(pr.bf || 0, pts);
+    if (ti >= 0) B.bf = Math.max(B.bf, pts);   // the book's best finish is named by the junior table: a college finish's points are not on it
     if (fin === 'champ') { pr.t = (pr.t || 0) + 1; if (ti >= 0) B.t[ti]++; else B.tc = (B.tc || 0) + 1; }   // (tc: college titles)
   }
   // the week's end for his career, after the pairs' training week: experience, fees and wages, fading reputation, second
