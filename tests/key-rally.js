@@ -157,7 +157,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     // the hitters also see the open net and the hole she left, so the kill rate must rise too.
     var offNet = function (move, seed0, iqOn) {
       var o = { att: 0, kills: 0, digs: 0, preview: true };
-      for (var i = 0; i < 24; i++) {
+      for (var i = 0; i < (iqOn ? 96 : 24); i++) {
         var tt = teams(600 + i, 8.25, 'f', null), drvB = krMatch(tt.us, tt.them, 2, plan(null, 'f', iqOn ? null : { iq: false }), 'best3', seed0 + i, null, 0), marks = [];
         play(drvB, function (d) {
           if (d.kind !== 'defend' || !d.area || d.info.role !== 'block') return d._ai;
@@ -371,15 +371,17 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
     });
     out.lt = lt;
     // 5B (Eli, Dec 14): blockers show their move a beat earlier, so hitters see the block and change their shot more often
-    var sb = { att: [0, 0], adj: [0, 0] }, e0 = KR_SEEB.early;
-    [e0, 0].forEach(function (eB, w) {
-      KR_SEEB.early = eB;
+    // Eli, Dec 15: late switches are rare (KR_SEEB.k, the rarer partner call). Three runs: today's numbers; today's
+    // early look with all of the seeing back (k 1), where 5B still shows; and k 1 with no early look.
+    var sb = { att: [0, 0, 0], adj: [0, 0, 0] }, e0 = KR_SEEB.early, k0 = KR_SEEB.k;
+    [[e0, k0], [e0, 1], [0, 1]].forEach(function (cfg, w) {
+      KR_SEEB.early = cfg[0]; KR_SEEB.k = cfg[1];
       try {
         for (var q = 0; q < 30; q++) {
           var tq = teams(7500 + q, 8.25, 'f', 24), Mq = seededSim(tq.us, tq.them, 2, plan(24, 'f', { iq: true }), 'best3', 7700 + q);
           Mq.rallies.forEach(function (rr) { rr.ev.forEach(function (e) { if (e.a !== 'attack' || e.shot === 'free' || e.over) return; sb.att[w]++; if (e.adj) sb.adj[w]++; }); });
         }
-      } finally { KR_SEEB.early = e0; }
+      } finally { KR_SEEB.early = e0; KR_SEEB.k = k0; }
     });
     out.sb = sb;
     return out;
@@ -412,7 +414,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   const cs = r.cal, sS = cs.sShown / cs.sn, sH = cs.sHit / cs.sn, cS = cs.cShown / cs.cn, cH = cs.cHit / cs.cn;
   const ct = r.calT, tS = ct.sShown / ct.sn, tH = ct.sHit / ct.sn;
   check(ct.sn > 400 && Math.abs(tS - tH) < 0.05 && tH > sH + 0.04, 'tells (1B): with their approach and arm in her read, the likeliest shot shows at ' + (tS * 100).toFixed(0) + '% and comes ' + (tH * 100).toFixed(0) + '% of ' + ct.sn + ' (' + (sH * 100).toFixed(0) + '% with the tells off)');
-  check(cs.sn > 400 && Math.abs(sS - sH) < 0.05 && sH > cs.hab / cs.sn + 0.03, 'an honest read of their shot (tells off): the likeliest shot shows at ' + (sS * 100).toFixed(0) + '% and comes ' + (sH * 100).toFixed(0) + '% of ' + cs.sn + ' (her read of habits alone: ' + (cs.hab / cs.sn * 100).toFixed(0) + '%)');
+  check(cs.sn > 400 && Math.abs(sS - sH) < 0.05 && sH > cs.hab / cs.sn - 0.01, 'an honest read of their shot (tells off; since Dec 15 hitters rarely switch late, so it is her read of their habits): the likeliest shot shows at ' + (sS * 100).toFixed(0) + '% and comes ' + (sH * 100).toFixed(0) + '% of ' + cs.sn + ' (her read of habits alone: ' + (cs.hab / cs.sn * 100).toFixed(0) + '%)');
   check(cs.cn > 200 && Math.abs(cS - cH) < 0.06, 'an honest read of their block: the likeliest call shows at ' + (cS * 100).toFixed(0) + '% and comes ' + (cH * 100).toFixed(0) + '% of ' + cs.cn);
   const hb = r.hab, hS = hb.shown / hb.n, hH = hb.hit / hb.n;
   check(hb.n > 150 && hH > sH + 0.15 && Math.abs(hS - hH) < 0.08, 'habits by level (1C): against 12-year-olds her likeliest shot comes ' + (hH * 100).toFixed(0) + '% of ' + hb.n + ' (shown at ' + (hS * 100).toFixed(0) + '%), against pros ' + (sH * 100).toFixed(0) + '%');
@@ -425,7 +427,8 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.od.same && !r.od.threw, 'her odds (3B): worked out at every decision they draw no dice and change nothing (4 matches, 12U to elite)');
   check(r.od.def.n > 1500 && r.od.atk.n > 500 && odGap(r.od.def) < 0.04 && odGap(r.od.atk) < 0.05, 'her odds are honest (shown/real %, 140 pro matches): on defense ' + odTxt(r.od.def) + ' over ' + r.od.def.n + ' attacks; on her attack ' + odTxt(r.od.atk) + ' over ' + r.od.atk.n);
   check(r.lt.n > 50 && r.lt.bad === 0 && r.lt.up[0] / r.lt.sw[0] > r.lt.up[1] / r.lt.sw[1] + 0.03, 'late second move (2D): only on switched shots and within ' + 'its limit (' + r.lt.n + ' moves, ' + r.lt.bad + ' wrong); switched shots kept up ' + (100 * r.lt.up[0] / r.lt.sw[0]).toFixed(0) + '% of ' + r.lt.sw[0] + ' with it, ' + (100 * r.lt.up[1] / r.lt.sw[1]).toFixed(0) + '% of ' + r.lt.sw[1] + ' without');
-  check(r.sb.adj[0] / r.sb.att[0] > r.sb.adj[1] / r.sb.att[1] + 0.05, 'seeing the block (5B): pro hitters change their shot on ' + (100 * r.sb.adj[0] / r.sb.att[0]).toFixed(0) + '% of ' + r.sb.att[0] + ' attacks, ' + (100 * r.sb.adj[1] / r.sb.att[1]).toFixed(0) + '% with the block shown no earlier');
+  const sbP = (w) => r.sb.adj[w] / r.sb.att[w];
+  check(sbP(0) < 0.2 && sbP(0) < sbP(1) - 0.1 && sbP(1) > sbP(2) + 0.05, 'late switches are rare (Eli, Dec 15): pro hitters change their shot on ' + (100 * sbP(0)).toFixed(0) + '% of ' + r.sb.att[0] + ' attacks; with all of the seeing back ' + (100 * sbP(1)).toFixed(0) + '%, and ' + (100 * sbP(2)).toFixed(0) + '% with the block shown no earlier (5B)');
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   if (r.bad.length) console.log('  first problems: ' + r.bad.join('\n                  '));
 
