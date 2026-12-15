@@ -20,7 +20,7 @@ const instrumented = instrument(html, `
   // slow run could miss it). Only how often the call comes changes; what it does is still checked.
   KR_PCALL.lo = KR_PCALL.hi;
   var krReadMoment0 = krReadMoment;
-  krReadMoment = function (R, K, t0, t1, motion) { krReadMoment0(R, K, t0, t1, motion); if (R.tags) { window.krTest.rm++; var c = R.cues.filter(function (q) { return q.t > t0 && q.t <= t1 && Math.abs(q.t - R.tags[0].t0) < 1e-9; }); if (R.tags[0].stamp !== 'read' || !c.length) window.krTest.rmBad++; } };
+  krReadMoment = function (R, K, t0, t1, motion) { var rd = function () { return (R.tags || []).filter(function (g) { return g.stamp === 'read'; }); }, n0 = rd().length; krReadMoment0(R, K, t0, t1, motion); var rt = rd(); if (rt.length > n0) { window.krTest.rm++; var tg = rt[rt.length - 1], c = R.cues.filter(function (q) { return q.t > t0 && q.t <= t1 && Math.abs(q.t - tg.t0) < 1e-9; }); if (!c.length) window.krTest.rmBad++; } };   // only a read stamp counts (#212's "Switched!" line is a tag too)
   window.krTest = {
     choice: function () { return play && play.kr && play.kr.d ? krChoice(play.kr.d, play.kr.sel) : null; },
     seeded: function (seed) { return function () { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 4294967296; }; },
@@ -73,9 +73,9 @@ const instrumented = instrument(html, `
     // K7: what the replay plans from the recording: slow motion on each of her touches, a tag for each of her picks
     k7: function () {
       var R = play.tlr, me = play.krCi || 0, her = R.tl.acts.filter(function (a) { return a.s === 0 && a.i === me && a.a !== 'block jump'; });
-      var slowHer = her.filter(function (a) { return R.slow.some(function (w) { return a.t > w.t0 && a.t < w.t1 && w.k !== FX.slowCall; }); }).length;
+      var slowHer = her.filter(function (a) { return a.a === 'set' || a.a === 'serve'; }).filter(function (a) { return R.slow.some(function (w) { return a.t > w.t0 && a.t < w.t1 && w.k !== FX.slowCall; }); }).length;
       var gaps = [kcGap({ x: 8.04, y: 1 }), kcGap({ x: -3, y: -4.1 }), kcGap({ x: 7.97, y: 0 })];
-      return { her: her.length, slowHer: slowHer, tags: R.tags.filter(function (g) { return !g.turn && !g.stamp; }).length, stamps: R.tags.filter(function (g) { return g.stamp === 'read'; }).length, cheers: R.tags.filter(function (g) { return g.stamp === 'cheer'; }).length, picks: play.krLast === play.ri && play.krHist ? play.krHist.length : 0,
+      return { her: her.length, slowHer: slowHer, tags: R.tags.filter(function (g) { return !g.turn && !g.stamp; }).length, stamps: R.tags.filter(function (g) { return g.stamp === 'read'; }).length, cheers: R.tags.filter(function (g) { return g.stamp === 'cheer' && !g.ping; }).length, picks: play.krLast === play.ri && play.krHist ? play.krHist.length : 0,
         labels: R.tags.every(function (g) { return typeof g.txt === 'string' && g.txt.length > 0 && g.t1 > g.t0; }), turns: R.tags.filter(function (g) { return g.turn; }).length,
         gapOk: gaps[0].base && Math.abs(gaps[0].gap - 0.04) < 1e-9 && !gaps[1].base && Math.abs(gaps[1].gap - 0.1) < 1e-9 && Math.abs(gaps[2].gap + 0.03) < 1e-9 };
     },
@@ -151,7 +151,7 @@ async function open(browser, options) {
 const shots = process.env.KR_SHOTS;
 const state = (page) => page.evaluate(() => window.krTest.state());
 const seen = new Set();
-let undone = null, owns = 0;   // 8D: the one take-back of the match was tried; 4B and 5B: her own numbers showed
+let undone = null, owns = 0, odds = 0;   // 8D: the one take-back of the match was tried; 4B and 5B: her own numbers showed
 let clips = 0, lines = 0, covers = 0, whats = 0, poolOut = 0, stays = 0, defs = 0, ghostFollows = 0, k7tags = 0, k7turns = 0, k7stamps = 0, backups = 0, calls = 0;   // key rally steps, their result lines and what-ifs, per layout
 // waits for the match to reach a state
 async function until(page, fn, arg, timeout) {
@@ -324,7 +324,11 @@ async function decide(page, touch, label, step) {
     assert.equal(/They've seen: /.test(sum), mineK, `"they've seen" shows on her serve and attack only (${s.d.kind}: ${sum.slice(0, 90)})`);
     if (mineK && cur.d.sel.tech) { assert(/Your error \d+(–\d+)?%/.test(sum), `her own error chance shows for her pick (${sum.slice(0, 90)})`); owns++; }
     if (!mineK) assert(!/Your error/.test(sum), 'no error chance on a decision that isn\'t her own serve or swing');
-    assert(!/\b(ace|kill|block(ed)?|dug)\b \d+%/i.test(sum), 'her own numbers say nothing about their answer');
+    // Eli, Dec 14 (3B, replacing 4B's "nothing about their answer"): her odds on the ball, on her attack and her defense
+    // 5B: the adjust step too, against the block she sees
+    if ((s.d.kind === 'attack' || s.d.kind === 'adjust') && cur.d.sel.tech) { assert(/Kill \d+% · blocked \d+% · dug \d+%/.test(sum), `her odds show for her swing (${sum.slice(0, 120)})`); odds++; }
+    else if (s.d.kind === 'defend') { assert(/Dig: [a-z ]+ \d+%/.test(sum), `her dig odds show on defense (${sum.slice(0, 120)})`); odds++; }
+    else assert(!/\b(ace|kill|block(ed)?|dug|dig)\b:? [a-z ]*\d+%/i.test(sum), 'no odds on a decision that has none (' + s.d.kind + ')');
   }
   if (shots) await page.screenshot({ path: path.join(shots, label + '-' + step + '-' + s.d.kind + '.png') });
   await page.waitForTimeout(Math.max(0, 330 - (Date.now() - t0)));   // a click right after a decision appears is ignored, and Commit shows it is off until then
@@ -380,7 +384,7 @@ async function slice(browser, options, label) {
     await btn.click(); assert((await state(page)).req, 'Take rally queues the next rally');
     await btn.click(); assert(!(await state(page)).req, 'a second press cancels it');
     await page.locator('#pauseBtn').click();
-    undone = null; owns = 0; await page.evaluate(() => { window.krTest.rm = 0; window.krTest.rmBad = 0; });
+    undone = null; owns = 0; odds = 0; await page.evaluate(() => { window.krTest.rm = 0; window.krTest.rmBad = 0; });
     clips = 0; lines = 0; covers = 0; whats = 0; poolOut = 0; stays = 0; defs = 0; ghostFollows = 0; k7tags = 0; k7turns = 0; k7stamps = 0; backups = 0;
     let rallies = 0, decisions = 0, handBack = false, instant = false, replays = 0, watched = false, skipped = 0;
     const want = options.every ? ['receive', 'serve', 'set', 'attack', 'defend'] : ['serve', 'attack', 'defend'], mine = new Set();
@@ -431,7 +435,7 @@ async function slice(browser, options, label) {
         assert(await page.locator('#krSkip').isVisible(), 'Skip replay shows during the replay');
         assert.equal((await page.evaluate(() => window.krTest.replay())).ri, k, 'the replay is of the key rally itself: its point is scored once, when the replay ends');
         const k7 = await page.evaluate(() => window.krTest.k7());
-        assert(k7.slowHer === 0, `her touches play at full speed (Eli, Dec 7): ${k7.slowHer} of ${k7.her} slowed`);
+        assert(k7.slowHer === 0, `her sets and serves play at full speed; slow motion is only for swings, digs and blocks (Eli, Dec 13): ${k7.slowHer} of ${k7.her} slowed`);
         assert(k7.tags === k7.picks && k7.labels && k7.turns <= 1, `K7: a tag for each of her picks (${k7.tags} tags, ${k7.picks} picks, ${k7.turns} turning point)`);
         assert(k7.gapOk, 'K7: the line call measures the gap to the nearest line');
         assert(k7.cheers <= k7.stamps && k7.stamps <= k7.picks, `a Read it! stamp at most once a pick, her partner's word only with one (${k7.stamps} stamps, ${k7.cheers} cheers)`);
@@ -463,6 +467,7 @@ async function slice(browser, options, label) {
     assert(handBack, 'Hand back was tried');
     assert(undone, 'the match\'s one take-back was tried');
     assert(owns > 0, `her own error chance showed on her serves and swings (${owns} times)`);
+    assert(odds > 0, `her odds showed on her swings and defenses (${odds} times)`);
     const rm = await page.evaluate(() => ({ n: window.krTest.rm, bad: window.krTest.rmBad, big: window.krTest.big() }));
     assert.equal(rm.bad, 0, `a read that comes true is marked in the step itself, at its own moment (${rm.n} marked)`);
     assert.deepEqual(rm.big, [false, true, true, true, true, true], '11B: a set point, a match point, a long rally, a great dig or a read that came true make a rally big; a plain one isn\'t');

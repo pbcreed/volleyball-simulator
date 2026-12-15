@@ -105,6 +105,7 @@
     g.drawImage(bgCanvas(false), 0, 0); drawCrowd(g, performance.now(), true);
     var me = c ? c.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
     var mate = c && c.partner ? ptView(c).look : C.eliLook;
+    if (HERO_ID === 'coHero') { var hl = coHeroLooks(); if (!hl) return; me = hl[0]; mate = hl[1]; }   // Coach Mode's Home: the coach's pair (src/36c)
     // Dec 9 (Eli: 4B): nobody stands with her arms down. Each waits in a ready stance, takes a small step in under the ball with
     // her hands up, sets it, follows through, and steps back. Existing poses only.
     var A = { x: 126, y: 90 }, B = { x: 194, y: 88 }, per = 1300, ph = (t % (per * 2)) / per, toB = ph < 1, k = toB ? ph : ph - 1, STEP = 2;
@@ -522,7 +523,6 @@
     else if (a === 'dskip') cmDrillStop();   // no result, no dice: the drill can be played again this week
     else if (a === 'drill') cmDrillStart(b.dataset.k);
     else if (a === 'toevent') cmUntil();
-    else if (a === 'enter' && coWaits(c)) cmTab = 'coach';   // the pair's match day first: it must not share the day's dice with Lily's event
     else if (a === 'enter') { var N = cmEventNow(); if (N) { if (cmDay(c) < CM_EVDAY) c.day = CM_EVDAY;   // entering early skips to Saturday
       c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; if (c.ev.wc) { cmWcUse(c); cmNews('Wildcard: the organizers invite Lily to ' + N.name + '.', true); } cmWorldEnter(c, c.ev); cmNews('Entered ' + N.name + (c.ev.cost ? ' (travel ' + money(c.ev.cost) + ')' : '') + '.');
       if (c.partner && c.partner.rel && rnd() < c.partner.rel) { c.ev.sub = cmGenPartner(cmOvr(ptSheet(c)) - 8); cmNews(ptFirst(c) + ' can\'t make it this week, so ' + c.ev.sub.name + ' subs in.', true); } } }

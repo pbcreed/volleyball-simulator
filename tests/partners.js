@@ -179,6 +179,9 @@ for (const growth of ['rising', 'steady', 'peaked']) {
   check(o(-4, 0.9, 'poor', 3) === 1 && o(-6, 1, 'good', 0) === 1, 'a player 4+ below Lily always says yes (Lily is never left without a partner)');
   check(o(8, 0.5, 'good', 0) < o(2, 0.5, 'good', 0) && o(2, 0.5, 'good', 0) < o(0, 0.5, 'good', 0), 'the further above Lily, the less likely');
   check(o(3, 0.05, 'good', 0) > o(3, 0.6, 'good', 0), 'a higher ranking helps');
+  const os = (d, st) => A.ptAskOdds(d, 0.5, 'good', 0, st).p;
+  check(os(4, 'college') > os(4) && os(4) > os(4, 'pro'), 'a player above Lily says yes more often in college and less often as a pro (re-tune 3B)');
+  check(os(-3, 'college') === os(-3) && os(-3, 'pro') === os(-3) && os(0, 'pro') === os(0), 'the stage changes nothing for a player at or below Lily');
   check(o(3, 0.5, 'great', 0) > o(3, 0.5, 'good', 0) && o(3, 0.5, 'good', 0) > o(3, 0.5, 'poor', 0), 'a better fit helps');
   check(o(3, 0.5, 'good', 3) < o(3, 0.5, 'good', 0), 'a settled partner of her own makes her less likely');
   const all = []; for (let d = -3; d <= 12; d++) for (const fr of [0, 0.5, 1]) all.push(o(d, fr, 'poor', 5), o(d, fr, 'great', 0));

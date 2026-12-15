@@ -285,7 +285,7 @@
   function netTxt(cm) { return UNITS === 'met' ? (cm / 100).toFixed(2) + ' m' : NETTXT[cm] || fLen(cm); }
   function fDlt(k, v) { if (Math.abs(v) < 0.005) return '±0'; if (k === 'vj') return (v >= 0 ? '+' : '-') + (UNITS === 'met' ? Math.abs(v).toFixed(1) + ' cm' : (Math.abs(v) / 2.54).toFixed(2) + '"'); return (v >= 0 ? '+' : '') + v.toFixed(2); }
   function unitsBtn() { return '<button type="button" class="btn ghost unitb" data-units="1"' + tipA('Units', 'Switch between feet and inches and metric. Everything in the game follows it.') + '>' + (UNITS === 'met' ? 'Metric' : 'Feet + inches') + '</button>'; }
-  document.addEventListener('click', function (e) { var u = e.target.closest && e.target.closest('[data-units]'); if (!u) return; UNITS = UNITS === 'met' ? 'imp' : 'met'; try { localStorage.setItem('eli-units', UNITS); } catch (x) {} if ($('askSheet') && !$('askSheet').hidden) askRender(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); });
+  document.addEventListener('click', function (e) { var u = e.target.closest && e.target.closest('[data-units]'); if (!u) return; UNITS = UNITS === 'met' ? 'imp' : 'met'; try { localStorage.setItem('eli-units', UNITS); } catch (x) {} if ($('askSheet') && !$('askSheet').hidden) askRender(); try { renderEliBody(); } catch (x) {} if (tab === 'cm') renderCM(); else if (tab === 'co') renderCO(); });
   // the body card: what the game knows about a body, and what it means at the net
   function bodyHtml(b, o) {
     o = o || {}; if (!b) return '';
@@ -515,6 +515,7 @@
       ptCpFix(c);   // and her chemistry splits into its three parts, and Lily gets a preferred court side (src/30a, Stage 3)
       if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank
       if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
+      if (c.coach) coSeatOut(c);   // a coach seat saved inside her career (Dec 13 builds) ends: Coach Mode is its own mode now (src/36c)
       if (!LOOK_N[c.lk] || (c.stage === 'pro' && c.lk !== 'pro')) c.lk = cmLookGuess(c);   // a pro wears the pro look (older saves kept varsity until season end)
     }
     C.sv = SAVE_V;

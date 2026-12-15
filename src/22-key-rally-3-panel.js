@@ -100,7 +100,7 @@
     if (d.callOk && s.callIt) why.push(KR_TIPS.callIt);
     if (s.hes) why.push(KR_TIPS.hes);
     if (d.alt && s.alt) why.push(KR_TIPS.alt);
-    return o.join(' · ') + krOwnHtml(K, d, s) + (why.length ? '<span class="krWhy">' + esc(why.join(' ')) + '</span>' : '');
+    return o.join(' · ') + krOddsHtml(K, d, s) + krOwnHtml(K, d, s) + (why.length ? '<span class="krWhy">' + esc(why.join(' ')) + '</span>' : '');
   }
   // Eli, Dec 11 (choices 4B and 5B): facts about her own pick, under the summary. Her own chance to miss it (the rally's
   // own formula, d.own: nothing about their answer) and, on her serve and her attack, what she has shown them so far this
@@ -116,6 +116,42 @@
     });
     var list = function (m) { return Object.keys(m).sort(function (x, y) { return m[y] - m[x]; }).map(function (k) { return k + ' ' + m[k]; }).join(', '); };
     return [list(a), list(b)].filter(Boolean).join(' · ');
+  }
+  // Eli, Dec 14 (3B, XCOM-style odds): her chances on each ball, from the rally's own formulas (d.odds, atkOdds in src/16).
+  // Defense: for the shots she reads likeliest, how often the ball is kept up if they hit it and it gets past the block,
+  // for the call and spot she has picked, changing as she drags. Attack: her kill, blocked and dug chances against the
+  // block the court shows. Facts, not advice (rule 15). Worked out once per pick (d._oc).
+  var KR_ODDS_N = 3;   // shots listed on defense: her read's likeliest
+  function krOdds(d, key, f) { if (!d._oc || d._oc.key !== key) { var v = null; try { v = f(); } catch (e) { v = null; } d._oc = { key: key, v: v }; } return d._oc.v; }
+  function krKeptUp(r) { var p = r.kill + r.up; return p > 0 ? r.up / p : 1; }
+  function krOddsHtml(K, d, s) {
+    if (!d.odds) return '';
+    var f = d.info || {};
+    if (d.kind === 'defend') {
+      var c = f.role === 'block' ? s.tech : f.call; if (!c) return '';
+      var spot = d.area ? s.spot || (krStays(d) ? krBase(d) : null) : null, O = krOdds(d, JSON.stringify(['d', c, spot]), function () { return d.odds(c, spot); }), sr = krShots(d) || {};
+      if (!O) return '';
+      var ts = Object.keys(O).filter(function (t) { return (sr[t] || 0) > 0; }).sort(function (a, b) { return (sr[b] || 0) - (sr[a] || 0); }).slice(0, KR_ODDS_N);
+      if (!ts.length) return '';
+      return '<span class="krWhy krOdds">' + ts.map(function (t) {
+        var r = O[t], w = KR_DIR[t] || t, ku = krPct(krKeptUp(r));
+        return '<span' + tipA('If they hit ' + krDirW(t), 'If ' + krDirW(t) + ' comes, from where you stand and your call: they miss it ' + krPct(r.err) + '%, it is blocked ' + krPct(r.blk) + '%, your team keeps it up ' + krPct(r.up) + '%, and it beats you ' + krPct(r.kill + r.fault) + '%. "Dig" is how often a ball that gets past the block and lands in is kept up. It comes from the rally\'s own numbers: who gets there first and with how much time to spare, your Reading, Digging and Effort, and their hitter\'s power and shot. It is your chance, not a promise.') + '>' + (t === ts[0] ? 'Dig: ' : '') + esc(w) + ' ' + ku + '%</span>';
+      }).join(' · ') + '</span>';
+    }
+    if (d.kind === 'attack' && s.tech && d.see && d.see.calls) {
+      var R = krBlkRead(d), cs = {}; Object.keys(d.see.calls).forEach(function (c2) { if (CALLSET[c2] && (R.z === 'both' || CALLSET[c2][0] === R.z) && d.see.calls[c2] > 0) cs[c2] = d.see.calls[c2]; });
+      if (!Object.keys(cs).length) cs = d.see.calls;
+      var A = krOdds(d, JSON.stringify(['a', s.tech, !!s.hes, s.aim || null, cs]), function () { return d.odds(s.tech, !!s.hes, s.aim || null, cs); });
+      if (!A) return '';
+      var bz = R.z === 'both' ? 'the blocks you read' : R.z === 'angle' ? 'an angle block' : 'a line block';
+      return '<span class="krWhy krOdds"><span' + tipA('Your odds', 'This shot against ' + bz + ', as the court shows it: a kill ' + krPct(A.kill) + '%, blocked ' + krPct(A.blk) + '%, dug ' + krPct(A.up) + '%, your error ' + krPct(A.err) + '%' + (A.fault > 0.005 ? ', their net fault ' + krPct(A.fault) + '%' : '') + '. From the rally\'s own numbers: your Hit and power, the set, the shot and your aim, their block, and their defender getting there from her usual spot. Switch the block on the court to see the other one. It is your chance, not a promise.') + '>Kill ' + krPct(A.kill) + '% · blocked ' + krPct(A.blk) + '% · dug ' + krPct(A.up) + '%</span></span>';
+    }
+    if (d.kind === 'adjust' && s.tech) {   // Eli, Dec 14 (5B): against the block she sees as she goes up
+      var J = krOdds(d, JSON.stringify(['j', s.tech, s.aim || null]), function () { return d.odds(s.tech, s.aim || null); });
+      if (!J) return '';
+      return '<span class="krWhy krOdds"><span' + tipA('Your odds', 'This shot against the block you see going up: a kill ' + krPct(J.kill) + '%, blocked ' + krPct(J.blk) + '%, dug ' + krPct(J.up) + '%, your error ' + krPct(J.err) + '%. A shot you change to gives their defenders a late second move, and a blocker who sold a fake fools these numbers too. It is your chance, not a promise.') + '>Kill ' + krPct(J.kill) + '% · blocked ' + krPct(J.blk) + '% · dug ' + krPct(J.up) + '%</span></span>';
+    }
+    return '';
   }
   function krOwnHtml(K, d, s) {
     var o = [];

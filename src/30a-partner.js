@@ -82,7 +82,7 @@
   // change one part (k) or all three (k null) by d; a team coach speeds up gains (Stage 4)
   function ptChemP(c, k, d) {
     var r = c && c.partner; if (!r || !d) return; var P = r.cp = ptCp(c);
-    (k ? [k] : PT_CP.k).forEach(function (q) { P[q] = clamp(P[q] + (d > 0 && r.tc ? d * PT_COACH.chem : d), 0, PT_CHEM.max); });
+    (k ? [k] : PT_CP.k).forEach(function (q) { ptCpAdd(P, q, d > 0 && r.tc ? d * PT_COACH.chem : d); });
     ptCpSync(r);
   }
   // story choices and her requests: a yes builds Trust (a no that costs her something is the request's own text)
@@ -104,14 +104,23 @@
   // With all three parts at one number x this is exactly the rule before Stage 3: mental +fb, set +round(fb*0.75),
   // pass +round(fb*0.5) for fb = fit + floor(x/25), and plan.chem x.
   function ptMatchFx(c, fit, sub) {
-    var P = sub ? { com: 0, tru: 0, rhy: 0 } : ptCp(c) || { com: 0, tru: 0, rhy: 0 }, f = sub ? 0 : fit || 0;
-    var fm = f + Math.floor(P.tru / 25), fs = f + Math.floor(P.rhy / 25), fp = f + Math.floor(P.com / 25), S = sub ? null : ptSideFx(c);
+    var Z = { com: 0, tru: 0, rhy: 0 };
+    return ptFxOf(sub ? Z : ptCp(c) || Z, sub ? 0 : fit || 0, sub ? null : ptSideFx(c));
+  }
+  // the formula itself, for any pair: P the three parts, f the fit bonus, S what each player's court side costs her (or null).
+  // Lily's team comes here through ptMatchFx, a coach's pair through src/36a: one chemistry rule.
+  function ptFxOf(P, f, S) {
+    var fm = f + Math.floor(P.tru / 25), fs = f + Math.floor(P.rhy / 25), fp = f + Math.floor(P.com / 25);
     return { com: Math.round(P.com), p: [0, 1].map(function (i) {
       var o = { mental: fm, set: Math.round(fs * 0.75), pass: Math.round(fp * 0.5), hit: 0 };
       if (S && S[i]) { o.pass -= S[i]; o.hit -= S[i]; }
       return o;
     }) };
   }
+  // put it on the two match players
+  function ptFxApply(us, MF) { us.forEach(function (p, i) { var o = MF.p[i]; ['mental', 'set', 'pass', 'hit'].forEach(function (k) { if (o[k]) p[k] = clamp(p[k] + o[k], 1, 99); }); }); }
+  // one part of a chemistry moved by d, kept between 0 and the top
+  function ptCpAdd(P, k, d) { P[k] = clamp(P[k] + d, 0, PT_CHEM.max); }
   // partners train on the same XP rules Lily does: a skill point costs the same, younger is faster, higher is slower.
   // A rising partner trains like Lily on a normal Balanced week; a steady one a bit less; a peaked one doesn't improve
   // (now and then she slips a point). They coast once they're clearly better than Lily.
@@ -244,14 +253,17 @@
     return !(lv.st === 'talk' && rnd() < ptLeaveStay(c));
   }
   // Asking: how likely a player is to say yes. d = her OVR minus Lily's, fr = Lily's ranking (0 top, 1 bottom),
-  // fit from cmFit, mate = their own partnership (0 none, 1 new, 2+ settled). A player 4 or more below Lily always says yes,
-  // so Lily is never left without a partner.
-  var PT_ASK = { base: 0.65, rank: 0.5, gap: 0.06, fit: 0.1, mate: 0.06, mateMax: 0.18, sure: -4, lo: 0.05, hi: 0.97 };
-  function ptAskOdds(d, fr, fit, mate) {
+  // fit from cmFit, mate = their own partnership (0 none, 1 new, 2+ settled), st = Lily's stage. A player 4 or more below
+  // Lily always says yes, so Lily is never left without a partner.
+  // Each OVR point above Lily costs PT_ASK.gap, by stage (Eli, Dec 13, re-tune 3B): less in college, where a slightly better
+  // teammate says yes more often, and more as a pro, where a much better player rarely teams up with a weaker one.
+  var PT_ASK = { base: 0.65, rank: 0.5, gap: 0.06, gapBy: { college: 0.045, pro: 0.1 }, fit: 0.1, mate: 0.06, mateMax: 0.18, sure: -4, lo: 0.05, hi: 0.97 };
+  function ptAskOdds(d, fr, fit, mate, st) {
     if (d <= PT_ASK.sure) return { p: 1, why: ['She is rated below Lily: she always says yes'] };
     var p = PT_ASK.base, why = [], rk = PT_ASK.rank * (0.5 - fr), mt = Math.min(PT_ASK.mateMax, PT_ASK.mate * (mate || 0)), fa = fit === 'great' ? PT_ASK.fit : fit === 'poor' ? -PT_ASK.fit : 0;
+    var gp = d > 0 && PT_ASK.gapBy[st] != null ? PT_ASK.gapBy[st] : PT_ASK.gap;
     p += rk; why.push((rk >= 0 ? '+' : '') + Math.round(rk * 100) + '% Lily\'s ranking');
-    p -= PT_ASK.gap * d; if (d) why.push((d > 0 ? '-' : '+') + Math.round(Math.abs(PT_ASK.gap * d) * 100) + '% she is ' + Math.abs(Math.round(d)) + ' OVR ' + (d > 0 ? 'above' : 'below') + ' Lily');
+    p -= gp * d; if (d) why.push((d > 0 ? '-' : '+') + Math.round(Math.abs(gp * d) * 100) + '% she is ' + Math.abs(Math.round(d)) + ' OVR ' + (d > 0 ? 'above' : 'below') + ' Lily');
     p += fa; if (fa) why.push((fa > 0 ? '+' : '') + Math.round(fa * 100) + '% ' + fit + ' fit');
     p -= mt; if (mt) why.push('-' + Math.round(mt * 100) + '% she has a partner');
     return { p: Math.round(Math.max(PT_ASK.lo, Math.min(PT_ASK.hi, p)) * 100) / 100, why: why };

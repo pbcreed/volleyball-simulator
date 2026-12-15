@@ -112,16 +112,24 @@
     var ch = s === 0 && plan && plan.chem != null ? plan.chem : 40;
     return clamp((KR_PCALL.base + (ch - 40) / KR_PCALL.chem) * clamp((aiIQ(caller, plan) - KR_PCALL.iq0) / KR_PCALL.iq, 0.1, 1.2), KR_PCALL.lo, KR_PCALL.hi);
   }
-  var KR_TELL = { q: 0.85, hide: 0.2, lo: 0.45, see0: 30, see1: 80 };
+  // Eli, Dec 14 (1C, Reading decides how sure a read is, for everyone): tells are clearer (q 0.85 to 0.97, hide 0.2 to
+  // 0.1, lo 0.45 to 0.75) and how much a defender trusts them is her Reading against the hitter's disguise (her Hitting and
+  // head, and the Magician), over KR_TELL.w points: level with the hitter, half; 20 points better, all of it.
+  var KR_TELL = { q: 0.97, hide: 0.1, lo: 0.75, see0: 30, see1: 80, w: 40 };
+  // Eli, Dec 14 (2D, only when the hitter switches): the late second move's head start, seconds, for a defender who sees
+  // through the hitter fully (krTellSee 1); level with her, half of it.
+  var KR_LATE = { t: 0.3 };
+  // Eli, Dec 14 (5B): blockers show their move a beat earlier: how much more often a hitter sees it, and the most she can
+  var KR_SEEB = { early: 0.12, hi: 0.6 };
   var KR_TAP = { line: 'line', highline: 'line', cross: 'cross', cut: 'cross', middle: 'mid', poke: 'mid', roll: 'mid' };
-  function krTellQ(h, plan) { return clamp(KR_TELL.q - KR_TELL.hide * clamp(((h.hit || 50) + aiIQ(h, plan)) / 2 - 40, 0, 50) / 50 - 0.1 * Math.min(1.2, spk(h, 'magician')), KR_TELL.lo, 0.9); }
+  function krTellQ(h, plan) { return clamp(KR_TELL.q - KR_TELL.hide * clamp(((h.hit || 50) + aiIQ(h, plan)) / 2 - 40, 0, 50) / 50 - 0.1 * Math.min(1.2, spk(h, 'magician')), KR_TELL.lo, 0.97); }
   function krTellDraw(R, dir, swing, h, plan) {
     var q = krTellQ(h, plan), ap = KR_TAP[dir] || 'mid', arm = swing ? 'hard' : 'soft', r1 = R(), r2 = R();
     if (r1 >= q) ap = ['line', 'cross', 'mid'].filter(function (x) { return x !== ap; })[r1 - q < (1 - q) / 2 ? 0 : 1];
     if (r2 >= q) arm = arm === 'hard' ? 'soft' : 'hard';
     return { ap: ap, arm: arm, q: Math.round(q * 100) / 100 };
   }
-  function krTellSee(p) { return clamp(((p._rd || 50) - KR_TELL.see0) / (KR_TELL.see1 - KR_TELL.see0), 0, 1); }
+  function krTellSee(p, h, plan) { return h ? clamp(0.5 + ((p._rd || 50) - ((h.hit || 50) + aiIQ(h, plan)) / 2 - 10 * Math.min(1.2, spk(h, 'magician'))) / KR_TELL.w, 0, 1) : clamp(((p._rd || 50) - KR_TELL.see0) / (KR_TELL.see1 - KR_TELL.see0), 0, 1); }
   function krTellRead(mix, tell, nt) {
     if (!tell || !mix) return mix;
     var q3 = 1 / 3 + (tell.q - 1 / 3) * nt, q2 = 0.5 + (tell.q - 0.5) * nt, o = {}, tot = 0;
@@ -149,7 +157,8 @@
     // of it gone (KR_FOCUS.see): the same read, sharper, never a second guess to average with the first.
     d.focus = info.focusOk && info.see ? function () { if (!d.focused) { d.focused = true; d.see = info.see(srng(hashN('krsee:' + m.seed + ':' + d.n)), KR_FOCUS.see); } return d.see; } : null;
     d.cover = info.cover || null;
-    d.own = info.own || null;   // 4B: her own numbers for a pick (never anything about their answer)
+    d.own = info.own || null;
+    d.odds = info.odds || null;   // Eli, Dec 14 (3B): her odds on each ball (atkOdds in src/16), never anything she can't see   // 4B: her own numbers for a pick (never anything about their answer)
     d.open = info.open || null;
     d.callOk = info.callOk || null;   // 9B: the shots she may call
     d.resume = function (choice) {
@@ -185,7 +194,7 @@
   // A hitter who isn't given an aim picks her own (krAimAI, no dice): away from the defender she can see, as far as
   // her volleyball IQ carries (KR_AIM.ai of the area's radius at full IQ), never closer to a line than KR_AIM.safe
   // unless the usual spot already is. Lily's own choice with no aim is that same aim, so copying the AI is the AI's match.
-  var KR_AIM = { err: 0.7, lo: 0.6, hi: 2.5, ai: 0.6, safe: 0.6 };
+  var KR_AIM = { err: 0.45, lo: 0.6, hi: 2.5, ai: 0.6, safe: 0.6 };
   function krAimM(p) { return Math.min(p.u, 8 - p.u, 4 - Math.abs(p.v)); }
   function krAimErr(A, a) { return A && a ? clamp(Math.exp((krAimM(A) - krAimM(a)) * KR_AIM.err), KR_AIM.lo, KR_AIM.hi) : 1; }
   function krAimAI(A, g, w) {
@@ -202,7 +211,12 @@
     var driver = ctx.run(function () { return matchDriver(us, them, fmt, pl, len, from, kr); }), next = driver.next;
     driver.seed = driver.M.seed = ctx.seed; driver.kr = kr;
     driver.next = function (choice) { return ctx.run(function () { return next(choice); }); };
-    driver.decision = function () { var p = driver.pending(); return p && p.kr ? p : null; };
+    driver.decision = function () {
+      var p = driver.pending(); if (!p || !p.kr) return null;
+      // her odds read the match's own state (morale, pressure, weather): worked out inside the match, never with its dice
+      if (p.odds && !p._oddsIn) { var f = p.odds; p._oddsIn = true; p.odds = function () { var A = arguments, r0 = ctx.random; ctx.random = function () { throw new Error('odds drew a die'); }; try { return ctx.run(function () { return f.apply(null, A); }); } finally { ctx.random = r0; } }; }
+      return p;
+    };
     driver.commit = function (d, choice) { if (!d || driver.pending() !== d) return false; driver.next(choice); return true; };
     driver.dice = function (R) { ctx.random = R; };   // Key Rallies K5: a prediction's copy switches to dice of its own at the decision
     return driver;

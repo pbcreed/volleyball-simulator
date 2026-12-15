@@ -23,7 +23,7 @@
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .row2 .btn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .herobox { position: relative; border: 2px solid var(--line); border-radius: var(--r); overflow: hidden; box-shadow: 0 3px 0 var(--line); background: var(--sky); }
-#hero { width: 100%; max-width: 100%; aspect-ratio: 640 / 288; display: block; image-rendering: pixelated; }
+#hero, #coHero { width: 100%; max-width: 100%; aspect-ratio: 640 / 288; display: block; image-rendering: pixelated; }
 .hubact > .panel > .ptitle:first-child { display: none; }
 .htag { position: absolute; left: 8px; top: 8px; background: var(--line); color: var(--sand); font-size: 9px; padding: 6px 8px; border-radius: var(--r); max-width: 60%; }
 .htag.r { left: auto; right: 8px; font-family: var(--f-body); font-weight: 700; font-size: 12px; color: var(--ball); }
@@ -84,11 +84,11 @@ body.tester .pers, body.tester #syncNote { display: none !important; }
 .mmBye { text-align: center; align-items: center; }
 .mmBye .mmLogo { color: var(--ink); text-shadow: 0 4px 0 var(--sand); }
 body.bigpic .wrap { max-width: 1280px; }
-body.bigpic #cmScreen { display: block; columns: 2; column-gap: 18px; }
-body.bigpic #cmScreen > * { break-inside: avoid; margin-bottom: 18px; }
-body.bigpic #cmScreen > .alertp, body.bigpic #cmScreen > .draftp, body.bigpic #cmScreen > .matchday, body.bigpic #cmScreen > .choicep { column-span: all; }
-body.bigpic #cmHud { order: 0; } body.bigpic #cmNav { order: 1; } body.bigpic #cmScreen { order: 2; } body.bigpic #cmArenaSlot { order: 3; }
-body.bigpic #cmNav { position: sticky; top: 52px; bottom: auto; border-radius: var(--r); padding: 6px; }
+body.bigpic :is(#cmScreen, #coScreen) { display: block; columns: 2; column-gap: 18px; }
+body.bigpic :is(#cmScreen, #coScreen) > * { break-inside: avoid; margin-bottom: 18px; }
+body.bigpic :is(#cmScreen, #coScreen) > .alertp, body.bigpic :is(#cmScreen, #coScreen) > .draftp, body.bigpic :is(#cmScreen, #coScreen) > .matchday, body.bigpic :is(#cmScreen, #coScreen) > .choicep { column-span: all; }
+body.bigpic :is(#cmHud, #coHud) { order: 0; } body.bigpic :is(#cmNav, #coNav) { order: 1; } body.bigpic :is(#cmScreen, #coScreen) { order: 2; } body.bigpic :is(#cmArenaSlot, #coArenaSlot) { order: 3; }
+body.bigpic :is(#cmNav, #coNav) { position: sticky; top: 52px; bottom: auto; border-radius: var(--r); padding: 6px; }
 body.bigpic .nb { flex-direction: row; gap: 10px; font-size: 13px; min-height: 44px; }
 /* menu motion: the menu builds itself in, the picked mode wipes in, screens slide up */
 .mmenu:not([hidden]) #mmBg { animation: mmPan 26s ease-in-out infinite alternate; }
@@ -351,13 +351,13 @@ body.bigpic .nb { flex-direction: row; gap: 10px; font-size: 13px; min-height: 4
 .acard:hover, .stile:hover, .itile:hover { border-color: var(--up); }
 .plaque { align-items: center; text-align: center; box-shadow: 0 5px 0 var(--sand); }
 .plaque > .tstats, .plaque > .sgrid, .plaque > .shelf, .plaque > .lk, .plaque > .btn { align-self: stretch; text-align: left; }
-#cmNav { position: sticky; bottom: 0; z-index: 25; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; background: var(--line); border-radius: var(--r) var(--r) 0 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); }
-#cmNav:empty { display: none; }
+:is(#cmNav, #coNav) { position: sticky; bottom: 0; z-index: 25; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; background: var(--line); border-radius: var(--r) var(--r) 0 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); }
+:is(#cmNav, #coNav):empty { display: none; }
 .nb { background: transparent; border: 0; color: color-mix(in srgb, var(--ball) 62%, transparent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: inherit; font-size: 10px; font-weight: 700; padding: 6px 0; border-radius: var(--r); position: relative; cursor: pointer; min-height: 50px; }
 .nb.on { color: var(--on-accent); background: var(--sand); }
 .nb:focus-visible { outline: 3px solid var(--up); outline-offset: 1px; }
 .nb em { position: absolute; top: 4px; right: calc(50% - 18px); width: 9px; height: 9px; background: var(--leg); border-radius: 50%; border: 2px solid var(--line); }
-#cmRoot.watching #cmScreen, #cmRoot.watching #cmNav { display: none; }
+:is(#cmRoot, #coRoot).watching :is(#cmScreen, #coScreen), :is(#cmRoot, #coRoot).watching :is(#cmNav, #coNav) { display: none; }
 #cmToasts { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 40; display: flex; flex-direction: column; gap: 6px; width: min(92vw, 420px); pointer-events: none; }
 .toast { background: var(--line); color: var(--ball); border: 3px solid var(--sand); border-radius: var(--r); padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 3px 10px; align-items: center; font-size: 13px; animation: tin .3s steps(4); }
 .toast.lvl { border-color: var(--good); } .toast .tl { font-size: 9px; color: var(--sand); width: 100%; }
@@ -396,10 +396,11 @@ body.bigpic .nb { flex-direction: row; gap: 10px; font-size: 13px; min-height: 4
 }
 .tabs { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; }
 .tabs .btn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
-main[data-tab="cm"] .sim, main[data-tab="idle"] .sim { display: none !important; }
+main[data-tab="cm"] .sim, main[data-tab="idle"] .sim, main[data-tab="co"] .sim { display: none !important; }
+main:not([data-tab="co"]) #coRoot { display: none !important; }
 main:not([data-tab="idle"]) #idleRoot { display: none !important; }
 main:not([data-tab="cm"]) #cmRoot { display: none !important; }
-#cmRoot, #cmScreen { display: flex; flex-direction: column; gap: 14px; }
+:is(#cmRoot, #coRoot), :is(#cmScreen, #coScreen) { display: flex; flex-direction: column; gap: 14px; }
 #cmAv { width: 80px; height: 140px; image-rendering: pixelated; display: block; }
 .cstat { display: grid; grid-template-columns: 64px 1fr 28px; gap: 8px; align-items: center; font-size: 13px; font-weight: 600; }
 .cbar { position: relative; height: 10px; border: 2px solid var(--line); border-radius: var(--r); background: var(--panel2); }
@@ -469,9 +470,9 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 #guideBox .gdF { display: flex; align-items: center; gap: 8px; }
 #guideBox .gdF .mini { margin-right: auto; }
 @media (max-width: 899px) { #guideBox.gdLow { top: auto; bottom: 96px; } }
-#cmNav .guideHi, .clkgo.guideHi { outline: 3px solid var(--sand, #e0a030); outline-offset: 2px; animation: guidePulse 1.2s ease-in-out infinite; }
+:is(#cmNav, #coNav) .guideHi, .clkgo.guideHi { outline: 3px solid var(--sand, #e0a030); outline-offset: 2px; animation: guidePulse 1.2s ease-in-out infinite; }
 @keyframes guidePulse { 50% { outline-offset: 5px; } }
-@media (prefers-reduced-motion: reduce) { #cmNav .guideHi, .clkgo.guideHi { animation: none; } }
+@media (prefers-reduced-motion: reduce) { :is(#cmNav, #coNav) .guideHi, .clkgo.guideHi { animation: none; } }
 
 /* the week, day by day (career clock step 3) */
 .dweek { border: 2px solid var(--line); border-top: 0; background: var(--panel, var(--paper)); padding: 6px 8px; }
@@ -508,7 +509,7 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 .wkd .wka i { display: block; font-style: normal; }
 .cparts { display: grid; gap: 2px; margin: 2px 0 4px 14px; } .cparts .ebar { margin: 0; } .cparts .ebar .mini { min-width: 96px; }
 .cside { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0; } .cside .offs { color: var(--warn, var(--leg)); } .cside .btn { padding: 2px 8px; font-size: 11px; }
-/* coach seat (src/41) */
+/* Coach Mode (src/36b, src/36c); the shell around it is Lily's, above */
 .costart { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .costart input { flex: 1 1 160px; min-height: 40px; padding: 6px 10px; font: inherit; color: inherit; background: var(--panel2, transparent); border: 2px solid var(--line); border-radius: var(--r); }
 .cochips { margin: 2px 0 8px; }
@@ -530,5 +531,65 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 .cow { color: var(--good, #3a9a5c); } .col { color: var(--bad, #b3402a); }
 .cosub { margin: 8px 0 2px; }
 .coday { border-color: var(--accent, #c8452c); }
+/* Coach Mode, the match day center (overhaul Stage 4): one court per match, in step; the strip of other courts inside the match view */
+.cocourts { display: grid; gap: 8px; margin: 6px 0 8px; } .cocourts.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cocourts.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:root[data-lay="phone"] .cocourts { grid-template-columns: 1fr; }
+.coct { display: grid; gap: 5px; padding: 8px 10px; border: 2px solid color-mix(in srgb, var(--line) 55%, transparent); border-radius: var(--r); background: color-mix(in srgb, var(--panel) 92%, var(--ink)); min-width: 0; }
+.coct.live { border-color: var(--accent, #c8452c); } .coct.won { border-color: var(--good, #3a9a5c); } .coct.lost { border-color: var(--bad, #b3402a); }
+.coctt { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; } .coctt .lbl { font-size: 9px; flex: none; } .coctt .mini { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coct.live .lbl { color: var(--accent, #c8452c); } .coct.won .lbl { color: var(--good, #3a9a5c); } .coct.lost .lbl { color: var(--bad, #b3402a); }
+.cocts { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; } .cocts b { font-size: 16px; white-space: nowrap; }
+.cocts .lbn { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cocts .lbn:last-child { text-align: right; }
+.coctx { text-align: center; min-height: 16px; } .coct .cochips { margin: 0; } .coct .cochips .btn { flex: 1 1 0; min-height: 34px; padding: 4px 8px; }
+#coCourts { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 8px; align-items: center; order: -1; } #coCourts[hidden] { display: none; }
+body.stadium-on #arena.stadium #coCourts { position: fixed; z-index: 96; top: 6px; left: max(44vw, 600px); max-width: min(560px, 40vw); justify-content: flex-start; padding: 0; }
+:root[data-lay="phone"] body.stadium-on #arena.stadium #coCourts { top: auto; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); left: 8px; right: 8px; transform: none; max-width: none; }
+#coCourts .btn { min-height: 32px; padding: 3px 10px; } #coCourts .coctl.won b { color: var(--good, #3a9a5c); } #coCourts .coctl.lost b { color: var(--bad, #b3402a); }
+.copick { margin-bottom: 8px; } .copick .btn .mini { margin-left: 4px; }
 #coTalk .sheet { z-index: 151; } #coTalk .sheetbg { z-index: 150; }
+/* Coach Mode, who they are: personality badges, the ring of types, chemistry and trait bars, the coach's sheet */
+.cops { display: inline-block; flex: none; padding: 1px 8px; border: 2px solid var(--pc); border-radius: var(--r); background: color-mix(in srgb, var(--pc) 16%, transparent); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.cofit, .corec { flex-wrap: wrap; } .cofit > b:last-child { margin-left: auto; }
+.corec > b.tt { font-size: 13px; }
+.cotr, .coat { display: grid; grid-template-columns: minmax(104px, 32%) minmax(0, 1fr) 40px; gap: 8px; align-items: center; padding: 3px 0; font-size: 14px; }
+.coat { grid-template-columns: minmax(104px, 32%) minmax(0, 1fr) 30px; }
+.coat:has(.btn) { grid-template-columns: minmax(96px, 30%) minmax(0, 1fr) 36px 26px 36px; }
+.cotr b, .coat b { text-align: right; } .coat:has(.btn) b { text-align: center; } .coat .btn { min-height: 34px; padding: 0; }
+.cobar.wide { flex: none; width: 100%; position: relative; }
+.cobar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--line); }
+.cobar.mo i { background: var(--sand); }
+.cogood { color: var(--good, #2f7d4b); font-weight: 700; } .cobad { color: var(--bad, #b3402a); font-weight: 700; }
+.cotr.cocar { grid-template-columns: minmax(104px, 32%) minmax(0, 1fr) minmax(64px, auto); margin-top: 6px; }
+.copsrow { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: center; }
+:root[data-lay="phone"] .copsrow { grid-template-columns: 1fr; justify-items: center; } :root[data-lay="phone"] .copsrow > div { width: 100%; }
+.copsd { margin: 6px 0 8px; }
+.coring { width: 200px; max-width: 100%; height: auto; }
+.coring line { stroke-width: 3; } .coring .rgc { stroke: var(--good, #3a9a5c); } .coring .rgx { stroke: var(--bad, #b3402a); stroke-dasharray: 5 4; }
+.coring text { font-size: 10px; font-weight: 700; text-anchor: middle; fill: #fff; stroke: #1c2433; stroke-width: 2.5px; paint-order: stroke; }
+.coring .me circle { stroke: var(--line); stroke-width: 3; } .coring .me.self circle { stroke: var(--bad, #b3402a); stroke-dasharray: 5 4; }
+.coring .mate circle { stroke: var(--sand); stroke-width: 3; }
+.coP > .btn { margin-top: 8px; min-height: 36px; }
+.comk { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; }
+.comkL { display: flex; flex-direction: column; gap: 8px; align-items: center; } .comkL .btn { min-height: 36px; padding: 4px 10px; }
+:root[data-lay="phone"] .comk { grid-template-columns: 1fr; }
+/* Coach Mode, recruiting: a prospect row is a button; her interest is a bar with a mark at what she needs */
+button.corow { width: 100%; text-align: left; font: inherit; color: inherit; background: none; cursor: pointer; }
+button.corow:hover, button.corow:focus-visible { background: color-mix(in srgb, var(--sand) 14%, transparent); }
+.corec .cobar { flex: 0 0 110px; width: 110px; } .corec .coiv { flex: 0 0 62px; text-align: right; font-size: 13px; font-weight: 700; }
+.corec.ready { border-color: var(--good, #3a9a5c); box-shadow: inset 3px 0 0 var(--good, #3a9a5c); } .corec.signed { opacity: .65; }
+.coint i { background: var(--up); } .coint.yes i { background: var(--good, #3a9a5c); }
+.coipt b { flex: 0 0 34px; text-align: right; }
+.coap { display: inline-flex; gap: 8px; align-items: center; margin-left: auto; font-size: 13px; }
+.coapd { display: inline-flex; gap: 3px; } .coapd i { width: 10px; height: 10px; border: 2px solid var(--line); border-radius: var(--r); } .coapd i.on { background: var(--sand); }
+:root[data-lay="phone"] .corec .cobar { flex-basis: 80px; width: 80px; }
 .cotalkb { padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; } .cotalkb .corow { align-items: center; } .cotalkb .cochips .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+/* overhaul Stage 6: a focus for each player, the match plan, entries, talks and promises */
+.cofo { display: grid; grid-template-columns: 84px 1fr; gap: 8px; align-items: center; margin-top: 6px; } .cofo .cochips, .cogp .cochips, .coent { margin: 0; flex-wrap: wrap; }
+.cofo .btn, .cogp .btn, .coent .btn, .corsort .btn { min-height: 32px; padding: 3px 9px; font-size: 13px; }
+.cogp { align-items: center; } .cogp > .mini { flex: 0 0 64px; }
+.coev { flex-wrap: wrap; } .coev .coent { flex: none; margin-left: 10px; } .coentv { flex: none; font-weight: 700; margin-left: 10px; } .coev > span:not(.mini):not(.coentv) { flex: none; font-size: 13px; }
+:root[data-lay="phone"] .coev .coent { flex: 1 0 100%; justify-content: flex-end; margin-left: 0; }
+.coctr { margin-left: 6px; white-space: nowrap; text-decoration: underline dotted; } .cotalkl { min-height: 16px; margin: 2px 0 8px; } .copm { border-color: var(--sand); }
+:root[data-lay="phone"] .cofo { grid-template-columns: 1fr; gap: 2px; }
+.costep { margin-top: 10px; } .coev.past { opacity: .6; } .coev.next { border-color: var(--sand); box-shadow: inset 3px 0 0 var(--sand); } .coev > span:last-child { flex: none; font-size: 13px; }
+.coav { flex: none; } .bwho .coav { width: 30px; height: 30px; } .coib { padding: 12px; }
