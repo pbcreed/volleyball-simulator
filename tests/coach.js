@@ -152,7 +152,7 @@ const goTab = async (page, v) => { await page.locator('#coNav .nb[data-v=' + v +
       for (let i = 0; i < 4; i++) { await page.evaluate(() => { const x = document.querySelector('#cmStory [data-act=recapok],#cmStory [data-act=storyok],#cmStory [data-act=choice]'); if (x && x.offsetParent) x.click(); }); await page.waitForTimeout(120); }
       check(await page.locator('#cmNav [data-act=tab]').count() > 3 && await page.locator('#cmNav [data-act=tab][data-v=coach]').count() === 0 && !(await page.locator('#coRoot').isVisible()), L + 'Lily\'s career has no Coach tab');
       // start over
-      await page.click('#menuBtn'); await page.waitForTimeout(200); await page.click('.mmList [data-mm="co"]'); await page.waitForTimeout(500);
+      await page.click("#cmHud [data-bmenu]"); await page.click("#cmHud [data-bmi=menu]"); await page.waitForTimeout(200); await page.click('.mmList [data-mm="co"]'); await page.waitForTimeout(500);
       await ev(page, PAIRED); await goTab(page, 'office');
       await page.locator('[data-co=erase]').click(); await page.waitForTimeout(80);
       const kept = await ev(page, 'C.co ? 1 : 0');
