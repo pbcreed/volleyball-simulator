@@ -169,7 +169,7 @@
       look: Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', sk: 2, top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' }, P.look || {}, { body: P.build || 'average' }),
       stage: 'youth', school: null, committed: null, recruited: false, collegeYr: 0, partner: null, pts: 0, money: 0,
       rec: { w: 0, l: 0 }, season: { w: 0, l: 0, titles: 0, best: '' }, seasons: [], titles: [], ach: {}, news: [], ev: null, evDone: {}, pending: null, retired: false,
-      g: 'f', bd: cmBodyNew(P), past: { bg: P.bg, kid: P.kid }, spec: {}, specMode: 'auto', tr: trPreset('bal', 8), trTaper: true, lk: 'youth' };
+      g: 'f', bd: cmBodyNew(P), past: { bg: P.bg, kid: P.kid }, spec: {}, specMode: 'auto', tr: trPreset('bal', 8), wo: [], woEv: 'taper', lk: 'youth' };
     var df = cmDiffPick(P); if (df) c.diff = df;
     c.rep = REP.start;   // reputation (src/30e): an unknown 12-year-old
     if (c.bd.adultH - c.bd.mpH >= 5) c.look.height = 'tall'; else if (c.bd.adultH - c.bd.mpH <= -5) c.look.height = 'short';
@@ -675,10 +675,28 @@
   }
   // one week passes
   function cmWeek(train, mult, quiet, G) { return cmDice(CM, function () { cmWeekRun(train, mult, quiet, G); }); }
-  // this week's hours, with the automatic taper the week before an event
+  /* ---- saved workouts (Eli's picks 2C, 3A, Dec 15 2026): c.wo = [{ id, n: name, t: hours }], at most WO_MAX, none to start.
+     Loading one copies its hours onto Train > Hours. c.woEv says what the week before an event trains: '' the usual hours,
+     'taper' the built-in light week (no lifting or plyos, 40% fewer skill hours), or a workout's id. Older saves: c.trTaper
+     on becomes 'taper', off or missing becomes '' (cmWoFix, once on load). ---- */
+  var WO_MAX = 6;
+  function cmWoFix(c) { if (!Array.isArray(c.wo)) c.wo = []; if (typeof c.woEv !== 'string') c.woEv = c.trTaper ? 'taper' : ''; }
+  function cmWoById(c, id) { return (c.wo || []).filter(function (x) { return x.id === id; })[0] || null; }
+  function cmWoSave(c, name) {
+    cmWoFix(c); name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Workout ' + (c.wo.length + 1);
+    var W = c.wo.filter(function (x) { return x.n.toLowerCase() === name.toLowerCase(); })[0];
+    if (W) { W.n = name; W.t = trNorm(c.tr); return W; }   // the same name saves over it (a rename is a new save)
+    if (c.wo.length >= WO_MAX) return null;
+    var n = 1; while (cmWoById(c, 'w' + n)) n++;
+    W = { id: 'w' + n, n: name, t: trNorm(c.tr) }; c.wo.push(W); return W;
+  }
+  function cmWoLoad(c, id) { var W = cmWoById(c, id); if (!W) return false; c.tr = trNorm(W.t); c.plan.focus = trTop(c.tr); c.plan.int = trInt(c.tr, trBudgetCM(c)); return true; }
+  function cmWoDel(c, id) { cmWoFix(c); c.wo = c.wo.filter(function (x) { return x.id !== id; }); if (c.woEv === id) c.woEv = ''; }
+  // this week's hours: the week before an event runs what c.woEv says
   function cmWkT(c) {
-    var NX = cmNextEvent(), t = c.tr;
-    if (c.trTaper && NX && NX.inW === 1) { t = Object.assign({}, t, { str: 0, plyo: 0, rec: Math.max(c.tr.rec || 0, 1.5) }); TRS.forEach(function (k) { t[k] = Math.round((c.tr[k] || 0) * 0.6 * 2) / 2; }); }
+    var NX = cmNextEvent(), t = c.tr, E = typeof c.woEv === 'string' ? c.woEv : (c.trTaper ? 'taper' : ''), W;
+    if (E && E !== 'taper' && NX && NX.inW === 1 && (W = cmWoById(c, E))) return trNorm(W.t);
+    if (E === 'taper' && NX && NX.inW === 1) { t = Object.assign({}, t, { str: 0, plyo: 0, rec: Math.max(c.tr.rec || 0, 1.5) }); TRS.forEach(function (k) { t[k] = Math.round((c.tr[k] || 0) * 0.6 * 2) / 2; }); }
     return t;
   }
   function cmInjure(c, R) {
