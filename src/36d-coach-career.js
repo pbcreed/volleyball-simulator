@@ -20,20 +20,26 @@
   };
   var CO_JOBS = [['pair', 'Private coach', 'You coach pairs whose families pay you by the week. Up to three pairs.'],
     ['club', 'Club director', 'You run a junior beach club: a weekly salary on top of the fees, an assistant coach on the staff, up to five pairs and a squad of six.'],
-    ['colA', 'College assistant', 'Not open yet. The college and pro jobs wait for the real rules and money at those levels.'],
-    ['colH', 'College head coach', 'Not open yet. The college and pro jobs wait for the real rules and money at those levels.'],
-    ['pro', 'Pro pair coach', 'Not open yet. The college and pro jobs wait for the real rules and money at those levels.']];
+    ['colA', 'College assistant', 'You join a college beach team\'s staff: a salary, and two of the team\'s pairs to coach. The head coach picks the pairings and recruits.'],
+    ['colH', 'College head coach', 'You run a college beach team: every pair, who plays with whom, next year\'s recruits, two assistants on your staff, and a season goal in duals from the school.'],
+    ['pro', 'Pro pair coach', 'Not open yet.']];
+  var CO_JOBI = ['pair', 'club', 'colA', 'colH'];   // the ladder, in order (the jobs that are open)
   var CO_REPL = ['Local', 'Regional', 'National'];
   // what a season's goal can ask for, by the ranking points the finish is worth (wdPtsOf, src/17: one table for what a finish is worth)
   var CO_GOALS = [[30, 'a local quarterfinal'], [45, 'a local semifinal'], [54, 'a regional quarterfinal'], [70, 'a local final'], [81, 'a regional semifinal'], [100, 'a local title'], [126, 'a regional final'], [135, 'a nationals semifinal'], [180, 'a regional title'], [210, 'the nationals final'], [300, 'the national title']];
   // the goal by where the pair stands among the teams of its age group (0 the best, 1 the last)
   var CO_GOALBY = [[0.1, 135], [0.2, 126], [0.35, 100], [0.55, 70], [1, 45]];
-  function coJob(c) { var j = c.coach.job; return j === 'club' ? 'club' : 'pair'; }
+  function coJob(c) { var j = c.coach.job; return CO_JOBI.indexOf(j) > 0 ? j : 'pair'; }
   function coJobL(c) { var j = coJob(c); return CO_JOBS.filter(function (x) { return x[0] === j; })[0][1]; }
-  function coPairsMax(c) { return coJob(c) === 'club' ? CO_CAR.club.pairs : CO_PAIRS; }
-  function coSquadMax(c) { return coJob(c) === 'club' ? CO_CAR.club.sq : CO_REC.sq; }
-  // how much coach there is to share: himself, the club's assistant, an assistant he pays
-  function coStaff(c) { return 1 + (coJob(c) === 'club' ? CO_CAR.helpShare : 0) + (c.coach.asst ? CO_CAR.helpShare : 0); }
+  function coIsCol(c) { var j = coJob(c); return j === 'colA' || j === 'colH'; }
+  function coPairsMax(c) { var j = coJob(c); return j === 'colH' ? CO_COL.max : j === 'colA' ? CO_COL.asst.pairs : j === 'club' ? CO_CAR.club.pairs : CO_PAIRS; }
+  function coSquadMax(c) { var j = coJob(c); return j === 'colH' ? CO_COL.commits : j === 'colA' ? 0 : j === 'club' ? CO_CAR.club.sq : CO_REC.sq; }
+  // how much coach there is to share: himself, the club's assistant or a head coach's two, an assistant he pays
+  function coStaff(c) { var j = coJob(c); return 1 + (j === 'club' ? CO_CAR.helpShare : j === 'colH' ? CO_COL.head.staff * CO_CAR.helpShare : 0) + (c.coach.asst ? CO_CAR.helpShare : 0); }
+  // the weekly salary a job pays (a private coach lives on fees)
+  function coSalary(c) { var j = coJob(c); return j === 'club' ? CO_CAR.club.pay : j === 'colA' ? CO_COL.asst.pay : j === 'colH' ? CO_COL.head.pay[coTierI(c.coach.sch)] : 0; }
+  // where a fading reputation stops: his level (30 at most), or what a college job itself carries
+  function coRepFloor(c) { return Math.max(Math.min(coLv(c), CO_CAR.repSteps[0]), coIsCol(c) ? CO_COL.floor[coJob(c)] : 0); }
   // ---- levels
   function coXp(c) { return c.coach.xp || 0; }
   function coLvNeed(L) { return CO_CAR.lv0 + CO_CAR.lvStep * L; }
@@ -58,7 +64,7 @@
   function coLed(c) { var co = c.coach; if (!co.led || co.led.y !== c.year) co.led = { y: c.year, fee: 0, pay: 0, trv: 0, help: 0 }; return co.led; }
   function coPay(c, k, n) { if (!n) return; var co = c.coach, L = coLed(c), out = k === 'trv' || k === 'help'; L[k] = (L[k] || 0) + n; co.cash = coCash(c) + (out ? -n : n); }
   function coFee(c) { return CO_CAR.fee[coRepStep(c)]; }
-  function coHelpCan(c) { return !c.coach.asst && coCash(c) >= CO_CAR.helpBack; }
+  function coHelpCan(c) { return !c.coach.asst && !coIsCol(c) && coCash(c) >= CO_CAR.helpBack; }   // a college team's staff is the school's
   function coHelpSet(c, on) {
     var co = c.coach; if (coDayHeld(c)) return false;   // the courts' matches were made with the coaching the day began with
     if (on) { if (!coHelpCan(c)) return false; co.asst = 1; coNews(c, 'You hired an assistant coach for $' + CO_CAR.help + ' a week. Each pair gets more coaching.'); }
@@ -86,12 +92,13 @@
     var ps = coPlayers(c, pr); if (!ps) return;
     if (!pr.o0) pr.o0 = [ps[0].o, ps[1].o];
     if (!pr.hi) pr.hi = [Math.floor(ps[0].o), Math.floor(ps[1].o)];
-    if (!pr.goal || pr.goal.y !== c.year) coGoalSet(c, pr);
+    if (coIsCol(c)) { delete pr.goal; delete pr.miss; }   // a college pair has no families' goal: the school sets one for the team (src/36h)
+    else if (!pr.goal || pr.goal.y !== c.year) coGoalSet(c, pr);
   }
   // a pair is over (coEnd): both players go on the list of players he coached
   function coCarEnd(c, pr, ps) {
     var co = c.coach; if (!co.leg) co.leg = [];
-    ps.forEach(function (p, i) { if (!p) return; co.leg.unshift({ i: p.i, n: p.n, y0: pr.y0, y1: c.world.y, o0: pr.o0 ? pr.o0[i] : p.o, o1: p.o, bf: pr.bf || 0, t: pr.t || 0 }); });
+    ps.forEach(function (p, i) { if (!p) return; co.leg.unshift({ i: p.i, n: p.n, y0: pr.p0 ? pr.p0[i] : pr.y0, y1: c.world.y, o0: pr.o0 ? pr.o0[i] : p.o, o1: p.o, bf: pr.bf || 0, t: pr.t || 0 }); });
     if (co.leg.length > CO_CAR.leg) co.leg.length = CO_CAR.leg;
   }
   // a match of a pair's is counted (coMatchApply)
@@ -102,8 +109,9 @@
     coXpAdd(c, pts * CO_CAR.xpFin);
     if (pts >= CO_CAR.repMin) coRepAdd(c, pts * CO_CAR.repFin);
     coPay(c, 'trv', CO_CAR.trv[tier] || 0);
-    pr.sb = Math.max(pr.sb || 0, pts); pr.bf = Math.max(pr.bf || 0, pts); B.bf = Math.max(B.bf, pts);
-    if (fin === 'champ') { pr.t = (pr.t || 0) + 1; if (ti >= 0) B.t[ti]++; }
+    pr.sb = Math.max(pr.sb || 0, pts); pr.bf = Math.max(pr.bf || 0, pts);
+    if (ti >= 0) B.bf = Math.max(B.bf, pts);   // the book's best finish is named by the junior table: a college finish's points are not on it
+    if (fin === 'champ') { pr.t = (pr.t || 0) + 1; if (ti >= 0) B.t[ti]++; else B.tc = (B.tc || 0) + 1; }   // (tc: college titles)
   }
   // the week's end for his career, after the pairs' training week: experience, fees and wages, fading reputation, second
   // thoughts in the squad, a job offer
@@ -115,25 +123,36 @@
       coXpAdd(c, CO_CAR.xpWeek);
       ps.forEach(function (p, i) { var o = Math.floor(p.o); if (o > pr.hi[i]) { coXpAdd(c, (o - pr.hi[i]) * CO_CAR.xpUp); pr.hi[i] = o; } });
     });
-    if (n) coPay(c, 'fee', n * coFee(c));
-    if (coJob(c) === 'club') coPay(c, 'pay', CO_CAR.club.pay);
+    if (n && !coIsCol(c)) coPay(c, 'fee', n * coFee(c));
+    coPay(c, 'pay', coSalary(c));
     if (co.asst) { coPay(c, 'help', CO_CAR.help); if (coCash(c) < 0) { delete co.asst; coNews(c, 'You could not pay your assistant coach, and he has left the staff.', true); } }
-    var floor = Math.min(coLv(c), CO_CAR.repSteps[0]); if (coRep(c) > floor) co.rep = Math.round(Math.max(floor, coRep(c) - CO_CAR.repFade) * 100) / 100;
+    var floor = coRepFloor(c); if (coRep(c) > floor) co.rep = Math.round(Math.max(floor, coRep(c) - CO_CAR.repFade) * 100) / 100;
     // a signed player who waits weighs you again each week: well under what she needs now, she leaves
     co.yes.slice().forEach(function (id) { var p = wdById(c.world, id); if (!p || !coFree(p)) return; var I = coInterest(c, p); if (I.v < I.bar - CO_CAR.slack) { co.yes.splice(co.yes.indexOf(id), 1); coNews(c, p.n + ' has had second thoughts and left your squad. Her interest in you fell well under what she needs.'); } });
-    if (coJob(c) === 'pair' && !co.offer && coRep(c) >= CO_CAR.club.rep && coLv(c) >= CO_CAR.club.lv) { co.offer = 'club'; coNews(c, 'A junior beach club wants you as its director. The offer is on Office.', true); }
+    coOfferCheck(c);
+  }
+  // the job on offer: { job, sc (the school, for a college job) }, or null
+  function coOfferOf(c) { var o = c.coach.offer, x = typeof o === 'string' ? o.split(':') : []; return CO_JOBI.indexOf(x[0]) > 0 ? { job: x[0], sc: x[1] == null ? null : +x[1] } : null; }
+  // one offer at a time, the highest job he has earned above his own: a college team's head coach, a college assistant, a club's director
+  function coOfferCheck(c) {
+    var co = c.coach, j = CO_JOBI.indexOf(coJob(c)), rep = coRep(c), lv = coLv(c), H = CO_COL.head, A = CO_COL.asst, K = CO_CAR.club; if (co.offer) return;
+    if (lv >= H.lv && ((j === 2 && c.year - (co.since || c.year) >= H.yrs) || (j < 2 && rep >= H.direct) || coColUp(c))) { co.offer = 'colH:' + coColPick(c, 'colH'); coNews(c, CM_SCHOOLS[coOfferOf(c).sc].n + ' wants you as the head coach of its beach team. The offer is on Office.', true); }
+    else if (j < 2 && rep >= A.rep && lv >= A.lv) { co.offer = 'colA:' + coColPick(c, 'colA'); coNews(c, CM_SCHOOLS[coOfferOf(c).sc].n + ' wants you as an assistant coach on its beach team. The offer is on Office.', true); }
+    else if (j < 1 && rep >= K.rep && lv >= K.lv) { co.offer = 'club'; coNews(c, 'A junior beach club wants you as its director. The offer is on Office.', true); }
   }
   // take or turn down the job on offer
   function coJobTake(c, yes) {
-    var co = c.coach; if (co.offer !== 'club' || coDayHeld(c)) return false;
-    if (!yes) { co.offer = 'no:' + c.year; coNews(c, 'You turned the club down. They will ask again next season if your name still stands.'); return true; }
-    delete co.offer; co.job = 'club'; co.since = c.year;
-    coNews(c, 'You are the director of a junior beach club: $' + CO_CAR.club.pay + ' a week, an assistant coach on the staff, up to ' + CO_CAR.club.pairs + ' pairs.', true);
+    var co = c.coach, O = coOfferOf(c); if (!O || coDayHeld(c)) return false;
+    if (!yes) { co.offer = 'no:' + c.year; coNews(c, 'You turned the job down. An offer comes again next season if your name still stands.'); return true; }
+    delete co.offer;
+    if (O.job === 'club') { co.job = 'club'; co.since = c.year; coNews(c, 'You are the director of a junior beach club: $' + CO_CAR.club.pay + ' a week, an assistant coach on the staff, up to ' + CO_CAR.club.pairs + ' pairs.', true); }
+    else coColTake(c, O.job, O.sc);
     return true;
   }
   // the season turns (after the world's own new season): each pair's goal is settled and a new one set, the book gets its line
   function coCarYear(c) {
     var co = c.coach, B = coBook(c), y = c.year - 1, w = 0, l = 0;
+    if (coIsCol(c)) coColYear(c);   // the school's goal, the recruits who arrive, the team as the new season pairs it (src/36h)
     co.pairs.slice().forEach(function (pr) {
       var ps = coPlayers(c, pr), nm = ps ? coFirst(ps[0]) + ' and ' + coFirst(ps[1]) : 'Your pair';
       if (pr.goal && pr.goal.y === y) {
@@ -144,7 +163,7 @@
           coNews(c, nm + ' missed the season\'s goal (' + coGoalL(pr.goal.s) + '). Another miss and their families will look elsewhere.', true);
         }
       }
-      if (ps) coGoalSet(c, pr);
+      if (ps && !coIsCol(c)) coGoalSet(c, pr);
     });
     w = B.w - B.ss.reduce(function (s, x) { return s + x.w; }, 0); l = B.l - B.ss.reduce(function (s, x) { return s + x.l; }, 0);
     B.ss.unshift({ y: y, w: w, l: l, t: B.t[0] + B.t[1] + B.t[2] - B.ss.reduce(function (s, x) { return s + x.t; }, 0), rep: Math.round(coRep(c)), cash: Math.round(coCash(c)), lv: coLv(c) });
