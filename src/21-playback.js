@@ -377,7 +377,9 @@
         last = jdn || jP;
       } else if (e.a === 'net') {
         var nfp = P(e.s, e.i);
-        segs.push({ dur: 1000, pre: function () { arena.msg = e.under ? (arena.fmt === 6 ? 'CENTER LINE' : 'INTERFERENCE') : 'NET'; nfp.qAt = performance.now(); if (!e.under) arena.netHit = { t0: performance.now(), d: clamp(nfp.d, 0, 1) }; }, post: function () { arena.msg = ''; }, hold: true });
+        // a ball the hitter drove into the tape drops to the sand under the call, instead of hanging there until the next rally (found Dec 15)
+        if (e.hitter) { segs.push({ dur: 300, from: bnow, to: function () { return { x: arena.ball.x, d: arena.ball.d, z: 0 }; }, h: 0, dust: true, pre: function () { arena.msg = e.under ? (arena.fmt === 6 ? 'CENTER LINE' : 'INTERFERENCE') : 'NET'; nfp.qAt = performance.now(); if (!e.under) arena.netHit = { t0: performance.now(), d: clamp(nfp.d, 0, 1) }; } }); segs.push({ dur: 700, post: function () { arena.msg = ''; }, hold: true }); }
+        else segs.push({ dur: 1000, pre: function () { arena.msg = e.under ? (arena.fmt === 6 ? 'CENTER LINE' : 'INTERFERENCE') : 'NET'; nfp.qAt = performance.now(); if (!e.under) arena.netHit = { t0: performance.now(), d: clamp(nfp.d, 0, 1) }; }, post: function () { arena.msg = ''; }, hold: true });
       } else if (e.a === 'whistle') {
         segs.push({ dur: 900, pre: function () { arena.msg = e.call === 'tip' ? 'OPEN HAND' : 'WHISTLE'; }, post: function () { arena.msg = ''; }, hold: true });
       } else if (e.a === 'attack') {
