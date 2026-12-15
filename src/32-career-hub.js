@@ -510,7 +510,7 @@
     if (a === 'newcareer') { C.cm = null; save(); renderCM(); return; }
     if (cmBusy) return;
     if (a.slice(0, 3) === 'clk') { clkAct(a, b); return; }   // the clock's own buttons (src/34a): no week passes, nothing to save
-    if ((a === 'week' || a === 'toevent' || a === 'practice' || a === 'dskip') && cmWeekHeld(c)) return;   // an event or a decision holds the week (N2)
+    if ((a === 'week' || a === 'toevent') && cmWeekHeld(c)) return;   // an event or a decision holds the week (N2)
     if (a === 'trp') trApplyPreset('cm', b.dataset.v);
     else if (a === 'specpick') { var sk2 = b.dataset.k; if (SPEC[sk2] && specOpen(sk2) && specVal(c, sk2) >= specNeed(sk2, specSlotIdx(c)) && specAdd(c, sk2)) { c.pending = null; c.specLater = 0; cmNews('Lily specializes: ' + SPEC[sk2].n + (c.spec[sk2] > 1 ? ' ' + ROMAN[c.spec[sk2]] : '') + '. New ability: ' + SPEC[sk2].ab + '.', true); try { cmToast('<span class="px tl">Specialization</span><span class="up">' + esc(SPEC[sk2].n) + ' · ' + esc(SPEC[sk2].ab) + '</span>', 'gold'); } catch (x) {} } }
     else if (a === 'speclater') { c.pending = null; c.specLater = cmAbsW(c) + 8; }
@@ -519,13 +519,6 @@
     else if (a === 'int') c.plan.int = b.dataset.v;
     else if (a === 'focus') c.plan.focus = b.dataset.v;
     else if (a === 'week') cmWeek(true);
-    else if (a === 'practice') {
-      if (c.inj || c.plan.int === 'rest' || cmBusy || cmPracNow()) return;
-      var PS = cmPracticeSetup(); cmBusy = true; renderCM();
-      launchMatch({ crowd: 0.97, us: PS.us, them: PS.them, fmt: 2, len: 'one11', plan: PS.plan, usLabel: 'Lily + ' + PS.us[1].name, themLabel: 'Practice squad (' + PS.S[0].toLowerCase() + ')', evName: 'Practice',
-        onDone: function (M) { cmBusy = false; var pre = cmSnap(); var G = cmPracticeGrade(M, PS.S[2]); G.S = PS.S; cmWeek(true, G.mult, false, G); save(); renderCM(); cmPost(pre); } });
-      return;
-    }
     else if (a === 'choice') {
       var P2 = c.pending, q = cmChoiceQ(P2), o = q && q.o[+b.dataset.i]; if (!o) return;
       c.pending = null; var res = cmApplyFx(o[1]); cmNews(q.w + ': ' + o[2] + (res.length ? ' ' + res.join(' ') : ''));

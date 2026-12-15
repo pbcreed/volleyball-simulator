@@ -1,21 +1,3 @@
-  /* ---- practice: a session you can watch or sim, graded against what the drill usually gives ---- */
-  var CM_SESS = {
-    balanced: ['SCRIMMAGE', 'A quick game to 11 against the practice pair.', null],
-    pass: ['SIDEOUT DRILL', "Lily's side receives every serve: pass, set, swing.", 'sideout'], set: null, hit: null,
-    serve: ['SERVE & DEFEND', "Lily's side serves every rally, then digs and turns it into points.", 'serve'], block: null, def: null,
-    mental: ['PRESSURE GAME', 'The game starts at 7-7. Close it out.', 'pressure']
-  };
-  CM_SESS.set = CM_SESS.hit = CM_SESS.pass; CM_SESS.block = CM_SESS.def = CM_SESS.serve;
-  var CM_PEXP = { sideout: 0.62, serve: 0.38, pressure: 0.5 };
-  function cmPracticeSetup() {
-    var c = CM, pp = ptView(c), us = [cmAsPlayer(c, true)].concat(pp ? [cmAsPlayer(pp, false)] : [cmAsPlayer(c, false)]);
-    us.forEach(function (q) { q.mor0 = 0; });
-    var lvl = (cmOvr(c.s) + (pp ? cmOvr(pp.s) : cmOvr(c.s))) / 2, S = CM_SESS[c.plan.focus] || CM_SESS.balanced;
-    var them = makeOpp(clamp(lvl * TVK, 0.5, 13), 2, oneOf(CM_LAST) + ' / ' + oneOf(CM_LAST), { g: 'f', age: c.stage === 'youth' ? c.age : null });
-    var ps = cmPS(c);
-    return { us: us, them: them, S: S, plan: autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: true, chem: pp ? Math.round(ptCp(c).com) : 0, to: 'never', blocker: us[0].block >= us[1].block ? 'eli' : 'partner', drill: S[2] }, us, them) };
-  }
-  // the grade is the share of practice rallies Lily's side wins, compared with what that drill normally gives against an even practice pair
   // what the last training week actually gave: XP per skill, level-ups, the practice multiplier, ability progress, energy
   function cmEarnedHtml() {
     var c = CM, L = c.lastWk; if (!L || L.y !== c.year || L.w !== c.week - 1) return '';
@@ -26,29 +8,9 @@
     var pj = L.pj && ABIL[L.pj] ? '<div class="erow ab"><span>' + esc(ABIL[L.pj].n) + '</span>' + (L.learned ? '<b class="eup px">LEARNED</b>' : '<b>' + Math.round(L.pa / ABIL[L.pj].wk * 100) + '% → ' + Math.round(L.pb / ABIL[L.pj].wk * 100) + '%</b>') + '</div>' : '';
     var de = Math.round(L.e1 - L.e0);
     return '<section class="panel earned"><div class="ptitle px">' + icon('star', 12) + " WHAT LAST WEEK'S TRAINING EARNED</div>" +
-      '<div class="echips"><span class="echip">' + Math.round(tot) + ' XP total</span><span class="echip">' + (L.g ? 'Practice ' + L.g + ': ' + (L.mult >= 1 ? '+' : '') + Math.round((L.mult - 1) * 100) + '% XP' : 'No practice bonus') + '</span><span class="echip">Energy ' + Math.round(L.e0) + ' → ' + Math.round(L.e1) + ' (' + (de >= 0 ? '+' : '') + de + ')</span><span class="echip">' + (L.hrs != null ? L.hrs + ' / ' + L.B + ' h' + (L.taper ? ', tapered' : '') + (L.focus && L.focus !== 'balanced' ? ', mostly ' + SKL[L.focus] : '') : (L.focus === 'balanced' ? 'Balanced' : SKL[L.focus] + ' focus') + ', ' + L.int) + '</span>' + (L.bd && (Math.abs(L.bd.vj) >= 0.05 || Math.abs(L.bd.str) >= 0.05) ? '<span class="echip"' + tipA('Body this week', 'Vertical ' + fDlt('vj', L.bd.vj) + ', strength ' + fDlt('str', L.bd.str) + ', conditioning ' + fDlt('cond', L.bd.cond) + ', sand speed ' + fDlt('spd', L.bd.spd) + '.') + '>Body: vertical ' + fDlt('vj', L.bd.vj) + '</span>' : '') + '</div>' +
+      '<div class="echips"><span class="echip">' + Math.round(tot) + ' XP total</span><span class="echip">' + (L.g ? 'Practice ' + L.g + ': ' + (L.mult >= 1 ? '+' : '') + Math.round((L.mult - 1) * 100) + '% XP' : 'Energy ' + Math.round(L.e0) + ' → ' + Math.round(L.e1)) + '</span><span class="echip">Energy ' + Math.round(L.e0) + ' → ' + Math.round(L.e1) + ' (' + (de >= 0 ? '+' : '') + de + ')</span><span class="echip">' + (L.hrs != null ? L.hrs + ' / ' + L.B + ' h' + (L.taper ? ', tapered' : '') + (L.focus && L.focus !== 'balanced' ? ', mostly ' + SKL[L.focus] : '') : (L.focus === 'balanced' ? 'Balanced' : SKL[L.focus] + ' focus') + ', ' + L.int) + '</span>' + (L.bd && (Math.abs(L.bd.vj) >= 0.05 || Math.abs(L.bd.str) >= 0.05) ? '<span class="echip"' + tipA('Body this week', 'Vertical ' + fDlt('vj', L.bd.vj) + ', strength ' + fDlt('str', L.bd.str) + ', conditioning ' + fDlt('cond', L.bd.cond) + ', sand speed ' + fDlt('spd', L.bd.spd) + '.') + '>Body: vertical ' + fDlt('vj', L.bd.vj) + '</span>' : '') + '</div>' +
       '<div class="erows">' + rows + pj + '</div><div class="mini">XP gained per skill. The bar is progress toward the next point.</div></section>';
   }
-  function cmPracDoneHtml() {
-    var F = cmPracNow(), c = CM, nx = CM_MON[(Math.min(11, Math.floor((c.week - 1) * 12 / 52)) + 1) % 12];
-    return '<section class="panel sess"><div class="ptitle px">' + icon('ball', 12) + ' ' + cmMon(c.week).toUpperCase() + " PRACTICE: DONE</div><div class=\"sessn px\" style=\"color:" + (F.g === 'A' || F.g === 'B' ? 'var(--good)' : F.g === 'D' ? 'var(--leg)' : 'var(--ink)') + "\">GRADE " + F.g + '</div><div class="mini">' + (F.sc ? 'Finished ' + F.sc[0] + '-' + F.sc[1] + ' · ' : '') + (F.mult >= 1 ? '+' : '') + Math.round((F.mult - 1) * 100) + '% XP all of ' + cmMon(c.week) + infoChip('Practice grade ' + F.g, 'This grade counts for every training week in ' + cmMon(c.week) + ' and carries into her matches until the next practice. ' + CM_FORMT[F.g] + ' Next practice: the first training week of ' + nx + '.') + '</div>' + cmGradeStrip(null, F.g) + '</section>';
-  }
-  var CM_GFX = { A: ['+10 to +15% XP', 'Fired up'], B: ['up to +10% XP', 'Confident'], C: ['up to -5% XP', 'No effect'], D: ['-5% XP', 'A bit flat'] };
-  function cmGradeStrip(par, on) {
-    var rng = { A: par + 8 + '%+', B: par + '-' + (par + 7) + '%', C: (par - 8) + '-' + (par - 1) + '%', D: 'under ' + (par - 8) + '%' };
-    return '<div class="gstrip" role="list">' + ['A', 'B', 'C', 'D'].map(function (g) { return '<div role="listitem" class="gchip g' + g + (on === g ? ' on' : '') + (on && on !== g ? ' dim' : '') + '"><b class="px">' + g + '</b>' + (par != null ? '<span class="gr">wins ' + rng[g] + '</span>' : '') + '<span>' + CM_GFX[g][0] + '</span><span>' + CM_GFX[g][1] + '</span></div>'; }).join('') + '</div>';
-  }
-  function cmGradeHtml(drill) {
-    var par = Math.round((CM_PEXP[drill] || 0.5) * 100), nm = { sideout: 'In the sideout drill her side receives every serve, which is easier, so par is ' + par + '%.', serve: 'In serve and defend her side serves every rally, which is harder, so par is ' + par + '%.', pressure: 'The pressure game starts at 7-7, so par is ' + par + '%.' }[drill] || 'In a scrimmage par is ' + par + '%.';
-    return '<div class="geff"><span class="label">What this practice decides' + infoChip('How practice is graded', 'The grade sets XP for every training week this month and how Lily and her partner start matches until next month\'s practice.\n\nIt is the share of rallies they win against a practice pair at their level. ' + nm + ' Better passing, siding out and fewer errors win rallies, so a sharper Lily (more energy, higher skills) grades better. Watching is optional: training the week without watching plays the same practice.') + '</span>' + cmGradeStrip(par) + '</div>';
-  }
-  function cmPracticeGrade(M, drill) {
-    var won = M.rallies.filter(function (r) { return r.win === 0; }).length, share = won / Math.max(1, M.rallies.length), d = share - (CM_PEXP[drill] || 0.5);
-    return { mult: clamp(1 + d * 1.2, 0.95, 1.15), g: d >= 0.08 ? 'A' : d >= 0 ? 'B' : d >= -0.08 ? 'C' : 'D', sc: M.sets[0] || [0, 0] };
-  }
-  var CM_GRADE_T = { A: ['Best practice of the month.', 'That is what I want to see.', 'Sharp today.'], B: ['Good work. Keep stacking days like that.', 'Solid session.'], C: ['Some good, some sloppy. We go again.', 'Fine. Not great.'], D: ['Rough one. Shake it off.', 'Tomorrow is a new day.'] };
-  function cmPracticeNote(S, G) { return 'Practice (' + S[0].charAt(0) + S[0].slice(1).toLowerCase() + '): ' + G.sc[0] + '-' + G.sc[1] + ', grade ' + G.g + '. Coach: "' + oneOf(CM_GRADE_T[G.g]) + '"'; }
-
   /* ---- coach choices: small story moments with a real tradeoff ---- */
   var CM_CHOICES = [
     { s: 'all', w: 'Coach', t: 'Want to stay late for extra serving reps?', o: [['Stay late', { x: { serve: 16 }, e: -12 }, 'Stayed late. The toss is getting more consistent.'], ['Rest up', { e: 8 }, 'Went home and recovered.']] },
@@ -314,8 +276,8 @@
   function trStageTxt(c) { return c.stage === 'pro' ? 'Pro: about 25 hours a week' : c.stage === 'college' ? 'College: 20 hours a week (the college in-season limit)' : c.age >= 14 ? 'High school club: about 12 hours a week' : 'Youth club: about 8 hours a week'; }
   function trCtx(w) {
     if (w === 'cm') {
-      var c = C.cm, B = trBudgetCM(c), A = cmAsp(c), sch = c.stage === 'college' && c.school ? c.school.tb : 1, PF = cmPracNow();
-      var em = clamp(c.energy / 70, 0.45, 1.1) * (PF ? PF.mult : 1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1);
+      var c = C.cm, B = trBudgetCM(c), A = cmAsp(c), sch = c.stage === 'college' && c.school ? c.school.tb : 1;
+      var em = clamp(c.energy / 70, 0.45, 1.1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1);
       return { o: c, t: c.tr, ctx: { B: B, age: c.age, energy: c.energy, asp: A.asp, aspF: A.aspF, spx: cmXpM(c), riskM: cmPerk('physio') ? 0.4 : 1, base: 20 }, xpOf: function (k, x) { return x * em * cmAgeMult(c.age) * clamp((c.cap[k] - c.s[k]) / 18, 0.08, 1) * sch; } };
     }
   }
