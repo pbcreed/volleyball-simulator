@@ -7062,7 +7062,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     net: 520, netPx: 2, netReach: 0.22,    // net ripple: how long, how far the mesh moves, how far along the net it spreads
     // the key rally replay (K7, Eli 2026-12-07; times in seconds of replay time)
     camZoom: 0.30, camLead: 0.4, camEase: 220,      // action camera: how far in, how far it leans toward the next touch, how slowly it follows (ms)
-    slowBig: 0.3, slowBigPre: 0.3, slowBigPost: 0.12, slowSoft: 0.7, slowSoftPre: 0.08, slowSoftPost: 0.22,   // replay slow motion (Dec 13): speed and seconds around a big moment (slow before contact, a beat at it, then the ball flies at full speed: Dec 14) (hard swing, block, strong dig) and a light one (cut, roll, soft swing)
+    slowBig: 0.4, slowBigPre: 0.14, slowBigPost: 0.08, slowSoft: 0.8, slowSoftPre: 0.04, slowSoftPost: 0.1,   // replay slow motion (Dec 13; Dec 15 Eli: too much, especially between touches, so it hugs the contact now): speed and seconds around a big moment (slow before contact, a beat at it, then the ball flies at full speed: Dec 14) (hard swing, block, strong dig) and a light one (cut, roll, soft swing)
     slowCall: 0.12,                                  // replay speed as a close ball lands (her touches and the turning point play at full speed since Dec 7)
     speedRun: 170,                                   // a player running faster than this (world px/s) trails speed lines
     // after a key rally (Eli, 2026-12-07: less dead time, and a hard swing's ball bounces)
@@ -11488,9 +11488,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // Bullet time: the second half of the touch before a hero shot runs at a fifth of the speed, and the crowd goes quiet.
   function legendPace(cs) {
     if (lgOn() && play.tlr) {   // the replay: bullet time over the last 0.45 s before a hero shot
-      var h = lgNextHero(), dtc = h ? h.t - play.tlr.t : 9; if (dtc > 0.45) return cs;
+      var h = lgNextHero(), dtc = h ? h.t - play.tlr.t : 9; if (dtc > 0.3) return cs;   // Dec 15 (Eli: too much slow motion between touches): 0.3 s, down from 0.45
       if (LEGEND.bt !== h) { LEGEND.bt = h; crowdHush(1.6); sfx('swell', 1); }
-      return Math.min(cs, 0.2 + 0.8 * clamp((dtc - 0.3) / 0.15, 0, 1));
+      return Math.min(cs, 0.3 + 0.7 * clamp((dtc - 0.18) / 0.12, 0, 1));
     }
     if (!lgOn() || !play.seg || !play.segs) return cs;
     var nx = play.segs[play.si], k = play.t / play.seg.dur;
