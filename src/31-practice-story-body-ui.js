@@ -277,7 +277,7 @@
       else { var x = {}; SK.forEach(function (k) { x[k] = 30; }); var ups = cmGain(x, 1); cmNews('Goal complete: ' + g.t + '! Bonus training: +30 XP to every skill' + (ups.length ? ' (+' + ups.join(', +') + ')' : '') + '.', true); }
     });
   }
-  var cmFold = {};   // drills: src/30f
+  var cmFold = {};
   function cmRetire() { var c = CM; c.retired = true; c.pending = null; cmNews('Lily retires after ' + (c.year - CM_Y0 + 1) + ' seasons, ' + c.rec.w + ' wins and ' + c.titles.length + ' titles.', true); }
 
   /* ================= v106 UI: body card, weekly hours, specializations, the once-only measurement sheet ================= */

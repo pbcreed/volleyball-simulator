@@ -213,7 +213,7 @@
       (N ? '<div class="hint">' + esc(N.name) + ' is this week, but ' + (c.inj ? 'Lily is injured.' : 'she didn\'t qualify (' + esc(cmNeedTxt(N)) + ').') + '</div>' : '') +
       '<div class="plan"><div><span class="mini">Hours</span><b>' + (c.tr ? Math.round(trLoad(c.tr) * 2) / 2 : '-') + ' / ' + trBudgetCM(c) + '</b></div><div><span class="mini">Most time</span><b>' + (c.plan.focus === 'balanced' ? 'Spread out' : SKL[c.plan.focus]) + '</b></div><div><span class="mini">Next event</span><b>' + (nx ? nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : 'Off-season') + '</b></div></div>' +
       '<div class="row2"><button type="button" class="btn big gobtn" data-act="week">' + (c.inj ? 'Rest 1 week' : 'Train 1 week') + '</button><button type="button" class="btn big ghost" data-act="toevent">' + (c.inj ? 'Until healthy' : 'Until next event') + '</button></div>' +
-      '<button type="button" class="btn ghost wide" data-act="tab" data-v="train">Change weekly hours</button>' + cmDrillHtml(c) + xcHtml(c) + '</section>';   // optional coed 4s or a contest (src/30d)
+      '<button type="button" class="btn ghost wide" data-act="tab" data-v="train">Change weekly hours</button>' + xcHtml(c) + '</section>';   // optional coed 4s or a contest (src/30d)
   }
   /* ---- the week, day by day (career clock steps 3 and 4, Eli's picks 5B and 5C): a marker on today, what Lily does each
      day, and the player's plan of hard, easy and rest days (c.wk7). The plan only decides WHEN the week's hours happen: every
@@ -534,9 +534,6 @@
     else if (a === 'pfocus') { var fk2 = b.dataset.k, fnm = ptFirst(c); if (ptFocusCan(c)) { if (ptFocusAsk(c, fk2)) cmNews(fnm + ': "Sure, ' + SKL[fk2].toLowerCase() + ' it is." She works on it for ' + PT_FOCUS.wk + ' weeks.'); else cmNews(fnm + ': "Not right now. I want to work on my own game."'); } }
     else if (a === 'tcoach') { var tcn = ptFirst(c); if (ptCoach(c)) { ptCoachSet(c, false); cmNews('Lily and ' + tcn + ' let their team coach go.'); } else if (c.stage === 'pro') { ptCoachSet(c, true); cmNews('Lily and ' + tcn + ' hire a team coach. She takes ' + Math.round(PT_COACH.fee * 100) + '% of Lily\'s prize money.', true); } }
     else if (a === 'buy') { var SC2 = cmShopCfg(c), SK2 = SC2.items[b.dataset.k]; if (SK2 && SC2.bal >= SK2.cost && !cmPerk(b.dataset.k)) { c[SC2.key] = (c[SC2.key] || 0) - SK2.cost; if (SK2.wk) { c.perk = c.perk || {}; c.perk[b.dataset.k] = cmAbsW(c) + SK2.wk; cmNews('Hired: ' + SK2.n + ' for ' + SK2.wk + ' weeks (' + money(SK2.cost) + ').', true); } else { var xa = {}; SK.forEach(function (k2) { xa[k2] = 25; }); var u2 = cmGain(xa, 1); c.energy = clamp(c.energy - 15, 0, 100); cmNews(SK2.n + ': +25 XP to every skill' + (u2.length ? ' (+' + u2.join(', +') + ')' : '') + '.', true); } } }
-    else if (a === 'dtap') return;
-    else if (a === 'dskip') cmDrillStop();   // no result, no dice: the drill can be played again this week
-    else if (a === 'drill') cmDrillStart(b.dataset.k);
     else if (a === 'toevent') cmUntil();
     else if (a === 'enter') { var N = cmEventNow(); if (N) { if (cmDay(c) < CM_EVDAY) c.day = CM_EVDAY;   // entering early skips to Saturday
       c.ev = Object.assign({}, N, { ri: 0, pw: 0, pl: 0, log: [], done: false }); delete c.ev.q; if (c.ev.wc) { cmWcUse(c); cmNews('Wildcard: the organizers invite Lily to ' + N.name + '.', true); } cmWorldEnter(c, c.ev); cmNews('Entered ' + N.name + (c.ev.cost ? ' (travel ' + money(c.ev.cost) + ')' : '') + '.');
@@ -577,8 +574,6 @@
   function cmBusyNow() { var c = C.cm; return !!(c && (c.pending || (c.ev && !c.ev.done) || cmEventNow())); }
   $('cmRoot').addEventListener('click', function (e) { if (e.target.closest('#arena') || e.target.closest('#cmOverlay')) return; var pre = cmSnap(), had = cmBusyNow(); cmClick(e); cmPost(pre); if (!had && cmBusyNow() && !cmBusy) window.scrollTo({ top: 0, behavior: 'smooth' }); });
   $('cmRoot').addEventListener('toggle', function (e) { var d = e.target; if (d.dataset && d.dataset.fold) cmFold[d.dataset.fold] = d.open; }, true);
-  // drill taps register on touch-down for accurate timing
-  $('cmRoot').addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-act="dtap"]'); if (b) { e.preventDefault(); cmDrillTap(); } });
   $('cmRoot').addEventListener('change', function (e) {
     var c = C.cm, t = e.target; if (t.dataset && t.dataset.past) { PAST[t.dataset.past] = +t.value; renderCM(); return; } if (!c || t.closest('#arena')) return;
     if (t.dataset.cm === 'taper') { c.trTaper = t.checked; save(); return; }

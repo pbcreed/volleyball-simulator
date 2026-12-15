@@ -28,7 +28,6 @@
     if (c.ev && c.ev.done) return 'Event result';
     if (cmSpecDue(c)) return 'Specialization pick';
     if (c.storyAfter || c.recap) return 'A message';
-    if (cmDrill) return 'A drill';
     if (tab !== 'cm' || !$('menu').hidden || document.hidden) return 'Away from the career';
     if (DD || TIPS.sheet.length || ASK.open || WD.tgt || (GUIDE && GUIDE.i >= 0)) return 'A panel is open';
     return '';
