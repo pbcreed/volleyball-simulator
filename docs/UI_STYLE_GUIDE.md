@@ -69,7 +69,7 @@ Eli's picks from the layout options page (https://claude.ai/artifact/A2F9NgtafBu
 - **The court fills Home on a computer.** `#cmBg` draws the beach behind the nav, screen and Inbox in whole pixels (heroLoop fit mode, src/32), with Lily's feet about 40% down. The nav and Inbox float over it as solid panels; the week banner sits top-center and this week's days and panel sit at the bottom, never over the pair.
 - **Phone Home:** the court on top, then cards that swipe sideways (this week; goals, rivals, season, inbox), tabs at the bottom.
 - **Kept where they are:** the Inbox column (4A) and the four "needs you" places: Go to it, Watch list, the event panel and the nav dot (3A).
-- Next: Train, Calendar, Team and Career become panels over a dimmed court.
+- **The other tabs on a computer** (Train, Calendar, Team, Career) keep the same court behind them, still and dimmed (one frame, no animation); their panels sit over it, and the Training header gets a panel too.
 
 ## Ownership and rules while architecture work is in progress
 - UI experiments live only on `claude/ui-lab-*` branches; none merge until remediation (R1-R3, then the R7 source split) is done.
