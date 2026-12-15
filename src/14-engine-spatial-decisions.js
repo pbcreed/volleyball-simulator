@@ -178,8 +178,15 @@
   // who blocks for the defending side: the first attack against it says; otherwise the same rule attack() uses
   function spBlocker(T, ds, plan, ev) {
     for (var k = 0; k < ev.length; k++) if (ev[k].a === 'attack' && ev[k].s !== ds && ev[k].bi != null) return ev[k].bi;
-    var dps = T[ds].ps, b = dps.reduce(function (m, p, i, arr) { return p.block > arr[m].block ? i : m; }, 0);
-    if (ds === 0 && /^p\d$/.test(plan.blocker || '') && +plan.blocker.charAt(1) < dps.length) b = +plan.blocker.charAt(1);
+    return blkPick(T[ds].ps, ds, plan);
+  }
+  // who blocks for defending side ds before a ball says so: the one rule attack() and the spatial model share.
+  // Her team: the plan's blocker (Lily, her partner, or a seat); theirs: their identity; else the better blocker.
+  function blkPick(dps, ds, plan) {
+    var b = dps.reduce(function (m, p, i, arr) { return p.block > arr[m].block ? i : m; }, 0), bl = plan.blocker || '';
+    if (ds === 0 && bl === 'eli') { var ei = dps.findIndex(function (p) { return p.isEli; }); if (ei >= 0) b = ei; }
+    else if (ds === 0 && /^p\d$/.test(bl)) { if (+bl.charAt(1) < dps.length) b = +bl.charAt(1); }
+    else if (ds === 0 && bl === 'partner') { var pi = dps.findIndex(function (p) { return !p.isEli; }); if (pi >= 0) b = pi; }
     else if (ds === 1 && plan.opp && plan.opp.blk != null && plan.opp.blk < dps.length) b = plan.opp.blk;
     return b;
   }

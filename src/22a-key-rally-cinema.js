@@ -95,8 +95,8 @@
     R.call = null;
     if (last && last.close && !last.ant && (last.a === 'kill' || last.a === 'aerr') && lf) {
       var lp = spAt(lf, lf.T), g = kcGap(lp);
-      R.call = { t: lf.t0 + lf.T, inn: last.a === 'kill', gap: g.gap, base: g.base, left: tlrPt(tl, lp).x < NETX };
-      slow.push({ t0: R.call.t - 0.05, t1: R.call.t + 0.2, k: FX.slowCall });
+      var lpt = tlrPt(tl, lp); R.call = { t: lf.t0 + lf.T, inn: last.a === 'kill', gap: g.gap, base: g.base, left: lpt.x < NETX, pt: lpt };
+      slow.push({ t0: R.call.t - 0.04, t1: R.call.t + 0.14, k: FX.slowCall });
     }
     R.slow = slow; R.tags = tags;
   }
@@ -157,28 +157,51 @@
         (ok ? [[1, 4], [2, 5], [3, 6], [4, 5], [5, 4], [6, 3], [6, 2]] : [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [6, 1], [5, 2], [2, 5], [1, 6]]).forEach(function (q) { px(cx, mx + q[0], y0 + 1 + q[1], 1, 1, ink); });
       }
     });
-    if (R.call && R.t >= R.call.t) kcCallDraw(R.call, Math.min(1, (R.t - R.call.t) / 0.05));
+    if (R.call && R.t >= R.call.t) kcCallDraw(R.call, R.call.pt ? at(R.call.pt.x, R.call.pt.d, 0) : null);
     cx.restore();
   }
-  // 5D: the line-call close-up, like a challenge replay: the mark in the sand at 110 px a metre, next to the line.
-  // The mark agrees with the engine's call: an "in" ball overlaps the line (the line is part of the court); an "out"
-  // ball is drawn clear of it by the recorded distance.
-  function kcCallDraw(c, a) {
-    var w = 92, h = 74, x0 = c.left ? W - w - 6 : 6, y0 = H - h - 6, S = 110, ink = tok('--ink'), sand = PAL_RAMP.sand[0], gold = tok('--sand');
-    var lineC = LINEC[scene().lines] || tok('--up'), ly = y0 + 50, lw = Math.round(0.05 * S), r = Math.round(0.105 * S);
-    var off = clamp(c.inn ? c.gap : 0.025 + 0.105 + Math.max(0.02, c.gap), -0.2, 0.33), my = Math.round(ly - off * S), mxc = x0 + Math.round(w / 2);
-    cx.globalAlpha = a;
-    px(cx, x0 - 2, y0 - 2, w + 4, h + 4, ink); px(cx, x0, y0 + 10, w, h - 10, sand);
-    cx.font = '6px "Press Start 2P", monospace'; cx.textAlign = 'left'; cx.fillStyle = pal(gold); cx.fillText('LINE CALL', x0 + 2, y0 + 8);
-    px(cx, x0, ly - Math.floor(lw / 2), w, lw, lineC);   // the line; the court is below it
-    for (var dy = -r; dy <= r; dy++) {   // the ball's print: pressed sand with a darker rim
-      var hw = Math.round(Math.sqrt(r * r - dy * dy) * 1.15), yy = my + dy; if (yy < y0 + 10 || yy >= y0 + h) continue;
-      px(cx, mxc - hw, yy, hw * 2 + 1, 1, PAL_RAMP.sand[2]); if (Math.abs(dy) < r - 1) px(cx, mxc - hw + 2, yy, Math.max(1, hw * 2 - 3), 1, PAL_RAMP.sand[1]);
+  // 5D: the line-call close-up, like a challenge replay: a round lens over the spot (110 px a metre), joined to where the
+  // ball came down, with the call on an ink tag under it in the same ink-and-gold as the replay's other tags and Legend's
+  // card (Eli, Dec 15: the old flat sand box didn't fit the game). The mark agrees with the engine's call: an "in" ball
+  // overlaps the line (the line is part of the court); an "out" ball is drawn clear of it by the recorded distance.
+  // P: the landing spot on screen (world px), or null. Pops in over 0.2 s of real time.
+  function kcCallDraw(c, P) {
+    var now = performance.now(); if (!c.at0) c.at0 = now;
+    var k = Math.min(1, (now - c.at0) / 200), pop = LEGEND.still ? 1 : k < 1 ? 0.55 + 0.6 * k - 0.15 * k * k * k : 1;
+    var R0 = 22, Rr = Math.max(4, Math.round(R0 * pop)), S = 110 * Rr / R0, ink = tok('--ink'), gold = tok('--sand'), SR = PAL_RAMP.sand;
+    var lx = P ? P.x : (c.left ? 60 : W - 60), ly0 = P ? P.y : H - 40;
+    var cxL = Math.round(clamp(lx + (lx < W / 2 ? 34 : -34), R0 + 4, W - R0 - 4)), cyL = Math.round(clamp(ly0 - 34, R0 + 4, H - R0 - 18));
+    var lineC = LINEC[scene().lines] || tok('--up'), lw = Math.max(2, Math.round(0.05 * S)), br = Math.max(2, Math.round(0.105 * S));
+    var off = clamp(c.inn ? c.gap : 0.025 + 0.105 + Math.max(0.02, c.gap), -0.2, 0.33), lyL = cyL + Math.round((Math.max(0, off) * S) / 2 + 0.03 * S), my = Math.round(lyL - off * S);
+    cx.globalAlpha = Math.min(1, k * 2);
+    if (P) {   // the leader: dots from the spot on the sand up to the lens, and a small ring where it landed
+      var dx = cxL - P.x, dy = cyL - P.y, L = Math.sqrt(dx * dx + dy * dy) || 1, n = Math.floor((L - R0 - 2) / 3);
+      for (var q = 0; q < n; q++) px(cx, Math.round(P.x + dx * q * 3 / L), Math.round(P.y + dy * q * 3 / L), 1, 1, gold);
+      px(cx, Math.round(P.x) - 2, Math.round(P.y) - 1, 5, 3, ink); px(cx, Math.round(P.x) - 1, Math.round(P.y), 3, 1, gold);
     }
-    cx.globalAlpha = a;
-    var word = c.inn ? 'IN' : 'OUT', col = tok(c.inn ? '--good' : '--fx-hard');
-    cx.font = '8px "Press Start 2P", monospace'; var ww = Math.ceil(cx.measureText(word).width) + 8;
-    px(cx, x0 + w - ww - 2, y0 + 12, ww, 13, col); cx.fillStyle = pal(ink); cx.fillText(word, x0 + w - ww + 2, y0 + 22);
+    var row = function (r, fn) { for (var y = -r; y <= r; y++) { var hw = Math.round(Math.sqrt(r * r - y * y)); fn(cyL + y, hw); } };
+    row(Rr + 2, function (y, hw) { px(cx, cxL - hw, y, hw * 2 + 1, 1, gold); });   // gold rim
+    row(Rr + 1, function (y, hw) { px(cx, cxL - hw, y, hw * 2 + 1, 1, ink); });    // ink rim
+    row(Rr - 1, function (y, hw) {   // the sand, with a scatter of darker grains (the same every frame)
+      px(cx, cxL - hw, y, hw * 2 + 1, 1, SR[0]);
+      for (var x = -hw; x <= hw; x += 3) if (((x * 7 + y * 13) & 15) === 3) px(cx, cxL + x, y, 1, 1, SR[1]);
+      if (Math.abs(y - lyL) <= lw / 2) { px(cx, cxL - hw, y, hw * 2 + 1, 1, lineC); }   // the line; the court is below it
+      else if (y === lyL + Math.ceil(lw / 2) + 1) { cx.globalAlpha *= 0.35; px(cx, cxL - hw, y, hw * 2 + 1, 1, ink); cx.globalAlpha = Math.min(1, k * 2); }   // its shadow in the sand
+      var by = y - my; if (Math.abs(by) <= br) {   // the ball's print: pressed sand with a darker rim, wider than tall
+        var bw = Math.round(Math.sqrt(br * br - by * by) * 1.2); if (bw > 0) { var x0 = Math.max(cxL - hw, cxL - bw), x1 = Math.min(cxL + hw, cxL + bw);
+          if (x1 >= x0) { px(cx, x0, y, x1 - x0 + 1, 1, SR[2]); if (Math.abs(by) < br - 1 && x1 - x0 > 3) { px(cx, x0 + 1, y, x1 - x0 - 1, 1, SR[1]); if (by > -br + 2) for (var xx = x0 + 2 + ((y & 1) ? 1 : 0); xx < x1 - 1; xx += 2) px(cx, xx, y, 1, 1, SR[0]); } } }
+      }
+    });
+    // the glint on the glass
+    px(cx, cxL - Rr + 5, cyL - Rr + 7, 3, 1, '#FFFFFF'); px(cx, cxL - Rr + 5, cyL - Rr + 8, 1, 2, '#FFFFFF');
+    if (k >= 0.6) {   // the call, on an ink tag under the lens
+      var cm = Math.round(Math.max(0, c.gap) * 100), word = c.inn ? 'IN' : 'OUT', sub = c.inn ? 'ON THE LINE' : (cm >= 1 ? cm + ' CM' : 'BY A HAIR'), col = tok(c.inn ? '--good' : '--fx-hard');
+      cx.font = '8px "Press Start 2P", monospace'; var w1 = Math.ceil(cx.measureText(word).width);
+      cx.font = '6px "Press Start 2P", monospace'; var w2 = Math.ceil(cx.measureText(sub).width), tw = w1 + w2 + 14, tx = Math.round(clamp(cxL - tw / 2, 2, W - tw - 2)), ty = cyL + R0 + 3;
+      px(cx, tx - 1, ty - 1, tw + 2, 14, gold); px(cx, tx, ty, tw, 12, ink); px(cx, tx, ty, w1 + 6, 12, col);
+      cx.textAlign = 'left'; cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = pal(ink); cx.fillText(word, tx + 3, ty + 10);
+      cx.font = '6px "Press Start 2P", monospace'; cx.fillStyle = pal(gold); cx.fillText(sub, tx + w1 + 9, ty + 9);
+    }
     cx.globalAlpha = 1;
   }
   /* ---------- After a key rally (Eli, 2026-12-07) ---------- */

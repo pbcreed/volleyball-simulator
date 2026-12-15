@@ -2040,6 +2040,19 @@ main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen > :not(.hubbot):no
 #arena .tcol { display: flex; flex-direction: column; gap: 2px; min-width: 0; } #arena .tcol.r { align-items: flex-end; }
 #arena .tmeta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .9; } #arena .tmeta.r { justify-content: flex-end; }
 #arena .tmeta .sv { color: var(--sand); } #arena .tmeta [data-tip] { cursor: help; }
+/* specialization chips on the scoreboard (Eli, Dec 15): passive ones always on, fired ones with the rallies left, a flash when one makes a play */
+#arena .tmeta .spc { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; border: 1px solid var(--sand); color: var(--sand); line-height: 14px; white-space: nowrap; }
+#arena .tmeta .spc em { font-style: normal; opacity: .8; }
+#arena .tmeta .spc.pas { border-color: var(--good); color: var(--good); }
+#arena .tmeta .spc.live { background: var(--fx-hard); border-color: var(--fx-hard); color: var(--ball); }
+#arena .tmeta .spc.hot { animation: spcHot 1.4s ease-out 1; }
+/* the same on the score bug over the court (our side only) */
+.sbug .spc { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 0 4px; border: 1px solid var(--sand); color: var(--sand); white-space: nowrap; }
+.sbug .spc.pas { border-color: var(--good); color: var(--good); } .sbug .spc.live { background: var(--fx-hard); border-color: var(--fx-hard); color: var(--ball); }
+.sbug .spc.hot { animation: spcHot 1.4s ease-out 1; }
+@media (prefers-reduced-motion: reduce) { .sbug .spc.hot { animation: none; background: var(--sand); color: var(--ink); } }
+@keyframes spcHot { 0%, 30% { background: var(--sand); color: var(--ink); transform: scale(1.12); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #arena .tmeta .spc.hot { animation: none; background: var(--sand); color: var(--ink); } }
 #arena .mm { position: relative; overflow: visible; margin-bottom: 13px; } #arena .mm i { border-radius: var(--r); }
 #arena .mm em { position: absolute; top: 100%; left: 0; margin-top: 2px; font-style: normal; font-size: 10px; font-weight: 700; color: var(--mute); white-space: nowrap; } #arena .mm.r em { left: auto; right: 0; }
 .mpt { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0; } .mpt[hidden] { display: none; }
@@ -2176,7 +2189,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         <button type="button" class="btn ghost" id="krMode" hidden aria-pressed="false">Rallies: Auto</button>
         <button type="button" class="btn ghost" id="krSkip" hidden>Skip replay</button>
         <button type="button" class="btn ghost" id="krUndo" hidden>Take back</button>
-        <button type="button" class="btn ghost" id="fireBtn" hidden>Fire</button>
+        <button type="button" class="btn ghost" id="fireBtn" hidden data-tiph="Fire her ability" data-tip="Her ability is on Manual, so it stays off until you fire it. Fired, it runs at 2.5 times its usual strength for the next 8 rallies, once a set. Good moments: a close finish, or to stop a run against you. In matches you don't watch, it fires by itself on a 3-point run against her or late in the set.">Fire</button>
         <span class="brk" aria-hidden="true"></span>
         <button type="button" class="btn ghost" id="tagBtn" aria-pressed="true">Callouts</button>
         <button type="button" class="btn ghost" id="sndBtn" aria-pressed="true">Sound</button>
@@ -3727,7 +3740,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         var srvWas = S.srv, runWas = S.streak[S.srv];
         sc[r.win]++; S.streak[r.win]++; S.streak[1 - r.win] = 0;
         if (S.fire > 0) S.fire--;
-        if (S.streak[r.win] === 3) { var thf = T[1 - r.win].ps.filter(function (q3) { return spk(q3, 'thief'); })[0]; if (thf) { var thm = spk(thf, 'thief'); thf.mor = clamp((thf.mor || 0) + 0.45 * thm, -1, 1); T[1 - r.win].ps.forEach(function (q3) { if (q3 !== thf) q3.mor = clamp((q3.mor || 0) + 0.1 * thm, -1, 1); }); T[r.win].ps.forEach(function (q3) { q3.mor = (q3.mor || 0) * 0.5; }); S.streak[r.win] = 0; r.text += ' ' + (thf.name || 'Bare').split(' ')[0] + ' steals the momentum back.'; } }
+        if (S.streak[r.win] === 3) { var thf = T[1 - r.win].ps.filter(function (q3) { return spk(q3, 'thief'); })[0]; if (thf) { var thm = spk(thf, 'thief'); thf.mor = clamp((thf.mor || 0) + 0.45 * thm, -1, 1); T[1 - r.win].ps.forEach(function (q3) { if (q3 !== thf) q3.mor = clamp((q3.mor || 0) + 0.1 * thm, -1, 1); }); T[r.win].ps.forEach(function (q3) { q3.mor = (q3.mor || 0) * 0.5; }); S.streak[r.win] = 0; r.text += ' ' + (thf.name || 'Bare').split(' ')[0] + ' steals the momentum back.'; spUse(r.ev, 1 - r.win, T[1 - r.win].ps.indexOf(thf), 'thief'); } }
         if (r.win !== S.srv) { S.srv = r.win; S.rot[S.srv] = (S.rot[S.srv] + 1) % T[S.srv].ps.length; }
         var mo = moraleStep(T, prev, r.win, S.line, srvWas, runWas);
         prev = [us.map(snap), them.map(snap)];
@@ -3739,6 +3752,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         var mtxt = mo.notes.length ? ' ' + mo.notes.join(' ') : '';
         rallies.push({ set: S.s, score: sc.slice(), ev: r.ev, text: r.text + mtxt, win: r.win, box: prev, mor: mo.snap, lifts: mo.lifts, drags: mo.drags, to: toSide, sw: sw, tto: tto, sp: spT, mp: mpT, state: JSON.parse(JSON.stringify(S)), hid: hidOf() });
         if (tl) rallies[rallies.length - 1].tl = tl;
+        if (r.ev.spx) rallies[rallies.length - 1].spx = r.ev.spx;
         if (point) {
           var played = rallies[rallies.length - 1];
           played.spotScore = point.spotScore;
@@ -3835,6 +3849,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   var FATN = 0, SPM = { on: false };
   // a specialization's ability strength: passive ones always on; Manual ones only while fired
+  // Eli, Dec 15: a specialization that just made the play is written on the rally (r.spx: who, which), so the match view can
+  // show it. No dice and nothing else read from it. Returns true, so it can sit inside a condition.
+  function spUse(ev, s, i, k) { if (ev && i >= 0) (ev.spx = ev.spx || []).push({ k: k, s: s, i: i }); return true; }
   function spk(p, k) { var t = p.spec && p.spec[k]; if (!t || !SPEC[k]) return 0; var m = TIERM[t] || 1; if (p._spm === 'manual' && !SPEC[k].pas) return SPM.on ? m * 2.5 : 0; return m; }
   // body traits against a typical player at this level and net height; conditioning decides how much the legs fade
   function bodyPrepAll(us, them, plan) {
@@ -4061,8 +4078,15 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // who blocks for the defending side: the first attack against it says; otherwise the same rule attack() uses
   function spBlocker(T, ds, plan, ev) {
     for (var k = 0; k < ev.length; k++) if (ev[k].a === 'attack' && ev[k].s !== ds && ev[k].bi != null) return ev[k].bi;
-    var dps = T[ds].ps, b = dps.reduce(function (m, p, i, arr) { return p.block > arr[m].block ? i : m; }, 0);
-    if (ds === 0 && /^p\d$/.test(plan.blocker || '') && +plan.blocker.charAt(1) < dps.length) b = +plan.blocker.charAt(1);
+    return blkPick(T[ds].ps, ds, plan);
+  }
+  // who blocks for defending side ds before a ball says so: the one rule attack() and the spatial model share.
+  // Her team: the plan's blocker (Lily, her partner, or a seat); theirs: their identity; else the better blocker.
+  function blkPick(dps, ds, plan) {
+    var b = dps.reduce(function (m, p, i, arr) { return p.block > arr[m].block ? i : m; }, 0), bl = plan.blocker || '';
+    if (ds === 0 && bl === 'eli') { var ei = dps.findIndex(function (p) { return p.isEli; }); if (ei >= 0) b = ei; }
+    else if (ds === 0 && /^p\d$/.test(bl)) { if (+bl.charAt(1) < dps.length) b = +bl.charAt(1); }
+    else if (ds === 0 && bl === 'partner') { var pi = dps.findIndex(function (p) { return !p.isEli; }); if (pi >= 0) b = pi; }
     else if (ds === 1 && plan.opp && plan.opp.blk != null && plan.opp.blk < dps.length) b = plan.opp.blk;
     return b;
   }
@@ -4629,7 +4653,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (iqS) { var pickBy0 = pickBy; pickBy = function (key) { return key === 'pass' ? weakRead() : pickBy0(key); }; }
       var ri = sv === 1 && !OPX.tgs ? (rT < (iqS ? IQ.tgt[0] + IQ.tgt[1] * wS : 0.6) ? (iqS ? weakRead() : weakest()) : Math.floor(rnd() * B.ps.length)) : (rT < tgShare(tgs.length) ? pickBy(priPick(tgs)) : Math.floor(rnd() * B.ps.length));
       var rcv = B.ps[ri], RR = rsr(rcv);
-      var bdk0 = spk(rcv, 'bedrock'); if (bdk0 && B.ps.length === 2 && rnd() < 0.2 * Math.min(1.5, bdk0)) { ri = 1 - ri; rcv = B.ps[ri]; RR = rsr(rcv); }   // Lockdown: they stop serving her
+      var bdk0 = spk(rcv, 'bedrock'); if (bdk0 && B.ps.length === 2 && rnd() < 0.2 * Math.min(1.5, bdk0)) { spUse(ev, 1 - sv, ri, 'bedrock'); ri = 1 - ri; rcv = B.ps[ri]; RR = rsr(rcv); }   // Lockdown: they stop serving her
       // Key Rallies K2: her serve. The AI's side and placement are drawn here with the same dice the automatic serve uses; hers replace them.
       var krS = krMine(manual, sv, si) && B.ps.length === 2, krZone = null, krWeak = false;
       if (krS) {
@@ -4734,8 +4758,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         if (chosenServe || aim) ev[ev.length - 1].coached = 'serve';
         var r = rnd(), lbl = SVL[stype].toLowerCase(), whr = onWeak ? ' to the ' + RR.side + ' side' : '';
         if (r < pErr) { var zOut = zone === 'deep' ? 'long' : zone === 'line' ? 'wide' : rnd() < 0.3 && zone !== 'short' ? 'long' : 'net'; ev.push({ a: 'serr', zone: zone, out: zOut }); server.st.se++; if (server.isEli) line.serr++; return { win: 1 - sv, ev: ev, text: zOut === 'long' ? nm(server) + ' sails the ' + lbl + (stype === 'basic' ? ' serve' : '') + ' long.' : zOut === 'wide' ? nm(server) + ' goes for the sideline and misses wide.' : zone === 'short' ? nm(server) + ' tries a short serve and puts it in the net.' : nm(server) + ' misses the ' + lbl + (stype === 'basic' ? ' serve.' : '.') }; }
+        if (r >= pErr && r < pErr + pAce + pShank) { if (ENV.str && spk(server, 'wind')) spUse(ev, sv, si, 'wind'); else if (spk(server, 'sniper') && server._lock && server._lock.r === rcv && server._lock.n >= 2) spUse(ev, sv, si, 'sniper'); }   // her serve did it (Dec 15: shown on the court)
         if (r < pErr + pAce) { var letS = stype !== 'basic' && stype !== 'sky' && rnd() < 0.12; ev.push({ a: 'ace', let: letS }); server.st.ace++; rcv.st.sre++; rcv.st.prn++; if (server.isEli) line.aces++; if (rcv.isEli) line.srerr++; return { win: sv, ev: ev, text: letS ? 'Ace! ' + nm(server) + "'s " + lbl + ' clips the tape and trickles over. Nothing ' + nm(rcv) + ' can do.' : stype === 'sky' ? 'Ace! ' + nm(server) + "'s skyball comes down out of the " + (ENV.sun ? 'sun' : 'wind') + ' and ' + nm(rcv) + ' never finds it.' : zone === 'seam' ? 'Ace! ' + nm(server) + ' splits the seam. Both passers look at each other.' : zone === 'short' ? 'Ace! ' + nm(server) + ' drops a short serve in front of ' + nm(rcv) + '.' : zone === 'deep' ? 'Ace! ' + nm(server) + "'s " + lbl + ' finds the deep corner.' : zone === 'line' ? 'Ace! ' + nm(server) + ' paints the sideline. ' + nm(rcv) + ' lets it go and it is in.' : 'Ace! ' + nm(server) + "'s " + lbl + (stype === 'basic' ? ' serve' : '') + ' beats ' + nm(rcv) + whr + '.' }; }
-        if (r < pErr + pAce + pShank) { var hnd = B.ps.filter(function (q2) { return q2 !== rcv && spk(q2, 'hound'); })[0]; if (hnd && rnd() < 0.55 * spk(hnd, 'hound')) { rcv.st.rec++; rcv.st.pr += 1; rcv.st.prn++; ev.push({ a: 'pass', s: 1 - sv, i: ri, q: 0 }); return afterDecision(attack(T, 1 - sv, ri, 0, fmt, plan, streak, line, ev, 0, false, false, manual), function (rh) { rh.text = nm(rcv) + ' shanks it, but ' + nm(hnd) + ' runs it down (Lost Cause). ' + rh.text; return tagScramble(rh); }); } ev.push({ a: 'shank' }); server.st.ace++; rcv.st.sre++; rcv.st.prn++; if (rcv.isEli) line.srerr++; return { win: sv, ev: ev, text: zone === 'seam' ? 'Seam serve: ' + nm(rcv) + ' and partner both go for it and it caroms off.' : zone === 'short' ? nm(rcv) + ' charges the short serve and shanks it.' : nm(rcv) + ' shanks a ' + lbl + (stype === 'basic' ? ' serve' : '') + whr + '.' }; }
+        if (r < pErr + pAce + pShank) { var hnd = B.ps.filter(function (q2) { return q2 !== rcv && spk(q2, 'hound'); })[0]; if (hnd && rnd() < 0.55 * spk(hnd, 'hound')) { spUse(ev, 1 - sv, B.ps.indexOf(hnd), 'hound'); rcv.st.rec++; rcv.st.pr += 1; rcv.st.prn++; ev.push({ a: 'pass', s: 1 - sv, i: ri, q: 0 }); return afterDecision(attack(T, 1 - sv, ri, 0, fmt, plan, streak, line, ev, 0, false, false, manual), function (rh) { rh.text = nm(rcv) + ' shanks it, but ' + nm(hnd) + ' runs it down (Lost Cause). ' + rh.text; return tagScramble(rh); }); } ev.push({ a: 'shank' }); server.st.ace++; rcv.st.sre++; rcv.st.prn++; if (rcv.isEli) line.srerr++; return { win: sv, ev: ev, text: zone === 'seam' ? 'Seam serve: ' + nm(rcv) + ' and partner both go for it and it caroms off.' : zone === 'short' ? nm(rcv) + ' charges the short serve and shanks it.' : nm(rcv) + ' shanks a ' + lbl + (stype === 'basic' ? ' serve' : '') + whr + '.' }; }
         rcv.st.rec++;
         var pv = (odds.pass - sp2 * 0.6 - 10) / 12 - (odds.wet ? 0.15 : 0) - (stype === 'sky' ? 0.3 * (ENV.str || 0) * (1 - Math.min(1, odds.windRead)) : 0), q = rnd() < sig(pv + 0.7) * 0.84 ? 2 : rnd() < 0.8 ? 1 : 0;
         rcv.st.pr += q === 2 ? 3 : q === 1 ? 2 : 1; rcv.st.prn++;
@@ -4842,16 +4867,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function attack(T, side, fromI, q, fmt, plan, streak, line, ev, depth, over, tightP, manual) {
     var Tm = T[side], D = T[1 - side], ps = Tm.ps, nm = function (p) { return p.name || 'Bare'; };
     if (depth > 11) { var w = rnd() < 0.5 ? side : 1 - side; ev.push({ a: 'floor', s: 1 - w }); return { win: w, ev: ev, text: 'Long rally, finally a ball drops.' }; }
-    var dps = D.ps, blI = dps.reduce(function (b, p, i, arr) { return p.block > arr[b].block ? i : b; }, 0);
-    if (side === 1 && plan.blocker === 'eli') { var ei = dps.findIndex(function (p) { return p.isEli; }); if (ei >= 0) blI = ei; }
-    else if (side === 1 && /^p\d$/.test(plan.blocker || '')) { var bpi = +plan.blocker.charAt(1); if (bpi < dps.length) blI = bpi; }
-    else if (side === 1 && plan.blocker === 'partner') { var pi = dps.findIndex(function (p) { return !p.isEli; }); if (pi >= 0) blI = pi; }
-    else if (side === 0 && plan.opp && plan.opp.blk != null && plan.opp.blk < dps.length) blI = plan.opp.blk;   // their identity decides who blocks
+    var dps = D.ps, blI = blkPick(dps, 1 - side, plan);   // who blocks: one rule, shared with the spatial model (src/14)
     var noBlock = side === 1 && plan.blocker === 'none';
     var bestHit = function (arr) { return arr.reduce(function (b, p, i, a2) { return p.hit > a2[b].hit ? i : b; }, 0); };
     // shanked dig or pass that drifts straight over the net
     var hndO = ps.filter(function (q2, i2) { return i2 !== fromI && spk(q2, 'hound'); })[0];
-    if (!over && q === 0 && rnd() < (depth === 0 ? 0.08 : 0.15) && !(hndO && rnd() < 0.6 * spk(hndO, 'hound'))) {
+    if (!over && q === 0 && rnd() < (depth === 0 ? 0.08 : 0.15) && !(hndO && rnd() < 0.6 * spk(hndO, 'hound') && spUse(ev, side, ps.indexOf(hndO), 'hound'))) {
       if (ps.length === 2 && fmt !== 6 && rnd() < 0.45) return joust(T, side, 1 - fromI, fmt, plan, streak, line, ev, depth, manual);
       var oi = bestHit(T[1 - side].ps);
       ev.push({ a: 'over', s: side, i: fromI });
@@ -5544,7 +5565,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
             return rc;
           });
         }
-        if (r < pErr + pBlk) { if (cs) cs.stuff++; ev.push({ a: 'block', s: 1 - side, i: blI }); hitter.st.ae++; dps[blI].st.blk++; if (dps[blI].isEli) line.blocks++; return { win: 1 - side, ev: ev, text: pre + nm(dps[blI]) + oneOf([' stuffs ', ' roofs ', ' blocks ']) + nm(hitter) + ' at the net!' + (fooled ? ' Sold the fake perfectly.' : '') }; }
+        if (r < pErr + pBlk) { if (cs) cs.stuff++; if (eraser && ldd[0] === dir && ldd[1] === dir) spUse(ev, 1 - side, blI, 'eraser'); ev.push({ a: 'block', s: 1 - side, i: blI }); hitter.st.ae++; dps[blI].st.blk++; if (dps[blI].isEli) line.blocks++; return { win: 1 - side, ev: ev, text: pre + nm(dps[blI]) + oneOf([' stuffs ', ' roofs ', ' blocks ']) + nm(hitter) + ' at the net!' + (fooled ? ' Sold the fake perfectly.' : '') }; }
         return resolveDig(null);
 
         function coveredDig(coverage) {
@@ -5578,6 +5599,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
             var tch = !tool && rnd() < tchP(dP, hardB);
             if (tch && dps.length === 2 && rnd() < chaseP(dP)) return shankChase(true);
             var onLine = !tool && (dir === 'line' || dir === 'cross' || dir === 'highline' || dir === 'cut') && rnd() < 0.12;
+            if ((shot === 'shot' || soft) && spk(hitter, 'magician')) spUse(ev, side, hitI, 'magician'); else if (brz && (sq === 'off' || sq === 'tight') && shot === 'swing' && !soft) spUse(ev, side, hitI, 'bruiser'); else if (qbF > 0) spUse(ev, side, setterI, 'qb');   // the kill a specialization made (Dec 15)
             ev.push({ a: 'kill', s: 1 - side, ti: digI, tool: tool, close: onLine, tch: tch }); hitter.st.k++; if (setter && sq !== 'option') setter.st.ast++; if (hitter.isEli) line.kills++;
             var kt = (tch ? nm(dP) + ' gets a hand on it, but ' : '') + nm(hitter) + (tool ? oneOf([' wipes it off ' + blkr + "'s hands and out.", ' tools the block. Off ' + blkr + "'s fingers, into the stands.", ' swings off the block on purpose and it sails out.']) : soft ? oneOf(SOFT_T) : oneOf(KILL_T[dir])) + (onLine ? oneOf([' Right on the line.', ' Kicks up chalk... well, sand. In.', ' The line judge says in.']) : '') + (over ? ' Free swing on a ball that came over.' : missTxt ? missTxt : late ? ' ' + blkr + ' was late off the fake.' : adjusted && !fooled ? ' Saw ' + cnm + ' and went around it.' : '');
             if (sq === 'perfect' && rnd() < 0.35) kt += ' Perfect set from ' + nm(setter) + '.';
@@ -7133,11 +7155,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     net: 520, netPx: 2, netReach: 0.22,    // net ripple: how long, how far the mesh moves, how far along the net it spreads
     // the key rally replay (K7, Eli 2026-12-07; times in seconds of replay time)
     camZoom: 0.30, camLead: 0.4, camEase: 220,      // action camera: how far in, how far it leans toward the next touch, how slowly it follows (ms)
-    slowBig: 0.62, slowBigPre: 0.28, slowBigPost: 0.2, slowSoft: 0.85, slowSoftPre: 0.12, slowSoftPost: 0.16,   // replay slow motion (Dec 13; Dec 15 Eli: too much, especially between touches, so it hugs the contact now; later that day: longer but shallower, a gentle ease rather than a drag): speed and seconds around a big moment (slow before contact, a beat at it, then the ball flies at full speed: Dec 14) (hard swing, block, strong dig) and a light one (cut, roll, soft swing)
-    slowCall: 0.12,                                  // replay speed as a close ball lands (her touches and the turning point play at full speed since Dec 7)
+    slowBig: 0.75, slowBigPre: 0.2, slowBigPost: 0.15, slowSoft: 0.92, slowSoftPre: 0.1, slowSoftPost: 0.12,   // replay slow motion (Dec 13; Dec 15 Eli: too much, especially between touches, so it hugs the contact now; later that day: longer but shallower, a gentle ease; that evening: still too slow, so shorter and lighter again rather than a drag): speed and seconds around a big moment (slow before contact, a beat at it, then the ball flies at full speed: Dec 14) (hard swing, block, strong dig) and a light one (cut, roll, soft swing)
+    slowCall: 0.3,                                    // replay speed as a close ball lands (her touches and the turning point play at full speed since Dec 7)
     speedRun: 170,                                   // a player running faster than this (world px/s) trails speed lines
     // after a key rally (Eli, 2026-12-07: less dead time, and a hard swing's ball bounces)
-    tailLast: 0.5, tailReplay: 0.8, holdLast: 1200,  // seconds the last step and the replay run on after the ball lands; ms the result line holds
+    tailLast: 0.5, tailReplay: 0.5, holdLast: 1200,  // seconds the last step and the replay run on after the ball lands; ms the result line holds
     bounceUp: 0.35, bounceFwd: 0.16, bounceLoss: 0.4, bounceMax: 2.6, bounceN: 2   // a hard swing's bounce: share of the landing speed kept up and forward, kept per bounce, top speed up (m/s), bounces. Sand soaks up a spike: about 1.7 m of hop and roll (Dec 8: 0.55 forward carried the ball ~7 m, out of the court, after a kill that landed in)
   };
   function fxMotion() { return !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
@@ -8736,6 +8758,18 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       return null;
     });
   }
+  // Eli, Dec 15: the blocker leaves the sand after the hitter, timed off the ball, as normal play does (src/21 blockJump):
+  // at the top of her jump as the ball gets to the net, never sooner than a read after the hitter's takeoff. A hard swing
+  // gets there fast, so she goes soon after the hitter; a soft shot hangs, so she waits. Drawing only (the recording's
+  // block jump act keeps its time for everything else).
+  function tlrBlockT(tl, bj) {
+    var at = null; for (var j = 0; j < tl.acts.length; j++) { var q = tl.acts[j]; if (q.a === 'attack' && q.s !== bj.s && q.t >= bj.t - 0.05) { at = q; break; } }
+    if (!at) return bj.t;
+    var hp = arena.sides[at.s] && arena.sides[at.s][at.i], J = hp ? jumpOf(hp) : 12, up = (lead(J) + 10) / 1000, rise = lead(14) / 1000;
+    var f = null; tl.fl.forEach(function (g) { if (!f && g.t0 >= at.t - 1e-6) f = g; });
+    var c = f ? spNetCross(f) : null, tn = c ? c.t : f ? f.T : 0.1;   // a ball stopped at the block ends its flight there
+    return Math.max(at.t - up + BLOCK_READ / 1000, at.t + tn - rise);
+  }
   // the cues that animate the recording: run-ups, jumps and contacts, each at its recorded time (seconds)
   function tlrCues(r, tl) {
     var q = [], A = arena.sides, me = play.krCi || 0, EV = tlrEvs(r, tl);
@@ -8794,8 +8828,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         }
         cue(a.t, function () { pl.swingT = arena.clock; if (free) pl.bumpT = arena.clock; touch(free ? 'bump' : kd === 'hard' ? 'spike' : 'shot', kd === 'hard' ? 0.6 + 0.7 * powOf(pl) : 1, kcAtkBs(kd))(); });
       } else if (a.a === 'block jump') {
-        cue(a.t, function () { pl.jump = 14; pl.pose = 'block'; });
-        cue(a.t + 0.75, function () { if (pl.pose === 'block') pl.pose = 'ready'; });
+        var bjT = tlrBlockT(tl, a);
+        cue(bjT, function () { pl.jump = 14; pl.pose = 'block'; });
+        cue(bjT + 0.75, function () { if (pl.pose === 'block') pl.pose = 'ready'; });
       } else if (a.a === 'joust') {
         cue(a.t - lead(15) / 1000, function () { pl.jump = 15; pl.pose = 'block'; });
         cue(a.t, touch('block'));
@@ -9841,7 +9876,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   // Key Rallies pace (Eli, Dec 8): steps between decisions and the replay run faster than real time; the replay slows and
   // freezes only on its big moments (a hero shot's bullet time and impact, a roof block or a big kill's boom, a close line call)
-  var KR_PACE = { step: 1.75, replay: 1.25 };
+  var KR_PACE = { step: 1.75, replay: 1.5 };   // Dec 15 (Eli: replays still too slow): 1.5, up from 1.25
   function krBigNow(ts) { return (LEGEND.heroT && ts - LEGEND.heroT < 600) || (arena.shakeBig && ts - arena.shakeBig < 400); }
   // Watched matches (Eli, Dec 9: 2B): runs are drawn at real sand speeds, about 6.7 m/s flat out and 7.4 on an all-out chase
   // (docs/realism.md; the court is 17.25 px a metre), and players read the ball sooner so they still get there. Drawing only.
@@ -10041,10 +10076,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     [['usMeta', 0], ['themMeta', 1]].forEach(function (q) {
       var el = $(q[0]); if (!el) return;
       el.innerHTML = (sv === q[1] ? '<span class="sv" data-tipo="serving"' + tipA('Serving', 'This team has the serve. Beach volleyball is rally scoring: whoever wins the point serves next.') + '>&#9679; Serving</span>' : '') +
-        '<span class="tos" data-tipo="timeout"' + tipA('Timeout', 'One timeout per team per set. A full dot is still available, an empty one is used.') + '>TO ' + (to[q[1]] ? '&#9675;' : '&#9679;') + '</span>';
+        '<span class="tos" data-tipo="timeout"' + tipA('Timeout', 'One timeout per team per set. A full dot is still available, an empty one is used.') + '>TO ' + (to[q[1]] ? '&#9675;' : '&#9679;') + '</span>' + specChips(M, q[1], r);
     });
     var sc = r ? r.score : [0, 0], nm = function (id, d) { var t = $(id) ? $(id).textContent.trim() : d; return esc((t || d).slice(0, 3).toUpperCase()); };
-    var bug = $('sbug'); if (bug) bug.innerHTML = '<b>' + nm('usName', 'US') + '</b><span class="num">' + sc[0] + ' - ' + sc[1] + '</span><b>' + nm('themName', 'OPP') + '</b><i>S' + ((r ? r.set : 0) + 1) + '</i>';
+    var bug = $('sbug'); if (bug) bug.innerHTML = '<b>' + nm('usName', 'US') + '</b><span class="num">' + sc[0] + ' - ' + sc[1] + '</span><b>' + nm('themName', 'OPP') + '</b><i>S' + ((r ? r.set : 0) + 1) + '</i>' + specChips(M, 0, r, true);
     var tk = $('ticker'); if (tk) tk.dataset.sv = sv;
     var lad = $('pointStrip');
     if (lad) {
@@ -10105,10 +10140,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var nA = ev.filter(function (x) { return x.a === 'attack'; }).length;
     if (!big && nA >= 4) big = 'WHAT A RALLY';
     var p = who && who.p, press = r.sp >= 0 || r.mp;
-    if (p && last.a === 'block' && spk(p, 'eraser')) { tag = SPEC.eraser.n.toUpperCase() + ' · ' + SPEC.eraser.ab; tech = true; }
-    else if (p && atk && (atk.shot === 'shot' || atk.soft) && spk(p, 'magician')) { tag = SPEC.magician.n.toUpperCase() + ' · ' + SPEC.magician.ab; tech = true; }
-    else if (/Lost Cause/.test(r.text || '')) { tag = SPEC.hound.n.toUpperCase() + ' · ' + SPEC.hound.ab; tech = true; }
-    else if (/steals the momentum back/.test(r.text || '')) { tag = SPEC.thief.n.toUpperCase() + ' · ' + SPEC.thief.ab; tech = true; }
+    var su = specWon(r), spl = su && specPl(su);
+    if (spl) { if (!who) who = spl; tag = (spl !== who ? pName(spl).toUpperCase() + ' · ' : '') + SPEC[su.k].n.toUpperCase() + ' · ' + SPEC[su.k].ab; tech = true; if (!big) big = SPEC[su.k].ab.toUpperCase() + '!'; }   // the engine says which ability made the point (r.spx)
     else if (p && press && abM(p, 'clutch') > 0) tag = 'CLUTCH';
     else if (press && last && (last.a === 'serr' || last.a === 'aerr')) { var er = last.a === 'serr' ? P(ev[0].s, ev[0].i) : null; if (!er) for (k = ev.indexOf(last) - 1; k >= 0 && !er; k--) if (ev[k].a === 'attack') er = P(ev[k].s, ev[k].i); if (er && er.p && er.p.trait === 'nervous') { tag = 'NERVES'; who = er; } }
     var gdg = ev.filter(function (x) { return x.a === 'dig' && x.great && x.s === r.win; }).pop(), gdp = gdg && P(gdg.s, gdg.i);
@@ -10119,6 +10152,53 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       p: who && who.p, pside: who ? who.side : r.win,
       react: (press || performance.now() - LEGEND.heroT < 4000) ? (arena.sides[1 - r.win] || []).slice(0, 2).map(function (pl) { return { p: pl.p, side: pl.side }; }) : [] };
     return true;
+  }
+  /* ---- specializations on the court (Eli, Dec 15: "If it's an active, it should get special attention like the court wide
+     tag when a point is won, kind of like an ultimate ability. If it's a passive it should be visible on top of the screen").
+     The engine writes which ability made a play on the rally (r.spx). A point won by one gets Legend's card in red with
+     the ability's name, Hype or not; firing one gets its own card; the scoreboard lists every player's abilities. Looks only. ---- */
+  var SP_GAP = 4;   // rallies before the same always-on ability gets the card again, so it stays special
+  function specWon(r) { var L = (r.spx || []).filter(function (u) { return u.s === r.win && SPEC[u.k]; }); return L.length ? L[L.length - 1] : null; }
+  function specPl(u) { return arena.sides[u.s] && arena.sides[u.s][u.i]; }
+  function specShow(pl, big, tag) {
+    arena.cut = { t0: performance.now(), big: big, sub: '', tag: tag, side: pl.side, press: false, still: LEGEND.still, tech: true, ult: true, p: pl.p, pside: pl.side, react: [] };
+    sfx('swell', 0.8); setTimeout(function () { sfx('clap', 0.9 * (SND.crowd || 1)); }, 250);
+  }
+  function specCard(r) {
+    var u = specWon(r), pl = u && specPl(u); if (!pl) return false;
+    var key = u.k + ':' + u.s + ':' + u.i, last = (play.spLast || {})[key], st = r.state || {};
+    if (!(st.fire > 0 || (pl.p && pl.p._spm === 'manual')) && last != null && play.ri - last < SP_GAP) return false;   // a fired one always shows
+    (play.spLast = play.spLast || {})[key] = play.ri;
+    specShow(pl, SPEC[u.k].ab.toUpperCase() + '!', pName(pl).toUpperCase() + '  ·  ' + SPEC[u.k].n.toUpperCase());
+    return true;
+  }
+  // the first rally of a fired ability (the button, or Auto firing it): its own card as that rally starts
+  function specFirePl() { var o = null; (arena.sides[0] || []).forEach(function (q) { if (o || !q.p || q.p._spm !== 'manual' || !q.p.spec) return; var ks = Object.keys(q.p.spec).filter(function (x) { return SPEC[x] && !SPEC[x].pas; }); if (ks.length) o = { pl: q, k: ks[0] }; }); return o; }
+  function specFired(r, nr) {
+    if (!nr || !nr.state || nr.set !== r.set || !(nr.state.fire === 7) || (r.state && r.state.fire > 0) || play.fireCard === nr.set) return null;
+    var o = specFirePl(); if (!o) return null; play.fireCard = nr.set;
+    return function () { specShow(o.pl, SPEC[o.k].ab.toUpperCase(), 'FIRED  ·  NEXT 8 RALLIES'); };
+  }
+  function specFireNow() {   // the Fire button: the card at once
+    var o = specFirePl(), st = play && play.M.rallies[play.ri] && play.M.rallies[play.ri].state; if (!o) return;
+    if (st) play.fireCard = play.M.rallies[play.ri].set;
+    if (speed < 8) specShow(o.pl, SPEC[o.k].ab.toUpperCase(), 'FIRED  ·  NEXT 8 RALLIES');
+  }
+  // the scoreboard's ability chips: passive ones always on, fired ones with the rallies left, a flash when one just made a play
+  function specChips(M, s, r, bug) {   // bug: the short version for the score bug over the court (no tooltips there)
+    var ps = (s ? M.them : M.us) || [], st = r && r.state, h = '';
+    ps.forEach(function (p, i) {
+      Object.keys(p.spec || {}).forEach(function (k) {
+        var S = SPEC[k]; if (!S) return;
+        var man = p._spm === 'manual' && !S.pas, cls = S.pas ? ' pas' : '', stx = S.pas ? 'on' : '';
+        if (man) { if (st && st.fire > 0) { stx = st.fire + ' left'; cls += ' live'; } else if (st && st.fset === st.s) stx = 'used'; else stx = 'ready'; }
+        if (r && (r.spx || []).some(function (u) { return u.s === s && u.i === i && u.k === k; })) cls += ' hot';
+        var how = S.pas ? ' Passive: always on.' : man ? ' You fire it: much stronger for 8 rallies, once a set (the Fire button).' : ' Active: works by itself when the play calls for it. A point it wins gets the big card on the court.';
+        if (bug) { h += '<em class="spc' + cls + '">&#9733; ' + esc(S.ab) + (stx && stx !== 'on' ? ' ' + stx : '') + '</em>'; return; }
+        h += '<span class="spc' + cls + '"' + tipA((p.name || 'Bare').split(' ')[0] + ': ' + S.n + (p.spec[k] > 1 ? ' ' + ROMAN[p.spec[k]] : ''), S.ab + '. ' + S.d + how) + '>&#9733; ' + esc(S.ab) + (stx ? ' <em>' + stx + '</em>' : '') + '</span>';
+      });
+    });
+    return h;
   }
   function endRally() {
     var M = play.M, r = M.rallies[play.ri], run = 0, cutOn = false;   // cutOn: Legend's card is up, so it's the only banner (review fix)
@@ -10151,7 +10231,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (nearS) { sfx('ooh', 0.8); arena.crowdOoh = performance.now(); }
       arena.crowdPt = { t: performance.now(), side: r.win, big: !!bigS || run >= 4 };
       var runA = run >= 3 ? 1 + Math.min(0.8, (run - 2) * 0.2) : 1;   // the crowd gets louder with every point of a run
+      if (!lgR && !play.replay && specCard(r)) { cutOn = true; play.wait = Math.max(play.wait, 1500); }
       if (lgR && legendCut(r, run)) { cutOn = true; play.wait = Math.max(play.wait, 1500); sfx('cheer', 0.5 * (SND.crowd || 1)); if (arena.cut.tag) setTimeout(function () { sfx('clap', 0.9 * (SND.crowd || 1)); }, 300); }   // Legend: the crowd gets louder too
+      var fireCard = !play.replay ? specFired(r, M.rallies[play.ri]) : null;
+      if (fireCard) { if (cutOn) { var plF = play; setTimeout(function () { if (play === plF && !play.done) fireCard(); }, 1450); play.wait = Math.max(play.wait, 3000); } else { fireCard(); cutOn = true; play.wait = Math.max(play.wait, 1500); } }
       if (!paid) sfx('cheer', (r.win === 0 ? 0.8 : 0.45) * (bigS ? 1.6 : 1) * runA * (SND.crowd || 1)); if (bigS || run >= 4) sfx('clap', 0.8 * runA * (SND.crowd || 1)); if (run >= 5) setTimeout(function () { sfx('chant', 0.9 * (SND.crowd || 1)); }, 700);
     }
     if (arena.fmt !== 6 && !r.sw) {
@@ -10322,8 +10405,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     R.call = null;
     if (last && last.close && !last.ant && (last.a === 'kill' || last.a === 'aerr') && lf) {
       var lp = spAt(lf, lf.T), g = kcGap(lp);
-      R.call = { t: lf.t0 + lf.T, inn: last.a === 'kill', gap: g.gap, base: g.base, left: tlrPt(tl, lp).x < NETX };
-      slow.push({ t0: R.call.t - 0.05, t1: R.call.t + 0.2, k: FX.slowCall });
+      var lpt = tlrPt(tl, lp); R.call = { t: lf.t0 + lf.T, inn: last.a === 'kill', gap: g.gap, base: g.base, left: lpt.x < NETX, pt: lpt };
+      slow.push({ t0: R.call.t - 0.04, t1: R.call.t + 0.14, k: FX.slowCall });
     }
     R.slow = slow; R.tags = tags;
   }
@@ -10384,28 +10467,51 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         (ok ? [[1, 4], [2, 5], [3, 6], [4, 5], [5, 4], [6, 3], [6, 2]] : [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [6, 1], [5, 2], [2, 5], [1, 6]]).forEach(function (q) { px(cx, mx + q[0], y0 + 1 + q[1], 1, 1, ink); });
       }
     });
-    if (R.call && R.t >= R.call.t) kcCallDraw(R.call, Math.min(1, (R.t - R.call.t) / 0.05));
+    if (R.call && R.t >= R.call.t) kcCallDraw(R.call, R.call.pt ? at(R.call.pt.x, R.call.pt.d, 0) : null);
     cx.restore();
   }
-  // 5D: the line-call close-up, like a challenge replay: the mark in the sand at 110 px a metre, next to the line.
-  // The mark agrees with the engine's call: an "in" ball overlaps the line (the line is part of the court); an "out"
-  // ball is drawn clear of it by the recorded distance.
-  function kcCallDraw(c, a) {
-    var w = 92, h = 74, x0 = c.left ? W - w - 6 : 6, y0 = H - h - 6, S = 110, ink = tok('--ink'), sand = PAL_RAMP.sand[0], gold = tok('--sand');
-    var lineC = LINEC[scene().lines] || tok('--up'), ly = y0 + 50, lw = Math.round(0.05 * S), r = Math.round(0.105 * S);
-    var off = clamp(c.inn ? c.gap : 0.025 + 0.105 + Math.max(0.02, c.gap), -0.2, 0.33), my = Math.round(ly - off * S), mxc = x0 + Math.round(w / 2);
-    cx.globalAlpha = a;
-    px(cx, x0 - 2, y0 - 2, w + 4, h + 4, ink); px(cx, x0, y0 + 10, w, h - 10, sand);
-    cx.font = '6px "Press Start 2P", monospace'; cx.textAlign = 'left'; cx.fillStyle = pal(gold); cx.fillText('LINE CALL', x0 + 2, y0 + 8);
-    px(cx, x0, ly - Math.floor(lw / 2), w, lw, lineC);   // the line; the court is below it
-    for (var dy = -r; dy <= r; dy++) {   // the ball's print: pressed sand with a darker rim
-      var hw = Math.round(Math.sqrt(r * r - dy * dy) * 1.15), yy = my + dy; if (yy < y0 + 10 || yy >= y0 + h) continue;
-      px(cx, mxc - hw, yy, hw * 2 + 1, 1, PAL_RAMP.sand[2]); if (Math.abs(dy) < r - 1) px(cx, mxc - hw + 2, yy, Math.max(1, hw * 2 - 3), 1, PAL_RAMP.sand[1]);
+  // 5D: the line-call close-up, like a challenge replay: a round lens over the spot (110 px a metre), joined to where the
+  // ball came down, with the call on an ink tag under it in the same ink-and-gold as the replay's other tags and Legend's
+  // card (Eli, Dec 15: the old flat sand box didn't fit the game). The mark agrees with the engine's call: an "in" ball
+  // overlaps the line (the line is part of the court); an "out" ball is drawn clear of it by the recorded distance.
+  // P: the landing spot on screen (world px), or null. Pops in over 0.2 s of real time.
+  function kcCallDraw(c, P) {
+    var now = performance.now(); if (!c.at0) c.at0 = now;
+    var k = Math.min(1, (now - c.at0) / 200), pop = LEGEND.still ? 1 : k < 1 ? 0.55 + 0.6 * k - 0.15 * k * k * k : 1;
+    var R0 = 22, Rr = Math.max(4, Math.round(R0 * pop)), S = 110 * Rr / R0, ink = tok('--ink'), gold = tok('--sand'), SR = PAL_RAMP.sand;
+    var lx = P ? P.x : (c.left ? 60 : W - 60), ly0 = P ? P.y : H - 40;
+    var cxL = Math.round(clamp(lx + (lx < W / 2 ? 34 : -34), R0 + 4, W - R0 - 4)), cyL = Math.round(clamp(ly0 - 34, R0 + 4, H - R0 - 18));
+    var lineC = LINEC[scene().lines] || tok('--up'), lw = Math.max(2, Math.round(0.05 * S)), br = Math.max(2, Math.round(0.105 * S));
+    var off = clamp(c.inn ? c.gap : 0.025 + 0.105 + Math.max(0.02, c.gap), -0.2, 0.33), lyL = cyL + Math.round((Math.max(0, off) * S) / 2 + 0.03 * S), my = Math.round(lyL - off * S);
+    cx.globalAlpha = Math.min(1, k * 2);
+    if (P) {   // the leader: dots from the spot on the sand up to the lens, and a small ring where it landed
+      var dx = cxL - P.x, dy = cyL - P.y, L = Math.sqrt(dx * dx + dy * dy) || 1, n = Math.floor((L - R0 - 2) / 3);
+      for (var q = 0; q < n; q++) px(cx, Math.round(P.x + dx * q * 3 / L), Math.round(P.y + dy * q * 3 / L), 1, 1, gold);
+      px(cx, Math.round(P.x) - 2, Math.round(P.y) - 1, 5, 3, ink); px(cx, Math.round(P.x) - 1, Math.round(P.y), 3, 1, gold);
     }
-    cx.globalAlpha = a;
-    var word = c.inn ? 'IN' : 'OUT', col = tok(c.inn ? '--good' : '--fx-hard');
-    cx.font = '8px "Press Start 2P", monospace'; var ww = Math.ceil(cx.measureText(word).width) + 8;
-    px(cx, x0 + w - ww - 2, y0 + 12, ww, 13, col); cx.fillStyle = pal(ink); cx.fillText(word, x0 + w - ww + 2, y0 + 22);
+    var row = function (r, fn) { for (var y = -r; y <= r; y++) { var hw = Math.round(Math.sqrt(r * r - y * y)); fn(cyL + y, hw); } };
+    row(Rr + 2, function (y, hw) { px(cx, cxL - hw, y, hw * 2 + 1, 1, gold); });   // gold rim
+    row(Rr + 1, function (y, hw) { px(cx, cxL - hw, y, hw * 2 + 1, 1, ink); });    // ink rim
+    row(Rr - 1, function (y, hw) {   // the sand, with a scatter of darker grains (the same every frame)
+      px(cx, cxL - hw, y, hw * 2 + 1, 1, SR[0]);
+      for (var x = -hw; x <= hw; x += 3) if (((x * 7 + y * 13) & 15) === 3) px(cx, cxL + x, y, 1, 1, SR[1]);
+      if (Math.abs(y - lyL) <= lw / 2) { px(cx, cxL - hw, y, hw * 2 + 1, 1, lineC); }   // the line; the court is below it
+      else if (y === lyL + Math.ceil(lw / 2) + 1) { cx.globalAlpha *= 0.35; px(cx, cxL - hw, y, hw * 2 + 1, 1, ink); cx.globalAlpha = Math.min(1, k * 2); }   // its shadow in the sand
+      var by = y - my; if (Math.abs(by) <= br) {   // the ball's print: pressed sand with a darker rim, wider than tall
+        var bw = Math.round(Math.sqrt(br * br - by * by) * 1.2); if (bw > 0) { var x0 = Math.max(cxL - hw, cxL - bw), x1 = Math.min(cxL + hw, cxL + bw);
+          if (x1 >= x0) { px(cx, x0, y, x1 - x0 + 1, 1, SR[2]); if (Math.abs(by) < br - 1 && x1 - x0 > 3) { px(cx, x0 + 1, y, x1 - x0 - 1, 1, SR[1]); if (by > -br + 2) for (var xx = x0 + 2 + ((y & 1) ? 1 : 0); xx < x1 - 1; xx += 2) px(cx, xx, y, 1, 1, SR[0]); } } }
+      }
+    });
+    // the glint on the glass
+    px(cx, cxL - Rr + 5, cyL - Rr + 7, 3, 1, '#FFFFFF'); px(cx, cxL - Rr + 5, cyL - Rr + 8, 1, 2, '#FFFFFF');
+    if (k >= 0.6) {   // the call, on an ink tag under the lens
+      var cm = Math.round(Math.max(0, c.gap) * 100), word = c.inn ? 'IN' : 'OUT', sub = c.inn ? 'ON THE LINE' : (cm >= 1 ? cm + ' CM' : 'BY A HAIR'), col = tok(c.inn ? '--good' : '--fx-hard');
+      cx.font = '8px "Press Start 2P", monospace'; var w1 = Math.ceil(cx.measureText(word).width);
+      cx.font = '6px "Press Start 2P", monospace'; var w2 = Math.ceil(cx.measureText(sub).width), tw = w1 + w2 + 14, tx = Math.round(clamp(cxL - tw / 2, 2, W - tw - 2)), ty = cyL + R0 + 3;
+      px(cx, tx - 1, ty - 1, tw + 2, 14, gold); px(cx, tx, ty, tw, 12, ink); px(cx, tx, ty, w1 + 6, 12, col);
+      cx.textAlign = 'left'; cx.font = '8px "Press Start 2P", monospace'; cx.fillStyle = pal(ink); cx.fillText(word, tx + 3, ty + 10);
+      cx.font = '6px "Press Start 2P", monospace'; cx.fillStyle = pal(gold); cx.fillText(sub, tx + w1 + 9, ty + 9);
+    }
     cx.globalAlpha = 1;
   }
   /* ---------- After a key rally (Eli, 2026-12-07) ---------- */
@@ -10562,7 +10668,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function toLeft() { if (!play || play.done || !play.ri || play.kr || krHeld() || (current && current.view && !current.co)) return 0; var st = play.M.rallies[play.ri - 1].state; return st ? 1 - st.to[0] : 0; }
   function fireSpec() { var c = C.cm; if (!current || !current.cm || !c || (c.specMode || 'auto') !== 'manual' || !c.spec) return null; var k = Object.keys(c.spec).filter(function (q) { return SPEC[q] && !SPEC[q].pas; })[0]; return k ? SPEC[k] : null; }
   function fireLeft() { if (!play || play.done || !play.ri || (current && current.view)) return 0; var st = play.M.rallies[play.ri - 1].state; return st && st.fset !== st.s && !(st.fire > 0) ? 1 : 0; }
-  function liveFire() { var k = play.ri; if (!k || !fireLeft()) return; liveResim(k, 'fire'); var F = fireSpec(); try { addFeed('<div class="setline">' + esc(F ? F.ab : 'Ability') + ' fired: 8 rallies</div>'); } catch (x) {} }
+  function liveFire() { var k = play.ri; if (!k || !fireLeft()) return; liveResim(k, 'fire'); specFireNow(); var F = fireSpec(); try { addFeed('<div class="setline">' + esc(F ? F.ab : 'Ability') + ' fired: 8 rallies</div>'); } catch (x) {} }
   function updTO() { var fb = $('fireBtn'), FS = fireSpec(); if (fb) { fb.hidden = !FS; if (FS) { var fl = fireLeft(); fb.disabled = !fl || !!(play && play.fireReq); var fst = play && play.ri ? play.M.rallies[play.ri - 1].state : null; fb.textContent = play && play.fireReq ? 'Firing…' : 'Fire ' + FS.ab + (fl || !fst ? '' : fst.fire > 0 ? ' (on)' : ' (used this set)'); } } krBtnUpd(); var b2 = $('toBtn'); if (!b2) return; var n = toLeft(); b2.disabled = !n || !!(play && play.toReq); b2.textContent = play && play.toReq ? 'Timeout called' : 'Timeout' + (n ? ' (1 left)' : ''); }
   /* ---- dropdowns: every select gets an animated menu (a bottom sheet on phones); the real select stays underneath, so forms, labels and saved values work as before ---- */
   var DD = null;
@@ -11533,9 +11639,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // Bullet time: the second half of the touch before a hero shot runs at a fifth of the speed, and the crowd goes quiet.
   function legendPace(cs) {
     if (lgOn() && play.tlr) {   // the replay: bullet time over the last 0.45 s before a hero shot
-      var h = lgNextHero(), dtc = h ? h.t - play.tlr.t : 9; if (dtc > 0.3) return cs;   // Dec 15 (Eli: too much slow motion between touches): 0.3 s, down from 0.45
-      if (LEGEND.bt !== h) { LEGEND.bt = h; crowdHush(1.6); sfx('swell', 1); }
-      return Math.min(cs, 0.5 + 0.5 * clamp((dtc - 0.18) / 0.12, 0, 1));
+      var h = lgNextHero(), dtc = h ? h.t - play.tlr.t : 9; if (dtc > 0.2) return cs;   // Dec 15 (Eli: too much slow motion between touches): 0.3 s, down from 0.45; that evening 0.2 s and no slower than 0.7x
+      if (LEGEND.bt !== h) { LEGEND.bt = h; crowdHush(1.2); sfx('swell', 1); }
+      return Math.min(cs, 0.7 + 0.3 * clamp((dtc - 0.1) / 0.1, 0, 1));
     }
     if (!lgOn() || !play.seg || !play.segs) return cs;
     var nx = play.segs[play.si], k = play.t / play.seg.dur;
@@ -11708,6 +11814,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     cx.save(); cx.setTransform(2, 0, 0, 2, 0, 0); cx.textBaseline = 'alphabetic';
     var cin = C.still ? 1 : Math.min(1, ca / 160), cout = ca > CD - 220 ? (CD - ca) / 220 : 1, left = (C.side === 0) !== !!arena.flip, cdir = left ? -1 : 1, cy0 = 54, ch = 34;
     var off = Math.round((1 - cin) * W * cdir), band = C.tech ? tok('--fx-hard') : tok('--ink'), edge = C.tech ? tok('--ink') : tok('--ball');
+    if (C.ult && !C.still && ca < 140) { cx.globalAlpha = 0.45 * (1 - ca / 140); px(cx, 0, 0, W, H, '#FFFFFF'); }   // an ability's card (Dec 15): a flash first, like an ultimate
+    if (C.ult) { cx.globalAlpha = 0.5 * cout; for (var ur = 0; ur < 18; ur++) { var ua = ur / 18 * Math.PI * 2 + (C.still ? 0 : ca / 900), ul = 70 + (ur % 3) * 30; line(W / 2, cy0 + ch / 2, W / 2 + Math.cos(ua) * ul * 2, cy0 + ch / 2 + Math.sin(ua) * ul, tok('--sand')); } }   // and rays behind the band
     cx.globalAlpha = 0.95 * cout; px(cx, off - 3, cy0, W + 6, ch, band);
     cx.globalAlpha = cout; px(cx, off - 3, cy0, W + 6, 2, edge); px(cx, off - 3, cy0 + ch - 2, W + 6, 2, edge);
     for (var cl = 0; cl < 14; cl++) { var ly = cy0 + 4 + (cl * 7) % (ch - 8), lx = ((cl * 53 + (C.still ? 0 : ca * 0.9) * -cdir) % (W + 60) + W + 60) % (W + 60) - 30; px(cx, Math.round(lx) + off, ly, 18 + (cl % 3) * 8, 1, C.tech ? tok('--sand') : tok('--sand')); }

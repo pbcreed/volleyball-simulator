@@ -284,6 +284,19 @@
 #arena .tcol { display: flex; flex-direction: column; gap: 2px; min-width: 0; } #arena .tcol.r { align-items: flex-end; }
 #arena .tmeta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .9; } #arena .tmeta.r { justify-content: flex-end; }
 #arena .tmeta .sv { color: var(--sand); } #arena .tmeta [data-tip] { cursor: help; }
+/* specialization chips on the scoreboard (Eli, Dec 15): passive ones always on, fired ones with the rallies left, a flash when one makes a play */
+#arena .tmeta .spc { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; border: 1px solid var(--sand); color: var(--sand); line-height: 14px; white-space: nowrap; }
+#arena .tmeta .spc em { font-style: normal; opacity: .8; }
+#arena .tmeta .spc.pas { border-color: var(--good); color: var(--good); }
+#arena .tmeta .spc.live { background: var(--fx-hard); border-color: var(--fx-hard); color: var(--ball); }
+#arena .tmeta .spc.hot { animation: spcHot 1.4s ease-out 1; }
+/* the same on the score bug over the court (our side only) */
+.sbug .spc { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 0 4px; border: 1px solid var(--sand); color: var(--sand); white-space: nowrap; }
+.sbug .spc.pas { border-color: var(--good); color: var(--good); } .sbug .spc.live { background: var(--fx-hard); border-color: var(--fx-hard); color: var(--ball); }
+.sbug .spc.hot { animation: spcHot 1.4s ease-out 1; }
+@media (prefers-reduced-motion: reduce) { .sbug .spc.hot { animation: none; background: var(--sand); color: var(--ink); } }
+@keyframes spcHot { 0%, 30% { background: var(--sand); color: var(--ink); transform: scale(1.12); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #arena .tmeta .spc.hot { animation: none; background: var(--sand); color: var(--ink); } }
 #arena .mm { position: relative; overflow: visible; margin-bottom: 13px; } #arena .mm i { border-radius: var(--r); }
 #arena .mm em { position: absolute; top: 100%; left: 0; margin-top: 2px; font-style: normal; font-size: 10px; font-weight: 700; color: var(--mute); white-space: nowrap; } #arena .mm.r em { left: auto; right: 0; }
 .mpt { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0; } .mpt[hidden] { display: none; }
