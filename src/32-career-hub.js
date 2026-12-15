@@ -99,9 +99,16 @@
   function heroLoop() {
     cancelAnimationFrame(heroRAF);
     var el = $(HERO_ID); if (!el) return;
-    var g = el.getContext('2d'), t = performance.now(), c = C.cm;
     var Z = 4, X0 = 80, Y0 = 24;
+    if (el.dataset.fit) {   // the full-bleed court behind Home (Eli, Dec 15, layout picks 1B and 5B): whole pixels, cover the box, keep the pair in view
+      var W = el.clientWidth, H = el.clientHeight; if (!W || !H) { heroRAF = requestAnimationFrame(heroLoop); return; }
+      if (el.width !== W || el.height !== H) { el.width = W; el.height = H; }
+      Z = Math.max(Math.ceil(W / 320), Math.ceil(H / 160), 1);
+      X0 = Math.round(clamp(160 - W / Z / 2, 0, Math.max(0, 320 - W / Z))); Y0 = Math.round(Math.max(0, 90 - 0.4 * H / Z));   // her feet 40% down, so this week's panel never covers the pair
+    }
+    var g = el.getContext('2d'), t = performance.now(), c = C.cm;
     g.setTransform(Z, 0, 0, Z, -X0 * Z, -Y0 * Z); g.imageSmoothingEnabled = false;
+    if (el.dataset.fit) g.drawImage(bgCanvas(false), 0, 159, 320, 1, 0, 160, 320, 200);   // more sand below the court's last row
     g.drawImage(bgCanvas(false), 0, 0); drawCrowd(g, performance.now(), true);
     var me = c ? c.look : Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' });
     var mate = c && c.partner ? ptView(c).look : C.eliLook;
@@ -126,7 +133,9 @@
   }
   function heroHtml(tl, tr) { return '<div class="herobox"><canvas id="hero" width="640" height="288" role="img" aria-label="Lily passing a ball on the beach"></canvas>' + (tl ? '<div class="htag px">' + tl + '</div>' : '') + (tr ? '<div class="htag r">' + tr + '</div>' : '') + '</div>'; }
   // game hub stage: the beach scene with a jumbotron that says what this week is about
-  function hubStage(id, lbl, top, head, sub, wd) { return '<div class="herobox hubstage"><canvas id="' + id + '" width="640" height="288" role="img" aria-label="' + esc(lbl) + '"></canvas>' + (wd ? '<button type="button" class="stagebtn" data-wd="' + wd + '">' + icon('gear', 10) + ' Wardrobe</button>' : '') + '<div class="jumbo"><span class="jt">' + top + '</span><b class="px">' + head + '</b>' + (sub ? '<span class="js">' + sub + '</span>' : '') + '</div></div>'; }
+  function hubJumbo(top, head, sub) { return '<div class="jumbo"><span class="jt">' + top + '</span><b class="px">' + head + '</b>' + (sub ? '<span class="js">' + sub + '</span>' : '') + '</div>'; }
+  function hubWd(wd) { return wd ? '<button type="button" class="stagebtn" data-wd="' + wd + '">' + icon('gear', 10) + ' Wardrobe</button>' : ''; }
+  function hubStage(id, lbl, top, head, sub, wd) { return '<div class="herobox hubstage"><canvas id="' + id + '" width="640" height="288" role="img" aria-label="' + esc(lbl) + '"></canvas>' + hubWd(wd) + hubJumbo(top, head, sub) + '</div>'; }
   var lastSheet = {};
   function hubSheet(body, attr, key, title) { var an = body && lastSheet[attr] !== key ? ' anim' : ''; lastSheet[attr] = body ? key : null; if (!body) return ''; return '<div class="sheetbg' + an + '" data-' + attr + '="hub" data-v="' + key + '"></div><div class="sheet' + an + '" role="dialog" aria-label="' + esc(title) + '"><div class="sheeth"><span class="px">' + esc(title.toUpperCase()) + '</span><button type="button" class="btn ghost" data-' + attr + '="hub" data-v="' + key + '">Close</button></div><div class="sheetb">' + body + '</div></div>'; }
   function hubTiles(T, open, attr) { return '<div class="tiles">' + T.map(function (t) { return '<button type="button" class="tile' + (open === t[0] ? ' on' : '') + '" data-' + attr + '="hub" data-v="' + t[0] + '" aria-expanded="' + (open === t[0]) + '"><span class="tl px">' + icon(t[1], 10) + ' ' + t[2] + '</span><b>' + t[3] + '</b><span class="tsub">' + t[4] + '</span></button>'; }).join('') + '</div>'; }
@@ -290,6 +299,7 @@
     }).join('') + '</section>';
   }
   var cmHub = null;
+  function cmHomeBg() { return LAY() !== 'phone' && !!CM && !CM.retired && !cmBusy; }
   function cmHomeHtml() {
     var c = CM, nx = cmNextEvent(), N = cmEventNow(), E = c.ev, P = c.pending, hd;
     hd = P && P.type === 'spec' ? ['SPECIALIZATION', 'Who does Lily become?'] : P && P.type === 'partner' ? ['PARTNER DRAFT', 'Pick who Lily plays with this season'] : P && P.type === 'recruit' ? ['OFFER LETTERS', 'Choose where she plays next'] : P && P.type === 'choice' ? ['DECISION', 'Something needs an answer'] : P && P.type === 'retire' ? ['LAST DANCE', 'The end of the road'] :
@@ -304,8 +314,13 @@
     var dr = cmHub === 'scout' ? cmScoutHtml(cmNextOpp()) : cmHub === 'plan' && E && !E.done ? cmPlayHtml().replace('<details class="fold"', '<details class="fold" open') : cmHub === 'goals' ? cmGoalsMini() : cmHub === 'msgs' ? '<section class="panel"><div class="ptitle px">' + icon('chat', 12) + ' MESSAGES</div><div class="msgs">' + c.news.slice(0, 6).map(bubble).join('') + '</div><button type="button" class="btn ghost wide" data-act="tab" data-v="career">All messages</button></section>' :
       cmHub === 'rivals' ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + (rv.length ? rv.map(function (r) { var I = r.idn && OPP_ID[r.idn]; return '<div class="rvrow"><b>' + esc(r.a + ' / ' + r.b) + '</b><span>Head-to-head <b>' + r.w + '-' + r.l + '</b>' + (I ? ' · ' + esc(I.n) : '') + '</span>' + (r.last ? '<span class="mini">Last: ' + (r.last.res === 'W' ? 'won ' : 'lost ') + esc(r.last.sets) + ' at ' + esc(r.last.ev) + '</span>' : '<span class="mini">Not met yet</span>') + '</div>'; }).join('') : '<div class="mini">Rivals show up as Lily climbs.</div>') + '</section>' :
       cmHub === 'season' ? '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' THIS SEASON</div><div class="plan"><div><span class="mini">Record</span><b>' + c.season.w + '-' + c.season.l + '</b></div><div><span class="mini">Ranking</span><b>' + esc(cmRankLbl()) + '</b></div><div><span class="mini">Titles</span><b>' + (c.season.titles || 0) + '</b></div><div><span class="mini">Best finish</span><b>' + esc(c.season.best || '-') + '</b></div></div>' + cmRankHtml(c) + '<button type="button" class="btn ghost wide" data-act="tab" data-v="cal">Full calendar</button></section>' : '';
-    return '<div class="hub">' + hubStage('hero', 'Lily and her partner passing on the beach', stageBanner() + ' · ' + cmMon(c.week) + ' ' + c.year, hd[0], hd[1], c.retired ? '' : 'clover') + '<div class="hubact">' + (c.retired ? '' : '<div class="dweek" data-dweek>' + cmDaysHtml(c) + '</div>') + cmWeekPanel() + '</div></div>' +
-      hubTiles(T, cmHub, 'act') + hubSheet(dr, 'act', cmHub, ({ scout: 'Scouting report', plan: 'Roles', goals: 'Season goals', rivals: 'Rivals', season: 'This season', msgs: 'Messages' })[cmHub] || '');
+    var top = stageBanner() + ' · ' + cmMon(c.week) + ' ' + c.year, wd = c.retired ? '' : 'clover', act = '<div class="hubact">' + (c.retired ? '' : '<div class="dweek" data-dweek>' + cmDaysHtml(c) + '</div>') + cmWeekPanel() + '</div>',
+      sh = hubSheet(dr, 'act', cmHub, ({ scout: 'Scouting report', plan: 'Roles', goals: 'Season goals', rivals: 'Rivals', season: 'This season', msgs: 'Messages' })[cmHub] || '');
+    // Court-first Home (Eli, Dec 15: layout picks 1B, 5B, 7B). Computer: the court fills the screen behind everything (#cmBg, renderCM)
+    // and this week sits over it. Phone: the court on top, then cards that swipe sideways.
+    if (cmHomeBg()) return '<div class="hubhud">' + hubJumbo(top, hd[0], hd[1]) + hubWd(wd) + '</div><div class="hubbot">' + act + hubTiles(T, cmHub, 'act') + '</div>' + sh;
+    if (LAY() === 'phone') return '<div class="hub">' + hubStage('hero', 'Lily and her partner passing on the beach', top, hd[0], hd[1], wd) + '</div><div class="swipe" aria-label="This week and season">' + '<div class="swc">' + act + '</div><div class="swc">' + hubTiles(T, cmHub, 'act') + '</div></div>' + sh;
+    return '<div class="hub">' + hubStage('hero', 'Lily and her partner passing on the beach', top, hd[0], hd[1], wd) + act + '</div>' + hubTiles(T, cmHub, 'act') + sh;
   }
 
   /* ---- train ---- */
