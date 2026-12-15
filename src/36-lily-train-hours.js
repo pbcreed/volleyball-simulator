@@ -23,7 +23,7 @@
   }
   function hbSet(w, k, v) {
     var o = C.cm; if (!o || cmBusy) return;
-    var mx = trMax(trBudgetCM(o)); v = clamp(Math.round((+v || 0) * 2) / 2, 0, mx);
+    var mx = k === 'rec' ? TR_RECMAX : trMax(trBudgetCM(o)); v = clamp(Math.round((+v || 0) * 2) / 2, 0, mx);
     if (o.tr && (o.tr[k] || 0) === v) return;
     trSet(w, k, v); trLive(w); save();
   }
@@ -124,7 +124,7 @@
         var nm = SKL[k] || TRL[k], N = trNow(o, k), isS = N.v != null;
         var rate = isS ? '<span class="rcap"><b>' + N.v + '</b><span class="cbar2" tabindex="0"' + tipA(nm + ' ' + N.v, 'Ceiling ' + N.cap + ' (the red tick). ' + N.nx + ' [[xp|XP]] to the next point.') + '><i style="width:' + N.v + '%"></i><s style="left:' + N.cap + '%"></s></span></span>' : '<span class="rnow">' + N.t + '</span>';
         if (w === 'cm') {
-          var hb = hbHtml(w, k, nm, t[k] || 0, mx, TRB.indexOf(k) >= 0);
+          var hb = hbHtml(w, k, nm, Math.min(t[k] || 0, k === 'rec' ? TR_RECMAX : mx), k === 'rec' ? TR_RECMAX : mx, TRB.indexOf(k) >= 0);
           if (ph) return '<div class="trrow3"><span class="trn tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span>' + rate + '<b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</span>' + hb + '</div>';
           return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span></th><td class="thb">' + hb + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</td><td>' + rate + '</td><td class="tnx">' + (isS ? N.nx + ' XP' : '') + '</td></tr>';
         }

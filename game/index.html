@@ -2825,8 +2825,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   /* ---------- training: a weekly hours budget split across skills and body work ---------- */
   var TRS = SK.slice(), TRB = ['str', 'plyo', 'cond', 'sand', 'rec'], TRK = TRS.concat(TRB);
   var TRL = { str: 'Strength', plyo: 'Jump / plyo', cond: 'Conditioning', sand: 'Sand speed', rec: 'Recovery' };
-  var TRD = { str: 'Lifting. Raises the ceiling for power and vertical. Slow to build, slow to fade.', plyo: 'Jumps, bounds and approach work. Turns strength into vertical. Big doses are hard on knees and heels.', cond: 'Intervals and long sand sessions. Fast to build, fast to lose. Pays off late in sets and on long tournament days.', sand: 'Footwork and sprints in the sand. More defensive range, and it narrows the gap between a hard-court and a sand jump.', rec: 'Mobility, stretching, sleep and soft tissue. Lowers injury risk and gives back energy. Does not count against the budget.' };
-  var XMAX = 71, XHC = 6;
+  var TRD = { str: 'Lifting. Raises the ceiling for power and vertical. Slow to build, slow to fade.', plyo: 'Jumps, bounds and approach work. Turns strength into vertical. Big doses are hard on knees and heels.', cond: 'Intervals and long sand sessions. Fast to build, fast to lose. Pays off late in sets and on long tournament days.', sand: 'Footwork and sprints in the sand. More defensive range, and it narrows the gap between a hard-court and a sand jump.', rec: 'Mobility, stretching, sleep and soft tissue. Lowers injury risk and gives back energy. Up to 3 hours a week help; it does not count against the budget.' };
+  var XMAX = 71, XHC = 6, TR_RECMAX = 3;   // recovery helps up to 3 hours a week; more does nothing, so the row stops there
   function trHe(h) { return 2.4 * (1 - Math.exp(-(h || 0) / 2.4)); }   // the first hours of anything count most
   function trNorm(t) { var o = {}; t = t || {}; TRK.forEach(function (k) { o[k] = clamp(Math.round((+t[k] || 0) * 2) / 2, 0, 15); }); return o; }
   function trLoad(t) { return TRK.reduce(function (a, k) { return a + (k === 'rec' ? 0 : t[k] || 0); }, 0); }
@@ -2867,7 +2867,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function trInt(t, B) { var L = trLoad(t); return L <= 0.01 ? 'rest' : L < B * 0.75 ? 'light' : L > B * 1.2 ? 'hard' : 'normal'; }
   // what a week does: XP per skill, body changes, energy, injury risk. Pure: works on copies when previewing.
   function trCalc(o, t, ctx) {
-    var B = Math.max(1, ctx.B), L = trLoad(t), Lr = L / B, bd = o.bd, rec = Math.min(3, t.rec || 0), x = {}, sh = trSkH(t);
+    var B = Math.max(1, ctx.B), L = trLoad(t), Lr = L / B, bd = o.bd, rec = Math.min(TR_RECMAX, t.rec || 0), x = {}, sh = trSkH(t);
     // two kinds of diminishing returns: the first hours in a skill count most, and a body and brain only absorb so much in a week
     var heS = {}, sumHe = 0; TRS.forEach(function (k) { heS[k] = trHe(t[k]); sumHe += heS[k]; });
     var tot = XMAX * (1 - Math.exp(-sumHe / XHC));
@@ -15084,7 +15084,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     energy: { l: 'Energy', d: 'How fresh she is, 0 to 100. Training costs energy, [[recovery]] gives some back. Low energy means less XP (x0.45 when drained, up to x1.1 fresh), worse play in matches, and three times the [[injury]] risk under 25.' },
     injury: { l: 'injury risk', d: 'The chance of getting hurt this week. Jumping work (plyos, blocking, hitting, sand) loads the knees; hitting and serving load the shoulder. It climbs steeply past the [[budget|hours budget]], when [[energy]] is under 25 and during growth spurts. [[recovery|Recovery]] lowers it.' },
     recovery: { l: 'Recovery', d: 'Sleep, mobility and easy days. Each hour (up to 3) cuts injury risk by 10% and gives back about 2.5 [[energy]]. In your Quest Log, sleep and mobility sessions count here.' },
-    budget: { l: 'hours budget', d: 'How many hours a week she realistically has: about 8 in youth club, 12 in high school club, 20 in college (the college in-season limit), 25 as a pro. For Bare it depends on the week plan, plus 25% in summer. Going over is allowed but drains [[energy]] and raises [[injury]] risk steeply.' },
+    budget: { l: 'hours budget', d: 'How many hours a week she realistically has: about 8 in youth club, 12 in high school club, 20 in college (the college in-season limit), 25 as a pro. Going over is allowed but drains [[energy]] and raises [[injury]] risk steeply.' },
     load: { l: 'training load', d: 'Weighted hours: plyos count 1.6, blocking and hitting 0.9, serving 0.6, strength 0.5, sand speed and conditioning 0.4, defense 0.3, passing and setting 0.15. Compared with half the [[budget|hours budget]].' },
     xp: { l: 'XP', d: 'Skill experience. A skill point costs 24 + 2.6 x its level. The first hours in a skill each week count most, and a week only absorbs so much in total. XP is then scaled by [[energy]], age, distance from the [[ceiling]] and the [[practice|practice grade]].' },
     ceiling: { l: 'ceiling', d: 'The highest a skill can realistically go (the red tick). Growth slows as a skill gets close to it. A [[spec|specialization]] raises the ceiling of its skills by 4 per tier.' },
@@ -16162,7 +16162,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function hbSet(w, k, v) {
     var o = C.cm; if (!o || cmBusy) return;
-    var mx = trMax(trBudgetCM(o)); v = clamp(Math.round((+v || 0) * 2) / 2, 0, mx);
+    var mx = k === 'rec' ? TR_RECMAX : trMax(trBudgetCM(o)); v = clamp(Math.round((+v || 0) * 2) / 2, 0, mx);
     if (o.tr && (o.tr[k] || 0) === v) return;
     trSet(w, k, v); trLive(w); save();
   }
@@ -16263,7 +16263,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         var nm = SKL[k] || TRL[k], N = trNow(o, k), isS = N.v != null;
         var rate = isS ? '<span class="rcap"><b>' + N.v + '</b><span class="cbar2" tabindex="0"' + tipA(nm + ' ' + N.v, 'Ceiling ' + N.cap + ' (the red tick). ' + N.nx + ' [[xp|XP]] to the next point.') + '><i style="width:' + N.v + '%"></i><s style="left:' + N.cap + '%"></s></span></span>' : '<span class="rnow">' + N.t + '</span>';
         if (w === 'cm') {
-          var hb = hbHtml(w, k, nm, t[k] || 0, mx, TRB.indexOf(k) >= 0);
+          var hb = hbHtml(w, k, nm, Math.min(t[k] || 0, k === 'rec' ? TR_RECMAX : mx), k === 'rec' ? TR_RECMAX : mx, TRB.indexOf(k) >= 0);
           if (ph) return '<div class="trrow3"><span class="trn tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span>' + rate + '<b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</span>' + hb + '</div>';
           return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span></th><td class="thb">' + hb + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</td><td>' + rate + '</td><td class="tnx">' + (isS ? N.nx + ' XP' : '') + '</td></tr>';
         }
