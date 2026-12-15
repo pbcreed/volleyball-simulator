@@ -73,6 +73,15 @@ Eli's picks from the layout options page (https://claude.ai/artifact/A2F9NgtafBu
 - **The other tabs on a computer** (Train, Calendar, Team, Career) keep the same court behind them, still and dimmed (one frame, no animation); their panels sit over it, and the Training header gets a panel too.
 - **Short windows fit** (Eli, Dec 15: "too much scrolling" on the claude.ai page, which gives the game about 1280-1536 x 560-780 px). On a computer under 900 px tall (`@media (max-height: 900px)`, end of src/04): the bar shrinks to at most two thin rows of small chips, the outer margins shrink, Home's week banner drops its team/date line and its panel may take 72% of the height, Train's "Decision waiting" is one row, and the training cam is 84 px tall. Check new screens at 1366 x 610 (`tools/ui-shots`), not only at full height.
 
+## Polish pass (Eli, Dec 15 2026: "lets just polish")
+Chosen over a whole new interface (options page https://claude.ai/artifact/RBVKpfLgCh5njqk32hqR4F). The layout above stays; the dressing changes, in Lily's career only (`#cmRoot`; Coach Mode keeps its own frame for now). Styles: `src/06a-style-polish.css`, after the looks.
+- **Two faces.** Barlow Semi Condensed for words (falls back to Arial Narrow without Google Fonts); the pixel face only for numbers (the bar's chips, OVR, trophy counts).
+- **No capitals for labels.** Write panel titles and labels in sentence case in the source; the styles no longer uppercase them. Badges (role chips, school tiers) may stay in capitals.
+- **No " · " strings and no ▸ arrows** in Lily's screens: use a comma, "and", or a second line. A → that means "from, to" (energy 100 → 100) stays.
+- **Sheets, not boxed cards.** Panels drop their shadows and rounded boxes for a strip of court tape (the look's bar colour) on top; stat groups are divided by a thin line, not boxed.
+- **The pro look keeps its punch:** italic heavy titles, in sentence case.
+- **Phone:** the swipe-card Home and the bottom tabs keep their look; only the fonts and capitals change.
+
 ## Ownership and rules while architecture work is in progress
 - UI experiments live only on `claude/ui-lab-*` branches; none merge until remediation (R1-R3, then the R7 source split) is done.
 - After the split, the UI layer gets its own files (tokens and components, screens), and screens may not read game state except through the same accessors they use today.
