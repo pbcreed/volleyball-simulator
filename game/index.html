@@ -1546,6 +1546,24 @@ main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen > :not(.hubbot):no
 :root[data-lay="desk"] main.cmbar #cmRoot.courtbg:not(.homebg) > #cmScreen { padding: 0 6px 12px 0; }
 :root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmScreen > .scrhd { background: var(--panel); border: 2px solid var(--line); border-radius: var(--r); padding: 6px 10px 0; }
 
+/* ---- the Inbox drawer (Eli, Dec 15: "the inbox takes up the most unnecessary space") ----
+   On a computer the Inbox column is gone: a button in the bar (with the unread count) opens the list as a drawer over the
+   right side of the screen; a click elsewhere, Escape or the X shuts it. The phone keeps its Inbox tab. */
+.bibx { display: none; }
+:root[data-lay="desk"] main.cmbar #cmHud .bibx { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 36px; padding: 0 10px; margin-left: auto; border: 1px solid color-mix(in srgb, currentColor 38%, transparent); background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 700; border-radius: var(--r); cursor: pointer; }
+:root[data-lay="desk"] main.cmbar #cmHud .bibx:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+:root[data-lay="desk"] main.cmbar #cmHud .bibx[aria-expanded="true"] { background: var(--sand); color: var(--on-accent); border-color: transparent; }
+:root[data-lay="desk"] main.cmbar #cmHud .bibx:focus-visible, .ibx-x:focus-visible { outline: 3px solid var(--up); outline-offset: 2px; }
+:root[data-lay="desk"] main.cmbar #cmHud .bibx .nbn { position: static; }
+:root[data-lay="desk"] main.cmbar #cmHud .bibx + .clk { margin-left: 0; }
+:root[data-lay="desk"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) { grid-template-columns: 200px minmax(0, 1fr); grid-template-areas: "hud hud" "tick tick" "nav scr" "nav arena"; }
+:root[data-lay="desk"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar):not(.ibopen) > #cmInbox { display: none; }
+:root[data-lay="desk"] main.cmbar #cmRoot.bsh.ibopen:not(.watching):not(.nocar) > #cmInbox { grid-area: auto; grid-row: 3; grid-column: 2; justify-self: end; width: min(340px, 100%); z-index: 6; position: relative; box-shadow: -6px 6px 0 color-mix(in srgb, var(--ink) 30%, transparent); }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg.ibopen > #cmInbox { margin-right: 6px; }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmScreen { margin-right: 12px; }
+.ibx-x { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel2); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; z-index: 1; }
+#cmInbox .ibx-x + .ibHd { padding-right: 40px; }
+
 /* ---- short windows: the claude.ai page, a laptop (Eli, Dec 15: "too much scrolling ... optimize for that screen") ----
    Inside claude.ai the game gets about 1280-1536 x 560-780 px. There the bar shrinks to two thin rows at most, the frame
    loses its outer margins, and Home, Train's alert and the training cam give the panels the height. Tall windows are unchanged. */
@@ -1567,13 +1585,13 @@ main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen > :not(.hubbot):no
   :root[data-lay="desk"] main.cmbar #cmRoot[data-look="pro"] #cmHud .bchip { font-size: 9px; padding: 2px 10px; }
   :root[data-lay="desk"] main.cmbar #cmRoot[data-look="pro"] #cmHud .bchip b { font-size: 16px; }
   :root[data-lay="desk"] main.cmbar #cmRoot[data-look="pro"] #cmHud .bnm { font-size: 19px; }
-  :root[data-lay="desk"] main.cmbar #cmHud .clkb { min-width: 30px; min-height: 30px; }
+  :root[data-lay="desk"] main.cmbar #cmHud :is(.clkb, .bibx) { min-width: 30px; min-height: 30px; }
   :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmHud .contb { min-height: 38px; padding: 4px 14px; max-width: 360px; }
   :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmHud .contb span { font-size: 15px; }
   :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmHud .contb small { font-size: 11px; }
   :root[data-lay="desk"] main.cmbar #cmRoot.courtbg > :is(#cmNav, #cmScreen, #cmInbox) { margin-block: 8px; }
   :root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmNav { margin-left: 8px; padding: 6px; }
-  :root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmInbox { margin-right: 8px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmScreen { margin-right: 8px; }
   :root[data-lay="desk"] main.cmbar .bsh .nb { padding: 6px 12px; min-height: 34px; }
   :root[data-lay="desk"] main.cmbar .bsh .wlT { margin-top: 8px; }
   :root[data-lay="desk"] main.cmbar .bsh .wli { padding: 4px 10px; }
@@ -15277,6 +15295,21 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (BM_OPEN && !t.closest('.bmw')) bmClose();
   });
   document.addEventListener('keydown', function (e) { if (BM_OPEN && e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); bmClose(); var b = document.querySelector('#cmHud [data-bmenu]'); if (b) b.focus(); } }, true);
+  // The Inbox drawer (Eli, Dec 15: "the inbox takes up the most unnecessary space"): on a computer the Inbox is a button in
+  // the bar with the unread count; it slides the list over the right side of the screen. Open or shut is not saved.
+  var IBX_OPEN = false;
+  function ibxBtn(c) { var n = unreadN(c); return '<button type="button" class="bibx" data-ibx aria-expanded="' + IBX_OPEN + '" aria-controls="cmInbox"' + tipA('Inbox', (n ? n + ' new' : 'All read') + '. News, results and messages.') + '>' + icon('chat', 14) + '<span>Inbox</span>' + (n ? '<i class="nbn">' + n + '</i>' : '') + '</button>'; }
+  function ibxSet(on) { if (IBX_OPEN === on) return; IBX_OPEN = on; renderCM(); var f = on ? document.querySelector('#cmInbox [data-ibx]') : document.querySelector('#cmHud [data-ibx]'); if (f) f.focus(); }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target : null; if (!t || !CM) return;
+    if (t.closest('[data-ibx]')) ibxSet(!IBX_OPEN);
+  });
+  document.addEventListener('click', function (e) {   // a click elsewhere shuts the drawer; capture phase, so the click still does its own job
+    var t = e.target && e.target.closest ? e.target : null;
+    if (!IBX_OPEN || !t || t.closest('#cmInbox') || t.closest('[data-ibx]')) return;
+    IBX_OPEN = false; setTimeout(function () { var R = $('cmRoot'); if (CM && R && R.classList.contains('ibopen')) renderCM(); }, 0);
+  }, true);
+  document.addEventListener('keydown', function (e) { if (IBX_OPEN && e.key === 'Escape' && CM) { e.stopImmediatePropagation(); e.preventDefault(); ibxSet(false); } }, true);
   function cmHudHtml() {
     var c = CM, o = cmOvr(c.s), E = Math.round(c.energy), nd = cmNeedsYou(c), ns = c.retired ? '' : cmNextStop(c), S = cmShopCfg(c);
     var chips = [
@@ -15293,7 +15326,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var all = 'OVR ' + Math.round(o) + ' · ' + cmRankLbl() + '\nRecord ' + c.rec.w + '-' + c.rec.l + ' (this season ' + c.season.w + '-' + c.season.l + ')\n[[energy|Energy]] ' + E + (c.inj ? ' · injured, out ' + c.inj + ' wk' : ' · healthy') + '\n' + S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '\nWeek ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year;
       return '<div class="phbar">' + bmHtml() + '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + clkHtml(c) + contBtn('cm', nd, ns) + '</div>');
     }
-    return '<div class="bbar">' + bmHtml() + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : clkHtml(c) + contBtn('cm', nd, ns)) + '</div>';
+    return '<div class="bbar">' + bmHtml() + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : ibxBtn(c) + clkHtml(c) + contBtn('cm', nd, ns)) + '</div>';
   }
   function cmWatch(c) {
     var L = [], at = 'data-act', nd = cmNeedsYou(c);
@@ -18253,7 +18286,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var T = { home: cmHomeHtml, train: cmTrainScreen, cal: cmCalScreen, team: cmTeamScreen, career: cmCareerScreen, inbox: cmInboxScreen }[cmTab] || cmHomeHtml;
     $('cmScreen').innerHTML = T(); $('cmNav').innerHTML = cmNavHtml(); guideRefresh(); scrAnim('cm', cmTab, cmTab === 'train' ? cmSubV : '');
     if (cmWeekHeld(CM)) $('cmScreen').querySelectorAll('[data-act="week"],[data-act="toevent"],[data-act="practice"]').forEach(function (b2) { b2.disabled = true; });
-    $('cmInbox').innerHTML = ph ? '' : inboxHtml(CM, bubble, 'cm'); if (!ph) inboxSeen(CM);
+    var ibo = !ph && IBX_OPEN && !cmBusy; R.classList.toggle('ibopen', ibo);   // the Inbox drawer (src/34): filled only while open, read when opened
+    $('cmInbox').innerHTML = ibo ? '<button type="button" class="ibx-x" data-ibx aria-label="Close the Inbox">&#10005;</button>' + inboxHtml(CM, bubble, 'cm') : ''; if (ibo) inboxSeen(CM);
     tickDraw('cm');
     var sth = cmBusy ? '' : (CM.recap ? cmRecapHtml() : cmStoryHtml()); $('cmStory').innerHTML = sth; if (CM.recap) sth = ''; if (sth) { var P0 = CM.pending, A0 = CM.storyAfter, wq = A0 ? (cmChoiceQ(A0) || {}).w : P0 ? (cmChoiceQ(P0) || {}).w : 'Coach'; stStart($('cmStory'), wq, CM.look, A0 ? 1 : 0, 'cm'); }
     if (cmWkFocus >= 0) { var wf = $('cmScreen').querySelector('[data-act="wkd"][data-i="' + cmWkFocus + '"]'); cmWkFocus = -1; if (wf) wf.focus(); }

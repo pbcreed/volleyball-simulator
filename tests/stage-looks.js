@@ -210,12 +210,21 @@ async function polish(browser) {
     if (!/Healthy|wk/.test(hp) || (!phone && !/Health\s+\S/.test(hp))) fail(label + ': health cell reads "' + hp + '"');
     // inbox: newest five (plus unread) and See all
     if (phone) { await page.evaluate(() => { const b = Array.prototype.filter.call(document.querySelectorAll('.nb'), (x) => /Inbox/.test(x.textContent) && x.offsetParent)[0]; if (b) b.click(); }); await page.waitForTimeout(300); }
+    else { await page.click('#cmHud [data-ibx]'); await page.waitForTimeout(300); }   // computer: the Inbox is a drawer behind the bar's Inbox button
     const ib = () => page.evaluate(() => ({ n: Array.prototype.filter.call(document.querySelectorAll('.ibIt'), (x) => x.offsetParent).length, more: (Array.prototype.filter.call(document.querySelectorAll('[data-ibmore]'), (x) => x.offsetParent)[0] || {}).textContent || '' }));
     const a = await ib();
     if (a.n > 5 || !/See all \(30\)/.test(a.more)) fail(label + ': inbox shows ' + a.n + ' items, button "' + a.more + '"');
     await page.evaluate(() => Array.prototype.filter.call(document.querySelectorAll('[data-ibmore]'), (x) => x.offsetParent)[0].click()); await page.waitForTimeout(200);
     const b = await ib(), foc = await page.evaluate(() => document.activeElement && document.activeElement.hasAttribute('data-ibmore'));
     if (b.n !== 30 || !/Show fewer/.test(b.more) || !foc) fail(label + ': expanded inbox shows ' + b.n + ', button "' + b.more + '", focus kept ' + foc);
+    if (!phone) {   // the drawer: a click elsewhere or Escape shuts it, focus goes back to the button, and it leaves no gap
+      await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+      const sh = await page.evaluate(() => ({ open: document.getElementById('cmRoot').classList.contains('ibopen'), btn: !!(document.activeElement && document.activeElement.matches('#cmHud [data-ibx]')), ib: document.getElementById('cmInbox').offsetParent !== null }));
+      if (sh.open || !sh.btn || sh.ib) fail(label + ': Escape left the Inbox drawer ' + JSON.stringify(sh));
+      await page.click('#cmHud [data-ibx]'); await page.waitForTimeout(200); await page.click('#cmNav [data-v="cal"]'); await page.waitForTimeout(300);
+      const sh2 = await page.evaluate(() => ({ open: document.getElementById('cmRoot').classList.contains('ibopen'), tab: (document.querySelector('#cmNav .nb.on') || {}).dataset }));
+      if (sh2.open || !sh2.tab || sh2.tab.v !== 'cal') fail(label + ': a nav click with the drawer open ' + JSON.stringify(sh2));
+    }
     if (errs.length) fail(label + ': page errors: ' + errs.slice(0, 3).join(' | '));
     console.log(label + ': ' + g.n + ' cells, ' + g.perLine + ' a line, gaps ' + g.inPair.toFixed(1) + '/' + g.between.toFixed(1) + ' px; caption "' + cap.d + '", ' + cap.also + '; loss ' + (loss && loss.t) + '; ' + hp.replace(/\s+/g, ' ') + '; inbox ' + a.n + ' -> ' + b.n);
     await ctx.close();
