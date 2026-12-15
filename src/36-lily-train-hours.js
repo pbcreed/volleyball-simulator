@@ -88,13 +88,13 @@
     var subs = [['hours', 'Hours'], ['week', 'Week'], ['body', 'Body'], ['abil', 'Abilities', !c.proj && abReady(c).length > 0], ['spec', 'Specialization', cmSpecDue(c)], ['prac', 'Practice', !PF && !c.inj && !rest], ['shop', S.key === 'bud' ? 'Club shop' : S.key === 'nil' ? 'NIL' : 'Shop']];
     if (!subs.some(function (s) { return s[0] === cmSubV; })) cmSubV = 'hours';
     var sub = cmSubV, body;
-    if (sub === 'body') body = '<section class="panel"><div class="ptitle">Body' + infoChip('Body', 'Height and [[reach]] come from growth; [[vert|vertical]], [[str|strength]], [[spd|sand speed]] and [[cond|conditioning]] come from the hours. Each tile compares her with a typical player at her level.') + '</div>' + cmBodyHtml(c) + '<div class="row">' + unitsBtn() + '</div></section><section class="panel">' + dsubHtml(c, 'data-act') + '</section>';
+    if (sub === 'body') body = '<section class="panel"><div class="ptitle">Body' + infoChip('Body', 'Height and [[reach]] come from growth; [[vert|vertical]], [[str|strength]], [[spd|sand speed]] and [[cond|conditioning]] come from the hours. Each tile compares her with a typical player at her level.') + '</div>' + cmBodyHtml(c) + '<div class="row">' + unitsBtn() + '</div></section>';
     else if (sub === 'abil') body = abPanelHtml(c, 'Lily', 'data-act');
     else if (sub === 'week') body = cmWeekPlanHtml(c);
     else if (sub === 'spec') body = specPanelHtml(c);
     else if (sub === 'prac') { var SS = CM_SESS[c.plan.focus] || CM_SESS.balanced; body = c.inj || rest ? '<section class="panel"><div class="mini">No practice this week (' + (c.inj ? 'injured' : 'rest week') + ').</div></section>' : PF ? cmPracDoneHtml() : '<section class="panel sess"><div class="ptitle">' + cmMon(c.week) + ' practice · ' + SS[0].charAt(0) + SS[0].slice(1).toLowerCase() + '</div><div class="mini">' + SS[1] + '</div>' + cmGradeHtml(SS[2]) + '<button type="button" class="btn big wide" data-act="practice">' + icon('ball', 14) + ' Watch practice</button></section>'; }
     else if (sub === 'shop') body = cmShopHtml();
-    else body = stripHtml('cm', c.tr, 'Lily', '<span class="bchip coachN" tabindex="0"' + tipA('Coach', cmCoachTip(c)) + '>Coach\'s note</span>') + trPanelHtml('cm');
+    else body = stripHtml('cm', c.tr, 'Lily', '<span class="bchip coachN" tabindex="0"' + tipA('Coach', cmCoachTip(c)) + '>Coach\'s note</span>') + trPanelHtml('cm') + '<section class="panel">' + dsubHtml(c, 'data-act') + '</section>';   // defense's three skills sit with the hours (Eli, Dec 15)
     return cmAlertHtml('train') + scrHead('Training', subTabs(subs, sub, 'data-act')) + body;
   }
   function cmInboxScreen() { var h = '<section class="panel inboxp">' + inboxHtml(CM, bubble, 'cm') + '</section>'; inboxSeen(CM); return h; }
@@ -114,6 +114,14 @@
     if (k === 'cond') return { t: b.cond != null ? Math.round(b.cond) : '-' }; if (k === 'sand') return { t: b.spd != null ? Math.round(b.spd) : '-' };
     return { t: 'Energy ' + Math.round(o.energy) };
   }
+  // the clock's day step: skill XP moves every training day, so the meters under each rating follow it without a full redraw
+  function trXpLive() {
+    var o = C.cm; if (!o || !o.s) return;
+    SK.forEach(function (k) {
+      var x = $('trx-cm-' + k); if (!x) return; var N = trNow(o, k), v = $('trv-cm-' + k), cb = $('trc-cm-' + k), n = $('trn-cm-' + k);
+      x.style.width = N.pr + '%'; if (v) v.textContent = N.v; if (cb) cb.style.width = N.v + '%'; if (n) n.textContent = N.nx + ' XP';
+    });
+  }
   function trPanelHtml(w) {
     var D = trRowsData(w), T = D.T, o = T.o, t = T.t, B = T.ctx.B, mx = trMax(B), ro = !!T.real, ph = LAY() === 'phone', he = w === 'ec';
     var at = w === 'cm' ? 'data-act' : 'data-ec', weak = w === 'cm' ? cmRoleWeak(o) : SK.slice().sort(function (a, b) { return o.s[a] - o.s[b]; })[0];
@@ -122,11 +130,11 @@
     var rows = function (list) {
       return list.map(function (k) {
         var nm = SKL[k] || TRL[k], N = trNow(o, k), isS = N.v != null;
-        var rate = isS ? '<span class="rcap"><b>' + N.v + '</b><span class="cbar2" tabindex="0"' + tipA(nm + ' ' + N.v, 'Ceiling ' + N.cap + ' (the red tick). ' + N.nx + ' [[xp|XP]] to the next point.') + '><i style="width:' + N.v + '%"></i><s style="left:' + N.cap + '%"></s></span></span>' : '<span class="rnow">' + N.t + '</span>';
+        var rate = isS ? '<span class="rcap"><b id="trv-' + w + '-' + k + '">' + N.v + '</b><span class="rbars"><span class="cbar2" tabindex="0"' + tipA(nm + ' ' + N.v, 'Ceiling ' + N.cap + ' (the red tick). The thin bar under it is her [[xp|XP]] toward the next point: it fills a little each day she trains ' + nm + '.') + '><i id="trc-' + w + '-' + k + '" style="width:' + N.v + '%"></i><s style="left:' + N.cap + '%"></s></span><span class="xpm" aria-hidden="true"><i id="trx-' + w + '-' + k + '" style="width:' + N.pr + '%"></i></span></span></span>' : '<span class="rnow">' + N.t + '</span>';
         if (w === 'cm') {
           var hb = hbHtml(w, k, nm, t[k] || 0, mx, TRB.indexOf(k) >= 0);
           if (ph) return '<div class="trrow3"><span class="trn tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span>' + rate + '<b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</span>' + hb + '</div>';
-          return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span></th><td class="thb">' + hb + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</td><td>' + rate + '</td><td class="tnx">' + (isS ? N.nx + ' XP' : '') + '</td></tr>';
+          return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span></th><td class="thb">' + hb + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</td><td>' + rate + '</td><td class="tnx"' + (isS ? ' id="trn-' + w + '-' + k + '">' + N.nx + ' XP' : '>') + '</td></tr>';
         }
         if (ph) return '<div class="trrow2"><span class="trn tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + (isS ? ' <small>' + N.v + '</small>' : '') + '</span>' + slider(k, nm) + '<b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</span></div>';
         return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span></th><td class="tsl">' + slider(k, nm) + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</td><td>' + rate + '</td><td class="tnx">' + (isS ? N.nx + ' XP' : '') + '</td></tr>';

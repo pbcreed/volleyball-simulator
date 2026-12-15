@@ -103,7 +103,7 @@
     var why = cmStepDay(c, cmStop0(c), CLK.stops);
     if (why === 'need') { cmTab = 'home'; save(true); renderCM(); }
     else if (why) { CLK.on = false; CLK.why = why; save(); renderCM(); }
-    else { clkHud(c); cmDaysDraw(); }
+    else { clkHud(c); cmDaysDraw(); trXpLive(); }
   }
   function clkTick() {
     var c = C.cm, now = Date.now(), dt = Math.min(now - CLK.t, 250); CLK.t = now;
