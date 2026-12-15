@@ -107,7 +107,8 @@
   // volleyball IQ (a beginner rarely sees the open court in time to call it).
   // take: with a partner who calls, that much of a hitter's own "seeing the block" is counted as the call instead, so
   // shots change about as often as before (measured Dec 11: more changed shots made every defender's read come true less).
-  var KR_PCALL = { base: 0.2, chem: 300, iq0: 25, iq: 45, lo: 0.01, hi: 0.45, take: 0.5 };
+  // Eli, Dec 15 (late switches are far too common): base 0.2 to 0.1, with KR_SEEB.k below.
+  var KR_PCALL = { base: 0.1, chem: 300, iq0: 25, iq: 45, lo: 0.01, hi: 0.45, take: 0.5 };
   function krPcallP(caller, s, plan) {
     var ch = s === 0 && plan && plan.chem != null ? plan.chem : 40;
     return clamp((KR_PCALL.base + (ch - 40) / KR_PCALL.chem) * clamp((aiIQ(caller, plan) - KR_PCALL.iq0) / KR_PCALL.iq, 0.1, 1.2), KR_PCALL.lo, KR_PCALL.hi);
@@ -115,12 +116,15 @@
   // Eli, Dec 14 (1C, Reading decides how sure a read is, for everyone): tells are clearer (q 0.85 to 0.97, hide 0.2 to
   // 0.1, lo 0.45 to 0.75) and how much a defender trusts them is her Reading against the hitter's disguise (her Hitting and
   // head, and the Magician), over KR_TELL.w points: level with the hitter, half; 20 points better, all of it.
-  var KR_TELL = { q: 0.97, hide: 0.1, lo: 0.75, see0: 30, see1: 80, w: 40 };
+  var KR_TELL = { q: 0.97, hide: 0.1, lo: 0.75, see0: 30, see1: 80, w: 40, mid: 0.85 };
   // Eli, Dec 14 (2D, only when the hitter switches): the late second move's head start, seconds, for a defender who sees
   // through the hitter fully (krTellSee 1); level with her, half of it.
   var KR_LATE = { t: 0.3 };
   // Eli, Dec 14 (5B): blockers show their move a beat earlier: how much more often a hitter sees it, and the most she can
-  var KR_SEEB = { early: 0.12, hi: 0.6 };
+  // Eli, Dec 15: "split second adjustments are already made far too much": a player with years on the sand can hardly
+  // see a block and change her shot at the last moment. k: how much of that seeing is left, for everyone (pro hitters
+  // switched 1 ball in 3 before; with k 0.25 and the rarer partner call, about 1 in 7; college 1 in 11).
+  var KR_SEEB = { early: 0.12, hi: 0.6, k: 0.25 };
   var KR_TAP = { line: 'line', highline: 'line', cross: 'cross', cut: 'cross', middle: 'mid', poke: 'mid', roll: 'mid' };
   function krTellQ(h, plan) { return clamp(KR_TELL.q - KR_TELL.hide * clamp(((h.hit || 50) + aiIQ(h, plan)) / 2 - 40, 0, 50) / 50 - 0.1 * Math.min(1.2, spk(h, 'magician')), KR_TELL.lo, 0.97); }
   function krTellDraw(R, dir, swing, h, plan) {
@@ -129,7 +133,7 @@
     if (r2 >= q) arm = arm === 'hard' ? 'soft' : 'hard';
     return { ap: ap, arm: arm, q: Math.round(q * 100) / 100 };
   }
-  function krTellSee(p, h, plan) { return h ? clamp(0.5 + ((p._rd || 50) - ((h.hit || 50) + aiIQ(h, plan)) / 2 - 10 * Math.min(1.2, spk(h, 'magician'))) / KR_TELL.w, 0, 1) : clamp(((p._rd || 50) - KR_TELL.see0) / (KR_TELL.see1 - KR_TELL.see0), 0, 1); }
+  function krTellSee(p, h, plan) { return h ? clamp(KR_TELL.mid + ((p._rd || 50) - ((h.hit || 50) + aiIQ(h, plan)) / 2 - 10 * Math.min(1.2, spk(h, 'magician'))) / KR_TELL.w, 0, 1) : clamp(((p._rd || 50) - KR_TELL.see0) / (KR_TELL.see1 - KR_TELL.see0), 0, 1); }
   function krTellRead(mix, tell, nt) {
     if (!tell || !mix) return mix;
     var q3 = 1 / 3 + (tell.q - 1 / 3) * nt, q2 = 0.5 + (tell.q - 0.5) * nt, o = {}, tot = 0;
