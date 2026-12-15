@@ -18149,7 +18149,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     floor: 55,                    // a pro coach's reputation does not fade below this
     up: 0.15, upBy: 8,            // a better pair asks when his reputation fits a standing this much better than his pair's, and the pair that asks is at least this many places above them
     eMid: 75,                     // the energy a pro's rating stands for: the world's pro teams play four weeks in five and are never fresh (an assumption)
-    old: 32,                      // a pair with a player this old does not hire a new coach
+    old: 32, last: 2, low: 3,     // a pair near its end does not hire a new coach: a player this old, within this many years of the age she stops at, or (from 25) within this many rating points of the tour's floor
     goalBy: [[0.08, 83], [0.16, 63], [0.32, 50], [0.6, 33], [1, 20]],   // the season's goal by where the pair stands among the pro teams (0 the best): game points of a tour finish
     // what a tour finish is called, by its game points (wdPtsOf: the real points / 6); none of these is a junior finish's number (CO_GOALS)
     goals: [[20, 'a Futures quarterfinal'], [33, 'a Futures title'], [50, 'a Challenge quarterfinal'], [63, 'an Elite16 quarterfinal'], [67, 'a Challenge title'], [75, 'an Elite16 semifinal'], [83, 'an Elite16 medal'], [92, 'an Elite16 final'], [133, 'a world title']]
@@ -18168,12 +18168,14 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function coProRankOfId(c, id) { var T = coProTeams(c); for (var i = 0; i < T.length; i++) if (T[i].p[0].i === id || T[i].p[1].i === id) return i + 1; return 0; }
   // the standing his reputation fits: 0 the best team, 0.5 the middle of the tour (National 65 is the middle, 100 the top twentieth)
   function coProWant(rep) { return clamp(0.5 - (rep - CO_PRO.rep) / (100 - CO_PRO.rep) * 0.45, 0.05, 0.5); }
+  // a player near the end of her career (the world retires a pro at her own age, or from 26 under the tour's floor: wdSeason)
+  function coProLate(c, p) { var age = c.world.y - p.by; return age >= CO_PRO.old || (p.rt && age >= p.rt - CO_PRO.last) || (age >= 25 && p.o < WD_SET.proMin + CO_PRO.low); }
   // the pair that asks: the one nearest the standing his reputation fits that has no coach, is not near its end and is not his own
   // (the id of its first player, or 0)
   function coProPick(c) {
     var W = c.world, T = coProTeams(c), n = T.length, at = Math.round(coProWant(coRep(c)) * (n - 1)), best = 0, bd = 1e9;
     T.forEach(function (t, i) {
-      if (t.p[0].co || t.p[1].co || t.p[0].rv || t.p[1].rv || W.y - t.p[0].by >= CO_PRO.old || W.y - t.p[1].by >= CO_PRO.old) return;
+      if (t.p[0].co || t.p[1].co || t.p[0].rv || t.p[1].rv || coProLate(c, t.p[0]) || coProLate(c, t.p[1])) return;
       var d = Math.abs(i - at) + (i < at ? 0.5 : 0);   // of two as near, the lower one asks
       if (d < bd) { bd = d; best = t.p[0].i; }
     });

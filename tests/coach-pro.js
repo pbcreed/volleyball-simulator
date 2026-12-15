@@ -78,7 +78,9 @@ const LIB = MK + `
       var jobOf = function (c) { var O = coOfferOf(c); return O ? O.job : ''; };
       R.off = [jobOf(ask(64, 14)), jobOf(ask(65, 13)), jobOf(ask(65, 14)), jobOf(ask(100, 20)), jobOf(ask(65, 14, 'club')), jobOf(ask(65, 14, 'colH'))];
       var c65 = ask(65, 14), c100 = ask(100, 20), O65 = coOfferOf(c65), O100 = coOfferOf(c100), q65 = wdById(c65.world, O65.sc), m65 = wdById(c65.world, q65.m);
-      R.offPair = q65.st === 'p' && m65.st === 'p' && m65.m === q65.i && !q65.co && !m65.co && c65.world.y - q65.by < K.old && c65.world.y - m65.by < K.old;
+      R.offPair = q65.st === 'p' && m65.st === 'p' && m65.m === q65.i && !q65.co && !m65.co && [q65, m65].every(function (x) { var age = c65.world.y - x.by; return age < K.old && age < x.rt - K.last && !coProLate(c65, x); });
+      var lateP = cp(q65); lateP.by = c65.world.y - (q65.rt - K.last);
+      R.late = coProLate(c65, lateP) && !coProLate(c65, q65);
       R.rk65 = coProRankOfId(c65, O65.sc); R.rk100 = coProRankOfId(c100, O100.sc); R.teams = coProTeams(c65).length;
       var keep = c65.coach.offer; coOfferCheck(c65);
       R.offOne = c65.coach.offer === keep;
@@ -130,14 +132,17 @@ const LIB = MK + `
       var jq = coPlayers(p, p.coach.pairs[0])[0], j100 = at(p, jq, 100), j30 = at(p, jq, 30);
       R.tiredJ = j100.hit === clamp(Math.round(jq.s.hit), 1, 99) && j30.hit === clamp(Math.round(jq.s.hit * (0.86 + 30 / 700)), 1, 99);
       // 8. the season's goal
-      var g = cp(b), gp = g.coach.pairs[0], ga = gp.a, gb = gp.b; gp.sb = 999; season(g);
+      // (the goal is the subject here, not the end of a career: neither player stops playing in these seasons, whatever the seeded world gave them)
+      var stay = function (cc) { coPlayers(cc, cc.coach.pairs[0]).forEach(function (x) { x.rt = 99; }); return cc; };
+      var why = function (cc) { return coJob(cc) + ' pairs ' + cc.coach.pairs.length + ' met ' + coBook(cc).met + ' miss ' + coBook(cc).miss + ' | ' + cc.news.slice(0, 3).map(function (n) { return n.t; }).join(' | '); };
+      var g = stay(cp(b)), gp = g.coach.pairs[0], ga = gp.a, gb = gp.b; gp.sb = 999; season(g); R.metWhy = why(g);
       R.met = coBook(g).met === 1 && coBook(g).miss === 0 && news(g, /met the season's goal \\(.*\\)\\. They are pleased with their coach\\./) && (coJob(g) !== 'pro' || (g.coach.pairs.length === 1 && goalPts.indexOf(g.coach.pairs[0].goal.s) >= 0 && g.coach.pairs[0].goal.y === g.year));
-      var m = cp(b), mp = m.coach.pairs[0]; mp.goal.s = 999; season(m);
+      var m = stay(cp(b)), mp = m.coach.pairs[0]; mp.goal.s = 999; season(m); R.missWhy = why(m);
       R.miss = coBook(m).miss === 1 && (coJob(m) !== 'pro' || m.coach.pairs[0] !== undefined) && news(m, /missed the season's goal \\(.*\\)\\. Another miss and they will look for another coach\\./);
       R.missKept = coJob(m) === 'pro' && m.coach.pairs.length === 1 && m.coach.pairs[0].miss === 1;
       if (R.missKept) { m.coach.pairs[0].goal.s = 999; delete m.coach.offer; var m2 = cp(m); m2.coach.offer = 'no:pro'; season(m2);
         R.letGo = coJob(m2) === 'pair' && m2.coach.pairs.length === 0 && m2.coach.ret === undefined && stray(m2) === 0 && news(m2, /missed the season's goal for the second year running\\. They have hired another coach\\./) && news(m2, /^You have no pro pair now\\. You are a private coach again/) && coSquadMax(m2) === CO_REC.sq && coSalary(m2) === 0 && coPool(m2, '14U').length > 0;
-        coStepWeek(m2); R.after = m2.week === 2 && coProSit(m2) === null; }
+        R.goWhy = why(m2); coStepWeek(m2); R.after = m2.week === 2 && coProSit(m2) === null; }
       var x = cp(s), xp = x.coach.pairs[0]; coPlayers(x, xp)[0].st = 'x'; coPrune(x);
       R.retired = coJob(x) === 'pair' && x.coach.pairs.length === 0 && stray(x) === 0 && news(x, /are a pair no more: one of them has stopped playing\\./) && x.coach.hist[0].why === 'retired';
       // 9. a better pair
@@ -156,7 +161,7 @@ const LIB = MK + `
     })()`);
     check(R.priv, 'a coach below the tour has no retainer and no prize share, nobody sits out, and nothing of the pro job in his save');
     check(R.off.slice(0, 2).indexOf('pro') < 0 && R.off.slice(2).join() === 'pro,pro,pro,pro', 'a pro pair asks at reputation 65 and level 14, not under either, whatever his job (' + R.off.join(', ') + ')');
-    check(R.offPair, 'the pair that asks is two pro partners with no coach, neither near the end of her career');
+    check(R.offPair && R.late, 'the pair that asks is two pro partners with no coach, neither near the end of her career (under 32 and more than two years from the age she stops at)');
     check(R.rk65 > R.rk100 && R.rk65 >= R.teams * 0.35 && R.rk65 <= R.teams * 0.65 && R.rk100 <= R.teams * 0.15, 'the pair stands where his reputation fits: mid-table at 65 (ranked ' + R.rk65 + ' of ' + R.teams + '), near the top at 100 (ranked ' + R.rk100 + ')');
     check(R.offOne && R.offNo, 'one offer at a time, and a job turned down is not offered again that season');
     check(R.took && R.take, 'taking it ends his junior pair (plain world players again), releases his squad and makes the pro pair two full players of his');
@@ -173,9 +178,9 @@ const LIB = MK + `
     check(R.sitSet && R.sit, 'a tour event sat out: no match that week, nothing in the world\'s results, and both players end the week fresher (energy ' + (R.sitE || []).join(' against ') + ')');
     check(R.tired, 'a pro plays at her rating at energy 75, above it rested and under it tired');
     check(R.tiredJ, 'a junior\'s tiredness rule is unchanged: at her rating rested, under it tired');
-    check(R.met, 'a goal met counts in the record book and the pair is pleased');
-    check(R.miss && R.missKept, 'a goal missed counts, and the pair warns him');
-    check(R.letGo && R.after, 'a second miss in a row and the pair hires another coach: a private coach again with Recruit open, and no player left with a coach\'s sheet');
+    check(R.met, 'a goal met counts in the record book and the pair is pleased' + (R.met ? '' : ' [' + R.metWhy + ']'));
+    check(R.miss && R.missKept, 'a goal missed counts, and the pair warns him' + (R.miss && R.missKept ? '' : ' [' + R.missWhy + ']'));
+    check(R.letGo && R.after, 'a second miss in a row and the pair hires another coach: a private coach again with Recruit open, and no player left with a coach\'s sheet' + (R.letGo && R.after ? '' : ' [' + (R.goWhy || R.missWhy) + ']'));
     check(R.retired, 'a pair one of whom stops playing ends the job the same way');
     check(R.upNo && R.up, 'a better pair asks only when his reputation has outgrown his pair and the pair that asks is at least 8 places above them (' + (R.upRk || []).join(' to ') + ')');
     check(R.upTake, 'taking the better pair leaves the old one as plain world players, with a new retainer');
