@@ -57,12 +57,12 @@
       '<div class="dbar"><span class="dz" style="left:' + (d.zc - d.zw / 2) + '%;width:' + d.zw + '%"></span><span class="dzp" style="left:' + (d.zc - d.zw * DR.perfect / 2) + '%;width:' + (d.zw * DR.perfect) + '%"></span><i id="drillMk"></i></div>' +
       '<div class="xpips dlog">' + d.log.map(function (s) { return '<i class="' + s.toLowerCase() + '" title="' + s + '"></i>'; }).join('') + '</div>' +
       '<div class="row2"><button type="button" class="btn big gobtn" data-act="dtap">TAP!</button><button type="button" class="btn big ghost" data-act="dskip">Stop</button></div></div>';
-    if (cmDrillDone(c)) return '<div class="xcard done"><div class="xtop"><span class="px">' + icon('train', 11) + ' DRILL</span><b class="px">' + (c.dr.m > 1 ? 'x' + c.dr.m.toFixed(2) : 'x1.00') + '</b></div>' +
+    if (cmDrillDone(c)) return '<div class="xcard done"><div class="xtop"><span class="px">' + icon('train', 11) + ' Drill</span><b class="px">' + (c.dr.m > 1 ? 'x' + c.dr.m.toFixed(2) : 'x1.00') + '</b></div>' +
       '<span class="mini">' + esc(CM_DRILLN[c.dr.k]) + ': ' + esc((c.dr.l || []).join(', ')) + '. ' + SKL[c.dr.k] + ' training for the rest of the week.</span></div>';
     if (!cmDrillCan(c)) return '';
     var L = cmDrillLeft(c), ks = Object.keys(CM_DRILLN).filter(function (k) { return L[k] > 0; });
     ks.sort(function (a, b) { return L[b] - L[a]; });
-    return '<div class="xcard"><div class="xtop"><span class="px">' + icon('train', 11) + ' DRILL</span>' + infoChip('Drills', DR_TIP) + '</div>' +
+    return '<div class="xcard"><div class="xtop"><span class="px">' + icon('train', 11) + ' Drill</span>' + infoChip('Drills', DR_TIP) + '</div>' +
       '<div class="dpick">' + ks.map(function (k) { return '<button type="button" class="btn ghost" data-act="drill" data-k="' + k + '">' + SKL[k] + ' <span class="mini">' + (Math.round(L[k] * 2) / 2) + ' h</span></button>'; }).join('') + '</div></div>';
   }
   // computer: Space or Enter taps while a drill is on screen (before the clock's own Space, src/34a)

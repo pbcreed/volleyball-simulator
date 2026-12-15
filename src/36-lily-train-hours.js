@@ -23,7 +23,7 @@
   }
   function hbSet(w, k, v) {
     var o = C.cm; if (!o || cmBusy) return;
-    var mx = trMax(trBudgetCM(o)); v = clamp(Math.round((+v || 0) * 2) / 2, 0, mx);
+    var mx = k === 'rec' ? TR_RECMAX : trMax(trBudgetCM(o)); v = clamp(Math.round((+v || 0) * 2) / 2, 0, mx);
     if (o.tr && (o.tr[k] || 0) === v) return;
     trSet(w, k, v); trLive(w); save();
   }
@@ -64,11 +64,11 @@
   // the scene is always the sand, so the caption names the main drill done on it; weights, film and recovery go in an Also note
   var SAND_K = ['serve', 'pass', 'set', 'hit', 'block', 'def', 'plyo', 'cond', 'sand'], OFF_K = [['str', 'weight room'], ['mental', 'film'], ['rec', 'recovery']];
   function trSandTop(t) { var b = 'rec', bv = 0; t = t || {}; TRK.forEach(function (k) { if (SAND_K.indexOf(k) >= 0 && (t[k] || 0) > bv) { bv = t[k]; b = k; } }); return { k: b, h: bv, t: t }; }
-  function stripCapHtml(T) { return '<b class="nowK">NOW</b><span><span class="nowP">Now drilling: </span><span class="nowD">' + esc(DRILL_N[T.k] || DRILL_N.rec) + '</span>' + (T.h ? ' · ' + T.h + ' h' : '') + '</span>'; }
+  function stripCapHtml(T) { return '<b class="nowK">NOW</b><span><span class="nowP">Now drilling: </span><span class="nowD">' + esc(DRILL_N[T.k] || DRILL_N.rec) + '</span>' + (T.h ? ', ' + T.h + ' h' : '') + '</span>'; }
   function stripMostHtml(T) {
     var L = OFF_K.filter(function (o) { return (T.t[o[0]] || 0) > 0 && !(o[0] === 'rec' && T.k === 'rec'); }).sort(function (a, b) { return (T.t[b[0]] || 0) - (T.t[a[0]] || 0); });
     if (LAY() === 'phone') L = L.slice(0, 2);
-    return L.length ? 'Also: ' + L.map(function (o) { return '<b>' + o[1] + '</b> ' + T.t[o[0]] + ' h'; }).join(' · ') : '';
+    return L.length ? 'Also: ' + L.map(function (o) { return '<b>' + o[1] + '</b> ' + T.t[o[0]] + ' h'; }).join(', ') : '';
   }
   function stripLive(m, t) {
     var T = trSandTop(t), a = $('stripNow-' + m), b = $('stripMost-' + m), cv = $('strip-' + m); if (!a) return;
@@ -132,7 +132,7 @@
         var nm = SKL[k] || TRL[k], N = trNow(o, k), isS = N.v != null;
         var rate = isS ? '<span class="rcap"><b id="trv-' + w + '-' + k + '">' + N.v + '</b><span class="rbars"><span class="cbar2" tabindex="0"' + tipA(nm + ' ' + N.v, 'Ceiling ' + N.cap + ' (the red tick). The thin bar under it is her [[xp|XP]] toward the next point: it fills a little each day she trains ' + nm + '.') + '><i id="trc-' + w + '-' + k + '" style="width:' + N.v + '%"></i><s style="left:' + N.cap + '%"></s></span><span class="xpm" aria-hidden="true"><i id="trx-' + w + '-' + k + '" style="width:' + N.pr + '%"></i></span></span></span>' : '<span class="rnow">' + N.t + '</span>';
         if (w === 'cm') {
-          var hb = hbHtml(w, k, nm, t[k] || 0, mx, TRB.indexOf(k) >= 0);
+          var hb = hbHtml(w, k, nm, Math.min(t[k] || 0, k === 'rec' ? TR_RECMAX : mx), k === 'rec' ? TR_RECMAX : mx, TRB.indexOf(k) >= 0);
           if (ph) return '<div class="trrow3"><span class="trn tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span>' + rate + '<b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</span>' + hb + '</div>';
           return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span></th><td class="thb">' + hb + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</td><td>' + rate + '</td><td class="tnx"' + (isS ? ' id="trn-' + w + '-' + k + '">' + N.nx + ' XP' : '>') + '</td></tr>';
         }
@@ -143,8 +143,8 @@
     var pre = [['bal', 'Balanced', 'Skills first, steady body work.'], ['skill', 'Skill focus', 'Most hours on ' + SKL[weak] + ', the weakest skill that matters for the role.'], ['athl', 'Athletic', 'Strength, jump and sand speed get the big share.'], ['taper', 'Taper', 'Light week, legs fresh for an event: no lifting or plyos.'], ['rest', 'Rest', 'Recovery only.']];
     if (he && REAL && !testerOn() && realAvgHours()) pre.push(['real', 'My real week', 'The average of your last four logged weeks from the Quest Log.']);
     var realC = ro ? '<div class="realc"><b>Real week</b> · uses what you logged: ' + (Math.round(trLoad(t) * 2) / 2) + ' h (' + Object.keys(T.real.n).filter(function (k) { return REAL_MAP[k]; }).map(function (k) { return T.real.n[k] + ' ' + ({ full: 'full-body', court: 'court', mob: 'stretch', vert: 'vertical', rope: 'rope', sleep: 'sleep' })[k]; }).join(', ') + ')' + infoChip('Real week', 'From your Quest Log, synced on request. See [[realweek|real week]]. How logs turn into hours:\n' + Object.keys(REAL_ML).map(function (k) { return '· ' + REAL_ML[k]; }).join('\n')) + '<button type="button" class="btn ghost" ' + at + '="realoff">Use the sliders instead</button></div>' : (he && C.ec.realOn === false && realWeek(o.year, o.week) ? '<div class="realc">Real data exists for this week. <button type="button" class="btn ghost" ' + at + '="realon">Use my real week</button></div>' : '');
-    var table = ph ? '<div class="trlist"><div class="trlh"><span>Skills</span><span>Hours · this week</span></div>' + rows(TRS) + '<div class="trlh"><span>Body</span><span></span></div>' + rows(TRB) + '</div>'
-      : '<div class="trtw"><table class="trt' + (w === 'cm' ? ' hbt' : '') + '"><thead><tr><th scope="col">Skills</th><th scope="col">' + (w === 'cm' ? 'Half-hours' : 'Hours') + '</th><th scope="col"></th><th scope="col">This week</th><th scope="col">Rating · ceiling</th><th scope="col">To next point</th></tr></thead><tbody>' + rows(TRS) + '</tbody><thead><tr><th scope="col">Body</th><th></th><th></th><th scope="col">This week</th><th scope="col">Now</th><th></th></tr></thead><tbody>' + rows(TRB) + '</tbody></table></div>';
+    var table = ph ? '<div class="trlist"><div class="trlh"><span>Skills</span><span>Hours this week</span></div>' + rows(TRS) + '<div class="trlh"><span>Body</span><span></span></div>' + rows(TRB) + '</div>'
+      : '<div class="trtw"><table class="trt' + (w === 'cm' ? ' hbt' : '') + '"><thead><tr><th scope="col">Skills</th><th scope="col">' + (w === 'cm' ? 'Half-hours' : 'Hours') + '</th><th scope="col"></th><th scope="col">This week</th><th scope="col">Rating and ceiling</th><th scope="col">To next point</th></tr></thead><tbody>' + rows(TRS) + '</tbody><thead><tr><th scope="col">Body</th><th></th><th></th><th scope="col">This week</th><th scope="col">Now</th><th></th></tr></thead><tbody>' + rows(TRB) + '</tbody></table></div>';
     return '<section class="panel trp" id="trp-' + w + '"><div class="ptitle">Weekly hours' + infoChip('Weekly hours', (w === 'cm' ? trStageTxt(o) + '. ' : 'Bare\'s volleyball time depends on the week plan (more in summer). ') + 'Split the hours however you like; the split carries over week to week. Spreading hours usually beats piling them on. See [[budget|hours budget]] and [[xp|XP]].') + (ro ? '' : '<div class="trpre">' + pre.map(function (p) { return '<button type="button" class="btn ghost" ' + at + '="trp" data-v="' + p[0] + '"' + (w === 'cm' ? ' aria-pressed="' + trPresetOn(w, p[0]) + '"' : '') + tipA(p[1], p[2]) + '>' + p[1] + '</button>'; }).join('') + '</div>') + '</div>' + realC +
       '<div id="trs-' + w + '">' + trSumHtml(D) + '</div>' + table +
       (w === 'cm' ? '<div class="trfoot"><label class="mochk"><input type="checkbox" data-cm="taper"' + (o.trTaper ? ' checked' : '') + '> Taper the week before an event' + infoChip('Auto-taper', 'The week before an event: no lifting or plyos and 40% fewer skill hours. Heavy leg work right before a tournament lowers that week\'s [[vert|vertical]].') + '</label><button type="button" class="btn ghost" data-act="week">' + (o.inj ? 'Rest 1 week' : 'Train 1 week only') + '</button></div>' : '') + '</section>';
