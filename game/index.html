@@ -8811,6 +8811,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return Math.max(at.t - up + BLOCK_READ / 1000, at.t + tn - rise);
   }
   // the cues that animate the recording: run-ups, jumps and contacts, each at its recorded time (seconds)
+  // Eli, Dec 16 (4): "I've never seen my character dive in a key rally." The recording marks a dig made at full stretch
+  // (the engine's dive: about a quarter of digs), but the replay drew every dig as a standing bump. It now draws the dive.
+  var TLR_DIVE = { lead: 0.28, hold: 0.75 };
+  function tlrDive(tl, a, e) { return !!(a.dive || (e && e.dive)); }
   function tlrCues(r, tl) {
     var q = [], A = arena.sides, me = play.krCi || 0, EV = tlrEvs(r, tl);
     // Legend in the replay (Eli, Dec 7): the hit that ends the point and great digs are hero shots. Dec 8 (3B): by the same
@@ -8853,6 +8857,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         cue(a.t, function () { pl.swingT = arena.clock; pl.swK = SWK_SERVE[ty] || 'none'; if (!sj) pl.pose = 'ready'; touch('serve', 1, ({ basic: 'lob', sky: 'lob', topspin: 'hard' })[ty] || 'float')(); });
         cue(a.t + 0.5, function () { if (pl.pose === 'serve') pl.pose = 'ready'; });   // landed: she runs in as herself, not in the serve pose (Dec 8)
       } else if (a.a === 'pass' || a.a === 'dig' || a.a === 'beat') {
+        if (tlrDive(tl, a, e)) {   // Eli, Dec 16 (4): a dig at full stretch is drawn as the dive normal play draws
+          cue(a.t - TLR_DIVE.lead, function () { var c = tlrPt(tl, a); pl.tx = c.x; pl.td = c.d; pl.pose = 'dive'; });
+          cue(a.t + TLR_DIVE.hold, function () { if (pl.pose === 'dive') pl.pose = 'ready'; });
+        }
         cue(tlrPrep(tl, a, 0.4), function () { pl.bumpPrepT = arena.clock; });
         cue(a.t, function () { pl.bumpT = arena.clock; touch(a.a === 'beat' || e && e.a === 'dig' && !e.free ? 'dig' : 'bump')(); });
       } else if (a.a === 'set') {
@@ -8929,6 +8937,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // sprites' own, so a spike met the ball about a head above her hand. Within TLR_HAND.w seconds of each touch the drawn
   // ball eases onto her hand (normal play's hand(), src/21): exactly there at the touch, the recorded flight elsewhere.
   var TLR_HAND = { w: 0.2 };
+  // where her hands are: normal play's hand(), or at full stretch in a dive (normal play's dive, src/21)
+  function tlrHandOf(pl) {
+    if (!pl.diveOn) return hand(pl);
+    var de = arena.clock - pl.diveT0, fw = pl.diveDir ? pl.diveDir * (arena.flip ? -1 : 1) : (pl.side === 0 ? 1 : -1), hp = de < 90 ? 7 : de < 430 ? 6.5 + 7 * Math.sin(Math.PI * (de - 90) / 340) : 3;
+    return { x: pl.x + fw * 15, d: pl.d, z: hp / (0.9 + 0.1 * pl.d) };
+  }
   function tlrHand(R, q) {
     var tl = R.tl, best = null, bw = 0;
     for (var j = 0; j < tl.acts.length; j++) {
@@ -8937,7 +8951,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var pl = arena.sides[a.s] && arena.sides[a.s][a.i]; if (pl) { best = pl; bw = u; }
     }
     if (!best) return q;
-    var h = hand(best), w = bw * bw * (3 - 2 * bw);
+    var h = tlrHandOf(best), w = bw * bw * (3 - 2 * bw);
     return { x: q.x + (h.x - q.x) * w, d: q.d + (h.d - q.d) * w, z: q.z + (h.z - q.z) * w };
   }
   function tlrBall(R) {
