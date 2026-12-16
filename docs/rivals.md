@@ -127,7 +127,7 @@ No engine rule changed. Who Lily's rivals are changed, and the hidden lift went 
 | OVR at 26 | 66.8 | 66.8 |
 | Titles | 3.5 | 6.0 |
 | Matches | 312 | 305 |
-| Matches against a rival | 49 | 92 |
+| Matches played against a rival | 49 | 61 |
 | Rivalries in a career | 6.0 (two assigned at each of three stages) | 6.3 (the lifelong rival and about five earned, two or fewer at a time) |
 
-  Wins between seeds range from 24% to 43% before and 32% to 52% after, so the 3 points are inside the spread; the direction fits the lift going. Lily meets a rival about twice as often because there are up to three at a time and an earned rival is by definition a team she keeps drawing. The lifelong rival's record after 14 years ran from 6-19 to 17-5 across the six careers (most of it before the pro tour, where they meet only when the draw brings them). The weekly re-tune has these numbers to work from; Stage 4 changes rival matches again.
+  Wins between seeds range from 24% to 43% before and 32% to 52% after, so the 3 points are inside the spread; the direction fits the lift going. Lily plays a rival about a quarter more often because there are up to three at a time. (A rival's head-to-head also counts the meetings before she became one, so the records on Team add up to more: 92 a career.) The lifelong rival's record after 14 years ran from 6-19 to 17-5 across the six careers (most of it before the pro tour, where they meet only when the draw brings them). The weekly re-tune has these numbers to work from; Stage 4 changes rival matches again.

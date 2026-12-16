@@ -3,12 +3,12 @@
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
 
-## With people as rivals and no lift, Lily meets a rival twice as often and wins a little more · December 16, 2026
+## With people as rivals and no lift, Lily meets a rival a little more often and wins a little more · December 16, 2026
 **Author:** Claude (partners and rivals, stage 3) · **Status:** finding, waiting on Eli (weekly re-tune; Stage 4 changes rival matches again) · **Version:** the "lifelong and earned rivals" pull request
-- **Measured, not seen in play** (seeded careers, age 12 to 26, six seeds, the build before and after): wins 35.0% to 38.1%, OVR at 26 the same (66.8), titles 3.5 to 6.0, matches against a rival 49 to 92 in a career. Full table: `docs/rivals.md`, section 9.
+- **Measured, not seen in play** (seeded careers, age 12 to 26, six seeds, the build before and after): wins 35.0% to 38.1%, OVR at 26 the same (66.8), titles 3.5 to 6.0, matches played against a rival 49 to 61 in a career. Full table: `docs/rivals.md`, section 9.
 - **Why:** the hidden lift (2 to 5 rating points against Lily only) went with the assigned pairs, as Eli's pick 2D asked. And there are up to three rivals at a time now (the lifelong one and two earned), each met in the same 22% of rounds when she is at Lily's level.
 - **Also seen in the numbers:** in one career of six the lifelong rival turned pro at 19 while Lily went to college, so they did not meet for four years (16-3 at 18, still 16-3 at 22); Team and Home say where she is.
-- **Options for the re-tune:** (A) leave it until Stage 4's heat is in, then tune once; (B) lower how often a rival is drawn (`RV_SET.meet`) so rival matches stay near 50 a career; (C) have the lifelong rival follow Lily's path (college when Lily goes) so they always share a level.
+- **Options for the re-tune:** (A) leave it until Stage 4's heat is in, then tune once; (B) lower how often a rival is drawn (`RV_SET.meet`) so rival matches stay near 50 a career, or bring the lift's 3 points back another way; (C) have the lifelong rival follow Lily's path (college when Lily goes) so they always share a level.
 
 ## Staying with one partner all career loses far more than changing every season · December 16, 2026
 **Author:** Claude (partners and rivals, stage 2) · **Status:** finding, waiting on Eli (weekly re-tune) · **Version:** the "partner as a person" pull request
