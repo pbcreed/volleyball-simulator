@@ -93,7 +93,7 @@
     else if (sub === 'abil') body = abPanelHtml(c, 'Lily', 'data-act');
     else if (sub === 'spec') body = specPanelHtml(c);
     else if (sub === 'shop') body = cmShopHtml();
-    else body = stripHtml('cm', c.tr, 'Lily', '<span class="bchip coachN" tabindex="0"' + tipA('Coach', cmCoachTip(c)) + '>Coach\'s note</span>') + trPanelHtml('cm') + '<section class="panel">' + dsubHtml(c, 'data-act') + '</section>';   // defense's three skills sit with the hours (Eli, Dec 15)
+    else body = stripHtml('cm', c.tr, 'Lily') + trPanelHtml('cm') + '<section class="panel">' + dsubHtml(c, 'data-act') + '</section>';   // defense's three skills sit with the hours (Eli, Dec 15); no Coach's note: it only named her weakest skill (Eli, Dec 16)
     return cmAlertHtml('train') + scrHead('Training', subTabs(subs, sub, 'data-act')) + body;
   }
   function cmInboxScreen() { var h = '<section class="panel inboxp">' + inboxHtml(CM, bubble, 'cm') + '</section>'; inboxSeen(CM); return h; }

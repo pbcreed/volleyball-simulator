@@ -334,21 +334,46 @@
   document.addEventListener('keydown', function (e) { if (IBX_OPEN && e.key === 'Escape' && CM) { e.stopImmediatePropagation(); e.preventDefault(); ibxSet(false); } }, true);
   function cmHudHtml() {
     var c = CM, o = cmOvr(c.s), E = Math.round(c.energy), nd = cmNeedsYou(c), ns = c.retired ? '' : cmNextStop(c), S = cmShopCfg(c);
-    var chips = [
-      bChip('Rank', '#' + cmRank(), cmRankLbl(), Math.round(c.pts) + ' [[rank|ranking points]] this season. ' + cmRankLbl() + '.'),
-      bChip('Record', c.rec.w + '-' + c.rec.l, 'Career record', 'This season: ' + c.season.w + '-' + c.season.l + (c.season.best ? ', best finish ' + c.season.best : '') + '.'),
-      bChip('Energy', E, 'Energy', E + ' of 100 now. See [[energy]].', E < 25 ? 'bad' : E < 45 ? 'warn' : ''),
-      c.inj ? bChip('Health', esc(cmInjName(c)) + ' · ' + c.inj + ' wk', 'Injured', 'Out ' + c.inj + ' more week' + (c.inj > 1 ? 's' : '') + '. Training turns into recovery until then.', 'bad') : bChip('Health', '<i class="hdot" aria-hidden="true"></i>Healthy', 'Healthy', 'No injuries. Keep the [[injury]] risk down with [[recovery]] hours and by staying near the [[budget|hours budget]].'),
-      bChip(S.key === 'bud' ? 'Club budget' : S.key === 'nil' ? 'NIL' : 'Prize money', money(S.bal), S.title.charAt(0) + S.title.slice(1).toLowerCase(), S.intro + ' ' + S.tip),
-      bChip('Wk ' + c.week, cmMon(c.week) + ' ' + c.year, 'Calendar', 'Week ' + c.week + ' of 52. Her birthday is week ' + CM_BDAY + '.')
-    ];
-    var who = '<div class="bwho">' + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<div><div class="bnm">Lily <span class="bovr"' + tipA('OVR ' + Math.round(o), SK.map(function (k) { return SKL[k] + ' ' + c.s[k]; }).join(' · ') + '\nSee [[ovr|OVR]].') + ' tabindex="0">' + Math.round(o) + '</span></div><div class="bsub">Age ' + c.age + ' · ' + esc(cmStageLbl()) + (c.spec && specTxt(c.spec) ? ' · ' + esc(specTxt(c.spec)) : '') + '</div></div></div>';
     var lk = cmLook(c);
     if (LAY() === 'phone') {
       var all = 'OVR ' + Math.round(o) + ' · ' + cmRankLbl() + '\nRecord ' + c.rec.w + '-' + c.rec.l + ' (this season ' + c.season.w + '-' + c.season.l + ')\n[[energy|Energy]] ' + E + (c.inj ? ' · injured, out ' + c.inj + ' wk' : ' · healthy') + '\n' + S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '\nWeek ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year;
       return '<div class="phbar">' + bmHtml() + '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + clkHtml(c) + contBtn('cm', nd, ns) + '</div>');
     }
-    return '<div class="bbar">' + bmHtml() + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : ibxBtn(c) + clkHtml(c) + contBtn('cm', nd, ns)) + '</div>';
+    return '<div class="bbar fp">' + bmHtml() + (lk === 'college' ? lookCrestHtml(c) : '') + cmHudWho(c, o) + cmHudStats(c, E, S) + '<span class="bsp"></span>' + (c.retired ? '' : ibxBtn(c) + clkHtml(c) + contBtn('cm', nd, ns)) + cmSeasonStrip(c) + '</div>';
+  }
+  /* the computer's top bar, Frostpunk style (Eli, Dec 16: "Icon, Number, small bar underneath"; picks 1C 2C 3A 4C, 5: "No
+     portrait, that requires a real artist. Name, OVR, and age only"). Three readouts that run down (energy, health, money),
+     each an icon (its name in the tooltip and for screen readers), a number and a small bar of this week's change: green to
+     the right when it went up since the week began, red to the left when it went down. Rank and record live on Home and Career.
+     The date is a strip of the season's 52 weeks along the bottom. The phone keeps its own strip (6B). */
+  function cmHudWho(c, o) {
+    var t = 'Age ' + c.age + ' · ' + cmStageLbl() + (c.spec && specTxt(c.spec) ? '\n' + specTxt(c.spec) : '') + '\n' + SK.map(function (k) { return SKL[k] + ' ' + c.s[k]; }).join(' · ') + '\nSee [[ovr|OVR]].';
+    return '<div class="bwho fpw tt" tabindex="0"' + tipA('Lily', t) + '><span class="bnm">Lily</span> <span class="bovr">' + Math.round(o) + '</span> <span class="bage">Age ' + c.age + '</span></div>';
+  }
+  function cmHudTrend(d) {   // d: -1 (down a lot) to 1 (up a lot); 0 or no week-start record: an empty bar
+    var w = Math.round(Math.min(1, Math.abs(d || 0)) * 100);
+    return '<span class="htr" aria-hidden="true"><span>' + (d < 0 ? '<i class="dn" style="width:' + w + '%"></i>' : '') + '</span><span>' + (d > 0 ? '<i class="up" style="width:' + w + '%"></i>' : '') + '</span></span>';
+  }
+  function cmHudStats(c, E, S) {
+    var W = c.wk0 && c.wk0.w === cmAbsW(c) ? c.wk0 : null, sgn = function (x) { return x > 0 ? '+' + x : '' + x; };
+    var dE = W ? E - W.e : 0, dM = W ? S.bal - W.m : 0, dI = W ? W.inj - (c.inj || 0) : 0;
+    var st = function (ic, nm, val, tip, d, cls) { return '<span class="hst' + (cls ? ' ' + cls : '') + ' tt" tabindex="0"' + tipA(nm, tip) + '>' + icon(ic, 16) + '<span class="hv"><span class="sr">' + nm + ' </span><b>' + val + '</b>' + cmHudTrend(d) + '</span></span>'; };
+    var wk = function (x, u) { return W ? (x ? ' This week: ' + x + u + '.' : ' No change this week.') : ''; };
+    var mn = S.key === 'bud' ? 'Club budget' : S.key === 'nil' ? 'NIL' : 'Prize money';
+    return '<div class="bstats">' +
+      st('bolt', 'Energy', E, E + ' of 100 now.' + wk(dE ? sgn(dE) : 0, '') + ' See [[energy]].', dE / 30, E < 25 ? 'bad' : E < 45 ? 'warn' : '') +
+      (c.inj ? st('heart', 'Health', c.inj + ' wk', 'Injured: ' + esc(cmInjName(c)) + '. Out ' + c.inj + ' more week' + (c.inj > 1 ? 's' : '') + '. Training turns into recovery until then.', dI ? (dI > 0 ? 0.6 : -1) : 0, 'bad')
+        : st('heart', 'Health', 'Fit', 'Healthy: no injuries.' + (W && W.inj ? ' Back from injury this week.' : '') + ' Keep the [[injury]] risk down with [[recovery]] hours and by staying near the [[budget|hours budget]].', W && W.inj ? 1 : 0)) +
+      st('coin', mn, money(S.bal), S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '.' + (W && dM ? ' This week: ' + (dM > 0 ? '+' : '-') + money(Math.abs(dM)) + '.' : W ? ' No change this week.' : '') + ' ' + S.intro + ' ' + S.tip, dM ? (dM > 0 ? 1 : -1) * Math.min(1, Math.abs(dM) / Math.max(100, Math.abs(W.m) * 0.5)) : 0) +
+      '</div>';
+  }
+  function cmSeasonStrip(c) {   // 4C: the season's weeks: played, this week, still to come; events marked in their tier's color
+    var ev = {}; try { cmEvents().forEach(function (e) { ev[e.w] = e; }); } catch (x) {}
+    var cells = '', e0 = ev[c.week];
+    for (var w = 1; w <= 52; w++) { var e = ev[w]; cells += '<i class="' + (w < c.week ? 'd' : w === c.week ? 'n' : '') + (e ? ' e' : '') + (w === CM_BDAY ? ' b' : '') + '"' + (e ? ' style="--ec:var(' + (CM_TIERC[e.tier] || '--sand') + ')"' : '') + '></i>'; }
+    var nx = Object.keys(ev).map(Number).filter(function (w) { return w > c.week; }).sort(function (a, b) { return a - b; })[0];
+    var t = 'Week ' + c.week + ' of 52 · ' + cmMon(c.week) + ' ' + c.year + (e0 ? '\nThis week: ' + e0.name : '') + (nx ? '\nNext event: ' + ev[nx].name + ', in ' + (nx - c.week) + ' week' + (nx - c.week === 1 ? '' : 's') : '') + '\nHer birthday is week ' + CM_BDAY + '. Opens the calendar.';
+    return '<button type="button" class="bseason" data-act="tab" data-v="cal"' + tipA('Week ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year, t) + ' aria-label="Week ' + c.week + ' of 52, ' + cmMon(c.week) + ' ' + c.year + '. Open the calendar"><span class="sr">Wk ' + c.week + ' </span>' + cells + '</button>';
   }
   function cmWatch(c) {
     var L = [], at = 'data-act', nd = cmNeedsYou(c);
