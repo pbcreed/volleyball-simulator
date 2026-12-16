@@ -9,10 +9,10 @@ Codex and Claude can add proposed feedback here. Include the game version, what 
 - **Read in the save:** of 421 players playing in that world, 84 names belong to more than one player (one name to four). It was so before this work; rivals as people, with their partners named, make it show.
 - **Options:** (A) leave it, as real tours have shared names too; (B) the world never gives a name to two players who are playing at once (changes who is in a seeded world, so seeded careers play out differently); (C) keep the world and show something extra only when two names on one screen match (a middle initial or a birth year).
 
-## Heat and rivals who adapt: results unchanged, reputation a little higher · December 16, 2026
+## Heat and rivals who adapt: results unchanged, reputation probably a little higher · December 16, 2026
 **Author:** Claude (partners and rivals, stage 4) · **Status:** finding, for the weekly re-tune · **Version:** the "heat and rivals who adapt" pull request
 - **Measured, not seen in play** (seeded careers, age 12 to 26, 24 seeds, the build before and after): wins 40.5% to 41.4% (a difference of 0.9 with a margin of about 1.6), OVR at 26 67.0 to 67.3, reputation at 26 43.1 to 47.5, money $40,400 to $41,100. Full table: `docs/rivals.md`, section 10.
-- **Reputation:** a rival match now adds or takes reputation, and Lily wins about half of them, with a win worth twice a loss, so reputation drifts up about 4 points by 26. Options: (A) leave it; (B) make a win and a loss worth the same (`RV_HEAT.rep`, `repL`); (C) let the weekly fade take it back.
+- **Reputation:** a rival match now adds or takes reputation, and Lily wins about half of them, with a win worth twice a loss, so reputation drifts up: 4.4 points at 26 as measured, with a margin of about 2.1 (the rule itself predicts about 2). Options: (A) leave it; (B) make a win and a loss worth the same (`RV_HEAT.rep`, `repL`); (C) let the weekly fade take it back.
 - **Heat fills up fast in youth:** a rival met five or more times a season sits near 100. Options: (A) leave it, since those are the rivalries that should be hottest; (B) cool faster (`RV_HEAT.cool`); (C) add less a meeting.
 - **A note on measuring:** six seeded careers are too few for a balance claim (they showed +7 points of wins here; 24 showed +0.9). Section 9 of `docs/rivals.md` was re-measured with 24; the table in section 8 was made with six.
 
