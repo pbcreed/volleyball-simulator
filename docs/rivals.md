@@ -69,4 +69,4 @@ Each stage is one pull request and is done when its checks pass. Stages 0 to 2 c
 - **Older saves** (`rvHomeFix` in `migrate()`): the copies `a, b, la, lb` are dropped once. If a rival was shown with a look her world player would not give, that look becomes the world player's kept look (`lk`), so she looks the same. A rival with no world players (a career that ended before the world) keeps her copies, and the view returns them.
 - **Rules in one part:** `cmRivals`, `cmWorldRival`, `cmRivalOf`, `rvLift`, `rvResult`, `rvNow`, `rvById`. Renaming a rival (`cmRename`, `src/30b`) writes the world player only.
 - **One visible difference:** a rival across the net now always wears her own look. Before, the two looks could be swapped when the world listed the pair in the other order.
-- **Checked:** three seeded careers from 12 to 24 (first option everywhere) are identical to `main`, save for the dropped copies. Fixture `v140-lily-rivals-one-home.json`.
+- **Checked:** three seeded careers from 12 to 24 (first option everywhere) are identical to `main`, save for the dropped copies. Fixture `v141-lily-rivals-one-home.json`.
