@@ -232,6 +232,8 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
     var hs = Array.prototype.filter.call(document.querySelectorAll('.sheet .sheeth .btn:not(.unitb)'), function (b) { return vis(b) && !b.closest('#askSheet'); })[0];
     if (hs) { hs.click(); return done(); }
     if (ST.on && ST.dr && !$('arena').hidden) { stDrawer(ST.dr); return done(); }
+    // a match on screen with its controls put away: Escape brings them up (src/23); the next Escape opens the main menu
+    if (ST.on && !$('arena').hidden && $('menu').hidden && play && !play.done && !$('arena').classList.contains('stui')) { stUi(true); return done(); }
   }, true);
   $('menuBtn').addEventListener('click', mmOpen);
   function applyBig() { document.body.classList.toggle('bigpic', bigOn()); }

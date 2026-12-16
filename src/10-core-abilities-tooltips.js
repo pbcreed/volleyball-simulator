@@ -65,12 +65,13 @@
   function hashN(t) { var h = 7; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h >>> 0; }
   // seeded dice: the engine, playback and replays all use it, so it lives here with hashN
   function srng(seed) { var a = seed >>> 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  // defense is three things: reading the hitter, controlling hard balls, and refusing to let anything drop
+  // defense is three things: reading the hitter, controlling hard balls, and refusing to let anything drop. Without saved
+  // splits they come from her name: hn, the name she was made with, when she has been renamed (so a rename plays the same)
   function dsubOf(p, k) {
     if (p[k] != null) return p[k];
     var d = p.def != null ? p.def : 50;
     if (p.ds) return clamp(Math.round(d + (p.ds[k] || 0)), 1, 99);
-    var h = hashN(p.name || p.id), o = { rd: (h & 15) - 7.5, dg: ((h >> 4) & 15) - 7.5, ef: ((h >> 8) & 15) - 7.5 }, m = (o.rd + o.dg + o.ef) / 3;
+    var h = hashN(p.hn || p.name || p.id), o = { rd: (h & 15) - 7.5, dg: ((h >> 4) & 15) - 7.5, ef: ((h >> 8) & 15) - 7.5 }, m = (o.rd + o.dg + o.ef) / 3;
     return clamp(Math.round(d + (o[k] - m) * 0.8), 1, 99);
   }
   function abSk(p, sk) { return DSL[sk] ? dsubOf(p, sk) : (p[sk] || 0); }

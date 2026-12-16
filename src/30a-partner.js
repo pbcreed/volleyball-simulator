@@ -9,7 +9,7 @@
      These rules use only plain JavaScript, the world (src/17) and the shared helpers in PT_NEEDS: tests/partners.js runs
      them in Node with nothing else. */
   var PT_NEEDS = ['SK', 'clamp', 'rnd', 'oneOf', 'hashN', 'cmOvr', 'cmNeed', 'cmAgeMult', 'fpDrop'];   // fpDrop: src/18
-  var PT_SELF = { n: 'name', lk: 'look', s: 's', xp: 'xp', bd: 'bd', g: 'g' };   // world player field: old c.partner field (a = arch, below)
+  var PT_SELF = { n: 'name', n0: 'n0', lk: 'look', s: 's', xp: 'xp', bd: 'bd', g: 'g' };   // world player field: old c.partner field (a = arch, below); n0: the name she was made with, once renamed (src/30b)
   var PT_CHEM = { match: 3, week: 0.4, max: 100 };   // chemistry: per match together, per training week together, top
   var CM_PGROW = { rising: 6.6, steady: 4.6, peaked: 0 };   // weekly XP base by growth (see ptGrow)
   var CM_TRAITS = {
@@ -273,6 +273,9 @@
      chemistry grows faster, she writes a scouting note before each match, and she helps settle a talk about leaving. ---- */
   var PT_COACH = { fee: 0.1, chem: 1.5, talk: 0.15 };
   function ptCoach(c) { return !!(c && c.partner && !c.partner.sub && c.partner.tc); }
+  // a coach who scouts the next opponent (Eli, Dec 16, 7B: "Scouting report should only be available with a coach"): her
+  // college's head coach while she is in college, or the team coach she and her partner hire as pros; juniors have none
+  function cmHasCoach(c) { return !!(c && ((c.stage === 'college' && c.school) || ptCoach(c))); }
   function ptCoachSet(c, on) { var r = c.partner; if (!r || r.sub) return; r.tc = on ? { y: c.year, w: c.week } : null; }
   // the coach's share of a prize (Lily's share, after the partner split)
   function ptCoachFee(c, prize) { return ptCoach(c) && prize > 0 ? Math.round(prize * PT_COACH.fee) : 0; }

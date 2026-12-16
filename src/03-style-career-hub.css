@@ -575,3 +575,9 @@ button.corow:hover, button.corow:focus-visible { background: color-mix(in srgb, 
 /* Coach Mode, the college jobs: the lineup and the dual's score */
 .colu { flex-wrap: wrap; } .colu > b:first-child { flex: 0 0 76px; } .colu .colun { display: flex; gap: 6px; flex: 0 1 auto; align-items: center; } .colu .colun span { padding: 0 4px; } .colu > b:last-child { margin-left: auto; }
 .codual { background: color-mix(in srgb, var(--sand) 18%, transparent); margin-bottom: 8px; } .codual b { font-family: var(--f-ui2, inherit); }
+/* renaming a player on Team (src/32 cmRnHtml): a small Rename after the name, an inline box while typing */
+.rnbtn { background: none; border: 0; padding: 0 4px; margin: 0; min-height: 0; min-width: 0; font: 400 13px/1 system-ui, sans-serif; color: inherit; opacity: .45; cursor: pointer; vertical-align: baseline; box-shadow: none; }
+.rnbtn:hover, .rnbtn:focus-visible { opacity: 1; }
+.rnbox { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rnbox input { width: 12em; max-width: 100%; padding: 4px 6px; min-height: 0; font: inherit; }
+.rnbox .btn { padding: 4px 10px; min-height: 0; font-size: 12px; }
