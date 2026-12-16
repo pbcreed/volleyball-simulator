@@ -36,7 +36,7 @@ Eli's picks are in `decisions.md` (2026-12-09). The goal is a true daily simulat
 - **Home's week strip** (`cmDayPlan`, `cmDaysHtml` in `src/32`): seven days, a marker on today, and what Lily does each day. It is for show: this week's hours laid out over the days (sessions of about 1.5 hours, recovery on Sunday, the event on Saturday). The clock moves the marker in place (`cmDaysDraw`).
 - The clock's step 1 notes above still hold, except that the day is now saved, so a career opens on the day it was left, paused.
 
-**Step 4, the week plan** (Train > Week; `CM_DK`, `CM_WKP`, `cmWk7`, `cmDayPlan`, `cmWeekPlanHtml` in `src/32`):
+**Step 4, the week plan** (removed from the screen Dec 15, 2026, Eli's 7A: every week is Steady and older saves' `c.wk7` is cleared on load; the day kinds below still shape `cmDayPlan`. Was Train > Week; `CM_DK`, `CM_WKP`, `cmWk7`, `cmDayPlan`, `cmWeekPlanHtml` in `src/32`):
 - **New save field:** `c.wk7`, seven day kinds, Monday first: `hard`, `normal`, `easy` or `rest`. Missing or broken means Steady (Monday to Saturday normal, Sunday rest). Test save: `v116-lily-week-plan.json`.
 - Presets: Steady, Hard and easy, Event week. A click on a day cycles Hard, Normal, Easy, Rest; a plan always keeps one training day besides Saturday.
 - `cmDayPlan` cuts the week's hours (Train > Hours) into sessions of about 1.5 h and puts each on the training day furthest below its share of the week. Shares by kind: hard 1.6, normal 1, easy 0.5, rest 0. Recovery hours go on rest days. An event takes Saturday. Every hour is placed, so the week's total is unchanged.

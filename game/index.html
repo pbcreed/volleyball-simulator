@@ -1191,24 +1191,7 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 
 /* the week plan (career clock step 4) */
 .dcell.k-hard i { font-weight: 700; } .dcell.k-rest i, .dcell.k-rehab i { opacity: .7; }
-.wkgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.wkd { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; padding: 6px 4px; border: 2px solid var(--line); border-radius: var(--r); background: var(--panel2); color: var(--ink); font: inherit; font-size: 12px; text-align: center; cursor: pointer; }
-.wkd b { font-family: var(--f-display); font-size: 9px; }
-.wkd .wkk { font-weight: 700; } .wkd .wkh { font-size: 11px; min-height: 1.2em; } .wkd .wka { font-size: 10.5px; line-height: 1.25; opacity: .8; min-height: 2.5em; overflow: hidden; overflow-wrap: anywhere; }
-.wkd.k-hard { background: var(--sand); } .wkd.k-easy { background: var(--panel); } .wkd.k-rest { background: transparent; border-style: dashed; } .wkd.k-event { background: var(--leg); color: var(--panel); }
-.wkd.now { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--line); }
-.wkd:disabled { cursor: default; }
-.wkpt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; } .wkptd { display: flex; gap: 4px; flex: 1; min-width: 0; }
-.wkpb { flex: 1; min-width: 0; padding: 3px 0; border: 2px solid var(--line); border-radius: var(--r); background: transparent; color: var(--ink); font: inherit; font-size: 11px; cursor: pointer; }
-.wkpb.on { background: var(--good); border-color: var(--good); color: #0b1a12; font-weight: 700; } .wkpb:disabled { opacity: .45; cursor: default; } .wkpa { padding: 3px 8px; font-size: 11px; }
-.wkplan > .ptitle { flex-wrap: wrap; row-gap: 8px; } .wkplan .trpre { margin-left: auto; } .wkplan .trpre .btn { font-size: 12.5px; padding: 4px 10px; min-height: 32px; }
 /* phone: one row per day, so names and work fit */
-:root[data-lay="phone"] .wkplan .trpre { margin-left: 0; width: 100%; }
-:root[data-lay="phone"] .wkgrid { grid-template-columns: 1fr; gap: 3px; }
-:root[data-lay="phone"] .wkptd { flex: 1 1 100%; } :root[data-lay="phone"] .wkpb { padding: 6px 0; }
-:root[data-lay="phone"] .wkd { display: grid; grid-template-columns: 34px 62px 44px minmax(0, 1fr); align-items: center; text-align: left; gap: 6px; padding: 6px 8px; min-height: 40px; }
-:root[data-lay="phone"] .wkd .wka { min-height: 0; white-space: nowrap; text-overflow: ellipsis; } :root[data-lay="phone"] .wkd .wka i { display: inline; } :root[data-lay="phone"] .wkd .wka i + i::before { content: ", "; }
-.wkd .wka i { display: block; font-style: normal; }
 .cparts { display: grid; gap: 2px; margin: 2px 0 4px 14px; } .cparts .ebar { margin: 0; } .cparts .ebar .mini { min-width: 96px; }
 .cside { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0; } .cside .offs { color: var(--warn, var(--leg)); } .cside .btn { padding: 2px 8px; font-size: 11px; }
 /* Coach Mode (src/36b, src/36c); the shell around it is Lily's, above */
@@ -1396,6 +1379,7 @@ button.corow:hover, button.corow:focus-visible { background: color-mix(in srgb, 
 .trt td.trg { color: var(--good); font-weight: 600; white-space: nowrap; }
 .trt tr.on th, .trt tr.on td { background: color-mix(in srgb, var(--sand) 16%, transparent); }
 .rcap { display: flex; align-items: center; gap: 8px; } .rbars { flex: 1; max-width: 150px; display: flex; flex-direction: column; gap: 3px; } .rbars .cbar2 { max-width: none; flex: none; width: 100%; }
+.ptk { display: inline-grid; place-items: center; width: 22px; height: 22px; min-height: 0; margin-left: 6px; padding: 0; vertical-align: middle; border: 2px solid var(--line); border-radius: var(--r); background: var(--panel); color: #0b1a12; font: 700 13px/1 sans-serif; cursor: pointer; } .ptk.on { background: var(--ink); border-color: var(--ink); color: var(--panel); } .ptk[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
 .xpm { position: relative; height: 4px; background: var(--panel2); border-radius: var(--r); overflow: hidden; } .xpm i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--good); transition: width .3s; } @media (prefers-reduced-motion: reduce) { .xpm i { transition: none; } } .rcap b { width: 22px; font-variant-numeric: tabular-nums; }
 .cbar2 { position: relative; flex: 1; max-width: 150px; height: 6px; background: var(--panel2); border-radius: var(--r); cursor: help; }
 .cbar2 i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); border-radius: var(--r); } .cbar2 s { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--leg); }
@@ -12627,9 +12611,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     };
     try { return run(); } finally { rnd = r0; }
   }
-  // the week's XP multipliers by skill: specializations, then days with her partner (src/30a, ptShareX; days from cmDayPlan)
+  // the week's XP multipliers by skill: specializations, then the skills she trains with her partner (src/30a, ptShareX)
   function cmXpM(c) {
-    var o = specXpM(c), P = ptShareX(c, cmDayPlan(c));
+    var o = specXpM(c), P = ptShareX(c);
     Object.keys(P).forEach(function (k) { o[k] = (o[k] || 1) * P[k]; });
     return o;
   }
@@ -12662,10 +12646,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // the month's practice, played on its first training day unless she watched it first (Train > Practice); its grade counts for the rest of the month
   // one training day's skill XP (into c.wd.x through cmGain): today's hours of each skill take their part of the week's XP
   function cmDayGain(c, W, D, d, t, e) {
-    var tot = {}, i, S = ptShareDays(c, D), pm = ptShareCap(c) ? (S[d] ? PT_SH.on : PT_SH.solo) : 1;
+    var tot = {}, i, PX = ptShareX(c);
     for (i = 0; i < 7; i++) D[i].a.forEach(function (y) { tot[y[0]] = (tot[y[0]] || 0) + y[1]; });
     var A = cmAsp(c), R = trCalc(c, t, { B: trBudgetCM(c), age: c.age, energy: 70, asp: A.asp, aspF: A.aspF, spx: specXpM(c), riskM: 1, base: 20 }), x = {};
-    D[d].a.forEach(function (y) { var k = y[0]; if (R.x[k] > 0 && tot[k] > 0) x[k] = (x[k] || 0) + R.x[k] * y[1] / tot[k] * (PT_SH.sk.indexOf(k) >= 0 ? pm : 1); });
+    D[d].a.forEach(function (y) { var k = y[0]; if (R.x[k] > 0 && tot[k] > 0) x[k] = (x[k] || 0) + R.x[k] * y[1] / tot[k] * (PX[k] || 1); });
     var m = clamp(e / 70, 0.45, 1.1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1);
     var k0 = c._wk; c._wk = { xp: W.x }; try { cmGain(x, m); } finally { c._wk = k0; }
   }
@@ -13028,31 +13012,41 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return yes;
   }
 
-  /* ---- Stage 4 part (docs/partners.md, 7B): training days with her partner. Skills that need a second player (pass, set, hit,
-     defense, block) grow faster on a day Lily trains with her partner than on a day she trains them alone; serving, the mental
-     side and body work are the same either way. The partner's own schedule caps the shared days a week (a youth partner has her
-     own club and school, a college partner is on the same team most days, a pro partner splits her time). c.wkP holds the days
-     the player chose (7 true/false); null means auto: the training days with the most together-skill hours, up to the cap. ---- */
-  var PT_SH = { solo: 0.85, on: 1.1, cap: { youth: 2, college: 4, pro: 3 }, sk: ['pass', 'set', 'hit', 'def', 'block'] };
+  /* ---- Stage 4 part (docs/partners.md, 7B), reworked Dec 15 2026 (Eli's picks 5A, 6A): training with her partner, by skill.
+     Skills that need a second player (pass, set, hit, defense, block) grow faster when Lily trains them with her partner and
+     slower alone; serving, the mental side and body work are the same either way. The partner's own schedule caps how many of
+     those skills they work on together (youth 2, college 3, pro 4). c.ptK holds the skills the player checked on Train > Hours;
+     null means auto: the together-skills with the most hours, up to the cap. A day counts as a day together (Rhythm, the Home
+     strip) when it trains a checked skill. ---- */
+  var PT_SH = { solo: 0.85, on: 1.1, cap: { youth: 2, college: 3, pro: 4 }, sk: ['pass', 'set', 'hit', 'def', 'block'] };
   function ptShareCap(c) { var r = c.partner; return r && !r.sub ? PT_SH.cap[c.stage] || 0 : 0; }
-  function ptShareTog(D, i) { return D[i].a.reduce(function (s, x) { return s + (PT_SH.sk.indexOf(x[0]) >= 0 ? x[1] : 0); }, 0); }
-  // the days she trains with her partner this week (true/false for each of the 7), given the week's day plan D (cmDayPlan)
+  // the checked skills this week, as { skill: true }
+  function ptShareSk(c) {
+    var cap = ptShareCap(c), o = {}, t = c.tr || {}, K;
+    if (!cap) return o;
+    if (Array.isArray(c.ptK)) K = PT_SH.sk.filter(function (k) { return c.ptK.indexOf(k) >= 0; });
+    else K = PT_SH.sk.filter(function (k) { return (t[k] || 0) > 0; }).sort(function (a, b) { return (t[b] || 0) - (t[a] || 0) || PT_SH.sk.indexOf(a) - PT_SH.sk.indexOf(b); });
+    K.slice(0, cap).forEach(function (k) { o[k] = true; });
+    return o;
+  }
+  // check or uncheck a skill (false when it can't: not a together-skill, no partner, or the cap is full)
+  function ptShareSet(c, k) {
+    var cap = ptShareCap(c); if (!cap || PT_SH.sk.indexOf(k) < 0) return false;
+    var on = ptShareSk(c), L = PT_SH.sk.filter(function (x) { return on[x]; });
+    if (on[k]) L.splice(L.indexOf(k), 1); else if (L.length < cap) L.push(k); else return false;
+    c.ptK = PT_SH.sk.filter(function (x) { return L.indexOf(x) >= 0; }); return true;
+  }
+  // the days she trains with her partner (true/false for each of the 7), given the week's day plan D (cmDayPlan)
   function ptShareDays(c, D) {
-    var cap = ptShareCap(c), out = [false, false, false, false, false, false, false], i, n = 0, W = c.wkP, can = [];
-    if (!cap || !D) return out;
-    for (i = 0; i < 7; i++) if (D[i] && !D[i].ev && ptShareTog(D, i) > 0) can.push(i);
-    if (W && W.length === 7) { can.forEach(function (d) { if (W[d] && n < cap) { out[d] = true; n++; } }); return out; }
-    can.sort(function (x, y) { return ptShareTog(D, y) - ptShareTog(D, x) || x - y; }).slice(0, cap).forEach(function (d) { out[d] = true; });
+    var K = ptShareSk(c), out = [false, false, false, false, false, false, false], i;
+    if (!D) return out;
+    for (i = 0; i < 7; i++) out[i] = !!(D[i] && !D[i].ev && D[i].a.some(function (x) { return K[x[0]] && x[1] > 0; }));
     return out;
   }
-  // XP multipliers for the week (only the together-skills appear): for each, solo on its hours alone and the shared rate on its hours with her
-  function ptShareX(c, D) {
-    var o = {}, S = ptShareDays(c, D);
-    if (!ptShareCap(c)) return o;   // no partner (or a stand-in): nothing changes
-    PT_SH.sk.forEach(function (k) {
-      var on = 0, all = 0; (D || []).forEach(function (d, i) { d.a.forEach(function (x) { if (x[0] === k) { all += x[1]; if (S[i]) on += x[1]; } }); });
-      o[k] = all > 0 ? PT_SH.solo + (PT_SH.on - PT_SH.solo) * on / all : 1;
-    });
+  // XP multipliers for the week (only the together-skills appear): the shared rate on a checked skill, solo on the others
+  function ptShareX(c) {
+    var o = {}; if (!ptShareCap(c)) return o;   // no partner (or a stand-in): nothing changes
+    var K = ptShareSk(c); PT_SH.sk.forEach(function (k) { o[k] = K[k] ? PT_SH.on : PT_SH.solo; });
     return o;
   }
 
@@ -14078,6 +14072,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var D = trRowsData(w), t = D.T.t; var s = $('trs-' + w); if (s) s.innerHTML = trSumHtml(D);
     TRK.forEach(function (k) { var h = $('trh-' + w + '-' + k), g = $('trg-' + w + '-' + k); if (h) h.textContent = (t[k] || 0) + ' h'; if (g) g.innerHTML = trGainHtml(w, k, D.g[k], D.T.o, t); });
     hbSync(w); if (w === 'cm') stripLive('cm', t);
+    if (w === 'cm' && C.cm && !Array.isArray(C.cm.ptK)) {   // auto partner skills follow the hours (src/30a): keep the checks in step
+      var on = ptShareSk(C.cm), cap = ptShareCap(C.cm), n = Object.keys(on).length, pk = document.querySelectorAll('#trp-' + w + ' .ptk');
+      for (var j = 0; j < pk.length; j++) { var kk = pk[j].dataset.k; pk[j].classList.toggle('on', !!on[kk]); pk[j].setAttribute('aria-pressed', String(!!on[kk])); pk[j].innerHTML = on[kk] ? '&#10003;' : ''; if (!on[kk] && n >= cap) pk[j].setAttribute('aria-disabled', 'true'); else pk[j].removeAttribute('aria-disabled'); }
+    }
     var pb = document.querySelectorAll('#trp-' + w + ' .trpre [data-v]'); for (var i = 0; i < pb.length; i++) pb[i].setAttribute('aria-pressed', String(trPresetOn(w, pb[i].dataset.v)));
   }
   function trSet(w, k, v) {
@@ -14228,6 +14226,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       ptCpFix(c);   // and her chemistry splits into its three parts, and Lily gets a preferred court side (src/30a, Stage 3)
       if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank
       if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
+      if (c.wk7 || c.wkP) { c.wk7 = null; c.wkP = null; }   // the week plan and partner days were removed (Eli, Dec 15 2026: 7A, 5A): every week is Steady
       if (c.coach) coSeatOut(c);   // a coach seat saved inside her career (Dec 13 builds) ends: Coach Mode is its own mode now (src/36c)
       if (!LOOK_N[c.lk] || (c.stage === 'pro' && c.lk !== 'pro')) c.lk = cmLookGuess(c);   // a pro wears the pro look (older saves kept varsity until season end)
     }
@@ -14478,7 +14477,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var w = c && c.wk7, ok = w && w.length === 7 && w.every(function (k) { return k in CM_DK; });
     return ok ? w : CM_WKP[0][3];
   }
-  function cmWkPre(c) { var w = cmWk7(c); return (CM_WKP.filter(function (p) { return p[3].join() === w.join(); })[0] || [''])[0]; }
   function cmDayPlan(c) {
     var D = [], i, t = c.tr || {}, N = c.ev && !c.ev.done ? c.ev : cmEvWaits(c), W = cmWk7(c), on = [], tot = 0, S = [];
     for (i = 0; i < 7; i++) D.push({ l: CM_DK[W[i]][1], k: W[i], a: [], ev: '', h: 0 });
@@ -14516,30 +14514,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   // a day ticked by on the clock: move the marker without rebuilding the screen
   function cmDaysDraw() { var c = C.cm, el = document.querySelector('#cmScreen [data-dweek]'); if (c && el) el.innerHTML = cmDaysHtml(c); }
-  // Train > Week: the plan of hard, easy and rest days (5C)
-  var cmWkFocus = -1;   // the day just changed keeps the keyboard focus after the redraw
-  function cmWeekPlanHtml(c) {
-    var D = cmDayPlan(c), now = cmDay(c), pre = cmWkPre(c);
-    var cols = D.map(function (d, i) {
-      var lock = !!d.ev || !!c.inj, nm = d.ev ? 'Event' : c.inj ? d.l : CM_DK[d.k][1], h = Math.round(d.h * 2) / 2;
-      var tip = (d.ev ? d.ev + ' is on Saturday.' : c.inj ? 'She is injured: the week is rehab.' : CM_DK[d.k][2] + (d.h ? ' About ' + h + ' h.' : '') + ' Click to change: Hard, Normal, Easy, Rest.') + (d.a.length && !d.ev ? '\n' + cmDayTxt(d) : '');
-      return '<button type="button" class="wkd k-' + d.k + (i === now ? ' now' : '') + '" data-act="wkd" data-i="' + i + '"' + (lock ? ' disabled' : '') + tipA(CM_DAYL[i], tip) + '><b>' + CM_DAYN[i] + '</b><span class="wkk">' + esc(nm) + '</span><span class="wkh">' + (d.ev ? '' : d.h ? h + ' h' : '') + '</span><span class="wka">' + (d.ev || c.inj ? '' : d.a.slice(0, 2).map(function (x) { return '<i>' + esc(SKL[x[0]] || TRL[x[0]]) + '</i>'; }).join('')) + '</span></button>';
-    }).join('');
-    return '<section class="panel wkplan"><div class="ptitle">Week plan' + infoChip('Week plan', 'Choose the hard, easy and rest days. Every hour set on Hours is still trained: the plan decides which day it happens. Each day costs [[energy]] for its hours and gives some back, so hard days tire her and easy and rest days let her recover. A long day, and a hard day right after another, raise the [[injury]] risk that day. Each day gives its skill and body gains that day, and she gets more out of a day she starts with more energy. See [[budget|hours budget]].') + '<div class="trpre">' + CM_WKP.map(function (p) { return '<button type="button" class="btn ghost" data-act="wkp" data-v="' + p[0] + '" aria-pressed="' + (pre === p[0]) + '"' + tipA(p[1], p[2]) + '>' + p[1] + '</button>'; }).join('') + '</div></div>' +
-      '<div class="wkgrid">' + cols + '</div>' + cmWkPtHtml(c, D) + '</section>';
-  }
-  // Train > Week: the days with her partner (docs/partners.md 7B; rules in src/30a, ptShareDays)
-  function cmWkPtHtml(c, D) {
-    var cap = ptShareCap(c); if (!cap || c.inj) return '';
-    var S = ptShareDays(c, D), n = S.filter(Boolean).length, nm = ptFirst(c), auto = !c.wkP;
-    var X = ptShareX(c, D), pct = Math.round((PT_SH.on - 1) * 100), spct = Math.round((1 - PT_SH.solo) * 100);
-    var gain = PT_SH.sk.filter(function (k) { return X[k] != null; }).map(function (k) { return SKL[k] + ' x' + X[k].toFixed(2); }).join(', ');
-    return '<div class="wkpt"><span class="mini">With ' + esc(nm) + ' ' + n + ' / ' + cap + infoChip('Training with your partner', 'Passing, setting, hitting, defense and blocking need a second player: on a day with ' + esc(nm) + ' those hours give ' + pct + '% more XP, and alone ' + spct + '% less. Serving, mental and body work are the same either way. Her own schedule allows ' + cap + ' day' + (cap > 1 ? 's' : '') + ' a week. Auto picks the days with the most of those skills.' + (gain ? '\nThis week: ' + gain + '.' : '')) + '</span>' +
-      '<div class="wkptd">' + D.map(function (d, i) {
-        var can = !d.ev && d.a.some(function (x) { return PT_SH.sk.indexOf(x[0]) >= 0; }), full = !S[i] && n >= cap;
-        return '<button type="button" class="wkpb' + (S[i] ? ' on' : '') + '" data-act="wkpt" data-i="' + i + '" aria-pressed="' + S[i] + '"' + (!can || full ? ' disabled' : '') + tipA(CM_DAYL[i], S[i] ? 'Training with ' + nm + '. Click to train alone.' : !can ? 'No passing, setting, hitting, defense or blocking that day.' : full ? 'Her schedule is full: ' + cap + ' day' + (cap > 1 ? 's' : '') + ' a week. Free one first.' : 'Click to train with ' + nm + '.') + '>' + CM_DAYN[i] + '</button>';
-      }).join('') + '<button type="button" class="btn ghost wkpa" data-act="wkpt" data-i="auto" aria-pressed="' + auto + '"' + tipA('Auto', 'Pick the days with the most passing, setting, hitting, defense and blocking.') + '>Auto</button></div></div>';
-  }
   function cmGoalsMini() {
     var c = CM; if (!c.goals) return '';
     return '<section class="panel"><div class="ptitle px">' + icon('flag', 12) + ' Season goals</div>' + c.goals.list.map(function (g) {
@@ -14789,12 +14763,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (a === 'sim') { if (BOX) cmBoxEnd(); else cmPlay(false); return; }
     else if (a === 'simall') { if (BOX) cmBoxEnd(); var g = 0; while (c.ev && !c.ev.done && g++ < 12) cmPlay(false); return; }
     else if (a === 'cont') cmContinue();
-    else if (a === 'wkd') { var W7 = cmWk7(c).slice(), di = +b.dataset.i, nk = CM_DKO[(CM_DKO.indexOf(W7[di]) + 1) % CM_DKO.length]; W7[di] = nk;
-      if (W7.some(function (k2, j2) { return CM_DK[k2][0] > 0 && j2 !== 5; }) || nk !== 'rest') c.wk7 = W7; else { W7[di] = 'hard'; c.wk7 = W7; }   // keep at least one training day besides Saturday
-      cmWkFocus = di; }
     else if (a === 'pside') { var SS = ptSides(c); if (SS) ptSideSet(c, SS.l === 'L' ? 'R' : 'L'); }
-    else if (a === 'wkpt') { if (b.dataset.i === 'auto') c.wkP = null; else { var DP = cmDayPlan(c), SP = ptShareDays(c, DP), pi = +b.dataset.i; SP[pi] = !SP[pi]; if (SP.filter(Boolean).length <= ptShareCap(c)) c.wkP = SP; } }
-    else if (a === 'wkp') { var WP = CM_WKP.filter(function (p) { return p[0] === b.dataset.v; })[0]; if (WP) c.wk7 = WP[3].slice(); }
+    else if (a === 'ptk') ptShareSet(c, b.dataset.k);   // Train > Hours: a skill with her partner (src/30a)
     else if (a === 'sub') { cmSubV = b.dataset.v; try { localStorage.setItem('eli-cm-sub', cmSubV); } catch (x) {} }
     else if (a === 'next') cmWeek(false);
     else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; if (!po || po.no) return;
@@ -16195,12 +16165,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function scrHead(title, tabs) { return '<div class="scrhd"><h1 class="scrT">' + title + '</h1>' + (tabs || '') + '</div>'; }
   function cmTrainScreen() {
     var c = CM; cmBodyFix(c); var S = cmShopCfg(c);
-    var subs = [['hours', 'Hours'], ['week', 'Week'], ['body', 'Body'], ['abil', 'Abilities', !c.proj && abReady(c).length > 0], ['spec', 'Specialization', cmSpecDue(c)], ['shop', S.key === 'bud' ? 'Club shop' : S.key === 'nil' ? 'NIL' : 'Shop']];
+    var subs = [['hours', 'Hours'], ['body', 'Body'], ['abil', 'Abilities', !c.proj && abReady(c).length > 0], ['spec', 'Specialization', cmSpecDue(c)], ['shop', S.key === 'bud' ? 'Club shop' : S.key === 'nil' ? 'NIL' : 'Shop']];
     if (!subs.some(function (s) { return s[0] === cmSubV; })) cmSubV = 'hours';
     var sub = cmSubV, body;
     if (sub === 'body') body = '<section class="panel"><div class="ptitle">Body' + infoChip('Body', 'Height and [[reach]] come from growth; [[vert|vertical]], [[str|strength]], [[spd|sand speed]] and [[cond|conditioning]] come from the hours. Each tile compares her with a typical player at her level.') + '</div>' + cmBodyHtml(c) + '<div class="row">' + unitsBtn() + '</div></section>';
     else if (sub === 'abil') body = abPanelHtml(c, 'Lily', 'data-act');
-    else if (sub === 'week') body = cmWeekPlanHtml(c);
     else if (sub === 'spec') body = specPanelHtml(c);
     else if (sub === 'shop') body = cmShopHtml();
     else body = stripHtml('cm', c.tr, 'Lily', '<span class="bchip coachN" tabindex="0"' + tipA('Coach', cmCoachTip(c)) + '>Coach\'s note</span>') + trPanelHtml('cm') + '<section class="panel">' + dsubHtml(c, 'data-act') + '</section>';   // defense's three skills sit with the hours (Eli, Dec 15)
@@ -16213,6 +16182,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var R = D.R, B = R.B, o = D.T.o, eA = clamp(o.energy + R.dE, 0, 100), rk = R.risk * 100, w = o === C.cm ? 'cm' : 'ec';
     return '<div class="trm"><b class="tt" tabindex="0"' + tipA('Hours this week', (Math.round(R.L * 2) / 2) + ' of ' + B + ' hours. See [[budget|hours budget]].' + (R.over > 0 ? '\nOver by ' + (Math.round(R.over * 2) / 2) + ' h: [[energy]] drains faster and [[injury]] risk climbs steeply.' + (w === 'ec' ? ' For Bare the extra hours also come out of family and work.' : '') : '')) + '>' + (Math.round(R.L * 2) / 2) + ' / ' + B + ' h</b><span class="trbar' + (R.over > 0 ? ' over' : '') + '"><i style="width:' + clamp(R.L / (B * 1.6) * 100, 0, 100) + '%"></i><s style="left:' + (100 / 1.6) + '%"></s></span></div>' +
       '<div class="echips"><span class="echip" tabindex="0"' + tipA('Energy ' + Math.round(o.energy) + ' → ' + Math.round(eA), energyTip(o, D.T.t, D.T.ctx, R)) + '>Energy ' + Math.round(o.energy) + ' → ' + Math.round(eA) + '</span><span class="echip ' + (rk >= 3 ? 'bad' : rk >= 1.5 ? 'warn' : 'dark') + '" tabindex="0"' + tipA('Injury risk this week', riskTip(o, D.T.t, D.T.ctx, R)) + '>Injury risk ' + (rk < 0.95 ? rk.toFixed(1) : Math.round(rk)) + '%</span>' +
+      (w === 'cm' && !o.inj && ptShareCap(o) ? '<span class="echip" tabindex="0"' + tipA('With ' + ptFirst(o), 'Passing, setting, hitting, defense and blocking need a second player. Checked skills train with ' + esc(ptFirst(o)) + ' (x' + PT_SH.on + ' XP); the rest of those train alone (x' + PT_SH.solo + '). Her own schedule allows ' + ptShareCap(o) + ' at ' + ({ youth: 'youth', college: 'college', pro: 'pro' })[o.stage] + ' level. Serving, mental and body work are the same either way.') + '>With ' + esc(ptFirst(o)) + ' ' + Object.keys(ptShareSk(o)).length + ' / ' + ptShareCap(o) + '</span>' : '') +
       (R.over > 0 ? '<span class="echip bad">+' + (Math.round(R.over * 2) / 2) + ' h over</span>' : '') + '</div>';
   }
   function trNow(o, k) {
@@ -16235,14 +16205,21 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var at = w === 'cm' ? 'data-act' : 'data-ec', weak = w === 'cm' ? cmRoleWeak(o) : SK.slice().sort(function (a, b) { return o.s[a] - o.s[b]; })[0];
     var tipOf = function (k, nm) { var base = SKD[k] ? SKD[k].replace(/\bher\b/g, he ? 'his' : 'her').replace(/\bshe\b/g, he ? 'he' : 'she') : TRD[k]; return base + (SK.indexOf(k) >= 0 ? '\n\nNow ' + o.s[k] + ', [[ceiling]] ' + o.cap[k] + '. The first hours in a skill each week count most. See [[xp|XP]].' : ''); };
     var slider = function (k, nm) { return '<input type="range" min="0" max="' + mx + '" step="0.5" value="' + (t[k] || 0) + '" data-tr="' + k + '" data-trw="' + w + '" id="tr-' + w + '-' + k + '" aria-label="' + nm + ' hours"' + (ro ? ' disabled' : '') + '>'; };
+    // training with her partner (src/30a): a check by each together-skill, up to her schedule's cap
+    var pCap = w === 'cm' && !o.inj ? ptShareCap(o) : 0, pOn = pCap ? ptShareSk(o) : {}, pN = Object.keys(pOn).length, pNm = pCap ? ptFirst(o) : '';
+    var ptChk = function (k, nm) {
+      if (!pCap || PT_SH.sk.indexOf(k) < 0) return '';
+      var on = !!pOn[k], full = !on && pN >= pCap;
+      return '<button type="button" class="ptk' + (on ? ' on' : '') + '" data-act="ptk" data-k="' + k + '" aria-pressed="' + on + '"' + (full ? ' aria-disabled="true"' : '') + tipA(nm + (on ? ' with ' + pNm : ' alone'), on ? 'Trained with ' + esc(pNm) + ': x' + PT_SH.on + ' XP.' : 'Trained alone: x' + PT_SH.solo + ' XP.' + (full ? ' Her schedule is full: uncheck another skill first.' : ' Check to train it with ' + esc(pNm) + '.')) + '>' + (on ? '&#10003;' : '') + '</button>';
+    };
     var rows = function (list) {
       return list.map(function (k) {
         var nm = SKL[k] || TRL[k], N = trNow(o, k), isS = N.v != null;
         var rate = isS ? '<span class="rcap"><b id="trv-' + w + '-' + k + '">' + N.v + '</b><span class="rbars"><span class="cbar2" tabindex="0"' + tipA(nm + ' ' + N.v, 'Ceiling ' + N.cap + ' (the red tick). The thin bar under it is her [[xp|XP]] toward the next point: it fills a little each day she trains ' + nm + '.') + '><i id="trc-' + w + '-' + k + '" style="width:' + N.v + '%"></i><s style="left:' + N.cap + '%"></s></span><span class="xpm" aria-hidden="true"><i id="trx-' + w + '-' + k + '" style="width:' + N.pr + '%"></i></span></span></span>' : '<span class="rnow">' + N.t + '</span>';
         if (w === 'cm') {
           var hb = hbHtml(w, k, nm, Math.min(t[k] || 0, k === 'rec' ? TR_RECMAX : mx), k === 'rec' ? TR_RECMAX : mx, TRB.indexOf(k) >= 0);
-          if (ph) return '<div class="trrow3"><span class="trn tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span>' + rate + '<b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</span>' + hb + '</div>';
-          return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span></th><td class="thb">' + hb + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</td><td>' + rate + '</td><td class="tnx"' + (isS ? ' id="trn-' + w + '-' + k + '">' + N.nx + ' XP' : '>') + '</td></tr>';
+          if (ph) return '<div class="trrow3"><span class="trn"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span>' + ptChk(k, nm) + '</span>' + rate + '<b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</span>' + hb + '</div>';
+          return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span>' + ptChk(k, nm) + '</th><td class="thb">' + hb + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainHtml(w, k, D.g[k], o, t) + '</td><td>' + rate + '</td><td class="tnx"' + (isS ? ' id="trn-' + w + '-' + k + '">' + N.nx + ' XP' : '>') + '</td></tr>';
         }
         if (ph) return '<div class="trrow2"><span class="trn tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + (isS ? ' <small>' + N.v + '</small>' : '') + '</span>' + slider(k, nm) + '<b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b><span class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</span></div>';
         return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span></th><td class="tsl">' + slider(k, nm) + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</td><td>' + rate + '</td><td class="tnx">' + (isS ? N.nx + ' XP' : '') + '</td></tr>';
@@ -18516,7 +18493,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     $('cmInbox').innerHTML = ibo ? '<button type="button" class="ibx-x" data-ibx aria-label="Close the Inbox">&#10005;</button>' + inboxHtml(CM, bubble, 'cm') : ''; if (ibo) inboxSeen(CM);
     tickDraw('cm');
     var sth = cmBusy ? '' : (CM.recap ? cmRecapHtml() : cmStoryHtml()); $('cmStory').innerHTML = sth; if (CM.recap) sth = ''; if (sth) { var P0 = CM.pending, A0 = CM.storyAfter, wq = A0 ? (cmChoiceQ(A0) || {}).w : P0 ? (cmChoiceQ(P0) || {}).w : 'Coach'; stStart($('cmStory'), wq, CM.look, A0 ? 1 : 0, 'cm'); }
-    if (cmWkFocus >= 0) { var wf = $('cmScreen').querySelector('[data-act="wkd"][data-i="' + cmWkFocus + '"]'); cmWkFocus = -1; if (wf) wf.focus(); }
     boxDraw();
     sprFlush(); if (cmTab === 'home') { HERO_ID = R.classList.contains('homebg') ? 'cmBg' : 'hero'; heroLoop(); } else if (R.classList.contains('courtbg')) { HERO_ID = 'cmBg'; heroLoop(); cancelAnimationFrame(heroRAF); }   // other tabs: one still frame of the court, dimmed behind the panels
     if (cmTab === 'train' && cmSubV === 'hours') stripStart('cm');
