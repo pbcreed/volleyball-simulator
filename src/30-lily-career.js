@@ -789,4 +789,8 @@
     if (c.week > 52) cmNewYear();
     if (c.week === CM_BDAY) cmBirthday();
     cmTransitions(); specMaybe(c);
+    cmWk0(c);
   }
+  // where energy, health and money stood when this week began: the top bar's small bars show the change since (Eli, Dec 16, 2C).
+  // Only the bar reads it; a save without it shows no change until the next week starts.
+  function cmWk0(c) { c.wk0 = { w: cmAbsW(c), e: Math.round(c.energy), m: cmShopCfg(c).bal, inj: c.inj || 0 }; }

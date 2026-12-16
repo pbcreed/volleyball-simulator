@@ -273,6 +273,9 @@
      chemistry grows faster, she writes a scouting note before each match, and she helps settle a talk about leaving. ---- */
   var PT_COACH = { fee: 0.1, chem: 1.5, talk: 0.15 };
   function ptCoach(c) { return !!(c && c.partner && !c.partner.sub && c.partner.tc); }
+  // a coach who scouts the next opponent (Eli, Dec 16, 7B: "Scouting report should only be available with a coach"): her
+  // college's head coach while she is in college, or the team coach she and her partner hire as pros; juniors have none
+  function cmHasCoach(c) { return !!(c && ((c.stage === 'college' && c.school) || ptCoach(c))); }
   function ptCoachSet(c, on) { var r = c.partner; if (!r || r.sub) return; r.tc = on ? { y: c.year, w: c.week } : null; }
   // the coach's share of a prize (Lily's share, after the partner split)
   function ptCoachFee(c, prize) { return ptCoach(c) && prize > 0 ? Math.round(prize * PT_COACH.fee) : 0; }
