@@ -8,7 +8,7 @@
      Players: i id, n name, by birth year, pt potential (OVR at their peak), o OVR now, a archetype (WD_ARCH index),
      ls look seed (or lk, a look kept from an older save), st y youth / c college / p pro, sc school (CM_SCHOOLS index),
      m partner id (0 none, 'L' Lily), rt retirement age, res recent results (wdEnc numbers), k kept (part of Lily's story),
-     rv one of Lily's current rivals (their pair doesn't split while the rivalry is on). Lily's current partner also holds
+     lf Lily's lifelong rival (src/30f): she moves up a level with her year and plays on while Lily plays. Lily's current partner also holds
      s skill sheet, xp skill XP, bd body and g (src/30a-partner.js owns those). */
   var CM_FIRST = ['Maya', 'Kenzie', 'Ava', 'Brooke', 'Sienna', 'Jada', 'Riley', 'Harper', 'Nia', 'Tessa', 'Leah', 'Camila', 'Quinn', 'Paige', 'Sofia', 'Morgan', 'Kira', 'Elena', 'Dani', 'Rory', 'Ella', 'Zoe', 'Lia', 'Grace', 'Hana', 'Ivy', 'Jules', 'Mila', 'Nora', 'Skye'];
   var CM_LAST = ['Reyes', 'Carter', 'Nguyen', 'Brooks', 'Okafor', 'Larsen', 'Patel', 'Silva', 'Kim', 'Morales', 'Hayes', 'Fischer', 'Tanaka', 'Bennett', 'Ortiz', 'Walsh', 'Rossi', 'Diaz', 'Park', 'Moreau', 'Hale', 'Stone', 'Vega', 'Price', 'Lowe'];
@@ -125,12 +125,12 @@
         var col = 0;
         L.forEach(function (p) {
           if (p.o >= WD_SET.proDirect) p.st = 'p';
-          else if (col < WD_SET.college) { p.st = 'c'; p.sc = Math.min(CM_SCHOOLS.length - 1, Math.floor(col * CM_SCHOOLS.length / WD_SET.college)); col++; }
+          else if (col < WD_SET.college || p.lf) { p.st = 'c'; p.sc = Math.min(CM_SCHOOLS.length - 1, Math.floor(col * CM_SCHOOLS.length / WD_SET.college)); col++; }
           else p.st = 'x';
         });
-      } else L.forEach(function (p, j) { p.st = j < WD_SET.pro ? 'p' : 'x'; if (p.st === 'p') delete p.sc; });
+      } else L.forEach(function (p, j) { p.st = j < WD_SET.pro || p.lf ? 'p' : 'x'; if (p.st === 'p') delete p.sc; });
     });
-    W.P.forEach(function (p) { var age = y - p.by; if (p.st === 'p' && p.m !== 'L' && (age >= p.rt || (age >= 26 && p.o < WD_SET.proMin))) p.st = 'x'; });
+    W.P.forEach(function (p) { var age = y - p.by; if (p.st === 'p' && p.m !== 'L' && !p.lf && (age >= p.rt || (age >= 26 && p.o < WD_SET.proMin))) p.st = 'x'; });
     var M = wdIdx(W);
     W.P.forEach(function (p) { if (p.st === 'x' && typeof p.m === 'number' && p.m && M[p.m]) { M[p.m].m = 0; p.m = 0; } });
     W.P = W.P.filter(function (p) { return p.st !== 'x' || p.k; });
@@ -148,7 +148,7 @@
       if (typeof p.m !== 'number' || !p.m) return;
       var q = M[p.m], lv = wdLvl(p, y);
       if (!q || q.m !== p.i || q.st === 'x' || p.st === 'x' || wdLvl(q, y) !== lv || (lv === 'c' && q.sc !== p.sc)) { p.m = 0; return; }
-      if (mid || p.i > q.i || (only && only !== lv) || (p.rv && q.rv) || (p.co && q.co)) return;   // rivals and a coach's pair (src/36a) don't split by lot
+      if (mid || p.i > q.i || (only && only !== lv) || (p.co && q.co)) return;   // a coach's pair (src/36a) doesn't split by lot
       var s = lv === 'p' ? (wdOly(y - 1) ? stay.pOly : stay.p) : lv === 'c' ? stay.c : stay.y;
       if (wdR(W) > s) { p.m = 0; q.m = 0; }
     });
@@ -285,7 +285,7 @@
     });
     if (!only && ev.some(function (e) { return e.lvl === 'p'; })) {
       var M = wdIdx(W), any = false;
-      W.P.forEach(function (p) { if (p.st === 'p' && typeof p.m === 'number' && p.m && p.i < p.m && !(p.rv && M[p.m].rv) && !(p.co && M[p.m].co) && wdR(W) < WD_SET.split) { M[p.m].m = 0; p.m = 0; any = true; } });
+      W.P.forEach(function (p) { if (p.st === 'p' && typeof p.m === 'number' && p.m && p.i < p.m && !(p.co && M[p.m].co) && wdR(W) < WD_SET.split) { M[p.m].m = 0; p.m = 0; any = true; } });
       if (any) wdPair(W, y, true, 'p');
     }
     return st;

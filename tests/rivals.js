@@ -4,10 +4,14 @@
 //     gives exactly what the old save held, a look she was shown with stays hers, and a second repair changes nothing.
 //  3. A rival with no world players keeps everything where it was.
 //  4. Reading a rival never changes the save.
-//  5. A new rival is a real team a little above Lily, never her partner or a current rival; the career saves no name or look.
-//  6. A new stage: two rivals, repeatable; the old stage's marks go; the most-played old rival can carry over with her record.
-//  7. The lift and the record: edge, 2 more in semifinals and finals; a result counts once.
+//  5. Stage 3: the lifelong rival is the player born in Lily's year with the ceiling nearest hers, named once, without dice.
+//  6. Stage 3: the world keeps the lifelong rival playing while Lily plays (she moves up with her year and does not retire).
+//  7. The record counts once; a rival who is a person plays without a lift (a pair from a career with no world keeps hers).
 //  8. No other part of the game reads who a rival is straight from c.rivals (it would miss the world player).
+// 13. Stage 3: a rival is earned only from Lily's record against a player, by one rule; her partner, a former partner after a
+//     hard split and a rival's own partner are never picked; two earned rivals at most; a cooled rivalry can come back.
+// 14. Stage 3: a rival's partner is whoever she plays with now; a new partner is a line in the inbox; an earned rivalry cools.
+// 15. Stage 3: an older save's rival pairs become earned rivalries once, with their records; pairs no longer freeze.
 // Run: node tests/rivals.js   (under 1 s)
 'use strict';
 const fs = require('node:fs');
@@ -32,21 +36,23 @@ const HELPERS = `
   ${src('30-lily-career.js').match(/function cmAbsW\(c\) \{[^\n]*\}/)[0]}
   ${src('30b-lily-world.js').match(/function cmTeamOf\(W, ids\) \{[^\n]*\}/)[0]}
   function cmLvl(c) { return c.stage === 'pro' ? 'p' : c.stage === 'college' ? 'c' : 'y' + wdDiv(c.age); }
+  var CM_BDAY = 10;
+  ${src('30a-partner.js').match(/function ptEx\(c, wid\) \{[^\n]*\}/)[0]}
   function cmWdLook(p) { return p.lk || { hair: 'seed ' + p.ls }; }
   var NEWS = []; function cmNews(t) { NEWS.push(t); }
   var BASE_LOOK = {}, LOOKS = { hair: ['long'], hc: ['a', 'b', 'c', 'd', 'e', 'f'], sk: [1], shorts: ['navy'], head: ['visor'], headc: ['white'] };
 `;
 function load() {
   const ctx = vm.createContext({});
-  const names = ['RV_NEEDS', 'RV_SET', 'rvBig', 'rvLift', 'rvNow', 'rvById', 'rvView', 'rvViews', 'cmRivalOf', 'rvResult', 'rvHomeFix', 'cmWorldRival', 'cmRivals',
+  const names = ['RV_NEEDS', 'RV_SET', 'rvBig', 'rvLift', 'rvNow', 'rvById', 'rvView', 'rvViews', 'cmRivalOf', 'rvResult', 'rvHomeFix', 'cmRivals', 'SK', 'rvMate', 'rvNames', 'RV_LIFE', 'RV_EARN', 'rvBy', 'rvLife', 'rvOf', 'rvLifeSet', 'rvRetire', 'rvEarnScore', 'rvEarned', 'rvEarnMaybe', 'rvWeek', 'rvPeopleFix', 'rvSkip', 'wdSeason', 'wdLvl', 'wdWeek', 'dice',
     'wdNew', 'wdAdd', 'wdById', 'wdTeams', 'wdLilyPair', 'reseed', 'NEWS', 'cmOvr', 'cmWdLook',
     'rvClose', 'rvRun', 'rvMeets', 'vsAdd', 'vsOf', 'rvPs', 'rvPre', 'rvPost', 'rvExEnd', 'rvExHard', 'rvExMeet', 'rvExPre', 'rvExPost', 'RV_SAY', 'RV_EX', 'PS_TYPES'];
-  vm.runInContext('(function () {' + HELPERS + src('17-world.js') + '\n' + src('18a-personality.js') + '\n' + src('30f-rivals.js') + '\nthis.api = {' + names.map((n) => n + ': ' + n).join(', ') + '};\n}).call(this);', ctx, { filename: 'rivals' });
+  vm.runInContext('(function () {' + HELPERS + src('17-world.js') + '\n' + src('18a-personality.js') + '\n' + src('30f-rivals.js') + '\nvar __n = 0, __r0 = rnd; rnd = function () { __n++; return __r0(); }; function dice() { return __n; }\nthis.api = {' + names.map((n) => n + ': ' + n).join(', ') + '};\n}).call(this);', ctx, { filename: 'rivals' });
   return ctx.api;
 }
 let A;
 try { A = load(); check(true, 'src/30f-rivals.js loads in plain Node with the world and its named helpers'); } catch (e) { check(false, 'loads in plain Node: ' + e.message); process.exit(1); }
-check(JSON.stringify(A.RV_NEEDS) === JSON.stringify(['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmTeamOf', 'cmNews', 'CM_LAST', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdTeams', 'wdR', 'wdLvl', 'psOf']), 'RV_NEEDS names exactly the helpers this check provides');
+check(JSON.stringify(A.RV_NEEDS) === JSON.stringify(['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmNews', 'CM_LAST', 'CM_BDAY', 'SK', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdLvl', 'psOf', 'ptEx']), 'RV_NEEDS names exactly the helpers this check provides');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const sheet = (v) => ({ serve: v, pass: v, set: v, hit: v, block: v, def: v, mental: v });
@@ -59,7 +65,8 @@ function career(seed, stage) {
 }
 // the same career with rivals in the shape saves held before Stage 0 (copies of the names and looks)
 function oldCareer(seed) {
-  const c = career(seed); A.cmRivals(c);
+  const c = career(seed), T = A.wdTeams(c.world, 'p', 2044).filter((t) => t.p[0].i !== c.partner.wid && t.p[1].i !== c.partner.wid && t.p[0].m === t.p[1].i);
+  [T[3], T[9]].forEach((t, i) => { t.p.forEach((p) => { p.k = 1; p.rv = 1; }); c.rivals.push({ id: 'r' + i, pa: t.p[0].i, pb: t.p[1].i, edge: 3 + i, w: 0, l: 0, stage: 'pro' }); });
   c.rivals.forEach((r, i) => {
     const p = A.wdById(c.world, r.pa), q = A.wdById(c.world, r.pb);
     r.a = p.n; r.b = q.n; r.la = clone(A.cmWdLook(p)); r.lb = i ? { hair: 'bun', top: 'tee' } : clone(A.cmWdLook(q)); r.w = 3 + i; r.l = 1;
@@ -93,54 +100,117 @@ function oldCareer(seed) {
   check(JSON.stringify(c) === snap, 'reading a rival never changes the save');
   check(A.cmRivalOf(c, { p: [A.wdById(c.world, c.rivals[0].pb), A.wdById(c.world, c.rivals[0].pa)] }) === c.rivals[0] && A.rvView(c, null) === null && A.rvById(c, null) === null, 'a world team is matched to its rivalry in either order');
 }
-// 5. a new rival
+// a young Lily in her first season, with the world she starts in
+function young(seed) {
+  A.reseed(seed);
+  const W = A.wdNew(seed, 2038), cap = {}; A.SK.forEach((k, i) => { cap[k] = 74 + i; });
+  return { age: 12, year: 2038, week: 10, stage: 'youth', s: sheet(13), cap, world: W, rivals: [] };
+}
+// 5. the lifelong rival
 {
   let ok = true, why = '';
-  for (let seed = 1; seed <= 12 && ok; seed++) {
-    const c = career(seed), r = A.cmWorldRival(c), mine = c.partner.wid;
-    if (!r) { ok = false; why = 'none found, seed ' + seed; break; }
-    const p = A.wdById(c.world, r.pa), q = A.wdById(c.world, r.pb);
-    const keys = Object.keys(r).sort().join();
-    if (keys !== 'edge,id,l,pa,pb,stage,w') { ok = false; why = 'saved ' + keys; }
-    else if (!(p && q && p.m === q.i && p.st === 'p' && q.st === 'p')) { ok = false; why = 'not a pro pair'; }
-    else if (r.pa === mine || r.pb === mine) { ok = false; why = 'her partner'; }
-    else if (!(r.edge >= 2 && r.edge <= 5 && r.w === 0 && r.l === 0 && r.stage === 'pro')) { ok = false; why = 'edge ' + r.edge; }
-    else if (!(p.k === 1 && q.k === 1 && p.rv === 1 && q.rv === 1)) { ok = false; why = 'not kept and marked'; }
-    c.rivals.push(r);
-    const r2 = A.cmWorldRival(c);
-    if (ok && r2 && [r2.pa, r2.pb].some((i) => i === r.pa || i === r.pb)) { ok = false; why = 'a current rival picked again'; }
+  for (let seed = 1; seed <= 10 && ok; seed++) {
+    const c = young(seed), d0 = A.dice(); A.NEWS.length = 0;
+    const r = A.rvLifeSet(c), p = r && A.wdById(c.world, r.pa), tgt = 77 - A.RV_LIFE.under;
+    if (!r || !p) { ok = false; why = 'none, seed ' + seed; break; }
+    const year = c.world.P.filter((q) => q.by === 2026 && q.st !== 'x'), best = Math.min.apply(null, year.map((q) => Math.abs(q.pt - tgt)));
+    if (p.by !== 2026 || A.rvBy(c) !== 2026) { ok = false; why = 'born ' + p.by; }
+    else if (Math.abs(Math.abs(p.pt - tgt) - best) > 1e-9) { ok = false; why = 'not the nearest ceiling'; }
+    else if (Object.keys(r).sort().join() !== 'id,k,l,pa,pm,w,y0' || r.k !== 'life' || r.w || r.l) { ok = false; why = 'saved ' + Object.keys(r).sort().join(); }
+    else if (!(p.k === 1 && p.lf === 1) || A.dice() !== d0 || A.NEWS.length !== 1 || A.NEWS[0].indexOf(p.n) !== 0) { ok = false; why = 'not kept, or dice, or no line'; }
+    else if (A.rvLifeSet(c) !== null || c.rivals.length !== 1 || A.rvLife(c) !== r || A.rvNow(c)[0] !== r) { ok = false; why = 'named twice'; }
+    const c2 = young(seed); if (ok && A.rvLifeSet(c2).pa !== r.pa) { ok = false; why = 'not repeatable'; }
   }
-  check(ok, 'a new rival is a real pair at her level, kept in the world, 2 to 5 above her, never her partner or a current rival, and the career saves only the rivalry' + (ok ? '' : ' (' + why + ')'));
+  check(ok, 'the lifelong rival is the player born in Lily\'s year with the ceiling nearest hers: named once, kept in the world, no dice, repeatable' + (ok ? '' : ' (' + why + ')'));
+  const c = career(3); c.partner.wid = c.partner.wid; const r = A.rvLifeSet(c), p = A.wdById(c.world, r.pa);
+  check(p && Math.abs(p.by - A.rvBy(c)) <= A.RV_LIFE.span && p.i !== c.partner.wid && p.st === 'p', 'a career already under way gets one near her age, at her level, never her partner (born ' + p.by + ', Lily ' + A.rvBy(c) + ')');
+  const none = career(4); none.world.P.forEach((q) => { if (Math.abs(q.by - A.rvBy(none)) <= A.RV_LIFE.span) q.st = 'x'; });
+  check(A.rvLifeSet(none) === null && none.lf0 === 1 && A.rvLifeSet(none) === null && none.rivals.length === 0, 'with nobody near her age the career notes it once and has no lifelong rival');
+  const sk = A.rvSkip(c, {}); check(sk[r.pa] === 1 && Object.keys(sk).length === 1, 'a rival is never offered to Lily as a partner');
 }
-// 6. a new stage
+// 6. the world keeps her playing
 {
-  const a = career(5), b = career(5);
-  A.reseed(77); A.cmRivals(a); A.reseed(77); A.cmRivals(b);
-  check(a.rivals.length === 2 && JSON.stringify(a.rivals) === JSON.stringify(b.rivals) && a.rivals[0].pa !== a.rivals[1].pa, 'a new stage gives two rivals, the same from the same dice');
-  // the next stage: the old marks go, and the most-played old rival may carry over with her record
-  let carried = 0, cleared = true, rec = true;
-  for (let seed = 1; seed <= 30; seed++) {
-    const c = career(seed, 'college'); c.world.P.forEach((p) => { if (p.st === 'p') p.rv = 1; });
-    A.reseed(seed); A.cmRivals(c);
-    const old = c.rivals.slice(); old[0].w = 4; old[0].l = 2; old.forEach((r) => { r.stage = 'college'; });
-    [old[0].pa, old[0].pb].forEach((i) => { A.wdById(c.world, i).st = 'p'; });   // the pair has moved up too
-    c.stage = 'pro'; A.NEWS.length = 0; A.cmRivals(c);
-    const now = A.rvNow(c), ids = {}; now.forEach((r) => { ids[r.pa] = ids[r.pb] = 1; });
-    if (c.world.P.some((p) => p.rv && !ids[p.i])) cleared = false;
-    const m = now.filter((r) => /m$/.test(r.id))[0];
-    if (m) { carried++; if (!(m.w === 4 && m.l === 2 && m.pa === old[0].pa && now.length === 2 && A.NEWS.length === 1 && A.NEWS[0].indexOf(A.rvView(c, m).a) > 0)) rec = false; }
-    else if (now.length !== 2) rec = false;
+  let ok = true, why = '';
+  for (let seed = 1; seed <= 6 && ok; seed++) {
+    const c = young(seed), r = A.rvLifeSet(c), p = A.wdById(c.world, r.pa), lv = [];
+    for (let y = 2039; y <= 2066 && ok; y++) { A.wdSeason(c.world, y); const st = A.wdById(c.world, r.pa).st; if (st === 'x') { ok = false; why = 'out at ' + (y - p.by) + ', seed ' + seed; } if (lv[lv.length - 1] !== st) lv.push(st); }
+    if (ok && lv.join('') !== 'ycp' && lv.join('') !== 'yp') { ok = false; why = 'levels ' + lv.join(''); }
+    if (ok) { A.rvRetire(c); if (p.lf) { ok = false; why = 'still held after Lily retired'; } }
   }
-  check(cleared, 'only the current rivals stay marked in the world');
-  check(carried > 5 && carried < 28 && rec, 'the most-played old rival carries over about 6 times in 10 with her record and a news line (' + carried + ' of 30), and there are still two rivals');
+  check(ok, 'the world keeps the lifelong rival playing until Lily retires: youth, college or straight to the tour, then pro to 40' + (ok ? '' : ' (' + why + ')'));
+  const W = A.wdNew(9, 2040), n0 = W.P.length; let st = W.r; const W2 = A.wdNew(9, 2040);
+  check(JSON.stringify(W) === JSON.stringify(W2) && !W.P.some((q) => q.lf || q.rv), 'a world with no lifelong rival is unchanged (' + n0 + ' players, none held)');
 }
-// 7. the lift and the record
+// 7. the record, and no lift for a person
 {
   const r = { edge: 3, w: 0, l: 0 };
-  check(A.rvLift(r, 'Pool 1') === 3 && A.rvLift(r, 'Quarterfinal') === 3 && A.rvLift(r, 'Semifinal') === 5 && A.rvLift(r, 'Final') === 5, 'a rival plays her edge above herself, 2 more in semifinals and finals');
+  check(A.rvLift(r, 'Pool 1') === 3 && A.rvLift(r, 'Semifinal') === 5 && A.rvLift({ k: 'life', pa: 5 }, 'Final') === 0 && A.rvLift({ k: 'earn', pa: 5, edge: 4 }, 'Pool 1') === 0, 'a rival who is a person plays as herself: no lift (a pair from a career with no world keeps hers)');
   A.rvResult({}, r, true, { res: 'W' }); A.rvResult({}, r, false, { res: 'L' }); A.rvResult({}, r, false, { res: 'L', sets: '18-21' });
   check(r.w === 1 && r.l === 2 && r.last.sets === '18-21', 'a result counts once in the head-to-head and becomes the last meeting');
-  check(A.RV_SET.meet === 0.22 && A.RV_SET.meetBig === 0.45 && A.RV_SET.carry === 0.6 && A.RV_SET.n === 2, 'the numbers are the ones in docs/rivals.md (22%, 45%, 6 in 10, two rivals)');
+  check(A.RV_SET.meet === 0.22 && A.RV_SET.meetBig === 0.45, 'the numbers are the ones in docs/rivals.md (met in 22% of rounds, 45% in semifinals, finals and duals)');
+}
+// 13. earned rivals
+{
+  const V = (w, l, cl, lt, ko) => ({ w, l, cl, lt, ko, y: 2044 });
+  check(!A.rvEarned(V(4, 0, 0, 0, 0)) && !A.rvEarned(V(0, 5, 0, 0, 0)) && !A.rvEarned(V(1, 1, 2, 2, 1)) && A.rvEarned(V(1, 2, 2, 1, 0)) && A.rvEarned(V(3, 2, 1, 0, 0)) && A.rvEarned(V(0, 4, 1, 2, 2)) && !A.rvEarned(null),
+    'the rule: ' + A.RV_EARN.n + ' or more meetings and a score of ' + A.RV_EARN.min + ' (meetings, close ones, late rounds, knockouts, how even it is); one-sided pool matches never make a rivalry');
+  const c = career(6), T = A.wdTeams(c.world, 'p', 2044).filter((t) => t.p[0].i !== c.partner.wid && t.p[1].i !== c.partner.wid && t.p[0].m === t.p[1].i);
+  const tid = (t) => t.p[0].i + '-' + t.p[1].i, play = (t, n) => { for (let i = 0; i < n; i++) A.vsAdd(c, tid(t), i % 2 === 0, '21-19, 19-21, 15-13', 'Semifinal'); };
+  const d0 = A.dice(); A.NEWS.length = 0;
+  play(T[0], 2); check(A.rvEarnMaybe(c, tid(T[0])) === null && c.rivals.length === 0, 'two meetings are not a rivalry yet');
+  play(T[0], 2); const snap = JSON.stringify(c.vs), r1 = A.rvEarnMaybe(c, tid(T[0]));
+  check(r1 && r1.k === 'earn' && [T[0].p[0].i, T[0].p[1].i].includes(r1.pa) && r1.w === 2 && r1.l === 2 && Object.keys(r1).sort().join() === 'id,k,l,pa,pm,w,y0' && A.wdById(c.world, r1.pa).k === 1 && JSON.stringify(c.vs) === snap && A.NEWS.length === 1 && A.dice() === d0,
+    'four close semifinals, two each: a rivalry with one of them, starting from the record, no dice (' + (A.NEWS[0] || '') + ')');
+  check(A.rvEarnMaybe(c, tid(T[0])) === null && c.rivals.length === 1 && A.rvMate(c, r1) === (r1.pa === T[0].p[0].i ? T[0].p[1].i : T[0].p[0].i) && A.cmRivalOf(c, T[0]) === r1, 'her partner is covered by it while they play together, and their team is a rival match');
+  const mate = c.partner.wid, low = A.wdById(c.world, T[1].p[1].i); A.vsAdd(c, mate + '-' + low.i, true, '21-19', 'Final'); c.vs[mate] = [2, 2, 4, 4, 2, 2044]; c.vs[low.i] = [0, 1, 0, 0, 0, 2044];
+  check(A.rvEarnMaybe(c, mate + '-' + low.i) === null, 'her own partner is never picked');
+  c.exes = [{ wid: T[2].p[0].i, end: 'hard' }]; c.vs[T[2].p[0].i] = [2, 2, 4, 4, 2, 2044]; c.vs[T[2].p[1].i] = [0, 1, 0, 0, 0, 2044];
+  check(A.rvEarnMaybe(c, tid(T[2])) === null, 'a former partner after a hard split is already a rival and is not picked again');
+  play(T[3], 4); const r2 = A.rvEarnMaybe(c, tid(T[3])); play(T[4], 4);
+  check(r2 && A.rvEarnMaybe(c, tid(T[4])) === null && A.rvNow(c).length === 2, 'two earned rivals at most');
+  c.vs[T[5].p[0].i] = [1, 2, 3, 3, 2, 2044]; c.vs[T[5].p[1].i] = [1, 2, 1, 0, 0, 2044]; r2.off = 2044;
+  const r3 = A.rvEarnMaybe(c, tid(T[5])); check(r3 && r3.pa === T[5].p[0].i, 'of two partners the one with the stronger record is the rival');
+  r3.off = 2045; r2.off = undefined; delete r2.off; r1.off = 2044; A.NEWS.length = 0;
+  const back = A.rvEarnMaybe(c, tid(T[5])); check(back === r3 && !r3.off && /back on/.test(A.NEWS[0]), 'a cooled rivalry comes back with its record when it is earned again');
+}
+// 14. her partner now, a new partner, cooling
+{
+  const c = career(8), T = A.wdTeams(c.world, 'p', 2044).filter((t) => t.p[0].i !== c.partner.wid && t.p[1].i !== c.partner.wid && t.p[0].m === t.p[1].i);
+  const a = T[0].p[0], b = T[0].p[1], x = T[1].p[0], y = T[1].p[1];
+  c.rivals.push({ id: 're' + a.i, pa: a.i, k: 'earn', w: 2, l: 2, y0: 2044, pm: b.i });
+  const r = c.rivals[0], d0 = A.dice(); A.NEWS.length = 0;
+  A.rvWeek(c); check(A.NEWS.length === 0 && A.rvView(c, r).b === b.n && A.rvView(c, r).pb === b.i, 'her partner is whoever she plays with in the world');
+  a.m = x.i; x.m = a.i; b.m = y.i; y.m = b.i;
+  const v = A.rvView(c, r); A.rvWeek(c);
+  check(v.b === x.n && A.rvMate(c, r) === x.i && A.NEWS.length === 1 && A.NEWS[0].indexOf(a.n + ' (rival) has a new partner: ' + x.n) === 0 && A.NEWS[0].indexOf(b.n) > 0 && r.pm === x.i, 'the rivalry follows her to a new partner, with a line in the inbox (' + A.NEWS[0] + ')');
+  A.rvWeek(c); check(A.NEWS.length === 1, 'said once');
+  check(A.cmRivalOf(c, { p: [x, a] }) === r && A.cmRivalOf(c, { p: [b, y] }) === null, 'her new team is the rival match; her old partner\'s team is not');
+  a.m = 0; x.m = 0; A.rvWeek(c); check(A.NEWS.length === 1 && A.rvView(c, r).b === '' && A.rvNames(A.rvView(c, r)) === a.n, 'between partners she is a rival on her own');
+  c.year = 2044 + A.RV_EARN.cool; A.rvWeek(c); check(!r.off, 'not cooled after ' + A.RV_EARN.cool + ' years');
+  c.year++; A.rvWeek(c); check(r.off === c.year && A.rvNow(c).length === 0 && /cooled/.test(A.NEWS[A.NEWS.length - 1]) && r.w === 2, 'an earned rivalry cools after more than ' + A.RV_EARN.cool + ' years without a meeting; its record is kept');
+  const c2 = career(8); const p2 = A.wdTeams(c2.world, 'p', 2044)[2].p[0]; c2.rivals.push({ id: 're' + p2.i, pa: p2.i, k: 'earn', w: 1, l: 3, y0: 2044, pm: 0 }, { id: 'rl9', pa: A.wdTeams(c2.world, 'p', 2044)[4].p[0].i, k: 'life', w: 0, l: 0, y0: 2030, pm: 0 });
+  p2.st = 'x'; A.wdById(c2.world, c2.rivals[1].pa).m = 0; c2.year = 2060; A.rvWeek(c2);
+  check(c2.rivals[0].off === 2060 && !c2.rivals[1].off && A.rvNow(c2).length === 1 && A.rvNow(c2)[0].k === 'life', 'an earned rival who stops playing ends it; the lifelong rivalry never cools');
+  check(A.dice() === d0, 'none of it draws dice');
+}
+// 15. an older save's pairs
+{
+  const c = oldCareer(3); A.rvHomeFix(c);
+  c.rivals[0].w = 5; c.rivals[0].l = 3; c.rivals[0].last = { y: 2043, ev: 'Open', rd: 'Final', res: 'L', sets: '19-21' }; c.rivals[1].stage = 'college';
+  const pa = c.rivals.map((r) => r.pa), pb = c.rivals.map((r) => r.pb); A.NEWS.length = 0;
+  check(A.rvPeopleFix(c) === true, 'an older save\'s rival pairs are repaired once');
+  const e0 = c.rivals[0], e1 = c.rivals[1], lf = A.rvLife(c);
+  check(e0.k === 'earn' && e0.pa === pa[0] && e0.pm === pb[0] && e0.w === 5 && e0.l === 3 && !e0.off && e0.pb === undefined && e0.stage === undefined && e0.edge === undefined && A.rvView(c, e0).pb === pb[0], 'a current pair carries over as an earned rivalry with its record; her partner is read from the world');
+  check(e1.k === 'earn' && e1.off && A.rvNow(c).indexOf(e1) < 0, 'a pair from an earlier stage is kept as a cooled rivalry');
+  check(lf && lf.k === 'life' && lf.pa !== pa[0] && A.rvNow(c)[0] === lf && A.NEWS.length === 1 && !c.world.P.some((p) => p.rv), 'the lifelong rival is named, and pairs are no longer frozen');
+  const snap = JSON.stringify(c); check(A.rvPeopleFix(c) === false && JSON.stringify(c) === snap, 'a second repair changes nothing');
+  const c3 = oldCareer(3); A.rvHomeFix(c3);
+  const q0 = c3.rivals[0].pb, x1 = c3.rivals[1].pa; A.wdById(c3.world, c3.rivals[0].pa).st = 'x'; A.wdById(c3.world, x1).st = 'x'; A.wdById(c3.world, c3.rivals[1].pb).st = 'x';
+  A.rvPeopleFix(c3);
+  check(c3.rivals[0].pa === q0 && !c3.rivals[0].off && A.rvNow(c3).indexOf(c3.rivals[0]) >= 0, 'a pair whose first player has stopped playing goes on with her partner');
+  check(c3.rivals[1].pa === x1 && c3.rivals[1].off && A.rvNow(c3).indexOf(c3.rivals[1]) < 0, 'a pair with nobody still playing is kept as a cooled rivalry');
+  const nw = { age: 30, year: 2040, week: 3, stage: 'pro', s: sheet(60), rivals: [{ id: 'r1', a: 'Okafor', b: 'Larsen', edge: 3, w: 2, l: 5, stage: 'pro' }] }, s2 = JSON.stringify(nw);
+  check(A.rvPeopleFix(nw) === false && JSON.stringify(nw) === s2 && A.rvNow(nw).length === 1 && A.rvView(nw, nw.rivals[0]).b === 'Larsen', 'a career with no player world keeps its pairs as they were');
 }
 // 8. nobody else reads who a rival is from c.rivals
 {

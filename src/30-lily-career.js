@@ -191,7 +191,7 @@
     var star = Object.assign(cmGenPartner(o + 4 + bonus, oneOf(arches)), { role: 'star', growth: 'peaked', xpm: 0.8, rel: rnd() < 0.5 ? 0.25 : 0.12, split: 0.4 });
     var grind = Object.assign(cmGenPartner(o + 1 + bonus, comp), { role: 'grinder', growth: 'steady', xpm: 1, rel: 0, split: 0.5 });
     var proj = Object.assign(cmGenPartner(o - 4 + bonus, oneOf(arches)), { role: 'project', growth: 'rising', xpm: 1.25, rel: rnd() < 0.3 ? 0.15 : 0, split: 0.6 });
-    var skip = {}; if (c.partner && c.partner.wid) skip[c.partner.wid] = 1;
+    var skip = rvSkip(c, {}); if (c.partner && c.partner.wid) skip[c.partner.wid] = 1;
     return [star, grind, proj].map(function (o2) { return cmWorldOffer(c, o2, skip); });   // real players from the world
   }
   // college and the pros (docs/partners.md, 4C): Lily asks any player at her level. Six real players from the world, from
@@ -204,7 +204,7 @@
   function cmAskList(c) {
     var W = c.world, o = cmOvr(c.s), pb = c.stage === 'college' && c.school ? c.school.pb : 0, arches = Object.keys(CM_PARCH), fr = cmRankFrac();
     if (!W) return cmPartnerOffers();
-    var lvl = cmLvl(c), sc = c.stage === 'college' && c.school ? cmSchIdx(c.school.n) : null, skip = {}; if (c.partner && c.partner.wid) skip[c.partner.wid] = 1;
+    var lvl = cmLvl(c), sc = c.stage === 'college' && c.school ? cmSchIdx(c.school.n) : null, skip = rvSkip(c, {}); if (c.partner && c.partner.wid) skip[c.partner.wid] = 1;
     var L = [];
     CM_ASK_GAPS.forEach(function (g) {
       var p = wdNear(W, lvl, W.y, o + g + pb, sc, skip) || (sc != null ? wdNear(W, lvl, W.y, o + g + pb, null, skip) : null); if (!p) return; skip[p.i] = 1;
@@ -547,7 +547,8 @@
     var mt = { y: c.year, ev: E.name, rd: rd, res: win ? 'W' : 'L', sets: sets };
     if (opp0 && opp0.tid) vsAdd(c, opp0.tid, win, sets, rd);   // her record against every player she meets (src/30f)
     if (exO && exO.end === 'hard') { rvExMeet(exO, win, mt); var xl = rvExPost(c, exO, win); cmNews(xl.who + ' (former partner): "' + xl.t + '"'); }
-    if (riv) { var R2 = rvById(c, riv.id); if (R2) { var was = rvRun(R2); rvResult(c, R2, win, mt); var V2 = rvView(c, R2); cmNews('Rivalry: ' + (win ? 'beat ' : 'lost to ') + V2.a + ' and ' + V2.b + '. Head-to-head now ' + R2.w + '-' + R2.l + '.', true); cmFeedRival(c, V2, win, was); } }
+    if (riv) { var R2 = rvById(c, riv.id); if (R2) { var was = rvRun(R2); rvResult(c, R2, win, mt); var V2 = rvView(c, R2); cmNews('Rivalry: ' + (win ? 'beat ' : 'lost to ') + rvNames(V2) + '. Head-to-head now ' + R2.w + '-' + R2.l + '.', true); cmFeedRival(c, V2, win, was); } }
+    else if (opp0 && opp0.tid && !(exO && exO.end === 'hard')) rvEarnMaybe(c, opp0.tid);   // a rivalry is earned from results (src/30f)
     if (win) cmRepWin(c, base);
     cmAdvanceEvent(win); cmGoals(); cmAch(); save(); renderCM();
   }
@@ -784,6 +785,7 @@
     var oe = ptOwnEnds(c); if (oe) cmNews(cmOwnEndT(c, oe));   // her own story ends (src/31a): a line in the inbox, no question
     if (train) cmChoiceMaybe();
     cmWorldWeek(c);
+    rvWeek(c);   // her rivals: a new partner, a rivalry that cooled (src/30f)
     c.ev = null; c.wd = null; c.week++; c.day = 0;
     if (c.week > 52) cmNewYear();
     if (c.week === CM_BDAY) cmBirthday();
