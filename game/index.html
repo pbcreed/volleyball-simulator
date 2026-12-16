@@ -10205,10 +10205,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     [['usMeta', 0], ['themMeta', 1]].forEach(function (q) {
       var el = $(q[0]); if (!el) return;
       el.innerHTML = (sv === q[1] ? '<span class="sv" data-tipo="serving"' + tipA('Serving', 'This team has the serve. Beach volleyball is rally scoring: whoever wins the point serves next.') + '>&#9679; Serving</span>' : '') +
-        '<span class="tos" data-tipo="timeout"' + tipA('Timeout', 'One timeout per team per set. A full dot is still available, an empty one is used.') + '>TO ' + (to[q[1]] ? '&#9675;' : '&#9679;') + '</span>' + specChips(M, q[1], r);
+        '<span class="tos" data-tipo="timeout"' + tipA('Timeout', 'One timeout per team per set. A full dot is still available, an empty one is used.') + '>TO ' + (to[q[1]] ? '&#9675;' : '&#9679;') + '</span>';   // abilities moved to the player card (Eli, Dec 16, 5)
     });
     var sc = r ? r.score : [0, 0], nm = function (id, d) { var t = $(id) ? $(id).textContent.trim() : d; return esc((t || d).slice(0, 3).toUpperCase()); };
-    var bug = $('sbug'); if (bug) bug.innerHTML = '<b>' + nm('usName', 'US') + '</b><span class="num">' + sc[0] + ' - ' + sc[1] + '</span><b>' + nm('themName', 'OPP') + '</b><i>S' + ((r ? r.set : 0) + 1) + '</i>' + specChips(M, 0, r, true);
+    var bug = $('sbug'); if (bug) bug.innerHTML = '<b>' + nm('usName', 'US') + '</b><span class="num">' + sc[0] + ' - ' + sc[1] + '</span><b>' + nm('themName', 'OPP') + '</b><i>S' + ((r ? r.set : 0) + 1) + '</i>';
     var tk = $('ticker'); if (tk) tk.dataset.sv = sv;
     var lad = $('pointStrip');
     if (lad) {
@@ -10216,11 +10216,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       for (var i = 0; i <= idx; i++) { var q = M.rallies[i]; if (q.set !== ls) { if (ls >= 0) h += '<span class="gap"></span>'; ls = q.set; } h += '<i class="lw' + q.win + '"></i>'; /* no tip: "Set 1, 1-0" only repeated the dot (Eli, Dec 8: 5A) */ }
       lad.innerHTML = h; lad.hidden = idx < 0;
     }
-    if (r) [['usFaces', 0], ['themFaces', 1]].forEach(function (q) {
+    [['usFaces', 0], ['themFaces', 1]].forEach(function (q) {
       var fs = $(q[0]) ? $(q[0]).querySelectorAll('.fw') : [];
       Array.prototype.forEach.call(fs, function (c, i) {
-        var E = r.box[q[1]][i], p = (q[1] ? M.them : M.us)[i]; if (!E || !p) return;
-        c.setAttribute('data-tiph', (p.name || 'Bare')); c.setAttribute('data-tip', E.k + ' kills, hitting ' + hitPct(E) + ', ' + E.dig + ' digs, ' + E.blk + ' blocks, ' + E.ace + ' aces, ' + (E.ae + E.se) + ' errors so far.');
+        var E = r ? r.box[q[1]][i] : null, p = (q[1] ? M.them : M.us)[i]; if (!p) return;
+        c.setAttribute('data-tiph', (p.name || 'Bare')); c.setAttribute('data-tip', pfCard(p, q[1], E));
       });
     });
   }
@@ -10301,20 +10301,24 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     specShow(pl, SPEC[u.k].ab.toUpperCase() + '!', pName(pl).toUpperCase() + '  ·  ' + (u.x ? 'PRESSED' : SPEC[u.k].n.toUpperCase()));
     return true;
   }
-  // the scoreboard's ability chips: passive ones always on, fired ones with the rallies left, a flash when one just made a play
-  function specChips(M, s, r, bug) {   // bug: the short version for the score bug over the court (no tooltips there)
-    var ps = (s ? M.them : M.us) || [], st = r && r.state, h = '';
-    ps.forEach(function (p, i) {
-      Object.keys(p.spec || {}).forEach(function (k) {
-        var S = SPEC[k]; if (!S) return;
-        var man = p._spm === 'manual' && KR_PRESS.k.indexOf(k) >= 0, cls = S.pas ? ' pas' : '', stx = S.pas ? 'on' : '';
-        if (r && (r.spx || []).some(function (u) { return u.s === s && u.i === i && u.k === k; })) cls += ' hot';
-        var how = S.pas ? ' Passive: always on.' : man ? ' Always on. In a key rally you can also press it in her menu: ' + KR_PRESS.x + ' times as strong for that one ball, ' + KR_PRESS.n + ' times a match.' : ' Active: works by itself when the play calls for it. A point it wins gets the big card on the court.';
-        if (bug) { h += '<em class="spc' + cls + '">&#9733; ' + esc(S.ab) + (stx && stx !== 'on' ? ' ' + stx : '') + '</em>'; return; }
-        h += '<span class="spc' + cls + '"' + tipA((p.name || 'Bare').split(' ')[0] + ': ' + S.n + (p.spec[k] > 1 ? ' ' + ROMAN[p.spec[k]] : ''), S.ab + '. ' + S.d + how) + '>&#9733; ' + esc(S.ab) + (stx ? ' <em>' + stx + '</em>' : '') + '</span>';
-      });
+  // Eli, Dec 16 (5): hovering a portrait on the scoreboard opens her player card: what you know of her skills, her
+  // abilities and her match so far. Her own side shows every skill; the other side what a scouting report would show
+  // (best and weakest skill, how she serves and attacks) when Lily has a coach to scout, in a career match. Looks only.
+  function pfCard(p, s, E) {
+    var L = [], cm = current && current.cm, full = s === 0 || !cm, scout = !full && C.cm && cmHasCoach(C.cm);
+    if (full) L.push(SK.map(function (k) { return (SKL[k] || k) + ' ' + Math.round(p[k] || 0); }).join(' · '));
+    else if (scout) {
+      var best = SK.reduce(function (b, k) { return p[k] > p[b] ? k : b; }, SK[0]), worst = SK.reduce(function (b, k) { return p[k] < p[b] ? k : b; }, SK[0]), sr = p.sr || DEF_SR, ak = p.atk || DEF_ATK;
+      L.push('Best ' + SKL[best] + ' ' + Math.round(p[best]) + ' · weakest ' + SKL[worst] + ' ' + Math.round(p[worst]));
+      L.push('Serves ' + SVL[sr.pref].toLowerCase() + ' · ' + (ak.style === 'power' ? 'swings hard' : ak.style === 'placement' ? 'lives on shots' : 'mixes it up') + ', loves the ' + ATL[ak.fav || 'cross'].toLowerCase());
+    } else L.push('Her skills: unknown without a coach to scout her.');
+    Object.keys(p.spec || {}).forEach(function (k) {
+      var S = SPEC[k]; if (!S) return;
+      var man = p._spm === 'manual' && KR_PRESS.k.indexOf(k) >= 0;
+      L.push('★ ' + S.ab + ' (' + S.n + (p.spec[k] > 1 ? ' ' + ROMAN[p.spec[k]] : '') + '): ' + S.d + (S.pas ? ' Always on.' : man ? ' Press it in a key rally for one stronger ball.' : ''));
     });
-    return h;
+    if (E) L.push('This match: ' + E.k + ' kills, hitting ' + hitPct(E) + ', ' + E.dig + ' digs, ' + E.blk + ' blocks, ' + E.ace + ' aces, ' + (E.ae + E.se) + ' errors.');
+    return L.join('\n');
   }
   function endRally() {
     var M = play.M, r = M.rallies[play.ri], run = 0, cutOn = false;   // cutOn: Legend's card is up, so it's the only banner (review fix)
