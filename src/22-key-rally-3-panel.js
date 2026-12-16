@@ -140,6 +140,17 @@
     if (sh != null) o.push('<span' + tipA('They\'ve seen', 'What she has shown these two so far this match. They remember it: a blocker takes away a shot she keeps seeing, and passers lean toward the serve they keep getting.') + '>They\'ve seen: ' + (sh ? esc(sh) : 'nothing yet') + '</span>');
     return o.length ? '<span class="krWhy krOwn">' + o.join(' · ') + '</span>' : '';
   }
+  // Eli, Dec 16 (5A, 6B, 7C): on Manual, the ability that fits this ball is in her menu: pressed, it is KR_PRESS.x times as
+  // strong for this one ball, KR_PRESS.n times a match (the pool keeps the count). Target Lock shows its stacks on every serve.
+  function krPressLeft() { return Math.max(0, KR_PRESS.n - (krPool().pr || 0)); }
+  function krPressHtml(d, s) {
+    var h = '', L = d.lock;
+    if (L && L.n >= 1 && play.M.them[L.r]) h += '<span class="krLock"' + tipA('Target Lock', 'Every serve in a row at the same passer adds a stack (up to ' + KR_LOCK.max + '): each one makes her pass worse. Serve someone else and it starts over.') + '>&#9678; Lock &times;' + Math.min(KR_LOCK.max, L.n) + ' on ' + esc(krNm(play.M.them[L.r])) + '</span>';
+    if (!d.press || !SPEC[d.press]) return h;
+    var S = SPEC[d.press], left = krPressLeft(), on = !!s.press;
+    var when = d.press === 'eraser' ? ' Only if he hits ' + esc(krDirW(d.pressOn)) + ' again.' : d.press === 'sniper' ? ' Only on the passer she has locked.' : d.press === 'qb' ? ' On her partner\'s swing off this set.' : '';
+    return h + '<button type="button" class="btn ghost krPress" data-krp="1" aria-pressed="' + on + '"' + (left > 0 || on ? '' : ' disabled') + tipA(S.ab, S.d + ' Pressed: ' + KR_PRESS.x + ' times as strong, this ball only.' + when + ' ' + KR_PRESS.n + ' presses a match.') + '>&#9733; ' + esc(S.ab) + '<em class="krErr">' + (on ? 'pressed' : left + ' left') + '</em></button>';
+  }
   function krRender() {
     var K = play.kr, d = K.d, s = K.sel, h = '';
     $('krRead').innerHTML = krReadHtml(d);
@@ -149,6 +160,8 @@
       var m = clamp(o.m || 0, 0, 1), pip = m >= 0.95 ? '●●●' : m >= 0.75 ? '●●○' : '●○○', er = krErrOf(d, s, o.id);   // 4A (Eli, Dec 16): her own error chance on each attack and serve
       return '<button type="button" class="btn ghost" data-krt="' + esc(o.id) + '" aria-pressed="' + (s.tech === o.id) + '" style="--o:' + Math.round(Math.abs(j - (nO - 1) / 2) * 12) + 'px">' + (j < 9 ? '<b class="kn" aria-hidden="true">' + (j + 1) + '</b>' : '') + esc(KR_SHORT[o.id] || String(o.label).replace(/^\d · /, '')) + '<i aria-hidden="true">' + pip + '</i>' + (er != null ? '<em class="krErr">err ' + er + '%</em>' : '') + '</button>';
     }).join('');
+    var prH = krPressHtml(d, s);
+    if (prH && nO >= 2) $('krOpts').innerHTML += prH;
     if (d.kind === 'serve') {
       var rs = [], hasW = function (r) { return d.aims.some(function (a) { return a.ri === r && a.weak; }); };
       d.aims.forEach(function (a) { if (rs.indexOf(a.ri) < 0) rs.push(a.ri); });
@@ -170,10 +183,7 @@
     if (BR && more) h += ['line', 'angle', 'both'].map(function (z) { return '<button type="button" class="btn ghost" data-krb="' + z + '" aria-pressed="' + (BR.z === z) + '">' + (z === 'both' ? 'Both blocks' : 'Their block: ' + z) + '</button>'; }).join('');   // Eli, Dec 8 (both: Eli, Dec 8 evening)
     // Eli, Dec 16 (3C): Hesitate, the backup shot and the call of the open shot for her partner are no longer hers to pick:
     // she does them by her own instinct, exactly as in a rally she doesn't take (krChoice, KR_AUTO.call)
-    // Eli, Dec 16: her ability on Manual is fired from the key rally's own choices, not a button under the court. It
-    // starts after this rally, for the next 8 rallies, once a set (as the old button did when pressed mid-rally)
-    var FS = fireSpec();
-    if (FS && (fireLeft() || play.fireReq)) h += '<button type="button" class="btn ghost" data-krf="1" aria-pressed="' + !!play.fireReq + '"' + tipA('Fire ' + FS.ab, 'Her ability is on Manual, so it stays off until you fire it. Fired, it runs at 2.5 times its usual strength for the 8 rallies after this one, once a set. In matches you don\'t watch, it fires by itself on a 3-point run against her or late in the set.') + '>' + (play.fireReq ? 'Firing ' : 'Fire ') + esc(FS.ab) + '</button>';
+    if (prH && nO < 2) h += prH;
     $('krAims').hidden = !h; $('krAims').innerHTML = h;
     if (K.pv && K.pv.key !== krPvKey(K, d)) K.pv = null;   // a ghost is for the pick it was asked about
     if (!K.pv && K.wr === K.n) krGhostSoon(K, d);   // What if is open for this decision: the ghost follows her pick
@@ -670,7 +680,7 @@
     if (b.dataset.krr != null) { s.ri = +b.dataset.krr; if (!d.aims.some(function (a) { return a.ri === s.ri && a.weak; })) s.weak = false; krRender(); return; }
     if (b.dataset.krz) { s.zone = s.zone === b.dataset.krz ? null : b.dataset.krz; krRender(); return; }
     if (b.dataset.krw) { s.weak = !s.weak; krRender(); }
-    if (b.dataset.krf) { if (play.fireReq || fireLeft()) { play.fireReq = !play.fireReq; updTO(); mresCheckpoint(); } krRender(); return; }
+    if (b.dataset.krp) { if (s.press || krPressLeft() > 0) s.press = !s.press; krRender(); return; }
     if (b.dataset.krb) { KRV.blk = b.dataset.krb; krRender(); return; }
     if (b.dataset.krc) { s.callIt = !s.callIt; krRender(); return; }
     if (b.dataset.krs) { s.seam = s.seam === b.dataset.krs ? null : b.dataset.krs; krRender(); }
@@ -691,5 +701,6 @@
     if (d.callOk && s.callIt) { var tc = krTopRead(d, { tech: ch.tech, spot: ch.spot }); if (tc && d.callOk.indexOf(tc.id) >= 0) ch.callIt = tc.id; }
     if (d.hes) ch.hes = !!(d._ai && d._ai.hes);   // 3C: she hesitates as she would on her own; no backup shot is named (her own call)
     if (d.focus) ch.focus = !!d.focused;   // 12C: What if was used on this attack
+    if (d.press && s.press) ch.press = true;   // Eli, Dec 16 (6B): her ability, pressed for this ball
     return ch;
   }

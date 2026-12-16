@@ -89,7 +89,6 @@
 
     }
     ENV = S.env; BIGV = clamp(+plan.big || 0, 0, 1); bodyPrepAll(us, them, plan); abDayApply(ALL, S.day);
-    if (from && from.fire) { S.fire = 8; S.fset = S.s; }
     var snap = function (p) { return Object.assign({}, p.st); };
     var prev = [us.map(snap), them.map(snap)], forceTO = !!(from && from.forceTO), TOT = { early: 2, auto: 3, late: 4, never: 99 };
     var M = { rallies: rallies, sets: S.sets, res: null, line: S.line, us: us, them: them, env: S.env };
@@ -110,7 +109,7 @@
         pending = beginPoint(goal, sc).decision || null;
         if (manual) return M;
       }
-      abLearn(us.concat(them), plan); FATN = 0; SPM.on = false;
+      abLearn(us.concat(them), plan); FATN = 0; SPM.ball = null;
       M.res = S.won[0] > S.won[1] ? 'W' : 'L';
       return M;
     }
@@ -138,8 +137,7 @@
       for (var q2 = 0; q2 < 2; q2++) if (sc[q2] >= goal - 1 && sc[q2] > sc[1 - q2]) { spT = q2; mpT = S.won[q2] === need - 1; }
       PRESS = { on: spT >= 0 || (sc[0] >= goal - 3 && sc[1] >= goal - 3 && Math.abs(sc[0] - sc[1]) <= 1), sc: sc.slice() };
       if (PRESS.on) us.concat(them).forEach(function (p) { if (abM(p, 'clutch')) abU(p, 'clutch'); });
-      if (plan.autoFire && S.fset !== S.s && (S.streak[1] >= 3 || S.sc[0] + S.sc[1] >= (S.s === 2 ? 14 : 26)) && us.some(function (q3) { return q3._spm === 'manual' && q3.spec && Object.keys(q3.spec).some(function (k3) { return SPEC[k3] && !SPEC[k3].pas; }); })) { S.fire = 8; S.fset = S.s; }
-      FATN = rallies.length; SPM.on = (S.fire || 0) > 0;
+      FATN = rallies.length; SPM.ball = null;
       point = manual ? { set: S.s, spotScore: sc.slice(), to: toSide, sp: spT, mp: mpT } : null;
       var pointTouches = manual;
       if (manual && manual.kr) {   // Key Rallies K2: this rally is hers if the controller says so
@@ -160,7 +158,6 @@
         if (nA >= 5) r.text = 'What a rally: ' + nA + ' attacks. ' + r.text;
         var srvWas = S.srv, runWas = S.streak[S.srv];
         sc[r.win]++; S.streak[r.win]++; S.streak[1 - r.win] = 0;
-        if (S.fire > 0) S.fire--;
         if (S.streak[r.win] === 3) { var thf = T[1 - r.win].ps.filter(function (q3) { return spk(q3, 'thief'); })[0]; if (thf) { var thm = spk(thf, 'thief'); thf.mor = clamp((thf.mor || 0) + 0.45 * thm, -1, 1); T[1 - r.win].ps.forEach(function (q3) { if (q3 !== thf) q3.mor = clamp((q3.mor || 0) + 0.1 * thm, -1, 1); }); T[r.win].ps.forEach(function (q3) { q3.mor = (q3.mor || 0) * 0.5; }); S.streak[r.win] = 0; r.text += ' ' + (thf.name || 'Bare').split(' ')[0] + ' steals the momentum back.'; spUse(r.ev, 1 - r.win, T[1 - r.win].ps.indexOf(thf), 'thief'); } }
         if (r.win !== S.srv) { S.srv = r.win; S.rot[S.srv] = (S.rot[S.srv] + 1) % T[S.srv].ps.length; }
         var mo = moraleStep(T, prev, r.win, S.line, srvWas, runWas);
@@ -201,14 +198,14 @@
   // With a seed, the seed alone replays the match exactly. `random` (tests) supplies the dice directly; the seed is then unknown.
   function newSeed() { return Math.floor(rnd() * 4294967296); }
   function matchCtx(seed, random) {
-    var ctx = { seed: random ? null : seed >>> 0, random: random || srng(seed >>> 0) }, state = [ENV, PRESS, BIGV, FATN, SPM.on];
+    var ctx = { seed: random ? null : seed >>> 0, random: random || srng(seed >>> 0) }, state = [ENV, PRESS, BIGV, FATN, SPM.ball];
     ctx.run = function (run) {
-      var prev = [ENV, PRESS, BIGV, FATN, SPM.on, rnd];
-      ENV = state[0]; PRESS = state[1]; BIGV = state[2]; FATN = state[3]; SPM.on = state[4]; rnd = ctx.random;
+      var prev = [ENV, PRESS, BIGV, FATN, SPM.ball, rnd];
+      ENV = state[0]; PRESS = state[1]; BIGV = state[2]; FATN = state[3]; SPM.ball = state[4]; rnd = ctx.random;
       try { return run(); }
       finally {
-        state = [ENV, PRESS, BIGV, FATN, SPM.on];
-        ENV = prev[0]; PRESS = prev[1]; BIGV = prev[2]; FATN = prev[3]; SPM.on = prev[4]; rnd = prev[5];
+        state = [ENV, PRESS, BIGV, FATN, SPM.ball];
+        ENV = prev[0]; PRESS = prev[1]; BIGV = prev[2]; FATN = prev[3]; SPM.ball = prev[4]; rnd = prev[5];
       }
     };
     return ctx;
@@ -268,12 +265,18 @@
     });
     return { notes: notes.slice(0, 2), lifts: lifts, drags: drags, snap: { ps: T.map(function (tm) { return tm.ps.map(function (p) { return Math.round(p.mor * 100) / 100; }); }), tm: T.map(function (tm) { return Math.round(tm.ps[0].tm * 100) / 100; }) } };
   }
-  var FATN = 0, SPM = { on: false };
-  // a specialization's ability strength: passive ones always on; Manual ones only while fired
+  // Eli, Dec 16 (5A, 6B): every ability works at its full strength in every match, Manual or Auto. On Manual, five of them
+  // (KR_PRESS.k) can also be pressed in a key rally's menu: the press makes that one ball's ability KR_PRESS.x times as
+  // strong, KR_PRESS.n times a match. SPM.ball is the press for the ball in play ({ k, p }); it ends at her next decision
+  // or with the rally. Nothing else changes and no dice are drawn.
+  var FATN = 0, SPM = { ball: null }, KR_PRESS = { x: 3, n: 3, k: ['sniper', 'magician', 'bruiser', 'qb', 'eraser'] };
+  function spPressed(p, k) { return !!(SPM.ball && SPM.ball.k === k && SPM.ball.p === p); }
+  // a capped ability (No-Look) may go 0.2 past its cap while pressed
+  function spkC(p, k, c) { return Math.min(c + (spPressed(p, k) ? 0.2 : 0), spk(p, k)); }
   // Eli, Dec 15: a specialization that just made the play is written on the rally (r.spx: who, which), so the match view can
   // show it. No dice and nothing else read from it. Returns true, so it can sit inside a condition.
-  function spUse(ev, s, i, k) { if (ev && i >= 0) (ev.spx = ev.spx || []).push({ k: k, s: s, i: i }); return true; }
-  function spk(p, k) { var t = p.spec && p.spec[k]; if (!t || !SPEC[k]) return 0; var m = TIERM[t] || 1; if (p._spm === 'manual' && !SPEC[k].pas) return SPM.on ? m * 2.5 : 0; return m; }
+  function spUse(ev, s, i, k) { if (ev && i >= 0) { var u = { k: k, s: s, i: i }; if (SPM.ball && SPM.ball.k === k) u.x = 1; (ev.spx = ev.spx || []).push(u); } return true; }   // x: pressed (6B)
+  function spk(p, k) { var t = p.spec && p.spec[k]; if (!t || !SPEC[k]) return 0; var m = TIERM[t] || 1; return spPressed(p, k) ? m * KR_PRESS.x : m; }
   // body traits against a typical player at this level and net height; conditioning decides how much the legs fade
   function bodyPrepAll(us, them, plan) {
     var all = us.concat(them), tvs = them.map(function (p) { return +p.tv; }).filter(function (v) { return isFinite(v) && v > 0; });

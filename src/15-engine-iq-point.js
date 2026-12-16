@@ -209,6 +209,7 @@
         var sk0 = server._rd || 50;
         return krAsk(manual, 'serve', ev, {
           player: server, opponent: rcv, now: krForm(T, sv, si, plan, ev),
+          press: krPressK(server, ['sniper']), lock: server._lock && spk(server, 'sniper') ? { r: B.ps.indexOf(server._lock.r), n: server._lock.n } : null,   // Eli, Dec 16 (7C): her Target Lock so far
           options: SR.can.map(function (t) { return { id: t, label: SVL[t], m: t === 'basic' ? 1 : abM(server, t) }; }),
           aims: sAims, aimOk: aimOf, ai: { tech: stype, aim: aimOf(aimId(ri, aiZone, aiWeak)) },
           own: function (t, z) {   // 4B: her own chance to miss this serve (a zone, or the range over the zones when she leaves the aim to herself)
@@ -257,7 +258,7 @@
       var agg = serveAgg();
       var svv = eff(server, 'serve', sv, streak), psv = eff(rcv, 'pass', 1 - sv, streak) - (PRESS.on ? Math.max(0, 50 - rcv.mental) * 0.12 : 0) - Math.max(0, -(rcv.mor || 0)) * 6 - (onWeak ? 5 : 0) - (struggle ? 6 : 0) - (ENV.sun && B.cs === 0 ? (stype === 'sky' ? 8 : 3) : 0), sp2 = svv + SQ.pr;
       server.st.sva++;
-      var snp = spk(server, 'sniper'); if (snp) { if (server._lock && server._lock.r === rcv) server._lock.n++; else server._lock = { r: rcv, n: 1 }; psv -= Math.min(4, server._lock.n - 1) * 3 * snp; }   // Target Lock
+      var snp = spk(server, 'sniper'); if (snp) { if (server._lock && server._lock.r === rcv) server._lock.n++; else server._lock = { r: rcv, n: 1 }; psv -= Math.min(KR_LOCK.cap, Math.min(KR_LOCK.max, server._lock.n - 1) * KR_LOCK.per * snp); }   // Target Lock (Eli, Dec 16, 7C: per stack 3 -> KR_LOCK.per)
       // placement: at the body, deep corner, short, the seam between the two passers, or down the sideline
       var ZW = aimZW(stype, ri, wside), zm = abM(server, 'zone');
       var ZK = Object.keys(ZW), stm = stype === 'basic' ? 1 : abM(server, stype);

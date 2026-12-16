@@ -87,7 +87,7 @@ const toExtra = (page, seed, kind) => ev(page, `(function () { RT.seed(${seed});
     // watching a game afterwards: a replay with no timeouts, and the career doesn't change
     const snap = await ev(page, 'JSON.stringify(C.cm)');
     await jsClick(page, '[data-act="xwatch"][data-i="0"]'); await page.waitForTimeout(800);
-    check(await ev(page, 'current && current.fmt === 4 && current.view && toLeft() === 0 && fireLeft() === 0 && !$("arena").hidden'), 'Watch plays the coed game in the arena, with no timeouts or abilities');
+    check(await ev(page, 'current && current.fmt === 4 && current.view && toLeft() === 0 && !$("arena").hidden'), 'Watch plays the coed game in the arena, with no timeouts or abilities');
     await page.click('#skip'); await page.waitForSelector('#cmDone', { state: 'visible', timeout: 20000 }); await page.click('#cmDone'); await page.waitForTimeout(300);
     check(await ev(page, 'JSON.stringify(C.cm)') === snap && !(await ev(page, 'cmBusy')), 'watching changes nothing in the career');
     await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.RT, null, { timeout: 15000 }); await page.waitForTimeout(300);

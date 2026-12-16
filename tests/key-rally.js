@@ -384,10 +384,25 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
       } finally { KR_SEEB.early = e0; KR_SEEB.k = k0; }
     });
     out.sb = sb;
+    // 8. Her ability on Manual (Eli, Dec 16, 5A and 6B): left alone it works exactly as on Auto; pressed in her menu it
+    //    changes the match, a press is offered only where it fits, and a press ends with the ball it was pressed on
+    out.press = (function () {
+      var c = [4, 8.25, 'f', null], ci = 0, give = function (T) { T.us[ci].spec = { magician: 1, sniper: 1 }; return T; };
+      var a = give(teams(c[0], c[1], c[2], c[3])), b = give(teams(c[0], c[1], c[2], c[3])), e = give(teams(c[0], c[1], c[2], c[3]));
+      var Ma = seededSim(a.us, a.them, 2, plan(c[3], c[2]), 'best3', 5304);
+      b.us[ci]._spm = 'manual'; e.us[ci]._spm = 'manual';
+      var offered = 0, wrong = 0, stale = 0;
+      var Mb = play(krMatch(b.us, b.them, 2, plan(c[3], c[2]), 'best3', 5304, null, ci), asAI, function (d) { if (d.press) offered++; if (d.press && !(d.kind === 'attack' && d.press === 'magician' || d.kind === 'serve' && d.press === 'sniper')) wrong++; });
+      var Me = play(krMatch(e.us, e.them, 2, plan(c[3], c[2]), 'best3', 5304, null, ci), function (d) { if (SPM.ball) stale++; var ch = Object.assign({}, d._ai); if (d.press) ch.press = true; return ch; });
+      return { same: strip(Ma) === strip(Mb), offered: offered, wrong: wrong, moved: strip(Me) !== strip(Ma), stale: stale };
+    })();
     return out;
   })()`));
 
   console.log('Key rally decisions');
+  check(r.press && r.press.same, 'Manual ability left alone plays exactly as Auto (Eli, Dec 16, 5A)');
+  check(r.press && r.press.offered > 0 && r.press.wrong === 0, 'a press is offered only where it fits: No-Look on her attack, Target Lock on her serve (' + (r.press && r.press.offered) + ' offered)');
+  check(r.press && r.press.moved && r.press.stale === 0, 'pressing changes the match, and a press is gone by her next decision (6B)');
   check(r.parity, "a human who picks what the AI picked gets exactly the AI's match, timelines included (10 matches, 12U to elite, women and men)");
   check(['receive', 'serve', 'set', 'attack', 'adjust', 'defend', 'call'].every((k) => r.kinds[k] > 0), 'all seven decision points come up: ' + JSON.stringify(r.kinds));
   check(r.others === 0, 'only the career character is ever asked (' + r.asked + ' decisions)');
