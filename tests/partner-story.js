@@ -4,7 +4,12 @@
 //  3. Her own story: one a season, in place of a question; the answer is kept and its ending arrives in the inbox weeks later, once.
 //  4. A week with a scene or her story asks exactly one question, and a week whose dice say "no question" asks none.
 //  5. Team shows her scenes so far and this season's story; opening it changes nothing; a reload keeps all of it.
-// Run: node tests/partner-story.js   (about 6 s)
+//  6. Round 2, Stage 5: Team shows three named steps under each part of chemistry, lit as the pair stands; a step reached is one
+//     line in the inbox, once; Lily's personality is chosen once on Team (eight to choose from, then her badge and the match-up
+//     with her partner) and kept after a reload; a button says the Trust it really gives for this pair.
+//  7. A new career: the start screen offers the eight personalities, the draft cards show each player's type and match-up,
+//     and the partnership starts where the match-up puts it, with the type her card showed.
+// Run: node tests/partner-story.js   (about 10 s)
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -76,6 +81,42 @@ async function run(browser, lay) {
   // the ending, told once, as a line in the inbox and no question
   const end = JSON.parse(await ev(`(function () { var c = C.cm; CM = c; var o = ptOwnEnds(c); if (o) cmNews(cmOwnEndT(c, o)); var again = ptOwnEnds(c); return JSON.stringify({ t: c.news[0].t, done: c.partner.own.done, again: again, pend: c.pending || null, nm: ptFirst(c) }); })()`));
   check(end.done === 1 && end.again === null && end.pend === null && end.t.indexOf(end.nm) === 0, L + 'weeks later her story ends with a line in the inbox, once, and no question ("' + end.t + '")');
+  // 6. named steps and Lily's personality on Team
+  await ev('C.cm.pending = null; delete C.cm.pty; C.cm.partner.cp = { com: 59.5, tru: 95, rhy: 10 }; C.cm.partner.chem = 54.83; C.cm.partner.sn = { com: 1, tru: 3, rhy: 0 }; C.cm.partner.tc = null; save()');
+  await open('team');
+  const snap6 = await ev('JSON.stringify(C.cm)');
+  const steps = page.locator('.cparts .step'), lit = await page.locator('.cparts .step.on').allTextContents();
+  const names = JSON.parse(await ev('JSON.stringify(PT_STEP.n)'));
+  check(await steps.count() === 9 && lit.join('|') === [names.com[0]].concat(names.tru).join('|'), L + 'Team shows three named steps under each part, lit as the pair stands (' + lit.join(', ') + ')');
+  const tip = await steps.nth(1).getAttribute('data-tip') || await steps.nth(1).getAttribute('aria-label') || await steps.nth(1).evaluate((e) => e.outerHTML);
+  check(/Not reached yet/.test(tip) && /Communication 60|Pass \+/.test(tip), L + 'a step says whether it is reached and what it is worth');
+  const choose = page.locator('[data-act="pty"]:visible');
+  check(await choose.count() === 8 && await ev('JSON.stringify(C.cm)') === snap6, L + 'until Lily has a personality Team offers the eight, and showing them changes nothing');
+  const pk = await ev('ptPsK(C.cm)'), pick = JSON.parse(await ev(`JSON.stringify(PS_TYPES.map(function (T) { return T.k; }).filter(function (k) { return psFit(k, '${pk}') === 1; })[0])`));
+  const btn = page.locator('[data-act="pty"][data-v="' + pick + '"]:visible').first(); await btn.scrollIntoViewIfNeeded(); await tap(btn);
+  const a6 = JSON.parse(await ev('JSON.stringify({ pty: C.cm.pty, fit: ptFit(C.cm), news: C.cm.news[0].t, left: document.querySelectorAll(\'[data-act="pty"]\').length, line: (document.querySelector(".lilyps") || {}).textContent || "", saved: JSON.parse(localStorage.getItem("eli-career")).cm.pty })'));
+  check(a6.pty === pick && a6.saved === pick && a6.fit === 1 && a6.left === 0 && /^Lily is a /.test(a6.news) && /They click/.test(a6.line), L + 'choosing one sets it for good: her badge, the match-up with her partner and a line in the inbox (' + a6.line.trim() + ')');
+  await open('team');
+  check(await ev('C.cm.pty') === pick && await page.locator('[data-act="pty"]').count() === 0 && /They click/.test(await page.locator('.lilyps').first().textContent()), L + 'kept after a reload, and it cannot be chosen again');
+  const fxT = JSON.parse(await ev('(function () { CM = C.cm; return JSON.stringify([cmFxList({ ch: 4 }), cmFxList({ ch: -2 }), PS_FIT["1"].up, PS_FIT["1"].dn]); })()'));
+  check(fxT[0][0] === '+' + Math.round(4 * fxT[2] * 10) / 10 + ' Trust' && fxT[1][0] === Math.round(-2 * fxT[3] * 10) / 10 + ' Trust', L + 'a button says the Trust it really gives this pair (' + fxT[0][0] + ', ' + fxT[1][0] + ')');
+  const n6 = JSON.parse(await ev('(function () { var c = C.cm; CM = c; var n0 = c.nid || 0; ptChemP(c, "com", 1); cmStepNews(c); var t = c.news[0].t, n1 = c.nid; ptChemP(c, "com", 1); cmStepNews(c); return JSON.stringify({ t: t, add: n1 - n0, again: c.nid - n1, sn: c.partner.sn, com: ptCp(c).com }); })()'));
+  check(n6.add === 1 && n6.again === 0 && n6.sn.com === 2 && n6.t.indexOf('Communication step 2, "' + names.com[1] + '"') > 0, L + 'a step reached is one line in the inbox, once ("' + n6.t + '")');
+  // 7. a new career from the start screen
+  await ev('C.cm = null; CM = null; save(); mmClose(); setTab("cm"); cmTab = "home"; renderCM()');
+  const chips = page.locator('[data-act="past"][data-k="pty"]:visible');
+  check(await chips.count() === 8 && await page.locator('[data-act="past"][data-k="pty"][aria-pressed="true"]').count() === 0, L + 'the start screen offers the eight personalities, none chosen for her');
+  const ic = page.locator('[data-act="past"][data-k="pty"][data-v="ic"]:visible').first(); await ic.scrollIntoViewIfNeeded(); await tap(ic);
+  check(await page.locator('[data-act="past"][data-k="pty"][data-v="ic"][aria-pressed="true"]').count() >= 1, L + 'a tap chooses one');
+  const go = page.locator('[data-act="new"]:visible').first(); await go.scrollIntoViewIfNeeded(); await tap(go);
+  for (let i = 0; i < 6; i++) { const sp = page.locator('#cmOverlay [data-act="splashok"]:visible').first(); if (!(await sp.count())) break; await tap(sp); await page.waitForTimeout(120); }   // her 12th birthday
+  await page.locator('.dcard:visible').first().waitFor({ timeout: 8000 });
+  const cards = JSON.parse(await ev('(function () { var c = C.cm; return JSON.stringify({ pty: c.pty, o: c.pending.opts.map(function (o) { var k = ptPsOf(c, o); return { k: k, n: psType(k).n, fit: ptFitK(c, k) }; }), txt: [].map.call(document.querySelectorAll(".dcard"), function (e) { return e.textContent; }) }); })()'));
+  const word = { '1': 'They click', '0': 'Neutral match-up', '-1': 'They clash' };
+  check(cards.pty === 'ic' && cards.o.length === 3 && cards.o.every((o, i) => cards.txt[i].indexOf(o.n + '. ' + word[o.fit]) >= 0), L + 'the career starts with her personality, and each draft card shows the player\'s type and the match-up (' + cards.o.map((o) => o.n + ' ' + o.fit).join(', ') + ')');
+  const pb = page.locator('.dcard [data-act="partner"]:visible').first(); await pb.scrollIntoViewIfNeeded(); await tap(pb);
+  const st7 = JSON.parse(await ev('(function () { var c = C.cm, p = wdById(c.world, c.partner.wid); return JSON.stringify({ cp: c.partner.cp, want: PS_FIT[ptFit(c)].cp, pk: p.pk, k: ptPsK(c), mood: c.partner.trait === undefined }); })()'));
+  check(JSON.stringify(st7.cp) === JSON.stringify(st7.want) && (st7.pk === undefined || st7.pk === cards.o[0].k) && st7.k === cards.o[0].k && st7.mood, L + 'the partnership starts where the match-up puts it, she keeps the type her card showed, and no mood is saved');
   check(!errs.length, L + 'no page errors ' + errs.slice(0, 2).join(' | '));
   await ctx.close();
 }

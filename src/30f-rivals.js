@@ -4,7 +4,7 @@
      Everything else reads a rival through rvView(c, r), as the partner is read through ptView. A rival with no world
      players (a career that ended before the world, Dec 6) keeps her saved copies (a, b, la, lb), and the view returns those.
      Rules here use only the world, the career's dice and the helpers in RV_NEEDS: tests/rivals.js runs them in plain Node. */
-  var RV_NEEDS = ['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmNews', 'CM_LAST', 'CM_BDAY', 'SK', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdLvl', 'psOf', 'ptEx', 'clamp'];
+  var RV_NEEDS = ['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmNews', 'CM_LAST', 'CM_BDAY', 'SK', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdLvl', 'psOf', 'ptEx', 'clamp', 'frId'];
   // n: rivals a stage. edge: how far above herself a rival plays against Lily (edge0 to edge0 + edgeN - 1 rating points), bigAdd more in
   // semifinals and finals. meet: the chance a rival is the next opponent (meetBig in semifinals, finals and duals). carry: the chance
   // the most-played rival of the last stage stays one when the pair has moved up too. near: picked from the teams nearest her target.
@@ -106,7 +106,7 @@
     var W = c && c.world; if (!W || !tid || c.retired) return null;
     var ids = String(tid).split('-').map(Number), now = rvNow(c);
     if (ids.length !== 2 || ids.some(function (id) { return !(id > 0) || now.some(function (r) { return r.pa === id; }); })) return null;
-    var mine = c.partner && c.partner.wid, C2 = ids.filter(function (id) { var p = wdById(W, id); return p && p.st !== 'x' && id !== mine && (ptEx(c, id) || {}).end !== 'hard' && rvEarned(vsOf(c, id)); });
+    var mine = c.partner && c.partner.wid, pal = frId(c), C2 = ids.filter(function (id) { var p = wdById(W, id); return p && p.st !== 'x' && id !== mine && id !== pal && (ptEx(c, id) || {}).end !== 'hard' && rvEarned(vsOf(c, id)); });
     if (!C2.length) return null;
     C2.sort(function (a, b) { return (rvEarnScore(vsOf(c, b)) - rvEarnScore(vsOf(c, a))) || (a - b); });
     var id = C2[0], p = wdById(W, id), r = rvOf(c, id), v = vsOf(c, id);

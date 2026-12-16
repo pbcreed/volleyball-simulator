@@ -171,6 +171,7 @@
       rec: { w: 0, l: 0 }, season: { w: 0, l: 0, titles: 0, best: '' }, seasons: [], titles: [], ach: {}, news: [], ev: null, evDone: {}, pending: null, retired: false,
       g: 'f', bd: cmBodyNew(P), past: { bg: P.bg, kid: P.kid }, spec: {}, specMode: 'auto', tr: trPreset('bal', 8), wo: [], woEv: 'taper', lk: 'youth' };
     var df = cmDiffPick(P); if (df) c.diff = df;
+    if (P.pty && psType(P.pty)) c.pty = P.pty;   // her personality type, if it was chosen on the start screen (src/30a, Stage 5)
     c.rep = REP.start;   // reputation (src/30e): an unknown 12-year-old
     if (c.bd.adultH - c.bd.mpH >= 5) c.look.height = 'tall'; else if (c.bd.adultH - c.bd.mpH <= -5) c.look.height = 'short';
     return c;
@@ -241,13 +242,29 @@
     return (10 - c.week + 52) % 52 || 52;
   }
   var CM_ROLEL = { star: 'The star', grinder: 'The grinder', project: 'The project' };
+  // a named step reached with this partner for the first time (rule: ptStepUp, src/30a): one line in the inbox each
+  function cmStepTxt(k, n) { var F = ptStepFx(k, n); return k === 'tru' ? 'Mental +' + F.mental + ' for both in a match' : k === 'rhy' ? 'Set +' + F.set + ' for both in a match' : 'block and seam calls land as at Communication ' + F.com + ', Pass +' + F.pass + ' for both'; }
+  // her friend on tour (rules: src/30g). After a match: the record against her, or a friendship that starts from the record.
+  function cmFriendAfter(c, tid, win) {
+    if (frMeet(c, tid, win)) { var V = frView(c); cmNews((win ? 'Lily beat her friend ' : 'Lily lost to her friend ') + V.n + '. ' + V.r.w + '-' + V.r.l + ' against her since they started training together.'); return; }
+    var r = frMaybe(c, tid); if (!r) return;
+    var F = frView(c), v = vsOf(c, r.id);
+    cmNews('A friend on tour: Lily and ' + F.n + ' (' + psType(F.k).n + (F.fit > 0 ? ', they click' : '') + ') have played each other ' + (v.w + v.l) + ' times and get along. They will train together some weeks and trade scouting. Across the net, nothing changes.', true);
+  }
+  var FR_NOTE = { s: 'shots', c: 'block calls', z: 'serves' };
+  function cmFriendWeek(c) {
+    var o = frShare(c); if (!o) return;
+    var V = frView(c), q = o.note ? wdById(c.world, o.note.id) : null;
+    cmNews('Trained with ' + V.first + ' this week' + (o.k ? ' (' + SKL[o.k] + ' counts as trained together)' : '') + (q ? '. She passed on a note about ' + q.n + '\'s ' + FR_NOTE[o.note.k] : '') + '.');
+  }
+  function cmStepNews(c) { ptStepUp(c).forEach(function (u) { cmNews('Lily and ' + ptFirst(c) + ' reached ' + PT_CPN[u.k] + ' step ' + u.n + ', "' + u.name + '": ' + cmStepTxt(u.k, u.n) + '.', true); }); }
   function cmPartnerPros(o, noTrait) {
     var c = CM, fit = cmFit(c.arch, o.arch), L = [], g = o.growth || 'steady', xm = o.xpm || 1;
     if (!o.ask && !o.no) {   // the three-card draft (youth); asking (college, pros) shows each player's own odds instead
       if (o.role === 'star') L.push(['+', 'Best player available right now']);
       if (o.role === 'project') L.push(['-', 'Lowest rated of these three offers']);
     }
-    var tr = noTrait ? null : CM_TRAITS[cmTraitOf(o)]; if (tr) L.push([o.trait === 'nervous' ? '-' : o.trait === 'steady' || o.trait === 'fiery' ? '+' : '=', 'Personality: ' + tr.n + '. ' + tr.d]);
+    { var Tp = psType(ptPsOf(c, o)), ft = ptFitK(c, Tp.k); L.push([ft > 0 ? '+' : ft < 0 ? '-' : '=', (noTrait ? '' : Tp.n + '. ') + (!ptLilyPs(c) ? 'Lily has no personality chosen yet, so every match-up is neutral' : ft > 0 ? 'They click: chemistry starts higher, builds faster and wears slower' : ft < 0 ? 'They clash: chemistry starts lower, builds slower and wears faster' : 'Neutral match-up with Lily')]); }
     L.push(fit === 'great' ? ['+', 'Great fit: their roles complement Lily. Better communication and morale'] : fit === 'poor' ? ['-', 'Poor fit: both want the same job. More mix-ups, worse morale'] : ['=', 'Good fit with Lily']);
     L.push(g === 'rising' ? ['+', 'Rising: improves about as fast as Lily on a normal Balanced week'] : g === 'peaked' ? ['-', 'Peaked: won\'t improve, may slip'] : ['=', 'Steady: improves a bit slower than Lily on a normal week']);
     if (xm > 1) L.push(['+', 'Lets Lily lead: +' + Math.round((xm - 1) * 100) + '% match XP for her']); else if (xm < 1) L.push(['-', 'Wants the spotlight: -' + Math.round((1 - xm) * 100) + '% match XP for Lily']);
@@ -357,7 +374,7 @@
     return { can: can, fav: ps && can.indexOf(ps.fav) >= 0 ? ps.fav : can.indexOf('cross') >= 0 ? 'cross' : can[0], style: style };
   }
   function cmAsPlayer(src, me) {
-    var p = { name: me ? 'Lily' : src.name.split(' ')[0], isEli: !!me, look: src.look, g: 'f', bd: me ? CM.bd : src.bd, spec: me ? CM.spec : src.spec, _spm: me ? (CM.specMode || 'auto') : 'auto', trait: me ? null : src.trait || (src.s && src.name ? cmTraitOf(src) : null) }, f = me ? (CM.spec && CM.spec.lungs ? 1 : clamp(0.86 + CM.energy / 700, 0.86, 1)) : 1;   // tired legs play worse (Iron Lungs: not on tournament day)
+    var p = { name: me ? 'Lily' : src.name.split(' ')[0], isEli: !!me, look: src.look, g: 'f', bd: me ? CM.bd : src.bd, spec: me ? CM.spec : src.spec, _spm: me ? (CM.specMode || 'auto') : 'auto', say: me ? null : PT_SAY[ptPsOf(CM, src)] || null }, f = me ? (CM.spec && CM.spec.lungs ? 1 : clamp(0.86 + CM.energy / 700, 0.86, 1)) : 1;   // tired legs play worse (Iron Lungs: not on tournament day)
     SK.forEach(function (k) { p[k] = clamp(Math.round(src.s[k] * f), 1, 99); });
     var ps = me ? cmPSDefault() : null;   // no playstyle to set: the game picks her shots and serves from what she knows
     if (me) { abCareerFix(CM, 'Lily'); p.ab = CM.ab; p.abRef = CM.ab; p.ds = CM.ds; p.abNote = cmAbNote; }
@@ -494,7 +511,7 @@
   }
   function cmPlay(watch) {
     var c = CM = C.cm, E = c.ev; if (!E || E.done) return;
-    if (!c.partner) { c.partner = cmGenPartner(cmOvr(c.s)); cmTraitOf(c.partner); ptStartHist(c); }   // no draft answered: a partner without a world player, her personality saved at once (as reading her used to)
+    if (!c.partner) { c.partner = cmGenPartner(cmOvr(c.s)); ptStartHist(c); ptStartChem(c); }   // no draft answered: a partner without a world player
     // the opponent was already scouted for this round (sometimes it's one of Lily's rivals)
     var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri], O = cmNextOpp(), base = O.base, riv = rvById(c, O.riv);
     var oppN = O.oppN, them = JSON.parse(JSON.stringify(O.them)), pp = E.sub || ptView(c), us = [cmAsPlayer(c, true), cmAsPlayer(pp, false)];
@@ -543,7 +560,7 @@
     if (E.kind === 'tourney') E.log.push({ rd: rd, res: M.res, sets: sets });
     if (E.wd && E.wd.cur) { E.wd.met.push({ t: E.wd.cur, rd: rd || 'Match', win: win }); E.wd.cur = null; }
     cmNews((win ? 'Won ' : 'Lost ') + sets + ' · ' + E.name + (rd ? ' (' + rd + ')' : '') + ' · ' + st.k + ' kills, ' + st.dig + ' digs, ' + st.ace + ' aces' + (ups.length ? ' · +' + ups.join(', +') : ''));
-    if (!E.sub && c.partner) ptMatch(c, win, E.name);
+    if (!E.sub && c.partner) { ptMatch(c, win, E.name); cmStepNews(c); }
     var exO = opp0 && ptExIn(c, opp0.tid); if (exO) cmNews((win ? 'Beat' : 'Lost to') + ' her old partner ' + exO.n.split(' ')[0] + '\'s team.');
     var mt = { y: c.year, ev: E.name, rd: rd, res: win ? 'W' : 'L', sets: sets };
     if (opp0 && opp0.tid) vsAdd(c, opp0.tid, win, sets, rd);   // her record against every player she meets (src/30f)
@@ -553,8 +570,9 @@
       if (win) cmRepAdd(c, sk4.rep); else cmRepDrop(c, sk4.rep);   // heat: what the match was worth outside the score (src/30f)
       if (sk4.tru && !E.sub && c.partner) ptChem(c, win ? sk4.tru : -sk4.tru);
       rvResult(c, R2, win, mt); rvHeatAdd(c, R2, mt, koL); if (opp0) rvAdapt(R2, rvStatOf(R2, M, opp0.tid));
-      var V2 = rvView(c, R2); cmNews('Rivalry: ' + (win ? 'beat ' : 'lost to ') + rvNames(V2) + '. Head-to-head now ' + R2.w + '-' + R2.l + '.' + (sk4.rep || sk4.tru ? ' Heat ' + SK4.h + ': reputation ' + (win ? '+' : '−') + sk4.rep + (sk4.tru ? ', Trust ' + (win ? '+' : '−') + sk4.tru : '') + '.' : ''), true); cmFeedRival(c, V2, win, was); } }
+      var V2 = rvView(c, R2); cmNews('Rivalry: ' + (win ? 'beat ' : 'lost to ') + rvNames(V2) + '. Head-to-head now ' + R2.w + '-' + R2.l + '.' + (sk4.rep || sk4.tru ? ' Heat ' + SK4.h + ': reputation ' + (win ? '+' : '−') + sk4.rep + (sk4.tru && !E.sub && c.partner ? ', Trust ' + (win ? '+' : '−') + Math.abs(ptChemShown(c, win ? sk4.tru : -sk4.tru)) : '') + '.' : ''), true); cmFeedRival(c, V2, win, was); } }
     else if (opp0 && opp0.tid && !(exO && exO.end === 'hard')) rvEarnMaybe(c, opp0.tid);   // a rivalry is earned from results (src/30f)
+    if (opp0 && opp0.tid) cmFriendAfter(c, opp0.tid, win);   // her friend on tour: a match against her, or a friendship that starts (src/30g)
     if (win) cmRepWin(c, base);
     cmAdvanceEvent(win); cmGoals(); cmAch(); save(); renderCM();
   }
@@ -674,8 +692,9 @@
     try { return run(); } finally { rnd = r0; }
   }
   // the week's XP multipliers by skill: specializations, then the skills she trains with her partner (src/30a, ptShareX)
+  // and, on a week together, one with her friend (src/30g, frShareX)
   function cmXpM(c) {
-    var o = specXpM(c), P = ptShareX(c);
+    var o = specXpM(c), P = frShareX(c, ptShareX(c));
     Object.keys(P).forEach(function (k) { o[k] = (o[k] || 1) * P[k]; });
     return o;
   }
@@ -726,11 +745,11 @@
   // the month's practice, played on its first training day unless she watched it first (Train > Practice); its grade counts for the rest of the month
   // one training day's skill XP (into c.wd.x through cmGain): today's hours of each skill take their part of the week's XP
   function cmDayGain(c, W, D, d, t, e) {
-    var tot = {}, i, PX = ptShareX(c);
+    var tot = {}, i, PX = frShareX(c, ptShareX(c));   // with her partner, and one skill with her friend on a week together (src/30g)
     for (i = 0; i < 7; i++) D[i].a.forEach(function (y) { tot[y[0]] = (tot[y[0]] || 0) + y[1]; });
     var A = cmAsp(c), R = trCalc(c, t, { B: trBudgetCM(c), age: c.age, energy: 70, asp: A.asp, aspF: A.aspF, spx: specXpM(c), riskM: 1, base: 20 }), x = {};
     D[d].a.forEach(function (y) { var k = y[0]; if (R.x[k] > 0 && tot[k] > 0) x[k] = (x[k] || 0) + R.x[k] * y[1] / tot[k] * (PX[k] || 1); });
-    var m = clamp(e / 70, 0.45, 1.1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1);
+    var m = clamp(e / 70, 0.45, 1.1) * (cmPerk('coach') ? 1.1 : 1);
     var k0 = c._wk; c._wk = { xp: W.x }; try { cmGain(x, m); } finally { c._wk = k0; }
   }
   function cmDayRules(c, d) {
@@ -770,7 +789,7 @@
         for (var dl = 0; dl < 7; dl++) if (!(WD.m & (1 << dl))) bodyWeek(c.bd, { rec: 2 }, c.age, null, 1 / 7);
         bdd = {}; Object.keys(WD.b0).forEach(function (k) { bdd[k] = c.bd[k] - WD.b0[k]; });
       } else {
-        ups = cmGain(R.x, clamp(e0 / 70, 0.45, 1.1) * (mult || 1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1));
+        ups = cmGain(R.x, clamp(e0 / 70, 0.45, 1.1) * (mult || 1) * (cmPerk('coach') ? 1.1 : 1));
         bdd = bodyWeek(c.bd, t, c.age);
       }
       abCareerFix(c, 'Lily'); abWeek(c, f === 'def' || (t.def || 0) >= B * 0.2 ? 'def' : 'balanced', clamp(R.sh / B, 0, 1.4) * 0.75 * (mult || 1) * (cmPerk('coach') ? 1.5 : 1), 'Lily', cmNews, cmAbToast, t);
@@ -784,7 +803,8 @@
       if (cmPerk('physio')) c.energy = clamp(c.energy + 6, 0, 100);
       if (!WD && rnd() < R.risk * cmDiff(c, 'inj')) cmInjure(c, R);
     } else { c.energy = clamp(c.energy + 12, 0, 100); bodyWeek(c.bd, c.ev && c.ev.log && c.ev.log.length ? { hit: 1, block: 0.6, def: 0.8, pass: 0.6, serve: 0.4, set: 0.5, sand: 0.5 } : {}, c.age); }
-    ptWeek(c, shN);   // her partner: chemistry and training (src/30a)
+    if (train && shN != null) cmFriendWeek(c);   // a training week with her friend: counted, and a scouting note traded (src/30g)
+    ptWeek(c, shN); cmStepNews(c);   // her partner: chemistry and training (src/30a), and a named step reached (Stage 5)
     cmRepWeek(c);   // reputation: sponsor and NIL money, then this week's fade (src/30e)
     if (train && ptLeaveDue(c, cmPickIn(c)) && ptLeaveRoll(c, ptLeaveWhy(c, cmOvr(c.s)))) cmLeaveAsk(c);   // she may want to move on (3B)
     cmFlavor(); cmGoals();
@@ -792,6 +812,7 @@
     if (train) cmChoiceMaybe();
     cmWorldWeek(c);
     rvWeek(c);   // her rivals: a new partner, a rivalry that cooled (src/30f)
+    frWeek(c);   // her friend: still playing, still at her level (src/30g)
     c.ev = null; c.wd = null; c.week++; c.day = 0;
     if (c.week > 52) cmNewYear();
     if (c.week === CM_BDAY) cmBirthday();

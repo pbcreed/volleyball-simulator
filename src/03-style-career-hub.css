@@ -586,3 +586,12 @@ button.corow:hover, button.corow:focus-visible { background: color-mix(in srgb, 
 .rvheat { max-width: 240px; margin: 3px 0 2px; cursor: help; } .rvheat .seg8 { flex: 1; } .rvheat b { margin-left: 0; } .rvstk { margin-top: 5px; } .rvad { margin-top: 8px; }
 .rvbox.intro { margin: 8px 0; }
 .pinfo > .cops { align-self: flex-start; } .ptstory { margin: 6px 0; } .ptdots { display: inline-flex; gap: 3px; vertical-align: middle; } .ptdots i { width: 8px; height: 8px; border: 2px solid var(--line); background: var(--panel2); } .ptdots i.on { background: var(--up); }
+/* Round 2, Stage 5: named steps under each part of chemistry, and Lily's own personality on Team */
+.cparts .ebar { flex-wrap: wrap; } .steps { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 4px 104px; }
+.step { font-size: 11px; padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--r); color: var(--mute); cursor: help; }
+.step.on { background: var(--leg); border-color: var(--leg); color: var(--on-leg, #fff); }
+.lilyps { margin: 6px 0; } .lilyps .mates { margin-top: 4px; }
+@media (max-width: 899px) { .steps { margin-left: 0; } }
+/* her friend on tour: one row, laid out like a rival's */
+.frow { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px; border: 2px solid var(--line); border-radius: var(--r); background: var(--bg); }
+

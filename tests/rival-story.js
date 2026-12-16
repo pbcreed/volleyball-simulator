@@ -6,7 +6,11 @@
 //     before a final, and nothing before an ordinary match. Showing it changes nothing.
 //  5. A former partner after a hard split has a row under Rivals; a warm goodbye has none.
 //  6. A rival's line and a former partner's line get their own name in the inbox.
-// Run: node tests/rival-story.js   (about 6 s)
+//  7. The friend on tour (Round 2, Stage 5; rules in tests/friend.js): a friendship that starts from the record is a line in the
+//     inbox and a panel on Team (who she is, the next week together, the record across the net); the match-day box before
+//     her team; a week together counts one skill as trained together in the week's numbers and is told; kept after a reload;
+//     showing any of it changes nothing. In a played career a friendship starts by itself and they train together.
+// Run: node tests/rival-story.js   (about 12 s)
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -92,6 +96,34 @@ async function run(browser, lay) {
   const rtxt = await page.locator('section.panel:has(.rival)').textContent();
   check(rtxt.indexOf(ex.hard) >= 0 && /Former partner/.test(rtxt) && rtxt.indexOf(ex.warm) < 0, L + 'a former partner after a hard split has a row under Rivals; a warm goodbye has none');
   check(/FORMER PARTNER/.test(ex.io) && /Since the split/.test(ex.io) && ex.iw === '' && /\(former partner\)$/.test(ex.who), L + 'she gets the match-day box and her own name in the inbox; a warm goodbye gets neither');
+  // 7. the friend on tour
+  const fr = JSON.parse(await ev(`(function () { var c = C.cm, W = c.world, used = {}; CM = c; rvViews(c).forEach(function (v) { used[v.pa] = used[v.pb] = 1; }); (c.exes || []).forEach(function (e) { used[e.wid] = 1; });
+    delete c.fr; delete c.pty; c.inj = 0; c.pending = null; c.ev = null;
+    var T = wdTeams(W, cmLvl(c), W.y).filter(function (t) { return t.p[0].m === t.p[1].i && !used[t.p[0].i] && !used[t.p[1].i] && t.p[0].i !== c.partner.wid && t.p[1].i !== c.partner.wid; });
+    var tid = T[0].p[0].i + '-' + T[0].p[1].i, other = T[1].p[0].i + '-' + T[1].p[1].i, n0 = c.nid || 0;
+    vsAdd(c, tid, true, '21-15, 21-16', 'Pool A'); cmFriendAfter(c, tid, true); var one = !!frNow(c);
+    vsAdd(c, tid, false, '21-15, 21-16', 'Pool A'); cmFriendAfter(c, tid, false);
+    var r = frNow(c), V = frView(c), made = c.news[0].t;
+    cmFriendAfter(c, tid, true); var after = c.news[0].t;
+    save(); renderCM();
+    return JSON.stringify({ one: one, id: r && r.id, n: V && V.n, mate: V && V.mate, made: made, after: after, w: r && r.w, l: r && r.l, lines: (c.nid || 0) - n0,
+      box: cmIntroHtml(c, {}, { riv: null, oppN: 'x', tid: tid }, 'Pool 1'), fin: cmIntroHtml(c, {}, { riv: null, oppN: 'x', tid: tid }, 'Final'), none: cmIntroHtml(c, {}, { riv: null, oppN: 'x', tid: other }, 'Pool 1'), in: [T[0].p[0].i, T[0].p[1].i] }); })()`));
+  check(!fr.one && fr.id && fr.in.indexOf(fr.id) >= 0 && /^A friend on tour: Lily and /.test(fr.made) && fr.made.indexOf(fr.n) > 0, L + 'a second meeting with a team at her level starts a friendship, told in the inbox ("' + fr.made.slice(0, 60) + '...")');
+  check(fr.w === 1 && fr.l === 0 && fr.lines === 2 && /^Lily beat her friend /.test(fr.after) && /1-0 against her/.test(fr.after), L + 'the next match against her is kept in the record and told');
+  check(/FRIEND/.test(fr.box) && fr.box.indexOf(fr.n) > 0 && /1-0/.test(fr.box) && /rvq/.test(fr.box) && /in the final/.test(fr.fin) && fr.none === '', L + 'the match-day box before her team says who is across the net, with her line; another team gets none');
+  await open('team');
+  const snapF = await ev('JSON.stringify(C.cm)');
+  const fp = page.locator('.frpanel').first(), ft = await fp.textContent();
+  check(await page.locator('.frpanel').count() === 1 && ft.indexOf(fr.n) >= 0 && (!fr.mate || ft.indexOf(fr.mate) >= 0) && /Weeks together 0/.test(ft) && /(Next week together|Training together this week)/.test(ft) && /1-0/.test(ft), L + 'Team shows her: who she plays with, the next week together and the record across the net');
+  const fb = await fp.boundingBox(); check(fb && fb.x >= 0 && fb.x + fb.width <= lay.ctx.viewport.width + 1 && await ev('JSON.stringify(C.cm)') === snapF, L + 'it fits the screen, and showing it changes nothing in the save');
+  const wk = JSON.parse(await ev(`(function () { var c = C.cm; CM = c; c.tr = Object.assign({}, c.tr, { pass: 3, hit: 2 }); for (var i = 0; i < 4 && !frOn(c); i++) c.week++;
+    var k = frSkill(c), P = ptShareX(c), X = cmXpM(c), S = specXpM(c), off = Object.assign({}, c, { week: c.week + 1 }), n0 = c.nid || 0;
+    cmFriendWeek(c); var t = c.news[0].t, r = frNow(c); save(); renderCM();
+    return JSON.stringify({ on: frOn(c), k: k, with: P[k] || null, x: X[k], want: (S[k] || 1) * PT_SH.on, offX: cmXpM(off)[k], offWant: (S[k] || 1) * (P[k] || 1), tw: r.tw, t: t, lines: (c.nid || 0) - n0, txt: document.querySelector('.frpanel') ? document.querySelector('.frpanel').textContent : '' }); })()`));
+  check(wk.on && wk.k && wk.with !== 1.1 && Math.abs(wk.x - wk.want) < 1e-9 && Math.abs(wk.offX - wk.offWant) < 1e-9, L + 'on a week together one skill she would have trained alone counts as trained together in the week\'s numbers (' + wk.k + ' x' + wk.x + ', x' + wk.offX + ' the week after)');
+  check(wk.tw === 1 && wk.lines === 1 && /^Trained with /.test(wk.t) && /Training together this week/.test(wk.txt) && /Weeks together 1/.test(wk.txt), L + 'the week is counted and told, and Team says so');
+  await open('team');
+  check(JSON.parse(await ev('JSON.stringify(frNow(C.cm))')).tw === 1 && (await page.locator('.frpanel').first().textContent()).indexOf(fr.n) >= 0, L + 'kept after a reload');
   // 6. Stage 4 in a played career (computer only): each rival match moves reputation by the stakes its heat set, heat
   //    rises with the meeting, and she adapts. A fresh seeded career played to 16 through the real buttons.
   if (!lay.phone) {
@@ -101,12 +133,13 @@ async function run(browser, lay) {
       rvHeatAdd = function (c, r, last, ko) { var out = o2(c, r, last, ko); if (pend) { pend.rep1 = cmRep(c); pend.win = last.res === 'W'; pend.h1 = out; L.push(pend); pend = null; } return out; };
       try { (${DRIVE})(16, 60000); } finally { rvStakes = o1; rvHeatAdd = o2; }
       var c = C.cm;
-      return JSON.stringify({ L: L, ad: c.rivals.filter(function (r) { return r.ad; }).map(function (r) { var t = 0; Object.keys(r.ad).forEach(function (k) { t += r.ad[k]; }); return t; }), news: c.news.filter(function (n) { return /Heat \\d+: reputation/.test(n.t); }).length, meet: RV_HEAT.meet }); })()`));
+      return JSON.stringify({ L: L, ad: c.rivals.filter(function (r) { return r.ad; }).map(function (r) { var t = 0; Object.keys(r.ad).forEach(function (k) { t += r.ad[k]; }); return t; }), news: c.news.filter(function (n) { return /Heat \\d+: reputation/.test(n.t); }).length, meet: RV_HEAT.meet, fr: c.fr || null, frx: c.frx || 0 }); })()`));
     const r1 = (v) => Math.round(v * 10) / 10;
     const okRep = P.L.every((x) => x.win ? Math.abs(x.rep1 - r1(Math.min(100, x.rep0 + x.S.w.rep * (1 - x.rep0 / 120)))) < 0.11 : Math.abs(x.rep1 - r1(Math.max(0, x.rep0 - x.S.l.rep))) < 0.11);
     check(P.L.length >= 5 && okRep, L + 'a played career: ' + P.L.length + ' rival matches, each moved reputation by exactly the stakes its heat set');
     check(P.L.every((x) => x.h1 >= Math.min(100, x.h0 + P.meet)) && P.L.some((x) => x.h0 >= 40), L + 'every meeting raised the heat (highest before a match: ' + Math.max.apply(null, P.L.map((x) => x.h0)) + ')');
     check(P.ad.length >= 1 && P.ad.every((t) => t === 0) && P.news >= 1, L + 'rivals adapted (' + P.ad.length + '), each with shifts that add up to zero; the inbox says what the heat was worth');
+    check(P.fr && P.fr.id > 0 && P.fr.tw + P.frx >= 1, L + 'and a friendship started by itself from the record (weeks trained together with this friend: ' + (P.fr ? P.fr.tw : 0) + ', friends before her: ' + P.frx + ')');
   }
   check(!errs.length, L + 'no page errors ' + errs.slice(0, 2).join(' | '));
   await ctx.close();

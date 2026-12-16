@@ -1,6 +1,6 @@
 # Rivals, friends and the partner as a person
 
-**Status:** the design is **approved** (Eli, 2026-12-16, his picks from the options page https://claude.ai/artifact/DUHdFxv5kcS7mdvhZKt1pt: "Do it all"). It is built in the stages in section 3, one pull request per stage. **Stages 0 to 4 are built** (rivals: `src/30f-rivals.js`, checked by `tests/rivals.js`; the partner's scenes and story: `src/30a-partner.js` and `src/31a-partner-story.js`, checked by `tests/partners.js`): read a rival with `rvView(c, r)`. As each stage lands, a section "as built" is added below, as in [`partners.md`](partners.md).
+**Status:** the design is **approved** (Eli, 2026-12-16, his picks from the options page https://claude.ai/artifact/DUHdFxv5kcS7mdvhZKt1pt: "Do it all"). It is built in the stages in section 3, one pull request per stage. **All six stages (0 to 5) are built** (rivals: `src/30f-rivals.js`, checked by `tests/rivals.js`; the friend on tour: `src/30g-friend.js`, checked by `tests/friend.js`; the partner's scenes and story: `src/30a-partner.js` and `src/31a-partner-story.js`, checked by `tests/partners.js`): read a rival with `rvView(c, r)`. As each stage lands, a section "as built" is added below, as in [`partners.md`](partners.md).
 **For Lily only.** Coach Mode keeps its own rules ([`coach-mode.md`](coach-mode.md)); the two share the personality types (`src/18a`).
 
 Read this before you change rival code, the feed's rival lines, the Team screen's Rivals panel, or the partner pieces listed here (scenes, her own story, named steps, personality). How partners work today: [`partners.md`](partners.md). How rivals work today: section 5.
@@ -37,7 +37,7 @@ Already decided and unchanged (Eli, 2026-12-09): a partner leaves only at season
 
 ## 3. Stages
 
-Each stage is one pull request and is done when its checks pass. Stages 0 to 2 change no match rule. Stages 3 to 5 move results or growth and wait for Eli's merge.
+Each stage is one pull request and is done when its checks pass. Stages 0 to 2 change no match rule. Stages 3 to 5 move results or growth. Eli chose on Dec 16 that Claude merges each stage once its checks pass and reports the before and after numbers.
 
 | Stage | What the player gets | Moves match results or growth? | Done when |
 |---|---|---|---|
@@ -53,7 +53,7 @@ Each stage is one pull request and is done when its checks pass. Stages 0 to 2 c
 - **Stage 1, the lines:** how many are needed so a ten-meeting rivalry doesn't repeat. Starting plan: lines are assembled from facts plus a short phrase by personality type, so the count stays small.
 - **Stage 3, the lifelong rival at a different level:** when she and Lily are not at the same level, Home shows one line on where she stands (her ranking and last result). This is the only piece of rival watch built.
 - **Stage 4, the pressure number:** no direct volleyball source is known. It starts small (at most the size of today's lift, shared by both teams) and the realism entry says so.
-- **Stage 5, older careers:** asking for Lily's type once, the first time an older career is opened (as body measurements were).
+- **Stage 5, older careers:** settled as built (section 11): no question stops the game. A line in the inbox points to Team, where Lily's personality is chosen once; until then every match-up is neutral.
 
 ## 5. Rivals today (after Stage 4)
 
@@ -158,5 +158,69 @@ The match engine did not change: heat uses the engine's own big-match pressure (
 | Money at 26 | $40,400 | $41,100 |
 | Matches against a rival | 62 | 64 |
 
-  Heat before a rival match: 44 in the middle, 13 at the low end (one match in ten) and 87 at the high end. About 6 rivals in a career adapt. The difference in wins is 0.9 points with a margin of about 1.6 either way, so nothing in the results moved beyond chance. Reputation at 26 measured 4.4 points higher with a margin of about 2.1, so it probably rose, by an amount these careers don't pin down; the rule itself predicts about 2 (a win is worth twice a loss, Lily wins half, and the weekly fade takes most of it back).
+  Heat before a rival match: 44 in the middle, 13 at the low end (one match in ten) and 87 at the high end. About 6 rivals in a career adapt. The difference in wins is 0.9 points with a margin of about 1.6 either way, so nothing in the results moved beyond chance. Reputation at 26 measured 4.4 points higher with a margin of about 2.1, so it probably rose, by an amount these careers don't pin down; the rule itself predicts about 2 (a win is worth twice a loss, Lily wins half, and the weekly fade takes most of it back). Stage 5's runs did not confirm the rise (section 11).
 - **Six careers are too few.** The first six seeds alone showed wins up 7 points. Careers differ from seed to seed by 7 to 8 points of wins, so a balance claim needs about 24. Switching each piece off in turn on six seeds said the same (nothing separable), and 600 matches each way between even teams showed what pressure really does: nothing when the two teams' Mental is equal, about 3 points of wins at heat 100 to the team whose Mental is 15 higher.
+
+## 11. Stage 5 as built (2026-12-16)
+
+### The partner half
+
+Lily's personality, click and clash, and named steps. Rules in `src/30a` (the section "Round 2, Stage 5"); the types and the match-up chart are `src/18a`, shared with Coach Mode. Checks: `partners` (the rules in Node), `partner-story` (the screens), `personality`. Fixture `v146-lily-personality-steps.json`.
+
+- **Lily's personality (7B).** `c.pty`, one of the eight type keys. Chosen on the start screen (Personality, none chosen for her) or once on Team; it cannot be changed (`ptLilyPsSet`). While it is not chosen, her match-up with everyone is neutral. An older career gets one line in the inbox pointing to Team. Nothing stops the game to ask.
+- **Her partner's type** is who she is in the world (`psOf`), the same as Team has shown since Stage 1. A draft card with no world player yet shows a type from her name, and the pick puts it on the world player she becomes (`p.pk`, read by `psOf`), so the card, Team and Coach Mode agree. Read it with `ptPsK(c)`; an offer's with `ptPsOf(c, o)`.
+- **Click and clash** (`ptFit`): the match-up of the two types by the ring (`psFit`). It does two things, with the numbers Coach Mode's pairs use (`PS_FIT`):
+  - where a new partnership's chemistry starts (`ptStartChem`): Communication 25, Trust 30, Rhythm 20 for a click; 12 each for neutral; 6, 0 and 8 for a clash. Before this every partnership started at 0.
+  - how fast it moves (`ptChemP`): a click gains 30% faster and loses 30% slower; a clash the other way.
+
+  A stand-in is always neutral. A button or line that names a Trust change shows what this pair will really get (`ptChemShown`).
+- **The five moods are retired.** Nothing in a career reads `c.partner.trait` any more: no mood is passed to the match engine (Steady, Critic, Hype, Fiery and Nervous each moved morale or pressure a little), and the Critic's +8% training XP is gone. An older save keeps the field, unread; new partnerships don't write it. Between-point chatter in a watched match is picked by her type (`PT_SAY`), display only. The engine's own mood rules (`src/13`) are untouched and no longer reached from a career.
+- **Named steps (6B).** Each part of chemistry has three steps, at 30, 60 and 90 (`PT_LV`, the levels her scenes already use): Communication "Calls heard", "Seam sorted", "One voice"; Trust "Shake it off", "Got your back", "Unshakable"; Rhythm "In tempo", "Second nature", "No look". The match effect of a part is what the smooth rule gave at the step's value (`PT_STEP.v`: 0, 33, 67, 100), so the steps cut the old effect and add nothing: a part under 30 gives what 0 gave, and one at 90 or more gives what 100 gave. This is in the one formula (`ptFxOf`), so a coached pair in Coach Mode counts by the same steps.
+
+| Step | Communication | Trust | Rhythm |
+|---|---|---|---|
+| 1 (30) | calls as at 33, Pass +1 | Mental +1 | Set +1 |
+| 2 (60) | calls as at 67, Pass +1 | Mental +2 | Set +2 |
+| 3 (90) | calls as at 100, Pass +2 | Mental +4 | Set +3 |
+
+- **Told once.** The first time a pair reaches a step, one line in the inbox says its name and what it is worth (`ptStepUp`, `c.partner.sn`). A step lost and reached again is not told again. An older save starts from the steps it stands on, with no news (`ptStepFix`, once on load).
+- **Shown.** Team: three named steps under each part, lit as the pair stands, each with what it is worth in its tooltip; Lily's personality (the eight to choose from, then her badge and "They click", "Neutral" or "They clash" with her partner). Draft and ask cards: the player's type and the match-up, in place of the mood line. The start screen: Personality.
+
+### The friend on tour (8B)
+
+Rules in `src/30g-friend.js`, pure and without dice; checks: `friend` (the rules in Node) and `rival-story` (the screens, and a played career). The same fixture holds a friendship.
+
+- **Saved:** `c.fr = { id, y0, tw, sc, w, l, ap, off, why }`: her world player, the year it began, weeks trained together, scouting notes passed on, Lily's record against her since, the last year they shared a level, and the year and reason it ended. `c.frx` counts earlier friends. Who she is lives on her world player; screens read her through `frView(c)`.
+- **How it starts** (`frMaybe`, after each match): from the record, never by lot. A player Lily has met at least twice (`FR.meet`), playing at her level, whose personality does not clash with hers; a click comes before a neutral match-up. Never her partner, a rival or a former partner after a hard split. One friend at a time, and a friend is never earned as a rival (`rvEarnMaybe` skips her), so the two lists stay apart.
+- **Weeks together** (`frOn`): every third training week (`FR.every`), while both play at the same level and Lily is fit. In that week:
+  - one skill Lily would have trained alone counts as trained with someone (`frShareX`): the together-skill with the most hours that she is not already training with her partner goes from x0.85 to x1.1, the partner rule's own numbers (`PT_SH`). No hours are added, and nothing stacks: if every together-skill is already with her partner, the friend adds nothing. Serve, Mental and the body stay solo. The Train preview and the day's gains use the same numbers.
+  - she passes on one scouting note about the rival player Lily knows least (`frScout`), up to the notes' own cap. Notes sharpen reads in a key rally and change no result.
+- **Across the net** she is an opponent like any other: no lift, no heat. The record since the friendship began is kept (`frMeet`), with a line in the inbox, and the match-day box says who is across the net, with a line in her type's voice.
+- **How it ends** (`frWeek`): she stops playing; she becomes Lily's partner (the friendship gives way without a line); or after two years at different levels (`FR.apart`). In youth a friend a year older moves up a division a year early: they stay friends with no weeks together until Lily follows.
+- **Shown.** Team: a Friend on tour panel (who she is and plays with, her type and the match-up, the next week together or why there is none, weeks together, notes from her, the record). The inbox: the friendship starting, each week together, each match against her, and its end.
+
+### Measured
+
+Seeded careers, age 12 to 26, the same 24 seeds each way; before is Stage 4's build.
+
+| | Stage 4 (before) | Partner half, no personality | Partner half, Lily a General | Whole stage, no personality | Whole stage, Lily a Glue player |
+|---|---|---|---|---|---|
+| Wins | 41.4% | 41.6% | 40.4% | 41.2% | 43.3% |
+| Wins against a rival | 50.8% | 51.0% | 50.1% | 52.6% | 51.3% |
+| OVR at 26 | 67.3 | 67.4 | 66.8 | 67.1 | 67.4 |
+| Titles | 8.4 | 8.2 | 7.6 | 8.1 | 9.1 |
+| Reputation at 26 | 47.5 | 43.0 | 44.9 | 44.3 | 46.5 |
+| Money at 26 | $41,100 | $43,700 | $38,200 | $41,700 | $49,000 |
+| Chemistry, average at each birthday | not measured | 40 | 39 | 40 | 46 |
+| Steps reached of 9, average at each birthday | none | 2.4 | 2.5 | 2.4 | 3.1 |
+| Seasons that click / are neutral / clash (of 336) | none | 0 / 336 / 0 | 93 / 120 / 123 | 0 / 336 / 0 | 94 / 242 / 0 |
+
+"Partner half" is the build before the friend was added. The careers take the first card in each partner draft whatever the match-up, so a player who chooses by match-up would click more often than these did.
+
+- **Nothing moved beyond chance.** Against Stage 4, the difference in wins is +0.2, -1.1, -0.3 and +1.8 points across the four runs, each with a margin of about 2 either way; OVR differs by at most 0.5 with a margin of about 0.5; titles by under 1 with a margin of about 1.3; money with a margin of about $8,000.
+- **The choice of personality** points the way the rule says (a Glue player never clashes and came out 1.8 points of wins above Stage 4; a General clashed in 123 of 336 seasons and came out 1.1 below), but the gap between the two is about the size of its own margin, so these careers don't show how much the choice is worth.
+- **The friend:** every career had one in every year from 13 on, 2.3 to 2.6 friends in a career. By 26 they had trained together in about 149 weeks (about 11 a year) and she had passed on about 147 scouting notes. Lily's record against her friends: 133 wins, 123 losses.
+- **Reputation** at 26 came out 1 to 4 points under Stage 4 in all four runs, each with a margin of about 2. Nothing in this stage touches reputation. Across the six 24-career runs of Stages 3 to 5 it stood at 43.1, 47.5, 43.0, 44.9, 44.3 and 46.5, which is what careers that differ only by chance look like, so Stage 4's 47.5 was most likely a high draw and the rise reported there is not confirmed.
+- **Why changing a rule reshuffles a career.** After any change to a rule the same seed plays a different career within a few weeks, so two builds compare as two sets of 24 careers, not as 24 matched pairs. That is why the margins above are about 2 points of wins and no smaller.
+- No page errors in any of the 96 careers.
+

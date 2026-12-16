@@ -1,8 +1,10 @@
   /* ---------- personalities (docs/coach-mode.md section 14, Stage 2; Eli 2026-12-14: "each and every character an
      individual with personality types that match well like pokemon") ----------
      Every world player has a personality type and five traits. Both are worked out from who she is (the world's seed and
-     her id): nothing is saved, nothing changes over her career, and no dice move. One rule for every player. Only Coach
-     Mode reads it today; Lily's partners keep their moods (CM_TRAITS, src/30a) until Eli decides otherwise.
+     her id): nothing is saved, nothing changes over her career, and no dice move. One rule for every player: Coach Mode,
+     and Lily's partners, rivals and friend (docs/rivals.md).
+     The one exception: a partner Lily picked from a draft card was shown with a type before she had a world id, so her
+     world player carries that type (p.pk). Lily's own type is c.pty (src/30a).
      Nothing here reads a career, the page or storage: tests/personality.js runs it in plain Node. */
   var PS_NEEDS = ['hashN', 'srng', 'clamp'];   // srng: her own fixed generator, never the game's dice
   // the eight types in ring order: neighbors on the ring click. k key, n name, d what she is like, b her trait leanings
@@ -32,6 +34,7 @@
   // who she is: { k, n, c, d, tr: { drive, comp, work, loyal, voice } }. Reads the world's seed and her id only.
   function psOf(W, p) {
     var R = srng(hashN(W.seed + ':ps:' + p.i)), T = PS_TYPES[Math.floor(R() * PS_TYPES.length)], tr = {};
+    if (p.pk && psType(p.pk)) T = psType(p.pk);   // the type her draft card showed
     PS_TR.forEach(function (k) { tr[k] = clamp(3 + Math.floor(R() * 8) + Math.floor(R() * 8) + (T.b[k] || 0), 1, 20); });
     return { k: T.k, n: T.n, c: T.c, d: T.d, tr: tr };
   }
