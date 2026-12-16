@@ -3,12 +3,25 @@
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
 
+## Two players in the world can share a name · December 16, 2026
+**Author:** Claude (partners and rivals, stage 4) · **Status:** finding, waiting on Eli · **Version:** the "heat and rivals who adapt" pull request
+- **Seen in play** (a seeded career at 17, the Team screen): one rival was "Tessa Carter", and another rival's partner was a different player who is also called Tessa Carter. It reads like a mistake in who plays with whom, and it is not one: they are two people.
+- **Read in the save:** of 421 players playing in that world, 84 names belong to more than one player (one name to four). It was so before this work; rivals as people, with their partners named, make it show.
+- **Options:** (A) leave it, as real tours have shared names too; (B) the world never gives a name to two players who are playing at once (changes who is in a seeded world, so seeded careers play out differently); (C) keep the world and show something extra only when two names on one screen match (a middle initial or a birth year).
+
+## Heat and rivals who adapt: results unchanged, reputation a little higher · December 16, 2026
+**Author:** Claude (partners and rivals, stage 4) · **Status:** finding, for the weekly re-tune · **Version:** the "heat and rivals who adapt" pull request
+- **Measured, not seen in play** (seeded careers, age 12 to 26, 24 seeds, the build before and after): wins 40.5% to 41.4% (a difference of 0.9 with a margin of about 1.6), OVR at 26 67.0 to 67.3, reputation at 26 43.1 to 47.5, money $40,400 to $41,100. Full table: `docs/rivals.md`, section 10.
+- **Reputation:** a rival match now adds or takes reputation, and Lily wins about half of them, with a win worth twice a loss, so reputation drifts up about 4 points by 26. Options: (A) leave it; (B) make a win and a loss worth the same (`RV_HEAT.rep`, `repL`); (C) let the weekly fade take it back.
+- **Heat fills up fast in youth:** a rival met five or more times a season sits near 100. Options: (A) leave it, since those are the rivalries that should be hottest; (B) cool faster (`RV_HEAT.cool`); (C) add less a meeting.
+- **A note on measuring:** six seeded careers are too few for a balance claim (they showed +7 points of wins here; 24 showed +0.9). Section 9 of `docs/rivals.md` was re-measured with 24; the table in section 8 was made with six.
+
 ## With people as rivals and no lift, Lily meets a rival a little more often and wins a little more · December 16, 2026
-**Author:** Claude (partners and rivals, stage 3) · **Status:** finding, waiting on Eli (weekly re-tune; Stage 4 changes rival matches again) · **Version:** the "lifelong and earned rivals" pull request
-- **Measured, not seen in play** (seeded careers, age 12 to 26, six seeds, the build before and after): wins 35.0% to 38.1%, OVR at 26 the same (66.8), titles 3.5 to 6.0, matches played against a rival 49 to 61 in a career. Full table: `docs/rivals.md`, section 9.
+**Author:** Claude (partners and rivals, stage 3) · **Status:** finding, waiting on Eli (weekly re-tune) · **Version:** the "lifelong and earned rivals" pull request
+- **Measured, not seen in play** (seeded careers, age 12 to 26, 24 seeds, the build before and after): wins 35.5% to 40.5% (5.0 points, with a margin of about 1.6: a real change), wins against a rival 28.5% to 52.0%, OVR at 26 66.4 to 67.0, titles 4.4 to 7.7, matches played against a rival 46 to 62 in a career, money at 26 $33,700 to $40,400. Full table: `docs/rivals.md`, section 9. (First measured on six seeds as 35.0% to 38.1%.)
 - **Why:** the hidden lift (2 to 5 rating points against Lily only) went with the assigned pairs, as Eli's pick 2D asked. And there are up to three rivals at a time now (the lifelong one and two earned), each met in the same 22% of rounds when she is at Lily's level.
 - **Also seen in the numbers:** in one career of six the lifelong rival turned pro at 19 while Lily went to college, so they did not meet for four years (16-3 at 18, still 16-3 at 22); Team and Home say where she is.
-- **Options for the re-tune:** (A) leave it until Stage 4's heat is in, then tune once; (B) lower how often a rival is drawn (`RV_SET.meet`) so rival matches stay near 50 a career, or bring the lift's 3 points back another way; (C) have the lifelong rival follow Lily's path (college when Lily goes) so they always share a level.
+- **Options for the re-tune:** (A) leave it (Stage 4's heat is in now and did not move wins); (B) lower how often a rival is drawn (`RV_SET.meet`) so rival matches stay near 50 a career, or bring the lift's 3 points back another way; (C) have the lifelong rival follow Lily's path (college when Lily goes) so they always share a level.
 
 ## Staying with one partner all career loses far more than changing every season · December 16, 2026
 **Author:** Claude (partners and rivals, stage 2) · **Status:** finding, waiting on Eli (weekly re-tune) · **Version:** the "partner as a person" pull request

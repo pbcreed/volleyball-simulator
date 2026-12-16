@@ -1319,6 +1319,7 @@ button.corow:hover, button.corow:focus-visible { background: color-mix(in srgb, 
 .rnbox .btn { padding: 4px 10px; min-height: 0; font-size: 12px; }
 /* rivals with a memory (docs/rivals.md Stage 1): type badges, a rival's page folded under her row, the match-day intro */
 .rival .rvpage { grid-column: 1 / -1; } .rps { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; } .rvh { margin-top: 8px; font-weight: 700; }
+.rvheat { max-width: 240px; margin: 3px 0 2px; cursor: help; } .rvheat .seg8 { flex: 1; } .rvheat b { margin-left: 0; } .rvstk { margin-top: 5px; } .rvad { margin-top: 8px; }
 .rvbox.intro { margin: 8px 0; }
 .pinfo > .cops { align-self: flex-start; } .ptstory { margin: 6px 0; } .ptdots { display: inline-flex; gap: 3px; vertical-align: middle; } .ptdots i { width: 8px; height: 8px; border: 2px solid var(--line); background: var(--panel2); } .ptdots i.on { background: var(--up); }
 /* ================= v107: strategy-game layout, cleaner chrome around the pixel art ================= */
@@ -12436,13 +12437,14 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     // the opponent was already scouted for this round (sometimes it's one of Lily's rivals)
     var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri], O = cmNextOpp(), base = O.base, riv = rvById(c, O.riv);
     var oppN = O.oppN, them = JSON.parse(JSON.stringify(O.them)), pp = E.sub || ptView(c), us = [cmAsPlayer(c, true), cmAsPlayer(pp, false)];
+    rvAdaptApply(riv, them, O.tid);   // a rival plays Lily a little differently after each meeting (src/30f; her shifts add up to zero)
     if (E.wd) E.wd.cur = O.tid || null;
     hlNewMatch();   // (the round's opponent, E.opp, is used up when the result comes in: cmAfterMatch)
     // fit, chemistry's three parts and court side (src/30a, ptMatchFx): Trust -> morale, Rhythm -> the set, Communication -> calls and receive
     var MF = ptMatchFx(c, ({ great: 4, poor: -4 })[cmFit(c.arch, pp.arch)] || 0, !!E.sub), chem = MF.com;
     ptFxApply(us, MF);
     var len = evLen(E), stk = evStakes(E); rd = evRd(E);
-    var ps = cmPS(c), plan = autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: watch !== true, big: stk.big, opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, blocker: ps.blk === 'none' ? 'none' : ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' }, us, them);
+    var ps = cmPS(c), plan = autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: watch !== true, big: rvBigOf(c, riv, stk.big), opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, blocker: ps.blk === 'none' ? 'none' : ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' }, us, them);
     var kn = cmNotesOf(c, O.tid); if (kn) plan.krNotes = kn;   // 2C: her notes on these two sharpen her reads in a key rally (no result changes)
     var L = { base: base, riv: riv ? riv.id : null, tid: O.tid || null, mult: cmMatchMul(base), crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, len: len, plan: plan, usLabel: 'Lily + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name };   // the match's recipe: what a watched match, or the clock's live box (src/34a), plays
     if (watch === 'box') { cmBoxStart(L); return; }
@@ -12485,7 +12487,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var mt = { y: c.year, ev: E.name, rd: rd, res: win ? 'W' : 'L', sets: sets };
     if (opp0 && opp0.tid) vsAdd(c, opp0.tid, win, sets, rd);   // her record against every player she meets (src/30f)
     if (exO && exO.end === 'hard') { rvExMeet(exO, win, mt); var xl = rvExPost(c, exO, win); cmNews(xl.who + ' (former partner): "' + xl.t + '"'); }
-    if (riv) { var R2 = rvById(c, riv.id); if (R2) { var was = rvRun(R2); rvResult(c, R2, win, mt); var V2 = rvView(c, R2); cmNews('Rivalry: ' + (win ? 'beat ' : 'lost to ') + rvNames(V2) + '. Head-to-head now ' + R2.w + '-' + R2.l + '.', true); cmFeedRival(c, V2, win, was); } }
+    if (riv) { var R2 = rvById(c, riv.id); if (R2) {
+      var was = rvRun(R2), SK4 = rvStakes(c, R2), sk4 = win ? SK4.w : SK4.l, koL = !win && !!rd && rd !== 'Match' && !/^Pool/.test(rd);
+      if (win) cmRepAdd(c, sk4.rep); else cmRepDrop(c, sk4.rep);   // heat: what the match was worth outside the score (src/30f)
+      if (sk4.tru && !E.sub && c.partner) ptChem(c, win ? sk4.tru : -sk4.tru);
+      rvResult(c, R2, win, mt); rvHeatAdd(c, R2, mt, koL); if (opp0) rvAdapt(R2, rvStatOf(R2, M, opp0.tid));
+      var V2 = rvView(c, R2); cmNews('Rivalry: ' + (win ? 'beat ' : 'lost to ') + rvNames(V2) + '. Head-to-head now ' + R2.w + '-' + R2.l + '.' + (sk4.rep || sk4.tru ? ' Heat ' + SK4.h + ': reputation ' + (win ? '+' : '−') + sk4.rep + (sk4.tru ? ', Trust ' + (win ? '+' : '−') + sk4.tru : '') + '.' : ''), true); cmFeedRival(c, V2, win, was); } }
     else if (opp0 && opp0.tid && !(exO && exO.end === 'hard')) rvEarnMaybe(c, opp0.tid);   // a rivalry is earned from results (src/30f)
     if (win) cmRepWin(c, base);
     cmAdvanceEvent(win); cmGoals(); cmAch(); save(); renderCM();
@@ -13755,6 +13762,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   };
   function cmRep(c) { return c && typeof c.rep === 'number' ? c.rep : REP.start; }
   function cmRepAdd(c, v) { if (v > 0) c.rep = Math.round(clamp(cmRep(c) + v * (1 - cmRep(c) / 120), 0, 100) * 10) / 10; }
+  function cmRepDrop(c, v) { if (v > 0) c.rep = Math.round(Math.max(0, cmRep(c) - v) * 10) / 10; }   // a heated rival match lost (src/30f, rvStakes)
   function cmRepFin(c, E, fin) { cmRepAdd(c, (REP.fin[fin] || 0.5) * (REP.tier[E.tier] || 1)); }
   function cmRepWin(c, base) { if (base >= cmOvr(c.s) + 3) cmRepAdd(c, REP.upset); }
   // an older save: a start from her ranking and recent titles (once, in migrate)
@@ -13812,7 +13820,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
      Everything else reads a rival through rvView(c, r), as the partner is read through ptView. A rival with no world
      players (a career that ended before the world, Dec 6) keeps her saved copies (a, b, la, lb), and the view returns those.
      Rules here use only the world, the career's dice and the helpers in RV_NEEDS: tests/rivals.js runs them in plain Node. */
-  var RV_NEEDS = ['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmNews', 'CM_LAST', 'CM_BDAY', 'SK', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdLvl', 'psOf', 'ptEx'];
+  var RV_NEEDS = ['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmNews', 'CM_LAST', 'CM_BDAY', 'SK', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdLvl', 'psOf', 'ptEx', 'clamp'];
   // n: rivals a stage. edge: how far above herself a rival plays against Lily (edge0 to edge0 + edgeN - 1 rating points), bigAdd more in
   // semifinals and finals. meet: the chance a rival is the next opponent (meetBig in semifinals, finals and duals). carry: the chance
   // the most-played rival of the last stage stays one when the pair has moved up too. near: picked from the teams nearest her target.
@@ -13918,10 +13926,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!C2.length) return null;
     C2.sort(function (a, b) { return (rvEarnScore(vsOf(c, b)) - rvEarnScore(vsOf(c, a))) || (a - b); });
     var id = C2[0], p = wdById(W, id), r = rvOf(c, id), v = vsOf(c, id);
-    if (r) { delete r.off; r.pm = typeof p.m === 'number' ? p.m : 0; cmNews('The rivalry with ' + p.n + ' is back on.', true); return r; }
+    if (r) { delete r.off; r.pm = typeof p.m === 'number' ? p.m : 0; r.h = Math.max(rvHeat(c, r), RV_HEAT.start); r.ha = cmAbsW(c); cmNews('The rivalry with ' + p.n + ' is back on.', true); return r; }
     if (now.filter(function (x) { return x.k === 'earn'; }).length >= RV_EARN.max) return null;
     p.k = 1;
-    r = { id: 're' + id, pa: id, k: 'earn', w: v.w, l: v.l, y0: c.year, pm: typeof p.m === 'number' ? p.m : 0 };
+    r = { id: 're' + id, pa: id, k: 'earn', w: v.w, l: v.l, y0: c.year, pm: typeof p.m === 'number' ? p.m : 0, h: RV_HEAT.start, ha: cmAbsW(c) };
     c.rivals = c.rivals || []; c.rivals.push(r);
     cmNews('A rivalry: Lily and ' + p.n + ' have met ' + (v.w + v.l) + ' times (' + v.w + '-' + v.l + ')' + (v.cl >= 2 ? ', ' + v.cl + ' of them close' : '') + '. This one means something now.', true);
     return r;
@@ -13954,6 +13962,73 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     W.P.forEach(function (p) { if (p.rv) { delete p.rv; ch = true; } });
     if (rvLifeSet(c)) ch = true;
     return ch;
+  }
+  // ---- Stage 4: heat (what a rival match is worth) and rivals who adapt (docs/rivals.md, section 10)
+  // Heat is 0 to 100 on a rivalry with a person. It rises with every meeting (more for a close one, a semifinal or final,
+  // a loss that put Lily out) and cools by the week. The lifelong rival's never cools below the floor.
+  //   big: how much the engine's own big-match pressure (plan.big, 0 to 1) rises at heat 100, on both teams alike.
+  //   rep / repL: reputation won or lost at heat 100. tru / truL: Trust with her partner, the same way.
+  var RV_HEAT = { start: 30, life: 15, meet: 6, close: 7, late: 7, ko: 4, cool: 0.5, big: 0.5, rep: 3, repL: 1.5, tru: 2, truL: 1 };
+  function rvHeat(c, r) {
+    if (!r || !r.k) return 0;
+    var fl = r.k === 'life' ? RV_HEAT.life : 0, h = r.h == null ? (r.k === 'life' ? fl : RV_HEAT.start) : r.h;
+    return Math.round(clamp(h - RV_HEAT.cool * Math.max(0, cmAbsW(c) - (r.ha == null ? cmAbsW(c) : r.ha)), fl, 100));
+  }
+  // one more meeting: last is the meeting as rvResult keeps it; ko: the loss put Lily out
+  function rvHeatAdd(c, r, last, ko) {
+    if (!r || !r.k) return 0;
+    r.h = clamp(rvHeat(c, r) + RV_HEAT.meet + (rvClose(last.sets) ? RV_HEAT.close : 0) + (rvBig(last.rd) ? RV_HEAT.late : 0) + (ko ? RV_HEAT.ko : 0), 0, 100); r.ha = cmAbsW(c);
+    return r.h;
+  }
+  // what the match is worth outside the score, at today's heat: reputation and Trust, won or lost
+  function rvStakes(c, r) {
+    var f = rvHeat(c, r) / 100, r1 = function (v) { return Math.round(v * 10) / 10; };
+    return { h: Math.round(f * 100), w: { rep: r1(RV_HEAT.rep * f), tru: Math.round(RV_HEAT.tru * f) }, l: { rep: r1(RV_HEAT.repL * f), tru: Math.round(RV_HEAT.truL * f) } };
+  }
+  // the pressure both teams play under: the match's own big-match value, raised by heat (the engine caps it at 1)
+  function rvBigOf(c, r, big) { return r && r.k ? clamp((big || 0) + RV_HEAT.big * rvHeat(c, r) / 100, 0, 1) : big || 0; }
+  // Rivals adapt. After a meeting she works on what Lily exposed and leans on what worked, read from her own stat line.
+  // Each is one rating point for the next meetings with Lily, paid for by a point off a skill the match didn't call on,
+  // so her shifts always add up to zero: she is a different player against Lily, not a better one. No skill moves more
+  // than RV_AD.cap either way. The shifts are kept on the rivalry (r.ad), with what she last worked on and leaned on (r.af).
+  var RV_AD = { cap: 3, sk: ['serve', 'pass', 'set', 'hit', 'block', 'def'], sre: 0.12, ae: 0.2, se: 0.2, ace: 2, kill: 6, blk: 2, dig: 6 };   // the bars for exposed (rates) and for what worked (counts in the match)
+  function rvAdaptRead(st) {
+    if (!st) return { fix: null, lean: null, use: {} };
+    var bad = { pass: (st.sre || 0) / Math.max(4, st.rec || 0) / RV_AD.sre, hit: (st.ae || 0) / Math.max(6, st.att || 0) / RV_AD.ae, serve: (st.se || 0) / Math.max(6, st.sva || 0) / RV_AD.se };
+    var use = { serve: (st.ace || 0) * 2.5, pass: (st.rec || 0) * 0.15, set: (st.ast || 0) * 0.5, hit: (st.k || 0) - (st.ae || 0), block: (st.blk || 0) * 2.5, def: (st.dig || 0) * 0.8 };
+    var fix = null, lean = null;
+    ['pass', 'hit', 'serve'].forEach(function (k) { if (bad[k] >= 1 && (!fix || bad[k] > bad[fix])) fix = k; });
+    var good = { serve: (st.ace || 0) / RV_AD.ace, hit: ((st.k || 0) - (st.ae || 0)) / RV_AD.kill, block: (st.blk || 0) / RV_AD.blk, def: (st.dig || 0) / RV_AD.dig };   // each against an ordinary match of hers
+    ['serve', 'hit', 'block', 'def'].forEach(function (k) { if (k !== fix && good[k] >= 1 && (!lean || good[k] > good[lean])) lean = k; });
+    return { fix: fix, lean: lean, use: use };
+  }
+  function rvAdapt(r, st) {
+    if (!r || !r.k || !st) return null;
+    var R = rvAdaptRead(st), ad = r.ad || {}, done = { fix: null, lean: null }, gave = null;
+    ['fix', 'lean'].forEach(function (w) {
+      var up = R[w]; if (!up || (ad[up] || 0) >= RV_AD.cap) return;
+      var from = RV_AD.sk.filter(function (k) { return k !== R.fix && k !== R.lean && (ad[k] || 0) > -RV_AD.cap; }).sort(function (a, b) { return ((a === gave) - (b === gave)) || (R.use[a] - R.use[b]) || ((ad[b] || 0) - (ad[a] || 0)) || (RV_AD.sk.indexOf(a) - RV_AD.sk.indexOf(b)); })[0];
+      if (!from) return;
+      ad[up] = (ad[up] || 0) + 1; ad[from] = (ad[from] || 0) - 1; done[w] = up; gave = from;
+    });
+    RV_AD.sk.forEach(function (k) { if (!ad[k]) delete ad[k]; });
+    r.ad = ad; if (done.fix || done.lean) r.af = [done.fix || '', done.lean || '']; else delete r.af;
+    return done;
+  }
+  // her sheet against Lily: the shifts applied to her (one of the two players of the team; ids in the team's order)
+  function rvAdaptApply(r, them, tid) {
+    if (!r || !r.k || !r.ad || !them) return them;
+    var j = String(tid || '').split('-').map(Number).indexOf(r.pa); if (j < 0 || !them[j]) return them;
+    Object.keys(r.ad).forEach(function (k) { if (typeof them[j][k] === 'number') them[j][k] = clamp(them[j][k] + r.ad[k], 1, 99); });
+    return them;
+  }
+  // her stat line from a finished match (M.them is in the team's order)
+  function rvStatOf(r, M, tid) { var j = String(tid || '').split('-').map(Number).indexOf(r.pa); return j >= 0 && M && M.them && M.them[j] ? M.them[j].st : null; }
+  var RV_SKN = { serve: 'serve', pass: 'passing', set: 'setting', hit: 'hitting', block: 'block', def: 'defense' };
+  // one plain line for the rival page and the match-day box, or ''
+  function rvAdaptTxt(r) {
+    var f = r && r.af; if (!f || (!f[0] && !f[1])) return '';
+    return 'Since the last meeting she has ' + (f[0] ? 'worked on her ' + RV_SKN[f[0]] : '') + (f[0] && f[1] ? ' and ' : '') + (f[1] ? 'leaned on her ' + RV_SKN[f[1]] : '') + '.';
   }
   // players Lily can't be offered as a partner: her rivals
   function rvSkip(c, skip) { rvNow(c).forEach(function (r) { if (r.k) skip[r.pa] = 1; }); return skip; }
@@ -15042,7 +15117,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var exr = rvExHard(c).filter(function (e) { return c.world && wdById(c.world, e.wid); }).slice(0, RV_EX.show);
     var rivals = rv.length || exr.length ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + rv.map(function (r) {
       var lead = r.w > r.l ? 'Lily leads' : r.w < r.l ? 'They lead' : r.w + r.l ? 'Dead even' : 'Haven\'t met yet', run = rvRun(r.r);
-      return '<div class="rival"><div class="rsprs">' + sprC(r.la, tok('--opp'), 'idle', 'mid', -1, 2) + (r.lb ? sprC(r.lb, tok('--opp'), 'idle', 'mid', -1, 3) : '') + '</div><div class="rinfo"><b>' + cmRivalNm(c, r, 'a') + (r.k ? '' : ' / ' + cmRivalNm(c, r, 'b')) + '</b>' + cmRivalKind(c, r) + (r.k && r.pb ? '<div class="mini">with ' + cmRivalNm(c, r, 'b') + '</div>' : '') + '<div class="mini">' + lead + (Math.abs(run) >= 2 ? ' · ' + (run > 0 ? 'Lily has won ' : 'they have won ') + Math.abs(run) + ' in a row' : '') + (r.k ? '' : ' · they play up about ' + r.edge + ' against her') + '</div>' + cmRivalStand(c, r) + '<div class="rps">' + cmPsHtml(c, r.pa) + cmPsHtml(c, r.pb) + '</div></div><div class="h2h px"><b>' + r.w + '-' + r.l + '</b><span>H2H</span></div>' + cmRivalPage(c, r) + '</div>';
+      return '<div class="rival"><div class="rsprs">' + sprC(r.la, tok('--opp'), 'idle', 'mid', -1, 2) + (r.lb ? sprC(r.lb, tok('--opp'), 'idle', 'mid', -1, 3) : '') + '</div><div class="rinfo"><b>' + cmRivalNm(c, r, 'a') + (r.k ? '' : ' / ' + cmRivalNm(c, r, 'b')) + '</b>' + cmRivalKind(c, r) + (r.k && r.pb ? '<div class="mini">with ' + cmRivalNm(c, r, 'b') + '</div>' : '') + '<div class="mini">' + lead + (Math.abs(run) >= 2 ? ' · ' + (run > 0 ? 'Lily has won ' : 'they have won ') + Math.abs(run) + ' in a row' : '') + (r.k ? '' : ' · they play up about ' + r.edge + ' against her') + '</div>' + cmRivalStand(c, r) + cmRivalHeat(c, r) + '<div class="rps">' + cmPsHtml(c, r.pa) + cmPsHtml(c, r.pb) + '</div></div><div class="h2h px"><b>' + r.w + '-' + r.l + '</b><span>H2H</span></div>' + cmRivalPage(c, r) + '</div>';
     }).join('') + exr.map(function (e) {
       return '<div class="rival"><div class="rsprs">' + sprC(cmWdLook(wdById(c.world, e.wid)), tok('--opp'), 'idle', 'mid', -1, 2) + '</div><div class="rinfo"><b>' + esc(wdById(c.world, e.wid).n) + '</b><div class="mini">Former partner (' + (e.y0 === e.y1 ? e.y0 : e.y0 + '-' + e.y1) + ', ' + e.w + '-' + e.l + ' together) · the split was hard</div><div class="rps">' + cmPsHtml(c, e.wid) + '</div></div><div class="h2h px"><b>' + (e.vw || 0) + '-' + (e.vl || 0) + '</b><span>SINCE</span></div></div>';
     }).join('') + '</section>' : '';
@@ -15063,6 +15138,16 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var v = vsOf(c, r.pa), life = r.k === 'life';
     return ' <span class="rchip px tt" tabindex="0"' + tipA(life ? 'Lifelong rival' : 'Earned rival', life ? 'Born the same year as Lily, with a ceiling like hers. This rivalry lasts her whole career, whoever either of them plays with.' : 'Earned from results: ' + (v ? v.w + v.l + ' meetings, ' + v.cl + ' close, ' + v.lt + ' in semifinals or finals' : 'their meetings') + '. It follows her if she changes partner, and cools after ' + RV_EARN.cool + ' years without a meeting.') + '>' + (life ? 'LIFELONG' : 'EARNED') + '</span>';
   }
+  // heat (docs/rivals.md, section 10): how much the next meeting is worth, with the numbers in the tooltip
+  function cmHeatTip(c, r) {
+    var S = rvStakes(c, r.r || r);
+    return 'Heat rises with every meeting, more for a close match, a semifinal or final, or a loss that puts Lily out. It cools by the week. At ' + S.h + ', a win is worth reputation +' + S.w.rep + (S.w.tru ? ' and Trust +' + S.w.tru : '') + '; a loss costs reputation −' + S.l.rep + (S.l.tru ? ' and Trust −' + S.l.tru : '') + '. Both teams feel the pressure: strong heads rise, shaky ones tighten.';
+  }
+  function cmRivalHeat(c, r) {
+    if (!r.k) return '';
+    var h = rvHeat(c, r.r);
+    return '<div class="ebar cpb rvheat tt" tabindex="0"' + tipA('Heat ' + h, cmHeatTip(c, r)) + '><span class="mini">Heat</span>' + segBar(h, 10, 'var(--leg)') + '<span class="mini"><b>' + h + '</b></span></div>';
+  }
   // where a rival stands when she is not at Lily's level: her level and her last result (docs/rivals.md, section 4)
   function cmRivalStand(c, r) {
     var W = c.world, p = W && r.k ? wdById(W, r.pa) : null; if (!p || wdLvl(p, W.y) === cmLvl(c)) return '';
@@ -15078,6 +15163,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     o += M.length ? '<table><thead><tr><th>Year</th><th>Event</th><th>Result</th></tr></thead><tbody>' + M.map(function (m) { return '<tr><td>' + m.y + '</td><td>' + esc(m.ev) + (m.rd && m.rd !== 'Match' ? '<div class="mini">' + esc(m.rd) + '</div>' : '') + '</td><td><b class="' + (m.res === 'W' ? 'up' : 'dn') + '">' + (m.res === 'W' ? 'Won' : 'Lost') + '</b><div class="mini">' + esc(m.sets) + '</div></td></tr>'; }).join('') + '</tbody></table>' + (r.w + r.l > M.length ? '<div class="mini">Older meetings are in the head-to-head only.</div>' : '') : '<div class="mini">No meetings yet.</div>';
     var N = r.pa && r.pb ? cmNotesOf(c, r.pa + '-' + r.pb) : null, dots = function (v) { return segBar(Math.min(1, v / CM_NOTES.cap) * 100, CM_NOTES.cap, 'var(--leg)'); };
     o += '<div class="mini rvh"><span class="tt" tabindex="0"' + tipA('Scouted', 'What Lily has learned of each player from playing her: her favourite shots, her block calls and where she serves. It fades a little each year. It sharpens her reads in a key rally; no result changes.') + '>Scouted</span></div>' + (N ? [r.a, r.b].map(function (nm, i) { return '<div class="ebar cpb"><span class="mini">' + esc(rvFirst(nm)) + '</span><span class="mini">shots</span>' + dots(N[i].s) + '<span class="mini">calls</span>' + dots(N[i].c) + '<span class="mini">serves</span>' + dots(N[i].z) + '</div>'; }).join('') : '<div class="mini">Nothing yet. Notes come from playing them.</div>');
+    var adT = rvAdaptTxt(r.r); if (adT) o += '<div class="mini rvad">' + esc(adT) + '</div>';
     if (W) { var S = [r.pa, r.pb].map(function (id) { return wdById(W, id); }).filter(Boolean), res = S.length ? S[0].res.map(wdDec).filter(function (x) { return S.length < 2 || S[1].res.indexOf(wdEnc(x.wk, x.tier, x.fin)) >= 0; }) : [];
       var ord = cmBestFin(res), t = res.filter(function (x) { return x.fin === 'champ'; }).length;
       o += '<div class="mini rvh">' + (S.length < 2 ? 'Her' : 'Their') + ' last 12 months</div><div class="mini">' + (res.length ? res.length + ' event' + (res.length === 1 ? '' : 's') + (S.length < 2 ? '' : ' together') + ' · ' + t + ' title' + (t === 1 ? '' : 's') + (ord ? ' · best: ' + esc(FINL[ord] || ord) : '') : 'No results together yet.') + '</div>'; }
@@ -15096,7 +15182,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (rd === 'Final') { var ids = cmNoteIds(O.tid), V = ids ? ids.map(function (id) { return vsOf(c, id); }).filter(Boolean) : [], w = 0, l = 0; V.forEach(function (v) { w = Math.max(w, v.w); l = Math.max(l, v.l); });
       h = '<span class="px rvt">FINAL</span> ' + esc(O.oppN) + '. ' + (w + l ? 'Lily is <b>' + w + '-' + l + '</b> against them.' : 'First time against this team.'); }
     else return '';
-    return '<div class="rvbox intro">' + h + (q ? '<div class="rvq">' + esc(q.who) + ': "' + esc(q.t) + '"</div>' : '') + '</div>';
+    var ht = RVv && RVv.k ? '<div class="mini rvstk"><span class="tt" tabindex="0"' + tipA('Heat ' + rvHeat(c, RVv.r), cmHeatTip(c, RVv)) + '>Heat <b>' + rvHeat(c, RVv.r) + '</b></span>' + (rvAdaptTxt(RVv.r) ? ' · ' + esc(rvAdaptTxt(RVv.r)) : '') + '</div>' : '';
+    return '<div class="rvbox intro">' + h + ht + (q ? '<div class="rvq">' + esc(q.who) + ': "' + esc(q.t) + '"</div>' : '') + '</div>';
   }
 
   /* ---- career: profile, trophies, achievements, seasons, messages, settings ---- */

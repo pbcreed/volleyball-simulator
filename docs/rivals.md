@@ -1,6 +1,6 @@
 # Rivals, friends and the partner as a person
 
-**Status:** the design is **approved** (Eli, 2026-12-16, his picks from the options page https://claude.ai/artifact/DUHdFxv5kcS7mdvhZKt1pt: "Do it all"). It is built in the stages in section 3, one pull request per stage. **Stages 0 to 3 are built** (rivals: `src/30f-rivals.js`, checked by `tests/rivals.js`; the partner's scenes and story: `src/30a-partner.js` and `src/31a-partner-story.js`, checked by `tests/partners.js`): read a rival with `rvView(c, r)`. As each stage lands, a section "as built" is added below, as in [`partners.md`](partners.md).
+**Status:** the design is **approved** (Eli, 2026-12-16, his picks from the options page https://claude.ai/artifact/DUHdFxv5kcS7mdvhZKt1pt: "Do it all"). It is built in the stages in section 3, one pull request per stage. **Stages 0 to 4 are built** (rivals: `src/30f-rivals.js`, checked by `tests/rivals.js`; the partner's scenes and story: `src/30a-partner.js` and `src/31a-partner-story.js`, checked by `tests/partners.js`): read a rival with `rvView(c, r)`. As each stage lands, a section "as built" is added below, as in [`partners.md`](partners.md).
 **For Lily only.** Coach Mode keeps its own rules ([`coach-mode.md`](coach-mode.md)); the two share the personality types (`src/18a`).
 
 Read this before you change rival code, the feed's rival lines, the Team screen's Rivals panel, or the partner pieces listed here (scenes, her own story, named steps, personality). How partners work today: [`partners.md`](partners.md). How rivals work today: section 5.
@@ -55,13 +55,15 @@ Each stage is one pull request and is done when its checks pass. Stages 0 to 2 c
 - **Stage 4, the pressure number:** no direct volleyball source is known. It starts small (at most the size of today's lift, shared by both teams) and the realism entry says so.
 - **Stage 5, older careers:** asking for Lily's type once, the first time an older career is opened (as body measurements were).
 
-## 5. Rivals today (after Stage 3)
+## 5. Rivals today (after Stage 4)
 
 - **A rival is a person.** A rivalry is saved with one world player (`pa`) and a kind (`k`): `life` or `earn`. Her partner is whoever she plays with in the world now (`rvMate`). Read one with `rvView(c, r)`.
 - **The lifelong rival** is named once, when the career starts (`rvLifeSet`): a player born in Lily's year whose ceiling is nearest Lily's. The world keeps her playing at every level while Lily plays.
 - **Earned rivals** come from the record against a player (`rvEarned`, section 9), two at most at one time. One cools after two years without a meeting and can come back.
 - **Met:** a rival's team is the opponent in 22% of rounds, 45% in semifinals, finals and duals, when she is a team at Lily's level (`cmWorldOpp`, `src/30b`; on the pro tour only when the draw brings them).
-- **No lift.** A rival plays at the same rating as any other opponent in that event. Heat (Stage 4) is what a rival match will be worth.
+- **No lift.** A rival plays at the same rating as any other opponent in that event.
+- **Heat** (0 to 100 on each rivalry) is what a rival match is worth: reputation and Trust won or lost, and more big-match pressure on both teams (`rvHeat`, `rvStakes`, `rvBigOf`; section 10).
+- **Rivals adapt:** after each meeting a rival shifts a point toward what Lily exposed and a point toward what worked, zero-sum, against Lily only (`rvAdapt`; section 10).
 - **Shown:** Team lists rivals with their kind, partner, head-to-head, type and history; Home says where a rival at another level is; a box before the match, news lines, and lines by type in the feed.
 - **Not frozen:** a rival's pair splits and re-forms like any pair (`src/17`), with a line in the inbox when she has a new partner.
 - **A career with no player world** (very old saves before their repair) still uses the old pair rules at the top of `src/30f`.
@@ -119,15 +121,42 @@ No engine rule changed. Who Lily's rivals are changed, and the hidden lift went 
 - **At another level.** Team says where she is and her last result; the Home rivals tile adds one line. This is the only rival watch built (section 4).
 - **A rival can't be Lily's partner.** Rivals are left out of the partner cards and the ask list (`rvSkip`).
 - **Old saves, once** (`rvPeopleFix`): each rival pair becomes an earned rivalry with its first player (its second if the first has stopped playing), with its record and history; pairs from an earlier stage, or with nobody still playing, are kept as cooled. The lifelong rival is named then (her record so far is read from `c.vs`).
-- **Measured** (seeded careers, age 12 to 26, six seeds, Stage 2 build before and this build after):
+- **Measured** (seeded careers, age 12 to 26, 24 seeds, Stage 2 build before and this build after; re-measured with Stage 4, because six seeds were too few):
 
 | | Before (assigned pairs, with the lift) | After (people, no lift) |
 |---|---|---|
-| Wins | 35.0% | 38.1% |
-| OVR at 26 | 66.8 | 66.8 |
-| Titles | 3.5 | 6.0 |
-| Matches | 312 | 305 |
-| Matches played against a rival | 49 | 61 |
-| Rivalries in a career | 6.0 (two assigned at each of three stages) | 6.3 (the lifelong rival and about five earned, two or fewer at a time) |
+| Wins | 35.5% | 40.5% |
+| Wins against a rival | 28.5% | 52.0% |
+| OVR at 26 | 66.4 | 67.0 |
+| Titles | 4.4 | 7.7 |
+| Matches | 300 | 313 |
+| Matches played against a rival | 46 | 62 |
+| Reputation at 26 | 43.5 | 43.1 |
+| Money at 26 | $33,700 | $40,400 |
 
-  Wins between seeds range from 24% to 43% before and 32% to 52% after, so the 3 points are inside the spread; the direction fits the lift going. Lily plays a rival about a quarter more often because there are up to three at a time. (A rival's head-to-head also counts the meetings before she became one, so the records on Team add up to more: 92 a career.) The lifelong rival's record after 14 years ran from 6-19 to 17-5 across the six careers (most of it before the pro tour, where they meet only when the draw brings them). The weekly re-tune has these numbers to work from; Stage 4 changes rival matches again.
+  The same 24 seeds each way: wins rose 5.0 points, with a margin of about 1.6, so this is a real change and not seed noise (single careers ran from 21% to 47% before and 23% to 53% after). It comes from the lift going (Lily won 28.5% of rival matches with it and wins about half without it) and from a rival being met about a third more often, because there are up to three at a time. (A rival's head-to-head also counts the meetings before she became one, so the records on Team add up to more.) Across the first six careers there were 6.0 rivalries a career before (two assigned at each of three stages) and 6.3 after (the lifelong rival and about five earned, two or fewer at a time), and the lifelong rival's record after 14 years ran from 6-19 to 17-5 (most of it before the pro tour, where they meet only when the draw brings them). The first write-up of this stage, from six seeds, said 35.0% to 38.1%. The weekly re-tune has these numbers to work from.
+
+## 10. Stage 4 as built (2026-12-16)
+
+The match engine did not change: heat uses the engine's own big-match pressure (`plan.big`), and a rival's shifts are applied to her sheet before the match. A match with no rivalry gets neither, so the balance baseline is untouched. Rules in `src/30f`; sources and what is assumed in [`realism.md`](realism.md) section 6j. Checks: `rivals` (the rules in Node) and `rival-story` (the screens, and a played career). Fixture `v145-lily-rival-heat.json`.
+
+- **Heat (2D).** `r.h` on a rivalry with a person, 0 to 100, with the week it was last set (`r.ha`). Read with `rvHeat(c, r)`, which cools it by 0.5 a week since then; reading never writes. A new earned rivalry starts at 30; the lifelong rival's never falls below 15. A meeting adds 6, plus 7 if it was close, 7 for a semifinal or final and 4 if the loss put Lily out (`rvHeatAdd`, called once after each rival match). Numbers: `RV_HEAT`.
+- **Stakes outside the score** (`rvStakes`): at heat 100 a win is worth reputation +3 and Trust +2 with her partner, a loss costs reputation 1.5 and Trust 1, scaled down with heat. Sponsor and NIL money follow reputation by their own rule. Decided from the heat before the match. A substitute partner gets no Trust change.
+- **Pressure on both teams** (`rvBigOf`): heat adds up to 0.5 to the match's big-match value, which the engine caps at 1 (an elimination final is already near it). The engine turns that into a small rise for strong heads and a small drop for shaky ones, on both sides of the net.
+- **Rivals adapt (3C).** After a meeting, her own stat line is read (`rvAdaptRead`): what Lily exposed is her worst of serve-receive errors, attack errors and serve errors, if any is over its bar (12%, 20%, 20%); what worked is the best of her aces, kills less errors, blocks and digs, if it reached its bar (2 aces, 6, 2 blocks, 6 digs). She gains one rating point on each, and each is paid for by a point off a skill the match called on least (`rvAdapt`). The shifts are kept on the rivalry (`r.ad`), always add up to zero and never pass 3 on a skill. They apply to her alone, in matches against Lily only (`rvAdaptApply`), whoever her partner is. `r.af` holds what she last worked on and leaned on, for the line on her page and the match-day box.
+- **Shown.** Team: a heat bar on each rival, with what a win and a loss would be worth in its tooltip. The match-day box before a rival: the heat and what she has changed since the last meeting. Her History and scouting page: the same line. The inbox line after the match says what the heat was worth.
+- **Old saves.** A rivalry saved before this has no heat: it reads as the start value (the floor for the lifelong rival) until the next meeting sets it. Nothing is repaired on load.
+- **Measured** (seeded careers, age 12 to 26, 24 seeds, Stage 3 build before and this build after):
+
+| | Before (no heat) | After |
+|---|---|---|
+| Wins | 40.5% | 41.4% |
+| Wins against a rival | 51.6% | 50.8% |
+| OVR at 26 | 67.0 | 67.3 |
+| Titles | 7.7 | 8.4 |
+| Reputation at 26 | 43.1 | 47.5 |
+| Money at 26 | $40,400 | $41,100 |
+| Matches against a rival | 62 | 64 |
+
+  Heat before a rival match: 44 in the middle, 13 at the low end (one match in ten) and 87 at the high end. About 6 rivals in a career adapt. The difference in wins is 0.9 points with a margin of about 1.6 either way, so nothing in the results moved beyond chance; reputation is the one clear change, about 4 points higher at 26.
+- **Six careers are too few.** The first six seeds alone showed wins up 7 points. Careers differ from seed to seed by 7 to 8 points of wins, so a balance claim needs about 24. Switching each piece off in turn on six seeds said the same (nothing separable), and 600 matches each way between even teams showed what pressure really does: nothing when the two teams' Mental is equal, about 3 points of wins at heat 100 to the team whose Mental is 15 higher.
