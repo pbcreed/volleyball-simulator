@@ -193,7 +193,7 @@
       var rd = evRd(E);
       return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('ball', 12) + ' MATCH DAY</span><span class="tchip" style="background:var(' + (CM_TIERC[E.tier] || '--sand') + ')">' + (CM_TIERL[E.tier] || '') + '</span></div><div class="mdname px">' + esc(E.name.toUpperCase()) + '</div>' + (E.kind === 'dual' ? '' : cmSteps(E)) +
         '<div class="mini">Next: <b>' + rd + '</b> · ' + LENS[evLen(E)].l + (E.sub ? ' · ' + esc(E.sub.name) + (E.fmt === 'kotb' ? ' is her partner this game' : ' is subbing in') : '') + '</div>' +
-        (function () { var O0 = cmNextOpp(), I0 = O0 && O0.idn && OPP_ID[O0.idn]; return stakesHtml(evStakes(E), cmFinTxt(E)) + '<div class="scoutmini"><span class="px">NEXT</span><b>' + esc(O0.oppN) + '</b><span>' + (I0 ? esc(I0.n) + '. ' + esc(I0.d) : 'No clear team identity.') + '</span><div class="row"><button type="button" class="btn ghost" data-act="hub" data-v="scout">Scouting report</button><button type="button" class="btn ghost" data-act="hub" data-v="plan">Game plan</button></div></div>'; })() +
+        (function () { var O0 = cmNextOpp(), I0 = O0 && O0.idn && OPP_ID[O0.idn]; return stakesHtml(evStakes(E), cmFinTxt(E)) + '<div class="scoutmini"><span class="px">NEXT</span><b>' + esc(O0.oppN) + '</b><span>' + (I0 ? esc(I0.n) + '. ' + esc(I0.d) : 'No clear team identity.') + '</span><div class="row"><button type="button" class="btn ghost" data-act="hub" data-v="scout">Scouting report</button></div></div>'; })() +
         '<div class="row2"><button type="button" class="btn big gobtn" data-act="watch">' + icon('ball', 14) + (BOX ? ' Watch from here' : ' Watch') + '</button><button type="button" class="btn big ghost" data-act="sim">' + (BOX ? 'Skip to result' : 'Sim match') + '</button></div>' + (E.kind === 'dual' ? '' : '<button type="button" class="btn ghost wide" data-act="simall">Sim the rest of the event</button>') + '</section>';
     }
     if (E && E.done) {
@@ -285,12 +285,12 @@
       ['rivals', 'swords', 'Rivals', rv.length ? rv.reduce(function (a, r) { return a + r.w; }, 0) + '-' + rv.reduce(function (a, r) { return a + r.l; }, 0) : '-', rv.length ? esc(rv.map(function (r) { return r.a.split(' ')[0]; }).join(', ')) : 'None yet'],
       ['season', 'trophy', 'Season', c.season.w + '-' + c.season.l, esc(cmRankLbl()) + (c.season.best ? ' · best: ' + esc(c.season.best) : '')],
       ['msgs', 'chat', 'Inbox', c.news.length ? cmWho(c.news[0].t)[0] : '-', c.news.length ? esc(c.news[0].t.slice(0, 54)) + (c.news[0].t.length > 54 ? '…' : '') : 'Nothing yet']];
-    if (cmHub === 'scout' && !(E && !E.done)) cmHub = null;
-    var dr = cmHub === 'scout' ? cmScoutHtml(cmNextOpp()) : cmHub === 'plan' && E && !E.done ? cmPlayHtml().replace('<details class="fold"', '<details class="fold" open') : cmHub === 'goals' ? cmGoalsMini() : cmHub === 'msgs' ? '<section class="panel"><div class="ptitle px">' + icon('chat', 12) + ' MESSAGES</div><div class="msgs">' + c.news.slice(0, 6).map(bubble).join('') + '</div><button type="button" class="btn ghost wide" data-act="tab" data-v="career">All messages</button></section>' :
+    if ((cmHub === 'scout' && !(E && !E.done)) || cmHub === 'plan') cmHub = null;   // the plan is set ahead on Team, not on match day (Eli, Dec 16)
+    var dr = cmHub === 'scout' ? cmScoutHtml(cmNextOpp()) : cmHub === 'goals' ? cmGoalsMini() : cmHub === 'msgs' ? '<section class="panel"><div class="ptitle px">' + icon('chat', 12) + ' MESSAGES</div><div class="msgs">' + c.news.slice(0, 6).map(bubble).join('') + '</div><button type="button" class="btn ghost wide" data-act="tab" data-v="career">All messages</button></section>' :
       cmHub === 'rivals' ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + (rv.length ? rv.map(function (r) { var I = r.idn && OPP_ID[r.idn]; return '<div class="rvrow"><b>' + esc(r.a + ' / ' + r.b) + '</b><span>Head-to-head <b>' + r.w + '-' + r.l + '</b>' + (I ? ' · ' + esc(I.n) : '') + '</span>' + (r.last ? '<span class="mini">Last: ' + (r.last.res === 'W' ? 'won ' : 'lost ') + esc(r.last.sets) + ' at ' + esc(r.last.ev) + '</span>' : '<span class="mini">Not met yet</span>') + '</div>'; }).join('') : '<div class="mini">Rivals show up as Lily climbs.</div>') + '</section>' :
       cmHub === 'season' ? '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' THIS SEASON</div><div class="plan"><div><span class="mini">Record</span><b>' + c.season.w + '-' + c.season.l + '</b></div><div><span class="mini">Ranking</span><b>' + esc(cmRankLbl()) + '</b></div><div><span class="mini">Titles</span><b>' + (c.season.titles || 0) + '</b></div><div><span class="mini">Best finish</span><b>' + esc(c.season.best || '-') + '</b></div></div>' + cmRankHtml(c) + '<button type="button" class="btn ghost wide" data-act="tab" data-v="cal">Full calendar</button></section>' : '';
     var top = stageBanner() + ' · ' + cmMon(c.week) + ' ' + c.year, wd = '', act = '<div class="hubact">' + (c.retired ? '' : '<div class="dweek" data-dweek>' + cmDaysHtml(c) + '</div>') + cmWeekPanel() + '</div>',
-      sh = hubSheet(dr, 'act', cmHub, ({ scout: 'Scouting report', plan: 'Roles', goals: 'Season goals', rivals: 'Rivals', season: 'This season', msgs: 'Messages' })[cmHub] || '');
+      sh = hubSheet(dr, 'act', cmHub, ({ scout: 'Scouting report', goals: 'Season goals', rivals: 'Rivals', season: 'This season', msgs: 'Messages' })[cmHub] || '');
     // Court-first Home (Eli, Dec 15: layout picks 1B, 5B, 7B). Computer: the court fills the screen behind everything (#cmBg, renderCM)
     // and this week sits over it. Phone: the court on top, then cards that swipe sideways.
     if (cmHomeBg()) return '<div class="hubhud">' + hubJumbo(top, hd[0], hd[1]) + hubWd(wd) + '</div><div class="hubbot">' + act + hubTiles(T, cmHub, 'act') + '</div>' + sh;
@@ -323,12 +323,6 @@
   }
   function cmOffRole(c) { return cmRole(c) === 'defender' ? 'block' : 'def'; }
   function cmRoleWeak(c) { var off = cmOffRole(c); return SK.filter(function (k) { return k !== off; }).sort(function (a2, b2) { return c.s[a2] - c.s[b2]; })[0]; }
-  function cmCoachTip(c) {
-    var role = cmRole(c), off = cmOffRole(c), w = cmRoleWeak(c), low = SK.slice().sort(function (a2, b2) { return c.s[a2] - c.s[b2]; })[0];
-    var t = (role === 'defender' ? 'Her partner takes the net, so she plays defense. ' : 'She takes the net. ') + 'Her weakest skill for that job is ' + SKL[w] + ' (' + c.s[w] + '), and lower skills grow fastest, so that is where a week pays off most.';
-    if (low === off) t += ' ' + SKL[off] + ' is lower, but she rarely needs it in this role.';
-    return t;
-  }
 
   /* ---- calendar ---- */
   function cmCalScreen() {
@@ -382,16 +376,26 @@
     var who = function (n, side, off, pen) { return esc(n) + ' ' + sl(side) + (off ? ' <span class="offs">(off side' + (pen ? ', -' + pen : '') + ')</span>' : ''); };
     return o + '<div class="mini cside"><span class="tt" tabindex="0"' + tipA('Court side', 'Lily prefers the ' + sl(ptLilySide0(c)) + ' side, ' + esc(nm) + ' the ' + sl(ptPartSide0(c)) + '. ' + (S.lo ? 'Lily is ' + Math.round(cf.l || 0) + '% comfortable on her off side. ' : '') + (S.po ? esc(nm) + ' is ' + Math.round(cf.p || 0) + '% comfortable on her off side. ' : '') + 'See [[cside|court side]].') + '>Sides: ' + who('Lily', S.l, S.lo, F[0]) + ' · ' + who(nm, S.p, S.po, F[1]) + '</span> <button type="button" class="btn ghost" data-act="pside">Switch sides</button></div>';
   }
+  // renaming a player on Team (rule: cmRename, src/30b): k is her world id, or 'pt' for a partner with none
+  var CM_RN = null;
+  function cmRnHtml(k, nm, show) {
+    if (CM_RN === String(k)) return '<span class="rnbox"><input id="cmRn" type="text" maxlength="' + CM_RN_MAX + '" value="' + esc(nm) + '" aria-label="New name" autocomplete="off" spellcheck="false"><button type="button" class="btn" data-act="rnok" data-k="' + k + '">Save</button><button type="button" class="btn ghost" data-act="rnx">Cancel</button></span>';
+    return esc(show == null ? nm : show) + '<button type="button" class="rnbtn" data-act="rn" data-k="' + k + '" aria-label="Rename ' + esc(nm) + '" title="Rename">\u270E</button>';
+  }
   function cmTeamScreen() {
     var c = CM, p = ptView(c), rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
-    var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' PARTNER</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + esc(p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
+    var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' PARTNER</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + cmRnHtml(ptHome(c) ? c.partner.wid : 'pt', p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
       '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
       (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + cmChemHtml(c, p) + cmPartnerPros(p, true) + cmPartnerHist(c) + '</section>' : '';
     var rivals = rv.length ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + rv.map(function (r) {
       var lead = r.w > r.l ? 'Lily leads' : r.w < r.l ? 'They lead' : r.w + r.l ? 'Dead even' : 'Haven\'t met yet';
-      return '<div class="rival"><div class="rsprs">' + sprC(r.la, tok('--opp'), 'idle', 'mid', -1, 2) + sprC(r.lb, tok('--opp'), 'idle', 'mid', -1, 3) + '</div><div class="rinfo"><b>' + esc(r.a) + ' / ' + esc(r.b) + '</b><div class="mini">' + lead + ' · they play up about ' + r.edge + ' against her</div></div><div class="h2h px"><b>' + r.w + '-' + r.l + '</b><span>H2H</span></div></div>';
+      return '<div class="rival"><div class="rsprs">' + sprC(r.la, tok('--opp'), 'idle', 'mid', -1, 2) + sprC(r.lb, tok('--opp'), 'idle', 'mid', -1, 3) + '</div><div class="rinfo"><b>' + cmRivalNm(c, r, 'a') + ' / ' + cmRivalNm(c, r, 'b') + '</b><div class="mini">' + lead + ' · they play up about ' + r.edge + ' against her</div></div><div class="h2h px"><b>' + r.w + '-' + r.l + '</b><span>H2H</span></div></div>';
     }).join('') + '</section>' : '';
     return partner + cmPlayHtml() + rivals;
+  }
+  function cmRivalNm(c, r, f) {   // a rival's name, with Rename when she is a world player
+    var p = c.world && r['p' + f] != null ? wdById(c.world, r['p' + f]) : null;
+    return p ? cmRnHtml(p.i, p.n, r[f]) : esc(r[f]);
   }
 
   /* ---- career: profile, trophies, achievements, seasons, messages, settings ---- */
@@ -483,6 +487,9 @@
     if (!c) return;
     if (a === 'reset') { if (!cmResetArm) { cmResetArm = true; renderCM(); return; } cmResetArm = false; C.cm = null; save(); renderCM(); return; }
     if (a === 'newcareer') { C.cm = null; save(); renderCM(); return; }
+    if (a === 'rn') { CM_RN = b.dataset.k; renderCM(); var ri = $('cmRn'); if (ri) { ri.focus(); ri.select(); } return; }
+    if (a === 'rnx') { CM_RN = null; renderCM(); return; }
+    if (a === 'rnok') { var rk = b.dataset.k, rin = $('cmRn'); CM_RN = null; if (rin && cmRename(c, rk === 'pt' ? 'pt' : +rk, rin.value)) { sfx('blip', 0.8); save(); } renderCM(); return; }
     if (cmBusy) return;
     if (a.slice(0, 3) === 'clk') { clkAct(a, b); return; }   // the clock's own buttons (src/34a): no week passes, nothing to save
     if ((a === 'week' || a === 'toevent') && cmWeekHeld(c)) return;   // an event or a decision holds the week (N2)
@@ -542,6 +549,11 @@
   }
   function cmBusyNow() { var c = C.cm; return !!(c && (c.pending || (c.ev && !c.ev.done) || cmEventNow())); }
   $('cmRoot').addEventListener('click', function (e) { if (e.target.closest('#arena') || e.target.closest('#cmOverlay')) return; var pre = cmSnap(), had = cmBusyNow(); cmClick(e); cmPost(pre); if (!had && cmBusyNow() && !cmBusy) window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  $('cmRoot').addEventListener('keydown', function (e) {   // the rename box: Enter saves, Escape cancels
+    if (!e.target || e.target.id !== 'cmRn') return;
+    if (e.key === 'Enter') { e.preventDefault(); var ok = $('cmRoot').querySelector('[data-act="rnok"]'); if (ok) ok.click(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); CM_RN = null; renderCM(); }
+  });
   $('cmRoot').addEventListener('toggle', function (e) { var d = e.target; if (d.dataset && d.dataset.fold) cmFold[d.dataset.fold] = d.open; }, true);
   $('cmRoot').addEventListener('change', function (e) {
     var c = C.cm, t = e.target; if (t.dataset && t.dataset.past) { PAST[t.dataset.past] = +t.value; renderCM(); return; } if (!c || t.closest('#arena')) return;

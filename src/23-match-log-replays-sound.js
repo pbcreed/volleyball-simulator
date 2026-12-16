@@ -793,7 +793,10 @@
     A.style.setProperty('--stDock', Math.round(Math.min(cr.bottom + 8, innerHeight * 0.6)) + 'px');
     stGlide(cv, r0);
   }
-  /* clean screen: the controls come up on a mouse move, a key or a tap, and fade 3 s later unless something needs them */
+  /* clean screen: on a computer the controls come up only on Escape (Eli, Dec 16: "You should have to hit escape to bring up
+   the menu during matches. That way it's not always popping up"), not on a mouse move or another key; a second Escape
+   opens the main menu as before (the Escape ladder, src/38). On a phone a tap on the court shows or hides them. While they
+   are up the mouse keeps them up; they fade 3 s after it stops unless something needs them */
   var STUI = { t: 0, hover: false, eat: false, last: 0, hint: 0, mute: false };
   function stKeep() { var wide = innerWidth > 640; return paused || (wide && (!!ST.dr || !$('krPanel').hidden || !$('result').hidden)) || !play || play.done; }
   function stUi(on) {
@@ -816,7 +819,7 @@
     var n = 0; try { n = +localStorage.getItem('eli-st-hint') || 0; } catch (e) {}
     if (n >= 3) return; try { localStorage.setItem('eli-st-hint', String(n + 1)); } catch (e) {}
     var h = $('stHint'); if (!h) { h = document.createElement('div'); h.id = 'stHint'; h.className = 'sthint'; h.setAttribute('aria-hidden', 'true'); $('arena').appendChild(h); }
-    h.textContent = matchMedia('(pointer: coarse)').matches ? 'Tap the court for controls' : 'Move the mouse or press Space for controls'; h.hidden = true; STUI.hint = 1;
+    h.textContent = matchMedia('(pointer: coarse)').matches ? 'Tap the court for controls' : 'Press Esc for controls'; h.hidden = true; STUI.hint = 1;
   }
   function stSet() {
     ST.on = true; var A = $('arena');
@@ -830,7 +833,7 @@
   }
   (function () {
     var A = $('arena'), ctl = '#spdSeg .btn, #stDock .btn';
-    A.addEventListener('mousemove', function () { if (!ST.on) return; var n = Date.now(); if (n - STUI.last < 150) return; STUI.last = n; stUi(true); });
+    A.addEventListener('mousemove', function () { if (!ST.on || !A.classList.contains('stui')) return; var n = Date.now(); if (n - STUI.last < 150) return; STUI.last = n; stUi(true); });
     A.addEventListener('pointerover', function (e) { STUI.hover = !!(e.target.closest && e.target.closest(ctl + ', .board, .momo')); });
     A.addEventListener('focusin', function () { if (ST.on && !STUI.mute) stUi(true); });
     // a finger can't hover: the first tap on a faded control only brings the controls up, and a tap on the court shows or hides them
@@ -841,7 +844,8 @@
       if (e.target === $('court')) { if (up && !stKeep()) stUi(false); else stUi(true); }
     }, true);
     A.addEventListener('click', function (e) { if (!STUI.eat) return; STUI.eat = false; e.preventDefault(); e.stopPropagation(); }, true);
-    document.addEventListener('keydown', function (e) { if (ST.on && !A.hidden && e.key !== 'Escape') stUi(true); });
+    // a browser in full screen takes the first Escape to leave full screen and never passes it on: that press shows the controls
+    document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && ST.on && !A.hidden) stUi(true); });
     // the key rally bar brings the controls up; when it goes after the last pick they go too, so the point plays on a clear
     // court (Dec 11: they came up for 3 s and covered it, dimmed on a phone); a mouse move or a tap brings them back
     new MutationObserver(function () { if (ST.on) stUi(!$('krPanel').hidden || paused || STUI.hover); }).observe($('krPanel'), { attributes: true, attributeFilter: ['hidden'] });
