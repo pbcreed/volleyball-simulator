@@ -147,3 +147,11 @@
 :is(#cmRoot, #coRoot)[data-look="pro"] .echips { display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .trpre .btn[aria-pressed="true"], :is(#cmRoot, #coRoot)[data-look] > .lkS .trpre .btn[aria-pressed="true"] { background: var(--line); color: var(--ball); }
 
+
+/* ---- the main menu's Options panel wears Lily's current look (#menu carries data-look while it is open; Eli, Dec 15 playtest) ---- */
+#mmOpt.lkS { background: var(--panel); color: var(--ink); border-color: var(--lk-bar); box-shadow: 0 8px 0 var(--lk-acc); padding-top: 0; }
+#mmOpt.lkS > .ptitle:first-child { background: var(--lk-bar); color: var(--lk-bar-ink); margin: 0 -22px 4px; padding: 10px 22px; }
+
+/* ---- the Wardrobe (Eli, Dec 15: "clean up the ui"): plain ink on the chips ---- */
+#wardrobe .wchip { color: var(--ink); }
+#wardrobe .wchip.on { color: var(--on-accent); box-shadow: none; }
