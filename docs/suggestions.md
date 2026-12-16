@@ -3,6 +3,12 @@
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
 
+## Staying with one partner all career loses far more than changing every season · December 16, 2026
+**Author:** Claude (partners and rivals, stage 2) · **Status:** finding, waiting on Eli (weekly re-tune) · **Version:** the "partner as a person" pull request
+- **Measured, not seen in play** (seeded careers, age 12 to 26, six seeds each, first option on everything else; the same on `main` before this pull request): a Lily who always picks "Stay together" wins 13.0% of her matches and is OVR 60.7 at 26. A Lily who takes the first new card every season wins 38.7% and is OVR 67.6. Chemistry ends at 98 in the first case and about 13 in the second.
+- **Why it matters:** the partner work (scenes, her own story, and the named steps still to come) rewards staying together, but today a long partnership costs far more than it gives. Read in the source: the first card each season is the star, about 4 OVR above Lily (`cmPartnerOffers`), so the careers that change partner always play with someone better than her. A kept partner who has peaked only closes 60% of the gap to Lily each offseason (`ptKeep`), so she stays a little below Lily while the opponents keep getting better.
+- **Options for the re-tune:** (A) leave it: changing partner is the strong play, as on the real tour, and the story is the reward for staying; (B) let a kept partner keep pace better (her offseason gain); (C) make high chemistry worth more in a match (Stage 5's named steps are the place); (D) look at who the first card is.
+
 ## A stronger Target Lock tips the elite upset check · December 16, 2026
 **Author:** Claude (Key Rallies around the player, stage 2) · **Status:** waits for the weekly re-tune · **Version:** the "abilities in her menu" pull request
 - **Measured, not seen in play** (`npm run stats`, 54,000 seeded matches): Eli's Dec 16 pick 7C makes Target Lock stronger. At 4.5 a stack (3 today) pro aces go 5.8 to 5.9 and elite 6.3 to 6.5; nothing else moves past noise. But an elite team one level down then wins 12.2% (11.5%), and `tests/world.js` (the tour formula within 8 points of the engine) fails by a hair: the same edge as the Dec 11 and Dec 15 entries below.

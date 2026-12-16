@@ -781,6 +781,7 @@
     cmRepWeek(c);   // reputation: sponsor and NIL money, then this week's fade (src/30e)
     if (train && ptLeaveDue(c, cmPickIn(c)) && ptLeaveRoll(c, ptLeaveWhy(c, cmOvr(c.s)))) cmLeaveAsk(c);   // she may want to move on (3B)
     cmFlavor(); cmGoals();
+    var oe = ptOwnEnds(c); if (oe) cmNews(cmOwnEndT(c, oe));   // her own story ends (src/31a): a line in the inbox, no question
     if (train) cmChoiceMaybe();
     cmWorldWeek(c);
     c.ev = null; c.wd = null; c.week++; c.day = 0;

@@ -1320,6 +1320,7 @@ button.corow:hover, button.corow:focus-visible { background: color-mix(in srgb, 
 /* rivals with a memory (docs/rivals.md Stage 1): type badges, a rival's page folded under her row, the match-day intro */
 .rival .rvpage { grid-column: 1 / -1; } .rps { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; } .rvh { margin-top: 8px; font-weight: 700; }
 .rvbox.intro { margin: 8px 0; }
+.pinfo > .cops { align-self: flex-start; } .ptstory { margin: 6px 0; } .ptdots { display: inline-flex; gap: 3px; vertical-align: middle; } .ptdots i { width: 8px; height: 8px; border: 2px solid var(--line); background: var(--panel2); } .ptdots i.on { background: var(--up); }
 /* ================= v107: strategy-game layout, cleaner chrome around the pixel art ================= */
 .ptitle .px { font-size: 10px; }
 .bad { color: var(--leg); } .pos { color: var(--good); font-weight: 600; } .neg { color: var(--leg); font-weight: 600; }
@@ -12718,6 +12719,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     cmRepWeek(c);   // reputation: sponsor and NIL money, then this week's fade (src/30e)
     if (train && ptLeaveDue(c, cmPickIn(c)) && ptLeaveRoll(c, ptLeaveWhy(c, cmOvr(c.s)))) cmLeaveAsk(c);   // she may want to move on (3B)
     cmFlavor(); cmGoals();
+    var oe = ptOwnEnds(c); if (oe) cmNews(cmOwnEndT(c, oe));   // her own story ends (src/31a): a line in the inbox, no question
     if (train) cmChoiceMaybe();
     cmWorldWeek(c);
     c.ev = null; c.wd = null; c.week++; c.day = 0;
@@ -12954,6 +12956,51 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function ptRqAsked(c) { var r = c.partner; r.rq = { at: ptAbsW(c), n: ((r.rq && r.rq.n) || 0) + 1, yes: (r.rq && r.rq.yes) || 0 }; }
   function ptRqYes(c) { var r = c.partner; if (r && r.rq) r.rq.yes++; }
+
+  /* ---- Round 2, Stage 2 (docs/rivals.md, 6C and 7C): the partner as a person ----
+     c.partner.sc    scenes reached with this partner (0 to PT_LV.length): one at each chemistry level, in order
+     c.scn           the scenes Lily has had in her career, as type and level ('fb1'): each is told once
+     c.partner.sat   absolute week of the last scene or story question of hers (they keep PT_OWN.gap weeks apart)
+     c.partner.own   her own story this season: { y, k (a PT_OWN.k kind), at (absolute week asked), a (Lily's answer, 0 or 1), done (1: its ending was told) }
+     c.ownY, c.ownK  the year and kind of the last such story in Lily's career: one a year whoever the partner is, and the next is another kind
+     Both take the place of a weekly story question, as her requests do (cmChoiceMaybe, src/31), so a career gets no
+     extra questions. Neither draws dice. Lily's answers move Trust, which the leaving rule above already reads. */
+  var PT_LV = [30, 60, 90];   // the chemistry levels
+  var PT_OWN = { k: ['slump', 'scare', 'offer', 'goal'], gap: 4, end: 4, slumpN: 6, slumpW: 0.4 };
+  function ptReal(c) { var r = c && c.partner; return r && !r.sub && r.h ? r : null; }
+  function ptQuiet(c, r) { var at = Math.max(r.sat || 0, ptAbsW({ year: r.h.y0, week: r.h.w0 })); return ptAbsW(c) - at >= PT_OWN.gap; }
+  // the scene that is due (1 to PT_LV.length), or 0: chemistry has reached the next level she hasn't had a scene for
+  function ptSceneDue(c) {
+    var r = ptReal(c); if (!r || c.pending || c.retired) return 0;
+    var n = r.sc || 0; return n < PT_LV.length && (r.chem || 0) >= PT_LV[n] && (!r.sat || ptQuiet(c, r)) ? n + 1 : 0;
+  }
+  // the scene is reached: true when it is shown (key: her type and the level, as 'fb1'). A scene Lily has already had with
+  // an earlier partner of the same type is passed over without a question, so no scene is ever told twice in a career.
+  function ptSceneSeen(c, key) {
+    var r = c.partner; r.sc = (r.sc || 0) + 1;
+    if (key) { var S = c.scn || (c.scn = []); if (S.indexOf(key) >= 0) return false; S.push(key); }
+    r.sat = ptAbsW(c); return true;
+  }
+  // her own story: which kinds fit now. A slump needs a real one (their record since the last pick).
+  function ptOwnKinds(c) {
+    var r = ptReal(c); if (!r) return [];
+    var w = r.h.sw || 0, n = w + (r.h.sl || 0), L = n >= PT_OWN.slumpN && w / n < PT_OWN.slumpW ? ['slump'] : [];
+    return L.concat(['scare', 'offer', 'goal']).filter(function (k) { return k !== c.ownK; });
+  }
+  // the kind that is due, or null: one a season, not while she is thinking of leaving, a real slump first, otherwise
+  // fixed by who she is and the year
+  function ptOwnDue(c) {
+    var r = ptReal(c); if (!r || c.pending || c.retired || r.lv || c.ownY === c.year || !ptQuiet(c, r)) return null;
+    var K = ptOwnKinds(c); if (!K.length) return null;
+    return K[0] === 'slump' ? 'slump' : K[hashN((c.world ? c.world.seed : 0) + ':own:' + (r.wid || 0) + ':' + c.year) % K.length];
+  }
+  function ptOwnAsked(c, k) { var r = c.partner; r.own = { y: c.year, k: k, at: ptAbsW(c) }; c.ownY = c.year; c.ownK = k; r.sat = ptAbsW(c); }
+  function ptOwnAnswer(c, i) { var o = c.partner && c.partner.own; if (o && o.a == null) o.a = i ? 1 : 0; }
+  // her story's ending, once, PT_OWN.end weeks after Lily answered: returns the story, or null
+  function ptOwnEnds(c) {
+    var r = ptReal(c), o = r && r.own; if (!o || o.done || o.a == null || ptAbsW(c) - o.at < PT_OWN.end) return null;
+    o.done = 1; return o;
+  }
 
   /* ---- Stage 2 (docs/partners.md, 3B and 4C): she can leave at season end, and in college and the pros Lily asks anyone ---- */
   // Leaving: at most once a season, 4 to 8 weeks before the next partner pick, when she is well ahead of Lily, the season
@@ -13980,6 +14027,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmGoalAsk(c) { if (c.partner && !c.partner.sub && !c.retired) c.pending = { type: 'choice', id: 909, q: cmGoalQ(c) }; }
   function cmChoiceMaybe() {
     var c = CM; if (c.pending || c.retired || c.inj || (c.ev && !c.ev.done) || rnd() > 0.13) return;
+    var sc = ptSceneDue(c); if (sc && ptSceneSeen(c, cmPtPsK(c) + sc)) { c.pending = { type: 'choice', id: 930 + sc, q: cmSceneQ(c, sc) }; return; }   // a scene with her instead (src/31a)
+    var ok = ptOwnDue(c); if (ok) { ptOwnAsked(c, ok); c.pending = { type: 'choice', id: 940 + PT_OWN.k.indexOf(ok), q: cmOwnQ(c, ok) }; return; }   // her own story instead, once a season
     if (ptRqDue(c)) { var rq = cmRequestQ(c); if (rq) { ptRqAsked(c); c.pending = { type: 'choice', id: 900 + rq.k, q: rq }; return; } }   // her request instead (src/30a)
     var pool = CM_CHOICES.map(function (q, i) { return i; }).filter(function (i) { var q = CM_CHOICES[i]; return q.s === 'all' || q.s === c.stage; });
     if (c.lastChoice != null) pool = pool.filter(function (i) { return i !== c.lastChoice; });
@@ -14000,6 +14049,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     if (fx.ch && c.partner) ptChem(c, fx.ch);
     if (fx.rq) ptRqYes(c);
+    if (fx.own != null) ptOwnAnswer(c, fx.own);
     if (fx.blk) cmPS(c).blk = fx.blk;
     if (fx.goal) ptGoalSet(c, fx.goal, cmRank());
     if (fx.lv && c.partner && c.partner.lv) c.partner.lv.st = fx.lv;
@@ -14079,7 +14129,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!P || P.type !== 'choice') return '';
     var q = cmChoiceQ(P); if (!q) return '';
     var gr = ST_GREET[q.w] || ['Hey.'];
-    return stHtml({ name: ST_NAME[q.w] || q.w, text: gr[P.id % gr.length] + ' ' + q.t, opts: q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + ' stOpt" data-act="choice" data-i="' + i + '"><span>' + esc(o[0]) + '</span><small>' + esc(cmFxTxt(o[1])) + '</small></button>'; }).join('') });
+    return stHtml({ name: ST_NAME[q.w] || q.w, text: (q.ng ? '' : gr[P.id % gr.length] + ' ') + q.t, opts: q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + ' stOpt" data-act="choice" data-i="' + i + '"><span>' + esc(o[0]) + '</span><small>' + esc(cmFxTxt(o[1])) + '</small></button>'; }).join('') });
   }
   function cmChoiceHtml(P) {
     var q = cmChoiceQ(P); if (!q) return '';
@@ -14448,6 +14498,72 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     cmRivals(c); cmNewGoals(); migrate();
     save(); renderCM();
     try { guideMaybe(); } catch (x) {}   // first-five-minutes guide, once per device
+  }
+  /* ---------- the partner as a person (docs/rivals.md, Stage 2): her scenes and her own story ----------
+     The words and the questions. The rules (when one is due) are in src/30a. A scene comes at each chemistry level
+     (PT_LV) and is written for her personality type (src/18a); her own story comes once a season. Both are asked
+     through the weekly story question (cmChoiceMaybe, src/31), each with two fair answers whose effects show on the buttons. */
+  // her type's key: a world player's own, otherwise fixed by her name
+  function cmPtPsK(c) { var v = ptView(c), T = c.partner ? rvPs(c, c.partner.wid) : null; return T ? T.k : PS_TYPES[hashN((v && v.name) || 'x') % PS_TYPES.length].k; }
+  // what she says, by type, at each level: 1 how she plays, 2 something she doesn't tell people, 3 what the team is to her
+  var PT_SCENE = {
+    fb: ['I yell out there. You\'ve seen it. It\'s never at you, okay? It\'s just how a bad point leaves my body.',
+      'When we lose I replay every ball I shanked until the middle of the night. Nobody knows that.',
+      'I\'ve had partners who wanted me quieter. You never asked. That\'s why this works.'],
+    ic: ['I don\'t say much out there. It doesn\'t mean I\'m not with you. If I need something, I\'ll say it once.',
+      'People think nothing gets to me. It does. I just don\'t know where to put it.',
+      'I don\'t say this kind of thing. You\'re the best partner I\'ve had. That\'s all.'],
+    ge: ['I call a lot of plays. If one\'s wrong, tell me right then, not after. I\'d rather argue than guess.',
+      'I run everything because I\'m scared of what happens when I don\'t. You should know that.',
+      'I let you call the last set point and didn\'t even notice. I don\'t do that for anyone.'],
+    wh: ['I\'m at the courts an hour early most days. No pressure. But the net\'s up if you want it.',
+      'I\'m not the talented one. I never was. I just decided nobody would outwork me.',
+      'All those early mornings. I used to do them alone. It\'s better with you there.'],
+    pf: ['If I go quiet after a bad pass, I\'m mad at me, not you. Give me one point and I\'m back.',
+      'I keep a notebook of every match. Mostly the mistakes. I\'m trying to write down the good ones too.',
+      'I wrote about us last night. First page in a long time with nothing to fix.'],
+    cp: ['I hate losing. Drills, warm-ups, card games, all of it. If that gets old, say so.',
+      'I still think about a final I lost years ago. I\'m not over it. I might never be.',
+      'I\'d rather lose with you than win with most people. Don\'t tell anyone I said that.'],
+    fs: ['Some days I show up and it\'s all there. Some days it isn\'t. Bear with me on the weird ones.',
+      'I nearly quit a while back. It had stopped being fun. With you it\'s fun again.',
+      'I don\'t plan much. But I catch myself planning next season, and you\'re in all of it.'],
+    gl: ['Tell me what you need on a bad day. Space? Jokes? A snack? I\'ll remember.',
+      'I\'m good at looking after a partner. I\'m not good at saying what I want. I\'m working on it.',
+      'I\'ve always made my teams feel like home. This is the first one that feels like mine.']
+  };
+  // Lily's two answers at each level: more Trust, or a little less with something for Lily
+  var PT_SCENE_O = [
+    [['Thank her for saying it', { ch: 4 }, 'Good to know. The next bad point will be easier.'], ['Tell her how Lily plays, too', { ch: 2, x: { mental: 4 } }, 'They traded notes on each other. Fewer surprises now.']],
+    [['Just listen', { ch: 5 }, 'Lily listened. Nothing needed fixing.'], ['Tell her one of Lily\'s own', { ch: 3, e: 5 }, 'Lily told one of her own. A long, good talk.']],
+    [['Say it back', { ch: 5 }, 'Lily said it back. It was true.'], ['Laugh about it together', { ch: 3, e: 6 }, 'They laughed until it stopped being awkward.']]
+  ];
+  function cmSceneQ(c, lvl) { var L = PT_SCENE[cmPtPsK(c)] || PT_SCENE.gl; return { w: 'Partner', k: 30 + lvl, ng: 1, t: L[lvl - 1], o: PT_SCENE_O[lvl - 1] }; }
+  // her own story (one a season): what she says, Lily's two answers, and how it ends for each answer (told PT_OWN.end weeks later)
+  var PT_OWN_T = {
+    slump: { n: 'a passing slump', t: 'I\'m in a hole. My passing is gone and I can feel you covering for me. I don\'t know how to get out.',
+      o: [['Extra reps together', { ch: 4, e: -6, own: 0 }, 'They stayed late all week. Ball after ball.'], ['Tell her it will come back', { ch: 2, e: 3, own: 1 }, 'Lily told her every player has these stretches.']],
+      end: ['{n} is passing like herself again. She says the extra reps with Lily did it.', '{n}\'s slump is over. It came back in its own time, like Lily said.'] },
+    scare: { n: 'a sore shoulder', t: 'My shoulder has been sore for two weeks. I\'m getting it checked on Friday. I\'m a little scared.',
+      o: [['Go with her', { ch: 5, e: -4, own: 0 }, 'Lily sat in the waiting room with her.'], ['Lighten the week for both', { ch: 2, e: 10, own: 1 }, 'An easy week while she waits.']],
+      end: ['{n}\'s shoulder check came back clean. She was glad Lily sat with her.', '{n}\'s shoulder check came back clean. The easy week helped.'] },
+    offer: { n: 'an offer from another player', t: 'Someone asked if I\'d play with her next season. I haven\'t answered. What do you think?',
+      o: [['Say Lily wants to keep building', { ch: 5, own: 0 }, 'Lily said it plainly: she wants this team.'], ['Tell her to do what is right for her', { ch: 2, x: { mental: 5 }, own: 1 }, 'No pressure from Lily. She will think about it.']],
+      end: ['{n} turned the other offer down. "We\'re not done," she told Lily.', '{n} thought it over and turned the other offer down.'], wait: '{n} still hasn\'t answered the other offer.' },
+    goal: { n: 'a serving goal', t: 'I set myself a goal this season: tougher serves. I\'m tired of being the safe server. Will you chart them for me?',
+      o: [['Chart every serve', { ch: 4, e: -4, own: 0 }, 'Lily kept a chart of every serve, in and out.'], ['Cheer her on', { ch: 2, e: 2, own: 1 }, 'Lily let her know when one had some bite.']],
+      end: ['{n} hit her serving goal. She kept every one of Lily\'s charts.', '{n} hit her serving goal and bought Lily lunch.'] }
+  };
+  function cmOwnQ(c, k) { var T = PT_OWN_T[k]; return T ? { w: 'Partner', k: 40 + PT_OWN.k.indexOf(k), t: T.t, o: T.o } : null; }
+  // the ending's line (while she is thinking of leaving, the offer is still open)
+  function cmOwnEndT(c, o) { var T = PT_OWN_T[o.k]; if (!T) return ''; return (o.k === 'offer' && c.partner.lv ? T.wait : T.end[o.a ? 1 : 0]).replace('{n}', ptFirst(c)); }
+  // Team: her scenes so far and this season's story, as one line with tooltips
+  function cmPtStoryHtml(c) {
+    var r = ptReal(c); if (!r) return '';
+    var n = r.sc || 0, o = r.own && r.own.y === c.year ? r.own : null, T = o && PT_OWN_T[o.k];
+    var dots = PT_LV.map(function (lv, i) { return '<i class="' + (i < n ? 'on' : '') + '"></i>'; }).join('');
+    return '<div class="mini ptstory"><span class="tt" tabindex="0"' + tipA('Scenes', 'A scene with her at chemistry ' + PT_LV.join(', ') + ', in place of a weekly question. One Lily has already had with a partner of the same type is not told again.') + '>Scenes <span class="ptdots">' + dots + '</span></span>' +
+      (T ? ' · <span class="tt" tabindex="0"' + tipA('Her season', o.a == null ? 'She is waiting for Lily\'s answer.' : 'Lily: ' + T.o[o.a][0].toLowerCase() + '.' + (o.done ? ' It is settled.' : '')) + '>Her season: ' + esc(T.n) + '</span>' : '') + '</div>';
   }
   /* ---- career UI ---- */
   function cmSteps(E) {
@@ -14839,7 +14955,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var c = CM, p = ptView(c), rv = rvViews(c);
     var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' PARTNER</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + cmRnHtml(ptHome(c) ? c.partner.wid : 'pt', p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span>' + cmPsHtml(c, ptHome(c) ? c.partner.wid : 0) + '<div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
       '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
-      (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + cmChemHtml(c, p) + cmPartnerPros(p, true) + cmPartnerHist(c) + '</section>' : '';
+      (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + cmChemHtml(c, p) + cmPtStoryHtml(c) + cmPartnerPros(p, true) + cmPartnerHist(c) + '</section>' : '';
     var exr = rvExHard(c).filter(function (e) { return c.world && wdById(c.world, e.wid); }).slice(0, RV_EX.show);
     var rivals = rv.length || exr.length ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + rv.map(function (r) {
       var lead = r.w > r.l ? 'Lily leads' : r.w < r.l ? 'They lead' : r.w + r.l ? 'Dead even' : 'Haven\'t met yet', run = rvRun(r.r);

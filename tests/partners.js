@@ -14,6 +14,7 @@
 // 10. Stage 4 part: the team coach (share of prize money, faster chemistry gains only, help after a talk).
 // 13. Stage 3: chemistry in three parts (old saves carry over, equal parts play as one number did, each part rises and falls) and court side.
 // 12. Stage 4 part: training with her partner by skill (the cap, auto skills, the player's checks, faster together-skills, the rest unchanged).
+// 14. Round 2, Stage 2 (docs/rivals.md): a scene at each chemistry level, her own story once a season, no dice, fair answers, no extra questions.
 //  9. Stage 2: she may leave only after a warning 4 to 8 weeks before the pick, for a real reason; asking odds are sensible.
 // Run: node tests/partners.js   (under 1 s)
 'use strict';
@@ -41,7 +42,9 @@ const HELPERS = `
 function load() {
   const ctx = vm.createContext({});
   const names = ['ptHome', 'ptView', 'ptSheet', 'ptFirst', 'ptMove', 'ptDrop', 'ptHomeFix', 'ptChem', 'ptMatch', 'ptWeek', 'ptGrow', 'ptKeep', 'ptAge', 'ptOverFix', 'ptSplit', 'ptXpm', 'cmTraitOf', 'cmFit', 'ptStartHist', 'ptHistFix', 'ptEndHist', 'ptEx', 'ptExIn', 'ptEvent', 'ptGoalSet', 'ptGoalNow', 'ptGoalEnd', 'ptRqDue', 'ptRqAsked', 'ptRqYes', 'PT_RQ', 'PT_GOALS', 'ptLeaveWhy', 'ptLeaveDue', 'ptLeaveRoll', 'ptLeaving', 'ptLeaveStay', 'ptNewSeason', 'ptAskOdds', 'PT_LEAVE', 'PT_ASK', 'ptCoach', 'ptCoachSet', 'ptCoachFee', 'PT_COACH', 'ptFocus', 'ptFocusLeft', 'ptFocusOdds', 'ptFocusWait', 'ptFocusCan', 'ptFocusAsk', 'PT_FOCUS', 'PT_SH', 'PT_CP', 'PT_SIDE', 'ptCp', 'ptCpFix', 'ptChemP', 'ptMatchFx', 'ptSides', 'ptSideSet', 'ptSideFx', 'ptSideMatch', 'ptPrefOf', 'ptLilySide0', 'ptPartSide0', 'ptAbsW', 'ptShareCap', 'ptShareSk', 'ptShareSet', 'ptShareDays', 'ptShareX', 'PT_NEEDS', 'PT_CHEM', 'CM_PGROW', 'wdNew', 'wdById', 'wdAdd', 'wdLilyPair', 'wdLilyRelease', 'reseed', 'rnd', 'oneOf', 'SK', 'clamp', 'cmOvr', 'cmNeed', 'cmAgeMult'];
-  vm.runInContext('(function () {' + HELPERS + src('17-world.js') + '\n' + src('18-full-player.js') + '\n' + src('30a-partner.js') + '\nthis.api = {' + names.map((n) => n + ': ' + n).join(', ') + '};\n}).call(this);', ctx, { filename: 'partners' });
+  const more = ['PT_LV', 'PT_OWN', 'ptReal', 'ptSceneDue', 'ptSceneSeen', 'ptOwnKinds', 'ptOwnDue', 'ptOwnAsked', 'ptOwnAnswer', 'ptOwnEnds', 'PT_SCENE', 'PT_SCENE_O', 'PT_OWN_T', 'cmSceneQ', 'cmOwnQ', 'cmOwnEndT', 'PS_TYPES', 'dice'];
+  const STORY = '\nfunction rvPs() { return null; }\nvar __n = 0, __r0 = rnd; rnd = function () { __n++; return __r0(); }; function dice() { return __n; }\n' + src('18a-personality.js') + '\n' + src('31a-partner-story.js');   // the words (src/31a) need only her type
+  vm.runInContext('(function () {' + HELPERS + src('17-world.js') + '\n' + src('18-full-player.js') + '\n' + src('30a-partner.js') + STORY + '\nthis.api = {' + names.concat(more).map((n) => n + ': ' + n).join(', ') + '};\n}).call(this);', ctx, { filename: 'partners' });
   return ctx.api;
 }
 let A;
@@ -285,6 +288,59 @@ for (const growth of ['rising', 'steady', 'peaked']) {
   check(sd.partner.cf.l === 13 * A.PT_SIDE.cf && A.ptSideFx(sd)[0] < A.PT_SIDE.max, 'comfort builds with matches there (' + sd.partner.cf.l + '%): the cost shrinks');
   for (let i = 0; i < 20; i++) A.ptMatch(sd, true); check(A.ptSideFx(sd)[0] === 0, 'fully comfortable: no cost');
   const pr = A.ptSides(sd); check(pr.po === (pr.p !== A.ptPartSide0(sd)), 'her partner\'s side is the other one, off side when it isn\'t hers');
+}
+// 14. Round 2, Stage 2 (docs/rivals.md): her scenes and her own story
+{
+  const mk = (chem) => ({ year: 2044, week: 20, age: 20, stage: 'college', s: { serve: 50, pass: 50, set: 50, hit: 50, block: 50, def: 50, mental: 50 },
+    partner: { name: 'Ava Carter', chem, cp: { com: chem, tru: chem, rhy: chem }, h: { y0: 2044, w0: 2, w: 0, l: 0, sw: 0, sl: 0, t: 0 } } });
+  const c = mk(10), d0 = A.dice();
+  check(A.ptSceneDue(c) === 0, 'no scene below the first chemistry level (' + A.PT_LV.join(', ') + ')');
+  c.partner.chem = 95;
+  check(A.ptSceneDue(c) === 1, 'the scenes come in order, the first one first, even when chemistry is already high');
+  A.ptSceneSeen(c);
+  check(A.ptSceneDue(c) === 0 && c.partner.sc === 1, 'never two in a row: the next waits ' + A.PT_OWN.gap + ' weeks');
+  c.week += A.PT_OWN.gap; check(A.ptSceneDue(c) === 2, 'then the second');
+  A.ptSceneSeen(c); c.week += A.PT_OWN.gap; A.ptSceneSeen(c); c.week += 30;
+  check(A.ptSceneDue(c) === 0 && c.partner.sc === A.PT_LV.length, 'one scene a level, then no more with this partner');
+  const two = mk(95); two.scn = ['gl1'];
+  check(A.ptSceneSeen(two, 'gl1') === false && two.partner.sc === 1 && two.partner.sat == null && A.ptSceneSeen(two, 'gl2') === true && two.scn.join() === 'gl1,gl2' && two.partner.sat != null, 'a scene Lily already had with an earlier partner of the same type is passed over without a question');
+  const sub = mk(95); sub.partner.sub = 1; const none = mk(95); none.partner = null; const pend = mk(95); pend.pending = { type: 'x' };
+  check(A.ptSceneDue(sub) === 0 && A.ptSceneDue(none) === 0 && A.ptSceneDue(pend) === 0 && A.ptOwnDue(sub) === null && A.ptOwnDue(none) === null, 'none with a stand-in, without a partner, or while something else waits');
+  // her own story
+  const o = mk(50); o.partner.sc = 3;
+  const k1 = A.ptOwnDue(o);
+  check(A.PT_OWN.k.includes(k1) && k1 !== 'slump' && A.ptOwnDue(o) === k1, 'her own story: the same career and year always give the same one (' + k1 + '), and no slump without one');
+  A.ptOwnAsked(o, k1);
+  check(A.ptOwnDue(o) === null && A.ptOwnEnds(o) === null, 'one a season, and no ending before Lily answers');
+  A.ptOwnAnswer(o, 1); A.ptOwnAnswer(o, 0);
+  check(o.partner.own.a === 1 && A.ptOwnEnds(o) === null, 'her first answer stands; the ending waits ' + A.PT_OWN.end + ' weeks');
+  o.week += A.PT_OWN.end; const e1 = A.ptOwnEnds(o);
+  check(e1 && e1.k === k1 && e1.done === 1 && A.ptOwnEnds(o) === null, 'the ending is told once');
+  const line = A.cmOwnEndT(o, e1); check(/^Ava/.test(line) && line.indexOf('{n}') < 0, 'its line names her ("' + line + '")');
+  const np = clone(o); np.partner = mk(50).partner; check(A.ptOwnDue(np) === null, 'a new partner in the same year brings no second story');
+  o.year++; o.week = 20; const k2 = A.ptOwnDue(o);
+  check(k2 && k2 !== k1, 'next season\'s story is another kind (' + k2 + ')');
+  const sl = mk(50); sl.partner.h.sw = 2; sl.partner.h.sl = 6;
+  check(A.ptOwnDue(sl) === 'slump', 'a real slump (2 wins in 8 since the pick) comes first');
+  const lv = mk(50); lv.partner.lv = { why: 'chem', st: 'warn' };
+  check(A.ptOwnDue(lv) === null, 'no story of her own while she is thinking of leaving');
+  const off = mk(50); A.ptOwnAsked(off, 'offer'); A.ptOwnAnswer(off, 0); off.partner.lv = { why: 'chem', st: 'talk' };
+  check(/hasn't answered/.test(A.cmOwnEndT(off, off.partner.own)), 'an offer stays open while she is thinking of leaving');
+  check(A.dice() === d0, 'scenes and her own story draw no dice');
+  // the words
+  const types = A.PS_TYPES.map((T) => T.k);
+  check(types.every((k) => A.PT_SCENE[k] && A.PT_SCENE[k].length === A.PT_LV.length && A.PT_SCENE[k].every((t) => t && t.length < 140)) && Object.keys(A.PT_SCENE).length === types.length, 'every personality type has a short scene for every level');
+  const all = [].concat.apply([], A.PT_SCENE_O).concat([].concat.apply([], A.PT_OWN.k.map((k) => A.PT_OWN_T[k].o)));
+  check(A.PT_SCENE_O.length === A.PT_LV.length && all.length === (A.PT_LV.length + A.PT_OWN.k.length) * 2 && all.every((x) => x[1].ch >= 2 && !x[1].inj && !(x[1].m < 0)), 'every scene and story has two fair answers: each builds Trust, none is a trap');
+  check(A.PT_SCENE_O.concat(A.PT_OWN.k.map((k) => A.PT_OWN_T[k].o)).every((O) => O[0][1].ch > O[1][1].ch && (O[1][1].e > (O[0][1].e || 0) || O[1][1].x)), 'the first answer builds more Trust; the second gives Lily something instead');
+  check(A.PT_OWN.k.every((k) => A.PT_OWN_T[k].end.length === 2 && A.PT_OWN_T[k].o[0][1].own === 0 && A.PT_OWN_T[k].o[1][1].own === 1), 'every story has an ending for each answer');
+  const q = A.cmSceneQ(mk(95), 2), q2 = A.cmOwnQ(mk(50), 'goal');
+  check(q.w === 'Partner' && q.o.length === 2 && q.ng === 1 && q2.o.length === 2 && q2.k === 43, 'they are asked as her partner\'s question');
+  // asked only through the weekly story question, so a career gets no extra questions
+  const callers = [];
+  fs.readdirSync(path.join(root, 'src')).filter((f) => f.endsWith('.js')).forEach((f) => { src(f).split('\n').forEach((ln, i) => { if (/\b(cmSceneQ|cmOwnQ)\(c, /.test(ln) && !/^\s*function (cmSceneQ|cmOwnQ)\b/.test(ln)) callers.push(f + ':' + (i + 1)); }); });
+  const cm = src('31-practice-story-body-ui.js'), body = cm.slice(cm.indexOf('function cmChoiceMaybe()'), cm.indexOf('function cmApplyFx'));
+  check(callers.length === 2 && callers.every((x) => /^31-practice/.test(x)) && /cmSceneQ\(c, sc\)/.test(body) && /cmOwnQ\(c, ok\)/.test(body) && body.indexOf('rnd() > 0.13') < body.indexOf('ptSceneDue'), 'scenes and her story are asked only in place of a weekly story question (' + callers.join(', ') + ')');
 }
 // 7. who she is is read only through src/30a
 {
