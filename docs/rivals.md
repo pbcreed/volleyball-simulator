@@ -1,0 +1,65 @@
+# Rivals, friends and the partner as a person
+
+**Status:** the design is **approved** (Eli, 2026-12-16, his picks from the options page https://claude.ai/artifact/DUHdFxv5kcS7mdvhZKt1pt: "Do it all"). It is built in the stages in section 3, one pull request per stage. **Nothing is built yet.** As each stage lands, a section "as built" is added below, as in [`partners.md`](partners.md).
+**For Lily only.** Coach Mode keeps its own rules ([`coach-mode.md`](coach-mode.md)); the two share the personality types (`src/18a`).
+
+Read this before you change rival code, the feed's rival lines, the Team screen's Rivals panel, or the partner pieces listed here (scenes, her own story, named steps, personality). How partners work today: [`partners.md`](partners.md). How rivals work today: section 5.
+
+## 1. What Eli picked
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | How a rivalry starts | Both: one **lifelong rival**, a player Lily's own age who stays her rival whoever her partner is (1C), and **earned rivals**, teams that become rivals through repeated, close or late-round meetings or by knocking her out more than once (1B). No more assigned rivals. (1D) |
+| 2 | What a rival match is worth | **Heat.** Each rivalry has a heat level that rises with close matches and late rounds and cools with time. Hotter means more at stake outside the score (reputation, fans, sponsor money, Trust) and more pressure on **both** teams' Mental. The hidden lift rivals get against Lily goes. (2D) |
+| 3 | Rivals who remember | Their lines come from the history (last score, round, streaks), and after a meeting a rival works on what Lily exposed and leans on what worked. (3D) |
+| 4 | Between meetings | A rival pair is no longer frozen. It can split and re-form like any pair, and the rivalry follows the people. (4C) Rival watch (4B) was not picked: only the news a split needs is added. |
+| 5 | Former partners | How a partnership ended matters. A partner who left unhappy, or was dropped, becomes a rival with her own lines. A warm goodbye does not. Story only. (5B) |
+| 6 | What a growing partnership unlocks | **Named steps** at set levels of Communication, Trust and Rhythm, and a **short scene** at each level. (6D) |
+| 7 | Who the partner is | **One personality system**: Lily's partners and rivals use the eight types Coach Mode uses, Lily gets a type (chosen at the start), and a click or clash sets where chemistry starts and how fast it moves. Each partner also has **one story of her own** a season. (7D) |
+| 8 | People beyond the partner | **A friend on tour**: a player on another team she trains with some weeks and trades scouting with, and still has to play. (8B) |
+| 9 | Where it shows | A **page for each rival** (every meeting, what Lily has scouted, her season) and **big-match treatment**: an intro card before a rival match or a final. (9D) |
+| 10 | Order | All of it, in the stages below. |
+
+Already decided and unchanged (Eli, 2026-12-09): a partner leaves only at season end, with a warning. No mid-season splits, no poaching.
+
+## 2. Rules for the build
+
+- **One home for a rival.** Today a rival's names and looks are copied onto the career (`c.rivals[].a, b, la, lb`) and also live on her world players. Stage 0 makes the world player the one source for who she is. The career keeps only the relationship (record, last meeting, heat, how it started). Screens read a rival through one view function, as they read the partner through `ptView`.
+- **Rival rules get their own source part** (`src/30f-rivals.js`) with a plain-Node check (`tests/rivals.js`). They are pure: own inputs, no screen code, and only the career's dice.
+- **A rivalry belongs to people, not pairs.** From Stage 2 the record is kept per opposing player (by world id), so it survives a split on either side.
+- **One rule for everyone where a match is touched.** Heat's pressure applies to both teams. A rival who adapts uses the lasting habits every world player already has ([`key-rallies-systems.md`](key-rallies-systems.md)). No rule works against Lily only.
+- **Old saves always load.** Every new field has a default in `cleanC`/`migrate()`. Current rivals carry over with their record. Each stage that adds a save shape adds a fixture.
+- **Realism first.** Every new number that touches a match or growth gets a sourced entry in [`realism.md`](realism.md) before it is built. Where no good source exists, the entry says so and the effect stays small. Starting sources: Kilduff 2014 (a rival in the race: about 4.9 s/km faster, both runners), Kilduff, Elfenbein and Staw 2010 (rivalry grows from similarity, repeated meetings and close results), To and others 2018 (rivalry raises risk-taking).
+- **Balance.** A stage that moves match results or growth rewrites the stats baseline in its own pull request, says why, and reports the seeded career comparisons from [`handoff.md`](handoff.md) before and after. It merges in a weekly re-tune slot, never during one.
+- **Text.** New lines and scenes are AI-written until Eli rewrites them; the weekly swap ([`human-text.md`](human-text.md)) picks them up. Lines are short, built from facts (score, round, streak), and never repeat twice in a row.
+- **No extra questions.** Scenes and the partner's own story take the place of some weekly story questions, as her requests did. A career gets no more interruptions than today.
+- **Tooltips, two layouts.** No permanent explanatory text; everything works on computer and phone.
+
+## 3. Stages
+
+Each stage is one pull request and is done when its checks pass. Stages 0 to 2 change no match rule. Stages 3 to 5 move results or growth and wait for Eli's merge.
+
+| Stage | What the player gets | Moves match results or growth? | Done when |
+|---|---|---|---|
+| 0 | Nothing visible: the tidy-up in section 2 (one home, own source part, Node check) | No | The stats baseline is identical. A seeded career is identical. Every old save loads with the same rivals, names, looks and records. The new Node check passes. |
+| 1 | **Rivals with a memory.** A record against every player she meets. Lines that come from the history (3B). A page for each rival (9B). An intro card before a rival match or a final (9C); in a watched match, Take rally is flagged at its set and match points (no extra uses). Rivals and the partner show their personality type (the display half of 7B). A hard split makes the former partner a rival with her own lines (5B). | No | Baseline and seeded career identical with the intro card on or skipped. A career closed and reopened keeps every record. No line shows twice in a row. A partner who was wished well never becomes a rival; one who left after "Talk it through" failed, or whom Lily replaced while she wanted to stay, does. |
+| 2 | **The partner as a person.** A short scene at each chemistry level, written by personality type (6C). One story of her own a season (a slump, an injury scare, an offer from another player, a goal she cares about); Lily's answers move Trust and feed the leaving rule that already exists (7C). | No new match rule; Trust moves as it does for her requests | The number of questions in a seeded career is no higher than before. Every scene and thread has a fair choice. Seeded careers before and after are reported and stay within the spread between seeds. |
+| 3 | **Who the rivals are.** The lifelong rival, a player born in Lily's year with a similar ceiling, named when the career starts (1C). Earned rivals from the record (1B). Rival pairs split and re-form; the rivalry follows the people; a news line when a rival changes partner (4C). Assigned rivals stop. | No engine change; who she meets shifts | A rival is earned only from results (the rule is one function of the record, checked in Node). The lifelong rival is always in the world while Lily plays, at any level. Old saves keep their current rivals as earned ones. Seeded careers before and after are reported. |
+| 4 | **Rival matches for the re-tune.** Heat replaces the hidden lift (2D): stakes outside the score scale with heat, and so does pressure on both teams' Mental. Rivals adapt between meetings through their lasting habits (3C). | Yes | Sourced entries in `realism.md`. A match with no rivalry plays exactly as today's baseline. One rival result cannot move reputation or sponsor money by more than a title does. Baseline rewritten and explained. Seeded careers before and after. |
+| 5 | **Partner and friend for the re-tune.** Named steps (6B), made by cutting today's smooth chemistry effect into steps, not by adding on top. Click and clash drive chemistry and the five moods retire, with Lily's type chosen on the start screen (7B). The friend on tour (8B): shared training weeks and traded scouting. | Yes, chemistry and growth | Sourced entries in `realism.md`. A settled neutral pair plays as today's baseline teams. Older saves carry their mood over to a type once and get Lily's type by a one-time question. Solo training keeps its use. Seeded careers before and after. |
+
+## 4. Open points, settled as each stage is built
+
+- **Stage 1, the lines:** how many are needed so a ten-meeting rivalry doesn't repeat. Starting plan: lines are assembled from facts plus a short phrase by personality type, so the count stays small.
+- **Stage 3, the lifelong rival at a different level:** when she and Lily are not at the same level, Home shows one line on where she stands (her ranking and last result). This is the only piece of rival watch built.
+- **Stage 4, the pressure number:** no direct volleyball source is known. It starts small (at most the size of today's lift, shared by both teams) and the realism entry says so.
+- **Stage 5, older careers:** asking for Lily's type once, the first time an older career is opened (as body measurements were).
+
+## 5. Rivals today (before Stage 0)
+
+- **Assigned:** when a stage starts, `cmRivals` (`src/31`) picks two world teams 2 to 5 OVR above Lily (`cmWorldRival`, `src/30b`). One rival from the last stage carries over 6 times in 10 if the pair moved up too.
+- **Met:** a rival is the opponent in 22% of rounds, 45% in semifinals, finals and duals (`cmNextOppDraw`; on the pro tour only when the draw brings them).
+- **The lift:** against Lily a rival plays `edge` (2 to 5) rating points above herself, 2 more in semifinals and finals (`src/30`).
+- **Shown:** head-to-head, the last result, a box before the match, a news line, and one of six fixed lines in the feed (`FEED.rivW`, `FEED.rivL`, `src/30e`).
+- **Frozen:** a world player marked `rv` stays with her partner while the rivalry lasts (`src/17`).
+- **Saved:** `c.rivals[]` = `{ id, a, b, la, lb, pa, pb, edge, w, l, last, stage }`.

@@ -2,6 +2,7 @@
 
 **Status:** the design is **approved** (Eli, 2026-12-09, his picks from the options page https://claude.ai/artifact/NXCkSdrN78obDECeiCZqTX). It is built in the stages in section 3, one pull request per stage, each on Eli's go. **Stages 0 to 4 are built** (`src/30a-partner.js`, checked by `tests/partners.js`): read the partner with `ptView(c)`, change her with the `pt*` functions there. What they save and how they work: sections 5 to 10.
 **For Lily only.** Bare's Rec Career is retired.
+**Round 2 (Eli, 2026-12-16):** scenes at each chemistry level, the partner's own story, named steps, one personality system shared with Coach Mode, and former partners as rivals are designed and staged in [`rivals.md`](rivals.md). Nothing here changes until those stages are built.
 
 Read this before you change partner code, chemistry, the partner draft or the Team screen. How partners work today: `docs/handoff.md` and `docs/world.md`.
 
