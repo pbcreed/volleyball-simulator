@@ -161,7 +161,7 @@
         var srvWas = S.srv, runWas = S.streak[S.srv];
         sc[r.win]++; S.streak[r.win]++; S.streak[1 - r.win] = 0;
         if (S.fire > 0) S.fire--;
-        if (S.streak[r.win] === 3) { var thf = T[1 - r.win].ps.filter(function (q3) { return spk(q3, 'thief'); })[0]; if (thf) { var thm = spk(thf, 'thief'); thf.mor = clamp((thf.mor || 0) + 0.45 * thm, -1, 1); T[1 - r.win].ps.forEach(function (q3) { if (q3 !== thf) q3.mor = clamp((q3.mor || 0) + 0.1 * thm, -1, 1); }); T[r.win].ps.forEach(function (q3) { q3.mor = (q3.mor || 0) * 0.5; }); S.streak[r.win] = 0; r.text += ' ' + (thf.name || 'Bare').split(' ')[0] + ' steals the momentum back.'; } }
+        if (S.streak[r.win] === 3) { var thf = T[1 - r.win].ps.filter(function (q3) { return spk(q3, 'thief'); })[0]; if (thf) { var thm = spk(thf, 'thief'); thf.mor = clamp((thf.mor || 0) + 0.45 * thm, -1, 1); T[1 - r.win].ps.forEach(function (q3) { if (q3 !== thf) q3.mor = clamp((q3.mor || 0) + 0.1 * thm, -1, 1); }); T[r.win].ps.forEach(function (q3) { q3.mor = (q3.mor || 0) * 0.5; }); S.streak[r.win] = 0; r.text += ' ' + (thf.name || 'Bare').split(' ')[0] + ' steals the momentum back.'; spUse(r.ev, 1 - r.win, T[1 - r.win].ps.indexOf(thf), 'thief'); } }
         if (r.win !== S.srv) { S.srv = r.win; S.rot[S.srv] = (S.rot[S.srv] + 1) % T[S.srv].ps.length; }
         var mo = moraleStep(T, prev, r.win, S.line, srvWas, runWas);
         prev = [us.map(snap), them.map(snap)];
@@ -173,6 +173,7 @@
         var mtxt = mo.notes.length ? ' ' + mo.notes.join(' ') : '';
         rallies.push({ set: S.s, score: sc.slice(), ev: r.ev, text: r.text + mtxt, win: r.win, box: prev, mor: mo.snap, lifts: mo.lifts, drags: mo.drags, to: toSide, sw: sw, tto: tto, sp: spT, mp: mpT, state: JSON.parse(JSON.stringify(S)), hid: hidOf() });
         if (tl) rallies[rallies.length - 1].tl = tl;
+        if (r.ev.spx) rallies[rallies.length - 1].spx = r.ev.spx;
         if (point) {
           var played = rallies[rallies.length - 1];
           played.spotScore = point.spotScore;
@@ -269,6 +270,9 @@
   }
   var FATN = 0, SPM = { on: false };
   // a specialization's ability strength: passive ones always on; Manual ones only while fired
+  // Eli, Dec 15: a specialization that just made the play is written on the rally (r.spx: who, which), so the match view can
+  // show it. No dice and nothing else read from it. Returns true, so it can sit inside a condition.
+  function spUse(ev, s, i, k) { if (ev && i >= 0) (ev.spx = ev.spx || []).push({ k: k, s: s, i: i }); return true; }
   function spk(p, k) { var t = p.spec && p.spec[k]; if (!t || !SPEC[k]) return 0; var m = TIERM[t] || 1; if (p._spm === 'manual' && !SPEC[k].pas) return SPM.on ? m * 2.5 : 0; return m; }
   // body traits against a typical player at this level and net height; conditioning decides how much the legs fade
   function bodyPrepAll(us, them, plan) {

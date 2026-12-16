@@ -129,22 +129,13 @@ async function run(browser, lay) {
   await ev(page, 'C.cm.day = 2; renderCM(); 1'); await tap('[data-act="enter"]');
   check(await ev(page, 'C.cm.day === 5 && !!C.cm.ev'), L + 'entering early skips to Saturday');
   await start(page, 11); await ev(page, 'C.cm.day = 3; renderCM(); 1'); const wT = await week(page); await tap('[data-act="week"]');
-  await ev(page, "if (cmDrill) { cmDrill = null; cancelAnimationFrame(drillRAF); cmWeek(true); renderCM(); } 1");
   check(await week(page) === wT + 1 && await ev(page, 'C.cm.day') === 0, L + 'Train 1 week finishes the week and the next one opens on Monday');
-  // 6c. the week plan (step 4)
-  await start(page, 11); await ev(page, "cmTab = 'train'; cmSubV = 'week'; renderCM(); 1");
-  const plan = () => ev(page, "(function () { var D = cmDayPlan(C.cm), h = 0, r = 0; D.forEach(function (d) { d.a.forEach(function (x) { if (x[0] === 'rec') r += x[1]; else h += x[1]; }); }); return JSON.stringify({ k: D.map(function (d) { return d.k; }).join(), h: Math.round(h * 100) / 100, r: Math.round(r * 100) / 100, want: trLoad(C.cm.tr), rec: C.cm.tr.rec || 0, rest: D.filter(function (d) { return d.k === 'rest' && d.a.some(function (x) { return x[0] !== 'rec'; }); }).length }); })()").then(JSON.parse);
-  check(await page.evaluate(() => Array.prototype.filter.call(document.querySelectorAll('[data-act="wkd"]'), (x) => x.offsetParent !== null).length) === 7, L + 'Train > Week shows seven days');
-  await tap('[data-act="wkp"][data-v="peaks"]'); let P = await plan();
-  check(P.k === 'normal,hard,easy,hard,easy,normal,rest' && await ev(page, "C.cm.wk7.join()") === P.k, L + 'a preset sets the plan (' + P.k + ')');
-  check(Math.abs(P.h - P.want) < 0.01 && Math.abs(P.r - P.rec) < 0.01 && P.rest === 0, L + 'every hour from Hours is still trained, none on a rest day (' + P.h + ' of ' + P.want + ' h)');
-  const dayH = await ev(page, "JSON.stringify(cmDayPlan(C.cm).map(function (d) { return Math.round(d.h * 10) / 10; }))").then(JSON.parse);
-  check(dayH[1] > dayH[0] && dayH[0] > dayH[2] && dayH[6] === 0, L + 'hard days get more hours than normal ones, easy days fewer (' + dayH.join(' ') + ')');
-  await tap('[data-act="wkd"][data-i="1"]');
-  check(await ev(page, "C.cm.wk7[1]") === 'normal' && await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-i')) === '1', L + 'clicking a day changes it and keeps the focus there');
-  await ev(page, "C.cm.wk7 = ['easy', 'rest', 'rest', 'rest', 'rest', 'rest', 'rest']; renderCM(); 1"); await tap('[data-act="wkd"][data-i="0"]');
-  check(await ev(page, "C.cm.wk7.some(function (k) { return k !== 'rest'; })"), L + 'a plan always keeps a training day');
-  P = await plan(); check(Math.abs(P.h - P.want) < 0.01, L + 'and the hours are all still there (' + P.h + ' h)');
+  // 6c. the week plan (step 4): the Week tab is gone (Eli, Dec 15: every week is Steady); every hour on Hours is still trained
+  await start(page, 11); await ev(page, "cmTab = 'train'; cmSubV = 'hours'; renderCM(); 1");
+  const plan = () => ev(page, "(function () { var D = cmDayPlan(C.cm), h = 0, r = 0; D.forEach(function (d) { d.a.forEach(function (x) { if (x[0] === 'rec') r += x[1]; else h += x[1]; }); }); return JSON.stringify({ k: D.map(function (d) { return d.k; }).join(), h: Math.round(h * 100) / 100, r: Math.round(r * 100) / 100, want: trLoad(C.cm.tr), rec: C.cm.tr.rec || 0 }); })()").then(JSON.parse);
+  check(await page.evaluate(() => !document.querySelector('[data-act="sub"][data-v="week"]') && !document.querySelector('[data-act="wkd"]')), L + 'Train has no Week tab');
+  let P = await plan();
+  check(P.k === 'normal,normal,normal,normal,normal,normal,rest' && Math.abs(P.h - P.want) < 0.01 && Math.abs(P.r - P.rec) < 0.01, L + 'every week is Steady and every hour from Hours is trained (' + P.h + ' of ' + P.want + ' h)');
   // 6d. daily rules (step 5): energy moves by the day, the plan shapes it, injuries can come mid-week
   const wkRun = (wk, setup) => ev(page, "(function () { var keep = JSON.stringify(C.cm), c = C.cm; c.pending = null; c.storyAfter = null; c.recap = null; c.inj = 0; c.ev = null; c.day = 0; c.energy = 60; c.wd = null; " + (setup || '') + " c.wk7 = " + JSON.stringify(wk) + "; CM = c; var s0 = cmStop0(c), E = [], why = '', n = 0; var s1 = JSON.stringify(c.s); while (n++ < 6 && !why) { why = cmStepDay(c, { inj: false, ab: true, e: false, top: c.news[0] }, { inj: true, ab: false, energy: false }); E.push(Math.round(c.energy * 10) / 10); } var out = { E: E, why: why, day: c.day, inj: c.inj, wd: c.wd ? c.wd.inj : null, s: JSON.stringify(c.s) === s1, wx: c.wd && c.wd.x ? Object.keys(c.wd.x).reduce(function (a, k) { return a + c.wd.x[k]; }, 0) : 0 }; " + (setup ? "trCalc = window.__trc || trCalc; " : '') + "C.cm = CM = JSON.parse(keep); return JSON.stringify(out); })()").then(JSON.parse);
   await start(page, 12); await ev(page, "var c3 = C.cm; c3.tr = trPreset('balanced', trBudgetCM(c3), cmRoleWeak(c3)); 1");
@@ -172,7 +163,7 @@ async function run(browser, lay) {
   await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.RT, null, { timeout: 15000 }); await page.waitForTimeout(300);
   await ev(page, "if (!$('menu').hidden) { mmClose(); } setTab('cm'); renderCM(); 1");
   check(await ev(page, 'C.cm.day') === 3 && (await strip()).now === 'Thu' && !(await ev(page, 'CLK.on')), L + 'a reload in the middle of a week opens on the same day, paused');
-  check(await ev(page, "C.cm.wk7.join()") === 'hard,hard,normal,easy,easy,normal,rest', L + 'and with the same week plan');
+  check(await ev(page, "C.cm.wk7 === null"), L + 'and an old week plan is cleared: every week is Steady');
 
   // 7. a reload: same week, paused, speed remembered
   const wEnd = await ev(page, 'renderCM(); save(); C.cm.year * 52 + C.cm.week');

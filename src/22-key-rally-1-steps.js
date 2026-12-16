@@ -146,7 +146,7 @@
     };
     // how far from her pick it was played or came down (left out under 0.2 m: a zone's own spot says nothing new)
     var dist = function (lab) { if (!ball || !h.pt) return ''; var m = Math.sqrt(Math.pow(ball.x - h.pt.x, 2) + Math.pow(ball.y - h.pt.y, 2)); return m < 0.2 ? '' : ' ' + m.toFixed(1) + ' m from ' + lab + '.'; };
-    var k = h.kind, e, o, read = null, mine = false, called = null;
+    var k = h.kind, e, o, read = null, mine = false, called = null, swTo = null;
     if (k === 'receive') {
       e = find(function (x) { return x.a === 'serve' || x.a === 'serr' || x.a === 'ace'; });
       if (find(function (x) { return x.a === 'serr'; })) { w.push('Their serve went out.'); good = true; }
@@ -165,6 +165,7 @@
         if (e.cl && e.cl.i === K.ci) { called = e.cl.ok; w.push(called ? 'Called it: ' + krDirW(e.cl.t) + '.' : 'She called ' + krDirW(e.cl.t) + '.'); }   // 9B: her call of the shot, settled
         if (h.rd && h.rd.k === 'shots' && h.rd.id && e.dir) { read = h.rd.id === e.dir; w.push(read ? 'You read ' + krDirW(h.rd.id) + ', and they hit it.' : 'You read ' + krDirW(h.rd.id) + ', they hit a ' + krShotW(e) + (e.adj ? ' after seeing the block.' : '.')); }
         else w.push('They hit a ' + krShotW(e) + '.');
+        if (e.adj) { var tsw = krShotW(e); swTo = 'They switched › ' + tsw.charAt(0).toUpperCase() + tsw.slice(1); }   // Eli, Dec 15: the shot they switched to
         ball = flightOf(1, ['attack']);
         o = find(function (x) { return x.a === 'block' || x.a === 'dig' || x.a === 'kill' || x.a === 'aerr' || x.a === 'net' || x.a === 'whistle'; });
         if (!o) { good = null; }
@@ -198,6 +199,7 @@
         var zr = h.rd && h.rd.k === 'blk' ? h.rd.z : null, za = e.call && CALLSET[e.call] ? (e.miss && e.call === 'pull' ? 'line' : CALLSET[e.call][0]) : null;
         if (zr && za && !e.over) { read = zr === za; w.push(read ? 'You read ' + krBlkW(zr) + ', and it came.' : 'You read ' + krBlkW(zr) + ', they ' + (za === 'none' ? 'pulled off the net.' : 'blocked ' + za + '.')); }
         if (e.adj && h.alt !== undefined) w.push('She saw the block and switched.');   // 8B: her backup, or her own call
+        if (e.adj) swTo = 'Switched › ' + sw;   // Eli, Dec 15: the shot she switched to, for her tag in place of the one picked
         ball = flightOf(0, ['attack']);
         o = find(function (x) { return x.a === 'block' || x.a === 'dig' || x.a === 'kill' || x.a === 'aerr' || x.a === 'net' || x.a === 'whistle'; });
         if (!o) w.push(sw + '.');
@@ -229,7 +231,7 @@
         good = r2 ? r2.a === 'kill' : null;
       }
     }
-    return { n: n, txt: w.join(' '), pick: h.pt, ball: ball, good: good, read: read, mine: mine, called: called };   // read: her read came true (4B); mine: her own touch won the ball (6B)
+    return { n: n, txt: w.join(' '), pick: h.pt, ball: ball, good: good, read: read, mine: mine, called: called, swTo: swTo };   // read: her read came true (4B); mine: her own touch won the ball (6B)
   }
   // 2B on either court: her pick (gold, dashed), where the ball went (a ring, green or red) and a line between them
   // what her last pick led to (Eli, Dec 8): a ball mark where the ball went, a pixel check (green) or cross (red) above it,
@@ -317,10 +319,12 @@
   function krReadMoment(R, K, t0, t1, motion) {
     var j = K && K.hist ? K.hist.length - 1 : -1, h = j >= 0 ? K.hist[j] : null; if (!h) return;
     var swE = R.tl.acts.filter(function (a) { return a.a === 'attack' && a.s === 0 && a.i === K.ci && a.t > t0 && a.t <= t1; })[0];   // Dec 14: she saw the block and changed her pick: say so as she swings
-    if (swE) { var swEv = tlrEvs(R.r, R.tl)[R.tl.acts.indexOf(swE)]; if (swEv && swEv.adj) { if (arena.sides[0][1 - K.ci]) R.tags = (R.tags || []).concat([{ pl: arena.sides[0][1 - K.ci], txt: KC_SWITCH[(K.k + j) % KC_SWITCH.length], t0: swE.t, t1: swE.t + 1.3, res: Infinity, good: null, stamp: 'cheer', ping: true }]); } }
+    if (swE) { var swEv = tlrEvs(R.r, R.tl)[R.tl.acts.indexOf(swE)]; if (swEv && swEv.adj) { var swW = krShotW(swEv); R.tags = (R.tags || []).concat([{ pl: arena.sides[0][K.ci], txt: 'Switched › ' + swW.charAt(0).toUpperCase() + swW.slice(1), t0: swE.t, t1: swE.t + 1.3, res: Infinity, good: null, row: 1 }]); if (arena.sides[0][1 - K.ci]) R.tags = (R.tags || []).concat([{ pl: arena.sides[0][1 - K.ci], txt: KC_SWITCH[(K.k + j) % KC_SWITCH.length], t0: swE.t, t1: swE.t + 1.3, res: Infinity, good: null, stamp: 'cheer', ping: true }]); } }
     // Eli, Dec 14 (2D): the hitter switched and she saw it as the hitter committed: her late second move, said as the ball is hit
     var ltE = R.tl.acts.filter(function (a) { return a.a === 'attack' && a.s === 1 && a.t > t0 && a.t <= t1; })[0], ltEv = ltE ? tlrEvs(R.r, R.tl)[R.tl.acts.indexOf(ltE)] : null;
-    if (ltEv && ltEv.lt && ltEv.lt.i === K.ci && arena.sides[0][K.ci]) R.tags = (R.tags || []).concat([{ pl: arena.sides[0][K.ci], txt: 'Second move!', t0: ltE.t, t1: ltE.t + 1.2, res: Infinity, good: null, stamp: 'late', ping: true }]);
+    if (ltEv && ltEv.lt && ltEv.lt.i === K.ci && arena.sides[0][K.ci]) R.tags = (R.tags || []).concat([{ pl: arena.sides[0][K.ci], txt: 'Second move › ' + krShotW(ltEv), t0: ltE.t, t1: ltE.t + 1.2, res: Infinity, good: null, stamp: 'late', ping: true }]);
+    if (ltEv && ltEv.lt && ltEv.lt.i === K.ci && motion) R.cues.push({ t: ltE.t, fn: function () { arena.hitstop = performance.now() + KR_READ_FX.stop; } });   // Dec 15: a beat to see her set off for it
+    R.cues.sort(function (a, b) { return a.t - b.t; });
     var f = krOutcome(K, h, R.r.ev, R.tl, 0), rs = f && f.read === true && f.mine ? kcResT(R.tl, h) : null;
     if (rs == null || !isFinite(rs) || rs <= t0 || rs > t1) return;
     var her = arena.sides[0][K.ci], mate = arena.sides[0][1 - K.ci];

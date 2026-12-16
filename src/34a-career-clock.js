@@ -28,7 +28,6 @@
     if (c.ev && c.ev.done) return 'Event result';
     if (cmSpecDue(c)) return 'Specialization pick';
     if (c.storyAfter || c.recap) return 'A message';
-    if (cmDrill) return 'A drill';
     if (tab !== 'cm' || !$('menu').hidden || document.hidden) return 'Away from the career';
     if (DD || TIPS.sheet.length || ASK.open || WD.tgt || (GUIDE && GUIDE.i >= 0)) return 'A panel is open';
     return '';
@@ -94,7 +93,7 @@
   // the top bar again (energy moves by the day since step 5), keeping the focus on the clock's button
   function clkHud(c) {
     var F = document.activeElement, fa = F && F.closest && F.closest('#cmHud') ? [F.getAttribute('data-act'), F.getAttribute('data-v')] : null;
-    $('cmHud').innerHTML = cmHudHtml(); clkDraw();
+    $('cmHud').innerHTML = cmHudHtml(); sprFlush(); clkDraw();   // sprFlush draws her portrait: without it the bar's avatar stayed blank while the clock ran
     if (fa && fa[0]) { var nb = document.querySelector('#cmHud [data-act="' + fa[0] + '"]' + (fa[1] ? '[data-v="' + fa[1] + '"]' : '')); if (nb) nb.focus(); }
   }
   // Monday to Saturday: the day's rules, then the next day. Saturday waits if there is an event she can enter.
@@ -103,7 +102,7 @@
     var why = cmStepDay(c, cmStop0(c), CLK.stops);
     if (why === 'need') { cmTab = 'home'; save(true); renderCM(); }
     else if (why) { CLK.on = false; CLK.why = why; save(); renderCM(); }
-    else { clkHud(c); cmDaysDraw(); }
+    else { clkHud(c); cmDaysDraw(); trXpLive(); }
   }
   function clkTick() {
     var c = C.cm, now = Date.now(), dt = Math.min(now - CLK.t, 250); CLK.t = now;

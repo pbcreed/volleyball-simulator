@@ -13,7 +13,7 @@
 // 11. Stage 4 part: asking her to work on a skill (odds, waiting after a no, twice the XP there, a little less elsewhere).
 // 10. Stage 4 part: the team coach (share of prize money, faster chemistry gains only, help after a talk).
 // 13. Stage 3: chemistry in three parts (old saves carry over, equal parts play as one number did, each part rises and falls) and court side.
-// 12. Stage 4 part: training days with her partner (the cap, auto days, the player's days, faster together-skills, the rest unchanged).
+// 12. Stage 4 part: training with her partner by skill (the cap, auto skills, the player's checks, faster together-skills, the rest unchanged).
 //  9. Stage 2: she may leave only after a warning 4 to 8 weeks before the pick, for a real reason; asking odds are sensible.
 // Run: node tests/partners.js   (under 1 s)
 'use strict';
@@ -40,7 +40,7 @@ const HELPERS = `
 `;
 function load() {
   const ctx = vm.createContext({});
-  const names = ['ptHome', 'ptView', 'ptSheet', 'ptFirst', 'ptMove', 'ptDrop', 'ptHomeFix', 'ptChem', 'ptMatch', 'ptWeek', 'ptGrow', 'ptKeep', 'ptAge', 'ptOverFix', 'ptSplit', 'ptXpm', 'cmTraitOf', 'cmFit', 'ptStartHist', 'ptHistFix', 'ptEndHist', 'ptEx', 'ptExIn', 'ptEvent', 'ptGoalSet', 'ptGoalNow', 'ptGoalEnd', 'ptRqDue', 'ptRqAsked', 'ptRqYes', 'PT_RQ', 'PT_GOALS', 'ptLeaveWhy', 'ptLeaveDue', 'ptLeaveRoll', 'ptLeaving', 'ptLeaveStay', 'ptNewSeason', 'ptAskOdds', 'PT_LEAVE', 'PT_ASK', 'ptCoach', 'ptCoachSet', 'ptCoachFee', 'PT_COACH', 'ptFocus', 'ptFocusLeft', 'ptFocusOdds', 'ptFocusWait', 'ptFocusCan', 'ptFocusAsk', 'PT_FOCUS', 'PT_SH', 'PT_CP', 'PT_SIDE', 'ptCp', 'ptCpFix', 'ptChemP', 'ptMatchFx', 'ptSides', 'ptSideSet', 'ptSideFx', 'ptSideMatch', 'ptPrefOf', 'ptLilySide0', 'ptPartSide0', 'ptAbsW', 'ptShareCap', 'ptShareDays', 'ptShareX', 'PT_NEEDS', 'PT_CHEM', 'CM_PGROW', 'wdNew', 'wdById', 'wdAdd', 'wdLilyPair', 'wdLilyRelease', 'reseed', 'rnd', 'oneOf', 'SK', 'clamp', 'cmOvr', 'cmNeed', 'cmAgeMult'];
+  const names = ['ptHome', 'ptView', 'ptSheet', 'ptFirst', 'ptMove', 'ptDrop', 'ptHomeFix', 'ptChem', 'ptMatch', 'ptWeek', 'ptGrow', 'ptKeep', 'ptAge', 'ptOverFix', 'ptSplit', 'ptXpm', 'cmTraitOf', 'cmFit', 'ptStartHist', 'ptHistFix', 'ptEndHist', 'ptEx', 'ptExIn', 'ptEvent', 'ptGoalSet', 'ptGoalNow', 'ptGoalEnd', 'ptRqDue', 'ptRqAsked', 'ptRqYes', 'PT_RQ', 'PT_GOALS', 'ptLeaveWhy', 'ptLeaveDue', 'ptLeaveRoll', 'ptLeaving', 'ptLeaveStay', 'ptNewSeason', 'ptAskOdds', 'PT_LEAVE', 'PT_ASK', 'ptCoach', 'ptCoachSet', 'ptCoachFee', 'PT_COACH', 'ptFocus', 'ptFocusLeft', 'ptFocusOdds', 'ptFocusWait', 'ptFocusCan', 'ptFocusAsk', 'PT_FOCUS', 'PT_SH', 'PT_CP', 'PT_SIDE', 'ptCp', 'ptCpFix', 'ptChemP', 'ptMatchFx', 'ptSides', 'ptSideSet', 'ptSideFx', 'ptSideMatch', 'ptPrefOf', 'ptLilySide0', 'ptPartSide0', 'ptAbsW', 'ptShareCap', 'ptShareSk', 'ptShareSet', 'ptShareDays', 'ptShareX', 'PT_NEEDS', 'PT_CHEM', 'CM_PGROW', 'wdNew', 'wdById', 'wdAdd', 'wdLilyPair', 'wdLilyRelease', 'reseed', 'rnd', 'oneOf', 'SK', 'clamp', 'cmOvr', 'cmNeed', 'cmAgeMult'];
   vm.runInContext('(function () {' + HELPERS + src('17-world.js') + '\n' + src('18-full-player.js') + '\n' + src('30a-partner.js') + '\nthis.api = {' + names.map((n) => n + ': ' + n).join(', ') + '};\n}).call(this);', ctx, { filename: 'partners' });
   return ctx.api;
 }
@@ -218,27 +218,28 @@ for (const growth of ['rising', 'steady', 'peaked']) {
   a.week += A.PT_FOCUS.wk; check(A.ptFocus(a) === null && A.ptFocusCan(a), 'after ' + A.PT_FOCUS.wk + ' weeks it ends');
   const p = mk(); p.partner.growth = 'peaked'; check(!A.ptFocusCan(p) && !A.ptFocusAsk(p, 'set'), 'a peaked partner no longer improves: nothing to ask');
 }
-// 12. training days with her partner
+// 12. training with her partner, by skill (Eli, Dec 15: 5A, 6A)
 {
   const c = oldCareer(12); c.stage = 'pro'; A.ptHomeFix(c);
-  // a week plan in cmDayPlan's shape: six training days, Saturday an event, Sunday off
   const day = (a) => ({ a: a, ev: '', h: a.reduce((s, x) => s + x[1], 0) });
   const D = [day([['pass', 2], ['serve', 1]]), day([['hit', 3]]), day([['set', 1], ['str', 1]]), day([['serve', 2]]), day([['def', 2.5]]), { a: [], ev: 'Open', h: 0 }, day([['rec', 1]])];
-  const cap = A.PT_SH.cap.pro, S = A.ptShareDays(c, D), on = S.map((v, i) => v ? i : -1).filter((i) => i >= 0);
-  check(on.length === cap && on.join() === [1, 4, 0].slice(0, cap).sort().join(), 'auto: her ' + cap + ' days are the ones with the most together-skill hours (' + on.join(',') + ')');
-  c.wkP = [false, false, true, true, false, true, true];
-  check(A.ptShareDays(c, D).map((v, i) => v ? i : -1).filter((i) => i >= 0).join() === '2', 'the player\'s days count only when there is passing, setting, hitting, defense or blocking (not serving, the event or rest)');
-  c.wkP = [true, true, true, false, true, false, false];
-  check(A.ptShareDays(c, D).filter(Boolean).length === cap, 'never more days than her schedule allows (' + cap + ')');
-  c.wkP = [true, true, false, false, true, false, false]; const X = A.ptShareX(c, D);
+  c.tr = { serve: 3, pass: 2, set: 1, hit: 3, block: 0, def: 2.5, mental: 0, str: 1, plyo: 0, cond: 0, sand: 0, rec: 1 };
+  const cap = A.PT_SH.cap.pro, on = () => A.PT_SH.sk.filter((k) => A.ptShareSk(c)[k]).join();
+  c.ptK = null;
+  check(on() === 'pass,set,hit,def', 'auto: the ' + cap + ' together-skills with the most hours (' + on() + ')');
+  c.ptK = ['hit'];
+  check(on() === 'hit' && A.ptShareDays(c, D).map((v, i) => v ? i : -1).filter((i) => i >= 0).join() === '1', "the player's checks; a day together is a day that trains a checked skill (not the event or rest)");
+  check(A.ptShareSet(c, 'serve') === false && A.ptShareSet(c, 'str') === false, 'serving and body work have no check');
+  ['pass', 'set', 'def'].forEach((k) => A.ptShareSet(c, k));
+  check(Object.keys(A.ptShareSk(c)).length === cap && A.ptShareSet(c, 'block') === false, 'never more skills than her schedule allows (' + cap + ')');
+  check(A.ptShareSet(c, 'pass') === true && !A.ptShareSk(c).pass, 'a check comes off again');
+  c.ptK = ['pass', 'hit']; const X = A.ptShareX(c, D);
   const solo = A.PT_SH.solo, both = A.PT_SH.on;
-  check(Math.abs(X.pass - both) < 1e-9 && Math.abs(X.hit - both) < 1e-9 && Math.abs(X.set - solo) < 1e-9, 'together-skills: ' + both + 'x on her days, ' + solo + 'x alone');
+  check(Math.abs(X.pass - both) < 1e-9 && Math.abs(X.hit - both) < 1e-9 && Math.abs(X.set - solo) < 1e-9 && Math.abs(X.block - solo) < 1e-9, 'together-skills: ' + both + 'x checked, ' + solo + 'x alone');
   check(X.serve == null && X.mental == null && X.str == null, 'serving, mental and body work are not changed');
-  c.wkP = null; const X2 = A.ptShareX(c, [day([['pass', 2]]), day([['pass', 2]]), day([]), day([]), day([]), day([]), day([])]);
-  check(Math.abs(X2.pass - both) < 1e-9, 'when all her days fit in her schedule, auto takes them all');
-  const n = clone(c); n.partner = null; check(Object.keys(A.ptShareX(n, D)).length === 0, 'with no partner nothing changes');
+  const n = clone(c); n.partner = null; check(Object.keys(A.ptShareX(n, D)).length === 0 && A.ptShareSet(n, 'pass') === false, 'with no partner nothing changes');
   const sub = clone(c); sub.partner.sub = true; check(Object.keys(A.ptShareX(sub, D)).length === 0 && A.ptShareCap(sub) === 0, 'a stand-in partner changes nothing');
-  check(A.ptShareCap(Object.assign(clone(c), { stage: 'youth' })) === A.PT_SH.cap.youth && A.ptShareCap(Object.assign(clone(c), { stage: 'college' })) === A.PT_SH.cap.college, 'her schedule: ' + A.PT_SH.cap.youth + ' days in youth, ' + A.PT_SH.cap.college + ' in college, ' + cap + ' as a pro');
+  check(A.ptShareCap(Object.assign(clone(c), { stage: 'youth' })) === 2 && A.ptShareCap(Object.assign(clone(c), { stage: 'college' })) === 3 && cap === 4, 'her schedule: 2 skills in youth, 3 in college, 4 as a pro');
 }
 // 13. Stage 3: three chemistry parts and court side
 {

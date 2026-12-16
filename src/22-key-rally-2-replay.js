@@ -59,6 +59,18 @@
       return null;
     });
   }
+  // Eli, Dec 15: the blocker leaves the sand after the hitter, timed off the ball, as normal play does (src/21 blockJump):
+  // at the top of her jump as the ball gets to the net, never sooner than a read after the hitter's takeoff. A hard swing
+  // gets there fast, so she goes soon after the hitter; a soft shot hangs, so she waits. Drawing only (the recording's
+  // block jump act keeps its time for everything else).
+  function tlrBlockT(tl, bj) {
+    var at = null; for (var j = 0; j < tl.acts.length; j++) { var q = tl.acts[j]; if (q.a === 'attack' && q.s !== bj.s && q.t >= bj.t - 0.05) { at = q; break; } }
+    if (!at) return bj.t;
+    var hp = arena.sides[at.s] && arena.sides[at.s][at.i], J = hp ? jumpOf(hp) : 12, up = (lead(J) + 10) / 1000, rise = lead(14) / 1000;
+    var f = null; tl.fl.forEach(function (g) { if (!f && g.t0 >= at.t - 1e-6) f = g; });
+    var c = f ? spNetCross(f) : null, tn = c ? c.t : f ? f.T : 0.1;   // a ball stopped at the block ends its flight there
+    return Math.max(at.t - up + BLOCK_READ / 1000, at.t + tn - rise);
+  }
   // the cues that animate the recording: run-ups, jumps and contacts, each at its recorded time (seconds)
   function tlrCues(r, tl) {
     var q = [], A = arena.sides, me = play.krCi || 0, EV = tlrEvs(r, tl);
@@ -117,8 +129,9 @@
         }
         cue(a.t, function () { pl.swingT = arena.clock; if (free) pl.bumpT = arena.clock; touch(free ? 'bump' : kd === 'hard' ? 'spike' : 'shot', kd === 'hard' ? 0.6 + 0.7 * powOf(pl) : 1, kcAtkBs(kd))(); });
       } else if (a.a === 'block jump') {
-        cue(a.t, function () { pl.jump = 14; pl.pose = 'block'; });
-        cue(a.t + 0.75, function () { if (pl.pose === 'block') pl.pose = 'ready'; });
+        var bjT = tlrBlockT(tl, a);
+        cue(bjT, function () { pl.jump = 14; pl.pose = 'block'; });
+        cue(bjT + 0.75, function () { if (pl.pose === 'block') pl.pose = 'ready'; });
       } else if (a.a === 'joust') {
         cue(a.t - lead(15) / 1000, function () { pl.jump = 15; pl.pose = 'block'; });
         cue(a.t, touch('block'));

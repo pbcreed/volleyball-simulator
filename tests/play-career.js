@@ -51,6 +51,23 @@ const PRESET = { balanced: 'bal', skill: 'skill', athletic: 'athl', setonce: 'ba
 const casual = STRATEGY === 'setonce';
 const GAME = 'file://' + path.resolve(__dirname, '..', 'game', 'index.html');
 
+// The old training presets (game's trPreset in src/11), so the bot keeps its strategies after the preset buttons went (Dec 15).
+const TRS = ['serve', 'pass', 'set', 'hit', 'block', 'def', 'mental'], TRK = TRS.concat(['str', 'plyo', 'cond', 'sand', 'rec']);
+function presetHours(kind, B, weak) {
+  const o = {}, sk = (share, w) => TRS.forEach((k) => { o[k] = B * share / 7 * (w && w[k] != null ? w[k] : 1); });
+  const load = () => TRK.reduce((a, k) => a + (k === 'rec' ? 0 : o[k] || 0), 0), round = () => TRK.forEach((k) => { o[k] = Math.round((o[k] || 0) * 2) / 2; });
+  if (kind === 'rest') { TRK.forEach((k) => { o[k] = 0; }); o.rec = 2; round(); return o; }
+  if (kind === 'skill') { const w = {}; TRS.forEach((k) => { w[k] = k === weak ? 2.8 : k === 'mental' ? 0.5 : 0.75; }); sk(0.78, w); o.str = B * 0.08; o.plyo = B * 0.04; o.cond = B * 0.05; o.sand = B * 0.05; o.rec = 1; }
+  else if (kind === 'athl') { sk(0.4); o.str = B * 0.22; o.plyo = B * 0.14; o.cond = B * 0.12; o.sand = B * 0.12; o.rec = 1.5; }
+  else if (kind === 'taper') { sk(0.5); o.str = 0; o.plyo = 0; o.cond = B * 0.05; o.sand = B * 0.05; o.rec = 2; }
+  else { sk(0.6); o.str = B * 0.12; o.plyo = B * 0.07; o.cond = B * 0.08; o.sand = B * 0.08; o.rec = 1; }
+  if (kind !== 'skill') o.mental = Math.min(o.mental, B * 0.05);
+  const L = load(); if (L > B && L > 0) TRK.forEach((k) => { if (k !== 'rec') o[k] *= B / L; });
+  round();
+  while (load() > B) { let big = null; TRK.forEach((k) => { if (k !== 'rec' && (big === null || o[k] > o[big])) big = k; }); if (!(o[big] > 0)) break; o[big] -= 0.5; }
+  return o;
+}
+
 // Small seeded generator for this script's own choices.
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const myRnd = mulberry(SEED * 7919 + 13);
@@ -95,6 +112,14 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
     throw new Error('could not click ' + s + (why ? ' (' + why.trim() + ')' : ''));
   };
   const tab = async (v) => { await clearSheets(); const t = await vis('#cmRoot [data-act=tab][data-v=' + v + ']'); if (!t) return false; await press(t); await page.waitForTimeout(150); return true; };
+  // Train > Hours: set every half-hour row to the plan with its - and + buttons (budget read off the page, weakest skill off the save)
+  const setHours = async (kind) => {
+    const info = await page.evaluate(() => { const m = ((document.querySelector('#cmRoot') || {}).innerText || '').match(/(\d+(?:\.\d)?) \/ (\d+) h/); let s = null; try { s = JSON.parse(localStorage.getItem('eli-career')).cm.s; } catch (e) {} return { B: m ? +m[2] : 0, s }; });
+    if (!info.B || !info.s) return false;
+    const off = info.s.block < info.s.def ? 'block' : 'def', weak = TRS.filter((k) => k !== off).sort((a, b) => info.s[a] - info.s[b])[0];
+    const want = presetHours(kind, info.B, weak);
+    return page.evaluate((W) => { let n = 0; [].filter.call(document.querySelectorAll('#cmRoot .hb[data-hbk]'), (e) => e.offsetParent).forEach((r) => { const k = r.dataset.hbk; if (!(k in W)) return; for (let i = 0; i < 80; i++) { const v = +r.querySelector('[role=slider]').getAttribute('aria-valuenow'), d = W[k] > v ? '1' : W[k] < v ? '-1' : ''; if (!d) break; const b = r.querySelector('[data-hb="' + d + '"]'); if (!b || b.getAttribute('aria-disabled') === 'true') break; b.click(); } n++; }); return n > 0; }, want);
+  };
   const arenaOn = () => page.evaluate(() => { const a = document.getElementById('arena'); return !!(a && !a.hidden && a.getClientRects().length); });   // offsetParent is null for the full-screen Stadium view (position: fixed)
   // career state, read from the top bar (computer) or the stat strip (phone)
   const hud = () => page.evaluate(() => {
@@ -161,7 +186,7 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
 
     const h = await hud();
     const age = await ageNow();
-    let stage = (h.match(/Age \d+ · (.+?) (Rank|$|#)/) || [])[1] || '';
+    let stage = (h.match(/Age \d+(?: ·|,) (.+?) (Rank|$|#)/) || [])[1] || '';
     // the phone's stat strip has no stage line: read the stage (and specializations, which the computer HUD lists) from the save
     if (!stage) stage = await page.evaluate(() => { try { const c = JSON.parse(localStorage.getItem('eli-career')).cm, sp = Object.keys(c.spec || {}).filter((k) => c.spec[k] > 0).map((k) => k + ' ' + ['', 'I', 'II', 'III'][c.spec[k]]); return (c.stage || '') + (sp.length ? ' · ' + sp.join(', ') : ''); } catch (e) { return ''; } });
     const energy = +((h.match(/Energy (\d+)/) || [])[1] || 100);
@@ -252,7 +277,8 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
       const want = casual ? (plan || PRESET) : energy < 40 ? 'taper' : energy > 70 || !plan ? PRESET : plan;
       if (want !== plan && await tab('train')) {
         await click('[data-act=sub][data-v=hours]');
-        if (await click('[data-act=trp][data-v=' + want + ']')) plan = want;
+        // the preset buttons gave way to saved workouts (Dec 15): the bot types in the old preset's hours row by row, as a player would by hand
+        if (await setHours(want)) plan = want;
         await tab('home');
       }
     }

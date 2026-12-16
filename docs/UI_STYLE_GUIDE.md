@@ -62,6 +62,26 @@ Ideas from the "Match screen: UI ideas" doc, all built on this branch (display o
 - Face tooltips show each player's live line. Results lead with one factual story line (longest run, errors, close sets), four key numbers, and the rest folded; the gold Analysis button is now a quiet outline button.
 - Left out on purpose: a Plan tab (the Game plan panel overlaps Key Rallies work).
 
+## Layout: court-first (Eli, Dec 15 2026)
+Eli's picks from the layout options page (https://claude.ai/artifact/A2F9NgtafBuA8FQJcRTJ6e): 1B 2B 3A 4A 5B 6B 7B 8B. The three looks (youth, college, pro) are unchanged; these rules are about where things sit.
+- **One header bar.** In Lily's career the old top row (Menu, music, Visuals) hides; a menu button at the bar's left end holds them (`bmHtml`, src/34). The old buttons stay in the page and the menu presses them.
+- **The screen never scrolls.** The bar, nav and Inbox stay put; each panel scrolls inside (computer and phone). A watched match keeps the old flow.
+- **The court fills Home on a computer.** `#cmBg` draws the beach behind the nav, screen and Inbox in whole pixels (heroLoop fit mode, src/32), with Lily's feet about 40% down. The nav and Inbox float over it as solid panels; the week banner sits top-center and this week's days and panel sit at the bottom, never over the pair.
+- **Phone Home:** the court on top, then cards that swipe sideways (this week; goals, rivals, season, inbox), tabs at the bottom.
+- **Kept where they are:** the four "needs you" places: Go to it, Watch list, the event panel and the nav dot (3A).
+- **The Inbox is a drawer on a computer** (Eli, Dec 15, replaces 4A's column: "the inbox takes up the most unnecessary space"). An Inbox button in the bar shows the unread count and opens the list over the right side of the screen; a click elsewhere, Escape or its X shuts it. Messages count as read when it opens. The phone keeps its Inbox tab.
+- **The other tabs on a computer** (Train, Calendar, Team, Career) keep the same court behind them, still and dimmed (one frame, no animation); their panels sit over it, and the Training header gets a panel too.
+- **Short windows fit** (Eli, Dec 15: "too much scrolling" on the claude.ai page, which gives the game about 1280-1536 x 560-780 px). On a computer under 900 px tall (`@media (max-height: 900px)`, end of src/04): the bar shrinks to at most two thin rows of small chips, the outer margins shrink, Home's week banner drops its team/date line and its panel may take 72% of the height, Train's "Decision waiting" is one row, and the training cam is 84 px tall. Check new screens at 1366 x 610 (`tools/ui-shots`), not only at full height.
+
+## Polish pass (Eli, Dec 15 2026: "lets just polish")
+Chosen over a whole new interface (options page https://claude.ai/artifact/RBVKpfLgCh5njqk32hqR4F). The layout above stays; the dressing changes, in Lily's career only (`#cmRoot`; Coach Mode keeps its own frame for now). Styles: `src/06a-style-polish.css`, after the looks.
+- **Two faces.** Barlow Semi Condensed for words (falls back to Arial Narrow without Google Fonts); the pixel face only for numbers (the bar's chips, OVR, trophy counts).
+- **No capitals for labels.** Write panel titles and labels in sentence case in the source; the styles no longer uppercase them. Badges (role chips, school tiers) may stay in capitals.
+- **No " · " strings and no ▸ arrows** in Lily's screens: use a comma, "and", or a second line. A → that means "from, to" (energy 100 → 100) stays.
+- **Sheets, not boxed cards.** Panels drop their shadows and rounded boxes for a strip of court tape (the look's bar colour) on top; stat groups are divided by a thin line, not boxed.
+- **The pro look keeps its punch:** italic heavy titles, in sentence case.
+- **Phone:** the swipe-card Home and the bottom tabs keep their look; only the fonts and capitals change.
+
 ## Ownership and rules while architecture work is in progress
 - UI experiments live only on `claude/ui-lab-*` branches; none merge until remediation (R1-R3, then the R7 source split) is done.
 - After the split, the UI layer gets its own files (tokens and components, screens), and screens may not read game state except through the same accessors they use today.

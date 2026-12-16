@@ -15,7 +15,7 @@ Eli's picks are in `decisions.md` (2026-12-09). The goal is a true daily simulat
 
 **Step 1, how it works** (`src/34a-career-clock.js`):
 - The clock holds no rules. `clkTick` (every 40 ms) counts seven days at `CLK_MS` per day (700, 250 or 80 ms), then `clkWeek` asks for one week of Continue: `cmStepWeek(c, s0, on)` in `src/34`, the same function `cmContinue` loops over (since step 3 both go day by day through `cmStepDay`). So a career played on the clock is the career Continue plays. Speed decides only when the next week is asked for.
-- **Waiting** (`clkHeld`): a match, anything `cmNeedsYou` names, an event result, a specialization pick, a message, a drill, an open panel, the main menu or another mode. The clock stays on and carries on by itself when it clears. A press that is half way down also delays the week, because a redraw would swallow the click.
+- **Waiting** (`clkHeld`): a match, anything `cmNeedsYou` names, an event result, a specialization pick, a message, an open panel, the main menu or another mode. The clock stays on and carries on by itself when it clears. A press that is half way down also delays the week, because a redraw would swallow the click.
 - **Stops** (`CLK_STOPS`, the player's list): injury or recovery, ability ready, low energy (all on), big news (off). These pause the clock. Continue ignores the list and stops for all but big news, as before.
 - **Only the day is in the save** (step 3). Speed and stops live in localStorage `eli-cm-clock`. A career opens paused. A hidden page pauses the clock.
 - **Saving:** `save(true)` after each clock week writes the device copy at once and the account copy at most every 4 seconds; pausing calls `save()`.
@@ -26,7 +26,7 @@ Eli's picks are in `decisions.md` (2026-12-09). The goal is a true daily simulat
 - **New save field:** `c.dk = { w: week number, n: steps drawn this week }`. A save without it counts from 0. Test save: `v114-lily-fixed-dice.json`.
 - A watched match's seed is one draw from these dice, so `cmPlay` saves right after launching it (the count must survive a reload mid-match). Matches keep their own dice (`matchCtx`).
 - Rival ids no longer use the clock (`'r' + week number + ...`).
-- Not covered: starting a career (it draws the world's seed from the page's dice) and the drill mini-game's timing.
+- Not covered: starting a career (it draws the world's seed from the page's dice).
 - Since step 3 the key is the day (`cmAbsD`: week × 7 + day) and the field is `c.dk = { d, n }`; an older `{ w, n }` counts from 0. Test: `tests/career-dice.js`.
 
 **Step 3, days exist** (`cmStepDay` in `src/34`, `cmDay`, `cmEvWaits` in `src/30`):
@@ -36,7 +36,7 @@ Eli's picks are in `decisions.md` (2026-12-09). The goal is a true daily simulat
 - **Home's week strip** (`cmDayPlan`, `cmDaysHtml` in `src/32`): seven days, a marker on today, and what Lily does each day. It is for show: this week's hours laid out over the days (sessions of about 1.5 hours, recovery on Sunday, the event on Saturday). The clock moves the marker in place (`cmDaysDraw`).
 - The clock's step 1 notes above still hold, except that the day is now saved, so a career opens on the day it was left, paused.
 
-**Step 4, the week plan** (Train > Week; `CM_DK`, `CM_WKP`, `cmWk7`, `cmDayPlan`, `cmWeekPlanHtml` in `src/32`):
+**Step 4, the week plan** (removed from the screen Dec 15, 2026, Eli's 7A: every week is Steady and older saves' `c.wk7` is cleared on load; the day kinds below still shape `cmDayPlan`. Was Train > Week; `CM_DK`, `CM_WKP`, `cmWk7`, `cmDayPlan`, `cmWeekPlanHtml` in `src/32`):
 - **New save field:** `c.wk7`, seven day kinds, Monday first: `hard`, `normal`, `easy` or `rest`. Missing or broken means Steady (Monday to Saturday normal, Sunday rest). Test save: `v116-lily-week-plan.json`.
 - Presets: Steady, Hard and easy, Event week. A click on a day cycles Hard, Normal, Easy, Rest; a plan always keeps one training day besides Saturday.
 - `cmDayPlan` cuts the week's hours (Train > Hours) into sessions of about 1.5 h and puts each on the training day furthest below its share of the week. Shares by kind: hard 1.6, normal 1, easy 0.5, rest 0. Recovery hours go on rest days. An event takes Saturday. Every hour is placed, so the week's total is unchanged.
@@ -51,9 +51,9 @@ Eli's picks are in `decisions.md` (2026-12-09). The goal is a true daily simulat
 - **New save field:** `c.wd = { w: week number, e0, m: days done (bits), hd: hours done, inj: day hurt or −1 }` (plus `x`, `s0`, `b0` since the second half), only during a week, cleared when it ends. A save without it starts the week fresh.
 
 **Step 5, second half: gains by day** (`cmDayGain`, `cmPracAuto` in `src/30`; `bodyWeek(..., fr)` in `src/11`):
-- When a training day ends, each skill trained that day gets its part of the week's XP: `trCalc` for the week's hours at full energy (the weekly diminishing returns stay), times that day's hours of the skill over its week's hours. Then the day's multiplier: `clamp(energy that morning / 70, 0.45, 1.1)`, the month's practice grade once it has been played, the coach perk and the critic trait. On a day with her partner the together-skills get `PT_SH.on`, alone `PT_SH.solo`.
+- When a training day ends, each skill trained that day gets its part of the week's XP: `trCalc` for the week's hours at full energy (the weekly diminishing returns stay), times that day's hours of the skill over its week's hours. Then the day's multiplier: `clamp(energy that morning / 70, 0.45, 1.1)`, the coach perk and the critic trait. On a day with her partner the together-skills get `PT_SH.on`, alone `PT_SH.solo`.
 - Her body takes a seventh of a week's step every day, toward the target the week's hours set (`bodyWeek` with `fr = 1/7`; weight keeps 0.01 kg so small daily drifts add up). Days lost to an injury rest the body.
-- **The month's practice** is played on the month's first training day (`cmPracAuto`), so its grade counts from that day on. Watching it first (Train > Practice) still works and still finishes the week.
+- **Monthly practice was removed** (Eli, Dec 15, 2026): no grade, no XP swing, no carryover into matches. An old save's `c.form` is kept and never read.
 - **When Sunday ends** (`cmWeekRun`): the training news and `c.lastWk` report what the days gave; abilities, partner, story and world stay weekly. Growth (`cmGrow`) now runs after the days, so a week grows the same whether it was played day by day or at once.
 - A week played day by day and the same week played at once (Train 1 week) end identical (checked in `career-clock`).
 - **Save field:** `c.wd` gains `x` (XP gained this week by skill), `s0` (skills on Monday) and `b0` (body on Monday). A `c.wd` without `x`, saved half way through a week before this change, finishes that week the old way. Test save: `v118-lily-daily-gains.json`.

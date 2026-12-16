@@ -688,10 +688,6 @@ body.wd-on { overflow: hidden; }
 .fold > summary:focus-visible { outline: 3px solid var(--up); outline-offset: 2px; }
 .chk { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
 .chk input { width: 22px; height: 22px; min-height: 0; accent-color: var(--good); flex: none; }
-.dbar { position: relative; height: 34px; border: 2px solid var(--line); border-radius: var(--r); background: var(--panel2); overflow: hidden; }
-.dbar .dz { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--good) 40%, transparent); }
-.dbar .dzp { position: absolute; top: 0; bottom: 0; background: var(--good); }
-.dbar i { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--ink); }
 #envTxt { margin-top: -4px; }
 .fxk summary { cursor: pointer; }
 /* match screen tooltips (Eli, Dec 8: 1B, 2B, 6C; rules in src/34 "match screen tooltips"): a small "i" on what explains

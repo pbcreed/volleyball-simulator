@@ -100,7 +100,7 @@
     if (d.callOk && s.callIt) why.push(KR_TIPS.callIt);
     if (s.hes) why.push(KR_TIPS.hes);
     if (d.alt && s.alt) why.push(KR_TIPS.alt);
-    return o.join(' · ') + krOddsHtml(K, d, s) + krOwnHtml(K, d, s) + (why.length ? '<span class="krWhy">' + esc(why.join(' ')) + '</span>' : '');
+    return o.join(' · ') + krOwnHtml(K, d, s) + (why.length ? '<span class="krWhy">' + esc(why.join(' ')) + '</span>' : '');
   }
   // Eli, Dec 11 (choices 4B and 5B): facts about her own pick, under the summary. Her own chance to miss it (the rally's
   // own formula, d.own: nothing about their answer) and, on her serve and her attack, what she has shown them so far this
@@ -117,49 +117,16 @@
     var list = function (m) { return Object.keys(m).sort(function (x, y) { return m[y] - m[x]; }).map(function (k) { return k + ' ' + m[k]; }).join(', '); };
     return [list(a), list(b)].filter(Boolean).join(' · ');
   }
-  // Eli, Dec 14 (3B, XCOM-style odds): her chances on each ball, from the rally's own formulas (d.odds, atkOdds in src/16).
-  // Defense: for the shots she reads likeliest, how often the ball is kept up if they hit it and it gets past the block,
-  // for the call and spot she has picked, changing as she drags. Attack: her kill, blocked and dug chances against the
-  // block the court shows. Facts, not advice (rule 15). Worked out once per pick (d._oc).
-  var KR_ODDS_N = 3;   // shots listed on defense: her read's likeliest
-  function krOdds(d, key, f) { if (!d._oc || d._oc.key !== key) { var v = null; try { v = f(); } catch (e) { v = null; } d._oc = { key: key, v: v }; } return d._oc.v; }
-  function krKeptUp(r) { var p = r.kill + r.up; return p > 0 ? r.up / p : 1; }
-  function krOddsHtml(K, d, s) {
-    if (!d.odds) return '';
-    var f = d.info || {};
-    if (d.kind === 'defend') {
-      var c = f.role === 'block' ? s.tech : f.call; if (!c) return '';
-      var spot = d.area ? s.spot || (krStays(d) ? krBase(d) : null) : null, O = krOdds(d, JSON.stringify(['d', c, spot]), function () { return d.odds(c, spot); }), sr = krShots(d) || {};
-      if (!O) return '';
-      var ts = Object.keys(O).filter(function (t) { return (sr[t] || 0) > 0; }).sort(function (a, b) { return (sr[b] || 0) - (sr[a] || 0); }).slice(0, KR_ODDS_N);
-      if (!ts.length) return '';
-      return '<span class="krWhy krOdds">' + ts.map(function (t) {
-        var r = O[t], w = KR_DIR[t] || t, ku = krPct(krKeptUp(r));
-        return '<span' + tipA('If they hit ' + krDirW(t), 'If ' + krDirW(t) + ' comes, from where you stand and your call: they miss it ' + krPct(r.err) + '%, it is blocked ' + krPct(r.blk) + '%, your team keeps it up ' + krPct(r.up) + '%, and it beats you ' + krPct(r.kill + r.fault) + '%. "Dig" is how often a ball that gets past the block and lands in is kept up. It comes from the rally\'s own numbers: who gets there first and with how much time to spare, your Reading, Digging and Effort, and their hitter\'s power and shot. It is your chance, not a promise.') + '>' + (t === ts[0] ? 'Dig: ' : '') + esc(w) + ' ' + ku + '%</span>';
-      }).join(' · ') + '</span>';
-    }
-    if (d.kind === 'attack' && s.tech && d.see && d.see.calls) {
-      var R = krBlkRead(d), cs = {}; Object.keys(d.see.calls).forEach(function (c2) { if (CALLSET[c2] && (R.z === 'both' || CALLSET[c2][0] === R.z) && d.see.calls[c2] > 0) cs[c2] = d.see.calls[c2]; });
-      if (!Object.keys(cs).length) cs = d.see.calls;
-      var A = krOdds(d, JSON.stringify(['a', s.tech, !!s.hes, s.aim || null, cs]), function () { return d.odds(s.tech, !!s.hes, s.aim || null, cs); });
-      if (!A) return '';
-      var bz = R.z === 'both' ? 'the blocks you read' : R.z === 'angle' ? 'an angle block' : 'a line block';
-      return '<span class="krWhy krOdds"><span' + tipA('Your odds', 'This shot against ' + bz + ', as the court shows it: a kill ' + krPct(A.kill) + '%, blocked ' + krPct(A.blk) + '%, dug ' + krPct(A.up) + '%, your error ' + krPct(A.err) + '%' + (A.fault > 0.005 ? ', their net fault ' + krPct(A.fault) + '%' : '') + '. From the rally\'s own numbers: your Hit and power, the set, the shot and your aim, their block, and their defender getting there from her usual spot. Switch the block on the court to see the other one. It is your chance, not a promise.') + '>Kill ' + krPct(A.kill) + '% · blocked ' + krPct(A.blk) + '% · dug ' + krPct(A.up) + '%</span></span>';
-    }
-    if (d.kind === 'adjust' && s.tech) {   // Eli, Dec 14 (5B): against the block she sees as she goes up
-      var J = krOdds(d, JSON.stringify(['j', s.tech, s.aim || null]), function () { return d.odds(s.tech, s.aim || null); });
-      if (!J) return '';
-      return '<span class="krWhy krOdds"><span' + tipA('Your odds', 'This shot against the block you see going up: a kill ' + krPct(J.kill) + '%, blocked ' + krPct(J.blk) + '%, dug ' + krPct(J.up) + '%, your error ' + krPct(J.err) + '%. A shot you change to gives their defenders a late second move, and a blocker who sold a fake fools these numbers too. It is your chance, not a promise.') + '>Kill ' + krPct(J.kill) + '% · blocked ' + krPct(J.blk) + '% · dug ' + krPct(J.up) + '%</span></span>';
-    }
-    return '';
-  }
+  // Eli, Dec 15 (2B, the mind game): no odds for the ball on screen. The Dec 14 line (kill, blocked and dug chances)
+  // is gone; what she goes on is the tells, their habits and what she has shown them. The rally's own d.odds stays in
+  // the engine (src/16), checked in tests/key-rally.js.
   function krOwnHtml(K, d, s) {
     var o = [];
     if (d.own && s.tech) {
       var f = d.own(s.tech, d.kind === 'serve' ? s.zone || null : !!s.hes, d.kind === 'attack' ? s.aim || null : null);
       if (f) {
         o.push('<span' + tipA('Your error', d.kind === 'serve' ? 'Her own chance to miss this serve: out or into the net. It comes from her Serve, the serve type, how well she knows it, the wind and weather, the pressure, and how fine the target is. With no target picked, the range over the targets.' : 'Her own chance to hit this shot out or into the net off this set. It comes from her Hit, the set, the shot, how well she knows it, and where she aims: nearer a line or the net is riskier, further inside is safer. Her aim also sets how far their defender has to go. A block or a dig is their doing and isn\'t counted here.') + '>Your error ' + (f.err != null ? krPct(f.err) + '%' : krPct(f.lo) + '–' + krPct(f.hi) + '%') + '</span>');
-        if (f.full != null) o.push('<span' + tipA('Full swing', 'How often she gets all of her power into a swing, from her Hit and her body. The rest are softer swings: fewer errors, easier to dig.') + '>Full swing ' + krPct(f.full) + '%</span>');
+        if (f.full != null && KRV.trails) o.push('<span' + tipA('Full swing', 'How often she gets all of her power into a swing, from her Hit and her body. The rest are softer swings: fewer errors, easier to dig.') + '>Full swing ' + krPct(f.full) + '%</span>');
       }
     }
     var tl = d.kind === 'defend' && d.see && d.see.tell;   // 1B: what their hitter is showing, in the line everyone sees
@@ -183,25 +150,28 @@
         Object.keys(KR_ZONE).map(function (z) { return '<button type="button" class="btn ghost" data-krz="' + z + '" aria-pressed="' + (s.zone === z) + '">' + KR_ZONE[z] + '</button>'; }).join('') +
         (s.ri != null && hasW(s.ri) ? '<button type="button" class="btn ghost" data-krw="1" aria-pressed="' + s.weak + '">Weak side</button>' : '');
     }
-    if (d.seam) {   // K4b (Eli, Dec 7, choice 7A): who takes a ball between the two, called before the attack
+    // Eli, Dec 15 (3B, core first): a decision shows its core (technique, spot or aim, her serve's target). Seam calls,
+    // Call it, the block switch, Hesitate and the backup shot open with More; left alone they are her own instinct.
+    var more = KRV.trails;
+    if (more && d.seam) {   // K4b (Eli, Dec 7, choice 7A): who takes a ball between the two, called before the attack
       h += ['mine', 'yours'].map(function (k) { return '<button type="button" class="btn ghost" data-krs="' + k + '" aria-pressed="' + (s.seam === k) + '">' + (k === 'mine' ? 'Seam: mine' : 'Seam: yours') + '</button>'; }).join('');
     }
-    if (d.callOk) {   // Eli, Dec 11 (9B): she stakes her head on her read's likeliest shot
+    if (more && d.callOk) {   // Eli, Dec 11 (9B): she stakes her head on her read's likeliest shot
       var ctB = krTopRead(d, krChoice(d, s));
       h += '<button type="button" class="btn ghost" data-krc="1" aria-pressed="' + !!s.callIt + '"' + (ctB ? '' : ' disabled') + '>Call it' + (ctB ? ': ' + esc(krDirW(ctB.id)) : '') + '</button>';
     }
     var BR = krBlkRead(d);
-    if (BR) h += ['line', 'angle', 'both'].map(function (z) { return '<button type="button" class="btn ghost" data-krb="' + z + '" aria-pressed="' + (BR.z === z) + '">' + (z === 'both' ? 'Both blocks' : 'Their block: ' + z) + '</button>'; }).join('');   // Eli, Dec 8 (both: Eli, Dec 8 evening)
-    if (d.hes) h += '<button type="button" class="btn ghost" data-krh="1" aria-pressed="' + !!s.hes + '">Hesitate</button>';   // K4b (choices 4A, 5A)
+    if (BR && more) h += ['line', 'angle', 'both'].map(function (z) { return '<button type="button" class="btn ghost" data-krb="' + z + '" aria-pressed="' + (BR.z === z) + '">' + (z === 'both' ? 'Both blocks' : 'Their block: ' + z) + '</button>'; }).join('');   // Eli, Dec 8 (both: Eli, Dec 8 evening)
+    if (more && d.hes) h += '<button type="button" class="btn ghost" data-krh="1" aria-pressed="' + !!s.hes + '">Hesitate</button>';   // K4b (choices 4A, 5A)
     // Eli, Dec 10 (8B): no pause when she sees the block move. Her call (she picks for herself), stay, or a backup shot
-    if (d.alt) h += '<button type="button" class="btn ghost" data-kra="1" aria-pressed="' + !!s.alt + '">Backup: ' + (!s.alt ? 'her call' : s.alt === 'stay' ? 'stay' : esc(krAltLab(d, s.alt))) + '</button>';
+    if (more && d.alt) h += '<button type="button" class="btn ghost" data-kra="1" aria-pressed="' + !!s.alt + '">Backup: ' + (!s.alt ? 'her call' : s.alt === 'stay' ? 'stay' : esc(krAltLab(d, s.alt))) + '</button>';
     $('krAims').hidden = !h; $('krAims').innerHTML = h;
     if (K.pv && K.pv.key !== krPvKey(K, d)) K.pv = null;   // a ghost is for the pick it was asked about
     if (!K.pv && K.wr === K.n) krGhostSoon(K, d);   // What if is open for this decision: the ghost follows her pick
     var wh = krWhatHtml(K, d); $('krWhat').hidden = !wh; $('krWhat').innerHTML = wh; krWhatBtn();
     $('krSum').innerHTML = krSum();
     $('krTrack').innerHTML = krTrackHtml(d);
-    $('krPanel').classList.toggle('lite', !KRV.trails);   // B1 (Eli, Dec 7): your choices first; her read, the odds and the mastery pips behind More
+    $('krPanel').classList.toggle('lite', !KRV.trails);   // B1 (Eli, Dec 7): your choices first; her read and the mastery pips behind More (Dec 15, 3B: the extra calls too)
     var vb = $('krView'); vb.hidden = LAY() === 'desk'; vb.setAttribute('aria-pressed', String(KRV.view === 'match')); $('krTrail').setAttribute('aria-pressed', String(KRV.trails));
     $('krCommit').disabled = !krReady() || performance.now() - (K.at || 0) <= KR_SETTLE;
     $('krReset').disabled = !(s.spot || s.aim || s.zone || s.seam || s.hes || s.alt || s.callIt || s.ri != null || (s.tech && d.options.length > 1 && d.kind !== 'adjust'));

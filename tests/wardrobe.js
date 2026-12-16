@@ -38,10 +38,9 @@ async function run(browser, lay) {
   check(await ev('CM.look.top') === 'tank', L + 'a locked pro top can\'t be picked');
   check(await chip('top', 'crop top') === 'open', L + 'under 18 the crop top is open');
   check(await chip('top', 'long sleeve') === 'open', L + 'under 18 the sun shirt is open');
-  await pick('team', 'teal'); await pick('topc', 'white');
-  check(await ev('mqLook(CM.look, tok("--leg")).c.slice(8, 11).join()') === await ev('MQ_CLOTH.white.join()'), L + 'the top color she picks is the top color she plays in');
-  await pick('topc', 'team');
-  check(await ev('mqLook(CM.look, tok("--leg")).c.slice(8, 11).join()') === await ev('MQ_CLOTH.teal.join()'), L + 'on "team" her top takes the team color she chose');
+  check(!(await page.$('#wardrobe [data-wk="topc"]')), L + 'no separate top color: the top is the team color');
+  await ev("CM.look.topc = 'white'; 1"); await pick('team', 'teal');
+  check(await ev('CM.look.topc') === 'team' && await ev('mqLook(CM.look, tok("--leg")).c.slice(8, 11).join()') === await ev('MQ_CLOTH.teal.join()'), L + 'picking a team color puts an older top color back to the team color she plays in');
   await press('#wardrobe [data-wtab="bottom"]');
   check(await chip('slen', 'brief') === 'lock', L + 'under 18 the pro bottom is locked');
   await pick('shorts', 'red');

@@ -38,9 +38,9 @@
   // Bullet time: the second half of the touch before a hero shot runs at a fifth of the speed, and the crowd goes quiet.
   function legendPace(cs) {
     if (lgOn() && play.tlr) {   // the replay: bullet time over the last 0.45 s before a hero shot
-      var h = lgNextHero(), dtc = h ? h.t - play.tlr.t : 9; if (dtc > 0.45) return cs;
-      if (LEGEND.bt !== h) { LEGEND.bt = h; crowdHush(1.6); sfx('swell', 1); }
-      return Math.min(cs, 0.2 + 0.8 * clamp((dtc - 0.3) / 0.15, 0, 1));
+      var h = lgNextHero(), dtc = h ? h.t - play.tlr.t : 9; if (dtc > 0.2) return cs;   // Dec 15 (Eli: too much slow motion between touches): 0.3 s, down from 0.45; that evening 0.2 s and no slower than 0.7x
+      if (LEGEND.bt !== h) { LEGEND.bt = h; crowdHush(1.2); sfx('swell', 1); }
+      return Math.min(cs, 0.7 + 0.3 * clamp((dtc - 0.1) / 0.1, 0, 1));
     }
     if (!lgOn() || !play.seg || !play.segs) return cs;
     var nx = play.segs[play.si], k = play.t / play.seg.dur;
@@ -213,6 +213,8 @@
     cx.save(); cx.setTransform(2, 0, 0, 2, 0, 0); cx.textBaseline = 'alphabetic';
     var cin = C.still ? 1 : Math.min(1, ca / 160), cout = ca > CD - 220 ? (CD - ca) / 220 : 1, left = (C.side === 0) !== !!arena.flip, cdir = left ? -1 : 1, cy0 = 54, ch = 34;
     var off = Math.round((1 - cin) * W * cdir), band = C.tech ? tok('--fx-hard') : tok('--ink'), edge = C.tech ? tok('--ink') : tok('--ball');
+    if (C.ult && !C.still && ca < 140) { cx.globalAlpha = 0.45 * (1 - ca / 140); px(cx, 0, 0, W, H, '#FFFFFF'); }   // an ability's card (Dec 15): a flash first, like an ultimate
+    if (C.ult) { cx.globalAlpha = 0.5 * cout; for (var ur = 0; ur < 18; ur++) { var ua = ur / 18 * Math.PI * 2 + (C.still ? 0 : ca / 900), ul = 70 + (ur % 3) * 30; line(W / 2, cy0 + ch / 2, W / 2 + Math.cos(ua) * ul * 2, cy0 + ch / 2 + Math.sin(ua) * ul, tok('--sand')); } }   // and rays behind the band
     cx.globalAlpha = 0.95 * cout; px(cx, off - 3, cy0, W + 6, ch, band);
     cx.globalAlpha = cout; px(cx, off - 3, cy0, W + 6, 2, edge); px(cx, off - 3, cy0 + ch - 2, W + 6, 2, edge);
     for (var cl = 0; cl < 14; cl++) { var ly = cy0 + 4 + (cl * 7) % (ch - 8), lx = ((cl * 53 + (C.still ? 0 : ca * 0.9) * -cdir) % (W + 60) + W + 60) % (W + 60) - 30; px(cx, Math.round(lx) + off, ly, 18 + (cl % 3) * 8, 1, C.tech ? tok('--sand') : tok('--sand')); }

@@ -17,7 +17,7 @@
   }
   // Key Rallies pace (Eli, Dec 8): steps between decisions and the replay run faster than real time; the replay slows and
   // freezes only on its big moments (a hero shot's bullet time and impact, a roof block or a big kill's boom, a close line call)
-  var KR_PACE = { step: 1.75, replay: 1.25 };
+  var KR_PACE = { step: 1.75, replay: 1.5 };   // Dec 15 (Eli: replays still too slow): 1.5, up from 1.25
   function krBigNow(ts) { return (LEGEND.heroT && ts - LEGEND.heroT < 600) || (arena.shakeBig && ts - arena.shakeBig < 400); }
   // Watched matches (Eli, Dec 9: 2B): runs are drawn at real sand speeds, about 6.7 m/s flat out and 7.4 on an all-out chase
   // (docs/realism.md; the court is 17.25 px a metre), and players read the ball sooner so they still get there. Drawing only.
@@ -217,10 +217,10 @@
     [['usMeta', 0], ['themMeta', 1]].forEach(function (q) {
       var el = $(q[0]); if (!el) return;
       el.innerHTML = (sv === q[1] ? '<span class="sv" data-tipo="serving"' + tipA('Serving', 'This team has the serve. Beach volleyball is rally scoring: whoever wins the point serves next.') + '>&#9679; Serving</span>' : '') +
-        '<span class="tos" data-tipo="timeout"' + tipA('Timeout', 'One timeout per team per set. A full dot is still available, an empty one is used.') + '>TO ' + (to[q[1]] ? '&#9675;' : '&#9679;') + '</span>';
+        '<span class="tos" data-tipo="timeout"' + tipA('Timeout', 'One timeout per team per set. A full dot is still available, an empty one is used.') + '>TO ' + (to[q[1]] ? '&#9675;' : '&#9679;') + '</span>' + specChips(M, q[1], r);
     });
     var sc = r ? r.score : [0, 0], nm = function (id, d) { var t = $(id) ? $(id).textContent.trim() : d; return esc((t || d).slice(0, 3).toUpperCase()); };
-    var bug = $('sbug'); if (bug) bug.innerHTML = '<b>' + nm('usName', 'US') + '</b><span class="num">' + sc[0] + ' - ' + sc[1] + '</span><b>' + nm('themName', 'OPP') + '</b><i>S' + ((r ? r.set : 0) + 1) + '</i>';
+    var bug = $('sbug'); if (bug) bug.innerHTML = '<b>' + nm('usName', 'US') + '</b><span class="num">' + sc[0] + ' - ' + sc[1] + '</span><b>' + nm('themName', 'OPP') + '</b><i>S' + ((r ? r.set : 0) + 1) + '</i>' + specChips(M, 0, r, true);
     var tk = $('ticker'); if (tk) tk.dataset.sv = sv;
     var lad = $('pointStrip');
     if (lad) {
@@ -281,10 +281,8 @@
     var nA = ev.filter(function (x) { return x.a === 'attack'; }).length;
     if (!big && nA >= 4) big = 'WHAT A RALLY';
     var p = who && who.p, press = r.sp >= 0 || r.mp;
-    if (p && last.a === 'block' && spk(p, 'eraser')) { tag = SPEC.eraser.n.toUpperCase() + ' · ' + SPEC.eraser.ab; tech = true; }
-    else if (p && atk && (atk.shot === 'shot' || atk.soft) && spk(p, 'magician')) { tag = SPEC.magician.n.toUpperCase() + ' · ' + SPEC.magician.ab; tech = true; }
-    else if (/Lost Cause/.test(r.text || '')) { tag = SPEC.hound.n.toUpperCase() + ' · ' + SPEC.hound.ab; tech = true; }
-    else if (/steals the momentum back/.test(r.text || '')) { tag = SPEC.thief.n.toUpperCase() + ' · ' + SPEC.thief.ab; tech = true; }
+    var su = specWon(r), spl = su && specPl(su);
+    if (spl) { if (!who) who = spl; tag = (spl !== who ? pName(spl).toUpperCase() + ' · ' : '') + SPEC[su.k].n.toUpperCase() + ' · ' + SPEC[su.k].ab; tech = true; if (!big) big = SPEC[su.k].ab.toUpperCase() + '!'; }   // the engine says which ability made the point (r.spx)
     else if (p && press && abM(p, 'clutch') > 0) tag = 'CLUTCH';
     else if (press && last && (last.a === 'serr' || last.a === 'aerr')) { var er = last.a === 'serr' ? P(ev[0].s, ev[0].i) : null; if (!er) for (k = ev.indexOf(last) - 1; k >= 0 && !er; k--) if (ev[k].a === 'attack') er = P(ev[k].s, ev[k].i); if (er && er.p && er.p.trait === 'nervous') { tag = 'NERVES'; who = er; } }
     var gdg = ev.filter(function (x) { return x.a === 'dig' && x.great && x.s === r.win; }).pop(), gdp = gdg && P(gdg.s, gdg.i);
@@ -295,6 +293,53 @@
       p: who && who.p, pside: who ? who.side : r.win,
       react: (press || performance.now() - LEGEND.heroT < 4000) ? (arena.sides[1 - r.win] || []).slice(0, 2).map(function (pl) { return { p: pl.p, side: pl.side }; }) : [] };
     return true;
+  }
+  /* ---- specializations on the court (Eli, Dec 15: "If it's an active, it should get special attention like the court wide
+     tag when a point is won, kind of like an ultimate ability. If it's a passive it should be visible on top of the screen").
+     The engine writes which ability made a play on the rally (r.spx). A point won by one gets Legend's card in red with
+     the ability's name, Hype or not; firing one gets its own card; the scoreboard lists every player's abilities. Looks only. ---- */
+  var SP_GAP = 4;   // rallies before the same always-on ability gets the card again, so it stays special
+  function specWon(r) { var L = (r.spx || []).filter(function (u) { return u.s === r.win && SPEC[u.k]; }); return L.length ? L[L.length - 1] : null; }
+  function specPl(u) { return arena.sides[u.s] && arena.sides[u.s][u.i]; }
+  function specShow(pl, big, tag) {
+    arena.cut = { t0: performance.now(), big: big, sub: '', tag: tag, side: pl.side, press: false, still: LEGEND.still, tech: true, ult: true, p: pl.p, pside: pl.side, react: [] };
+    sfx('swell', 0.8); setTimeout(function () { sfx('clap', 0.9 * (SND.crowd || 1)); }, 250);
+  }
+  function specCard(r) {
+    var u = specWon(r), pl = u && specPl(u); if (!pl) return false;
+    var key = u.k + ':' + u.s + ':' + u.i, last = (play.spLast || {})[key], st = r.state || {};
+    if (!(st.fire > 0 || (pl.p && pl.p._spm === 'manual')) && last != null && play.ri - last < SP_GAP) return false;   // a fired one always shows
+    (play.spLast = play.spLast || {})[key] = play.ri;
+    specShow(pl, SPEC[u.k].ab.toUpperCase() + '!', pName(pl).toUpperCase() + '  ·  ' + SPEC[u.k].n.toUpperCase());
+    return true;
+  }
+  // the first rally of a fired ability (the button, or Auto firing it): its own card as that rally starts
+  function specFirePl() { var o = null; (arena.sides[0] || []).forEach(function (q) { if (o || !q.p || q.p._spm !== 'manual' || !q.p.spec) return; var ks = Object.keys(q.p.spec).filter(function (x) { return SPEC[x] && !SPEC[x].pas; }); if (ks.length) o = { pl: q, k: ks[0] }; }); return o; }
+  function specFired(r, nr) {
+    if (!nr || !nr.state || nr.set !== r.set || !(nr.state.fire === 7) || (r.state && r.state.fire > 0) || play.fireCard === nr.set) return null;
+    var o = specFirePl(); if (!o) return null; play.fireCard = nr.set;
+    return function () { specShow(o.pl, SPEC[o.k].ab.toUpperCase(), 'FIRED  ·  NEXT 8 RALLIES'); };
+  }
+  function specFireNow() {   // the Fire button: the card at once
+    var o = specFirePl(), st = play && play.M.rallies[play.ri] && play.M.rallies[play.ri].state; if (!o) return;
+    if (st) play.fireCard = play.M.rallies[play.ri].set;
+    if (speed < 8) specShow(o.pl, SPEC[o.k].ab.toUpperCase(), 'FIRED  ·  NEXT 8 RALLIES');
+  }
+  // the scoreboard's ability chips: passive ones always on, fired ones with the rallies left, a flash when one just made a play
+  function specChips(M, s, r, bug) {   // bug: the short version for the score bug over the court (no tooltips there)
+    var ps = (s ? M.them : M.us) || [], st = r && r.state, h = '';
+    ps.forEach(function (p, i) {
+      Object.keys(p.spec || {}).forEach(function (k) {
+        var S = SPEC[k]; if (!S) return;
+        var man = p._spm === 'manual' && !S.pas, cls = S.pas ? ' pas' : '', stx = S.pas ? 'on' : '';
+        if (man) { if (st && st.fire > 0) { stx = st.fire + ' left'; cls += ' live'; } else if (st && st.fset === st.s) stx = 'used'; else stx = 'ready'; }
+        if (r && (r.spx || []).some(function (u) { return u.s === s && u.i === i && u.k === k; })) cls += ' hot';
+        var how = S.pas ? ' Passive: always on.' : man ? ' You fire it: much stronger for 8 rallies, once a set (the Fire button).' : ' Active: works by itself when the play calls for it. A point it wins gets the big card on the court.';
+        if (bug) { h += '<em class="spc' + cls + '">&#9733; ' + esc(S.ab) + (stx && stx !== 'on' ? ' ' + stx : '') + '</em>'; return; }
+        h += '<span class="spc' + cls + '"' + tipA((p.name || 'Bare').split(' ')[0] + ': ' + S.n + (p.spec[k] > 1 ? ' ' + ROMAN[p.spec[k]] : ''), S.ab + '. ' + S.d + how) + '>&#9733; ' + esc(S.ab) + (stx ? ' <em>' + stx + '</em>' : '') + '</span>';
+      });
+    });
+    return h;
   }
   function endRally() {
     var M = play.M, r = M.rallies[play.ri], run = 0, cutOn = false;   // cutOn: Legend's card is up, so it's the only banner (review fix)
@@ -327,7 +372,10 @@
       if (nearS) { sfx('ooh', 0.8); arena.crowdOoh = performance.now(); }
       arena.crowdPt = { t: performance.now(), side: r.win, big: !!bigS || run >= 4 };
       var runA = run >= 3 ? 1 + Math.min(0.8, (run - 2) * 0.2) : 1;   // the crowd gets louder with every point of a run
+      if (!lgR && !play.replay && specCard(r)) { cutOn = true; play.wait = Math.max(play.wait, 1500); }
       if (lgR && legendCut(r, run)) { cutOn = true; play.wait = Math.max(play.wait, 1500); sfx('cheer', 0.5 * (SND.crowd || 1)); if (arena.cut.tag) setTimeout(function () { sfx('clap', 0.9 * (SND.crowd || 1)); }, 300); }   // Legend: the crowd gets louder too
+      var fireCard = !play.replay ? specFired(r, M.rallies[play.ri]) : null;
+      if (fireCard) { if (cutOn) { var plF = play; setTimeout(function () { if (play === plF && !play.done) fireCard(); }, 1450); play.wait = Math.max(play.wait, 3000); } else { fireCard(); cutOn = true; play.wait = Math.max(play.wait, 1500); } }
       if (!paid) sfx('cheer', (r.win === 0 ? 0.8 : 0.45) * (bigS ? 1.6 : 1) * runA * (SND.crowd || 1)); if (bigS || run >= 4) sfx('clap', 0.8 * runA * (SND.crowd || 1)); if (run >= 5) setTimeout(function () { sfx('chant', 0.9 * (SND.crowd || 1)); }, 700);
     }
     if (arena.fmt !== 6 && !r.sw) {

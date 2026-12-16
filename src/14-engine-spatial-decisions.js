@@ -178,8 +178,15 @@
   // who blocks for the defending side: the first attack against it says; otherwise the same rule attack() uses
   function spBlocker(T, ds, plan, ev) {
     for (var k = 0; k < ev.length; k++) if (ev[k].a === 'attack' && ev[k].s !== ds && ev[k].bi != null) return ev[k].bi;
-    var dps = T[ds].ps, b = dps.reduce(function (m, p, i, arr) { return p.block > arr[m].block ? i : m; }, 0);
-    if (ds === 0 && /^p\d$/.test(plan.blocker || '') && +plan.blocker.charAt(1) < dps.length) b = +plan.blocker.charAt(1);
+    return blkPick(T[ds].ps, ds, plan);
+  }
+  // who blocks for defending side ds before a ball says so: the one rule attack() and the spatial model share.
+  // Her team: the plan's blocker (Lily, her partner, or a seat); theirs: their identity; else the better blocker.
+  function blkPick(dps, ds, plan) {
+    var b = dps.reduce(function (m, p, i, arr) { return p.block > arr[m].block ? i : m; }, 0), bl = plan.blocker || '';
+    if (ds === 0 && bl === 'eli') { var ei = dps.findIndex(function (p) { return p.isEli; }); if (ei >= 0) b = ei; }
+    else if (ds === 0 && /^p\d$/.test(bl)) { if (+bl.charAt(1) < dps.length) b = +bl.charAt(1); }
+    else if (ds === 0 && bl === 'partner') { var pi = dps.findIndex(function (p) { return !p.isEli; }); if (pi >= 0) b = pi; }
     else if (ds === 1 && plan.opp && plan.opp.blk != null && plan.opp.blk < dps.length) b = plan.opp.blk;
     return b;
   }
@@ -245,7 +252,7 @@
       opt = opt || {};
       if (opt.clear) T0 = clearT(ideal, T0);
       var B = Bd[s][i], tc = cur.t + T0, prep = opt.prep == null ? 0.15 : opt.prep;
-      var r = go(s, i, ideal.x, ideal.y, cur.t + (opt.planned ? 0 : B.react), tc - prep, opt.move || 'move');
+      var r = go(s, i, ideal.x, ideal.y, cur.t + (opt.planned ? 0 : B.react - (opt.lead || 0)), tc - prep, opt.move || 'move');   // opt.lead: she saw it coming that much sooner (2D)
       var d = Math.sqrt((ideal.x - r.x) * (ideal.x - r.x) + (ideal.y - r.y) * (ideal.y - r.y)), p;
       if (d <= rad) p = { x: ideal.x, y: ideal.y, z: z };
       else p = { x: r.x + (ideal.x - r.x) * rad / d, y: r.y + (ideal.y - r.y) * rad / d, z: z };
@@ -358,7 +365,7 @@
         var zc = nx.a === 'attack' ? Bd[s][ti].touch * 0.95 : nx.js ? Bd[s][ti].touch * 0.9 : nx.hand ? Bd[s][ti].h + 0.3 : 1.0;
         ideal.z = zc;
         var tPass = cur.t;
-        meet(s, ti, ideal, zc, spTh(cur.p.z, zc, apex), nx.a === 'set' ? 'set' : 'attack', k + 1, e.shank ? 1.4 : 0.8, { prep: nx.a === 'attack' ? 0.4 : 0.2, rec: 0.35, extra: nx.a === 'set' ? { sq: nx.sq, hand: !!nx.hand } : { opt: true } });
+        meet(s, ti, ideal, zc, spTh(cur.p.z, zc, apex), nx.a === 'set' ? 'set' : 'attack', k + 1, e.shank ? 1.4 : 0.8, { prep: nx.a === 'attack' ? 0.4 : 0.2, rec: 0.35, extra: nx.a === 'set' ? { sq: nx.sq, hand: !!nx.hand } : nx.lt ? { opt: true, lt: nx.lt } : { opt: true } });
         // transition: while the pass is in the air, the hitter gets to where her approach starts, so she can hit at the net
         var ha = nx.a === 'set' ? ev[k + 2] : null;
         if (ha && ha.a === 'attack' && ha.s === s && !ha.over && ha.shot !== 'free') {
@@ -383,7 +390,7 @@
         if (nx.shot !== 'free') {
           go(s, hi, a0.x, a0.y, cur.t, tc - 0.95, 'back off');
           var a1 = spP(cs[s], aps.u + 0.6, aps.v); go(s, hi, a1.x, a1.y, tc - 0.95, tc - 0.42, 'approach');
-          hp.z = zh; meet(s, hi, hp, zh, Ts, 'attack', k + 1, 0.6, { planned: true, prep: 0, rec: 0.6, move: 'jump', extra: { shot: nx.shot, dir: nx.dir } });
+          hp.z = zh; meet(s, hi, hp, zh, Ts, 'attack', k + 1, 0.6, { planned: true, prep: 0, rec: 0.6, move: 'jump', extra: nx.lt ? { shot: nx.shot, dir: nx.dir, lt: nx.lt } : { shot: nx.shot, dir: nx.dir } });   // lt: the digger's late second move (2D)
         } else { hp.z = zh; meet(s, hi, hp, zh, Ts, 'attack', k + 1, 0.9, { prep: 0.2, extra: { shot: 'free' } }); }
         // the setter covers behind the hitter
         var sc0 = spP(cs[s], aps.u + 2.2, aps.v * 0.5); go(s, e.i, sc0.x, sc0.y, cur.t - Ts + 0.4, cur.t, 'cover');
@@ -415,13 +422,16 @@
         // Dec 9 (drawing only, Eli: "she just lets the ball fly by"): a kill the digger was in time for. The engine decided the
         // hitter won (too hard or too well placed to control), so she plays it and it comes off her arms: a hard-driven ball
         // flies off out of the court, a shot drops to the sand beside her. 'beat' is a contact with no event of its own.
+        // Eli, Dec 14 (2D) and Dec 15 ("nothing happens during Second move"): a defender who made the late second move on a
+        // switched shot sets off that much sooner (e.lt.w seconds of head start, the same the rally counted), so it shows
+        var ltLead = function (i) { return e.lt && e.lt.i === i ? e.lt.w : 0; };
         var beaten = function (c0, Tk) {
           var kd2 = nx.ti != null ? nx.ti : dI, P = pos[ds][kd2], B2 = Bd[ds][kd2], ideal, Tc;
           if (hard) {   // where she meets it: on its path, as near her as she can get in time
             var dx = c0.x - hP.x, dy = c0.y - hP.y, L2 = dx * dx + dy * dy || 1e-6, f = clamp(((P.x - hP.x) * dx + (P.y - hP.y) * dy) / L2, 0.35, 1);
             ideal = { x: hP.x + dx * f, y: hP.y + dy * f, z: clamp(hP.z * (1 - f), 0.35, Math.min(1.3, B2.reach)) }; Tc = Math.max(0.12, Tk * f);
           } else { ideal = { x: c0.x, y: c0.y, z: rr(0.25, 0.6) }; Tc = Tk; }
-          meet(ds, kd2, ideal, ideal.z, Tc, 'beat', k + 1, hard ? 0.9 : 1.5, { clear: true, prep: 0.1, rec: 0.6, extra: { hard: hard } });
+          meet(ds, kd2, ideal, ideal.z, Tc, 'beat', k + 1, hard ? 0.9 : 1.5, { clear: true, prep: 0.1, rec: 0.6, lead: ltLead(kd2), extra: { hard: hard } });
           var Lb = spLoc(dcs, cur.p), out;
           if (hard) { out = spP(dcs, clamp(Lb.u + rr(2.5, 4.5), 8.6, 11.5), clamp(Lb.v + (Lb.v >= 0 ? 1 : -1) * rr(1, 3.5), -7, 7)); land(out, spTh(cur.p.z, 0, cur.p.z + rr(1.2, 2.6)), 'shank', k + 1, false); }
           else { var an = R() * Math.PI * 2, rd = rr(0.7, 1.4); out = spP(dcs, clamp(Lb.u + Math.cos(an) * rd, 0.3, 7.8), clamp(Lb.v + Math.sin(an) * rd, -3.85, 3.85)); land(out, spTh(cur.p.z, 0, cur.p.z + rr(0.3, 0.8)), 'kill', k + 1, false); }
@@ -441,7 +451,7 @@
             var Tk = T0fn(c0);
             if (!nx.tch && pick0.sl >= -0.08) beaten(c0, Tk);   // every spot near the shot is in her reach: she gets there and it beats her
             else {
-              go(ds, kd, c0.x, c0.y, tHit + Bd[ds][kd].react, tHit + Tk, nx.tch ? 'dive' : 'chase');
+              go(ds, kd, c0.x, c0.y, tHit + Bd[ds][kd].react - ltLead(kd), tHit + Tk, nx.tch ? 'dive' : 'chase');
               land(c0, Tk, 'kill', k + 1, true);
             }
           }
@@ -485,7 +495,7 @@
           var di = nx.i, base2 = e.aim ? spP(dcs, e.aim.u, e.aim.v) : spShotPt(dcs, hP.y, dir), rad = nx.dive ? 1.9 : hard ? 0.9 : 1.4;
           var pk = free ? { c: spP(dcs, rr(3, 5), rr(-1.5, 1.5)) } : landFor(dcs, base2, ds, di, T0fn, 'dig', rad), c1 = pk.c;
           c1.z = nx.dive ? rr(0.1, 0.35) : hard ? rr(0.4, 0.8) : rr(0.5, 1.1);
-          meet(ds, di, c1, c1.z, T0fn(c1), 'dig', k + 1, rad, { clear: true, prep: nx.dive ? 0 : 0.15, rec: nx.dive ? 1.0 : 0.35, move: nx.dive ? 'dive' : 'move', extra: { q: nx.q, dive: !!nx.dive } });
+          meet(ds, di, c1, c1.z, T0fn(c1), 'dig', k + 1, rad, { clear: true, prep: nx.dive ? 0 : 0.15, rec: nx.dive ? 1.0 : 0.35, move: nx.dive ? 'dive' : 'move', lead: ltLead(di), extra: { q: nx.q, dive: !!nx.dive } });
           k += 1; continue;
         }
         k++; continue;

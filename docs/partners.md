@@ -73,11 +73,11 @@ Each stage is one pull request and is done when its checks pass.
 - On the Team page, unless she has peaked: **Ask her to work on:** one of the seven skills. She says yes 45% + chemistry/200 of the time, +15 points with a team coach (`ptFocusOdds`, 10% to 95%). After a no, Lily waits 4 weeks to ask again.
 - A yes lasts 8 weeks: her weekly XP in that skill is doubled and the others are 0.8x (`ptGrow`), so she improves where Lily asked rather than faster overall. Saved: `c.partner.fo = {k, until}`, `c.partner.foNo` (the week of the last no).
 
-## 9. Stage 4 part: training days with her partner (7B, built 2026-12-09)
+## 9. Stage 4 part: training with her partner (7B, built 2026-12-09; by skill since 2026-12-15)
 
-- On Train > Week, under the day plan: **With <partner>** and a button for each day, plus **Auto**. A day can be shared when it has passing, setting, hitting, defense or blocking hours (not the event or a rest day). Her own schedule caps the shared days: 2 a week in youth, 3 as a pro, 4 in college (same team). `ptShareCap`, `ptShareDays` in src/30a.
-- On a shared day those five skills give 1.1x XP; alone, 0.85x (so with her is about 30% faster than alone; set so the Auto default grows Lily about as fast as before, see docs/realism.md 6b). Serving, mental and body work are unchanged (Eli's answer to 7B: both a weekly cap and faster together-skills only). The rate for a skill is mixed by how many of its hours fall on shared days (`ptShareX`); `cmXpM` in src/30 combines it with specializations for the week and for the Train preview.
-- Auto (the default, `c.wkP` null) picks the days with the most together-skill hours. The player's own pick is saved as `c.wkP` (7 true/false). No partner, or a stand-in, changes nothing. The Home week strip marks shared days with a dot.
+- Eli's Dec 15 picks (5A, 6A, 7A) replaced the partner days on Train > Week with a check by each together-skill on Train > Hours (the Week tab is gone; every week is Steady). Her own schedule caps the checks: 2 in youth, 3 in college, 4 as a pro. `ptShareCap`, `ptShareSk`, `ptShareSet` in src/30a.
+- A checked skill (passing, setting, hitting, defense or blocking) gives 1.1x XP all week; an unchecked one of those five, 0.85x. Serving, mental and body work are unchanged and have no check. `ptShareX`; `cmXpM` in src/30 combines it with specializations for the week and the Train preview, and `cmDayGain` uses it each day.
+- Auto (the default, `c.ptK` null) checks the together-skills with the most hours, up to the cap. The player's own checks are saved as `c.ptK` (a list of skills). No partner, or a stand-in, changes nothing. A day that trains a checked skill counts as a day together (`ptShareDays`): Rhythm and the Home week strip's dot. Older saves' `c.wkP` (and `c.wk7`) are cleared on load.
 - Real-volleyball note and sources: docs/realism.md section 6b.
 
 ## 10. Stage 3: chemistry parts and court side (1C, 5B, built 2026-12-10)

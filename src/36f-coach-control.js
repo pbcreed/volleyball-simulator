@@ -14,7 +14,7 @@
   function coEntOf(pr, key) { return (pr.ent && pr.ent[key]) || 0; }
   function coEntOpen(c, e) { return !e.done && (e.w > c.week || (e.w === c.week && cmDay(c) < CM_EVDAY)); }
   function coEntSet(c, pr, e, v) {   // v: 1 enter, -1 sit out, 0 leave it to the draw
-    if (!e || !coEntOpen(c, e) || coDayHeld(c) || (v !== 1 && v !== 0 && v !== -1) || (v === 1 && e.tier === 'nationals')) return false;
+    if (!e || !coEntOpen(c, e) || coDayHeld(c) || (v !== 1 && v !== 0 && v !== -1) || e.tier === 'dual' || (v === 1 && (e.tier === 'nationals' || e.tier === 'ncaa' || WD_TOUR[e.tier]))) return false;   // (a pro tour event can be sat out, never entered: its entry list decides, src/36j)
     if (!pr.ent) pr.ent = {};
     if (v) pr.ent[e.key] = v; else delete pr.ent[e.key];
     if (!Object.keys(pr.ent).length) delete pr.ent;

@@ -95,7 +95,11 @@
 .trt .tsl { width: 30%; } .trt .tsl input { width: 100%; accent-color: var(--up); } .trt .thr { width: 52px; text-align: right; } .trt .tnx { color: var(--mute); white-space: nowrap; }
 .trt td.trg { color: var(--good); font-weight: 600; white-space: nowrap; }
 .trt tr.on th, .trt tr.on td { background: color-mix(in srgb, var(--sand) 16%, transparent); }
-.rcap { display: flex; align-items: center; gap: 8px; } .rcap b { width: 22px; font-variant-numeric: tabular-nums; }
+.rcap { display: flex; align-items: center; gap: 8px; } .rbars { flex: 1; max-width: 150px; display: flex; flex-direction: column; gap: 3px; } .rbars .cbar2 { max-width: none; flex: none; width: 100%; }
+.ptk { display: inline-grid; place-items: center; width: 22px; height: 22px; min-height: 0; margin-left: 6px; padding: 0; vertical-align: middle; border: 2px solid var(--line); border-radius: var(--r); background: var(--panel); color: #0b1a12; font: 700 13px/1 sans-serif; cursor: pointer; } .ptk.on { background: var(--ink); border-color: var(--ink); color: var(--panel); } .ptk[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.wo { display: inline-flex; align-items: stretch; } .wo .btn { border-top-right-radius: 0; border-bottom-right-radius: 0; } .wox { min-height: 0; padding: 0 7px; border: 2px solid var(--line); border-left: 0; border-radius: 0 var(--r) var(--r) 0; background: var(--panel); color: var(--ink); cursor: pointer; font-size: 14px; }
+.wonew { display: inline-flex; gap: 4px; } .wonew input { width: 9.5em; min-height: 0; padding: 4px 6px; font-size: 13px; border: 2px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink); } .woev select { margin-left: 6px; font-size: 13px; }
+.xpm { position: relative; height: 4px; background: var(--panel2); border-radius: var(--r); overflow: hidden; } .xpm i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--good); transition: width .3s; } @media (prefers-reduced-motion: reduce) { .xpm i { transition: none; } } .rcap b { width: 22px; font-variant-numeric: tabular-nums; }
 .cbar2 { position: relative; flex: 1; max-width: 150px; height: 6px; background: var(--panel2); border-radius: var(--r); cursor: help; }
 .cbar2 i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); border-radius: var(--r); } .cbar2 s { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--leg); }
 .rnow { color: var(--ink); white-space: nowrap; }
@@ -174,3 +178,120 @@
 #liveBox .lbb { display: grid; grid-template-columns: 1fr auto; gap: 6px; } #liveBox .lbb .btn { padding: 6px 10px; min-height: 34px; }
 :root[data-lay="phone"] #liveBox { left: 8px; right: 8px; width: auto; bottom: 82px; }
 :root[data-lay="phone"] :is(#cmRoot, #coRoot).boxon :is(#cmScreen, #coScreen) { padding-bottom: 150px; }
+
+/* ---- Lily's career: one header bar and a fixed screen (Eli, Dec 15: layout picks 2B and 6B) ----
+   The old top row (Menu, music, Visuals) hides while the career bar shows; its buttons sit in the bar's menu (bmHtml, src/34).
+   The screen never scrolls: the bar, nav and Inbox stay put and each panel scrolls inside. A watched match keeps the old flow. */
+main.wrap[data-tab="cm"].cmbar > .tabs { display: none; }
+.bmw { position: relative; display: flex; align-self: stretch; align-items: center; }
+.bmenu { display: flex; flex-direction: column; justify-content: center; gap: 4px; width: 40px; min-height: 40px; padding: 0 10px; background: transparent; border: 2px solid color-mix(in srgb, currentColor 45%, transparent); border-radius: var(--r); color: inherit; cursor: pointer; }
+.bmenu i { display: block; height: 2px; background: currentColor; }
+.bmenu:hover, .bmenu[aria-expanded="true"] { background: color-mix(in srgb, currentColor 16%, transparent); }
+.bmenu:focus-visible, .bmpop button:focus-visible { outline: 3px solid var(--up); outline-offset: 2px; }
+.bmpop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 45; display: grid; min-width: 190px; padding: 4px; background: var(--panel); color: var(--ink); border: 2px solid var(--line); border-radius: var(--r); box-shadow: 4px 4px 0 color-mix(in srgb, var(--ink) 35%, transparent); }
+.bmpop button { display: flex; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0 10px; background: transparent; border: 0; color: inherit; font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; border-radius: var(--r); }
+.bmpop button:hover { background: var(--panel2); } .bmpop b { color: var(--up); }
+.phbar { display: flex; gap: 8px; align-items: stretch; } .phbar > .pstrip { flex: 1 1 auto; min-width: 0; }
+.phbar .bmenu { color: var(--ink); border-color: var(--line); min-height: 44px; width: 44px; }
+:root[data-lay="desk"] main.wrap[data-tab="cm"].cmbar { height: 100vh; height: 100dvh; padding-block: 12px; overflow: hidden; }
+:root[data-lay="desk"] main.wrap[data-tab="cm"].cmbar > #visPanel { max-height: 55vh; overflow-y: auto; flex: none; }
+:root[data-lay="desk"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) { flex: 1 1 auto; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+:root[data-lay="desk"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > :is(#cmNav, #cmScreen, #cmInbox) { align-self: stretch; min-height: 0; overflow-y: auto; overscroll-behavior: contain; position: static; }
+:root[data-lay="desk"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen { padding: 0 4px 12px 0; }
+:root[data-lay="phone"] main.wrap[data-tab="cm"].cmbar:has(> #cmRoot:not(.watching):not(.nocar)) { height: 100vh; height: 100dvh; padding-block: 8px 0; overflow: hidden; }
+:root[data-lay="phone"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) { flex: 1 1 auto; min-height: 0; padding-bottom: 0; gap: 10px; }
+:root[data-lay="phone"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 12px; }
+:root[data-lay="phone"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmNav { position: static; flex: none; margin-inline: calc(-1 * max(10px, env(safe-area-inset-left, 0px))); }
+:root[data-lay="desk"] main.cmbar #cmHud .bbar { flex-wrap: nowrap; } :root[data-lay="desk"] main.cmbar #cmHud .bchips { flex: 1 1 0; }
+
+/* ---- court-first Home (Eli, Dec 15: layout picks 1B, 5B, 7B) ----
+   Computer: #cmBg, a canvas behind the nav, the screen and the Inbox, draws the beach in whole pixels (heroLoop's fit mode);
+   the nav and Inbox float over it as panels, and this week's banner, days and panel sit over the court.
+   Phone: the court on top, then two cards (this week; goals, rivals, season, inbox) that swipe sideways. */
+#cmBg { display: none; }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmBg { display: block; grid-row: 3 / -1; grid-column: 1 / -1; z-index: 0; width: 100%; height: 100%; min-height: 0; image-rendering: pixelated; border: 2px solid var(--line); border-radius: var(--r); background: var(--sky); }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg { row-gap: 12px; }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg > :is(#cmNav, #cmScreen, #cmInbox) { z-index: 1; margin-block: 12px; }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmNav { margin-left: 12px; background: var(--panel); border: 2px solid var(--line); border-radius: var(--r); padding: 8px; box-shadow: 0 3px 0 var(--line); }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmInbox { margin-right: 12px; box-shadow: 0 3px 0 var(--line); }
+:root[data-lay="desk"] main.cmbar #cmRoot.homebg > #cmScreen { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; overflow: hidden; padding: 0; }
+#cmScreen > .hubhud { position: relative; display: flex; justify-content: center; flex: none; min-height: 40px; }
+#cmScreen > .hubhud .jumbo { position: static; transform: none; box-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
+#cmScreen > .hubhud .stagebtn { top: 0; bottom: auto; right: 0; }
+#cmScreen > .hubbot { flex: 0 1 auto; max-height: 50%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }
+#cmScreen > .hubbot .dweek { border-top: 2px solid var(--line); border-radius: var(--r) var(--r) 0 0; }
+#cmScreen > .hubbot .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#cmScreen > .hubbot .tile { min-height: 0; }
+:root[data-lay="phone"] main.cmbar #cmRoot.phhome > #cmScreen { overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
+#cmRoot.phhome .hub { flex: none; }
+.swipe { flex: 1 1 auto; min-height: 0; display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.swipe::-webkit-scrollbar { display: none; }
+.swc { flex: 0 0 calc(100% - 26px); min-width: 0; scroll-snap-align: start; overflow-y: auto; overscroll-behavior: contain; }
+.swc .dweek { border-top: 2px solid var(--line); border-radius: var(--r) var(--r) 0 0; }
+.swc .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen > :not(.hubbot):not(.swipe) { flex-shrink: 0; }   /* a fixed screen scrolls its panels; it never squeezes them */
+
+/* the other tabs on a computer: the same court, still and dimmed, behind their panels (Eli, Dec 15: 1B "panels over the court") */
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg:not(.homebg) > #cmBg { filter: brightness(.5) saturate(.7); }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg:not(.homebg) > #cmScreen { padding: 0 6px 12px 0; }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmScreen > .scrhd { background: var(--panel); border: 2px solid var(--line); border-radius: var(--r); padding: 6px 10px 0; }
+
+/* ---- the Inbox drawer (Eli, Dec 15: "the inbox takes up the most unnecessary space") ----
+   On a computer the Inbox column is gone: a button in the bar (with the unread count) opens the list as a drawer over the
+   right side of the screen; a click elsewhere, Escape or the X shuts it. The phone keeps its Inbox tab. */
+.bibx { display: none; }
+:root[data-lay="desk"] main.cmbar #cmHud .bibx { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 36px; padding: 0 10px; margin-left: auto; border: 1px solid color-mix(in srgb, currentColor 38%, transparent); background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 700; border-radius: var(--r); cursor: pointer; }
+:root[data-lay="desk"] main.cmbar #cmHud .bibx:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+:root[data-lay="desk"] main.cmbar #cmHud .bibx[aria-expanded="true"] { background: var(--sand); color: var(--on-accent); border-color: transparent; }
+:root[data-lay="desk"] main.cmbar #cmHud .bibx:focus-visible, .ibx-x:focus-visible { outline: 3px solid var(--up); outline-offset: 2px; }
+:root[data-lay="desk"] main.cmbar #cmHud .bibx .nbn { position: static; }
+:root[data-lay="desk"] main.cmbar #cmHud .bibx + .clk { margin-left: 0; }
+:root[data-lay="desk"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) { grid-template-columns: 200px minmax(0, 1fr); grid-template-areas: "hud hud" "tick tick" "nav scr" "nav arena"; }
+:root[data-lay="desk"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar):not(.ibopen) > #cmInbox { display: none; }
+:root[data-lay="desk"] main.cmbar #cmRoot.bsh.ibopen:not(.watching):not(.nocar) > #cmInbox { grid-area: auto; grid-row: 3; grid-column: 2; justify-self: end; width: min(340px, 100%); z-index: 6; position: relative; box-shadow: -6px 6px 0 color-mix(in srgb, var(--ink) 30%, transparent); }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg.ibopen > #cmInbox { margin-right: 6px; }
+:root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmScreen { margin-right: 12px; }
+.ibx-x { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel2); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; z-index: 1; }
+#cmInbox .ibx-x + .ibHd { padding-right: 40px; }
+
+/* ---- short windows: the claude.ai page, a laptop (Eli, Dec 15: "too much scrolling ... optimize for that screen") ----
+   Inside claude.ai the game gets about 1280-1536 x 560-780 px. There the bar shrinks to two thin rows at most, the frame
+   loses its outer margins, and Home, Train's alert and the training cam give the panels the height. Tall windows are unchanged. */
+@media (max-height: 900px) {
+  :root[data-lay="desk"] main.wrap[data-tab="cm"].cmbar { padding-block: 6px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) { row-gap: 8px; }
+  :root[data-lay="desk"] main.cmbar #cmHud .bbar { padding: 5px 10px; gap: 4px 12px; }
+  :root[data-lay="desk"] main.cmbar #cmHud .bmenu { min-height: 34px; width: 36px; padding: 0 9px; }
+  :root[data-lay="desk"] main.cmbar #cmHud .bwho { gap: 8px; }
+  :root[data-lay="desk"] main.cmbar #cmHud .bwho .hudav { width: 22px; height: 38px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmHud .bnm { font-size: 15px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmHud .bsub { font-size: 11px; }
+  :root[data-lay="desk"] main.cmbar #cmHud .lkCrest { gap: 8px; }
+  :root[data-lay="desk"] main.cmbar #cmHud .lkCrest .shield { width: 30px; height: 34px; font-size: 15px; padding-bottom: 6px; }
+  :root[data-lay="desk"] main.cmbar #cmHud .lkCrest .sname { font-size: 15px; }
+  :root[data-lay="desk"] main.cmbar #cmHud .bchips { gap: 4px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmHud .bchip { font-size: 12px; padding: 2px 7px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look="pro"] #cmHud .bchips { gap: 0; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look="pro"] #cmHud .bchip { font-size: 9px; padding: 2px 10px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look="pro"] #cmHud .bchip b { font-size: 16px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look="pro"] #cmHud .bnm { font-size: 19px; }
+  :root[data-lay="desk"] main.cmbar #cmHud :is(.clkb, .bibx) { min-width: 30px; min-height: 30px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmHud .contb { min-height: 38px; padding: 4px 14px; max-width: 360px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmHud .contb span { font-size: 15px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmHud .contb small { font-size: 11px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot.courtbg > :is(#cmNav, #cmScreen, #cmInbox) { margin-block: 8px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmNav { margin-left: 8px; padding: 6px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot.courtbg > #cmScreen { margin-right: 8px; }
+  :root[data-lay="desk"] main.cmbar .bsh .nb { padding: 6px 12px; min-height: 34px; }
+  :root[data-lay="desk"] main.cmbar .bsh .wlT { margin-top: 8px; }
+  :root[data-lay="desk"] main.cmbar .bsh .wli { padding: 4px 10px; }
+  :root[data-lay="desk"] main.cmbar #cmScreen > .hubbot { max-height: 72%; }
+  :root[data-lay="desk"] main.cmbar #cmScreen > .hubhud .jumbo { padding: 3px 10px 5px; gap: 1px; }
+  :root[data-lay="desk"] main.cmbar #cmScreen > .hubhud .jumbo .jt { display: none; }   /* team and date: the bar shows both */
+  :root[data-lay="desk"] main.cmbar #cmScreen > .hubhud .stagebtn { min-height: 30px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmScreen > .alertp { display: flex; flex-direction: row; align-items: center; gap: 6px 14px; flex-wrap: wrap; padding: 8px 12px; text-align: left; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmScreen > .alertp .btn { width: auto; min-height: 34px; margin: 0 0 0 auto; padding-block: 4px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmScreen > .scrhd { gap: 4px 14px; }
+  :root[data-lay="desk"] main.cmbar #cmRoot[data-look] #cmScreen > .scrhd .scrT { font-size: 20px; }
+  :root[data-lay="desk"] main.cmbar #cmScreen .lkStrip canvas { height: 84px; object-fit: cover; }
+}
