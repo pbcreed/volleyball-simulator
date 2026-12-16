@@ -227,7 +227,7 @@
   function cmPartnerChoice() {
     var c = CM, o = c.stage === 'youth' ? cmPartnerOffers() : cmAskList(c), r = c.partner;
     if (r && !r.sub) {
-      if (ptLeaving(c, cmOvr(c.s))) { var nm = ptView(c).name; r.lv = null; cmNews(nm + ' moves on to find a new partner. Time for Lily to find someone new.', true); return o; }
+      if (ptLeaving(c, cmOvr(c.s))) { var nm = ptView(c).name; r.end = r.lv && r.lv.st === 'go' ? 'warm' : 'hard'; r.lv = null; cmNews(nm + ' moves on to find a new partner. Time for Lily to find someone new.', true); return o; }
       if (r.lv) { cmNews(ptFirst(c) + ' decides to stay together.', true); r.lv = null; }
       o.push({ keep: true });
     }
@@ -415,11 +415,6 @@
       Object.keys(S.items).map(function (k) { var S2 = S.items[k], on = cmPerk(k), left = on ? c.perk[k] - cmAbsW(c) : 0, can = m >= S2.cost && !on;
         return '<div class="shopi' + (on ? ' on' : '') + '"><b>' + S2.n + '</b><span class="mini">' + S2.d + '</span><button type="button" class="btn ' + (can ? 'gobtn' : 'ghost') + '" data-act="buy" data-k="' + k + '"' + (can ? '' : ' disabled') + '>' + (on ? left + ' wk left' : money(S2.cost)) + '</button></div>'; }).join('') + '</div></section>';
   }
-  function cmTrash(R) {
-    var d = R.w - R.l, h = hashN(R.id + ':' + (R.w + R.l));
-    var L = d < -1 ? ['Same result as last time?', "You're not ready for us.", 'We own this matchup.', 'Bring your partner some water, they look tired already.'] : d > 1 ? ["Not this time. We've been watching film.", 'Enjoy it while it lasts.', 'Every streak ends.', "We've been waiting for this one."] : R.w + R.l === 0 ? ['So you\'re the one everyone talks about.', 'Heard a lot about you. We\'ll see.', 'Hope you brought your A game.'] : ["This one's ours.", 'Tiebreaker. Let\'s go.', 'Back and forth. Today it ends.'];
-    return L[h % L.length];
-  }
   function cmMatchMul(base) { var c = CM, E = c.ev; return cmXpMul(base) * 0.6 * (E && E.sub ? 1 : ptXpm(c)); }
   function cmXpMul(base) { return clamp(1 + (base - cmOvr(CM.s)) / 14, 0.45, 2.2); }
   function cmAbNote(k, th) { cmNews(th >= 1 ? 'Lily has mastered the ' + ABIL[k].n.toLowerCase() + '.' : ABIL[k].n + ' is getting reliable (' + Math.round(th * 100) + '%).', th >= 1); }
@@ -490,7 +485,7 @@
     if (tip2) tip += ' ' + tip2;
     if (ptCoach(c) && us.length > 1 && !(c.ev && c.ev.sub)) { var wp = us[0].pass <= us[1].pass ? 0 : 1, wn = wp ? us[1].name : 'Lily', sn = wp ? 'Lily' : us[1].name; tip += ' Team coach: they will serve ' + wn + ' (Pass ' + us[wp].pass + '). ' + wn + ' sets her feet early and passes to the middle; ' + sn + ' takes more court.'; }
     var RV = rvView(c, rvById(c, O.riv)), rvH = '';
-    if (RV) { var lead = RV.w - RV.l, tt = cmTrash(RV);
+    if (RV) { var lead = RV.w - RV.l, tt = rvPre(c, RV).t;
       rvH = '<div class="rvbox"><span class="px rvt">RIVALS</span> Head-to-head <b>' + RV.w + '-' + RV.l + '</b>' + (RV.last ? '. Last time: ' + (RV.last.res === 'W' ? 'Lily won' : 'they won') + ' ' + esc(RV.last.sets) + ' at ' + esc(RV.last.ev) + (RV.last.rd && RV.last.rd !== 'Match' ? ' (' + esc(RV.last.rd.toLowerCase()) + ')' : '') + ' in ' + RV.last.y + '.' : '. First meeting.') + '<div class="rvq">' + esc(RV.a.split(' ')[0]) + ': "' + esc(tt) + '"</div></div>'; }
     var xm = cmXpMul(O.base); tip += ' Match XP vs this team: x' + xm.toFixed(1) + (xm >= 1.15 ? ' (they are better, she learns more)' : xm <= 0.8 ? ' (an easy draw teaches little)' : '') + '.';
     var IDX = O.idn && OPP_ID[O.idn], idH = IDX ? '<div class="idnbox"><span class="px idnt">' + esc(IDX.n.toUpperCase()) + '</span><span>' + esc(IDX.d) + '</span><span class="idnc"><b>Counter:</b> ' + esc(IDX.tip) + '</span></div>' : '<div class="mini">No clear team identity: they just play.</div>';
@@ -549,7 +544,10 @@
     cmNews((win ? 'Won ' : 'Lost ') + sets + ' · ' + E.name + (rd ? ' (' + rd + ')' : '') + ' · ' + st.k + ' kills, ' + st.dig + ' digs, ' + st.ace + ' aces' + (ups.length ? ' · +' + ups.join(', +') : ''));
     if (!E.sub && c.partner) ptMatch(c, win, E.name);
     var exO = opp0 && ptExIn(c, opp0.tid); if (exO) cmNews((win ? 'Beat' : 'Lost to') + ' her old partner ' + exO.n.split(' ')[0] + '\'s team.');
-    if (riv) { var R2 = rvById(c, riv.id); if (R2) { rvResult(c, R2, win, { y: c.year, ev: E.name, rd: rd, res: win ? 'W' : 'L', sets: sets }); var V2 = rvView(c, R2); cmNews('Rivalry: ' + (win ? 'beat ' : 'lost to ') + V2.a + ' and ' + V2.b + '. Head-to-head now ' + R2.w + '-' + R2.l + '.', true); cmFeedRival(c, V2, win); } }
+    var mt = { y: c.year, ev: E.name, rd: rd, res: win ? 'W' : 'L', sets: sets };
+    if (opp0 && opp0.tid) vsAdd(c, opp0.tid, win, sets, rd);   // her record against every player she meets (src/30f)
+    if (exO && exO.end === 'hard') { rvExMeet(exO, win, mt); var xl = rvExPost(c, exO, win); cmNews(xl.who + ' (former partner): "' + xl.t + '"'); }
+    if (riv) { var R2 = rvById(c, riv.id); if (R2) { var was = rvRun(R2); rvResult(c, R2, win, mt); var V2 = rvView(c, R2); cmNews('Rivalry: ' + (win ? 'beat ' : 'lost to ') + V2.a + ' and ' + V2.b + '. Head-to-head now ' + R2.w + '-' + R2.l + '.', true); cmFeedRival(c, V2, win, was); } }
     if (win) cmRepWin(c, base);
     cmAdvanceEvent(win); cmGoals(); cmAch(); save(); renderCM();
   }

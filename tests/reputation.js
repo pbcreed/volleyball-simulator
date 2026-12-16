@@ -73,10 +73,10 @@ const run = (page, seed, age) => ev(page, `(function () { RT.seed(${seed}); mmCl
     // 4. the feed
     const feed = JSON.parse(await ev(page, `(function () { var c = JSON.parse(JSON.stringify(C.cm)), CM0 = CM; CM = c; var E = { name: 'Test Open', w: 20, tier: 'local', kind: 'tourney' };
       try { cmFeed(c, E, 'early'); var a = c.news[0].t; cmFeed(c, E, 'early'); var b = c.news[0].t; c.partner && cmFeed(c, E, 'champ');
-        var who = [cmWho(a)[0], c.partner ? cmWho(c.news[0].t)[0] : ptFirst(c)]; cmFeedRival(c, { a: 'Kira Moreau', id: 3 }, true); who.push(cmWho(c.news[0].t)[0]); } finally { CM = CM0; }
-      return JSON.stringify({ a: a, b: b, who: who, pn: c.partner ? ptFirst(c) : who[1] }); })()`));
+        var who = [cmWho(a)[0], c.partner ? cmWho(c.news[0].t)[0] : ptFirst(c)]; if (!rvNow(c).length) cmRivals(c); var V = rvViews(c)[0]; cmFeedRival(c, V, true, 0); who.push(cmWho(c.news[0].t)[0]); } finally { CM = CM0; }
+      return JSON.stringify({ a: a, b: b, who: who, pn: c.partner ? ptFirst(c) : who[1], rn: rvFirst(V.a) }); })()`));
     check(/^Fans: /.test(feed.a) && feed.a !== feed.b, 'a fans\' post after an event, never the same twice in a row ("' + feed.a.slice(6, 40) + '", "' + feed.b.slice(6, 40) + '")');
-    check(feed.who[0] === 'Fans' && feed.who[1] === feed.pn && feed.who[2] === 'Kira (rival)', 'posts come from Fans, her partner and the rival by name (' + feed.who.join(', ') + ')');
+    check(feed.who[0] === 'Fans' && feed.who[1] === feed.pn && feed.rn && feed.who[2] === feed.rn + ' (rival)', 'posts come from Fans, her partner and the rival by name (' + feed.who.join(', ') + ')');
     // 5. start and old saves
     check(await ev(page, `(function () { RT.seed(3); cmStart('allround'); return C.cm.rep; })()`) === 5, 'a new career starts at 5');
     check(await ev(page, `(function () { var c = JSON.parse(JSON.stringify(C.cm)); delete c.rep; var C0 = C.cm; C.cm = c; try { migrate(); var r = c.rep; migrate(); return typeof r === 'number' && c.rep === r; } finally { C.cm = CM = C0; } })()`), 'an older save gets a start once');

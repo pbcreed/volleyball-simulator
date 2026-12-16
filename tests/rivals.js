@@ -22,6 +22,9 @@ const src = (f) => fs.readFileSync(path.join(root, 'src', f), 'utf8');
 // the helpers the part may use (RV_NEEDS), as the game defines them where they are one-liners; dice are seeded here
 const HELPERS = `
   var SK = ['serve', 'pass', 'set', 'hit', 'block', 'def', 'mental'];
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  ${src('10-core-abilities-tooltips.js').match(/function hashN\(t\) \{[^\n]*\}/)[0]}
+  ${src('10-core-abilities-tooltips.js').match(/function srng\(seed\) \{[^\n]*\}/)[0]}
   var __a = 12345; function rnd() { __a |= 0; __a = __a + 0x6D2B79F5 | 0; var t = Math.imul(__a ^ __a >>> 15, 1 | __a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   function reseed(s) { __a = s; }
   function oneOf(a) { return a[Math.floor(rnd() * a.length)]; }
@@ -36,13 +39,14 @@ const HELPERS = `
 function load() {
   const ctx = vm.createContext({});
   const names = ['RV_NEEDS', 'RV_SET', 'rvBig', 'rvLift', 'rvNow', 'rvById', 'rvView', 'rvViews', 'cmRivalOf', 'rvResult', 'rvHomeFix', 'cmWorldRival', 'cmRivals',
-    'wdNew', 'wdAdd', 'wdById', 'wdTeams', 'wdLilyPair', 'reseed', 'NEWS', 'cmOvr', 'cmWdLook'];
-  vm.runInContext('(function () {' + HELPERS + src('17-world.js') + '\n' + src('30f-rivals.js') + '\nthis.api = {' + names.map((n) => n + ': ' + n).join(', ') + '};\n}).call(this);', ctx, { filename: 'rivals' });
+    'wdNew', 'wdAdd', 'wdById', 'wdTeams', 'wdLilyPair', 'reseed', 'NEWS', 'cmOvr', 'cmWdLook',
+    'rvClose', 'rvRun', 'rvMeets', 'vsAdd', 'vsOf', 'rvPs', 'rvPre', 'rvPost', 'rvExEnd', 'rvExHard', 'rvExMeet', 'rvExPre', 'rvExPost', 'RV_SAY', 'RV_EX', 'PS_TYPES'];
+  vm.runInContext('(function () {' + HELPERS + src('17-world.js') + '\n' + src('18a-personality.js') + '\n' + src('30f-rivals.js') + '\nthis.api = {' + names.map((n) => n + ': ' + n).join(', ') + '};\n}).call(this);', ctx, { filename: 'rivals' });
   return ctx.api;
 }
 let A;
 try { A = load(); check(true, 'src/30f-rivals.js loads in plain Node with the world and its named helpers'); } catch (e) { check(false, 'loads in plain Node: ' + e.message); process.exit(1); }
-check(JSON.stringify(A.RV_NEEDS) === JSON.stringify(['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmTeamOf', 'cmNews', 'CM_LAST', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdTeams', 'wdR', 'wdLvl']), 'RV_NEEDS names exactly the helpers this check provides');
+check(JSON.stringify(A.RV_NEEDS) === JSON.stringify(['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmTeamOf', 'cmNews', 'CM_LAST', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdTeams', 'wdR', 'wdLvl', 'psOf']), 'RV_NEEDS names exactly the helpers this check provides');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const sheet = (v) => ({ serve: v, pass: v, set: v, hit: v, block: v, def: v, mental: v });
@@ -152,6 +156,60 @@ function oldCareer(seed) {
   const bare = fs.readdirSync(path.join(root, 'src')).filter((f) => /\.js$/.test(f)).filter((f) => /cmRivals\(\)/.test(src(f)));
   check(bare.length === 0, 'every new stage names the career it makes rivals for' + (bare.length ? ': ' + bare.join(', ') : ''));
   check(bad.length === 0, 'no other part reads rivals straight from the save' + (bad.length ? ': ' + bad.join(', ') : ''));
+}
+
+// ---- Stage 1: rivals with a memory (story only)
+//  9. Meetings and the run: newest first, at most 12, an older save starts from its last meeting.
+// 10. Her record against every player: counted per player, close and late rounds and knockouts, kept small.
+// 11. Lines come from the history, in the speaker's voice; reading one never changes the save; a line never repeats in a row.
+// 12. Former partners: wished well is warm, a failed talk or being dropped while invested is hard, and only a hard one is a rival.
+{
+  const r = { id: 'r1', edge: 3, w: 2, l: 1, last: { y: 2043, ev: 'Open', rd: 'Pool 1', res: 'L', sets: '18-21' } };
+  check(A.rvRun(r) === -1 && A.rvMeets(r).length === 1, 'an older save\'s rival starts from her last meeting (run ' + A.rvRun(r) + ')');
+  A.rvResult(null, r, false, { y: 2044, ev: 'A', rd: 'Final', res: 'L', sets: '19-21' }); A.rvResult(null, r, false, { y: 2044, ev: 'B', rd: 'Pool 2', res: 'L', sets: '10-21' });
+  check(r.st === -3 && r.ms.length === 3 && r.ms[0].ev === 'B' && r.ms[2].ev === 'Open' && r.l === 3 && r.last === r.ms[0], 'losses in a row count as a run, newest meeting first, each meeting kept once');
+  A.rvResult(null, r, true, { y: 2044, ev: 'C', rd: 'Semifinal', res: 'W', sets: '21-10' });
+  check(r.st === 1, 'a win ends the run and starts hers');
+  for (let i = 0; i < 20; i++) A.rvResult(null, r, true, { y: 2045, ev: 'E' + i, rd: 'Pool 1', res: 'W', sets: '21-15' });
+  check(r.ms.length === 12 && r.st === 21, 'the page keeps the 12 newest meetings');
+  check(A.rvClose('21-19') && A.rvClose('21-10, 15-21, 15-9') && !A.rvClose('21-15') && !A.rvClose('21-12, 21-17'), 'a close match went to three sets or was decided by two points');
+}
+{
+  const c = { year: 2044 };
+  A.vsAdd(c, '5-9', true, '21-19', 'Pool 1'); A.vsAdd(c, '5-9', false, '15-21', 'Semifinal'); A.vsAdd(c, '5-12', false, '10-21', 'Quarterfinal'); A.vsAdd(c, null, true, '21-3', 'Final'); A.vsAdd(c, 'x', true, '21-3', 'Final');
+  const v5 = A.vsOf(c, 5), v9 = A.vsOf(c, 9), v12 = A.vsOf(c, 12);
+  check(v5.w === 1 && v5.l === 2 && v5.cl === 1 && v5.lt === 1 && v5.ko === 2 && v9.w === 1 && v9.l === 1 && v12.l === 1 && Object.keys(c.vs).length === 3 && A.vsOf(c, 77) === null, 'her record is kept for each player across the net (wins, losses, close, late rounds, knocked out)');
+  const big = { year: 2050 }; for (let i = 1; i <= 450; i++) { big.year = 2040 + Math.floor(i / 50); A.vsAdd(big, i + '-' + (i + 1000), true, '21-15', 'Pool 1'); }
+  check(Object.keys(big.vs).length <= 400 && big.vs['450'] && !big.vs['1'], 'the record stays small: the oldest players go first (' + Object.keys(big.vs).length + ' kept)');
+}
+{
+  const c = career(3); A.cmRivals(c);
+  const r = c.rivals[0], v = () => A.rvView(c, r);
+  const snap = JSON.stringify(c), p0 = A.rvPre(c, v());
+  check(JSON.stringify(c) === snap && /First time across the net/.test(p0.t) && p0.who === A.wdById(c.world, r.pa).n.split(' ')[0], 'before a first meeting she says so, and reading the line changes nothing ("' + p0.t + '")');
+  const voice = A.RV_SAY[A.rvPs(c, r.pa).k];
+  check(voice && p0.t.endsWith(voice.pre) && Object.keys(A.RV_SAY).length === A.PS_TYPES.length && A.PS_TYPES.every((T) => A.RV_SAY[T.k] && A.RV_SAY[T.k].pre && A.RV_SAY[T.k].w && A.RV_SAY[T.k].l), 'the line ends in her own voice, and every personality type has one');
+  let said = [], rep = false, pre = [];
+  for (let i = 0; i < 14; i++) {
+    const win = i % 5 === 0, mt = { y: 2044 + Math.floor(i / 4), ev: 'Ev' + i, rd: i % 3 ? 'Pool 1' : 'Final', res: win ? 'W' : 'L', sets: i % 2 ? '21-19' : '21-12' };
+    c.year = mt.y; pre.push(A.rvPre(c, v()).t);
+    const was = A.rvRun(r); A.rvResult(c, r, win, mt);
+    const L = A.rvPost(c, v(), win, was); if (said.length && said[said.length - 1] === L.t) rep = true; said.push(L.t);
+  }
+  check(!rep && new Set(said).size >= 6, 'over 14 meetings no line is said twice in a row (' + new Set(said).size + ' different lines)');
+  check(new Set(pre).size >= 5 && pre.some((t) => /in a row for us/.test(t)) && pre.some((t) => /time this season/.test(t)), 'her line before a match follows the history (' + new Set(pre).size + ' different openings)');
+}
+{
+  const mk = (chem, n, end) => ({ partner: { wid: 9, chem, h: { w: n, l: 0 }, end }, exes: [] });
+  check(A.rvExEnd(mk(80, 30, 'warm')) === 'warm' && A.rvExEnd(mk(10, 0, 'hard')) === 'hard', 'a partner who leaves: wished well is warm, a failed talk is hard');
+  check(A.rvExEnd(mk(A.RV_EX.chem, A.RV_EX.min)) === 'hard' && A.rvExEnd(mk(A.RV_EX.chem - 1, 50)) === null && A.rvExEnd(mk(90, A.RV_EX.min - 1)) === null && A.rvExEnd({ partner: { sub: 1, chem: 90, h: { w: 50, l: 0 } } }) === null, 'a partner Lily replaces takes it hard only when she was invested (chemistry ' + A.RV_EX.chem + '+ after ' + A.RV_EX.min + '+ matches)');
+  const c = career(4); c.exes = [{ wid: c.rivals.length + 1, n: 'Ava Carter', end: 'warm' }, { wid: A.wdById(c.world, c.partner.wid).i, n: 'Mia Stone', end: 'hard', y0: 2040, y1: 2042, w: 20, l: 10 }, { wid: 0, n: 'Old', end: 'hard' }];
+  const H = A.rvExHard(c);
+  check(H.length === 1 && H[0].n === 'Mia Stone', 'only a hard split makes a former partner a rival');
+  const snap = JSON.stringify(c), q0 = A.rvExPre(c, H[0]);
+  check(JSON.stringify(c) === snap && /Strange to be on this side/.test(q0.t), 'her first line across the net, read without changing the save');
+  A.rvExMeet(H[0], false, { y: 2044 }); const a1 = A.rvExPost(c, H[0], false); A.rvExMeet(H[0], false, { y: 2044 }); const a2 = A.rvExPost(c, H[0], false);
+  check(H[0].vl === 2 && !H[0].vw && a1.t !== a2.t && /I know every shot/.test(A.rvExPre(c, H[0]).t), 'her record against Lily since the split, and she does not repeat herself');
 }
 
 if (fails.length) { console.log('\nFAILED (' + fails.length + ')'); process.exit(1); }
