@@ -62,7 +62,7 @@
   // sprite portraits: queued while building HTML, drawn right after it lands in the page
   var SPRN = 0;
   function sprC(look, J, pose, cls, f, ci) { var id = 'spc' + SPRQ.length + '_' + (++SPRN); SPRQ.push({ id: id, look: look, J: J, pose: pose || 'idle', f: f || 1, ci: ci }); return '<canvas id="' + id + '" class="sprc ' + (cls || '') + '" width="32" height="56" aria-hidden="true"></canvas>'; }
-  function sprDraw(q) { if (q.wd) { if (WD.tgt) wdRender(); return; } var el = $(q.id); if (!el) return; var g = el.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 32, 56); g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false; player(q.ci, g, 8, 27, q.look, q.J || tok('--leg'), null, q.pose, q.f, false, 0); }
+  function sprDraw(q) { if (q.fn) { q.fn(); return; } if (q.wd) { if (WD.tgt) wdRender(); return; } var el = $(q.id); if (!el) return; var g = el.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 32, 56); g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false; player(q.ci, g, 8, 27, q.look, q.J || tok('--leg'), null, q.pose, q.f, false, 0); }
   function sprFlush() { SPRQ.forEach(function (q) { sprDraw(q); if (q.ci != null && !MQS.ok && mqOn()) MQS.wait.push(q); }); SPRQ = []; }   // portraits drawn before the mannequin sheet loaded get redrawn once it has
   function money(n) { return n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? '$' + Math.round(n / 1e3) + 'K' : '$' + n; }
   function segBar(v, n, col) { var on = Math.round(clamp(v, 0, 100) / 100 * n), h = ''; for (var i = 0; i < n; i++) h += '<i' + (i < on ? ' style="background:' + col + '"' : '') + '></i>'; return '<span class="seg8">' + h + '</span>'; }

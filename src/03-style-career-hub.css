@@ -438,6 +438,13 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 .realc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; border: 2px solid var(--line); border-left: 6px solid var(--up); border-radius: var(--r); padding: 6px 10px; background: var(--panel2); font-size: 13px; }
 .realc .btn { padding: 4px 10px; font-size: 12px; }
 .bgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.bpic { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 8px; }
+.bpic canvas { width: 240px; height: 210px; flex: 0 0 auto; color: var(--ink); }
+.beff { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
+.beff li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+.beff b { min-width: 6.5em; font-variant-numeric: tabular-nums; }
+.beff b.up { color: var(--good); } .beff b.dn { color: var(--leg); }
+@media (max-width: 460px) { .bpic { flex-direction: column; align-items: center; } .bpic > div { align-self: stretch; } }
 @media (max-width: 460px) { .bgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .trrow { grid-template-columns: minmax(70px, 6.5em) minmax(0, 1fr) 3em 5em; gap: 6px; } }
 .bt { display: flex; flex-direction: column; gap: 2px; background: var(--bg); border: 2px solid var(--line); border-radius: var(--r); padding: 6px 8px; min-width: 0; cursor: help; }
 .bt .label { font-size: 9px; } .bt b { font-size: 16px; font-variant-numeric: tabular-nums; } .bt .mini { font-size: 11px; line-height: 1.3; }
