@@ -203,7 +203,7 @@
     }
     var N = cmEventNow();
     if (N && N.q && !c.inj) {
-      var rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
+      var rv = rvViews(c);
       return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('flag', 12) + (cmDay(c) < CM_EVDAY ? ' EVENT ON SATURDAY' : ' EVENT TODAY') + '</span><span class="tchip" style="background:var(' + (CM_TIERC[N.tier] || '--sand') + ')">' + (CM_TIERL[N.tier] || '') + '</span></div><div class="mdname px">' + esc(N.name.toUpperCase()) + '</div>' +
         '<div class="mini">' + (N.kind === 'dual' ? 'One match, 2 of 3 sets.' : EV_FMT[N.fmt || 'pool'].d(N.rounds.length, N)) + '</div>' + cmVersus(N) +
         (rv.length ? '<div class="rivwatch">' + icon('swords', 12) + ' Rivals in the field: ' + rv.map(function (r) { return esc(r.a + ' / ' + r.b); }).join(', ') + '</div>' : '') +
@@ -281,7 +281,7 @@
     hd = P && P.type === 'spec' ? ['SPECIALIZATION', 'Who does Lily become?'] : P && P.type === 'partner' ? ['PARTNER DRAFT', 'Pick who Lily plays with this season'] : P && P.type === 'recruit' ? ['OFFER LETTERS', 'Choose where she plays next'] : P && P.type === 'choice' ? ['DECISION', 'Something needs an answer'] : P && P.type === 'retire' ? ['LAST DANCE', 'The end of the road'] :
       E && !E.done ? ['MATCH DAY', esc(E.name) + ' · ' + esc(evRd(E))] : E && E.done ? [esc(E.finish.toUpperCase()), esc(E.name)] : N && N.q && !c.inj ? ['EVENT WEEK', esc(N.name) + (N.fmt && N.fmt !== 'pool' ? ' · ' + EV_FMT[N.fmt].l : '')] :
       c.inj ? ['RECOVERY', 'Out ' + c.inj + ' week' + (c.inj > 1 ? 's' : '')] : ['TRAINING WEEK', nx ? esc(nx.name) + ' in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : 'Off-season'];
-    var g = c.goals ? c.goals.list : [], gd = g.filter(function (x) { return x.done; }).length, rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
+    var g = c.goals ? c.goals.list : [], gd = g.filter(function (x) { return x.done; }).length, rv = rvViews(c);
     var T = [['goals', 'flag', 'Goals', gd + ' / ' + g.length, g.filter(function (x) { return !x.done; }).map(function (x) { return esc(x.t); })[0] || 'All done this season'],
       ['rivals', 'swords', 'Rivals', rv.length ? rv.reduce(function (a, r) { return a + r.w; }, 0) + '-' + rv.reduce(function (a, r) { return a + r.l; }, 0) : '-', rv.length ? esc(rv.map(function (r) { return r.a.split(' ')[0]; }).join(', ')) : 'None yet'],
       ['season', 'trophy', 'Season', c.season.w + '-' + c.season.l, esc(cmRankLbl()) + (c.season.best ? ' · best: ' + esc(c.season.best) : '')],
@@ -384,7 +384,7 @@
     return esc(show == null ? nm : show) + '<button type="button" class="rnbtn" data-act="rn" data-k="' + k + '" aria-label="Rename ' + esc(nm) + '" title="Rename">\u270E</button>';
   }
   function cmTeamScreen() {
-    var c = CM, p = ptView(c), rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
+    var c = CM, p = ptView(c), rv = rvViews(c);
     var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' PARTNER</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + cmRnHtml(ptHome(c) ? c.partner.wid : 'pt', p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
       '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
       (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + cmChemHtml(c, p) + cmPartnerPros(p, true) + cmPartnerHist(c) + '</section>' : '';
@@ -394,9 +394,9 @@
     }).join('') + '</section>' : '';
     return partner + cmPlayHtml() + rivals;
   }
-  function cmRivalNm(c, r, f) {   // a rival's name, with Rename when she is a world player
+  function cmRivalNm(c, r, f) {   // a rival's name (r: her view, src/30f), with Rename when she is a world player
     var p = c.world && r['p' + f] != null ? wdById(c.world, r['p' + f]) : null;
-    return p ? cmRnHtml(p.i, p.n, r[f]) : esc(r[f]);
+    return p ? cmRnHtml(p.i, p.n) : esc(r[f]);
   }
 
   /* ---- career: profile, trophies, achievements, seasons, messages, settings ---- */

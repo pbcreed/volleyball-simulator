@@ -63,20 +63,8 @@
     if (np && np.wid) { var p = wdLilyPair(W, np.wid); if (p) return ptMove(np, p); }
     return np;
   }
-  // rivals: real teams at her level, a little better than her
-  function cmWorldRival(c) {
-    var W = c.world, lvl = cmLvl(c), mine = c.partner && c.partner.wid, taken = {};
-    (c.rivals || []).forEach(function (r) { taken[r.pa] = taken[r.pb] = 1; });
-    var edge = 2 + Math.floor(rnd() * 4), tgt = cmOvr(c.s) + edge;
-    var T = wdTeams(W, lvl, W.y).filter(function (t) { return !taken[t.p[0].i] && !taken[t.p[1].i] && t.p[0].i !== mine && t.p[1].i !== mine; });
-    if (!T.length) return null;
-    T.sort(function (a, b) { return Math.abs(a.o - tgt) - Math.abs(b.o - tgt); });
-    var t = T[Math.floor(wdR(W) * Math.min(3, T.length))];
-    t.p.forEach(function (p) { p.k = 1; p.rv = 1; });
-    return { id: 'r' + cmAbsW(c).toString(36) + t.id, a: t.p[0].n, b: t.p[1].n, la: cmWdLook(t.p[0]), lb: cmWdLook(t.p[1]), pa: t.p[0].i, pb: t.p[1].i, edge: edge, w: 0, l: 0, stage: c.stage };
-  }
   // Renaming (Eli, Dec 16: "Characters should be able to be renamed. Especially your partner"): a world player's name is her
-  // one home (n), so the new name shows everywhere from now on; rivals keep a copy, which follows. n0 keeps the name she was
+  // one home (n), so the new name shows everywhere from now on (rivals are read from it too, src/30f). n0 keeps the name she was
   // made with, because her defense splits come from it (dsubOf, src/10): a renamed player plays exactly as before.
   // A partner with no world player (some old saves) keeps her name in c.partner. History (former partners) is left as it was.
   var CM_RN_MAX = 24;
@@ -88,12 +76,8 @@
     var o = p ? p : r, k = p ? 'n' : 'name', was = o[k]; if (was === nm) return false;
     if (o.n0 == null) o.n0 = was; else if (o.n0 === nm) delete o.n0;
     o[k] = nm;
-    if (p) (c.rivals || []).forEach(function (rv) {
-      [['pa', 'a'], ['pb', 'b']].forEach(function (f) { if (rv[f[0]] === p.i) rv[f[1]] = rv[f[1]] === was ? nm : cmSurname({ n: nm }); });
-    });
     return true;
   }
-  function cmRivalOf(c, t) { var a = t.p[0].i, b = t.p[1].i; return (c.rivals || []).filter(function (r) { return r.stage === c.stage && ((r.pa === a && r.pb === b) || (r.pa === b && r.pb === a)); })[0] || null; }
 
   // Lily enters: her entry list (her rivals enter whenever they are a team at her level)
   function cmWorldEnter(c, E) {

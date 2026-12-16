@@ -12358,19 +12358,19 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri];
     var X = E.td && c.world ? cmTourOpp(c, E) : E.wd && c.world ? cmWorldOpp(c, E, rd) : null;
     if (X) {   // a real team from her entry list (src/30b)
-      var P0 = X.t.p, wbase = X.tgt + (X.riv && !X.own ? X.riv.edge + (rd === 'Final' || rd === 'Semifinal' ? 2 : 0) : 0) + cmDiff(c, 'opp'), wN = cmSurname(P0[0]) + ' / ' + cmSurname(P0[1]);
+      var P0 = X.t.p, wbase = X.tgt + (X.riv && !X.own ? rvLift(X.riv, rd) : 0) + cmDiff(c, 'opp'), wN = cmSurname(P0[0]) + ' / ' + cmSurname(P0[1]);
       var wthem = makeOpp(clamp(wbase * TVK, 0.5, 13), 2, wN, { g: 'f', age: c.stage === 'youth' ? c.age : null, spec: c.stage !== 'youth' });
-      wthem.forEach(function (q, j) { q.look = Object.assign({}, X.riv ? (j ? X.riv.lb : X.riv.la) : cmWdLook(P0[j]), { body: q.look.body, height: q.look.height }); });
+      wthem.forEach(function (q, j) { q.look = Object.assign({}, cmWdLook(P0[j]), { body: q.look.body, height: q.look.height }); });
       wthem.forEach(function (q, j) { cmHabit(q, P0[j]); if (P0[j].n0) q.hn = cmSurname({ n: P0[j].n0 }); });   // a renamed player plays as before (src/30b)   // 2B: each of the two plays like herself every time
       var widn = X.riv ? (X.riv.idn !== undefined ? X.riv.idn : (X.riv.idn = pickIdn(wbase * TVK))) : pickIdn(wbase * TVK); applyIdn(wthem, widn, true);
       E.opp = { key: key, base: wbase, riv: X.riv ? X.riv.id : null, oppN: wN, idn: widn, blk: wthem._blk, them: JSON.parse(JSON.stringify(wthem)), tid: X.t.id };
       return E.opp;
     }
     var base = E.base + (CM_RB[rd] || 0) + (rnd() * 4 - 2) + cmDiff(c, 'opp');
-    var riv = null, rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
-    if (rv.length && rnd() < (rd === 'Final' || rd === 'Semifinal' ? 0.45 : 0.22)) { riv = oneOf(rv); base += riv.edge + (rd === 'Final' || rd === 'Semifinal' ? 2 : 0); }   // rivals raise their game when it matters
-    var oppN = riv ? riv.a + ' / ' + riv.b : oneOf(CM_LAST) + ' / ' + oneOf(CM_LAST), them = makeOpp(clamp(base * TVK, 0.5, 13), 2, oppN, { g: 'f', age: c.stage === 'youth' ? c.age : null, spec: c.stage !== 'youth' });
-    if (riv) { them[0].look = riv.la; them[1].look = riv.lb; }
+    var riv = null, rv = rvNow(c), rvw = null;
+    if (rv.length && rnd() < (rvBig(rd) ? RV_SET.meetBig : RV_SET.meet)) { riv = oneOf(rv); rvw = rvView(c, riv); base += rvLift(riv, rd); }
+    var oppN = riv ? rvw.a + ' / ' + rvw.b : oneOf(CM_LAST) + ' / ' + oneOf(CM_LAST), them = makeOpp(clamp(base * TVK, 0.5, 13), 2, oppN, { g: 'f', age: c.stage === 'youth' ? c.age : null, spec: c.stage !== 'youth' });
+    if (riv) { them[0].look = rvw.la; them[1].look = rvw.lb; }
     var idn = riv ? (riv.idn !== undefined ? riv.idn : (riv.idn = pickIdn(base * TVK))) : pickIdn(base * TVK); applyIdn(them, idn, true);
     E.opp = { key: key, base: base, riv: riv ? riv.id : null, oppN: oppN, idn: idn, blk: them._blk, them: JSON.parse(JSON.stringify(them)) };
     return E.opp;
@@ -12398,7 +12398,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (soft && dsubOf(soft, 'dg') <= us[0].hit - 8) tip2 = soft.name.split(' ')[0] + " has soft hands on hard balls (Digs " + dsubOf(soft, 'dg') + '). Swing hard at her.';
     if (tip2) tip += ' ' + tip2;
     if (ptCoach(c) && us.length > 1 && !(c.ev && c.ev.sub)) { var wp = us[0].pass <= us[1].pass ? 0 : 1, wn = wp ? us[1].name : 'Lily', sn = wp ? 'Lily' : us[1].name; tip += ' Team coach: they will serve ' + wn + ' (Pass ' + us[wp].pass + '). ' + wn + ' sets her feet early and passes to the middle; ' + sn + ' takes more court.'; }
-    var RV = O.riv != null ? (c.rivals || []).filter(function (r2) { return r2.id === O.riv; })[0] : null, rvH = '';
+    var RV = rvView(c, rvById(c, O.riv)), rvH = '';
     if (RV) { var lead = RV.w - RV.l, tt = cmTrash(RV);
       rvH = '<div class="rvbox"><span class="px rvt">RIVALS</span> Head-to-head <b>' + RV.w + '-' + RV.l + '</b>' + (RV.last ? '. Last time: ' + (RV.last.res === 'W' ? 'Lily won' : 'they won') + ' ' + esc(RV.last.sets) + ' at ' + esc(RV.last.ev) + (RV.last.rd && RV.last.rd !== 'Match' ? ' (' + esc(RV.last.rd.toLowerCase()) + ')' : '') + ' in ' + RV.last.y + '.' : '. First meeting.') + '<div class="rvq">' + esc(RV.a.split(' ')[0]) + ': "' + esc(tt) + '"</div></div>'; }
     var xm = cmXpMul(O.base); tip += ' Match XP vs this team: x' + xm.toFixed(1) + (xm >= 1.15 ? ' (they are better, she learns more)' : xm <= 0.8 ? ' (an easy draw teaches little)' : '') + '.';
@@ -12410,7 +12410,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var c = CM = C.cm, E = c.ev; if (!E || E.done) return;
     if (!c.partner) { c.partner = cmGenPartner(cmOvr(c.s)); cmTraitOf(c.partner); ptStartHist(c); }   // no draft answered: a partner without a world player, her personality saved at once (as reading her used to)
     // the opponent was already scouted for this round (sometimes it's one of Lily's rivals)
-    var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri], O = cmNextOpp(), base = O.base, riv = O.riv != null ? (c.rivals || []).filter(function (r2) { return r2.id === O.riv; })[0] || null : null;
+    var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri], O = cmNextOpp(), base = O.base, riv = rvById(c, O.riv);
     var oppN = O.oppN, them = JSON.parse(JSON.stringify(O.them)), pp = E.sub || ptView(c), us = [cmAsPlayer(c, true), cmAsPlayer(pp, false)];
     if (E.wd) E.wd.cur = O.tid || null;
     hlNewMatch();   // (the round's opponent, E.opp, is used up when the result comes in: cmAfterMatch)
@@ -12431,7 +12431,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // The launch options of a watched match of Lily's. L is plain data (the match's recipe, saved by src/30c so a reload
   // can resume it): base and riv (a rival's id) are what the result needs; the callbacks are rebuilt from them.
   function cmWatchOpts(L) {
-    var riv = L.riv != null ? (C.cm.rivals || []).filter(function (r2) { return r2.id === L.riv; })[0] || null : null;
+    var riv = rvById(C.cm, L.riv);
     return Object.assign({}, L, { mres: true, hl: { base: L.base }, xp: { kind: 'cm', mult: L.mult, who: 'Lily' }, fmt: 2,
       onDone: function (M) { mresClear(); cmBusy = false; var pre = cmSnap(); cmAfterMatch(M, L.base, riv); cmPost(pre); } });
   }
@@ -12458,7 +12458,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     cmNews((win ? 'Won ' : 'Lost ') + sets + ' · ' + E.name + (rd ? ' (' + rd + ')' : '') + ' · ' + st.k + ' kills, ' + st.dig + ' digs, ' + st.ace + ' aces' + (ups.length ? ' · +' + ups.join(', +') : ''));
     if (!E.sub && c.partner) ptMatch(c, win, E.name);
     var exO = opp0 && ptExIn(c, opp0.tid); if (exO) cmNews((win ? 'Beat' : 'Lost to') + ' her old partner ' + exO.n.split(' ')[0] + '\'s team.');
-    if (riv) { var R2 = (c.rivals || []).filter(function (r) { return r.id === riv.id; })[0]; if (R2) { R2[win ? 'w' : 'l']++; R2.last = { y: c.year, ev: E.name, rd: rd, res: win ? 'W' : 'L', sets: sets }; cmNews('Rivalry: ' + (win ? 'beat ' : 'lost to ') + R2.a + ' and ' + R2.b + '. Head-to-head now ' + R2.w + '-' + R2.l + '.', true); cmFeedRival(c, R2, win); } }
+    if (riv) { var R2 = rvById(c, riv.id); if (R2) { rvResult(c, R2, win, { y: c.year, ev: E.name, rd: rd, res: win ? 'W' : 'L', sets: sets }); var V2 = rvView(c, R2); cmNews('Rivalry: ' + (win ? 'beat ' : 'lost to ') + V2.a + ' and ' + V2.b + '. Head-to-head now ' + R2.w + '-' + R2.l + '.', true); cmFeedRival(c, V2, win); } }
     if (win) cmRepWin(c, base);
     cmAdvanceEvent(win); cmGoals(); cmAch(); save(); renderCM();
   }
@@ -12536,7 +12536,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (to.pro) { c.stage = 'pro'; cmNews('Lily skips college and joins the pro tour!', true); }
       else { c.stage = 'college'; c.school = to; c.collegeYr = 0; var sgn = to.tier === 'Elite' ? 1500 : to.tier === 'Strong' ? 800 : 300; c.nil = (c.nil || 0) + sgn; cmNews('Freshman year at ' + to.n + ' begins. Her first NIL deal pays ' + money(sgn) + '.', true); }
       c.pending = { type: 'partner', opts: to.pro ? cmPartnerChoice() : cmOfferMateAsk(c, to, cmPartnerChoice()) };
-      cmRivals();
+      cmRivals(c);
     } else if (c.stage === 'college') c.pending = { type: 'partner', opts: cmPartnerChoice() };
     if (c.stage === 'college' && c.school && c.school.sch) { var sv = Math.round(c.school.sch * CM_SCHOLAR); c.nil = (c.nil || 0) + sv; cmNews('Scholarship (' + Math.round(c.school.sch * 100) + '%): ' + money(sv) + ' the family doesn\'t spend on school goes into her NIL budget.'); }
     if (c.stage !== 'youth') cmNewGoals();
@@ -12558,7 +12558,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmTransitions() {
     var c = CM;
     if (c.stage === 'youth' && c.age >= 17 && c.week === 44 && !c.recruited) { c.recruited = true; c.pending = { type: 'recruit', opts: cmOffers() }; cmNews('College offers are in!', true); }
-    if (c.stage === 'college' && c.week === 22) { c.collegeYr++; if (c.collegeYr >= 4) { c.stage = 'pro'; c.lk = 'pro'; c.pts = 0; cmRepStage(c); cmNews('Lily graduates from ' + c.school.n + ' and turns pro!', true); c.pending = { type: 'partner', opts: cmPartnerChoice() }; cmRivals(); cmNewGoals(); } }
+    if (c.stage === 'college' && c.week === 22) { c.collegeYr++; if (c.collegeYr >= 4) { c.stage = 'pro'; c.lk = 'pro'; c.pts = 0; cmRepStage(c); cmNews('Lily graduates from ' + c.school.n + ' and turns pro!', true); c.pending = { type: 'partner', opts: cmPartnerChoice() }; cmRivals(c); cmNewGoals(); } }
     if (c.stage === 'pro' && c.week === 10 && !c.pending) c.pending = { type: 'partner', opts: cmPartnerChoice() };
   }
   /* ---- fixed dice (Eli, 2026-12-09, pick 7B) ----
@@ -13132,20 +13132,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (np && np.wid) { var p = wdLilyPair(W, np.wid); if (p) return ptMove(np, p); }
     return np;
   }
-  // rivals: real teams at her level, a little better than her
-  function cmWorldRival(c) {
-    var W = c.world, lvl = cmLvl(c), mine = c.partner && c.partner.wid, taken = {};
-    (c.rivals || []).forEach(function (r) { taken[r.pa] = taken[r.pb] = 1; });
-    var edge = 2 + Math.floor(rnd() * 4), tgt = cmOvr(c.s) + edge;
-    var T = wdTeams(W, lvl, W.y).filter(function (t) { return !taken[t.p[0].i] && !taken[t.p[1].i] && t.p[0].i !== mine && t.p[1].i !== mine; });
-    if (!T.length) return null;
-    T.sort(function (a, b) { return Math.abs(a.o - tgt) - Math.abs(b.o - tgt); });
-    var t = T[Math.floor(wdR(W) * Math.min(3, T.length))];
-    t.p.forEach(function (p) { p.k = 1; p.rv = 1; });
-    return { id: 'r' + cmAbsW(c).toString(36) + t.id, a: t.p[0].n, b: t.p[1].n, la: cmWdLook(t.p[0]), lb: cmWdLook(t.p[1]), pa: t.p[0].i, pb: t.p[1].i, edge: edge, w: 0, l: 0, stage: c.stage };
-  }
   // Renaming (Eli, Dec 16: "Characters should be able to be renamed. Especially your partner"): a world player's name is her
-  // one home (n), so the new name shows everywhere from now on; rivals keep a copy, which follows. n0 keeps the name she was
+  // one home (n), so the new name shows everywhere from now on (rivals are read from it too, src/30f). n0 keeps the name she was
   // made with, because her defense splits come from it (dsubOf, src/10): a renamed player plays exactly as before.
   // A partner with no world player (some old saves) keeps her name in c.partner. History (former partners) is left as it was.
   var CM_RN_MAX = 24;
@@ -13157,12 +13145,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var o = p ? p : r, k = p ? 'n' : 'name', was = o[k]; if (was === nm) return false;
     if (o.n0 == null) o.n0 = was; else if (o.n0 === nm) delete o.n0;
     o[k] = nm;
-    if (p) (c.rivals || []).forEach(function (rv) {
-      [['pa', 'a'], ['pb', 'b']].forEach(function (f) { if (rv[f[0]] === p.i) rv[f[1]] = rv[f[1]] === was ? nm : cmSurname({ n: nm }); });
-    });
     return true;
   }
-  function cmRivalOf(c, t) { var a = t.p[0].i, b = t.p[1].i; return (c.rivals || []).filter(function (r) { return r.stage === c.stage && ((r.pa === a && r.pb === b) || (r.pa === b && r.pb === a)); })[0] || null; }
 
   // Lily enters: her entry list (her rivals enter whenever they are a team at her level)
   function cmWorldEnter(c, E) {
@@ -13750,6 +13734,72 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (fin === 'champ' && !E.sub && c.partner) cmNews(ptFirst(c) + ': ' + cmFeedPick(c, FEED.mate, k + ':m'));
   }
   function cmFeedRival(c, R2, win) { cmNews(R2.a.split(' ')[0] + ' (rival): ' + cmFeedPick(c, win ? FEED.rivW : FEED.rivL, c.year + ':' + c.week + ':' + R2.id)); }
+  /* ---------- Lily's rivals (docs/rivals.md) ----------
+     Stage 0, one home: a rival is two world players (src/17). Who they are (name, look) lives on the world player; the
+     career keeps only the rivalry: c.rivals[] = { id, pa, pb (world ids), edge, w, l, last, stage, idn }.
+     Everything else reads a rival through rvView(c, r), as the partner is read through ptView. A rival with no world
+     players (a career that ended before the world, Dec 6) keeps her saved copies (a, b, la, lb), and the view returns those.
+     Rules here use only the world, the career's dice and the helpers in RV_NEEDS: tests/rivals.js runs them in plain Node. */
+  var RV_NEEDS = ['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmTeamOf', 'cmNews', 'CM_LAST', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdTeams', 'wdR', 'wdLvl'];
+  // n: rivals a stage. edge: how far above herself a rival plays against Lily (edge0 to edge0 + edgeN - 1 rating points), bigAdd more in
+  // semifinals and finals. meet: the chance a rival is the next opponent (meetBig in semifinals, finals and duals). carry: the chance
+  // the most-played rival of the last stage stays one when the pair has moved up too. near: picked from the teams nearest her target.
+  var RV_SET = { n: 2, edge0: 2, edgeN: 4, bigAdd: 2, meet: 0.22, meetBig: 0.45, carry: 0.6, near: 3 };
+  function rvBig(rd) { return rd === 'Final' || rd === 'Semifinal'; }
+  function rvLift(r, rd) { return r.edge + (rvBig(rd) ? RV_SET.bigAdd : 0); }   // rivals raise their game when it matters
+  function rvNow(c) { return ((c && c.rivals) || []).filter(function (r) { return r.stage === c.stage; }); }
+  function rvById(c, id) { return id == null ? null : ((c && c.rivals) || []).filter(function (r) { return r.id === id; })[0] || null; }
+  // who a rival is, for every screen and line: names and looks from her world players
+  function rvView(c, r) {
+    if (!r) return null;
+    var W = c && c.world, p = W && r.pa ? wdById(W, r.pa) : null, q = W && r.pb ? wdById(W, r.pb) : null;
+    return { r: r, id: r.id, pa: r.pa, pb: r.pb, a: p ? p.n : r.a || 'Rival', b: q ? q.n : r.b || 'Rival', la: p ? cmWdLook(p) : r.la, lb: q ? cmWdLook(q) : r.lb,
+      edge: r.edge, w: r.w, l: r.l, last: r.last || null, stage: r.stage, idn: r.idn };
+  }
+  function rvViews(c) { return rvNow(c).map(function (r) { return rvView(c, r); }); }
+  // a world team that is one of her current rivals (either order)
+  function cmRivalOf(c, t) { var a = t.p[0].i, b = t.p[1].i; return rvNow(c).filter(function (r) { return (r.pa === a && r.pb === b) || (r.pa === b && r.pb === a); })[0] || null; }
+  // a match against a rival is over: the head-to-head and the last meeting
+  function rvResult(c, r, win, last) { r[win ? 'w' : 'l']++; r.last = last; return r; }
+  // an older save, once: the copies of a rival's names and looks go, now that her world players hold them. A look she was
+  // shown with stays hers (it becomes the world player's kept look when she had none).
+  function rvHomeFix(c) {
+    var W = c && c.world; if (!W) return;
+    (c.rivals || []).forEach(function (r) {
+      if (r.a === undefined && r.la === undefined) return;
+      var p = r.pa ? wdById(W, r.pa) : null, q = r.pb ? wdById(W, r.pb) : null; if (!p || !q) return;
+      [[p, r.la], [q, r.lb]].forEach(function (x) { if (x[1] && !x[0].lk && JSON.stringify(cmWdLook(x[0])) !== JSON.stringify(x[1])) x[0].lk = x[1]; });
+      delete r.a; delete r.b; delete r.la; delete r.lb;
+    });
+  }
+  // a new rival: a real team at her level, a little better than her
+  function cmWorldRival(c) {
+    var W = c.world, lvl = cmLvl(c), mine = c.partner && c.partner.wid, taken = {};
+    (c.rivals || []).forEach(function (r) { taken[r.pa] = taken[r.pb] = 1; });
+    var edge = RV_SET.edge0 + Math.floor(rnd() * RV_SET.edgeN), tgt = cmOvr(c.s) + edge;
+    var T = wdTeams(W, lvl, W.y).filter(function (t) { return !taken[t.p[0].i] && !taken[t.p[1].i] && t.p[0].i !== mine && t.p[1].i !== mine; });
+    if (!T.length) return null;
+    T.sort(function (a, b) { return Math.abs(a.o - tgt) - Math.abs(b.o - tgt); });
+    var t = T[Math.floor(wdR(W) * Math.min(RV_SET.near, T.length))];
+    t.p.forEach(function (p) { p.k = 1; p.rv = 1; });
+    return { id: 'r' + cmAbsW(c).toString(36) + t.id, pa: t.p[0].i, pb: t.p[1].i, edge: edge, w: 0, l: 0, stage: c.stage };
+  }
+  // ---- a new stage (or a new career): named pairs that keep showing up at this level, with a head-to-head record
+  function cmRandLook() { var rp = function (k) { return LOOKS[k][Math.floor(rnd() * LOOKS[k].length)]; }; return Object.assign({}, BASE_LOOK, { hair: rp('hair'), hc: LOOKS.hc[1 + Math.floor(rnd() * 5)], sk: rp('sk'), top: oneOf(['tank', 'tee', 'jersey']), shorts: rp('shorts'), head: rnd() < 0.4 ? rp('head') : 'none', headc: rp('headc'), glasses: rnd() < 0.3 ? 'sunglasses' : 'none' }); }
+  function cmRivals(c) {
+    c.rivals = c.rivals || [];
+    var old = c.rivals.filter(function (r) { return r.stage !== c.stage && r.w + r.l > 0; }).sort(function (a2, b2) { return (b2.w + b2.l) - (a2.w + a2.l); })[0];
+    var n = RV_SET.n, said = function (r) { var v = rvView(c, r); cmNews('Old rivals ' + v.a + ' and ' + v.b + ' have moved up too. The rivalry continues.', true); };
+    if (c.world) {   // rivals are real teams in the player world; old rivals who moved up to her level keep the rivalry
+      var W = c.world, keep = old && rnd() < RV_SET.carry && old.pa && cmTeamOf(W, [old.pa, old.pb]);
+      W.P.forEach(function (p) { delete p.rv; });   // last stage's rivalries are over
+      if (keep && keep.p[0].m === keep.p[1].i && wdLvl(keep.p[0], W.y) === cmLvl(c)) { keep.p.forEach(function (p) { p.rv = 1; }); var mw = JSON.parse(JSON.stringify(old)); mw.id = 'r' + cmAbsW(c).toString(36) + 'm'; mw.stage = c.stage; c.rivals.push(mw); n = RV_SET.n - 1; said(mw); }
+      for (var wi = 0; wi < n; wi++) { var R = cmWorldRival(c); if (R) { R.id += wi; c.rivals.push(R); } }
+      return;
+    }
+    if (old && rnd() < RV_SET.carry) { var mv = JSON.parse(JSON.stringify(old)); mv.id = 'r' + cmAbsW(c).toString(36) + 'm'; mv.stage = c.stage; mv.w = old.w; mv.l = old.l; c.rivals.push(mv); n = RV_SET.n - 1; said(mv); }
+    for (var i = 0; i < n; i++) { var a = oneOf(CM_LAST), b = oneOf(CM_LAST.filter(function (x) { return x !== a; })); c.rivals.push({ id: 'r' + cmAbsW(c).toString(36) + i, a: a, b: b, la: cmRandLook(), lb: cmRandLook(), edge: RV_SET.edge0 + Math.floor(rnd() * RV_SET.edgeN), w: 0, l: 0, stage: c.stage }); }
+  }
   // what the last training week actually gave: XP per skill, level-ups, the practice multiplier, ability progress, energy
   function cmEarnedHtml() {
     var c = CM, L = c.lastWk; if (!L || L.y !== c.year || L.w !== c.week - 1) return '';
@@ -13938,22 +13988,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmUntil() {
     var c = CM, wasInj = c.inj, n = 0;
     while (n++ < 60) { cmWeek(true, null, true); if (c.pending || c.retired || (!wasInj && c.inj) || (wasInj && !c.inj) || cmEventNow()) break; }
-  }
-  // ---- rivals: named pairs that keep showing up at this level, with a head-to-head record
-  function cmRandLook() { var rp = function (k) { return LOOKS[k][Math.floor(rnd() * LOOKS[k].length)]; }; return Object.assign({}, BASE_LOOK, { hair: rp('hair'), hc: LOOKS.hc[1 + Math.floor(rnd() * 5)], sk: rp('sk'), top: oneOf(['tank', 'tee', 'jersey']), shorts: rp('shorts'), head: rnd() < 0.4 ? rp('head') : 'none', headc: rp('headc'), glasses: rnd() < 0.3 ? 'sunglasses' : 'none' }); }
-  function cmRivals() {
-    var c = CM; c.rivals = c.rivals || [];
-    var old = c.rivals.filter(function (r) { return r.stage !== c.stage && r.w + r.l > 0; }).sort(function (a2, b2) { return (b2.w + b2.l) - (a2.w + a2.l); })[0];
-    var n = 2;
-    if (c.world) {   // rivals are real teams in the player world; old rivals who moved up to her level keep the rivalry
-      var W = c.world, keep = old && rnd() < 0.6 && old.pa && cmTeamOf(W, [old.pa, old.pb]);
-      W.P.forEach(function (p) { delete p.rv; });   // last stage's rivalries are over
-      if (keep && keep.p[0].m === keep.p[1].i && wdLvl(keep.p[0], W.y) === cmLvl(c)) { keep.p.forEach(function (p) { p.rv = 1; }); var mw = JSON.parse(JSON.stringify(old)); mw.id = 'r' + cmAbsW(c).toString(36) + 'm'; mw.stage = c.stage; c.rivals.push(mw); n = 1; cmNews('Old rivals ' + mw.a + ' and ' + mw.b + ' have moved up too. The rivalry continues.', true); }
-      for (var wi = 0; wi < n; wi++) { var R = cmWorldRival(c); if (R) { R.id += wi; c.rivals.push(R); } }
-      return;
-    }
-    if (old && rnd() < 0.6) { var mv = JSON.parse(JSON.stringify(old)); mv.id = 'r' + cmAbsW(c).toString(36) + 'm'; mv.stage = c.stage; mv.w = old.w; mv.l = old.l; c.rivals.push(mv); n = 1; cmNews('Old rivals ' + mv.a + ' and ' + mv.b + ' have moved up too. The rivalry continues.', true); }
-    for (var i = 0; i < n; i++) { var a = oneOf(CM_LAST), b = oneOf(CM_LAST.filter(function (x) { return x !== a; })); c.rivals.push({ id: 'r' + cmAbsW(c).toString(36) + i, a: a, b: b, la: cmRandLook(), lb: cmRandLook(), edge: 2 + Math.floor(rnd() * 4), w: 0, l: 0, stage: c.stage }); }
   }
   // ---- season goals
   function cmNewGoals() {
@@ -14282,7 +14316,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       ptHistFix(c);   // and her partnership's history starts (src/30a, Stage 1)
       ptCpFix(c);   // and her chemistry splits into its three parts, and Lily gets a preferred court side (src/30a, Stage 3)
       if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank
-      if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
+      if (!c.retired && !c.rivals) { cmRivals(c); cmNewGoals(); }
+      rvHomeFix(c);   // and her rivals' names and looks live on their world players only (src/30f, docs/rivals.md Stage 0)
       cmWoFix(c);   // saved workouts (src/30): the old taper checkbox becomes the week-before-an-event choice
       if (c.wk7 || c.wkP) { c.wk7 = null; c.wkP = null; }   // the week plan and partner days were removed (Eli, Dec 15 2026: 7A, 5A): every week is Steady
       if (c.coach) coSeatOut(c);   // a coach seat saved inside her career (Dec 13 builds) ends: Coach Mode is its own mode now (src/36c)
@@ -14300,7 +14335,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (c.diff) cmNews('Challenge for this career: ' + cmDiffTxt(c) + '.');
     cmNews('Happy 12th birthday, Lily! Mom and Dad signed her up for her first beach club season.', true);
     c.pending = { type: 'partner', opts: cmPartnerChoice() };
-    cmRivals(); cmNewGoals(); migrate();
+    cmRivals(c); cmNewGoals(); migrate();
     save(); renderCM();
     try { guideMaybe(); } catch (x) {}   // first-five-minutes guide, once per device
   }
@@ -14509,7 +14544,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     var N = cmEventNow();
     if (N && N.q && !c.inj) {
-      var rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
+      var rv = rvViews(c);
       return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('flag', 12) + (cmDay(c) < CM_EVDAY ? ' EVENT ON SATURDAY' : ' EVENT TODAY') + '</span><span class="tchip" style="background:var(' + (CM_TIERC[N.tier] || '--sand') + ')">' + (CM_TIERL[N.tier] || '') + '</span></div><div class="mdname px">' + esc(N.name.toUpperCase()) + '</div>' +
         '<div class="mini">' + (N.kind === 'dual' ? 'One match, 2 of 3 sets.' : EV_FMT[N.fmt || 'pool'].d(N.rounds.length, N)) + '</div>' + cmVersus(N) +
         (rv.length ? '<div class="rivwatch">' + icon('swords', 12) + ' Rivals in the field: ' + rv.map(function (r) { return esc(r.a + ' / ' + r.b); }).join(', ') + '</div>' : '') +
@@ -14587,7 +14622,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     hd = P && P.type === 'spec' ? ['SPECIALIZATION', 'Who does Lily become?'] : P && P.type === 'partner' ? ['PARTNER DRAFT', 'Pick who Lily plays with this season'] : P && P.type === 'recruit' ? ['OFFER LETTERS', 'Choose where she plays next'] : P && P.type === 'choice' ? ['DECISION', 'Something needs an answer'] : P && P.type === 'retire' ? ['LAST DANCE', 'The end of the road'] :
       E && !E.done ? ['MATCH DAY', esc(E.name) + ' · ' + esc(evRd(E))] : E && E.done ? [esc(E.finish.toUpperCase()), esc(E.name)] : N && N.q && !c.inj ? ['EVENT WEEK', esc(N.name) + (N.fmt && N.fmt !== 'pool' ? ' · ' + EV_FMT[N.fmt].l : '')] :
       c.inj ? ['RECOVERY', 'Out ' + c.inj + ' week' + (c.inj > 1 ? 's' : '')] : ['TRAINING WEEK', nx ? esc(nx.name) + ' in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : 'Off-season'];
-    var g = c.goals ? c.goals.list : [], gd = g.filter(function (x) { return x.done; }).length, rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
+    var g = c.goals ? c.goals.list : [], gd = g.filter(function (x) { return x.done; }).length, rv = rvViews(c);
     var T = [['goals', 'flag', 'Goals', gd + ' / ' + g.length, g.filter(function (x) { return !x.done; }).map(function (x) { return esc(x.t); })[0] || 'All done this season'],
       ['rivals', 'swords', 'Rivals', rv.length ? rv.reduce(function (a, r) { return a + r.w; }, 0) + '-' + rv.reduce(function (a, r) { return a + r.l; }, 0) : '-', rv.length ? esc(rv.map(function (r) { return r.a.split(' ')[0]; }).join(', ')) : 'None yet'],
       ['season', 'trophy', 'Season', c.season.w + '-' + c.season.l, esc(cmRankLbl()) + (c.season.best ? ' · best: ' + esc(c.season.best) : '')],
@@ -14690,7 +14725,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return esc(show == null ? nm : show) + '<button type="button" class="rnbtn" data-act="rn" data-k="' + k + '" aria-label="Rename ' + esc(nm) + '" title="Rename">\u270E</button>';
   }
   function cmTeamScreen() {
-    var c = CM, p = ptView(c), rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
+    var c = CM, p = ptView(c), rv = rvViews(c);
     var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' PARTNER</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + cmRnHtml(ptHome(c) ? c.partner.wid : 'pt', p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
       '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
       (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + cmChemHtml(c, p) + cmPartnerPros(p, true) + cmPartnerHist(c) + '</section>' : '';
@@ -14700,9 +14735,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }).join('') + '</section>' : '';
     return partner + cmPlayHtml() + rivals;
   }
-  function cmRivalNm(c, r, f) {   // a rival's name, with Rename when she is a world player
+  function cmRivalNm(c, r, f) {   // a rival's name (r: her view, src/30f), with Rename when she is a world player
     var p = c.world && r['p' + f] != null ? wdById(c.world, r['p' + f]) : null;
-    return p ? cmRnHtml(p.i, p.n, r[f]) : esc(r[f]);
+    return p ? cmRnHtml(p.i, p.n) : esc(r[f]);
   }
 
   /* ---- career: profile, trophies, achievements, seasons, messages, settings ---- */
