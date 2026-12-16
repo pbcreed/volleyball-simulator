@@ -14873,7 +14873,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!O) return '';
     var RVv = rvView(c, rvById(c, O.riv)), ex = !RVv && O.tid ? ptExIn(c, O.tid) : null, q, h;
     if (RVv) { q = rvPre(c, RVv); var L = RVv.last;
-      h = '<span class="px rvt">RIVALS</span> Head-to-head <b>' + RVv.w + '-' + RVv.l + '</b>' + (L ? '. Last time: ' + (L.res === 'W' ? 'Lily won' : 'they won') + ' ' + esc(L.sets) + ' at ' + esc(L.ev) + (L.rd && L.rd !== 'Match' ? ' (' + esc(L.rd.toLowerCase()) + ')' : '') + ' in ' + L.y + '.' : '. First meeting.'); }
+      h = '<span class="px rvt">RIVALS</span> Head-to-head <b>' + RVv.w + '-' + RVv.l + '</b>' + (L ? '. Last time: ' + (L.res === 'W' ? 'Lily won' : 'they won') + ' ' + esc(L.sets) + ' at ' + esc(L.ev) + (L.rd && L.rd !== 'Match' ? ' (' + esc(/^KOB /.test(L.rd) ? 'game ' + L.rd.slice(4) : L.rd.toLowerCase()) + ')' : '') + ' in ' + L.y + '.' : '. First meeting.'); }
     else if (ex && ex.end === 'hard') { q = rvExPre(c, ex);
       h = '<span class="px rvt">FORMER PARTNER</span> ' + esc(ex.n) + ' and Lily played together ' + (ex.y0 === ex.y1 ? 'in ' + ex.y0 : ex.y0 + ' to ' + ex.y1) + ' (' + ex.w + '-' + ex.l + '). Since the split: <b>' + (ex.vw || 0) + '-' + (ex.vl || 0) + '</b>.'; }
     else if (rd === 'Final') { var ids = cmNoteIds(O.tid), V = ids ? ids.map(function (id) { return vsOf(c, id); }).filter(Boolean) : [], w = 0, l = 0; V.forEach(function (v) { w = Math.max(w, v.w); l = Math.max(l, v.l); });
