@@ -68,6 +68,8 @@
   function cmGoalAsk(c) { if (c.partner && !c.partner.sub && !c.retired) c.pending = { type: 'choice', id: 909, q: cmGoalQ(c) }; }
   function cmChoiceMaybe() {
     var c = CM; if (c.pending || c.retired || c.inj || (c.ev && !c.ev.done) || rnd() > 0.13) return;
+    var sc = ptSceneDue(c); if (sc && ptSceneSeen(c, cmPtPsK(c) + sc)) { c.pending = { type: 'choice', id: 930 + sc, q: cmSceneQ(c, sc) }; return; }   // a scene with her instead (src/31a)
+    var ok = ptOwnDue(c); if (ok) { ptOwnAsked(c, ok); c.pending = { type: 'choice', id: 940 + PT_OWN.k.indexOf(ok), q: cmOwnQ(c, ok) }; return; }   // her own story instead, once a season
     if (ptRqDue(c)) { var rq = cmRequestQ(c); if (rq) { ptRqAsked(c); c.pending = { type: 'choice', id: 900 + rq.k, q: rq }; return; } }   // her request instead (src/30a)
     var pool = CM_CHOICES.map(function (q, i) { return i; }).filter(function (i) { var q = CM_CHOICES[i]; return q.s === 'all' || q.s === c.stage; });
     if (c.lastChoice != null) pool = pool.filter(function (i) { return i !== c.lastChoice; });
@@ -88,6 +90,7 @@
     }
     if (fx.ch && c.partner) ptChem(c, fx.ch);
     if (fx.rq) ptRqYes(c);
+    if (fx.own != null) ptOwnAnswer(c, fx.own);
     if (fx.blk) cmPS(c).blk = fx.blk;
     if (fx.goal) ptGoalSet(c, fx.goal, cmRank());
     if (fx.lv && c.partner && c.partner.lv) c.partner.lv.st = fx.lv;
@@ -167,7 +170,7 @@
     if (!P || P.type !== 'choice') return '';
     var q = cmChoiceQ(P); if (!q) return '';
     var gr = ST_GREET[q.w] || ['Hey.'];
-    return stHtml({ name: ST_NAME[q.w] || q.w, text: gr[P.id % gr.length] + ' ' + q.t, opts: q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + ' stOpt" data-act="choice" data-i="' + i + '"><span>' + esc(o[0]) + '</span><small>' + esc(cmFxTxt(o[1])) + '</small></button>'; }).join('') });
+    return stHtml({ name: ST_NAME[q.w] || q.w, text: (q.ng ? '' : gr[P.id % gr.length] + ' ') + q.t, opts: q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + ' stOpt" data-act="choice" data-i="' + i + '"><span>' + esc(o[0]) + '</span><small>' + esc(cmFxTxt(o[1])) + '</small></button>'; }).join('') });
   }
   function cmChoiceHtml(P) {
     var q = cmChoiceQ(P); if (!q) return '';

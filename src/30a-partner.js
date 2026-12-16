@@ -224,6 +224,51 @@
   function ptRqAsked(c) { var r = c.partner; r.rq = { at: ptAbsW(c), n: ((r.rq && r.rq.n) || 0) + 1, yes: (r.rq && r.rq.yes) || 0 }; }
   function ptRqYes(c) { var r = c.partner; if (r && r.rq) r.rq.yes++; }
 
+  /* ---- Round 2, Stage 2 (docs/rivals.md, 6C and 7C): the partner as a person ----
+     c.partner.sc    scenes reached with this partner (0 to PT_LV.length): one at each chemistry level, in order
+     c.scn           the scenes Lily has had in her career, as type and level ('fb1'): each is told once
+     c.partner.sat   absolute week of the last scene or story question of hers (they keep PT_OWN.gap weeks apart)
+     c.partner.own   her own story this season: { y, k (a PT_OWN.k kind), at (absolute week asked), a (Lily's answer, 0 or 1), done (1: its ending was told) }
+     c.ownY, c.ownK  the year and kind of the last such story in Lily's career: one a year whoever the partner is, and the next is another kind
+     Both take the place of a weekly story question, as her requests do (cmChoiceMaybe, src/31), so a career gets no
+     extra questions. Neither draws dice. Lily's answers move Trust, which the leaving rule above already reads. */
+  var PT_LV = [30, 60, 90];   // the chemistry levels
+  var PT_OWN = { k: ['slump', 'scare', 'offer', 'goal'], gap: 4, end: 4, slumpN: 6, slumpW: 0.4 };
+  function ptReal(c) { var r = c && c.partner; return r && !r.sub && r.h ? r : null; }
+  function ptQuiet(c, r) { var at = Math.max(r.sat || 0, ptAbsW({ year: r.h.y0, week: r.h.w0 })); return ptAbsW(c) - at >= PT_OWN.gap; }
+  // the scene that is due (1 to PT_LV.length), or 0: chemistry has reached the next level she hasn't had a scene for
+  function ptSceneDue(c) {
+    var r = ptReal(c); if (!r || c.pending || c.retired) return 0;
+    var n = r.sc || 0; return n < PT_LV.length && (r.chem || 0) >= PT_LV[n] && (!r.sat || ptQuiet(c, r)) ? n + 1 : 0;
+  }
+  // the scene is reached: true when it is shown (key: her type and the level, as 'fb1'). A scene Lily has already had with
+  // an earlier partner of the same type is passed over without a question, so no scene is ever told twice in a career.
+  function ptSceneSeen(c, key) {
+    var r = c.partner; r.sc = (r.sc || 0) + 1;
+    if (key) { var S = c.scn || (c.scn = []); if (S.indexOf(key) >= 0) return false; S.push(key); }
+    r.sat = ptAbsW(c); return true;
+  }
+  // her own story: which kinds fit now. A slump needs a real one (their record since the last pick).
+  function ptOwnKinds(c) {
+    var r = ptReal(c); if (!r) return [];
+    var w = r.h.sw || 0, n = w + (r.h.sl || 0), L = n >= PT_OWN.slumpN && w / n < PT_OWN.slumpW ? ['slump'] : [];
+    return L.concat(['scare', 'offer', 'goal']).filter(function (k) { return k !== c.ownK; });
+  }
+  // the kind that is due, or null: one a season, not while she is thinking of leaving, a real slump first, otherwise
+  // fixed by who she is and the year
+  function ptOwnDue(c) {
+    var r = ptReal(c); if (!r || c.pending || c.retired || r.lv || c.ownY === c.year || !ptQuiet(c, r)) return null;
+    var K = ptOwnKinds(c); if (!K.length) return null;
+    return K[0] === 'slump' ? 'slump' : K[hashN((c.world ? c.world.seed : 0) + ':own:' + (r.wid || 0) + ':' + c.year) % K.length];
+  }
+  function ptOwnAsked(c, k) { var r = c.partner; r.own = { y: c.year, k: k, at: ptAbsW(c) }; c.ownY = c.year; c.ownK = k; r.sat = ptAbsW(c); }
+  function ptOwnAnswer(c, i) { var o = c.partner && c.partner.own; if (o && o.a == null) o.a = i ? 1 : 0; }
+  // her story's ending, once, PT_OWN.end weeks after Lily answered: returns the story, or null
+  function ptOwnEnds(c) {
+    var r = ptReal(c), o = r && r.own; if (!o || o.done || o.a == null || ptAbsW(c) - o.at < PT_OWN.end) return null;
+    o.done = 1; return o;
+  }
+
   /* ---- Stage 2 (docs/partners.md, 3B and 4C): she can leave at season end, and in college and the pros Lily asks anyone ---- */
   // Leaving: at most once a season, 4 to 8 weeks before the next partner pick, when she is well ahead of Lily, the season
   // is going badly or chemistry is low. Each reason adds to the chance she raises it; the warning always comes first.

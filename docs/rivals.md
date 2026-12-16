@@ -1,6 +1,6 @@
 # Rivals, friends and the partner as a person
 
-**Status:** the design is **approved** (Eli, 2026-12-16, his picks from the options page https://claude.ai/artifact/DUHdFxv5kcS7mdvhZKt1pt: "Do it all"). It is built in the stages in section 3, one pull request per stage. **Stages 0 and 1 are built** (`src/30f-rivals.js`, checked by `tests/rivals.js`): read a rival with `rvView(c, r)`. As each stage lands, a section "as built" is added below, as in [`partners.md`](partners.md).
+**Status:** the design is **approved** (Eli, 2026-12-16, his picks from the options page https://claude.ai/artifact/DUHdFxv5kcS7mdvhZKt1pt: "Do it all"). It is built in the stages in section 3, one pull request per stage. **Stages 0, 1 and 2 are built** (rivals: `src/30f-rivals.js`, checked by `tests/rivals.js`; the partner's scenes and story: `src/30a-partner.js` and `src/31a-partner-story.js`, checked by `tests/partners.js`): read a rival with `rvView(c, r)`. As each stage lands, a section "as built" is added below, as in [`partners.md`](partners.md).
 **For Lily only.** Coach Mode keeps its own rules ([`coach-mode.md`](coach-mode.md)); the two share the personality types (`src/18a`).
 
 Read this before you change rival code, the feed's rival lines, the Team screen's Rivals panel, or the partner pieces listed here (scenes, her own story, named steps, personality). How partners work today: [`partners.md`](partners.md). How rivals work today: section 5.
@@ -83,3 +83,22 @@ Story only: nothing here touches a match or draws dice. Three seeded careers are
 - **Types shown (the display half of 7B).** The partner card and rivals show the personality type every world player already has (`rvPs`, the badge is Coach Mode's `coPsBadge`). Her mood (`CM_TRAITS`) still does what it did; Stage 5 replaces it.
 - **Former partners (5B).** When a partnership ends, `rvExEnd` marks how: she left after Lily wished her well (`warm`), she left after "Talk it through" failed (`hard`), or Lily picked someone else while she was invested (`hard`: chemistry 60 or more after 20 or more matches, `RV_EX`). Anything else is left unmarked. Saved on the former partner (`c.exes[i].end`). A hard split gets a news line (not a stop for Continue: a stop changes the presses, and with them the day's dice), a row under Rivals on Team (the two newest), her own line before and after a match (`rvExPre`, `rvExPost`), and Lily's record against her since (`vw`, `vl`, `vlast`). She gets no lift and is met only when the draw brings her.
 
+## 8. Stage 2 as built (2026-12-16)
+
+No match rule changed. A scene or her own story is asked through the weekly story question (the same 13-in-100 week, `cmChoiceMaybe` in `src/31`), ahead of her requests and the ordinary questions, so a career gets no extra questions. Neither draws dice. The rules are in `src/30a` and the words in `src/31a-partner-story.js`. Checks: `partners` (the rules, the words, fair answers) and `partner-story` (the screens). Fixture `v143-lily-partner-story.json`.
+
+- **Chemistry levels.** `PT_LV` is 30, 60 and 90. Stage 5 names the same three levels.
+- **Scenes (6C).** When chemistry reaches the next level with this partner, the next story question is a scene (`ptSceneDue`): what she says is written for her personality type (`PT_SCENE`, 8 types by 3 levels: how she plays, something she doesn't tell people, what the team is to her). Lily has two answers, the same for every type at a level (`PT_SCENE_O`): more Trust, or a little less Trust with something for Lily (Mental XP or energy). Scenes come in order and at least 4 weeks apart. `c.partner.sc` counts the levels reached with this partner.
+- **A scene is told once in a career.** `c.scn` lists the scenes Lily has had, by type and level. A new partner of a type she has already had that scene with reaches the level without a question (`ptSceneSeen`), so a player who changes partner every season does not read the same lines again.
+- **Her own story (7C).** Once a year (`c.ownY`), after at least 4 weeks together and not while she is thinking of leaving, one story question is hers (`ptOwnDue`): a passing slump (only in a real one: under 40% wins after 6 or more matches since the last pick), a sore shoulder, an offer from another player, or a serving goal. Otherwise the kind is fixed by who she is and the year, and never the same kind two years running (`c.ownK`). Two fair answers each (`PT_OWN_T`). Four weeks after Lily answers, a line in the inbox tells how it ended, by her answer (`ptOwnEnds`, no question). The sore shoulder never becomes an injury and the offer never makes her leave by itself: those stay with the rules that exist.
+- **What the answers do.** Trust, energy and a little XP, through the same effects a story question already has (`cmApplyFx`), shown on the buttons. Trust is one of the three chemistry parts, and chemistry is what the leaving rule reads (a reason to leave under 25, and the chance a talk keeps her). That is the only link to leaving.
+- **Team.** The partner card shows the scenes reached (three dots) and this year's story, with tooltips.
+- **Old saves.** A partnership already above a level gets its scenes one at a time, in order. Nothing is repaired on load.
+- **Measured** (seeded careers, age 12 to 26, six seeds each way, before and after):
+
+| Careers | Questions asked | Of those: scenes, her story | Wins | OVR at 26 |
+|---|---|---|---|---|
+| First option everywhere (a new partner every season) | 87.7 before, 88.2 after | 8.2 and 13.8 | 38.7% before, 35.0% after | 67.6 before, 66.8 after |
+| Always "Stay together" (one partner all career) | 85.2 before, 85.0 after | 3.0 and 13.3 | 13.0% before, 14.6% after | 60.7 before, 60.9 after |
+
+  The week a question comes is decided exactly as before; the small differences in the count come from careers taking different paths once a question differs. Wins between seeds range from 31% to 50% before the change, so both rows are inside the spread, one a little down and one a little up. Scenes and her story take the place of about 10 ordinary questions and 9 requests in a career.
