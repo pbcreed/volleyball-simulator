@@ -5818,7 +5818,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var KR_FOCUS = { see: 0.6, adj: 0.1 };   // What if on her attack (Eli, Dec 10, 12C): her read's noise times see; her chance to see the block move plus adj
   // Eli, Dec 16 (5A): the abilities she can press in a key rally's menu, when her ability is on Manual: the first of ks she has
   function krPressK(p, ks) { if (!p || p._spm !== 'manual' || !p.spec) return null; for (var i = 0; i < ks.length; i++) if (p.spec[ks[i]] && SPEC[ks[i]] && KR_PRESS.k.indexOf(ks[i]) >= 0) return ks[i]; return null; }
-  var KR_LOCK = { per: 4.5, max: 4, cap: 36 };   // Target Lock: pressure on the passer's pass per stack, at most max stacks and cap in all (Eli, Dec 16, 7C: per was 3; cap only reached when pressed)
+  var KR_LOCK = { per: 3, max: 4, cap: 36 };   // Target Lock: pressure on the passer's pass per stack, at most max stacks and cap in all (cap only reached when pressed). Eli, Dec 16 (7C): stronger waits for the weekly re-tune (4.5 tipped the world formula check)
   function krAsk(m, kind, ev, info, done) {
     m.n = (m.n || 0) + 1;
     SPM.ball = null;   // a press lasts one ball: her next touch ends it

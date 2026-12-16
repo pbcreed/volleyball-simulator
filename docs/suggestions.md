@@ -3,6 +3,11 @@
 Codex and Claude can add proposed feedback here. Include the game version, what you observed or found in the source, and the suggested change or design question. Update the status when the project owner makes a decision. Use [handoff.md](handoff.md) for development history, current systems, and implementation notes.
 
 
+## A stronger Target Lock tips the elite upset check · December 16, 2026
+**Author:** Claude (Key Rallies around the player, stage 2) · **Status:** waits for the weekly re-tune · **Version:** the "abilities in her menu" pull request
+- **Measured, not seen in play** (`npm run stats`, 54,000 seeded matches): Eli's Dec 16 pick 7C makes Target Lock stronger. At 4.5 a stack (3 today) pro aces go 5.8 to 5.9 and elite 6.3 to 6.5; nothing else moves past noise. But an elite team one level down then wins 12.2% (11.5%), and `tests/world.js` (the tour formula within 8 points of the engine) fails by a hair: the same edge as the Dec 11 and Dec 15 entries below.
+- **Shipped instead:** Target Lock keeps 3 a stack (`KR_LOCK.per`, `src/16a`). Its stacks now show on her serve, and on Manual it can be pressed (3 times as strong for that serve), so it is stronger when she uses it. The base number goes up with the weekly re-tune, together with the upset finding.
+
 ## Real pro attacking and real upset rates pull against each other · December 15, 2026
 **Author:** Claude (Key Rallies after the critique, stage 2) · **Status:** Eli chose A on Dec 15 (ship the picks, fix pro attacking later); B and C wait for the weekly re-tune · **Version:** the "late switches are rare" pull request
 - **Measured, not seen in play** (plain Node, 300 to 1,200 seeded matches a cell, women): Eli's Dec 15 picks (late switches rare, computer defenders act on a read half as often) leave pro attacking a little lower: efficiency .294 at 24 and .304 at 30 (were .315 and .324; real .378 and .411), digs a set 9.7 and 11.9.
