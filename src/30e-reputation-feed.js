@@ -57,9 +57,7 @@
     champ: ['Fans: "Champions! What a run."', 'Fans: "Nobody could stop Lily this weekend."', 'Fans: "Trophy secured. Who\'s next?"', 'Fans: "That final was unreal."'],
     deep: ['Fans: "So close. Next time."', 'Fans: "Great run this weekend, proud of you."', 'Fans: "That semifinal was a battle."'],
     early: ['Fans: "Tough weekend. Bounce back."', 'Fans: "Shake it off, Lily."', 'Fans: "Off day. It happens to everyone."'],
-    mate: ['"Best partner on the beach. Love this team."', '"We did it! Couldn\'t ask for a better partner."', '"That one is going on the wall."'],
-    rivW: ['"Enjoy it. We\'ll see you again."', '"Good match. Not over yet."', '"You got us this time."'],
-    rivL: ['"Same result next time."', '"That\'s how it\'s done."', '"Better luck next time."']
+    mate: ['"Best partner on the beach. Love this team."', '"We did it! Couldn\'t ask for a better partner."', '"That one is going on the wall."']
   };
   function cmFeedPick(c, L, key) {
     var i = hashN(key) % L.length, last = c.news && c.news[0] && c.news[0].t;
@@ -72,4 +70,4 @@
     cmNews(t);
     if (fin === 'champ' && !E.sub && c.partner) cmNews(ptFirst(c) + ': ' + cmFeedPick(c, FEED.mate, k + ':m'));
   }
-  function cmFeedRival(c, R2, win) { cmNews(R2.a.split(' ')[0] + ' (rival): ' + cmFeedPick(c, win ? FEED.rivW : FEED.rivL, c.year + ':' + c.week + ':' + R2.id)); }
+  function cmFeedRival(c, V, win, was) { var L = rvPost(c, V, win, was || 0); cmNews(L.who + ' (rival): "' + L.t + '"'); }   // her line comes from the history (src/30f)

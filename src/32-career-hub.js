@@ -81,6 +81,7 @@
     if (/^Fans: /.test(t)) return ['Fans', '#E2574A'];
     if (/^Sponsor: /.test(t)) return ['Sponsor', '#C9921C'];
     if (/^\w+ \(rival\): /.test(t)) return [t.split(' (rival)')[0] + ' (rival)', '#6A4FB3'];
+    if (/^\w+ \(former partner\): /.test(t)) return [t.split(' (former partner)')[0] + ' (former partner)', '#6A4FB3'];
     if (t.indexOf(pn + ': "') === 0) return [pn, '#1E9E95'];
     if (/Rival|rivals/.test(t)) return ['Rival watch', '#6A4FB3'];
     if (/Injury|Cleared/.test(t)) return ['Trainer', '#E8862E'];
@@ -194,7 +195,7 @@
       var rd = evRd(E);
       return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('ball', 12) + ' MATCH DAY</span><span class="tchip" style="background:var(' + (CM_TIERC[E.tier] || '--sand') + ')">' + (CM_TIERL[E.tier] || '') + '</span></div><div class="mdname px">' + esc(E.name.toUpperCase()) + '</div>' + (E.kind === 'dual' ? '' : cmSteps(E)) +
         '<div class="mini">Next: <b>' + rd + '</b> · ' + LENS[evLen(E)].l + (E.sub ? ' · ' + esc(E.sub.name) + (E.fmt === 'kotb' ? ' is her partner this game' : ' is subbing in') : '') + '</div>' +
-        (function () { var O0 = cmNextOpp(), I0 = O0 && O0.idn && OPP_ID[O0.idn]; return stakesHtml(evStakes(E), cmFinTxt(E)) + '<div class="scoutmini"><span class="px">NEXT</span><b>' + esc(O0.oppN) + '</b><span>' + (I0 ? esc(I0.n) + '. ' + esc(I0.d) : 'No clear team identity.') + '</span>' + (cmHasCoach(C.cm) ? '<div class="row"><button type="button" class="btn ghost" data-act="hub" data-v="scout">Scouting report</button></div>' : '') + '</div>'; })() +
+        (function () { var O0 = cmNextOpp(), I0 = O0 && O0.idn && OPP_ID[O0.idn]; return stakesHtml(evStakes(E), cmFinTxt(E)) + cmIntroHtml(c, E, O0, rd) + '<div class="scoutmini"><span class="px">NEXT</span><b>' + esc(O0.oppN) + '</b><span>' + (I0 ? esc(I0.n) + '. ' + esc(I0.d) : 'No clear team identity.') + '</span>' + (cmHasCoach(C.cm) ? '<div class="row"><button type="button" class="btn ghost" data-act="hub" data-v="scout">Scouting report</button></div>' : '') + '</div>'; })() +
         '<div class="row2"><button type="button" class="btn big gobtn" data-act="watch">' + icon('ball', 14) + (BOX ? ' Watch from here' : ' Watch') + '</button><button type="button" class="btn big ghost" data-act="sim">' + (BOX ? 'Skip to result' : 'Sim match') + '</button></div>' + (E.kind === 'dual' ? '' : '<button type="button" class="btn ghost wide" data-act="simall">Sim the rest of the event</button>') + '</section>';
     }
     if (E && E.done) {
@@ -385,18 +386,49 @@
   }
   function cmTeamScreen() {
     var c = CM, p = ptView(c), rv = rvViews(c);
-    var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' PARTNER</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + cmRnHtml(ptHome(c) ? c.partner.wid : 'pt', p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
+    var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' PARTNER</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + cmRnHtml(ptHome(c) ? c.partner.wid : 'pt', p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span>' + cmPsHtml(c, ptHome(c) ? c.partner.wid : 0) + '<div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
       '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
       (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + cmChemHtml(c, p) + cmPartnerPros(p, true) + cmPartnerHist(c) + '</section>' : '';
-    var rivals = rv.length ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + rv.map(function (r) {
-      var lead = r.w > r.l ? 'Lily leads' : r.w < r.l ? 'They lead' : r.w + r.l ? 'Dead even' : 'Haven\'t met yet';
-      return '<div class="rival"><div class="rsprs">' + sprC(r.la, tok('--opp'), 'idle', 'mid', -1, 2) + sprC(r.lb, tok('--opp'), 'idle', 'mid', -1, 3) + '</div><div class="rinfo"><b>' + cmRivalNm(c, r, 'a') + ' / ' + cmRivalNm(c, r, 'b') + '</b><div class="mini">' + lead + ' · they play up about ' + r.edge + ' against her</div></div><div class="h2h px"><b>' + r.w + '-' + r.l + '</b><span>H2H</span></div></div>';
+    var exr = rvExHard(c).filter(function (e) { return c.world && wdById(c.world, e.wid); }).slice(0, RV_EX.show);
+    var rivals = rv.length || exr.length ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + rv.map(function (r) {
+      var lead = r.w > r.l ? 'Lily leads' : r.w < r.l ? 'They lead' : r.w + r.l ? 'Dead even' : 'Haven\'t met yet', run = rvRun(r.r);
+      return '<div class="rival"><div class="rsprs">' + sprC(r.la, tok('--opp'), 'idle', 'mid', -1, 2) + sprC(r.lb, tok('--opp'), 'idle', 'mid', -1, 3) + '</div><div class="rinfo"><b>' + cmRivalNm(c, r, 'a') + ' / ' + cmRivalNm(c, r, 'b') + '</b><div class="mini">' + lead + (Math.abs(run) >= 2 ? ' · ' + (run > 0 ? 'Lily has won ' : 'they have won ') + Math.abs(run) + ' in a row' : '') + ' · they play up about ' + r.edge + ' against her</div><div class="rps">' + cmPsHtml(c, r.pa) + cmPsHtml(c, r.pb) + '</div></div><div class="h2h px"><b>' + r.w + '-' + r.l + '</b><span>H2H</span></div>' + cmRivalPage(c, r) + '</div>';
+    }).join('') + exr.map(function (e) {
+      return '<div class="rival"><div class="rsprs">' + sprC(cmWdLook(wdById(c.world, e.wid)), tok('--opp'), 'idle', 'mid', -1, 2) + '</div><div class="rinfo"><b>' + esc(wdById(c.world, e.wid).n) + '</b><div class="mini">Former partner (' + (e.y0 === e.y1 ? e.y0 : e.y0 + '-' + e.y1) + ', ' + e.w + '-' + e.l + ' together) · the split was hard</div><div class="rps">' + cmPsHtml(c, e.wid) + '</div></div><div class="h2h px"><b>' + (e.vw || 0) + '-' + (e.vl || 0) + '</b><span>SINCE</span></div></div>';
     }).join('') + '</section>' : '';
     return partner + cmPlayHtml() + rivals;
   }
   function cmRivalNm(c, r, f) {   // a rival's name (r: her view, src/30f), with Rename when she is a world player
     var p = c.world && r['p' + f] != null ? wdById(c.world, r['p' + f]) : null;
     return p ? cmRnHtml(p.i, p.n) : esc(r[f]);
+  }
+  // a player's personality type as a badge with its tooltip (the types are Coach Mode's, src/18a); nothing without a world player
+  function cmPsHtml(c, wid) { var T = rvPs(c, wid); return T ? coPsBadge(T) : ''; }
+  // a rival's page (docs/rivals.md, 9B), folded under her row: every meeting, what Lily has scouted, their season
+  function cmRivalPage(c, r) {
+    var M = rvMeets(r.r), k = 'rv' + r.id, W = c.world, o = '';
+    o += M.length ? '<table><thead><tr><th>Year</th><th>Event</th><th>Result</th></tr></thead><tbody>' + M.map(function (m) { return '<tr><td>' + m.y + '</td><td>' + esc(m.ev) + (m.rd && m.rd !== 'Match' ? '<div class="mini">' + esc(m.rd) + '</div>' : '') + '</td><td><b class="' + (m.res === 'W' ? 'up' : 'dn') + '">' + (m.res === 'W' ? 'Won' : 'Lost') + '</b><div class="mini">' + esc(m.sets) + '</div></td></tr>'; }).join('') + '</tbody></table>' + (r.w + r.l > M.length ? '<div class="mini">Older meetings are in the head-to-head only.</div>' : '') : '<div class="mini">No meetings yet.</div>';
+    var N = r.pa && r.pb ? cmNotesOf(c, r.pa + '-' + r.pb) : null, dots = function (v) { return segBar(Math.min(1, v / CM_NOTES.cap) * 100, CM_NOTES.cap, 'var(--leg)'); };
+    o += '<div class="mini rvh"><span class="tt" tabindex="0"' + tipA('Scouted', 'What Lily has learned of each player from playing her: her favourite shots, her block calls and where she serves. It fades a little each year. It sharpens her reads in a key rally; no result changes.') + '>Scouted</span></div>' + (N ? [r.a, r.b].map(function (nm, i) { return '<div class="ebar cpb"><span class="mini">' + esc(rvFirst(nm)) + '</span><span class="mini">shots</span>' + dots(N[i].s) + '<span class="mini">calls</span>' + dots(N[i].c) + '<span class="mini">serves</span>' + dots(N[i].z) + '</div>'; }).join('') : '<div class="mini">Nothing yet. Notes come from playing them.</div>');
+    if (W) { var S = [r.pa, r.pb].map(function (id) { return wdById(W, id); }).filter(Boolean), res = S.length ? S[0].res.map(wdDec).filter(function (x) { return S.length < 2 || S[1].res.indexOf(wdEnc(x.wk, x.tier, x.fin)) >= 0; }) : [];
+      var ord = cmBestFin(res), t = res.filter(function (x) { return x.fin === 'champ'; }).length;
+      o += '<div class="mini rvh">Their last 12 months</div><div class="mini">' + (res.length ? res.length + ' event' + (res.length === 1 ? '' : 's') + ' together · ' + t + ' title' + (t === 1 ? '' : 's') + (ord ? ' · best: ' + esc(FINL[ord] || ord) : '') : 'No results together yet.') + '</div>'; }
+    return '<details class="fold rvpage"' + (cmFold[k] ? ' open' : '') + ' data-fold="' + k + '"><summary><span class="mini">History and scouting</span></summary><div class="box">' + o + '</div></details>';
+  }
+  // the best finish in a list of results (the order of FINL's keys, best first)
+  function cmBestFin(res) { var O = ['champ', 'final', 'kob2', 'third', 'semi', 'kob3', 'fourth', 'kob4', 'qf', 'r9', 'r13', 'r17', 'r19', 'r21', 'r25', 'r33', 'pool', 'early'], b = -1; res.forEach(function (x) { var i = O.indexOf(x.fin); if (i >= 0 && (b < 0 || i < b)) b = i; }); return b < 0 ? '' : O[b]; }
+  // before a rival, a former partner after a hard split, or a final: the story so far, on the match-day card (9C). Display only.
+  function cmIntroHtml(c, E, O, rd) {
+    if (!O) return '';
+    var RVv = rvView(c, rvById(c, O.riv)), ex = !RVv && O.tid ? ptExIn(c, O.tid) : null, q, h;
+    if (RVv) { q = rvPre(c, RVv); var L = RVv.last;
+      h = '<span class="px rvt">RIVALS</span> Head-to-head <b>' + RVv.w + '-' + RVv.l + '</b>' + (L ? '. Last time: ' + (L.res === 'W' ? 'Lily won' : 'they won') + ' ' + esc(L.sets) + ' at ' + esc(L.ev) + (L.rd && L.rd !== 'Match' ? ' (' + esc(L.rd.toLowerCase()) + ')' : '') + ' in ' + L.y + '.' : '. First meeting.'); }
+    else if (ex && ex.end === 'hard') { q = rvExPre(c, ex);
+      h = '<span class="px rvt">FORMER PARTNER</span> ' + esc(ex.n) + ' and Lily played together ' + (ex.y0 === ex.y1 ? 'in ' + ex.y0 : ex.y0 + ' to ' + ex.y1) + ' (' + ex.w + '-' + ex.l + '). Since the split: <b>' + (ex.vw || 0) + '-' + (ex.vl || 0) + '</b>.'; }
+    else if (rd === 'Final') { var ids = cmNoteIds(O.tid), V = ids ? ids.map(function (id) { return vsOf(c, id); }).filter(Boolean) : [], w = 0, l = 0; V.forEach(function (v) { w = Math.max(w, v.w); l = Math.max(l, v.l); });
+      h = '<span class="px rvt">FINAL</span> ' + esc(O.oppN) + '. ' + (w + l ? 'Lily is <b>' + w + '-' + l + '</b> against them.' : 'First time against this team.'); }
+    else return '';
+    return '<div class="rvbox intro">' + h + (q ? '<div class="rvq">' + esc(q.who) + ': "' + esc(q.t) + '"</div>' : '') + '</div>';
   }
 
   /* ---- career: profile, trophies, achievements, seasons, messages, settings ---- */
@@ -532,7 +564,7 @@
     else if (a === 'next') cmWeek(false);
     else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; if (!po || po.no) return;
       if (po.ask) { if (rnd() >= po.ask.p) { po.no = 1; cmNews(po.name + ' said no' + (po.ask.p < 0.35 ? ': she was a long shot.' : '. Lily can ask someone else.')); save(); renderCM(); return; } cmNews(po.name + ' said yes!', true); delete po.ask; }
-      c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); ptNewSeason(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; if (ptCoach(c)) cmNews('The team coach stays with ' + ptFirst(c) + '.'); ptEndHist(c); c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
+      c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); ptNewSeason(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; if (ptCoach(c)) cmNews('The team coach stays with ' + ptFirst(c) + '.'); var how = rvExEnd(c), wid0 = c.partner && c.partner.wid, nm0 = c.partner ? ptFirst(c) : ''; ptEndHist(c); if (how && wid0 && c.exes && c.exes[0] && c.exes[0].wid === wid0) { c.exes[0].end = how; if (how === 'hard') cmNews(nm0 + ' did not take the split well. She will be looking for Lily across the net.'); } c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
     else if (a === 'visit') { cmVisit = { i: +b.dataset.i, q: [] }; renderCM(); return; }
     else if (a === 'vq') { if (cmVisit && cmVisit.q.indexOf(b.dataset.v) < 0) cmVisit.q.push(b.dataset.v); renderCM(); return; }
     else if (a === 'vback') { cmVisit = null; renderCM(); return; }

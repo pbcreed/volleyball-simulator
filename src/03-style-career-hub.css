@@ -581,3 +581,6 @@ button.corow:hover, button.corow:focus-visible { background: color-mix(in srgb, 
 .rnbox { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .rnbox input { width: 12em; max-width: 100%; padding: 4px 6px; min-height: 0; font: inherit; }
 .rnbox .btn { padding: 4px 10px; min-height: 0; font-size: 12px; }
+/* rivals with a memory (docs/rivals.md Stage 1): type badges, a rival's page folded under her row, the match-day intro */
+.rival .rvpage { grid-column: 1 / -1; } .rps { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; } .rvh { margin-top: 8px; font-weight: 700; }
+.rvbox.intro { margin: 8px 0; }

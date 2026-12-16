@@ -1317,6 +1317,9 @@ button.corow:hover, button.corow:focus-visible { background: color-mix(in srgb, 
 .rnbox { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .rnbox input { width: 12em; max-width: 100%; padding: 4px 6px; min-height: 0; font: inherit; }
 .rnbox .btn { padding: 4px 10px; min-height: 0; font-size: 12px; }
+/* rivals with a memory (docs/rivals.md Stage 1): type badges, a rival's page folded under her row, the match-day intro */
+.rival .rvpage { grid-column: 1 / -1; } .rps { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; } .rvh { margin-top: 8px; font-weight: 700; }
+.rvbox.intro { margin: 8px 0; }
 /* ================= v107: strategy-game layout, cleaner chrome around the pixel art ================= */
 .ptitle .px { font-size: 10px; }
 .bad { color: var(--leg); } .pos { color: var(--good); font-weight: 600; } .neg { color: var(--leg); font-weight: 600; }
@@ -12161,7 +12164,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmPartnerChoice() {
     var c = CM, o = c.stage === 'youth' ? cmPartnerOffers() : cmAskList(c), r = c.partner;
     if (r && !r.sub) {
-      if (ptLeaving(c, cmOvr(c.s))) { var nm = ptView(c).name; r.lv = null; cmNews(nm + ' moves on to find a new partner. Time for Lily to find someone new.', true); return o; }
+      if (ptLeaving(c, cmOvr(c.s))) { var nm = ptView(c).name; r.end = r.lv && r.lv.st === 'go' ? 'warm' : 'hard'; r.lv = null; cmNews(nm + ' moves on to find a new partner. Time for Lily to find someone new.', true); return o; }
       if (r.lv) { cmNews(ptFirst(c) + ' decides to stay together.', true); r.lv = null; }
       o.push({ keep: true });
     }
@@ -12349,11 +12352,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       Object.keys(S.items).map(function (k) { var S2 = S.items[k], on = cmPerk(k), left = on ? c.perk[k] - cmAbsW(c) : 0, can = m >= S2.cost && !on;
         return '<div class="shopi' + (on ? ' on' : '') + '"><b>' + S2.n + '</b><span class="mini">' + S2.d + '</span><button type="button" class="btn ' + (can ? 'gobtn' : 'ghost') + '" data-act="buy" data-k="' + k + '"' + (can ? '' : ' disabled') + '>' + (on ? left + ' wk left' : money(S2.cost)) + '</button></div>'; }).join('') + '</div></section>';
   }
-  function cmTrash(R) {
-    var d = R.w - R.l, h = hashN(R.id + ':' + (R.w + R.l));
-    var L = d < -1 ? ['Same result as last time?', "You're not ready for us.", 'We own this matchup.', 'Bring your partner some water, they look tired already.'] : d > 1 ? ["Not this time. We've been watching film.", 'Enjoy it while it lasts.', 'Every streak ends.', "We've been waiting for this one."] : R.w + R.l === 0 ? ['So you\'re the one everyone talks about.', 'Heard a lot about you. We\'ll see.', 'Hope you brought your A game.'] : ["This one's ours.", 'Tiebreaker. Let\'s go.', 'Back and forth. Today it ends.'];
-    return L[h % L.length];
-  }
   function cmMatchMul(base) { var c = CM, E = c.ev; return cmXpMul(base) * 0.6 * (E && E.sub ? 1 : ptXpm(c)); }
   function cmXpMul(base) { return clamp(1 + (base - cmOvr(CM.s)) / 14, 0.45, 2.2); }
   function cmAbNote(k, th) { cmNews(th >= 1 ? 'Lily has mastered the ' + ABIL[k].n.toLowerCase() + '.' : ABIL[k].n + ' is getting reliable (' + Math.round(th * 100) + '%).', th >= 1); }
@@ -12424,7 +12422,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (tip2) tip += ' ' + tip2;
     if (ptCoach(c) && us.length > 1 && !(c.ev && c.ev.sub)) { var wp = us[0].pass <= us[1].pass ? 0 : 1, wn = wp ? us[1].name : 'Lily', sn = wp ? 'Lily' : us[1].name; tip += ' Team coach: they will serve ' + wn + ' (Pass ' + us[wp].pass + '). ' + wn + ' sets her feet early and passes to the middle; ' + sn + ' takes more court.'; }
     var RV = rvView(c, rvById(c, O.riv)), rvH = '';
-    if (RV) { var lead = RV.w - RV.l, tt = cmTrash(RV);
+    if (RV) { var lead = RV.w - RV.l, tt = rvPre(c, RV).t;
       rvH = '<div class="rvbox"><span class="px rvt">RIVALS</span> Head-to-head <b>' + RV.w + '-' + RV.l + '</b>' + (RV.last ? '. Last time: ' + (RV.last.res === 'W' ? 'Lily won' : 'they won') + ' ' + esc(RV.last.sets) + ' at ' + esc(RV.last.ev) + (RV.last.rd && RV.last.rd !== 'Match' ? ' (' + esc(RV.last.rd.toLowerCase()) + ')' : '') + ' in ' + RV.last.y + '.' : '. First meeting.') + '<div class="rvq">' + esc(RV.a.split(' ')[0]) + ': "' + esc(tt) + '"</div></div>'; }
     var xm = cmXpMul(O.base); tip += ' Match XP vs this team: x' + xm.toFixed(1) + (xm >= 1.15 ? ' (they are better, she learns more)' : xm <= 0.8 ? ' (an easy draw teaches little)' : '') + '.';
     var IDX = O.idn && OPP_ID[O.idn], idH = IDX ? '<div class="idnbox"><span class="px idnt">' + esc(IDX.n.toUpperCase()) + '</span><span>' + esc(IDX.d) + '</span><span class="idnc"><b>Counter:</b> ' + esc(IDX.tip) + '</span></div>' : '<div class="mini">No clear team identity: they just play.</div>';
@@ -12483,7 +12481,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     cmNews((win ? 'Won ' : 'Lost ') + sets + ' · ' + E.name + (rd ? ' (' + rd + ')' : '') + ' · ' + st.k + ' kills, ' + st.dig + ' digs, ' + st.ace + ' aces' + (ups.length ? ' · +' + ups.join(', +') : ''));
     if (!E.sub && c.partner) ptMatch(c, win, E.name);
     var exO = opp0 && ptExIn(c, opp0.tid); if (exO) cmNews((win ? 'Beat' : 'Lost to') + ' her old partner ' + exO.n.split(' ')[0] + '\'s team.');
-    if (riv) { var R2 = rvById(c, riv.id); if (R2) { rvResult(c, R2, win, { y: c.year, ev: E.name, rd: rd, res: win ? 'W' : 'L', sets: sets }); var V2 = rvView(c, R2); cmNews('Rivalry: ' + (win ? 'beat ' : 'lost to ') + V2.a + ' and ' + V2.b + '. Head-to-head now ' + R2.w + '-' + R2.l + '.', true); cmFeedRival(c, V2, win); } }
+    var mt = { y: c.year, ev: E.name, rd: rd, res: win ? 'W' : 'L', sets: sets };
+    if (opp0 && opp0.tid) vsAdd(c, opp0.tid, win, sets, rd);   // her record against every player she meets (src/30f)
+    if (exO && exO.end === 'hard') { rvExMeet(exO, win, mt); var xl = rvExPost(c, exO, win); cmNews(xl.who + ' (former partner): "' + xl.t + '"'); }
+    if (riv) { var R2 = rvById(c, riv.id); if (R2) { var was = rvRun(R2); rvResult(c, R2, win, mt); var V2 = rvView(c, R2); cmNews('Rivalry: ' + (win ? 'beat ' : 'lost to ') + V2.a + ' and ' + V2.b + '. Head-to-head now ' + R2.w + '-' + R2.l + '.', true); cmFeedRival(c, V2, win, was); } }
     if (win) cmRepWin(c, base);
     cmAdvanceEvent(win); cmGoals(); cmAch(); save(); renderCM();
   }
@@ -13743,9 +13744,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     champ: ['Fans: "Champions! What a run."', 'Fans: "Nobody could stop Lily this weekend."', 'Fans: "Trophy secured. Who\'s next?"', 'Fans: "That final was unreal."'],
     deep: ['Fans: "So close. Next time."', 'Fans: "Great run this weekend, proud of you."', 'Fans: "That semifinal was a battle."'],
     early: ['Fans: "Tough weekend. Bounce back."', 'Fans: "Shake it off, Lily."', 'Fans: "Off day. It happens to everyone."'],
-    mate: ['"Best partner on the beach. Love this team."', '"We did it! Couldn\'t ask for a better partner."', '"That one is going on the wall."'],
-    rivW: ['"Enjoy it. We\'ll see you again."', '"Good match. Not over yet."', '"You got us this time."'],
-    rivL: ['"Same result next time."', '"That\'s how it\'s done."', '"Better luck next time."']
+    mate: ['"Best partner on the beach. Love this team."', '"We did it! Couldn\'t ask for a better partner."', '"That one is going on the wall."']
   };
   function cmFeedPick(c, L, key) {
     var i = hashN(key) % L.length, last = c.news && c.news[0] && c.news[0].t;
@@ -13758,14 +13757,14 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     cmNews(t);
     if (fin === 'champ' && !E.sub && c.partner) cmNews(ptFirst(c) + ': ' + cmFeedPick(c, FEED.mate, k + ':m'));
   }
-  function cmFeedRival(c, R2, win) { cmNews(R2.a.split(' ')[0] + ' (rival): ' + cmFeedPick(c, win ? FEED.rivW : FEED.rivL, c.year + ':' + c.week + ':' + R2.id)); }
+  function cmFeedRival(c, V, win, was) { var L = rvPost(c, V, win, was || 0); cmNews(L.who + ' (rival): "' + L.t + '"'); }   // her line comes from the history (src/30f)
   /* ---------- Lily's rivals (docs/rivals.md) ----------
      Stage 0, one home: a rival is two world players (src/17). Who they are (name, look) lives on the world player; the
      career keeps only the rivalry: c.rivals[] = { id, pa, pb (world ids), edge, w, l, last, stage, idn }.
      Everything else reads a rival through rvView(c, r), as the partner is read through ptView. A rival with no world
      players (a career that ended before the world, Dec 6) keeps her saved copies (a, b, la, lb), and the view returns those.
      Rules here use only the world, the career's dice and the helpers in RV_NEEDS: tests/rivals.js runs them in plain Node. */
-  var RV_NEEDS = ['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmTeamOf', 'cmNews', 'CM_LAST', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdTeams', 'wdR', 'wdLvl'];
+  var RV_NEEDS = ['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmTeamOf', 'cmNews', 'CM_LAST', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdTeams', 'wdR', 'wdLvl', 'psOf'];
   // n: rivals a stage. edge: how far above herself a rival plays against Lily (edge0 to edge0 + edgeN - 1 rating points), bigAdd more in
   // semifinals and finals. meet: the chance a rival is the next opponent (meetBig in semifinals, finals and duals). carry: the chance
   // the most-played rival of the last stage stays one when the pair has moved up too. near: picked from the teams nearest her target.
@@ -13785,7 +13784,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // a world team that is one of her current rivals (either order)
   function cmRivalOf(c, t) { var a = t.p[0].i, b = t.p[1].i; return rvNow(c).filter(function (r) { return (r.pa === a && r.pb === b) || (r.pa === b && r.pb === a); })[0] || null; }
   // a match against a rival is over: the head-to-head and the last meeting
-  function rvResult(c, r, win, last) { r[win ? 'w' : 'l']++; r.last = last; return r; }
+  // one meeting with Lily: the head-to-head, the last result, the kept meetings (newest first) and the run. The one place a meeting is written.
+  function rvResult(c, r, win, last) {
+    var M = rvMeets(r), s = rvRun(r);
+    r[win ? 'w' : 'l']++; r.ms = [last].concat(M).slice(0, RV_MS); r.st = win ? (s > 0 ? s + 1 : 1) : (s < 0 ? s - 1 : -1); r.last = last; return r;
+  }
   // an older save, once: the copies of a rival's names and looks go, now that her world players hold them. A look she was
   // shown with stays hers (it becomes the world player's kept look when she had none).
   function rvHomeFix(c) {
@@ -13824,6 +13827,88 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     if (old && rnd() < RV_SET.carry) { var mv = JSON.parse(JSON.stringify(old)); mv.id = 'r' + cmAbsW(c).toString(36) + 'm'; mv.stage = c.stage; mv.w = old.w; mv.l = old.l; c.rivals.push(mv); n = RV_SET.n - 1; said(mv); }
     for (var i = 0; i < n; i++) { var a = oneOf(CM_LAST), b = oneOf(CM_LAST.filter(function (x) { return x !== a; })); c.rivals.push({ id: 'r' + cmAbsW(c).toString(36) + i, a: a, b: b, la: cmRandLook(), lb: cmRandLook(), edge: RV_SET.edge0 + Math.floor(rnd() * RV_SET.edgeN), w: 0, l: 0, stage: c.stage }); }
+  }
+
+  /* ---- Stage 1 (docs/rivals.md): rivals with a memory. Story only: nothing below touches a match or draws dice. ----
+     r.ms   her meetings with Lily, newest first (at most RV_MS): { y, ev, rd, res, sets }
+     r.st   the run: +n Lily's wins in a row, -n her losses
+     r.ll   the last line a rival said after a match (the next is never the same)
+     c.vs   Lily's record against every world player she has met, by id: [won, lost, close, late rounds, knocked her out, year]
+     c.exes[i].end   how that partnership ended: 'hard' (she left unhappy, or was dropped while she was invested) or 'warm'
+                     (wished well). A hard one is a rival: vw, vl (Lily's record against her since), vlast, ll. */
+  var RV_MS = 12, RV_VS_MAX = 400;
+  var RV_EX = { chem: 60, min: 20, show: 2 };   // dropped while invested: chemistry at least chem after at least min matches together; Team shows the newest `show`
+  function rvClose(sets) { var S = String(sets || '').split(','), z = (S[S.length - 1] || '').split('-'); return S.length >= 3 || Math.abs((+z[0] || 0) - (+z[1] || 0)) <= 2; }
+  function rvRun(r) { return r.st != null ? r.st : r.last ? (r.last.res === 'W' ? 1 : -1) : 0; }
+  function rvMeets(r) { return r.ms || (r.last ? [r.last] : []); }
+  // her record against every player across the net (a world team's id is "id-id")
+  function vsAdd(c, tid, win, sets, rd) {
+    var ids = String(tid || '').split('-'); if (ids.length !== 2 || !ids[0] || !ids[1]) return;
+    var V = c.vs || (c.vs = {}), cl = rvClose(sets) ? 1 : 0, late = rvBig(rd) ? 1 : 0, ko = !win && rd && rd !== 'Match' && !/^Pool/.test(rd) ? 1 : 0;
+    ids.forEach(function (id) { var v = V[id] || (V[id] = [0, 0, 0, 0, 0, 0]); v[win ? 0 : 1]++; v[2] += cl; v[3] += late; v[4] += ko; v[5] = c.year || 0; });
+    var all = Object.keys(V); if (all.length > RV_VS_MAX) all.sort(function (a, b) { return V[a][5] - V[b][5] || (V[a][0] + V[a][1]) - (V[b][0] + V[b][1]); }).slice(0, all.length - RV_VS_MAX).forEach(function (id) { delete V[id]; });
+  }
+  function vsOf(c, id) { var v = c && c.vs && c.vs[id]; return v ? { w: v[0], l: v[1], cl: v[2], lt: v[3], ko: v[4], y: v[5] } : null; }
+  // who is speaking: a world player's personality type (src/18a), or null without a world
+  function rvPs(c, id) { var p = c && c.world && id ? wdById(c.world, id) : null; return p ? psOf(c.world, p) : null; }
+  // What a rival says. A line is a fact from the history plus a few words in her own voice (her personality type).
+  // pre: before a match. w: after Lily won. l: after Lily lost.
+  var RV_SAY = {
+    fb: { pre: 'Let\'s go. Right now.', w: 'I hate this. See you soon.', l: 'Yes! That\'s how we play!' },
+    ic: { pre: 'We\'ll see.', w: 'Noted.', l: 'As expected.' },
+    ge: { pre: 'We have a plan for you.', w: 'We\'ll fix it.', l: 'The plan worked.' },
+    wh: { pre: 'We put the hours in for this.', w: 'Back to work.', l: 'The work paid off.' },
+    pf: { pre: 'We cleaned up every mistake.', w: 'Too many errors from us.', l: 'Almost a clean match.' },
+    cp: { pre: 'I want this one.', w: 'I won\'t forget this.', l: 'I needed that.' },
+    fs: { pre: 'Should be fun.', w: 'Good game. Fun one.', l: 'That was a good day.' },
+    gl: { pre: 'Good luck to you both.', w: 'You two played well.', l: 'Proud of my partner today.' }
+  };
+  var RV_NTH = ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'];
+  function rvVoice(ps, k) { return (RV_SAY[ps && ps.k] || RV_SAY.ic)[k]; }
+  function rvFirst(n) { return String(n || '').split(' ')[0]; }
+  // before a match: { who, t }. Reads only; the same history always gives the same line.
+  function rvPre(c, v) {
+    var r = v.r, M = rvMeets(r), s = rvRun(r), last = M[0], yr = M.filter(function (m) { return m.y === c.year; }).length + 1, f;
+    if (!M.length && !(r.w + r.l)) f = 'First time across the net.';
+    else if (yr >= 3) f = (RV_NTH[yr] || 'One more') + ' time this season.';
+    else if (s <= -2) f = 'That\'s ' + (-s) + ' in a row for us.';
+    else if (s >= 2) f = 'You\'ve beaten us ' + s + ' straight.';
+    else if (last && rvBig(last.rd)) f = 'We remember that ' + last.rd.toLowerCase() + ' at ' + last.ev + '.';
+    else if (last && rvClose(last.sets)) f = 'Last time came down to a couple of points.';
+    else if (r.l - r.w >= 2) f = 'We lead ' + r.l + '-' + r.w + '.';
+    else if (r.w - r.l >= 2) f = 'You lead ' + r.w + '-' + r.l + '.';
+    else f = r.w + '-' + r.l + ' between us.';
+    return { who: rvFirst(v.a), t: f + ' ' + rvVoice(rvPs(c, r.pa), 'pre') };
+  }
+  // after a match (call it after rvResult): { who, t }. The line said is remembered, so the next one differs.
+  function rvPost(c, v, win, was) {
+    var r = v.r, s = rvRun(r), last = rvMeets(r)[0], f;
+    if (win) f = r.w === 1 && r.l > 0 ? 'You finally got one.' : was <= -2 ? 'The run had to end sometime.' : s >= 3 ? s + ' straight for you.' : last && rvClose(last.sets) ? 'A couple of points in it.' : r.w + '-' + r.l + ' now.';
+    else f = r.l === 1 && r.w > 0 ? 'First one for us.' : was >= 2 ? 'Your run is over.' : s <= -3 ? (-s) + ' in a row.' : last && rvClose(last.sets) ? 'Close, but ours.' : r.l + '-' + r.w + ' to us now.';
+    var k = win ? 'w' : 'l', who = v.a, t = f + ' ' + rvVoice(rvPs(c, r.pa), k);
+    if (t === r.ll) { who = v.b; t = f + ' ' + rvVoice(rvPs(c, r.pb), k); if (t === r.ll) t = f; }
+    r.ll = t;
+    return { who: rvFirst(who), t: t };
+  }
+  // ---- former partners (5B): a hard split makes a rival
+  // how the partnership that is ending ends: she left ('warm' if Lily wished her well, 'hard' if the talk failed), or Lily
+  // picked someone else while she was invested ('hard'); otherwise nothing is marked
+  function rvExEnd(c) {
+    var r = c.partner, h = r && r.h; if (!r || r.sub) return null;
+    if (r.end) return r.end;
+    return h && (r.chem || 0) >= RV_EX.chem && h.w + h.l >= RV_EX.min ? 'hard' : null;
+  }
+  function rvExHard(c) { return (c.exes || []).filter(function (e) { return e.end === 'hard' && e.wid; }); }
+  function rvExMeet(e, win, last) { e[win ? 'vw' : 'vl'] = (e[win ? 'vw' : 'vl'] || 0) + 1; e.vlast = last; }
+  function rvExPre(c, e) {
+    var n = (e.vw || 0) + (e.vl || 0), f = !n ? 'Strange to be on this side of the net.' : (e.vl || 0) > (e.vw || 0) ? 'I know every shot you have.' : (e.vw || 0) > (e.vl || 0) ? 'You\'ve changed your game. I noticed.' : (e.vw || 0) + '-' + (e.vl || 0) + ' since we split.';
+    return { who: rvFirst(e.n), t: f + ' ' + rvVoice(rvPs(c, e.wid), 'pre') };
+  }
+  function rvExPost(c, e, win) {
+    var f = win ? 'You were always good.' : 'I told you I\'d be fine.', k = win ? 'w' : 'l', t = f + ' ' + rvVoice(rvPs(c, e.wid), k);
+    if (t === e.ll) t = (e.vw || 0) + '-' + (e.vl || 0) + ' since we split. ' + rvVoice(rvPs(c, e.wid), k);
+    e.ll = t;
+    return { who: rvFirst(e.n), t: t };
   }
   // what the last training week actually gave: XP per skill, level-ups, the practice multiplier, ability progress, energy
   function cmEarnedHtml() {
@@ -14447,6 +14532,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (/^Fans: /.test(t)) return ['Fans', '#E2574A'];
     if (/^Sponsor: /.test(t)) return ['Sponsor', '#C9921C'];
     if (/^\w+ \(rival\): /.test(t)) return [t.split(' (rival)')[0] + ' (rival)', '#6A4FB3'];
+    if (/^\w+ \(former partner\): /.test(t)) return [t.split(' (former partner)')[0] + ' (former partner)', '#6A4FB3'];
     if (t.indexOf(pn + ': "') === 0) return [pn, '#1E9E95'];
     if (/Rival|rivals/.test(t)) return ['Rival watch', '#6A4FB3'];
     if (/Injury|Cleared/.test(t)) return ['Trainer', '#E8862E'];
@@ -14560,7 +14646,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var rd = evRd(E);
       return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('ball', 12) + ' MATCH DAY</span><span class="tchip" style="background:var(' + (CM_TIERC[E.tier] || '--sand') + ')">' + (CM_TIERL[E.tier] || '') + '</span></div><div class="mdname px">' + esc(E.name.toUpperCase()) + '</div>' + (E.kind === 'dual' ? '' : cmSteps(E)) +
         '<div class="mini">Next: <b>' + rd + '</b> · ' + LENS[evLen(E)].l + (E.sub ? ' · ' + esc(E.sub.name) + (E.fmt === 'kotb' ? ' is her partner this game' : ' is subbing in') : '') + '</div>' +
-        (function () { var O0 = cmNextOpp(), I0 = O0 && O0.idn && OPP_ID[O0.idn]; return stakesHtml(evStakes(E), cmFinTxt(E)) + '<div class="scoutmini"><span class="px">NEXT</span><b>' + esc(O0.oppN) + '</b><span>' + (I0 ? esc(I0.n) + '. ' + esc(I0.d) : 'No clear team identity.') + '</span>' + (cmHasCoach(C.cm) ? '<div class="row"><button type="button" class="btn ghost" data-act="hub" data-v="scout">Scouting report</button></div>' : '') + '</div>'; })() +
+        (function () { var O0 = cmNextOpp(), I0 = O0 && O0.idn && OPP_ID[O0.idn]; return stakesHtml(evStakes(E), cmFinTxt(E)) + cmIntroHtml(c, E, O0, rd) + '<div class="scoutmini"><span class="px">NEXT</span><b>' + esc(O0.oppN) + '</b><span>' + (I0 ? esc(I0.n) + '. ' + esc(I0.d) : 'No clear team identity.') + '</span>' + (cmHasCoach(C.cm) ? '<div class="row"><button type="button" class="btn ghost" data-act="hub" data-v="scout">Scouting report</button></div>' : '') + '</div>'; })() +
         '<div class="row2"><button type="button" class="btn big gobtn" data-act="watch">' + icon('ball', 14) + (BOX ? ' Watch from here' : ' Watch') + '</button><button type="button" class="btn big ghost" data-act="sim">' + (BOX ? 'Skip to result' : 'Sim match') + '</button></div>' + (E.kind === 'dual' ? '' : '<button type="button" class="btn ghost wide" data-act="simall">Sim the rest of the event</button>') + '</section>';
     }
     if (E && E.done) {
@@ -14751,18 +14837,49 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function cmTeamScreen() {
     var c = CM, p = ptView(c), rv = rvViews(c);
-    var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' PARTNER</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + cmRnHtml(ptHome(c) ? c.partner.wid : 'pt', p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
+    var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' PARTNER</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + cmRnHtml(ptHome(c) ? c.partner.wid : 'pt', p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span>' + cmPsHtml(c, ptHome(c) ? c.partner.wid : 0) + '<div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
       '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
       (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + cmChemHtml(c, p) + cmPartnerPros(p, true) + cmPartnerHist(c) + '</section>' : '';
-    var rivals = rv.length ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + rv.map(function (r) {
-      var lead = r.w > r.l ? 'Lily leads' : r.w < r.l ? 'They lead' : r.w + r.l ? 'Dead even' : 'Haven\'t met yet';
-      return '<div class="rival"><div class="rsprs">' + sprC(r.la, tok('--opp'), 'idle', 'mid', -1, 2) + sprC(r.lb, tok('--opp'), 'idle', 'mid', -1, 3) + '</div><div class="rinfo"><b>' + cmRivalNm(c, r, 'a') + ' / ' + cmRivalNm(c, r, 'b') + '</b><div class="mini">' + lead + ' · they play up about ' + r.edge + ' against her</div></div><div class="h2h px"><b>' + r.w + '-' + r.l + '</b><span>H2H</span></div></div>';
+    var exr = rvExHard(c).filter(function (e) { return c.world && wdById(c.world, e.wid); }).slice(0, RV_EX.show);
+    var rivals = rv.length || exr.length ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + rv.map(function (r) {
+      var lead = r.w > r.l ? 'Lily leads' : r.w < r.l ? 'They lead' : r.w + r.l ? 'Dead even' : 'Haven\'t met yet', run = rvRun(r.r);
+      return '<div class="rival"><div class="rsprs">' + sprC(r.la, tok('--opp'), 'idle', 'mid', -1, 2) + sprC(r.lb, tok('--opp'), 'idle', 'mid', -1, 3) + '</div><div class="rinfo"><b>' + cmRivalNm(c, r, 'a') + ' / ' + cmRivalNm(c, r, 'b') + '</b><div class="mini">' + lead + (Math.abs(run) >= 2 ? ' · ' + (run > 0 ? 'Lily has won ' : 'they have won ') + Math.abs(run) + ' in a row' : '') + ' · they play up about ' + r.edge + ' against her</div><div class="rps">' + cmPsHtml(c, r.pa) + cmPsHtml(c, r.pb) + '</div></div><div class="h2h px"><b>' + r.w + '-' + r.l + '</b><span>H2H</span></div>' + cmRivalPage(c, r) + '</div>';
+    }).join('') + exr.map(function (e) {
+      return '<div class="rival"><div class="rsprs">' + sprC(cmWdLook(wdById(c.world, e.wid)), tok('--opp'), 'idle', 'mid', -1, 2) + '</div><div class="rinfo"><b>' + esc(wdById(c.world, e.wid).n) + '</b><div class="mini">Former partner (' + (e.y0 === e.y1 ? e.y0 : e.y0 + '-' + e.y1) + ', ' + e.w + '-' + e.l + ' together) · the split was hard</div><div class="rps">' + cmPsHtml(c, e.wid) + '</div></div><div class="h2h px"><b>' + (e.vw || 0) + '-' + (e.vl || 0) + '</b><span>SINCE</span></div></div>';
     }).join('') + '</section>' : '';
     return partner + cmPlayHtml() + rivals;
   }
   function cmRivalNm(c, r, f) {   // a rival's name (r: her view, src/30f), with Rename when she is a world player
     var p = c.world && r['p' + f] != null ? wdById(c.world, r['p' + f]) : null;
     return p ? cmRnHtml(p.i, p.n) : esc(r[f]);
+  }
+  // a player's personality type as a badge with its tooltip (the types are Coach Mode's, src/18a); nothing without a world player
+  function cmPsHtml(c, wid) { var T = rvPs(c, wid); return T ? coPsBadge(T) : ''; }
+  // a rival's page (docs/rivals.md, 9B), folded under her row: every meeting, what Lily has scouted, their season
+  function cmRivalPage(c, r) {
+    var M = rvMeets(r.r), k = 'rv' + r.id, W = c.world, o = '';
+    o += M.length ? '<table><thead><tr><th>Year</th><th>Event</th><th>Result</th></tr></thead><tbody>' + M.map(function (m) { return '<tr><td>' + m.y + '</td><td>' + esc(m.ev) + (m.rd && m.rd !== 'Match' ? '<div class="mini">' + esc(m.rd) + '</div>' : '') + '</td><td><b class="' + (m.res === 'W' ? 'up' : 'dn') + '">' + (m.res === 'W' ? 'Won' : 'Lost') + '</b><div class="mini">' + esc(m.sets) + '</div></td></tr>'; }).join('') + '</tbody></table>' + (r.w + r.l > M.length ? '<div class="mini">Older meetings are in the head-to-head only.</div>' : '') : '<div class="mini">No meetings yet.</div>';
+    var N = r.pa && r.pb ? cmNotesOf(c, r.pa + '-' + r.pb) : null, dots = function (v) { return segBar(Math.min(1, v / CM_NOTES.cap) * 100, CM_NOTES.cap, 'var(--leg)'); };
+    o += '<div class="mini rvh"><span class="tt" tabindex="0"' + tipA('Scouted', 'What Lily has learned of each player from playing her: her favourite shots, her block calls and where she serves. It fades a little each year. It sharpens her reads in a key rally; no result changes.') + '>Scouted</span></div>' + (N ? [r.a, r.b].map(function (nm, i) { return '<div class="ebar cpb"><span class="mini">' + esc(rvFirst(nm)) + '</span><span class="mini">shots</span>' + dots(N[i].s) + '<span class="mini">calls</span>' + dots(N[i].c) + '<span class="mini">serves</span>' + dots(N[i].z) + '</div>'; }).join('') : '<div class="mini">Nothing yet. Notes come from playing them.</div>');
+    if (W) { var S = [r.pa, r.pb].map(function (id) { return wdById(W, id); }).filter(Boolean), res = S.length ? S[0].res.map(wdDec).filter(function (x) { return S.length < 2 || S[1].res.indexOf(wdEnc(x.wk, x.tier, x.fin)) >= 0; }) : [];
+      var ord = cmBestFin(res), t = res.filter(function (x) { return x.fin === 'champ'; }).length;
+      o += '<div class="mini rvh">Their last 12 months</div><div class="mini">' + (res.length ? res.length + ' event' + (res.length === 1 ? '' : 's') + ' together · ' + t + ' title' + (t === 1 ? '' : 's') + (ord ? ' · best: ' + esc(FINL[ord] || ord) : '') : 'No results together yet.') + '</div>'; }
+    return '<details class="fold rvpage"' + (cmFold[k] ? ' open' : '') + ' data-fold="' + k + '"><summary><span class="mini">History and scouting</span></summary><div class="box">' + o + '</div></details>';
+  }
+  // the best finish in a list of results (the order of FINL's keys, best first)
+  function cmBestFin(res) { var O = ['champ', 'final', 'kob2', 'third', 'semi', 'kob3', 'fourth', 'kob4', 'qf', 'r9', 'r13', 'r17', 'r19', 'r21', 'r25', 'r33', 'pool', 'early'], b = -1; res.forEach(function (x) { var i = O.indexOf(x.fin); if (i >= 0 && (b < 0 || i < b)) b = i; }); return b < 0 ? '' : O[b]; }
+  // before a rival, a former partner after a hard split, or a final: the story so far, on the match-day card (9C). Display only.
+  function cmIntroHtml(c, E, O, rd) {
+    if (!O) return '';
+    var RVv = rvView(c, rvById(c, O.riv)), ex = !RVv && O.tid ? ptExIn(c, O.tid) : null, q, h;
+    if (RVv) { q = rvPre(c, RVv); var L = RVv.last;
+      h = '<span class="px rvt">RIVALS</span> Head-to-head <b>' + RVv.w + '-' + RVv.l + '</b>' + (L ? '. Last time: ' + (L.res === 'W' ? 'Lily won' : 'they won') + ' ' + esc(L.sets) + ' at ' + esc(L.ev) + (L.rd && L.rd !== 'Match' ? ' (' + esc(L.rd.toLowerCase()) + ')' : '') + ' in ' + L.y + '.' : '. First meeting.'); }
+    else if (ex && ex.end === 'hard') { q = rvExPre(c, ex);
+      h = '<span class="px rvt">FORMER PARTNER</span> ' + esc(ex.n) + ' and Lily played together ' + (ex.y0 === ex.y1 ? 'in ' + ex.y0 : ex.y0 + ' to ' + ex.y1) + ' (' + ex.w + '-' + ex.l + '). Since the split: <b>' + (ex.vw || 0) + '-' + (ex.vl || 0) + '</b>.'; }
+    else if (rd === 'Final') { var ids = cmNoteIds(O.tid), V = ids ? ids.map(function (id) { return vsOf(c, id); }).filter(Boolean) : [], w = 0, l = 0; V.forEach(function (v) { w = Math.max(w, v.w); l = Math.max(l, v.l); });
+      h = '<span class="px rvt">FINAL</span> ' + esc(O.oppN) + '. ' + (w + l ? 'Lily is <b>' + w + '-' + l + '</b> against them.' : 'First time against this team.'); }
+    else return '';
+    return '<div class="rvbox intro">' + h + (q ? '<div class="rvq">' + esc(q.who) + ': "' + esc(q.t) + '"</div>' : '') + '</div>';
   }
 
   /* ---- career: profile, trophies, achievements, seasons, messages, settings ---- */
@@ -14898,7 +15015,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (a === 'next') cmWeek(false);
     else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; if (!po || po.no) return;
       if (po.ask) { if (rnd() >= po.ask.p) { po.no = 1; cmNews(po.name + ' said no' + (po.ask.p < 0.35 ? ': she was a long shot.' : '. Lily can ask someone else.')); save(); renderCM(); return; } cmNews(po.name + ' said yes!', true); delete po.ask; }
-      c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); ptNewSeason(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; if (ptCoach(c)) cmNews('The team coach stays with ' + ptFirst(c) + '.'); ptEndHist(c); c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
+      c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); ptNewSeason(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; if (ptCoach(c)) cmNews('The team coach stays with ' + ptFirst(c) + '.'); var how = rvExEnd(c), wid0 = c.partner && c.partner.wid, nm0 = c.partner ? ptFirst(c) : ''; ptEndHist(c); if (how && wid0 && c.exes && c.exes[0] && c.exes[0].wid === wid0) { c.exes[0].end = how; if (how === 'hard') cmNews(nm0 + ' did not take the split well. She will be looking for Lily across the net.'); } c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
     else if (a === 'visit') { cmVisit = { i: +b.dataset.i, q: [] }; renderCM(); return; }
     else if (a === 'vq') { if (cmVisit && cmVisit.q.indexOf(b.dataset.v) < 0) cmVisit.q.push(b.dataset.v); renderCM(); return; }
     else if (a === 'vback') { cmVisit = null; renderCM(); return; }
