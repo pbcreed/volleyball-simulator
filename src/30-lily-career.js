@@ -498,13 +498,14 @@
     // the opponent was already scouted for this round (sometimes it's one of Lily's rivals)
     var rd = E.kind === 'dual' ? 'Match' : E.rounds[E.ri], O = cmNextOpp(), base = O.base, riv = rvById(c, O.riv);
     var oppN = O.oppN, them = JSON.parse(JSON.stringify(O.them)), pp = E.sub || ptView(c), us = [cmAsPlayer(c, true), cmAsPlayer(pp, false)];
+    rvAdaptApply(riv, them, O.tid);   // a rival plays Lily a little differently after each meeting (src/30f; her shifts add up to zero)
     if (E.wd) E.wd.cur = O.tid || null;
     hlNewMatch();   // (the round's opponent, E.opp, is used up when the result comes in: cmAfterMatch)
     // fit, chemistry's three parts and court side (src/30a, ptMatchFx): Trust -> morale, Rhythm -> the set, Communication -> calls and receive
     var MF = ptMatchFx(c, ({ great: 4, poor: -4 })[cmFit(c.arch, pp.arch)] || 0, !!E.sub), chem = MF.com;
     ptFxApply(us, MF);
     var len = evLen(E), stk = evStakes(E); rd = evRd(E);
-    var ps = cmPS(c), plan = autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: watch !== true, big: stk.big, opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, blocker: ps.blk === 'none' ? 'none' : ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' }, us, them);
+    var ps = cmPS(c), plan = autoPlan({ net: netOf('f', c.age), age: c.stage === 'youth' ? c.age : null, autoFire: watch !== true, big: rvBigOf(c, riv, stk.big), opp: idnPlan(O.idn, O.blk != null ? Object.assign(them.slice(), { _blk: O.blk }) : them), venue: cmVenue(E, rd), chem: chem, blocker: ps.blk === 'none' ? 'none' : ps.blk === 'clover' ? 'eli' : ps.blk === 'partner' ? 'partner' : E.sub ? (us[0].block >= us[1].block ? 'eli' : 'partner') : cmRole(c) === 'blocker' ? 'eli' : 'partner' }, us, them);
     var kn = cmNotesOf(c, O.tid); if (kn) plan.krNotes = kn;   // 2C: her notes on these two sharpen her reads in a key rally (no result changes)
     var L = { base: base, riv: riv ? riv.id : null, tid: O.tid || null, mult: cmMatchMul(base), crowd: (CM_CROWD[E.tier] != null ? CM_CROWD[E.tier] : 0.5) - (rd === 'Final' ? 0.15 : rd === 'Semifinal' ? 0.07 : 0), us: us, them: them, len: len, plan: plan, usLabel: 'Lily + ' + us[1].name, themLabel: (riv ? 'Rivals ' : '') + oppN + (O.idn && OPP_ID[O.idn] ? ' · ' + OPP_ID[O.idn].n : '') + ' (' + E.name + (E.kind === 'dual' ? '' : ' · ' + rd) + ')', evName: E.name };   // the match's recipe: what a watched match, or the clock's live box (src/34a), plays
     if (watch === 'box') { cmBoxStart(L); return; }
@@ -547,7 +548,12 @@
     var mt = { y: c.year, ev: E.name, rd: rd, res: win ? 'W' : 'L', sets: sets };
     if (opp0 && opp0.tid) vsAdd(c, opp0.tid, win, sets, rd);   // her record against every player she meets (src/30f)
     if (exO && exO.end === 'hard') { rvExMeet(exO, win, mt); var xl = rvExPost(c, exO, win); cmNews(xl.who + ' (former partner): "' + xl.t + '"'); }
-    if (riv) { var R2 = rvById(c, riv.id); if (R2) { var was = rvRun(R2); rvResult(c, R2, win, mt); var V2 = rvView(c, R2); cmNews('Rivalry: ' + (win ? 'beat ' : 'lost to ') + rvNames(V2) + '. Head-to-head now ' + R2.w + '-' + R2.l + '.', true); cmFeedRival(c, V2, win, was); } }
+    if (riv) { var R2 = rvById(c, riv.id); if (R2) {
+      var was = rvRun(R2), SK4 = rvStakes(c, R2), sk4 = win ? SK4.w : SK4.l, koL = !win && !!rd && rd !== 'Match' && !/^Pool/.test(rd);
+      if (win) cmRepAdd(c, sk4.rep); else cmRepDrop(c, sk4.rep);   // heat: what the match was worth outside the score (src/30f)
+      if (sk4.tru && !E.sub && c.partner) ptChem(c, win ? sk4.tru : -sk4.tru);
+      rvResult(c, R2, win, mt); rvHeatAdd(c, R2, mt, koL); if (opp0) rvAdapt(R2, rvStatOf(R2, M, opp0.tid));
+      var V2 = rvView(c, R2); cmNews('Rivalry: ' + (win ? 'beat ' : 'lost to ') + rvNames(V2) + '. Head-to-head now ' + R2.w + '-' + R2.l + '.' + (sk4.rep || sk4.tru ? ' Heat ' + SK4.h + ': reputation ' + (win ? '+' : '−') + sk4.rep + (sk4.tru ? ', Trust ' + (win ? '+' : '−') + sk4.tru : '') + '.' : ''), true); cmFeedRival(c, V2, win, was); } }
     else if (opp0 && opp0.tid && !(exO && exO.end === 'hard')) rvEarnMaybe(c, opp0.tid);   // a rivalry is earned from results (src/30f)
     if (win) cmRepWin(c, base);
     cmAdvanceEvent(win); cmGoals(); cmAch(); save(); renderCM();

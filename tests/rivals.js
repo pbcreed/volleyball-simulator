@@ -12,6 +12,10 @@
 //     hard split and a rival's own partner are never picked; two earned rivals at most; a cooled rivalry can come back.
 // 14. Stage 3: a rival's partner is whoever she plays with now; a new partner is a line in the inbox; an earned rivalry cools.
 // 15. Stage 3: an older save's rival pairs become earned rivalries once, with their records; pairs no longer freeze.
+// 16. Stage 4, heat: rises with a meeting (more when close, late or a knockout), cools by the week, the lifelong floor,
+//     never read into the save; what a match is worth scales with it and stays under a title; the pressure is capped.
+// 17. Stage 4, rivals adapt: read from her stat line, one point each for what was exposed and what worked, paid for by
+//     another skill (always zero-sum), capped, applied to her only; a pair without a person never adapts.
 // Run: node tests/rivals.js   (under 1 s)
 'use strict';
 const fs = require('node:fs');
@@ -44,7 +48,7 @@ const HELPERS = `
 `;
 function load() {
   const ctx = vm.createContext({});
-  const names = ['RV_NEEDS', 'RV_SET', 'rvBig', 'rvLift', 'rvNow', 'rvById', 'rvView', 'rvViews', 'cmRivalOf', 'rvResult', 'rvHomeFix', 'cmRivals', 'SK', 'rvMate', 'rvNames', 'RV_LIFE', 'RV_EARN', 'rvBy', 'rvLife', 'rvOf', 'rvLifeSet', 'rvRetire', 'rvEarnScore', 'rvEarned', 'rvEarnMaybe', 'rvWeek', 'rvPeopleFix', 'rvSkip', 'wdSeason', 'wdLvl', 'wdWeek', 'dice',
+  const names = ['RV_NEEDS', 'RV_SET', 'rvBig', 'rvLift', 'rvNow', 'rvById', 'rvView', 'rvViews', 'cmRivalOf', 'rvResult', 'rvHomeFix', 'cmRivals', 'SK', 'rvMate', 'rvNames', 'RV_LIFE', 'RV_EARN', 'rvBy', 'rvLife', 'rvOf', 'rvLifeSet', 'rvRetire', 'rvEarnScore', 'rvEarned', 'rvEarnMaybe', 'rvWeek', 'rvPeopleFix', 'rvSkip', 'RV_HEAT', 'rvHeat', 'rvHeatAdd', 'rvStakes', 'rvBigOf', 'RV_AD', 'rvAdaptRead', 'rvAdapt', 'rvAdaptApply', 'rvStatOf', 'rvAdaptTxt', 'wdSeason', 'wdLvl', 'wdWeek', 'dice',
     'wdNew', 'wdAdd', 'wdById', 'wdTeams', 'wdLilyPair', 'reseed', 'NEWS', 'cmOvr', 'cmWdLook',
     'rvClose', 'rvRun', 'rvMeets', 'vsAdd', 'vsOf', 'rvPs', 'rvPre', 'rvPost', 'rvExEnd', 'rvExHard', 'rvExMeet', 'rvExPre', 'rvExPost', 'RV_SAY', 'RV_EX', 'PS_TYPES'];
   vm.runInContext('(function () {' + HELPERS + src('17-world.js') + '\n' + src('18a-personality.js') + '\n' + src('30f-rivals.js') + '\nvar __n = 0, __r0 = rnd; rnd = function () { __n++; return __r0(); }; function dice() { return __n; }\nthis.api = {' + names.map((n) => n + ': ' + n).join(', ') + '};\n}).call(this);', ctx, { filename: 'rivals' });
@@ -52,7 +56,7 @@ function load() {
 }
 let A;
 try { A = load(); check(true, 'src/30f-rivals.js loads in plain Node with the world and its named helpers'); } catch (e) { check(false, 'loads in plain Node: ' + e.message); process.exit(1); }
-check(JSON.stringify(A.RV_NEEDS) === JSON.stringify(['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmNews', 'CM_LAST', 'CM_BDAY', 'SK', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdLvl', 'psOf', 'ptEx']), 'RV_NEEDS names exactly the helpers this check provides');
+check(JSON.stringify(A.RV_NEEDS) === JSON.stringify(['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmNews', 'CM_LAST', 'CM_BDAY', 'SK', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdLvl', 'psOf', 'ptEx', 'clamp']), 'RV_NEEDS names exactly the helpers this check provides');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const sheet = (v) => ({ serve: v, pass: v, set: v, hit: v, block: v, def: v, mental: v });
@@ -159,7 +163,7 @@ function young(seed) {
   const d0 = A.dice(); A.NEWS.length = 0;
   play(T[0], 2); check(A.rvEarnMaybe(c, tid(T[0])) === null && c.rivals.length === 0, 'two meetings are not a rivalry yet');
   play(T[0], 2); const snap = JSON.stringify(c.vs), r1 = A.rvEarnMaybe(c, tid(T[0]));
-  check(r1 && r1.k === 'earn' && [T[0].p[0].i, T[0].p[1].i].includes(r1.pa) && r1.w === 2 && r1.l === 2 && Object.keys(r1).sort().join() === 'id,k,l,pa,pm,w,y0' && A.wdById(c.world, r1.pa).k === 1 && JSON.stringify(c.vs) === snap && A.NEWS.length === 1 && A.dice() === d0,
+  check(r1 && r1.k === 'earn' && [T[0].p[0].i, T[0].p[1].i].includes(r1.pa) && r1.w === 2 && r1.l === 2 && Object.keys(r1).sort().join() === 'h,ha,id,k,l,pa,pm,w,y0' && A.wdById(c.world, r1.pa).k === 1 && JSON.stringify(c.vs) === snap && A.NEWS.length === 1 && A.dice() === d0,
     'four close semifinals, two each: a rivalry with one of them, starting from the record, no dice (' + (A.NEWS[0] || '') + ')');
   check(A.rvEarnMaybe(c, tid(T[0])) === null && c.rivals.length === 1 && A.rvMate(c, r1) === (r1.pa === T[0].p[0].i ? T[0].p[1].i : T[0].p[0].i) && A.cmRivalOf(c, T[0]) === r1, 'her partner is covered by it while they play together, and their team is a rival match');
   const mate = c.partner.wid, low = A.wdById(c.world, T[1].p[1].i); A.vsAdd(c, mate + '-' + low.i, true, '21-19', 'Final'); c.vs[mate] = [2, 2, 4, 4, 2, 2044]; c.vs[low.i] = [0, 1, 0, 0, 0, 2044];
@@ -280,6 +284,46 @@ function young(seed) {
   check(JSON.stringify(c) === snap && /Strange to be on this side/.test(q0.t), 'her first line across the net, read without changing the save');
   A.rvExMeet(H[0], false, { y: 2044 }); const a1 = A.rvExPost(c, H[0], false); A.rvExMeet(H[0], false, { y: 2044 }); const a2 = A.rvExPost(c, H[0], false);
   check(H[0].vl === 2 && !H[0].vw && a1.t !== a2.t && /I know every shot/.test(A.rvExPre(c, H[0]).t), 'her record against Lily since the split, and she does not repeat herself');
+}
+
+// ---- Stage 4: heat and rivals who adapt
+// 16. heat
+{
+  const c = career(5); c.rivals = []; A.rvLifeSet(c);
+  const lf = A.rvLife(c), e = { id: 're9', pa: 9, k: 'earn', w: 2, l: 2, y0: c.year, pm: 0, h: A.RV_HEAT.start, ha: c.year * 52 + c.week };
+  c.rivals.push(e);
+  const snap = JSON.stringify(c);
+  check(A.rvHeat(c, lf) === A.RV_HEAT.life && A.rvHeat(c, e) === A.RV_HEAT.start && A.rvHeat(c, { id: 'r1', pa: 1, pb: 2 }) === 0 && JSON.stringify(c) === snap, 'heat: the lifelong rival starts at her floor, an earned rival at the start value, a pair has none; reading changes nothing');
+  const h1 = A.rvHeatAdd(c, e, { sets: '21-10, 21-12', rd: 'Pool 1' }, false);
+  const h2 = A.rvHeatAdd(c, e, { sets: '21-19, 19-21, 15-13', rd: 'Final' }, true);
+  check(h1 === A.RV_HEAT.start + A.RV_HEAT.meet && h2 === h1 + A.RV_HEAT.meet + A.RV_HEAT.close + A.RV_HEAT.late + A.RV_HEAT.ko, 'a meeting raises it; a close final that put her out raises it most (' + h1 + ', ' + h2 + ')');
+  c.week += 20; const cool = A.rvHeat(c, e);
+  check(cool === Math.round(h2 - 20 * A.RV_HEAT.cool), 'it cools by the week (' + h2 + ' to ' + cool + ' in 20 weeks)');
+  c.year += 6; check(A.rvHeat(c, e) === 0 && A.rvHeat(c, lf) === A.RV_HEAT.life, 'years apart: an earned rivalry goes cold, the lifelong one keeps its floor');
+  for (let i = 0; i < 20; i++) A.rvHeatAdd(c, e, { sets: '21-19, 19-21, 15-13', rd: 'Final' }, true);
+  const S = A.rvStakes(c, e), champ = +src('30e-reputation-feed.js').match(/fin: \{ champ: (\d+)/)[1];
+  check(e.h === 100 && S.h === 100 && S.w.rep === A.RV_HEAT.rep && S.l.rep === A.RV_HEAT.repL && S.w.tru === A.RV_HEAT.tru && S.l.tru === A.RV_HEAT.truL, 'heat tops out at 100, where the stakes are the numbers in RV_HEAT');
+  check(S.w.rep < champ && S.l.rep < champ && S.l.rep <= S.w.rep, 'one rival result moves reputation by less than the smallest title does (' + S.w.rep + ' against ' + champ + ')');
+  check(A.rvBigOf(c, e, 0) === A.RV_HEAT.big && A.rvBigOf(c, e, 0.85) === 1 && A.rvBigOf(c, null, 0.35) === 0.35 && A.rvBigOf(c, { id: 'r1', pa: 1, pb: 2 }, 0.35) === 0.35, 'pressure: heat adds to the match\'s own big-match value, capped at the engine\'s 1; no rivalry, no change');
+  const z = A.rvStakes(c, { id: 'r1', pa: 1, pb: 2 }); check(z.w.rep === 0 && z.l.rep === 0 && z.w.tru === 0, 'a match with no heat is worth nothing extra');
+}
+// 17. rivals adapt
+{
+  const st = { k: 6, ae: 5, att: 20, ace: 3, se: 1, sva: 12, blk: 0, dig: 4, ast: 6, sre: 1, rec: 12 };
+  const R = A.rvAdaptRead(st);
+  check(R.fix === 'hit' && R.lean === 'serve', 'read from her stat line: 5 errors in 20 swings is what Lily exposed, 3 aces is what worked (' + R.fix + ', ' + R.lean + ')');
+  check(A.rvAdaptRead({ k: 8, ae: 1, att: 20, sre: 0, rec: 10, se: 1, sva: 12 }).fix === null && A.rvAdaptRead(null).fix === null, 'a clean match exposes nothing');
+  const r = { id: 're9', pa: 9, k: 'earn', w: 0, l: 0 }, sum = (ad) => Object.keys(ad).reduce((a, k) => a + ad[k], 0);
+  const d = A.rvAdapt(r, st);
+  check(d.fix === 'hit' && d.lean === 'serve' && r.ad.hit === 1 && r.ad.serve === 1 && sum(r.ad) === 0 && Object.keys(r.ad).length === 4 && /worked on her hitting and leaned on her serve/.test(A.rvAdaptTxt(r)), 'one point each, paid for by two other skills: her shifts add up to zero (' + JSON.stringify(r.ad) + ')');
+  for (let i = 0; i < 12; i++) A.rvAdapt(r, st);
+  check(sum(r.ad) === 0 && A.RV_AD.sk.every((k) => Math.abs(r.ad[k] || 0) <= A.RV_AD.cap) && r.ad.hit === A.RV_AD.cap, 'after many meetings: still zero-sum, no skill moved more than ' + A.RV_AD.cap + ' (' + JSON.stringify(r.ad) + ')');
+  const them = [{ serve: 50, pass: 50, set: 50, hit: 50, block: 50, def: 50, mental: 50 }, { serve: 50, pass: 50, set: 50, hit: 50, block: 50, def: 50, mental: 50 }], t0 = JSON.stringify(them[0]);
+  A.rvAdaptApply(r, them, '4-9');
+  const tot = (p) => A.RV_AD.sk.reduce((a, k) => a + p[k], 0);
+  check(JSON.stringify(them[0]) === t0 && them[1].hit === 50 + r.ad.hit && tot(them[1]) === 300 && them[1].mental === 50, 'against Lily her sheet shifts and its total stays the same; her partner is untouched');
+  const pair = { id: 'r1', pa: 9, pb: 4 }; check(A.rvAdapt(pair, st) === null && !pair.ad && A.rvAdaptApply(pair, them, '4-9') === them && A.rvAdaptTxt(pair) === '', 'a pair without a person never adapts');
+  check(A.rvStatOf(r, { them: [{ st: { k: 1 } }, { st: { k: 2 } }] }, '4-9').k === 2 && A.rvStatOf(r, { them: [] }, '1-2') === null, 'her own stat line is found by her place in the team');
 }
 
 if (fails.length) { console.log('\nFAILED (' + fails.length + ')'); process.exit(1); }

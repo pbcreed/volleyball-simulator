@@ -20,6 +20,7 @@
   };
   function cmRep(c) { return c && typeof c.rep === 'number' ? c.rep : REP.start; }
   function cmRepAdd(c, v) { if (v > 0) c.rep = Math.round(clamp(cmRep(c) + v * (1 - cmRep(c) / 120), 0, 100) * 10) / 10; }
+  function cmRepDrop(c, v) { if (v > 0) c.rep = Math.round(Math.max(0, cmRep(c) - v) * 10) / 10; }   // a heated rival match lost (src/30f, rvStakes)
   function cmRepFin(c, E, fin) { cmRepAdd(c, (REP.fin[fin] || 0.5) * (REP.tier[E.tier] || 1)); }
   function cmRepWin(c, base) { if (base >= cmOvr(c.s) + 3) cmRepAdd(c, REP.upset); }
   // an older save: a start from her ranking and recent titles (once, in migrate)

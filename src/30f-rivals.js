@@ -4,7 +4,7 @@
      Everything else reads a rival through rvView(c, r), as the partner is read through ptView. A rival with no world
      players (a career that ended before the world, Dec 6) keeps her saved copies (a, b, la, lb), and the view returns those.
      Rules here use only the world, the career's dice and the helpers in RV_NEEDS: tests/rivals.js runs them in plain Node. */
-  var RV_NEEDS = ['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmNews', 'CM_LAST', 'CM_BDAY', 'SK', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdLvl', 'psOf', 'ptEx'];
+  var RV_NEEDS = ['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmNews', 'CM_LAST', 'CM_BDAY', 'SK', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdLvl', 'psOf', 'ptEx', 'clamp'];
   // n: rivals a stage. edge: how far above herself a rival plays against Lily (edge0 to edge0 + edgeN - 1 rating points), bigAdd more in
   // semifinals and finals. meet: the chance a rival is the next opponent (meetBig in semifinals, finals and duals). carry: the chance
   // the most-played rival of the last stage stays one when the pair has moved up too. near: picked from the teams nearest her target.
@@ -110,10 +110,10 @@
     if (!C2.length) return null;
     C2.sort(function (a, b) { return (rvEarnScore(vsOf(c, b)) - rvEarnScore(vsOf(c, a))) || (a - b); });
     var id = C2[0], p = wdById(W, id), r = rvOf(c, id), v = vsOf(c, id);
-    if (r) { delete r.off; r.pm = typeof p.m === 'number' ? p.m : 0; cmNews('The rivalry with ' + p.n + ' is back on.', true); return r; }
+    if (r) { delete r.off; r.pm = typeof p.m === 'number' ? p.m : 0; r.h = Math.max(rvHeat(c, r), RV_HEAT.start); r.ha = cmAbsW(c); cmNews('The rivalry with ' + p.n + ' is back on.', true); return r; }
     if (now.filter(function (x) { return x.k === 'earn'; }).length >= RV_EARN.max) return null;
     p.k = 1;
-    r = { id: 're' + id, pa: id, k: 'earn', w: v.w, l: v.l, y0: c.year, pm: typeof p.m === 'number' ? p.m : 0 };
+    r = { id: 're' + id, pa: id, k: 'earn', w: v.w, l: v.l, y0: c.year, pm: typeof p.m === 'number' ? p.m : 0, h: RV_HEAT.start, ha: cmAbsW(c) };
     c.rivals = c.rivals || []; c.rivals.push(r);
     cmNews('A rivalry: Lily and ' + p.n + ' have met ' + (v.w + v.l) + ' times (' + v.w + '-' + v.l + ')' + (v.cl >= 2 ? ', ' + v.cl + ' of them close' : '') + '. This one means something now.', true);
     return r;
@@ -146,6 +146,73 @@
     W.P.forEach(function (p) { if (p.rv) { delete p.rv; ch = true; } });
     if (rvLifeSet(c)) ch = true;
     return ch;
+  }
+  // ---- Stage 4: heat (what a rival match is worth) and rivals who adapt (docs/rivals.md, section 10)
+  // Heat is 0 to 100 on a rivalry with a person. It rises with every meeting (more for a close one, a semifinal or final,
+  // a loss that put Lily out) and cools by the week. The lifelong rival's never cools below the floor.
+  //   big: how much the engine's own big-match pressure (plan.big, 0 to 1) rises at heat 100, on both teams alike.
+  //   rep / repL: reputation won or lost at heat 100. tru / truL: Trust with her partner, the same way.
+  var RV_HEAT = { start: 30, life: 15, meet: 6, close: 7, late: 7, ko: 4, cool: 0.5, big: 0.5, rep: 3, repL: 1.5, tru: 2, truL: 1 };
+  function rvHeat(c, r) {
+    if (!r || !r.k) return 0;
+    var fl = r.k === 'life' ? RV_HEAT.life : 0, h = r.h == null ? (r.k === 'life' ? fl : RV_HEAT.start) : r.h;
+    return Math.round(clamp(h - RV_HEAT.cool * Math.max(0, cmAbsW(c) - (r.ha == null ? cmAbsW(c) : r.ha)), fl, 100));
+  }
+  // one more meeting: last is the meeting as rvResult keeps it; ko: the loss put Lily out
+  function rvHeatAdd(c, r, last, ko) {
+    if (!r || !r.k) return 0;
+    r.h = clamp(rvHeat(c, r) + RV_HEAT.meet + (rvClose(last.sets) ? RV_HEAT.close : 0) + (rvBig(last.rd) ? RV_HEAT.late : 0) + (ko ? RV_HEAT.ko : 0), 0, 100); r.ha = cmAbsW(c);
+    return r.h;
+  }
+  // what the match is worth outside the score, at today's heat: reputation and Trust, won or lost
+  function rvStakes(c, r) {
+    var f = rvHeat(c, r) / 100, r1 = function (v) { return Math.round(v * 10) / 10; };
+    return { h: Math.round(f * 100), w: { rep: r1(RV_HEAT.rep * f), tru: Math.round(RV_HEAT.tru * f) }, l: { rep: r1(RV_HEAT.repL * f), tru: Math.round(RV_HEAT.truL * f) } };
+  }
+  // the pressure both teams play under: the match's own big-match value, raised by heat (the engine caps it at 1)
+  function rvBigOf(c, r, big) { return r && r.k ? clamp((big || 0) + RV_HEAT.big * rvHeat(c, r) / 100, 0, 1) : big || 0; }
+  // Rivals adapt. After a meeting she works on what Lily exposed and leans on what worked, read from her own stat line.
+  // Each is one rating point for the next meetings with Lily, paid for by a point off a skill the match didn't call on,
+  // so her shifts always add up to zero: she is a different player against Lily, not a better one. No skill moves more
+  // than RV_AD.cap either way. The shifts are kept on the rivalry (r.ad), with what she last worked on and leaned on (r.af).
+  var RV_AD = { cap: 3, sk: ['serve', 'pass', 'set', 'hit', 'block', 'def'], sre: 0.12, ae: 0.2, se: 0.2, ace: 2, kill: 6, blk: 2, dig: 6 };   // the bars for exposed (rates) and for what worked (counts in the match)
+  function rvAdaptRead(st) {
+    if (!st) return { fix: null, lean: null, use: {} };
+    var bad = { pass: (st.sre || 0) / Math.max(4, st.rec || 0) / RV_AD.sre, hit: (st.ae || 0) / Math.max(6, st.att || 0) / RV_AD.ae, serve: (st.se || 0) / Math.max(6, st.sva || 0) / RV_AD.se };
+    var use = { serve: (st.ace || 0) * 2.5, pass: (st.rec || 0) * 0.15, set: (st.ast || 0) * 0.5, hit: (st.k || 0) - (st.ae || 0), block: (st.blk || 0) * 2.5, def: (st.dig || 0) * 0.8 };
+    var fix = null, lean = null;
+    ['pass', 'hit', 'serve'].forEach(function (k) { if (bad[k] >= 1 && (!fix || bad[k] > bad[fix])) fix = k; });
+    var good = { serve: (st.ace || 0) / RV_AD.ace, hit: ((st.k || 0) - (st.ae || 0)) / RV_AD.kill, block: (st.blk || 0) / RV_AD.blk, def: (st.dig || 0) / RV_AD.dig };   // each against an ordinary match of hers
+    ['serve', 'hit', 'block', 'def'].forEach(function (k) { if (k !== fix && good[k] >= 1 && (!lean || good[k] > good[lean])) lean = k; });
+    return { fix: fix, lean: lean, use: use };
+  }
+  function rvAdapt(r, st) {
+    if (!r || !r.k || !st) return null;
+    var R = rvAdaptRead(st), ad = r.ad || {}, done = { fix: null, lean: null }, gave = null;
+    ['fix', 'lean'].forEach(function (w) {
+      var up = R[w]; if (!up || (ad[up] || 0) >= RV_AD.cap) return;
+      var from = RV_AD.sk.filter(function (k) { return k !== R.fix && k !== R.lean && (ad[k] || 0) > -RV_AD.cap; }).sort(function (a, b) { return ((a === gave) - (b === gave)) || (R.use[a] - R.use[b]) || ((ad[b] || 0) - (ad[a] || 0)) || (RV_AD.sk.indexOf(a) - RV_AD.sk.indexOf(b)); })[0];
+      if (!from) return;
+      ad[up] = (ad[up] || 0) + 1; ad[from] = (ad[from] || 0) - 1; done[w] = up; gave = from;
+    });
+    RV_AD.sk.forEach(function (k) { if (!ad[k]) delete ad[k]; });
+    r.ad = ad; if (done.fix || done.lean) r.af = [done.fix || '', done.lean || '']; else delete r.af;
+    return done;
+  }
+  // her sheet against Lily: the shifts applied to her (one of the two players of the team; ids in the team's order)
+  function rvAdaptApply(r, them, tid) {
+    if (!r || !r.k || !r.ad || !them) return them;
+    var j = String(tid || '').split('-').map(Number).indexOf(r.pa); if (j < 0 || !them[j]) return them;
+    Object.keys(r.ad).forEach(function (k) { if (typeof them[j][k] === 'number') them[j][k] = clamp(them[j][k] + r.ad[k], 1, 99); });
+    return them;
+  }
+  // her stat line from a finished match (M.them is in the team's order)
+  function rvStatOf(r, M, tid) { var j = String(tid || '').split('-').map(Number).indexOf(r.pa); return j >= 0 && M && M.them && M.them[j] ? M.them[j].st : null; }
+  var RV_SKN = { serve: 'serve', pass: 'passing', set: 'setting', hit: 'hitting', block: 'block', def: 'defense' };
+  // one plain line for the rival page and the match-day box, or ''
+  function rvAdaptTxt(r) {
+    var f = r && r.af; if (!f || (!f[0] && !f[1])) return '';
+    return 'Since the last meeting she has ' + (f[0] ? 'worked on her ' + RV_SKN[f[0]] : '') + (f[0] && f[1] ? ' and ' : '') + (f[1] ? 'leaned on her ' + RV_SKN[f[1]] : '') + '.';
   }
   // players Lily can't be offered as a partner: her rivals
   function rvSkip(c, skip) { rvNow(c).forEach(function (r) { if (r.k) skip[r.pa] = 1; }); return skip; }
