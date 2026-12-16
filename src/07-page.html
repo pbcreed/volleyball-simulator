@@ -106,8 +106,6 @@
         <button type="button" class="btn ghost" id="krBtn" hidden aria-pressed="false">Take rally</button>
         <button type="button" class="btn ghost" id="krMode" hidden aria-pressed="false">Rallies: Auto</button>
         <button type="button" class="btn ghost" id="krSkip" hidden>Skip replay</button>
-        <button type="button" class="btn ghost" id="krUndo" hidden>Take back</button>
-        <button type="button" class="btn ghost" id="fireBtn" hidden data-tiph="Fire her ability" data-tip="Her ability is on Manual, so it stays off until you fire it. Fired, it runs at 2.5 times its usual strength for the next 8 rallies, once a set. Good moments: a close finish, or to stop a run against you. In matches you don't watch, it fires by itself on a 3-point run against her or late in the set.">Fire</button>
         <span class="brk" aria-hidden="true"></span>
         <button type="button" class="btn ghost" id="tagBtn" aria-pressed="true">Callouts</button>
         <button type="button" class="btn ghost" id="sndBtn" aria-pressed="true">Sound</button>
@@ -127,7 +125,7 @@
     <canvas id="court" width="640" height="320" role="img" aria-label="Pixel volleyball court showing the rally"></canvas>
     <canvas id="krOver" tabindex="0" role="img" aria-label="Key rally: tap or drag on the court to move your spot or aim" hidden></canvas>
     <section id="krPanel" aria-labelledby="krTitle" hidden>
-      <div class="krHead"><b id="krTitle"></b><span class="mini num" id="krCtx"></span><button type="button" class="btn ghost" id="krUndo2" hidden>Take back</button><button type="button" class="btn ghost" id="krView" aria-pressed="false" hidden>Match view</button><button type="button" class="btn ghost" id="krTrail" aria-pressed="false">More</button></div>
+      <div class="krHead"><b id="krTitle"></b><span class="mini num" id="krCtx"></span><button type="button" class="btn ghost" id="krView" aria-pressed="false" hidden>Match view</button><button type="button" class="btn ghost" id="krTrail" aria-pressed="false">More</button></div>
       <div class="krTrack" id="krTrack" aria-label="The rally so far"></div>
       <div class="krLast" id="krLast" aria-live="polite" hidden></div>
       <div class="krBody">

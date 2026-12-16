@@ -179,9 +179,16 @@
     var b = $('krSkip'); if (b) b.hidden = false;
     sayPlay('Key rally · replay');
   }
+  // Eli, Dec 16 (floats didn't float in key rallies and replays): a float serve wobbles in the air as it does in a watched
+  // match (src/22-match-playback: the same sway, the same size, strongest mid-flight). Drawing only
+  function tlrFloat(tl, t, q) {
+    var f = tl.fl[0]; if (!f || t < f.t0 || t >= f.t0 + f.T) return;
+    var k = (t - f.t0) / f.T, ms = (t - f.t0) * 1000; if (k >= 0.95) return;
+    var wa = Math.sin(k * Math.PI); q.d += Math.sin(ms / 34) * 0.04 * wa; q.z += Math.sin(ms / 50) * 3.2 * wa;
+  }
   function tlrBall(R) {
     var tl = R.tl, a = tl.acts[0], b = R.t >= R.a0 ? spBallAt(tl, R.t) : null;
-    if (b) return tlrPt(tl, b);
+    if (b) { var q = tlrPt(tl, b); if (R.bs === 'float') tlrFloat(tl, R.t, q); return q; }
     if (R.t < R.a0) {   // in the server's hand while she walks to her spot, then the toss up to the contact
       var sv = arena.sides[a.s][a.i], c = tlrPt(tl, a), hx = sv.x + (a.s === 0 ? 3 : -3), u = clamp((R.t - (R.a0 - TLR.toss)) / TLR.toss, 0, 1);
       return { x: hx + (c.x - hx) * u, d: sv.d + (c.d - sv.d) * u, z: 13 + (c.z - 13) * Math.sin(u * Math.PI / 2) };

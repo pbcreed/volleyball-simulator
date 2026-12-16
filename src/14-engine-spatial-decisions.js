@@ -48,6 +48,7 @@
   }
   // the AI's spots (team frame). Players keep their sides: player 0 left, player 1 right.
   function spSideV(i) { return i === 0 ? -1 : 1; }
+  var SP_APP = { t0: 1.2, t1: 0.3, u: 0.2 };   // the hitter's approach: starts t0 s before contact, ends u m behind the hit point t1 s before it
   function spHitPt(cs, i, sq) { var u = sq === 'tight' || sq === 'option' ? 0.35 : sq === 'off' ? 2.6 : sq === 'good' ? 1.2 : 0.9; return spP(cs, u, spSideV(i) * (sq === 'off' || sq === 'tight' ? 1.8 : 2.2)); }
   // where each shot lands on the defending side (dcs), from a hitter at global y = hy: line keeps the hitter's side, cross goes to the other
   var SP_SHOT = { line: [6.6, 3.3], cross: [6.0, -2.9], middle: [6.4, -0.6], cut: [2.0, -3.2], poke: [2.8, 0.5], roll: [6.9, 1.4], highline: [7.0, 3.3] };
@@ -388,8 +389,11 @@
         var hi = nx.i, hp = spHitPt(cs[s], hi, nx.shot === 'free' ? 'off' : e.sq), HB = Bd[s][hi], zh = nx.shot === 'free' ? rr(1, 2.2) : HB.touch * 0.97;
         var aps = spLoc(cs[s], hp), a0 = spP(cs[s], aps.u + 2.4, aps.v), Ts = spTh(cur.p.z, zh, e.sq === 'perfect' ? rr(4.8, 5.8) : e.sq === 'good' ? rr(4.3, 5.2) : rr(3.6, 4.6)), tc = cur.t + Ts;
         if (nx.shot !== 'free') {
-          go(s, hi, a0.x, a0.y, cur.t, tc - 0.95, 'back off');
-          var a1 = spP(cs[s], aps.u + 0.6, aps.v); go(s, hi, a1.x, a1.y, tc - 0.95, tc - 0.42, 'approach');
+          // Eli, Dec 16 (sets always came off the net in key rallies): the approach starts sooner and ends closer, so she
+          // reaches the set where it is (was back off to 0.95 s, approach to 0.6 m by 0.42 s: from a standing start she fell
+          // about 0.7 m short, and the contact was drawn that far off the net). Drawing only: results never read it
+          go(s, hi, a0.x, a0.y, cur.t, tc - SP_APP.t0, 'back off');
+          var a1 = spP(cs[s], aps.u + SP_APP.u, aps.v); go(s, hi, a1.x, a1.y, tc - SP_APP.t0, tc - SP_APP.t1, 'approach');
           hp.z = zh; meet(s, hi, hp, zh, Ts, 'attack', k + 1, 0.6, { planned: true, prep: 0, rec: 0.6, move: 'jump', extra: nx.lt ? { shot: nx.shot, dir: nx.dir, lt: nx.lt } : { shot: nx.shot, dir: nx.dir } });   // lt: the digger's late second move (2D)
         } else { hp.z = zh; meet(s, hi, hp, zh, Ts, 'attack', k + 1, 0.9, { prep: 0.2, extra: { shot: 'free' } }); }
         // the setter covers behind the hitter
