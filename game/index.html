@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Bare&#39;s Volley Career</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700;1,800&family=Chakra+Petch:wght@400;500;600;700&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Press+Start+2P&display=swap">
 <style>
 /* Layout: career-mode hub. Player card on top, then match setup, the pixel arena, roster, and career history. Same sand-and-night pixel identity as the Quest Log. */
 :root {
@@ -1734,6 +1734,14 @@ main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen > :not(.hubbot):no
 :is(#cmRoot, #coRoot)[data-look="pro"] .echips { display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .trpre .btn[aria-pressed="true"], :is(#cmRoot, #coRoot)[data-look] > .lkS .trpre .btn[aria-pressed="true"] { background: var(--line); color: var(--ball); }
 
+
+/* ---- the main menu's Options panel wears Lily's current look (#menu carries data-look while it is open; Eli, Dec 15 playtest) ---- */
+#mmOpt.lkS { background: var(--panel); color: var(--ink); border-color: var(--lk-bar); box-shadow: 0 8px 0 var(--lk-acc); padding-top: 0; }
+#mmOpt.lkS > .ptitle:first-child { background: var(--lk-bar); color: var(--lk-bar-ink); margin: 0 -22px 4px; padding: 10px 22px; }
+
+/* ---- the Wardrobe (Eli, Dec 15: "clean up the ui"): plain ink on the chips ---- */
+#wardrobe .wchip { color: var(--ink); }
+#wardrobe .wchip.on { color: var(--on-accent); box-shadow: none; }
 /* ================= YOUTH: beach club ================= */
 :is(#cmRoot, #coRoot)[data-look="youth"] .bbar { padding: 12px 18px; }
 :is(#cmRoot, #coRoot)[data-look="youth"] .bnm, :is(#cmRoot, #coRoot)[data-look="youth"] .pstrip .psm b { font-family: var(--f-ui2); font-size: 20px; font-weight: 400; letter-spacing: .01em; }
@@ -2060,134 +2068,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
 #arena .result .anbar .btn { background: transparent; color: var(--ink); border: 2px solid var(--line); box-shadow: none; width: auto; font-size: 13px; min-height: 36px; }
 #arena .ftab { white-space: nowrap; }
 #arena #feed3 > * { flex: none; }
-/* ==== Polish pass (Dec 15, Eli: "lets just polish") ====
-   Lily's career frame only (#cmRoot). Today's layout stays; this changes the dressing:
-   one body face (Barlow Semi Condensed) with the pixel face kept for the bar's numbers,
-   sentence case instead of capitals, court-tape strips instead of boxed cards and shadows.
-   It sits after the looks and wins with !important on purpose, so the three looks keep their colours
-   but share this dressing. Folding it into the look rules is a later cleanup (one place to change).
-   Rules: docs/UI_STYLE_GUIDE.md "Polish pass". */
-#cmRoot { --f-body: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; --f-ui2: var(--f-body); --num: 'Press Start 2P', monospace; }
-#cmRoot > .lkS { --tape: var(--lk-bar); }
-#cmRoot, #cmRoot * { letter-spacing: 0 !important; }
-#cmRoot .lkS { font-family: var(--f-body); font-size: 16px; }
-/* words are never in the pixel face or in capitals: labels are sentence case in the body face (the strings are written that way).
-   Numbers keep the pixel face. */
-#cmRoot :is(.px, .ptitle, .tl, .wlT, .jumbo b, .jt, .scrT) { font-family: var(--f-body) !important; text-transform: none !important; font-size: 15px; font-weight: 700; }
-#cmRoot :is(.ovrbig, .tstats b) { font-family: var(--f-display) !important; font-weight: 400; }
-#cmRoot .ovrbig { font-size: 20px; } #cmRoot .tstats b { font-size: 12px; }
-#cmRoot :is(.px, .ptitle, .tl, .wlT, .jumbo b, .scrT) { display: inline-block; }
-#cmRoot .hubact > .panel > .ptitle:first-child { display: none !important; }
-#cmRoot .ptitle { font-size: 18px !important; font-weight: 700 !important; }
-#cmRoot[data-look="pro"] .ptitle { font-style: italic; font-weight: 800 !important; font-size: 21px !important; }
-:root[data-lay="phone"] #cmRoot .ptitle { font-size: 17px !important; }
-#cmRoot :is(th, .label, h2, .trlh, .clkd, .pbh, .lk, .est, .priT, .ddG, .ddHd, .itile .ixl, .attr.ah, .trt thead th) { text-transform: none !important; letter-spacing: 0 !important; font-family: var(--f-body); }
-#cmRoot :is(.nb span, .bnm, .bsub, .contb span, .contb small, .bchip, .clkd b) { text-transform: none !important; font-style: normal !important; }
-
-/* ---- the bar: a courtside scoreboard. Numbers in the pixel face are the one loud thing ---- */
-#cmHud .bbar { background: var(--lk-bar); padding: 6px 10px 6px 8px !important; gap: 14px !important; border-radius: 0; box-shadow: none; }
-#cmHud .bbar::after { display: none; }
-#cmHud .bwho { background: none !important; clip-path: none !important; padding: 0 !important; }
-#cmHud .bnm { font: 800 21px/1 var(--f-body) !important; color: var(--lk-bar-ink); }
-#cmHud .bsub { font: 500 14px/1.2 var(--f-body) !important; color: color-mix(in srgb, var(--lk-bar-ink) 92%, transparent) !important; }
-#cmHud .bovr { font-family: var(--num) !important; font-size: 10px !important; padding: 4px 5px 3px !important; }
-#cmHud .bchips { gap: 0 !important; flex-wrap: nowrap !important; background: transparent !important; margin: 0 !important; padding: 0 !important; align-items: stretch; }
-#cmHud .bchip { display: inline-flex !important; flex-direction: column-reverse; justify-content: center; gap: 5px; background: transparent !important; border: 0 !important; border-left: 2px solid color-mix(in srgb, var(--lk-bar-ink) 22%, transparent) !important; border-radius: 0 !important; padding: 2px 12px !important; font: 500 13px/1 var(--f-body) !important; color: color-mix(in srgb, var(--lk-bar-ink) 92%, transparent) !important; text-decoration: none !important; }
-#cmHud .bchip b { font: 400 13px/1 var(--num) !important; color: var(--lk-bar-ink) !important; white-space: nowrap; }
-#cmHud .bchip.warn b { color: var(--sand) !important; } #cmHud .bchip.bad b { color: #FF8A7A !important; }
-#cmHud .bchip .hdot { display: none; }
-#cmHud .bchip:is(:nth-child(4), :last-child) b { font-family: var(--f-body) !important; font-weight: 700; font-size: 16px; }
-#cmHud :is(.bibx, .clkb, .bmenu) { border-radius: 3px !important; border-color: color-mix(in srgb, var(--lk-bar-ink) 35%, transparent) !important; font-family: var(--f-body) !important; font-size: 15px !important; font-weight: 600 !important; }
-#cmHud .clkd { font: 600 13px/1 var(--f-body) !important; }
-#cmHud .contb { clip-path: none !important; border-radius: 3px !important; box-shadow: none !important; padding: 5px 16px !important; min-height: 44px !important; max-width: 330px !important; }
-#cmHud .contb span { font: 800 18px/1.05 var(--f-body) !important; }
-#cmHud .contb small { font: 500 13px/1.2 var(--f-body) !important; opacity: .9; }
-#cmHud .lkCrest .sname { font: 700 18px/1 var(--f-body) !important; text-transform: none !important; }
-#cmHud .lkCrest small, #cmHud .lkCrest .sname { display: none; }
-#cmHud .bibx { margin-left: auto !important; }
-
-/* ---- nav (computer): tabs as plain text on the panel, the current one sits on court tape ---- */
-:root[data-lay="desk"] #cmNav { box-shadow: none !important; border-width: 0 !important; border-right: 3px solid var(--tape) !important; border-radius: 0 !important; background: var(--panel) !important; padding: 8px 0 !important; }
-:root[data-lay="desk"] #cmNav .nb { background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--ink) !important; font: 600 17px/1 var(--f-body) !important; padding: 8px 14px !important; min-height: 38px !important; border-radius: 0 !important; clip-path: none !important; }
-:root[data-lay="desk"] #cmNav .nb svg { display: none; }
-:root[data-lay="desk"] #cmNav .nb.on { background: var(--tape) !important; color: var(--lk-bar-ink) !important; margin-right: -3px; }
-:root[data-lay="desk"] #cmNav .nb:not(.on):hover { background: var(--panel2) !important; }
-:root[data-lay="desk"] #cmNav .wlT { margin: 18px 14px 6px !important; color: var(--mute) !important; font-size: 14px !important; font-weight: 600 !important; }
-:root[data-lay="desk"] #cmNav .wli { padding: 5px 14px !important; font-size: 15px !important; border-radius: 0 !important; }
-:root[data-lay="desk"] #cmNav .wli b { font-weight: 700; } :root[data-lay="desk"] #cmNav .wli span { font-size: 14px !important; }
-:root[data-lay="desk"] #cmNav .wli.hot { box-shadow: inset 3px 0 0 var(--leg); }
-
-/* ---- Home (computer; the phone keeps its swipe cards): a painted sign on the sand, then one sheet for the week ---- */
-:root[data-lay="desk"] #cmScreen > .hubhud .jumbo { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; width: auto !important; align-items: flex-start !important; }
-:root[data-lay="desk"] #cmScreen > .hubhud { justify-content: flex-start !important; padding: 6px 0 0 4px; }
-:root[data-lay="desk"] #cmScreen > .hubhud .jumbo .jt { display: none !important; }
-:root[data-lay="desk"] #cmScreen > .hubhud .jumbo b { font: italic 800 34px/1 var(--f-body) !important; color: var(--ink) !important; text-shadow: 0 2px 0 var(--panel), 0 -1px 0 var(--panel), 2px 0 0 var(--panel), -2px 0 0 var(--panel); }
-:root[data-lay="desk"] #cmScreen > .hubhud .jumbo .js { font: 600 16px/1.2 var(--f-body) !important; color: var(--ink) !important; background: var(--panel); padding: 2px 8px; margin-top: 4px; }
-:root[data-lay="desk"] #cmScreen > .hubhud .stagebtn { border-radius: 3px !important; box-shadow: none !important; font: 600 15px var(--f-body) !important; }
-:root[data-lay="desk"] #cmScreen > .hubbot { gap: 0 !important; background: var(--panel); border-top: 4px solid var(--tape); }
-:root[data-lay="desk"] #cmScreen > .hubbot .hubact { display: grid; grid-template-columns: minmax(0, 1fr); }
-:root[data-lay="desk"] #cmScreen .dweek { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; padding: 8px 12px 4px !important; }
-:root[data-lay="desk"] #cmScreen .dstrip { gap: 0 !important; }
-:root[data-lay="desk"] #cmScreen .dcell { border: 0 !important; border-left: 2px solid var(--bd) !important; border-radius: 0 !important; background: transparent !important; padding: 2px 8px !important; align-items: flex-start !important; box-shadow: none !important; }
-:root[data-lay="desk"] #cmScreen .dcell:first-child { border-left: 0 !important; }
-:root[data-lay="desk"] #cmScreen .dcell b { font: 700 14px/1.2 var(--f-body) !important; text-transform: none !important; color: var(--mute) !important; }
-:root[data-lay="desk"] #cmScreen .dcell i { font: 500 15px/1.2 var(--f-body) !important; font-style: normal !important; color: var(--ink) !important; }
-:root[data-lay="desk"] #cmScreen .dcell.past i { color: var(--mute) !important; }
-:root[data-lay="desk"] #cmScreen .dcell.now { background: var(--sand) !important; border-left-color: var(--sand) !important; }
-:root[data-lay="desk"] #cmScreen .dcell.now :is(b, i) { color: var(--on-accent) !important; }
-:root[data-lay="desk"] #cmScreen .dnow { font: 500 15px/1.3 var(--f-body) !important; padding-top: 6px !important; }
-:root[data-lay="desk"] #cmScreen .hubact > .panel { border: 0 !important; box-shadow: none !important; border-radius: 0 !important; background: transparent !important; padding: 6px 12px 10px !important; gap: 10px !important; }
-:root[data-lay="desk"] #cmScreen .plan { display: flex !important; gap: 0 !important; }
-:root[data-lay="desk"] #cmScreen .plan > div { background: transparent !important; border: 0 !important; border-left: 2px solid var(--bd) !important; border-radius: 0 !important; padding: 0 14px !important; }
-:root[data-lay="desk"] #cmScreen .plan > div:first-child { border-left: 0 !important; padding-left: 0 !important; }
-:root[data-lay="desk"] #cmScreen .plan .mini { font-size: 14px !important; }
-:root[data-lay="desk"] #cmScreen .plan b { font: 700 17px/1.3 var(--f-body) !important; }
-:root[data-lay="desk"] #cmScreen .btn.big { box-shadow: none !important; }
-:root[data-lay="desk"] #cmScreen .btn { border-radius: 3px !important; font-family: var(--f-body) !important; font-size: 17px !important; font-weight: 700 !important; text-transform: none !important; clip-path: none !important; }
-:root[data-lay="desk"] #cmScreen .btn.big { min-height: 40px !important; padding-block: 6px !important; }
-:root[data-lay="desk"] #cmScreen .hubact .row2 { gap: 10px; }
-:root[data-lay="desk"] #cmScreen .btn.ghost:not([aria-pressed="true"]) { background: transparent !important; border: 2px solid var(--bd2, var(--line)) !important; }
-:root[data-lay="desk"] #cmScreen .btn.wide.ghost { border: 0 !important; text-decoration: underline; text-underline-offset: 4px; justify-content: flex-start; padding: 0 !important; width: auto; min-height: 0 !important; align-self: flex-start; font-size: 15px !important; }
-:root[data-lay="desk"] #cmScreen .xcard { border: 0 !important; border-left: 4px solid var(--leg) !important; border-radius: 0 !important; background: var(--panel2) !important; flex-direction: row !important; align-items: center !important; gap: 12px !important; }
-:root[data-lay="desk"] #cmScreen .xcard .xtop { gap: 6px; } :root[data-lay="desk"] #cmScreen .xcard .xtop svg { display: none; }
-
-:root[data-lay="desk"] #cmScreen .tiles { display: flex !important; gap: 0 !important; border-top: 2px solid var(--bd); background: var(--panel); padding: 0 !important; }
-:root[data-lay="desk"] #cmScreen .tile { flex: 1 1 0; border: 0 !important; border-left: 2px solid var(--bd) !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; padding: 8px 12px !important; min-height: 0 !important; }
-:root[data-lay="desk"] #cmScreen .tile:first-child { border-left: 0 !important; }
-:root[data-lay="desk"] #cmScreen .tile .tl { font-size: 14px !important; color: var(--mute) !important; font-weight: 600 !important; } :root[data-lay="desk"] #cmScreen .tile .tl svg { display: none; }
-:root[data-lay="desk"] #cmScreen .tile b { font: 700 18px/1.2 var(--f-body) !important; }
-:root[data-lay="desk"] #cmScreen .tile .tsub { font-size: 14px !important; -webkit-line-clamp: 1 !important; }
-:root[data-lay="desk"] #cmScreen .tile { display: grid !important; grid-template-columns: auto 1fr; column-gap: 8px; align-items: baseline; } :root[data-lay="desk"] #cmScreen .tile .tsub { grid-column: 1 / -1; }
-
-/* ---- other tabs: panels are sheets with a strip of court tape on top, not boxes with shadows ---- */
-#cmScreen > :is(.panel, .scrhd, .alertp, .lkStrip, section) { border: 0 !important; border-top: 4px solid var(--tape) !important; border-radius: 0 !important; box-shadow: none !important; }
-#cmScreen > .scrhd { background: var(--panel) !important; padding: 6px 12px 0 !important; }
-#cmScreen > .scrhd .scrT { font: italic 800 26px/1 var(--f-body) !important; text-transform: none !important; }
-#cmScreen .stabs button, #cmScreen .scrhd button { font: 600 16px var(--f-body) !important; text-transform: none !important; clip-path: none !important; border-radius: 0 !important; }
-#cmScreen > .alertp { border-top-color: var(--leg) !important; background: var(--panel) !important; color: var(--ink) !important; animation: none !important; }
-#cmScreen > .alertp .px { font-size: 0 !important; } #cmScreen > .alertp .px svg { display: none; }
-#cmScreen > .alertp > div:not(.px) { font: 600 17px var(--f-body); }
-#cmScreen table th { text-transform: none !important; font: 600 14px var(--f-body) !important; }
-#cmScreen .stripH { font-family: var(--f-body) !important; }
-#cmScreen .tcam { display: none !important; }
-#cmScreen .nowT, #cmScreen .nowT * { font-family: var(--f-body) !important; text-transform: none !important; font-style: normal !important; }
-
-/* ---- phone: the swipe-card Home and bottom tabs stay; only words lose their capitals ---- */
-:root[data-lay="phone"] #cmRoot :is(#cmScreen .btn, .phbar .psm b) { text-transform: none !important; }
-
-/* ---- the main menu's Options panel wears Lily's current look (#menu carries data-look while it is open) ---- */
-#mmOpt.lkS { --f-body: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; background: var(--panel); color: var(--ink); border-color: var(--lk-bar); box-shadow: 0 8px 0 var(--lk-acc); padding-top: 0; font-family: var(--f-body); }
-#mmOpt.lkS > .ptitle:first-child { background: var(--lk-bar); color: var(--lk-bar-ink); margin: 0 -22px 4px; padding: 10px 22px; font: 800 22px/1.1 var(--f-body); text-transform: none; letter-spacing: 0; }
-#mmOpt.lkS .orow2 > span { font-family: var(--f-body); font-size: 16px; }
-#mmOpt.lkS .btn { font-family: var(--f-body); text-transform: none; border-radius: 3px; }
-
-/* ---- the Wardrobe (Eli, Dec 15: "clean up the ui"): the body face, sentence-case labels, plain ink on the chips ---- */
-#wardrobe { --f-body: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-family: var(--f-body); }
-#wardrobe :is(.label, .wdhead .px) { font-family: var(--f-body); text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; }
-#wardrobe .wdhead .px { font-size: 13px; }
-#wardrobe .wchip { font-family: var(--f-body); font-size: 14px; color: var(--ink); border-radius: 3px; }
-#wardrobe .wchip.on { color: var(--on-accent); box-shadow: none; }
-#wardrobe .btn { font-family: var(--f-body); text-transform: none; }
 </style>
 
 <div id="wipe" aria-hidden="true"><b></b></div>
@@ -3478,7 +3358,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       return '<div class="wgrp"><div class="label">' + lbl + '</div><div class="wchips">' + chips + '</div></div>';
     }).join('');
     return '<div class="wdbg" data-wdx="1"></div><div class="wdcard" role="dialog" aria-modal="true" aria-label="Wardrobe: ' + esc(T.title) + '">' +
-      '<div class="wdhead"><div><span class="px">Wardrobe</span><b>' + esc(T.title) + '</b></div>' + (mq && CM && CM.partner ? '<div class="wdwho">' + [['clover', 'Lily'], ['partner', ptFirst(CM)]].map(function (w) { return '<button type="button" class="btn ghost' + (T.kind === w[0] ? ' on' : '') + '" data-wwho="' + w[0] + '">' + esc(w[1]) + '</button>'; }).join('') + '</div>' : '') + '<span class="mini"' + tipA('Unlocks', 'Many emblems, hair colors and accessories unlock through achievements in Lily\'s Career and Bare\'s Rec Career. The Simulator never unlocks anything.') + '>' + icon('star', 10) + ' ' + nU + ' / ' + Object.keys(UNL).length + ' unlocks</span><button type="button" class="btn" data-wdx="1">Done</button></div>' +
+      '<div class="wdhead"><div><span class="px">WARDROBE</span><b>' + esc(T.title) + '</b></div>' + (mq && CM && CM.partner ? '<div class="wdwho">' + [['clover', 'Lily'], ['partner', ptFirst(CM)]].map(function (w) { return '<button type="button" class="btn ghost' + (T.kind === w[0] ? ' on' : '') + '" data-wwho="' + w[0] + '">' + esc(w[1]) + '</button>'; }).join('') + '</div>' : '') + '<span class="mini"' + tipA('Unlocks', 'Many emblems, hair colors and accessories unlock through achievements in Lily\'s Career and Bare\'s Rec Career. The Simulator never unlocks anything.') + '>' + icon('star', 10) + ' ' + nU + ' / ' + Object.keys(UNL).length + ' unlocks</span><button type="button" class="btn" data-wdx="1">Done</button></div>' +
       '<div class="wdbody"><div class="wdstage"><canvas id="wdBig" width="160" height="280" aria-label="Preview of ' + esc(T.title) + '"></canvas><div class="wdpose">' +
       WD_POSES.map(function (q) { return '<button type="button" class="btn ghost' + (WD.pose === q[0] ? ' on' : '') + '" data-wpose="' + q[0] + '">' + q[1] + '</button>'; }).join('') + '<button type="button" class="btn ghost" data-wturn="1">Turn</button></div></div>' +
       '<div class="wdopts"><div class="wdtabs" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" class="wtab" aria-selected="' + (t[0] === WD.tab) + '" data-wtab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div class="wdlist">' + groups + '</div></div></div></div>';
@@ -13307,7 +13187,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var m = cmMe(c), T = m.T, show = T.filter(function (e) { return e.rk <= 5 || Math.abs(e.rk - m.rk) <= 1; }), last = 0, h = '';
     show.forEach(function (e) { if (e.rk > last + 1) h += '<div class="rkrow gap">…</div>'; last = e.rk; h += '<div class="rkrow' + (e.me ? ' me' : '') + '"><span>' + e.rk + '</span><b>' + esc(e.n) + '</b><span>' + e.pts + '</span></div>'; });
     var how = c.stage === 'youth' ? 'Youth, like USA Volleyball: each player on her own, her best 4 results in the last 365 days, in her age group.' : 'Like the World Federation: a result counts for 365 days. The table is each team\'s best 8 results together, so a new partnership starts from what the two have won together. Entry lists and seeds use each player\'s best 3 of their last 4 results, added for the pair.';
-    return '<div class="rktab"><div class="ptitle px">' + icon('trophy', 10) + ' ' + esc(c.stage === 'pro' ? 'World ranking' : c.stage === 'college' ? 'College ranking' : cmDiv(cmAgeAtEvent(c)) + ' Ranking') + infoChip('Ranking', how) + '</div>' + h + '</div>';
+    return '<div class="rktab"><div class="ptitle px">' + icon('trophy', 10) + ' ' + esc(c.stage === 'pro' ? 'WORLD RANKING' : c.stage === 'college' ? 'COLLEGE RANKING' : cmDiv(cmAgeAtEvent(c)) + ' RANKING') + infoChip('Ranking', how) + '</div>' + h + '</div>';
   }
   function cmAgeAtEvent(c) { return c.week >= CM_BDAY ? c.age : c.age + 1; }
 
@@ -13677,14 +13557,14 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (done) return xcResultHtml(c, c.xr);
     if (!k) return '';
     var coed = k === 'coed', T = XC_CT[k];
-    return '<div class="xcard"><div class="xtop"><span class="px">' + icon(coed ? 'ball' : 'star', 11) + ' Optional this weekend</span>' + infoChip(coed ? 'Coed 4s' : T.n, coed ? XC_TIP.coed : XC_TIP.ct + ' ' + T.d) + '</div>' +
+    return '<div class="xcard"><div class="xtop"><span class="px">' + icon(coed ? 'ball' : 'star', 11) + ' OPTIONAL THIS WEEKEND</span>' + infoChip(coed ? 'Coed 4s' : T.n, coed ? XC_TIP.coed : XC_TIP.ct + ' ' + T.d) + '</div>' +
       '<b>' + (coed ? 'Casual coed 4s' + (xcVenue(c) === 'gym' ? ' at the sand gym' : ' on the beach') : T.n) + '</b><span class="mini">' + (coed ? 'Three games to 21 with local players' + (c.stage === 'youth' ? ' her age' : '') + ' · ' + xcNetTxt(xcNet(c)) + ' · energy +' + XC.coedN * XC.coedEnergy : SKL[T.sk] + ' ' + c.s[T.sk] + ' · ' + XC.ctField + ' entrants · energy -' + XC.ctEnergy) + '</span>' +
       '<button type="button" class="btn gobtn" data-act="xplay">' + (coed ? 'Play coed 4s' : 'Enter contest') + '</button></div>';
   }
   function xcResultHtml(c, R) {
     if (R.k === 'coed') {
       var can = xcLast && xcLast.w === cmAbsW(c);
-      return '<div class="xcard done"><div class="xtop"><span class="px">' + icon('ball', 11) + ' Coed 4s</span><span class="mini">' + esc(xcNetTxt(R.net)) + '</span></div><span class="mini">With ' + esc(R.mates.map(function (n) { return n.split(' ')[0]; }).join(', ')) + '</span>' +
+      return '<div class="xcard done"><div class="xtop"><span class="px">' + icon('ball', 11) + ' COED 4S</span><span class="mini">' + esc(xcNetTxt(R.net)) + '</span></div><span class="mini">With ' + esc(R.mates.map(function (n) { return n.split(' ')[0]; }).join(', ')) + '</span>' +
         '<div class="xgames">' + R.g.map(function (g, i) { return '<div class="xg ' + (g.res === 'W' ? 'w' : 'l') + '"><b class="px">' + (g.res === 'W' ? 'W' : 'L') + ' ' + esc(g.s) + '</b><span class="mini">vs ' + esc(g.opp) + ' · ' + g.k + ' kills, ' + g.dig + ' digs</span>' + (can ? '<button type="button" class="btn ghost" data-act="xwatch" data-i="' + i + '">Watch</button>' : '') + '</div>'; }).join('') + '</div>' +
         '<span class="mini">Energy <b>+' + R.e + '</b>' + (R.xp.length ? ' · XP ' + R.xp.map(function (x) { return SKL[x[0]] + ' +' + x[1]; }).join(', ') : '') + '</span></div>';
     }
@@ -14031,7 +13911,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       t('Standing reach', fLen(b.reach) + (b.est && b.est.reach ? '<small class="est">est.</small>' : ''), b.est && b.est.reach ? 'From height x 1.33' : b.adultH ? 'Grows with her' : 'Measured', 'Standing reach: one arm straight up, flat-footed. ' + (b.est && b.est.reach ? 'This one is an estimate (height x 1.33); a real measurement can be an inch or two either way.' : '') + (rs ? '\n\nTypical at this level: ' + fLen(R.reach) + '.' : '')),
       t('Vertical', fLen(b.vj, true), 'Sand ≈ ' + fLen(b.vj * sandK(b), true), 'Hard-court vertical jump. On sand it is lower, about ' + Math.round(sandK(b) * 100) + '% of it for this body; sand speed work narrows the gap.' + (cap.vj ? '\n\nCeiling right now: about ' + fLen(cap.vj * ageCapF(o.age || 25) * matF(o.age || 25) * (0.86 + 0.28 * clamp(S.relS, 0, 100) / 100), true) + '. Strength raises it; plyos turn strength into jump.' : '') + (b.legF ? '\n\nHeavy leg work this week: about ' + Math.round(b.legF * 100) + '% of the jump is missing until the legs come back.' : '')),
       t('Touch on sand', fLen(S.touch), 'Hard court ' + fLen(S.touchHard), 'How high your hand gets at the top of an approach jump: reach plus jump. Sand: ' + fLen(S.touch) + '. Hard court: ' + fLen(S.touchHard) + '.'),
-      t('Above the net', fSgn(up), 'Hard court ' + fSgn(upH) + ', net ' + netTxt(net), 'How far your touch clears the tape on sand (' + netTxt(net) + (net === NETS.m ? ", the men's net; coed uses it too" : net === NETS.f ? ", the women's net" : ', a youth net') + '). More room means steeper swings and bigger blocks.' + (rs ? '\n\nTypical at this level: ' + fSgn(rs.touch - net) + '. ' + (up - (rs.touch - net) >= 0 ? 'You have ' + fLen(up - (rs.touch - net), true) + ' more than that.' : 'You give up ' + fLen((rs.touch - net) - up, true) + ' to that, so win with shots, reads and defense.') : '')),
+      t('Above the net', fSgn(up), 'Hard court ' + fSgn(upH) + ' · net ' + netTxt(net), 'How far your touch clears the tape on sand (' + netTxt(net) + (net === NETS.m ? ", the men's net; coed uses it too" : net === NETS.f ? ", the women's net" : ', a youth net') + '). More room means steeper swings and bigger blocks.' + (rs ? '\n\nTypical at this level: ' + fSgn(rs.touch - net) + '. ' + (up - (rs.touch - net) >= 0 ? 'You have ' + fLen(up - (rs.touch - net), true) + ' more than that.' : 'You give up ' + fLen((rs.touch - net) - up, true) + ' to that, so win with shots, reads and defense.') : '')),
       t('Strength', Math.round(b.str), cmp(b.str, R && R.str, 4) || 'of 100', 'Raises the ceiling for power and vertical. Slow to build, slow to fade: about one session a week holds it.' + (cap.str ? '\n\nGenetic ceiling about ' + Math.round(cap.str) + '.' : '') + '\nStrength relative to body weight is what jumps: ' + Math.round(S.relS) + '.', bar(b.str)),
       t('Sand speed', Math.round(b.spd), cmp(b.spd, R && R.spd, 4) || 'of 100', 'Agility and first steps in the sand: defensive range and chasing. Extra weight slows it unless strength keeps up (effective now: ' + Math.round(S.spdE) + ').' + (cap.spd ? '\n\nCeiling about ' + Math.round(cap.spd) + '.' : ''), bar(b.spd)),
       t('Conditioning', Math.round(b.cond), cmp(b.cond, R && R.cond, 4) || 'of 100', 'How much the legs fade late in sets and on long tournament days. Fast to gain, fast to lose: it fades first when training stops.', bar(b.cond)),
@@ -14127,12 +14007,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var boost = (S.sk || []).map(function (s) { return SKL[s]; }).concat(S.bd ? [{ spd: 'Sand speed', str: 'Strength', cond: 'Conditioning', vj: 'Vertical' }[S.bd]] : []).join(' + ');
       return { ok: ok, v: v - need, h: '<div class="dcard spc' + (ok ? '' : ' lockd') + '"><div class="px spn">' + esc(S.n.toUpperCase()) + (have ? ' · ' + ROMAN[have] + ' → ' + ROMAN[have + 1] : '') + '</div><span class="rchip px">' + esc(S.ab.toUpperCase()) + '</span><div class="mini">' + esc(S.d) + '</div><div class="mini"><b>Boosts:</b> ' + esc(boost) + ' (+20% XP, +4 ceiling)' + (S.pas ? ' · always on' : '') + '</div><div class="mini ' + (ok ? 'okc' : 'noc') + '">' + (ok ? 'Qualifies: ' : 'Needs ') + esc(String(specFmt(k, need))) + (ok ? '' : ', she has ' + esc(String(specFmt(k, v)))) + '</div><button type="button" class="btn big ' + (ok ? 'gobtn' : 'ghost') + '" data-act="specpick" data-k="' + k + '"' + (ok ? '' : ' disabled') + '>' + (have ? 'Upgrade to ' + ROMAN[have + 1] : 'Specialize') + '</button></div>' };
     }).sort(function (a, b) { return (b.ok - a.ok) || (b.v - a.v); });
-    return '<section class="panel draftp"><div class="ptitle px">' + icon('star', 12) + ' Specialization ' + (slot + 1) + ' of 3' + infoChip('Specializations', 'Lily picks one ' + when + '. Each gives more XP in its skills, a higher ceiling on them, and a unique ability nobody else has unless it is their specialization too. A later pick can be a new one or the same one again (tier II, then III). Permanent: no respec.') + '</div><div class="mini">Pick who Lily becomes. The ones she qualifies for are first. Swipe for more.</div><div class="draft">' + cards.map(function (x) { return x.h; }).join('') + '</div><button type="button" class="btn ghost wide" data-act="speclater">Decide later (8 weeks)</button></section>';
+    return '<section class="panel draftp"><div class="ptitle px">' + icon('star', 12) + ' SPECIALIZATION ' + (slot + 1) + ' OF 3' + infoChip('Specializations', 'Lily picks one ' + when + '. Each gives more XP in its skills, a higher ceiling on them, and a unique ability nobody else has unless it is their specialization too. A later pick can be a new one or the same one again (tier II, then III). Permanent: no respec.') + '</div><div class="mini">Pick who Lily becomes. The ones she qualifies for are first. Swipe for more.</div><div class="draft">' + cards.map(function (x) { return x.h; }).join('') + '</div><button type="button" class="btn ghost wide" data-act="speclater">Decide later (8 weeks)</button></section>';
   }
   function specPanelHtml(c) {
     var sp = c.spec || {}, ks = Object.keys(sp).filter(function (k) { return SPEC[k]; }), owed = specOwed(c), nx = specSlots(c) >= 3 ? '' : c.age < 16 ? 'First one at 16' : c.stage === 'youth' ? 'Next one in college' : c.stage === 'college' ? 'Next one as a first-year pro' : '';
     var manualAny = ks.some(function (k) { return !SPEC[k].pas; });
-    return '<section class="panel"><div class="ptitle px">' + icon('star', 12) + ' Specializations' + infoChip('Specializations', 'Unlock at 16, in college and in the first pro season. More XP in the boosted skills, a higher ceiling, and a unique ability.\n\nAuto: the ability works on its own whenever its conditions come up. Manual: it stays off until you fire it in a match, then runs 2.5 times as strong for 8 rallies, once a set. Simmed matches fire it on a 3-point run against her or late in the set. Auto is steadier; Manual pays off when you pick the big moments.') + '</div>' +
+    return '<section class="panel"><div class="ptitle px">' + icon('star', 12) + ' SPECIALIZATIONS' + infoChip('Specializations', 'Unlock at 16, in college and in the first pro season. More XP in the boosted skills, a higher ceiling, and a unique ability.\n\nAuto: the ability works on its own whenever its conditions come up. Manual: it stays off until you fire it in a match, then runs 2.5 times as strong for 8 rallies, once a set. Simmed matches fire it on a 3-point run against her or late in the set. Auto is steadier; Manual pays off when you pick the big moments.') + '</div>' +
       (ks.length ? ks.map(function (k) { return '<div class="spown"><b>' + esc(SPEC[k].n) + ' ' + ROMAN[sp[k]] + '</b><span class="mini tt" tabindex="0"' + tipA(SPEC[k].ab, SPEC[k].d) + '>' + esc(SPEC[k].ab) + (SPEC[k].pas ? ' · always on' : '') + '</span></div>'; }).join('') : '<div class="mini">None yet. ' + esc(nx) + '.</div>') +
       (owed && !(c.pending && c.pending.type === 'spec') ? '<button type="button" class="btn big gobtn wide" data-act="specnow">Pick a specialization now</button>' : '') +
       (manualAny ? '<div class="mates" role="group" aria-label="Ability mode">' + ['auto', 'manual'].map(function (m) { return '<button type="button" class="btn ghost" data-act="specmode" data-v="' + m + '" aria-pressed="' + ((c.specMode || 'auto') === m) + '">' + (m === 'auto' ? 'Auto' : 'Manual') + '</button>'; }).join('') + '</div>' : '') + (ks.length && nx ? '<div class="mini">' + esc(nx) + '.</div>' : '') + '</section>';
@@ -14344,7 +14224,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmPlayHtml() {
     var c = CM, ps = cmPS(c), D = CM_PSOPT.blk;
     abCareerFix(c, 'Lily');
-    return '<section class="panel"><details class="fold"' + (cmFold.play ? ' open' : '') + ' data-fold="play"><summary><span class="ptitle px">' + icon('gear', 12) + ' Roles</span></summary><div class="mini">The game picks her shots, serves and calls from what she knows. You choose who blocks.</div>' +
+    return '<section class="panel"><details class="fold"' + (cmFold.play ? ' open' : '') + ' data-fold="play"><summary><span class="ptitle px">' + icon('gear', 12) + ' ROLES</span></summary><div class="mini">The game picks her shots, serves and calls from what she knows. You choose who blocks.</div>' +
       '<div class="srgrid"><label class="lk"><span>' + D[0] + '</span><select data-cm="ps-blk">' + D[1].map(function (o) { return '<option value="' + o[0] + '"' + (ps.blk === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div></details></section>';
   }
   /* ---- career UI: a game-style hub (HUD, one screen at a time, bottom nav, toasts, story splashes) ---- */
@@ -14390,7 +14270,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function sprFlush() { SPRQ.forEach(function (q) { sprDraw(q); if (q.ci != null && !MQS.ok && mqOn()) MQS.wait.push(q); }); SPRQ = []; }   // portraits drawn before the mannequin sheet loaded get redrawn once it has
   function money(n) { return n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? '$' + Math.round(n / 1e3) + 'K' : '$' + n; }
   function segBar(v, n, col) { var on = Math.round(clamp(v, 0, 100) / 100 * n), h = ''; for (var i = 0; i < n; i++) h += '<i' + (i < on ? ' style="background:' + col + '"' : '') + '></i>'; return '<span class="seg8">' + h + '</span>'; }
-  function stageBanner() { var c = CM; return c.stage === 'pro' ? 'Pro tour' : c.stage === 'college' ? c.school.n : cmDiv(c.age) + ' club'; }
+  function stageBanner() { var c = CM; return c.stage === 'pro' ? 'PRO TOUR' : c.stage === 'college' ? c.school.n.toUpperCase() : cmDiv(c.age) + ' CLUB'; }
   var CM_TIERC = { local: '--sand', regional: '--up', nationals: '--leg', dual: '--good', conference: '--up', ncaa: '--leg', open: '--sand', pro: '--sand', finals: '--leg', olympics: '--opp', futures: '--sand', challenge: '--up', elite: '--leg', worlds: '--opp' };
   var CM_TIERL = { local: 'Local', regional: 'Regional', nationals: 'National', dual: 'Dual', conference: 'Conference', ncaa: 'Collegiate', open: 'Open', pro: 'Tour stop', finals: 'Tour Finals', olympics: 'Summit Games', futures: 'Futures', challenge: 'Challenge', elite: 'Elite16', worlds: 'Worlds' };
   // who a news item is "from", so the feed reads like messages
@@ -14475,9 +14355,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmOffersHtml(c, P) {
     var V = cmVisit && P.opts[cmVisit.i] && !P.opts[cmVisit.i].pro ? cmVisit : null;
     if (V) return cmVisitHtml(c, P.opts[V.i], V);
-    return '<section class="panel"><div class="ptitle px">Offer letters</div><div class="mini">Better programs train her faster and bring stronger partners, but the schedule is tougher. Her pick starts next January.</div><div class="draft">' + P.opts.map(function (o, i) {
+    return '<section class="panel"><div class="ptitle px">OFFER LETTERS</div><div class="mini">Better programs train her faster and bring stronger partners, but the schedule is tougher. Her pick starts next January.</div><div class="draft">' + P.opts.map(function (o, i) {
       var ini = o.n.split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2), CS = CM_COACH[o.cs];
-      return '<div class="dcard letter"><div class="crest px" style="background:' + cmOfferCol(o) + '">' + (o.pro ? icon('star', 22) : esc(ini)) + '</div><div class="dname">' + esc(o.n) + '</div><span class="rchip px">' + (o.pro ? 'Go pro' : esc(o.tier.toUpperCase())) + '</span><div class="mini">' + (o.pro ? 'Skip college and go straight to the pro tour.' : 'Training x' + o.tb.toFixed(2) + ' · schedule around ' + (o.base * TVK).toFixed(1) + ' CourtRating') + '</div>' +
+      return '<div class="dcard letter"><div class="crest px" style="background:' + cmOfferCol(o) + '">' + (o.pro ? icon('star', 22) : esc(ini)) + '</div><div class="dname">' + esc(o.n) + '</div><span class="rchip px">' + (o.pro ? 'GO PRO' : esc(o.tier.toUpperCase())) + '</span><div class="mini">' + (o.pro ? 'Skip college and go straight to the pro tour.' : 'Training x' + o.tb.toFixed(2) + ' · schedule around ' + (o.base * TVK).toFixed(1) + ' CourtRating') + '</div>' +
         (o.sch ? '<ul class="pc"><li' + tipA('Scholarship', 'Beach volleyball splits its scholarship money into partial awards. Each college year, the share the family doesn\'t spend on school adds ' + money(CM_SCHOLAR) + ' × the share to her NIL budget.') + '>' + Math.round(o.sch * 100) + '% scholarship</li>' +
           (CS ? '<li class="tt" tabindex="0"' + tipA('Coach: ' + CS.n, SKL[CS.sk[0]] + ' and ' + SKL[CS.sk[1]] + ' train ' + Math.round((CM_COACHX - 1) * 100) + '% faster while she plays here.') + '>Coach: ' + esc(CS.n) + '</li>' : '') +
           (o.tm ? '<li class="tt" tabindex="0"' + tipA('Teammate', o.tm.n + ' plays there now. If Lily commits, she asks first and says yes.') + '>Teammate: ' + esc(o.tm.n) + ' (' + o.tm.o + ')</li>' : '') + '</ul>' : '') +
@@ -14503,7 +14383,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (P && P.type === 'spec') return specPickHtml(c);
     if (P && P.type === 'choice') return cmChoiceHtml(P);
     var ask = P && P.type === 'partner' && P.opts.some(function (o) { return o.ask || o.no; });
-    if (P && P.type === 'partner') return '<section class="panel draftp"><div class="ptitle px">' + (ask ? 'Find a partner' : 'Partner draft') + '</div><div class="mini">Lily is OVR ' + Math.round(cmOvr(c.s)) + '. ' + (ask ? 'Ask any of these players. Each answers from Lily\'s ranking, the fit and her own partner; a no means ask someone else.' : 'Partners come from her level and up, so even the project can be ahead of her. Pick who Lily plays with this season. Every option has a catch.') + ' Swipe for more.</div><div class="draft">' + P.opts.map(function (o, i) {
+    if (P && P.type === 'partner') return '<section class="panel draftp"><div class="ptitle px">' + (ask ? 'FIND A PARTNER' : 'PARTNER DRAFT') + '</div><div class="mini">Lily is OVR ' + Math.round(cmOvr(c.s)) + '. ' + (ask ? 'Ask any of these players. Each answers from Lily\'s ranking, the fit and her own partner; a no means ask someone else.' : 'Partners come from her level and up, so even the project can be ahead of her. Pick who Lily plays with this season. Every option has a catch.') + ' Swipe for more.</div><div class="draft">' + P.opts.map(function (o, i) {
       var p = o.keep ? ptView(c) : o, role = o.keep ? 'Stay together' : CM_ROLEL[o.role] || 'Partner';
       return '<div class="dcard' + (o.role === 'star' ? ' star' : '') + '"><div class="dtop">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div><div class="dname">' + esc(p.name) + '</div><span class="rchip px">' + esc(role.toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
         '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
@@ -14512,12 +14392,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         '<button type="button" class="btn big ' + (o.no ? 'ghost' : 'gobtn') + '" data-act="partner" data-i="' + i + '"' + (o.no ? ' disabled' : '') + '>' + (o.keep ? 'Stay together' : o.no ? 'Said no' : o.ask ? 'Ask her' : 'Partner up') + '</button></div>';
     }).join('') + '</div></section>';
     if (P && P.type === 'recruit') return cmOffersHtml(c, P);
-    if (P && P.type === 'retire') return '<section class="panel"><div class="ptitle px">End of the road</div><div>Lily is 40. Her body says it\'s time.</div><button type="button" class="btn big gobtn" data-act="retire">Retire</button></section>';
+    if (P && P.type === 'retire') return '<section class="panel"><div class="ptitle px">END OF THE ROAD</div><div>Lily is 40. Her body says it\'s time.</div><button type="button" class="btn big gobtn" data-act="retire">Retire</button></section>';
     if (E && !E.done) {
       var rd = evRd(E);
-      return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('ball', 12) + ' Match day</span><span class="tchip" style="background:var(' + (CM_TIERC[E.tier] || '--sand') + ')">' + (CM_TIERL[E.tier] || '') + '</span></div><div class="mdname px">' + esc(E.name.toUpperCase()) + '</div>' + (E.kind === 'dual' ? '' : cmSteps(E)) +
+      return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('ball', 12) + ' MATCH DAY</span><span class="tchip" style="background:var(' + (CM_TIERC[E.tier] || '--sand') + ')">' + (CM_TIERL[E.tier] || '') + '</span></div><div class="mdname px">' + esc(E.name.toUpperCase()) + '</div>' + (E.kind === 'dual' ? '' : cmSteps(E)) +
         '<div class="mini">Next: <b>' + rd + '</b> · ' + LENS[evLen(E)].l + (E.sub ? ' · ' + esc(E.sub.name) + (E.fmt === 'kotb' ? ' is her partner this game' : ' is subbing in') : '') + '</div>' +
-        (function () { var O0 = cmNextOpp(), I0 = O0 && O0.idn && OPP_ID[O0.idn]; return stakesHtml(evStakes(E), cmFinTxt(E)) + '<div class="scoutmini"><span class="px">Next</span><b>' + esc(O0.oppN) + '</b><span>' + (I0 ? esc(I0.n) + '. ' + esc(I0.d) : 'No clear team identity.') + '</span><div class="row"><button type="button" class="btn ghost" data-act="hub" data-v="scout">Scouting report</button><button type="button" class="btn ghost" data-act="hub" data-v="plan">Game plan</button></div></div>'; })() +
+        (function () { var O0 = cmNextOpp(), I0 = O0 && O0.idn && OPP_ID[O0.idn]; return stakesHtml(evStakes(E), cmFinTxt(E)) + '<div class="scoutmini"><span class="px">NEXT</span><b>' + esc(O0.oppN) + '</b><span>' + (I0 ? esc(I0.n) + '. ' + esc(I0.d) : 'No clear team identity.') + '</span><div class="row"><button type="button" class="btn ghost" data-act="hub" data-v="scout">Scouting report</button><button type="button" class="btn ghost" data-act="hub" data-v="plan">Game plan</button></div></div>'; })() +
         '<div class="row2"><button type="button" class="btn big gobtn" data-act="watch">' + icon('ball', 14) + (BOX ? ' Watch from here' : ' Watch') + '</button><button type="button" class="btn big ghost" data-act="sim">' + (BOX ? 'Skip to result' : 'Sim match') + '</button></div>' + (E.kind === 'dual' ? '' : '<button type="button" class="btn ghost wide" data-act="simall">Sim the rest of the event</button>') + '</section>';
     }
     if (E && E.done) {
@@ -14527,13 +14407,13 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var N = cmEventNow();
     if (N && N.q && !c.inj) {
       var rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
-      return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('flag', 12) + (cmDay(c) < CM_EVDAY ? ' Event on Saturday' : ' Event today') + '</span><span class="tchip" style="background:var(' + (CM_TIERC[N.tier] || '--sand') + ')">' + (CM_TIERL[N.tier] || '') + '</span></div><div class="mdname px">' + esc(N.name.toUpperCase()) + '</div>' +
+      return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('flag', 12) + (cmDay(c) < CM_EVDAY ? ' EVENT ON SATURDAY' : ' EVENT TODAY') + '</span><span class="tchip" style="background:var(' + (CM_TIERC[N.tier] || '--sand') + ')">' + (CM_TIERL[N.tier] || '') + '</span></div><div class="mdname px">' + esc(N.name.toUpperCase()) + '</div>' +
         '<div class="mini">' + (N.kind === 'dual' ? 'One match, 2 of 3 sets.' : EV_FMT[N.fmt || 'pool'].d(N.rounds.length, N)) + '</div>' + cmVersus(N) +
         (rv.length ? '<div class="rivwatch">' + icon('swords', 12) + ' Rivals in the field: ' + rv.map(function (r) { return esc(r.a + ' / ' + r.b); }).join(', ') + '</div>' : '') +
         '<div class="row2"><button type="button" class="btn big gobtn" data-act="enter"' + (cmDay(c) < CM_EVDAY ? tipA('Enter', 'The event is on Saturday. Entering now skips the days before it.') : '') + '>Enter</button><button type="button" class="btn big ghost" data-act="skip">Skip, train</button></div></section>';
     }
     var nx = cmNextEvent(), I = CM_INT[c.plan.int];
-    return '<section class="panel"><div class="ptitle px">' + (c.inj ? 'Recovery week' : 'Training week') + '</div>' +
+    return '<section class="panel"><div class="ptitle px">' + (c.inj ? 'RECOVERY WEEK' : 'TRAINING WEEK') + '</div>' +
       (N ? '<div class="hint">' + esc(N.name) + ' is this week, but ' + (c.inj ? 'Lily is injured.' : 'she didn\'t qualify (' + esc(cmNeedTxt(N)) + ').') + '</div>' : '') +
       '<div class="plan"><div><span class="mini">Hours</span><b>' + (c.tr ? Math.round(trLoad(c.tr) * 2) / 2 : '-') + ' / ' + trBudgetCM(c) + '</b></div><div><span class="mini">Most time</span><b>' + (c.plan.focus === 'balanced' ? 'Spread out' : SKL[c.plan.focus]) + '</b></div><div><span class="mini">Next event</span><b>' + (nx ? nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : 'Off-season') + '</b></div></div>' +
       '<div class="row2"><button type="button" class="btn big gobtn" data-act="week">' + (c.inj ? 'Rest 1 week' : 'Train 1 week') + '</button><button type="button" class="btn big ghost" data-act="toevent">' + (c.inj ? 'Until healthy' : 'Until next event') + '</button></div>' +
@@ -14580,7 +14460,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     D.forEach(function (d) { d.a.sort(function (x, y) { return y[1] - x[1]; }); });
     return D;
   }
-  function cmDayTxt(d) { return d.ev ? d.ev : d.a.length ? d.a.map(function (x) { return (SKL[x[0]] || TRL[x[0]]) + ' ' + Math.round(x[1] * 10) / 10 + ' h'; }).join(', ') : d.l; }
+  function cmDayTxt(d) { return d.ev ? d.ev : d.a.length ? d.a.map(function (x) { return (SKL[x[0]] || TRL[x[0]]) + ' ' + Math.round(x[1] * 10) / 10 + ' h'; }).join(' · ') : d.l; }
   function cmDaysHtml(c) {
     var D = cmDayPlan(c), now = cmDay(c), SP = ptShareDays(c, D), pn = ptFirst(c);
     return '<div class="dstrip">' + D.map(function (d, i) {
@@ -14592,7 +14472,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmDaysDraw() { var c = C.cm, el = document.querySelector('#cmScreen [data-dweek]'); if (c && el) el.innerHTML = cmDaysHtml(c); }
   function cmGoalsMini() {
     var c = CM; if (!c.goals) return '';
-    return '<section class="panel"><div class="ptitle px">' + icon('flag', 12) + ' Season goals</div>' + c.goals.list.map(function (g) {
+    return '<section class="panel"><div class="ptitle px">' + icon('flag', 12) + ' SEASON GOALS</div>' + c.goals.list.map(function (g) {
       var pr = cmGoalProg(g), pct = g.done ? 100 : Math.round(clamp(g.k === 'skill' ? 1 - (g.n - pr.v) / 6 : pr.v / pr.n, 0, 1) * 100);
       return '<div class="goal' + (g.done ? ' done' : '') + '"><div class="gtop"><b>' + (g.done ? icon('star', 12) + ' ' : '') + esc(g.t) + '</b><span class="mini">' + (g.done ? 'done' : esc(pr.txt)) + '</span></div>' + segBar(pct, 12, g.done ? 'var(--good)' : 'var(--up)') + '<div class="mini">Reward: ' + (g.rew === 'money' ? '$15,000' : '+30 XP to every skill') + '</div></div>';
     }).join('') + '</section>';
@@ -14601,19 +14481,19 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmHomeBg() { return LAY() !== 'phone' && !!CM && !CM.retired && !cmBusy; }
   function cmHomeHtml() {
     var c = CM, nx = cmNextEvent(), N = cmEventNow(), E = c.ev, P = c.pending, hd;
-    hd = P && P.type === 'spec' ? ['Specialization', 'Who does Lily become?'] : P && P.type === 'partner' ? ['Partner draft', 'Pick who Lily plays with this season'] : P && P.type === 'recruit' ? ['Offer letters', 'Choose where she plays next'] : P && P.type === 'choice' ? ['Decision', 'Something needs an answer'] : P && P.type === 'retire' ? ['Last dance', 'The end of the road'] :
-      E && !E.done ? ['Match day', esc(E.name) + ', ' + esc(evRd(E))] : E && E.done ? [esc(E.finish), esc(E.name)] : N && N.q && !c.inj ? ['Event week', esc(N.name) + (N.fmt && N.fmt !== 'pool' ? ', ' + EV_FMT[N.fmt].l : '')] :
-      c.inj ? ['Recovery', 'Out ' + c.inj + ' week' + (c.inj > 1 ? 's' : '')] : ['Training week', nx ? esc(nx.name) + ' in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : 'Off-season'];
+    hd = P && P.type === 'spec' ? ['SPECIALIZATION', 'Who does Lily become?'] : P && P.type === 'partner' ? ['PARTNER DRAFT', 'Pick who Lily plays with this season'] : P && P.type === 'recruit' ? ['OFFER LETTERS', 'Choose where she plays next'] : P && P.type === 'choice' ? ['DECISION', 'Something needs an answer'] : P && P.type === 'retire' ? ['LAST DANCE', 'The end of the road'] :
+      E && !E.done ? ['MATCH DAY', esc(E.name) + ' · ' + esc(evRd(E))] : E && E.done ? [esc(E.finish.toUpperCase()), esc(E.name)] : N && N.q && !c.inj ? ['EVENT WEEK', esc(N.name) + (N.fmt && N.fmt !== 'pool' ? ' · ' + EV_FMT[N.fmt].l : '')] :
+      c.inj ? ['RECOVERY', 'Out ' + c.inj + ' week' + (c.inj > 1 ? 's' : '')] : ['TRAINING WEEK', nx ? esc(nx.name) + ' in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : 'Off-season'];
     var g = c.goals ? c.goals.list : [], gd = g.filter(function (x) { return x.done; }).length, rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
     var T = [['goals', 'flag', 'Goals', gd + ' / ' + g.length, g.filter(function (x) { return !x.done; }).map(function (x) { return esc(x.t); })[0] || 'All done this season'],
       ['rivals', 'swords', 'Rivals', rv.length ? rv.reduce(function (a, r) { return a + r.w; }, 0) + '-' + rv.reduce(function (a, r) { return a + r.l; }, 0) : '-', rv.length ? esc(rv.map(function (r) { return r.a.split(' ')[0]; }).join(', ')) : 'None yet'],
-      ['season', 'trophy', 'Season', c.season.w + '-' + c.season.l, esc(cmRankLbl()) + (c.season.best ? ', best: ' + esc(c.season.best) : '')],
+      ['season', 'trophy', 'Season', c.season.w + '-' + c.season.l, esc(cmRankLbl()) + (c.season.best ? ' · best: ' + esc(c.season.best) : '')],
       ['msgs', 'chat', 'Inbox', c.news.length ? cmWho(c.news[0].t)[0] : '-', c.news.length ? esc(c.news[0].t.slice(0, 54)) + (c.news[0].t.length > 54 ? '…' : '') : 'Nothing yet']];
     if (cmHub === 'scout' && !(E && !E.done)) cmHub = null;
-    var dr = cmHub === 'scout' ? cmScoutHtml(cmNextOpp()) : cmHub === 'plan' && E && !E.done ? cmPlayHtml().replace('<details class="fold"', '<details class="fold" open') : cmHub === 'goals' ? cmGoalsMini() : cmHub === 'msgs' ? '<section class="panel"><div class="ptitle px">' + icon('chat', 12) + ' Messages</div><div class="msgs">' + c.news.slice(0, 6).map(bubble).join('') + '</div><button type="button" class="btn ghost wide" data-act="tab" data-v="career">All messages</button></section>' :
-      cmHub === 'rivals' ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' Rivals</div>' + (rv.length ? rv.map(function (r) { var I = r.idn && OPP_ID[r.idn]; return '<div class="rvrow"><b>' + esc(r.a + ' / ' + r.b) + '</b><span>Head-to-head <b>' + r.w + '-' + r.l + '</b>' + (I ? ' · ' + esc(I.n) : '') + '</span>' + (r.last ? '<span class="mini">Last: ' + (r.last.res === 'W' ? 'won ' : 'lost ') + esc(r.last.sets) + ' at ' + esc(r.last.ev) + '</span>' : '<span class="mini">Not met yet</span>') + '</div>'; }).join('') : '<div class="mini">Rivals show up as Lily climbs.</div>') + '</section>' :
-      cmHub === 'season' ? '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' This season</div><div class="plan"><div><span class="mini">Record</span><b>' + c.season.w + '-' + c.season.l + '</b></div><div><span class="mini">Ranking</span><b>' + esc(cmRankLbl()) + '</b></div><div><span class="mini">Titles</span><b>' + (c.season.titles || 0) + '</b></div><div><span class="mini">Best finish</span><b>' + esc(c.season.best || '-') + '</b></div></div>' + cmRankHtml(c) + '<button type="button" class="btn ghost wide" data-act="tab" data-v="cal">Full calendar</button></section>' : '';
-    var top = stageBanner() + ', ' + cmMon(c.week) + ' ' + c.year, wd = '', act = '<div class="hubact">' + (c.retired ? '' : '<div class="dweek" data-dweek>' + cmDaysHtml(c) + '</div>') + cmWeekPanel() + '</div>',
+    var dr = cmHub === 'scout' ? cmScoutHtml(cmNextOpp()) : cmHub === 'plan' && E && !E.done ? cmPlayHtml().replace('<details class="fold"', '<details class="fold" open') : cmHub === 'goals' ? cmGoalsMini() : cmHub === 'msgs' ? '<section class="panel"><div class="ptitle px">' + icon('chat', 12) + ' MESSAGES</div><div class="msgs">' + c.news.slice(0, 6).map(bubble).join('') + '</div><button type="button" class="btn ghost wide" data-act="tab" data-v="career">All messages</button></section>' :
+      cmHub === 'rivals' ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + (rv.length ? rv.map(function (r) { var I = r.idn && OPP_ID[r.idn]; return '<div class="rvrow"><b>' + esc(r.a + ' / ' + r.b) + '</b><span>Head-to-head <b>' + r.w + '-' + r.l + '</b>' + (I ? ' · ' + esc(I.n) : '') + '</span>' + (r.last ? '<span class="mini">Last: ' + (r.last.res === 'W' ? 'won ' : 'lost ') + esc(r.last.sets) + ' at ' + esc(r.last.ev) + '</span>' : '<span class="mini">Not met yet</span>') + '</div>'; }).join('') : '<div class="mini">Rivals show up as Lily climbs.</div>') + '</section>' :
+      cmHub === 'season' ? '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' THIS SEASON</div><div class="plan"><div><span class="mini">Record</span><b>' + c.season.w + '-' + c.season.l + '</b></div><div><span class="mini">Ranking</span><b>' + esc(cmRankLbl()) + '</b></div><div><span class="mini">Titles</span><b>' + (c.season.titles || 0) + '</b></div><div><span class="mini">Best finish</span><b>' + esc(c.season.best || '-') + '</b></div></div>' + cmRankHtml(c) + '<button type="button" class="btn ghost wide" data-act="tab" data-v="cal">Full calendar</button></section>' : '';
+    var top = stageBanner() + ' · ' + cmMon(c.week) + ' ' + c.year, wd = '', act = '<div class="hubact">' + (c.retired ? '' : '<div class="dweek" data-dweek>' + cmDaysHtml(c) + '</div>') + cmWeekPanel() + '</div>',
       sh = hubSheet(dr, 'act', cmHub, ({ scout: 'Scouting report', plan: 'Roles', goals: 'Season goals', rivals: 'Rivals', season: 'This season', msgs: 'Messages' })[cmHub] || '');
     // Court-first Home (Eli, Dec 15: layout picks 1B, 5B, 7B). Computer: the court fills the screen behind everything (#cmBg, renderCM)
     // and this week sits over it. Phone: the court on top, then cards that swipe sideways.
@@ -14626,9 +14506,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // anything happening this week that training would get in the way of
   function cmAlertHtml(where) {
     var c = CM, E = c.ev && !c.ev.done ? c.ev : null, N = !E && !c.pending ? cmEventNow() : null;
-    if (c.pending && !E) return where === 'train' ? '<section class="panel alertp"><div class="px">' + icon('chat', 12) + ' Decision waiting</div><div>Something needs an answer before the week can move on.</div><button type="button" class="btn big wide" data-act="tab" data-v="home">Go to Home</button></section>' : '';
-    if (E) { var rd = evRd(E); return '<section class="panel alertp"><div class="px">' + icon('ball', 12) + ' Match day</div><div><b>' + esc(E.name) + '</b> · ' + rd + ' is next. Training is on hold until the event is over.</div>' + (where === 'train' ? '<button type="button" class="btn big wide" data-act="tab" data-v="home">Go to the match</button>' : '') + '</section>'; }
-    if (N) return '<section class="panel alertp"><div class="px">' + icon('flag', 12) + ' Event this week</div><div><b>' + esc(N.name) + '</b> is this week. ' + (N.q ? 'Enter it or skip it on Home.' : 'She has not qualified.') + '</div>' + (where === 'train' ? '<button type="button" class="btn big wide" data-act="tab" data-v="home">Go to the event</button>' : '') + '</section>';
+    if (c.pending && !E) return where === 'train' ? '<section class="panel alertp"><div class="px">' + icon('chat', 12) + ' DECISION WAITING</div><div>Something needs an answer before the week can move on.</div><button type="button" class="btn big wide" data-act="tab" data-v="home">Go to Home</button></section>' : '';
+    if (E) { var rd = evRd(E); return '<section class="panel alertp"><div class="px">' + icon('ball', 12) + ' MATCH DAY</div><div><b>' + esc(E.name) + '</b> · ' + rd + ' is next. Training is on hold until the event is over.</div>' + (where === 'train' ? '<button type="button" class="btn big wide" data-act="tab" data-v="home">Go to the match</button>' : '') + '</section>'; }
+    if (N) return '<section class="panel alertp"><div class="px">' + icon('flag', 12) + ' EVENT THIS WEEK</div><div><b>' + esc(N.name) + '</b> is this week. ' + (N.q ? 'Enter it or skip it on Home.' : 'She has not qualified.') + '</div>' + (where === 'train' ? '<button type="button" class="btn big wide" data-act="tab" data-v="home">Go to the event</button>' : '') + '</section>';
     return '';
   }
   // what one training week will actually give each skill, before the practice grade (+15% / -5%)
@@ -14671,11 +14551,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       months += '<div class="mrow"><span class="px mlab">' + CM_MON[m].toUpperCase() + '</span><div class="mcells">' + cells + '</div></div>';
     }
     var se = byW[sel], sd = c.evDone[c.year + '-' + sel];
-    var detail = '<div class="calsel"><b class="px">Week ' + sel + ', ' + cmMon(sel) + '</b><div>' + (se ? esc(se.name) + ' <span class="tchip" style="background:var(' + (CM_TIERC[se.tier] || '--sand') + ')">' + (CM_TIERL[se.tier] || '') + '</span>' + (se.need ? '<div class="mini">' + esc(cmNeedTxt(se)) + '</div>' : '') + (sd ? '<div class="mini">Result: ' + esc(sd) + '</div>' : '') : sel === CM_BDAY ? 'Lily\'s birthday' : 'Training week') + (sel === c.week ? ' <span class="mini">(this week)</span>' : '') + '</div></div>';
-    var up = evs.filter(function (e) { return e.w >= c.week; }).slice(0, 6).map(function (e) { var inW = e.w - c.week; return '<div class="evrow"><span class="evd px"><b>' + (inW ? inW : 'NOW') + '</b>' + (inW ? 'WK' + (inW > 1 ? 'S' : '') : '') + '</span><div><b>' + esc(e.name) + '</b><div class="mini">' + cmMon(e.w) + ', ' + (CM_TIERL[e.tier] || '') + (e.need ? ', ' + esc(cmNeedTxt(e)) : '') + '</div></div><span class="tdot" style="background:var(' + (CM_TIERC[e.tier] || '--sand') + ')"></span></div>'; }).join('');
-    return '<section class="panel calp"><div class="ptitle px">' + icon('cal', 12) + ' ' + c.year + ' Season</div><div class="months">' + months + '</div>' + detail +
+    var detail = '<div class="calsel"><b class="px">WEEK ' + sel + ' · ' + cmMon(sel).toUpperCase() + '</b><div>' + (se ? esc(se.name) + ' <span class="tchip" style="background:var(' + (CM_TIERC[se.tier] || '--sand') + ')">' + (CM_TIERL[se.tier] || '') + '</span>' + (se.need ? '<div class="mini">' + esc(cmNeedTxt(se)) + '</div>' : '') + (sd ? '<div class="mini">Result: ' + esc(sd) + '</div>' : '') : sel === CM_BDAY ? 'Lily\'s birthday' : 'Training week') + (sel === c.week ? ' <span class="mini">(this week)</span>' : '') + '</div></div>';
+    var up = evs.filter(function (e) { return e.w >= c.week; }).slice(0, 6).map(function (e) { var inW = e.w - c.week; return '<div class="evrow"><span class="evd px"><b>' + (inW ? inW : 'NOW') + '</b>' + (inW ? 'WK' + (inW > 1 ? 'S' : '') : '') + '</span><div><b>' + esc(e.name) + '</b><div class="mini">' + cmMon(e.w) + ' · ' + (CM_TIERL[e.tier] || '') + (e.need ? ' · ' + esc(cmNeedTxt(e)) : '') + '</div></div><span class="tdot" style="background:var(' + (CM_TIERC[e.tier] || '--sand') + ')"></span></div>'; }).join('');
+    return '<section class="panel calp"><div class="ptitle px">' + icon('cal', 12) + ' ' + c.year + ' SEASON</div><div class="months">' + months + '</div>' + detail +
       '<div class="fxkey"><span>' + icon('ball', 11) + ' Tournament</span><span>' + icon('swords', 11) + ' Dual</span><span><i style="background:var(--leg)"></i>Big event</span><span>' + icon('heart', 11) + ' Birthday</span><span>' + icon('trophy', 11) + ' Won</span></div>' +
-      '<div class="calup"><div class="ptitle px">' + icon('flag', 12) + ' Coming up</div>' + (up || '<div class="mini">Nothing left this year. Train up for next season.</div>') + '</div></section>';
+      '<div class="calup"><div class="ptitle px">' + icon('flag', 12) + ' COMING UP</div>' + (up || '<div class="mini">Nothing left this year. Train up for next season.</div>') + '</div></section>';
   }
 
   /* ---- team: partner, game plan, rivals ---- */
@@ -14708,12 +14588,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function cmTeamScreen() {
     var c = CM, p = ptView(c), rv = (c.rivals || []).filter(function (r) { return r.stage === c.stage; });
-    var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' Partner</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + esc(p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
+    var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' PARTNER</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + esc(p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span><div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
       '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
       (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + cmChemHtml(c, p) + cmPartnerPros(p, true) + cmPartnerHist(c) + '</section>' : '';
-    var rivals = rv.length ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' Rivals</div>' + rv.map(function (r) {
+    var rivals = rv.length ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + rv.map(function (r) {
       var lead = r.w > r.l ? 'Lily leads' : r.w < r.l ? 'They lead' : r.w + r.l ? 'Dead even' : 'Haven\'t met yet';
-      return '<div class="rival"><div class="rsprs">' + sprC(r.la, tok('--opp'), 'idle', 'mid', -1, 2) + sprC(r.lb, tok('--opp'), 'idle', 'mid', -1, 3) + '</div><div class="rinfo"><b>' + esc(r.a) + ' / ' + esc(r.b) + '</b><div class="mini">' + lead + ', they play up about ' + r.edge + ' against her</div></div><div class="h2h px"><b>' + r.w + '-' + r.l + '</b><span>H2H</span></div></div>';
+      return '<div class="rival"><div class="rsprs">' + sprC(r.la, tok('--opp'), 'idle', 'mid', -1, 2) + sprC(r.lb, tok('--opp'), 'idle', 'mid', -1, 3) + '</div><div class="rinfo"><b>' + esc(r.a) + ' / ' + esc(r.b) + '</b><div class="mini">' + lead + ' · they play up about ' + r.edge + ' against her</div></div><div class="h2h px"><b>' + r.w + '-' + r.l + '</b><span>H2H</span></div></div>';
     }).join('') + '</section>' : '';
     return partner + cmPlayHtml() + rivals;
   }
@@ -14728,12 +14608,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       return '<div class="ach' + (on ? ' on' : '') + '"' + tipA(a[1], a[2] + (rw.length ? '\n\nUnlocks in the wardrobe: ' + rw.join(', ') + '.' : '')) + '>' + icon(on ? 'star' : 'plus', 14) + '<b>' + esc(a[1]) + '</b><small>' + (on ? on : esc(a[2])) + '</small>' + (rw.length ? '<small class="achrw">' + icon(on ? 'gear' : 'lock', 9) + ' ' + esc(rw.join(', ')) + '</small>' : '') + '</div>'; }).join('') + '</div>';
     var rows = c.seasons.concat(c.retired ? [] : [{ y: c.year, age: c.age, st: cmStageLbl(), w: c.season.w, l: c.season.l, t: c.season.titles, best: c.season.best || '-', rank: cmRank(), cur: true }]);
     var tbl = '<div class="box"><table><thead><tr><th>Year</th><th>Age</th><th>Level</th><th>W-L</th><th>Titles</th><th>Best</th><th>Rank</th></tr></thead><tbody>' + rows.slice().reverse().map(function (r) { return '<tr' + (r.cur ? ' class="me"' : '') + '><td>' + r.y + '</td><td>' + r.age + '</td><td>' + esc(r.st) + '</td><td>' + r.w + '-' + r.l + '</td><td>' + r.t + '</td><td>' + esc(r.best) + '</td><td>#' + r.rank + '</td></tr>'; }).join('') + '</tbody></table></div>';
-    return '<section class="panel profile"><div class="ptitle px">' + icon('star', 12) + ' Player card</div><div class="pcard">' + sprC(c.look, tok('--leg'), 'idle', 'big', 1, 0) + '<div class="pinfo"><div class="dname">Lily</div><span class="rchip px">' + esc(cmIdTxt(c).toUpperCase()) + '</span><div class="mini">Potential ' + pot + ', est. CourtRating ' + tvOf(o).toFixed(1) + '</div><div class="mini tt" tabindex="0"' + tipA('Reputation', cmRepTip(c)) + '>Reputation <b>' + Math.round(cmRep(c)) + '</b></div><div class="ovrbig px">' + Math.round(o) + '<small>OVR</small></div></div></div><div class="sgrid attrs">' + bars + '</div>' + (c.stage === 'youth' && !c.retired ? '<label class="lk"><span>Aspiration (dream role)' + infoChip('Aspiration', '+10% XP in its skills (All-around: +3% in everything). No stat jump and no higher ceiling. It can change any time before college.') + '</span><select data-cm="asp">' + Object.keys(CM_ARCH).map(function (k) { return '<option value="' + k + '"' + (c.arch === k ? ' selected' : '') + '>' + CM_ARCH[k].l + '</option>'; }).join('') + '</select></label>' : '') + '</section>' +
+    return '<section class="panel profile"><div class="ptitle px">' + icon('star', 12) + ' PLAYER CARD</div><div class="pcard">' + sprC(c.look, tok('--leg'), 'idle', 'big', 1, 0) + '<div class="pinfo"><div class="dname">Lily</div><span class="rchip px">' + esc(cmIdTxt(c).toUpperCase()) + '</span><div class="mini">Potential ' + pot + ', est. CourtRating ' + tvOf(o).toFixed(1) + '</div><div class="mini tt" tabindex="0"' + tipA('Reputation', cmRepTip(c)) + '>Reputation <b>' + Math.round(cmRep(c)) + '</b></div><div class="ovrbig px">' + Math.round(o) + '<small>OVR</small></div></div></div><div class="sgrid attrs">' + bars + '</div>' + (c.stage === 'youth' && !c.retired ? '<label class="lk"><span>Aspiration (dream role)' + infoChip('Aspiration', '+10% XP in its skills (All-around: +3% in everything). No stat jump and no higher ceiling. It can change any time before college.') + '</span><select data-cm="asp">' + Object.keys(CM_ARCH).map(function (k) { return '<option value="' + k + '"' + (c.arch === k ? ' selected' : '') + '>' + CM_ARCH[k].l + '</option>'; }).join('') + '</select></label>' : '') + '</section>' +
       (c.retired ? '' : specPanelHtml(c)) +
-      '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' Trophy shelf</div>' + shelf + '<div class="tstats"><div><b class="px">' + c.rec.w + '</b><span>wins</span></div><div><b class="px">' + c.titles.length + '</b><span>titles</span></div><div><b class="px">' + money(c.money) + '</b><span>prize money</span></div></div></section>' + hlCareerHtml() +
+      '<section class="panel"><div class="ptitle px">' + icon('trophy', 12) + ' TROPHY SHELF</div>' + shelf + '<div class="tstats"><div><b class="px">' + c.rec.w + '</b><span>wins</span></div><div><b class="px">' + c.titles.length + '</b><span>titles</span></div><div><b class="px">' + money(c.money) + '</b><span>prize money</span></div></div></section>' + hlCareerHtml() +
       '<section class="panel"><details class="fold"' + (cmFold.ach ? ' open' : '') + ' data-fold="ach"><summary><span class="ptitle px">' + icon('medal', 12) + ' ACHIEVEMENTS ' + Object.keys(c.ach).filter(function (k) { return k.indexOf('a_') === 0; }).length + '/' + CM_ACH.length + '</span></summary>' + achv + '</details></section>' +
-      '<section class="panel"><details class="fold"' + (cmFold.seasons ? ' open' : '') + ' data-fold="seasons"><summary><span class="ptitle px">' + icon('cal', 12) + ' Season history</span></summary>' + tbl + '</details></section>' +
-      (c.retired ? '' : '<section class="panel"><div class="ptitle px">' + icon('gear', 12) + ' Lily\'s look</div><div class="wdentry">' + sprC(c.look, tok('--leg'), 'idle', 'big', 1, 0) + '<div><div class="mini">Build, hair, clothes and gear. Emblems and rarer gear unlock with achievements.</div><button type="button" class="btn" data-wd="clover">' + icon('gear', 12) + ' Open wardrobe</button></div></div>' +
+      '<section class="panel"><details class="fold"' + (cmFold.seasons ? ' open' : '') + ' data-fold="seasons"><summary><span class="ptitle px">' + icon('cal', 12) + ' SEASON HISTORY</span></summary>' + tbl + '</details></section>' +
+      (c.retired ? '' : '<section class="panel"><div class="ptitle px">' + icon('gear', 12) + ' LILY\'S LOOK</div><div class="wdentry">' + sprC(c.look, tok('--leg'), 'idle', 'big', 1, 0) + '<div><div class="mini">Build, hair, clothes and gear. Emblems and rarer gear unlock with achievements.</div><button type="button" class="btn" data-wd="clover">' + icon('gear', 12) + ' Open wardrobe</button></div></div>' +
       '<div class="row2">' + (c.stage === 'pro' && c.age >= 28 ? '<button type="button" class="btn ghost" data-act="retire">Retire</button>' : '') + '<button type="button" class="btn ghost" data-act="reset">' + (cmResetArm ? 'Tap again to erase this career' : 'Start over') + '</button></div></section>');
   }
   function cmStartHtml() {
@@ -14743,18 +14623,18 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       opp: { easy: 'Her own opponents play 3 OVR below their level. A test career to 14 went 22-16 (12-21 on Real).', real: 'Opponents play at their real level. A test career to 14 went 12-21.', hard: 'Her own opponents play 3 OVR above their level. A test career to 14 went 8-18 (12-21 on Real).' },
       gro: { slow: 'Skill XP x0.75. A test career was OVR 23 at 14 (27 on Real).', real: 'Skills grow at the realistic rate. A test career was OVR 27 at 14.', fast: 'Skill XP x1.33. A test career was OVR 29 at 14 (27 on Real).' } };
     var lk = pastLook();
-    return heroHtml('Lily\'s career', 'April 2038') + '<section class="panel"><div class="ptitle px">Choose her past' + infoChip('Her past', 'These set her body: adult height (drawn from her parents), ceilings for jump, strength and speed, and a small head start in a skill or two. Volleyball skill itself she has to earn.') + '</div><div>Lily just turned 12, and Mom and Dad signed her up for her first beach club season. Club, recruiting, college, the pro tour. She has to earn every step.</div>' +
+    return heroHtml('LILY\'S CAREER', 'April 2038') + '<section class="panel"><div class="ptitle px">CHOOSE HER PAST' + infoChip('Her past', 'These set her body: adult height (drawn from her parents), ceilings for jump, strength and speed, and a small head start in a skill or two. Volleyball skill itself she has to earn.') + '</div><div>Lily just turned 12, and Mom and Dad signed her up for her first beach club season. Club, recruiting, college, the pro tour. She has to earn every step.</div>' +
       '<div class="srgrid"><label class="lk"><span>Mom\'s height</span><select data-past="mom">' + htOpts(PAST.mom, 145, 195) + '</select></label><label class="lk"><span>Dad\'s height</span><select data-past="dad">' + htOpts(PAST.dad, 155, 210) + '</select></label></div><div class="mini">' + cmPastProj() + '</div>' +
       chips('bg', PAST_BG, 'Her parents\' sports', function (k) { return pastTip(PAST_BG[k][1]); }) + chips('kid', PAST_KID, 'Before volleyball', function (k) { return PAST_KID[k][2] + ' ' + pastTip(PAST_KID[k][1]); }) + chips('build', BUILDL, 'Build', function (k) { return BUILDD[k]; }) + '<div class="row">' + unitsBtn() + '<button type="button" class="btn ghost" data-wd="start">' + icon('gear', 10) + ' Her look</button></div></section>' +
-      '<section class="panel"><div class="ptitle px">Challenge' + infoChip('Challenge', 'Real is the realistic game. These are set for the whole career and can\'t be changed later. Other teams\' results and the world ranking stay real.') + '</div><div style="display:flex;flex-wrap:wrap;gap:0 28px">' + Object.keys(CM_DIFF).map(function (k) { return chips(k, CM_DIFF[k], CM_DIFFL[k], function (v) { return dTip[k][v]; }); }).join('') + '</div></section>' +
-      '<section class="panel"><div class="ptitle px">Her dream role' + infoChip('Aspiration', 'At 12 it is about basics, so this is a dream, not an archetype: no stat jump and no higher ceiling, just +10% XP in those skills (All-around: +3% in everything). She can change it any time before college. Real identities come later as specializations, at 16, in college and as a pro.') + '</div><div class="archs">' + Object.keys(CM_ARCH).map(function (k) {
+      '<section class="panel"><div class="ptitle px">CHALLENGE' + infoChip('Challenge', 'Real is the realistic game. These are set for the whole career and can\'t be changed later. Other teams\' results and the world ranking stay real.') + '</div><div style="display:flex;flex-wrap:wrap;gap:0 28px">' + Object.keys(CM_DIFF).map(function (k) { return chips(k, CM_DIFF[k], CM_DIFFL[k], function (v) { return dTip[k][v]; }); }).join('') + '</div></section>' +
+      '<section class="panel"><div class="ptitle px">HER DREAM ROLE' + infoChip('Aspiration', 'At 12 it is about basics, so this is a dream, not an archetype: no stat jump and no higher ceiling, just +10% XP in those skills (All-around: +3% in everything). She can change it any time before college. Real identities come later as specializations, at 16, in college and as a pro.') + '</div><div class="archs">' + Object.keys(CM_ARCH).map(function (k) {
         var A = CM_ARCH[k], pose = k === 'blocker' ? 'block' : k === 'defender' ? 'ready' : k === 'setter' ? 'set' : 'idle';
         return '<button type="button" class="acard' + (PAST.asp === k ? ' on' : '') + '" data-act="past" data-k="asp" data-v="' + k + '" aria-pressed="' + (PAST.asp === k) + '">' + sprC(lk, tok('--leg'), pose, 'big', 1, 0) + '<span class="px">' + A.l.toUpperCase() + '</span><span class="mini">' + A.d + '</span><span class="boost">' + (A.plus.length ? '+10% XP: ' + A.plus.map(function (s) { return SKL[s]; }).join(' + ') : '+3% XP in everything') + '</span></button>';
       }).join('') + '</div><button type="button" class="btn big gobtn wide" data-act="new">Start her career</button></section>';
   }
   function cmRetiredHtml() {
     var c = CM;
-    return heroHtml('Hall of Fame', '') + '<section class="panel plaque"><div class="px resbig">Career complete</div><div class="tstats"><div><b class="px">' + (c.year - CM_Y0 + 1) + '</b><span>seasons</span></div><div><b class="px">' + c.rec.w + '-' + c.rec.l + '</b><span>record</span></div><div><b class="px">' + c.titles.length + '</b><span>titles</span></div><div><b class="px">' + money(c.money) + '</b><span>prize money</span></div></div><button type="button" class="btn big gobtn" data-act="newcareer">Start a new career</button></section>' + cmCareerScreen();
+    return heroHtml('HALL OF FAME', '') + '<section class="panel plaque"><div class="px resbig">CAREER COMPLETE</div><div class="tstats"><div><b class="px">' + (c.year - CM_Y0 + 1) + '</b><span>seasons</span></div><div><b class="px">' + c.rec.w + '-' + c.rec.l + '</b><span>record</span></div><div><b class="px">' + c.titles.length + '</b><span>titles</span></div><div><b class="px">' + money(c.money) + '</b><span>prize money</span></div></div><button type="button" class="btn big gobtn" data-act="newcareer">Start a new career</button></section>' + cmCareerScreen();
   }
 
   function drawCMAv() { sprFlush(); }
@@ -14764,7 +14644,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmPost(pre) {
     var c = C.cm; if (!pre || !c) return;
     var ups = pre.s ? SK.filter(function (k) { return c.s[k] > pre.s[k]; }) : [];
-    if (ups.length) cmToast('<span class="px tl">Level up</span>' + ups.map(function (k) { return '<span class="up">' + SKL[k] + ' <b>' + pre.s[k] + ' → ' + c.s[k] + '</b></span>'; }).join(''), 'lvl');
+    if (ups.length) cmToast('<span class="px tl">LEVEL UP</span>' + ups.map(function (k) { return '<span class="up">' + SKL[k] + ' <b>' + pre.s[k] + ' → ' + c.s[k] + '</b></span>'; }).join(''), 'lvl');
     var fresh = []; for (var i = 0; i < c.news.length && c.news[i] !== pre.top; i++) fresh.push(c.news[i]);
     var splashed = false;
     fresh.reverse().forEach(function (n) {
@@ -14814,7 +14694,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (a === 'wo') cmWoLoad(c, b.dataset.v);   // saved workouts (src/30)
     else if (a === 'wodel') cmWoDel(c, b.dataset.v);
     else if (a === 'wosave') { var wn = $('woName'); if (!cmWoSave(c, wn ? wn.value : '')) cmToast('Six workouts is the most. Type a saved name to save over it.'); }
-    else if (a === 'specpick') { var sk2 = b.dataset.k; if (SPEC[sk2] && specOpen(sk2) && specVal(c, sk2) >= specNeed(sk2, specSlotIdx(c)) && specAdd(c, sk2)) { c.pending = null; c.specLater = 0; cmNews('Lily specializes: ' + SPEC[sk2].n + (c.spec[sk2] > 1 ? ' ' + ROMAN[c.spec[sk2]] : '') + '. New ability: ' + SPEC[sk2].ab + '.', true); try { cmToast('<span class="px tl">Specialization</span><span class="up">' + esc(SPEC[sk2].n) + ' · ' + esc(SPEC[sk2].ab) + '</span>', 'gold'); } catch (x) {} } }
+    else if (a === 'specpick') { var sk2 = b.dataset.k; if (SPEC[sk2] && specOpen(sk2) && specVal(c, sk2) >= specNeed(sk2, specSlotIdx(c)) && specAdd(c, sk2)) { c.pending = null; c.specLater = 0; cmNews('Lily specializes: ' + SPEC[sk2].n + (c.spec[sk2] > 1 ? ' ' + ROMAN[c.spec[sk2]] : '') + '. New ability: ' + SPEC[sk2].ab + '.', true); try { cmToast('<span class="px tl">SPECIALIZATION</span><span class="up">' + esc(SPEC[sk2].n) + ' · ' + esc(SPEC[sk2].ab) + '</span>', 'gold'); } catch (x) {} } }
     else if (a === 'speclater') { c.pending = null; c.specLater = cmAbsW(c) + 8; }
     else if (a === 'specnow') { if (specOwed(c) && !c.pending && !(c.ev && !c.ev.done)) { c.specLater = 0; c.pending = { type: 'spec' }; cmTab = 'home'; } }
     else if (a === 'specmode') c.specMode = b.dataset.v === 'manual' ? 'manual' : 'auto';
@@ -15326,7 +15206,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function inboxSeen(o) { if (o && o.nid && o.seenId !== o.nid) { o.seenId = o.nid; save(); } }
   function contBtn(m, nd, ns) {
     var at = m === 'cm' ? 'data-act' : 'data-ec';
-    return '<button type="button" class="contb' + (nd ? ' need' : '') + '" ' + at + '="cont"' + tipA('Continue', nd ? 'Something needs you first: ' + nd + '. Continue takes you to it.' : 'Skips ahead week by week and stops at: ' + ns + '. It also stops sooner if a decision, an injury, a new [[ability]] or low [[energy]] comes up.') + '><span>' + (nd ? 'Go to it' : 'Continue') + '</span><small>' + esc(nd ? 'Needs you: ' + nd : 'Stops at: ' + ns) + '</small></button>';
+    return '<button type="button" class="contb' + (nd ? ' need' : '') + '" ' + at + '="cont"' + tipA('Continue', nd ? 'Something needs you first: ' + nd + '. Continue takes you to it.' : 'Skips ahead week by week and stops at: ' + ns + '. It also stops sooner if a decision, an injury, a new [[ability]] or low [[energy]] comes up.') + '><span>' + (nd ? 'Go to it' : 'Continue') + ' &#9656;</span><small>' + esc(nd ? 'Needs you: ' + nd : 'Stops at: ' + ns) + '</small></button>';
   }
   function wlItem(t, sub, at, v, cls) { return '<button type="button" class="wli' + (cls ? ' ' + cls : '') + '" ' + at + '="tab" data-v="' + v + '"><b>' + t + '</b><span>' + sub + '</span></button>'; }
 
@@ -15353,7 +15233,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (c.stage === 'pro' && w < 10) L.push([10 - w, 'Partner choice']);
     if (c.stage === 'youth' && c.age >= 17 && !c.recruited && w < 44) L.push([44 - w, 'College offers']);
     L.sort(function (a, b) { return a[0] - b[0]; }); var x = L[0];
-    return x ? x[1] + ', ' + x[0] + ' wk' + (x[0] > 1 ? 's' : '') : 'Next week';
+    return x ? x[1] + ' · ' + x[0] + ' wk' + (x[0] > 1 ? 's' : '') : 'Next week';
   }
   function cmSpecDue(c) { return specOwed(c) > 0 && !(c.specLater && cmAbsW(c) < c.specLater); }
   // One week of Continue: plays it, then says why time should stop ('' = keep going). s0 is how things stood before
@@ -15431,15 +15311,15 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       bChip('Rank', '#' + cmRank(), cmRankLbl(), Math.round(c.pts) + ' [[rank|ranking points]] this season. ' + cmRankLbl() + '.'),
       bChip('Record', c.rec.w + '-' + c.rec.l, 'Career record', 'This season: ' + c.season.w + '-' + c.season.l + (c.season.best ? ', best finish ' + c.season.best : '') + '.'),
       bChip('Energy', E, 'Energy', E + ' of 100 now. See [[energy]].', E < 25 ? 'bad' : E < 45 ? 'warn' : ''),
-      c.inj ? bChip('Health', esc(cmInjName(c)) + ', ' + c.inj + ' wk', 'Injured', 'Out ' + c.inj + ' more week' + (c.inj > 1 ? 's' : '') + '. Training turns into recovery until then.', 'bad') : bChip('Health', '<i class="hdot" aria-hidden="true"></i>Healthy', 'Healthy', 'No injuries. Keep the [[injury]] risk down with [[recovery]] hours and by staying near the [[budget|hours budget]].'),
+      c.inj ? bChip('Health', esc(cmInjName(c)) + ' · ' + c.inj + ' wk', 'Injured', 'Out ' + c.inj + ' more week' + (c.inj > 1 ? 's' : '') + '. Training turns into recovery until then.', 'bad') : bChip('Health', '<i class="hdot" aria-hidden="true"></i>Healthy', 'Healthy', 'No injuries. Keep the [[injury]] risk down with [[recovery]] hours and by staying near the [[budget|hours budget]].'),
       bChip(S.key === 'bud' ? 'Club budget' : S.key === 'nil' ? 'NIL' : 'Prize money', money(S.bal), S.title.charAt(0) + S.title.slice(1).toLowerCase(), S.intro + ' ' + S.tip),
       bChip('Wk ' + c.week, cmMon(c.week) + ' ' + c.year, 'Calendar', 'Week ' + c.week + ' of 52. Her birthday is week ' + CM_BDAY + '.')
     ];
-    var who = '<div class="bwho">' + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<div><div class="bnm">Lily <span class="bovr"' + tipA('OVR ' + Math.round(o), SK.map(function (k) { return SKL[k] + ' ' + c.s[k]; }).join(' · ') + '\nSee [[ovr|OVR]].') + ' tabindex="0">' + Math.round(o) + '</span></div><div class="bsub">Age ' + c.age + ', ' + esc(cmStageLbl()) + (c.spec && specTxt(c.spec) ? ' · ' + esc(specTxt(c.spec)) : '') + '</div></div></div>';
+    var who = '<div class="bwho">' + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<div><div class="bnm">Lily <span class="bovr"' + tipA('OVR ' + Math.round(o), SK.map(function (k) { return SKL[k] + ' ' + c.s[k]; }).join(' · ') + '\nSee [[ovr|OVR]].') + ' tabindex="0">' + Math.round(o) + '</span></div><div class="bsub">Age ' + c.age + ' · ' + esc(cmStageLbl()) + (c.spec && specTxt(c.spec) ? ' · ' + esc(specTxt(c.spec)) : '') + '</div></div></div>';
     var lk = cmLook(c);
     if (LAY() === 'phone') {
       var all = 'OVR ' + Math.round(o) + ' · ' + cmRankLbl() + '\nRecord ' + c.rec.w + '-' + c.rec.l + ' (this season ' + c.season.w + '-' + c.season.l + ')\n[[energy|Energy]] ' + E + (c.inj ? ' · injured, out ' + c.inj + ' wk' : ' · healthy') + '\n' + S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '\nWeek ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year;
-      return '<div class="phbar">' + bmHtml() + '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ', ' + cmMon(c.week) + ' ' + c.year + ', #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + clkHtml(c) + contBtn('cm', nd, ns) + '</div>');
+      return '<div class="phbar">' + bmHtml() + '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + clkHtml(c) + contBtn('cm', nd, ns) + '</div>');
     }
     return '<div class="bbar">' + bmHtml() + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : ibxBtn(c) + clkHtml(c) + contBtn('cm', nd, ns)) + '</div>';
   }
@@ -15470,7 +15350,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function trTopAll(t) { var b = 'rec', bv = 0; TRK.forEach(function (k) { if ((t[k] || 0) > bv) { bv = t[k]; b = k; } }); return { k: b, h: bv }; }
   function stripHtml(m, t, who, extra) {
     var T = trTopAll(t || {}), nm = SKL[T.k] || TRL[T.k] || 'Recovery';
-    if (m === 'cm') { var S = trSandTop(t), sm = stripMostHtml(S); return '<div class="strip lkStrip"><div class="stripH"><span class="nowT" id="stripNow-cm" data-k="' + S.k + '">' + stripCapHtml(S) + '</span><span class="stripR"><span class="mostH" id="stripMost-cm"' + (sm ? '' : ' hidden') + '>' + sm + '</span>' + (extra || '') + '<span class="tcam" aria-hidden="true"><i></i>Training cam</span></span></div><canvas id="strip-' + m + '" width="720" height="120" role="img" aria-label="' + esc(who) + ': ' + esc(DRILL_N[S.k] || DRILL_N.rec) + '"></canvas></div>'; }
+    if (m === 'cm') { var S = trSandTop(t), sm = stripMostHtml(S); return '<div class="strip lkStrip"><div class="stripH"><span class="nowT" id="stripNow-cm" data-k="' + S.k + '">' + stripCapHtml(S) + '</span><span class="stripR"><span class="mostH" id="stripMost-cm"' + (sm ? '' : ' hidden') + '>' + sm + '</span>' + (extra || '') + '<span class="tcam" aria-hidden="true"><i></i>TRAINING CAM</span></span></div><canvas id="strip-' + m + '" width="720" height="120" role="img" aria-label="' + esc(who) + ': ' + esc(DRILL_N[S.k] || DRILL_N.rec) + '"></canvas></div>'; }
     return '<div class="strip"><canvas id="strip-' + m + '" width="720" height="120" role="img" aria-label="' + esc(who) + ' working on ' + esc(nm) + '"></canvas><div class="stripL"><span>Most hours: <b>' + esc(nm) + '</b> · ' + T.h + ' h</span>' + (extra || '') + '</div></div>';
   }
   function stripStart(m) {
@@ -16111,9 +15991,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var body = hlEraHtml(tab), wrap = lk ? '<div class="hlWrap hlEraBox" data-look="' + lk + '"' + (S ? ' style="--sc-p:' + S.p + ';--sc-s:' + S.s + ';--sc-hi:' + S.hi + '"' : '') + '><div class="lkS hlIn">' + body + '</div></div>' : '<div class="hlIn">' + body + '</div>';
     var slots = HL.corner.map(function (m, i) { return m ? hlMatchRow(m, 'Slot ' + (i + 1), i) : '<div class="ccRow empty"><span class="ccL px">Slot ' + (i + 1) + '</span><span class="hlNone">Empty</span></div>'; }).join('');
     var last = HL.last ? hlMatchRow(HL.last, 'Last match', 'last') + (HLUI.ask === 'last' ? hlAskHtml('last') : '') : '';
-    return '<section class="panel hlP" id="hlPanel"><div class="ptitle px">' + icon('ball', 12) + ' Highlights' + infoChip('Highlights', 'Lily\'s best plays, saved as real rallies after every match she plays (watched or simulated): the top ' + HL_N + ' in each category for each stage of her career. Replays play in the look of the stage they happened in. See [[hlnotable|notable play]].') + '</div>' +
+    return '<section class="panel hlP" id="hlPanel"><div class="ptitle px">' + icon('ball', 12) + ' HIGHLIGHTS' + infoChip('Highlights', 'Lily\'s best plays, saved as real rallies after every match she plays (watched or simulated): the top ' + HL_N + ' in each category for each stage of her career. Replays play in the look of the stage they happened in. See [[hlnotable|notable play]].') + '</div>' +
       '<div class="hlTabs" role="tablist" aria-label="Career stage">' + tabs + '</div>' + wrap + '</section>' +
-      '<section class="panel ccP" id="ccPanel"><div class="ptitle px">' + icon('star', 12) + ' Coach\'s Corner' + infoChip('Coach\'s Corner', 'Keep up to 3 whole matches to watch again. Save one from the result screen, or save the last match from here until her next match starts.') + '</div>' + slots + last + (HLUI.msg ? '<div class="mini" role="status">' + esc(HLUI.msg) + '</div>' : '') + '</section>';
+      '<section class="panel ccP" id="ccPanel"><div class="ptitle px">' + icon('star', 12) + ' COACH\'S CORNER' + infoChip('Coach\'s Corner', 'Keep up to 3 whole matches to watch again. Save one from the result screen, or save the last match from here until her next match starts.') + '</div>' + slots + last + (HLUI.msg ? '<div class="mini" role="status">' + esc(HLUI.msg) + '</div>' : '') + '</section>';
   }
   function hlClipFind(era, id) { return HL.eras[era] && HL.eras[era].clips[id]; }
   function hlClick(e) {
@@ -16223,11 +16103,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // the scene is always the sand, so the caption names the main drill done on it; weights, film and recovery go in an Also note
   var SAND_K = ['serve', 'pass', 'set', 'hit', 'block', 'def', 'plyo', 'cond', 'sand'], OFF_K = [['str', 'weight room'], ['mental', 'film'], ['rec', 'recovery']];
   function trSandTop(t) { var b = 'rec', bv = 0; t = t || {}; TRK.forEach(function (k) { if (SAND_K.indexOf(k) >= 0 && (t[k] || 0) > bv) { bv = t[k]; b = k; } }); return { k: b, h: bv, t: t }; }
-  function stripCapHtml(T) { return '<b class="nowK">NOW</b><span><span class="nowP">Now drilling: </span><span class="nowD">' + esc(DRILL_N[T.k] || DRILL_N.rec) + '</span>' + (T.h ? ', ' + T.h + ' h' : '') + '</span>'; }
+  function stripCapHtml(T) { return '<b class="nowK">NOW</b><span><span class="nowP">Now drilling: </span><span class="nowD">' + esc(DRILL_N[T.k] || DRILL_N.rec) + '</span>' + (T.h ? ' · ' + T.h + ' h' : '') + '</span>'; }
   function stripMostHtml(T) {
     var L = OFF_K.filter(function (o) { return (T.t[o[0]] || 0) > 0 && !(o[0] === 'rec' && T.k === 'rec'); }).sort(function (a, b) { return (T.t[b[0]] || 0) - (T.t[a[0]] || 0); });
     if (LAY() === 'phone') L = L.slice(0, 2);
-    return L.length ? 'Also: ' + L.map(function (o) { return '<b>' + o[1] + '</b> ' + T.t[o[0]] + ' h'; }).join(', ') : '';
+    return L.length ? 'Also: ' + L.map(function (o) { return '<b>' + o[1] + '</b> ' + T.t[o[0]] + ' h'; }).join(' · ') : '';
   }
   function stripLive(m, t) {
     var T = trSandTop(t), a = $('stripNow-' + m), b = $('stripMost-' + m), cv = $('strip-' + m); if (!a) return;
@@ -16321,8 +16201,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var pre = [['rest', 'Rest', 'Recovery only.']];   // the old presets gave way to saved workouts (Eli, Dec 15: 2C)
     if (he && REAL && !testerOn() && realAvgHours()) pre.push(['real', 'My real week', 'The average of your last four logged weeks from the Quest Log.']);
     var realC = ro ? '<div class="realc"><b>Real week</b> · uses what you logged: ' + (Math.round(trLoad(t) * 2) / 2) + ' h (' + Object.keys(T.real.n).filter(function (k) { return REAL_MAP[k]; }).map(function (k) { return T.real.n[k] + ' ' + ({ full: 'full-body', court: 'court', mob: 'stretch', vert: 'vertical', rope: 'rope', sleep: 'sleep' })[k]; }).join(', ') + ')' + infoChip('Real week', 'From your Quest Log, synced on request. See [[realweek|real week]]. How logs turn into hours:\n' + Object.keys(REAL_ML).map(function (k) { return '· ' + REAL_ML[k]; }).join('\n')) + '<button type="button" class="btn ghost" ' + at + '="realoff">Use the sliders instead</button></div>' : (he && C.ec.realOn === false && realWeek(o.year, o.week) ? '<div class="realc">Real data exists for this week. <button type="button" class="btn ghost" ' + at + '="realon">Use my real week</button></div>' : '');
-    var table = ph ? '<div class="trlist"><div class="trlh"><span>Skills</span><span>Hours this week</span></div>' + rows(TRS) + '<div class="trlh"><span>Body</span><span></span></div>' + rows(TRB) + '</div>'
-      : '<div class="trtw"><table class="trt' + (w === 'cm' ? ' hbt' : '') + '"><thead><tr><th scope="col">Skills</th><th scope="col">' + (w === 'cm' ? 'Half-hours' : 'Hours') + '</th><th scope="col"></th><th scope="col">This week</th><th scope="col">Rating and ceiling</th><th scope="col">To next point</th></tr></thead><tbody>' + rows(TRS) + '</tbody><thead><tr><th scope="col">Body</th><th></th><th></th><th scope="col">This week</th><th scope="col">Now</th><th></th></tr></thead><tbody>' + rows(TRB) + '</tbody></table></div>';
+    var table = ph ? '<div class="trlist"><div class="trlh"><span>Skills</span><span>Hours · this week</span></div>' + rows(TRS) + '<div class="trlh"><span>Body</span><span></span></div>' + rows(TRB) + '</div>'
+      : '<div class="trtw"><table class="trt' + (w === 'cm' ? ' hbt' : '') + '"><thead><tr><th scope="col">Skills</th><th scope="col">' + (w === 'cm' ? 'Half-hours' : 'Hours') + '</th><th scope="col"></th><th scope="col">This week</th><th scope="col">Rating · ceiling</th><th scope="col">To next point</th></tr></thead><tbody>' + rows(TRS) + '</tbody><thead><tr><th scope="col">Body</th><th></th><th></th><th scope="col">This week</th><th scope="col">Now</th><th></th></tr></thead><tbody>' + rows(TRB) + '</tbody></table></div>';
     return '<section class="panel trp" id="trp-' + w + '"><div class="ptitle">Weekly hours' + infoChip('Weekly hours', (w === 'cm' ? trStageTxt(o) + '. ' : 'Bare\'s volleyball time depends on the week plan (more in summer). ') + 'Split the hours however you like; the split carries over week to week. Spreading hours usually beats piling them on. See [[budget|hours budget]] and [[xp|XP]].') + (ro ? '' : '<div class="trpre">' + (w === 'cm' ? woRowHtml(o) : '') + pre.map(function (p) { return '<button type="button" class="btn ghost" ' + at + '="trp" data-v="' + p[0] + '"' + (w === 'cm' ? ' aria-pressed="' + trPresetOn(w, p[0]) + '"' : '') + tipA(p[1], p[2]) + '>' + p[1] + '</button>'; }).join('') + '</div>') + '</div>' + realC +
       '<div id="trs-' + w + '">' + trSumHtml(D) + '</div>' + table +
       (w === 'cm' ? '<div class="trfoot">' + woEvHtml(o) + '<button type="button" class="btn ghost" data-act="week">' + (o.inj ? 'Rest 1 week' : 'Train 1 week only') + '</button></div>' : '') + '</section>';
@@ -18611,7 +18491,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function mmBg() { try { var g = $('mmBg').getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 640, 320); g.setTransform(2, 0, 0, 2, 0, 0); g.drawImage(bgCanvas(false), 0, 0); drawCrowd(g, 0, true); g.setTransform(1, 0, 0, 1, 0, 0); } catch (e) {} }
   function mmOptHtml() {
     var tg = function (id, on, lbl) { return '<div class="orow2"><span>' + lbl + '</span><button type="button" class="btn ghost" data-mmo="' + id + '" aria-pressed="' + on + '">' + (on ? 'On' : 'Off') + '</button></div>'; };
-    return '<div class="ptitle px">Options</div>' + tg('music', MUS.on, 'Music') + tg('sound', SND.on, 'Sound effects') +
+    return '<div class="ptitle px">OPTIONS</div>' + tg('music', MUS.on, 'Music') + tg('sound', SND.on, 'Sound effects') +
       '<div class="orow2"><span>Look' + infoChip('Look', 'Lily\'s career only. Follow Lily\'s stage: a beach club in youth, varsity in her school\'s colors in college, a TV broadcast as a pro. The look changes at the end of a season. Or pick one look to keep.') + '</span><button type="button" class="btn ghost" data-mmo="look">' + esc(lookPrefTxt()) + '</button></div>' +
       '<div class="orow2"><span>Key rallies' + infoChip('Key rallies', 'Lily\'s career only. Take rally: in a match you watch, play up to ' + KR_USES + ' rallies a match yourself, from before the serve to the point. You play her serve, her attack and her defense; she picks her own receive spot and set. A rally that never comes to her doesn\'t count. Every touch: you also pick her receive spot and set, and pause when she sees the block move. Off: her matches always play on their own. On the match screen, Rallies: Manual plays every rally as a key rally instead (for playtesting). Saved on this device.') + '</span><button type="button" class="btn ghost" data-mmo="kr">' + esc(KR_PREF_L[krPref()]) + '</button></div>' +
       '<div class="orow2"><span>Court, scene and player looks</span><button type="button" class="btn ghost" data-mmo="vis">Visuals</button></div>' +

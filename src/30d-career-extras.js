@@ -123,14 +123,14 @@
     if (done) return xcResultHtml(c, c.xr);
     if (!k) return '';
     var coed = k === 'coed', T = XC_CT[k];
-    return '<div class="xcard"><div class="xtop"><span class="px">' + icon(coed ? 'ball' : 'star', 11) + ' Optional this weekend</span>' + infoChip(coed ? 'Coed 4s' : T.n, coed ? XC_TIP.coed : XC_TIP.ct + ' ' + T.d) + '</div>' +
+    return '<div class="xcard"><div class="xtop"><span class="px">' + icon(coed ? 'ball' : 'star', 11) + ' OPTIONAL THIS WEEKEND</span>' + infoChip(coed ? 'Coed 4s' : T.n, coed ? XC_TIP.coed : XC_TIP.ct + ' ' + T.d) + '</div>' +
       '<b>' + (coed ? 'Casual coed 4s' + (xcVenue(c) === 'gym' ? ' at the sand gym' : ' on the beach') : T.n) + '</b><span class="mini">' + (coed ? 'Three games to 21 with local players' + (c.stage === 'youth' ? ' her age' : '') + ' · ' + xcNetTxt(xcNet(c)) + ' · energy +' + XC.coedN * XC.coedEnergy : SKL[T.sk] + ' ' + c.s[T.sk] + ' · ' + XC.ctField + ' entrants · energy -' + XC.ctEnergy) + '</span>' +
       '<button type="button" class="btn gobtn" data-act="xplay">' + (coed ? 'Play coed 4s' : 'Enter contest') + '</button></div>';
   }
   function xcResultHtml(c, R) {
     if (R.k === 'coed') {
       var can = xcLast && xcLast.w === cmAbsW(c);
-      return '<div class="xcard done"><div class="xtop"><span class="px">' + icon('ball', 11) + ' Coed 4s</span><span class="mini">' + esc(xcNetTxt(R.net)) + '</span></div><span class="mini">With ' + esc(R.mates.map(function (n) { return n.split(' ')[0]; }).join(', ')) + '</span>' +
+      return '<div class="xcard done"><div class="xtop"><span class="px">' + icon('ball', 11) + ' COED 4S</span><span class="mini">' + esc(xcNetTxt(R.net)) + '</span></div><span class="mini">With ' + esc(R.mates.map(function (n) { return n.split(' ')[0]; }).join(', ')) + '</span>' +
         '<div class="xgames">' + R.g.map(function (g, i) { return '<div class="xg ' + (g.res === 'W' ? 'w' : 'l') + '"><b class="px">' + (g.res === 'W' ? 'W' : 'L') + ' ' + esc(g.s) + '</b><span class="mini">vs ' + esc(g.opp) + ' · ' + g.k + ' kills, ' + g.dig + ' digs</span>' + (can ? '<button type="button" class="btn ghost" data-act="xwatch" data-i="' + i + '">Watch</button>' : '') + '</div>'; }).join('') + '</div>' +
         '<span class="mini">Energy <b>+' + R.e + '</b>' + (R.xp.length ? ' · XP ' + R.xp.map(function (x) { return SKL[x[0]] + ' +' + x[1]; }).join(', ') : '') + '</span></div>';
     }
