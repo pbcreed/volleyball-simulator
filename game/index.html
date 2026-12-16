@@ -8924,12 +8924,27 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var k = (t - f.t0) / f.T, ms = (t - f.t0) * 1000; if (k >= 0.95) return;
     var wa = Math.sin(k * Math.PI); q.d += Math.sin(ms / 34) * 0.04 * wa; q.z += Math.sin(ms / 50) * 3.2 * wa;
   }
+  // Eli, Dec 16 (*2): the ball meets the hands. The recording's contact heights are in metres and the drawn jumps are the
+  // sprites' own, so a spike met the ball about a head above her hand. Within TLR_HAND.w seconds of each touch the drawn
+  // ball eases onto her hand (normal play's hand(), src/21): exactly there at the touch, the recorded flight elsewhere.
+  var TLR_HAND = { w: 0.2 };
+  function tlrHand(R, q) {
+    var tl = R.tl, best = null, bw = 0;
+    for (var j = 0; j < tl.acts.length; j++) {
+      var a = tl.acts[j]; if (a.a === 'block jump' || a.a === 'beat' || a.a === 'whistle') continue;
+      var u = 1 - Math.abs(R.t - a.t) / TLR_HAND.w; if (u <= bw) continue;
+      var pl = arena.sides[a.s] && arena.sides[a.s][a.i]; if (pl) { best = pl; bw = u; }
+    }
+    if (!best) return q;
+    var h = hand(best), w = bw * bw * (3 - 2 * bw);
+    return { x: q.x + (h.x - q.x) * w, d: q.d + (h.d - q.d) * w, z: q.z + (h.z - q.z) * w };
+  }
   function tlrBall(R) {
     var tl = R.tl, a = tl.acts[0], b = R.t >= R.a0 ? spBallAt(tl, R.t) : null;
-    if (b) { var q = tlrPt(tl, b); if (R.bs === 'float') tlrFloat(tl, R.t, q); return q; }
+    if (b) { var q = tlrPt(tl, b); if (R.bs === 'float') tlrFloat(tl, R.t, q); return tlrHand(R, q); }
     if (R.t < R.a0) {   // in the server's hand while she walks to her spot, then the toss up to the contact
       var sv = arena.sides[a.s][a.i], c = tlrPt(tl, a), hx = sv.x + (a.s === 0 ? 3 : -3), u = clamp((R.t - (R.a0 - TLR.toss)) / TLR.toss, 0, 1);
-      return { x: hx + (c.x - hx) * u, d: sv.d + (c.d - sv.d) * u, z: 13 + (c.z - 13) * Math.sin(u * Math.PI / 2) };
+      return tlrHand(R, { x: hx + (c.x - hx) * u, d: sv.d + (c.d - sv.d) * u, z: 13 + (c.z - 13) * Math.sin(u * Math.PI / 2) });
     }
     return R.last;   // after the last flight: where it came down
   }
