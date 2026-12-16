@@ -10501,7 +10501,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (last && last.close && !last.ant && (last.a === 'kill' || last.a === 'aerr') && lf) {
       var lp = spAt(lf, lf.T), g = kcGap(lp);
       var lpt = tlrPt(tl, lp); R.call = { t: lf.t0 + lf.T, inn: last.a === 'kill', gap: g.gap, base: g.base, left: lpt.x < NETX, pt: lpt };
-      slow.push({ t0: R.call.t - 0.04, t1: R.call.t + 0.14, k: FX.slowCall });
+      // Eli, Dec 16: slow motion only for touches, so the landing of a close ball (not a touch) no longer slows the replay
     }
     R.slow = slow; R.tags = tags;
   }
