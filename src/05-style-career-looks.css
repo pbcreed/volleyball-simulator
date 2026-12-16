@@ -23,7 +23,7 @@
 }
 [data-look="pro"] > .lkS, :root[data-cmlook="pro"] main:is([data-tab="cm"], [data-tab="co"]) > .tabs {
   --bg: #0B1229; --panel: #18234A; --panel2: #22305E; --ink: #EEF2FF; --mute: #8EA0D8; --line: #2B3A6E; --ball: #EEF2FF;
-  --sand: #FFC93C; --leg: #FF6B5E; --up: #FFC93C; --good: #5BE38C; --on-accent: #0B1229; --opp: #8EA0D8; --sky: #1D2A5A;
+  --sand: #FFC93C; --leg: #FF6B5E; --up: #FFC93C; --good: #5BE38C; --on-accent: #0B1229; --opp: #8EA0D8; --sky: #1D2A5A; --on-leg: #0B1229;
   --bd: #2B3A6E; --bd2: #33437A; --sh: none;
   --lk-bar: #18234A; --lk-bar-ink: #EEF2FF; --lk-acc: #FFC93C; --lk-acc-ink: #0B1229; --lk-acc-sh: transparent; --lk-plate: #C2362A;
   --lk-cell: #FFC93C; --lk-cell2: #3FD0E0; --lk-off: #1B2750; --lk-off-bd: transparent; --lk-red: #E84A3C;
