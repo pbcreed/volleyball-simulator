@@ -41,10 +41,10 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
 
     // 2. outer dice and match globals untouched
     rnd = lcg(99); var ref = draws(5);
-    rnd = lcg(99); var g0 = [ENV, PRESS, BIGV, FATN, SPM.on];
+    rnd = lcg(99); var g0 = [ENV, PRESS, BIGV, FATN, SPM.ball];
     var d = teams(8); seededSim(d.us, d.them, 2, plan(), 'best3', 5150);
     out.outerDice = draws(5) === ref;
-    out.globals = ENV === g0[0] && PRESS === g0[1] && BIGV === g0[2] && FATN === g0[3] && SPM.on === g0[4];
+    out.globals = ENV === g0[0] && PRESS === g0[1] && BIGV === g0[2] && FATN === g0[3] && SPM.ball === g0[4];
     // without a seed, a watched match takes exactly one draw from the outer dice for its seed
     rnd = lcg(99); var e = teams(9); var Me = seededSim(e.us, e.them, 2, plan(), 'best3');
     out.oneDraw = Me.seed === Math.floor(lcg(99)() * 4294967296) && draws(4) === ref.split(',').slice(1).join(',');

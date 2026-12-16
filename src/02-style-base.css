@@ -288,9 +288,9 @@ body.stadium-on #arena.stadium > .row { left: var(--stPad); right: var(--stPad);
 body.stadium-on #arena.stadium #spdSeg { display: grid; grid-template-columns: max-content minmax(0, 1fr) repeat(9, max-content); align-items: end; gap: 0; overflow: visible; }
 body.stadium-on #arena.stadium #spdSeg .btn, body.stadium-on #arena.stadium .stdock .btn { pointer-events: auto; background: none; border: 0; box-shadow: none; border-radius: 0; min-height: 0; padding: 4px 8px;
   color: #9fd8ff; font: italic 700 15px var(--f-body); text-transform: uppercase; text-shadow: 0 3px 0 rgba(0, 0, 0, .5); white-space: nowrap; transition: transform .12s steps(3), color .12s; }
-body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #fireBtn, #toBtn, #gpBtn) { grid-column: 1; justify-self: start; color: #fff; font-size: clamp(24px, 3vw, 44px); line-height: 1.1; letter-spacing: -.02em; padding: 0 8px; }
+body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #toBtn, #gpBtn) { grid-column: 1; justify-self: start; color: #fff; font-size: clamp(24px, 3vw, 44px); line-height: 1.1; letter-spacing: -.02em; padding: 0 8px; }
 body.stadium-on #arena.stadium #spdSeg #pauseBtn { grid-row: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { grid-row: 2; } body.stadium-on #arena.stadium #spdSeg #krBtn { grid-row: 3; }   /* Skip replay on its own line, never over Take rally (Eli, Dec 8) */
-body.stadium-on #arena.stadium #spdSeg #fireBtn { grid-row: 4; } body.stadium-on #arena.stadium #spdSeg #toBtn { grid-row: 5; } body.stadium-on #arena.stadium #spdSeg #gpBtn { grid-row: 6; }
+body.stadium-on #arena.stadium #spdSeg #toBtn { grid-row: 5; } body.stadium-on #arena.stadium #spdSeg #gpBtn { grid-row: 6; }
 body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2, #krMode) { grid-row: 6; } body.stadium-on #arena.stadium #spdSeg #krMode { grid-column: 11; }
 body.stadium-on #arena.stadium #spdSeg [data-s="0.5"] { grid-column: 3; } body.stadium-on #arena.stadium #spdSeg [data-s="1"] { grid-column: 4; } body.stadium-on #arena.stadium #spdSeg [data-s="3"] { grid-column: 5; }
 body.stadium-on #arena.stadium #spdSeg [data-s="8"] { grid-column: 6; } body.stadium-on #arena.stadium #spdSeg #skip { grid-column: 7; } body.stadium-on #arena.stadium #spdSeg #tagBtn { grid-column: 8; }
@@ -300,7 +300,7 @@ body.stadium-on #arena.stadium #spdSeg [data-s][aria-pressed="true"], body.stadi
 body.stadium-on #arena.stadium #spdSeg :is(#tagBtn, #sndBtn, #musBtn2)[aria-pressed="false"] { opacity: .5; text-decoration: line-through; }
 body.stadium-on #arena.stadium #spdSeg .btn:disabled, body.stadium-on #arena.stadium .stdock .btn:disabled { opacity: .35; }
 body.stadium-on #arena.stadium #spdSeg .btn:not(:disabled):is(:hover, :focus-visible), body.stadium-on #arena.stadium .stdock .btn:not(:disabled):is(:hover, :focus-visible) { color: var(--sand); outline: none; }
-body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #fireBtn, #toBtn, #gpBtn):not(:disabled):is(:hover, :focus-visible) { transform: translateX(12px); }
+body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #toBtn, #gpBtn):not(:disabled):is(:hover, :focus-visible) { transform: translateX(12px); }
 .sthint { display: none; }
 body.stadium-on #arena.stadium .sthint { display: block; position: fixed; z-index: 91; right: var(--stPad); bottom: calc(var(--cvBot, 0px) + 10px); padding: 6px 10px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   color: #fff; background: rgba(13, 27, 42, .7); border: 2px solid rgba(255, 255, 255, .25); pointer-events: none; transition: opacity .4s; }
@@ -313,8 +313,8 @@ body.stadium-on #arena.stadium .sthint[hidden], body.stadium-on #arena.stadium.s
   body.stadium-on #arena.stadium > .board { bottom: calc(100vh - var(--stRowTop, 60vh) + var(--stMomoH, 34px)); }
   body.stadium-on #arena.stadium > .row { left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 40px + var(--stBotBar, 0px)); padding: 10px 12px 4px; background: rgba(8, 16, 28, .95); }
   body.stadium-on #arena.stadium #spdSeg { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; }
-  body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #fireBtn, #toBtn, #gpBtn) { flex: 0 0 100%; text-align: left; font-size: 30px; }
-  body.stadium-on #arena.stadium #spdSeg #pauseBtn { order: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { order: 2; } body.stadium-on #arena.stadium #spdSeg #krBtn { order: 2; } body.stadium-on #arena.stadium #spdSeg #fireBtn { order: 3; }
+  body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #toBtn, #gpBtn) { flex: 0 0 100%; text-align: left; font-size: 30px; }
+  body.stadium-on #arena.stadium #spdSeg #pauseBtn { order: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { order: 2; } body.stadium-on #arena.stadium #spdSeg #krBtn { order: 2; }
   body.stadium-on #arena.stadium #spdSeg #toBtn { order: 4; } body.stadium-on #arena.stadium #spdSeg #gpBtn { order: 5; }
   body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2) { order: 6; padding: 8px 7px; margin: 0; }
   body.stadium-on #arena.stadium .stdock { top: auto; left: 0; right: 0; bottom: var(--stBotBar, 0px); padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 6px); background: rgba(8, 16, 28, .95); pointer-events: none; }
@@ -720,3 +720,12 @@ html[data-lay="desk"] .tipQ, #arena.tiplive .tipQ { display: none !important; }
 #arena #krPanel #krOpts.fan.fan.fan .krErr { color: #9fd3ff; opacity: 1; }
 #arena #krPanel #krOpts.fan.fan.fan .btn[aria-pressed="true"] .krErr { color: #141b2c; }
 #krPanel.busy #krOpts.fan { display: none !important; }
+/* Eli, Dec 16 (6B, 7C): her ability press and Target Lock's stacks, in the menu */
+#krPanel .krPress { border-color: #e2574a; }
+#krPanel .krPress[aria-pressed="true"] { background: #e2574a; color: #fff; }
+#krPanel .krLock { display: inline-block; padding: 4px 10px; font: 700 13px/1.2 var(--f-body); color: #e2574a; }
+#arena #krPanel #krOpts.fan.fan.fan .btn.krPress { margin-top: 6px; background: #3a1620; color: #ffd9d4; }
+#arena #krPanel #krOpts.fan.fan.fan .btn.krPress[aria-pressed="true"] { background: #e2574a; color: #fff; }
+#arena #krPanel #krOpts.fan.fan.fan .btn.krPress .krErr { color: #ffb3a8; }
+#arena #krPanel #krOpts.fan.fan.fan .btn.krPress[aria-pressed="true"] .krErr { color: #fff; }
+#arena #krPanel #krOpts.fan.fan.fan .krLock { background: #141b2c; color: #ff8f80; padding: 5px 14px; }

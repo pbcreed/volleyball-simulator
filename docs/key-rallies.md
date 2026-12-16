@@ -18,7 +18,7 @@ An optional, turn-based rally for the career character. The player presses **Tak
 | 2 | Entry | Always before the serve, never halfway through a rally. |
 | 3 | Control | Only the career character. Partners and opponents decide for themselves. |
 | 4 | Movement | She stands anywhere her body can reach in the time she has. |
-| 5 | Techniques | The actions on offer come from the abilities she has learned and how well she has mastered them. |
+| 5 | Techniques | The actions on offer come from the abilities she has learned and how well she has mastered them. With her specialization on Manual, the one that fits the ball is in her menu too: pressed, it is three times as strong for that ball, three presses a match (Eli, Dec 16, 5A and 6B). |
 | 6 | Pauses | One or two a rally by default: her serve, her attack, her defense. She picks her own receive spot and set, and when she sees the block move she answers by her own instinct (no backup shot to pick since December 16, choice 3C). Her call of the open shot for her partner and Hesitate are her own instinct too. Options > Key rallies has "every touch". |
 | 7 | Information | What she sees depends on her attributes and is uncertain. Her read is honest: a shot shown at 30% comes about 30% of the time. Tells (the hitter's approach and shoulders) sharpen it by her Reading against the hitter's disguise. |
 | 8 | What if | She can try an action and a guessed answer without advancing time. It never shows the real outcome and never touches the real dice. |
