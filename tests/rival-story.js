@@ -36,15 +36,16 @@ async function run(browser, lay) {
 
   // 1. types on Team, and no writes
   const snap = await ev('JSON.stringify(C.cm)');
-  const n = JSON.parse(await ev("JSON.stringify({ rv: rvNow(C.cm).length, met: rvNow(C.cm).filter(function (r) { return r.last; }).length })"));
+  const n = JSON.parse(await ev("JSON.stringify({ rv: rvNow(C.cm).length, met: rvNow(C.cm).filter(function (r) { return r.last; }).length, ppl: rvViews(C.cm).reduce(function (a, v) { return a + 1 + (v.pb ? 1 : 0); }, 0), life: rvNow(C.cm)[0].k })"));
   check(await page.locator('.pinfo .cops').count() === 1, L + 'the partner card shows her personality type');
-  check(n.rv >= 2 && await page.locator('.rival .cops').count() === n.rv * 2, L + 'each of the ' + n.rv + ' rivals shows both players\' types');
+  check(n.rv >= 2 && await page.locator('.rival .cops').count() === n.ppl, L + 'each of the ' + n.rv + ' rivals shows her type and her partner\'s');
+  check(n.life === 'life' && await page.locator('.rival').first().locator('.rchip').count() === 1 && /LIFELONG/.test(await page.locator('.rival').first().textContent()) && /EARNED/.test(await page.locator('.rival').nth(1).textContent()), L + 'the lifelong rival comes first, and each rival says what kind of rivalry it is');
   // 2. the history fold
   const folds = page.locator('.rival .rvpage');
   check(await folds.count() === n.rv, L + 'every rival has History and scouting under her row');
   for (let i = 0; i < n.rv; i++) await tap(folds.nth(i).locator('summary'));
   const rows = await page.locator('.rival .rvpage tbody tr').count(), txt = await page.locator('section.panel:has(.rival)').textContent();
-  check(rows === n.met && /Scouted/.test(txt) && /Their last 12 months/.test(txt) && (n.met === n.rv || /No meetings yet/.test(txt)), L + 'it lists her saved meetings (' + rows + '), the scouting notes and the pair\'s last 12 months');
+  check(rows === n.met && /Scouted/.test(txt) && /(Their|Her) last 12 months/.test(txt) && (n.met === n.rv || /No meetings yet/.test(txt)), L + 'it lists her saved meetings (' + rows + '), the scouting notes and the pair\'s last 12 months');
   const box = await folds.first().locator('.box').boundingBox(), vw = lay.ctx.viewport.width;
   check(box && box.x >= 0 && box.x + box.width <= vw + 1, L + 'the history fits the screen');
   check(await ev('JSON.stringify(C.cm)') === snap, L + 'opening Team and the history changes nothing in the save');
@@ -62,13 +63,13 @@ async function run(browser, lay) {
 
   // 4. the match-day box
   const intro = JSON.parse(await ev(`(function () { var c = C.cm, r = rvNow(c)[0], s0 = JSON.stringify(c);
-    var a = cmIntroHtml(c, {}, { riv: r.id, oppN: 'x', tid: r.pa + '-' + r.pb }, 'Pool 1'), b = cmIntroHtml(c, {}, { riv: null, oppN: 'Ann Ash / Bo Birch', tid: '999991-999992' }, 'Final'), n = cmIntroHtml(c, {}, { riv: null, oppN: 'Ann Ash / Bo Birch', tid: '999991-999992' }, 'Pool 2');
+    var a = cmIntroHtml(c, {}, { riv: r.id, oppN: 'x', tid: r.pa + '-' + rvMate(c, r) }, 'Pool 1'), b = cmIntroHtml(c, {}, { riv: null, oppN: 'Ann Ash / Bo Birch', tid: '999991-999992' }, 'Final'), n = cmIntroHtml(c, {}, { riv: null, oppN: 'Ann Ash / Bo Birch', tid: '999991-999992' }, 'Pool 2');
     return JSON.stringify({ a: a, b: b, n: n, same: JSON.stringify(c) === s0, who: rvFirst(rvView(c, r).a) }); })()`));
   check(/RIVALS/.test(intro.a) && /Head-to-head/.test(intro.a) && /Test Open/.test(intro.a) && intro.a.indexOf(intro.who + ': "') > 0, L + 'before a rival: the head-to-head, last time and her line');
   check(/FINAL/.test(intro.b) && /First time against this team/.test(intro.b) && intro.n === '' && intro.same, L + 'before a final: Lily\'s record against that team; nothing before an ordinary match; showing it changes nothing');
 
   // 5. former partners
-  const ex = JSON.parse(await ev(`(function () { var c = C.cm, W = c.world, used = {}; rvNow(c).forEach(function (r) { used[r.pa] = used[r.pb] = 1; });
+  const ex = JSON.parse(await ev(`(function () { var c = C.cm, W = c.world, used = {}; rvViews(c).forEach(function (v) { used[v.pa] = used[v.pb] = 1; });
     var P = W.P.filter(function (p) { return p.st === 'p' && !used[p.i] && p.i !== c.partner.wid; });
     c.exes = [{ wid: P[0].i, n: P[0].n, y0: 2045, y1: 2047, w: 30, l: 20, t: 1, best: 'Champion', gm: 0, gn: 0, end: 'hard' }, { wid: P[1].i, n: P[1].n, y0: 2044, y1: 2044, w: 5, l: 9, t: 0, best: null, gm: 0, gn: 0, end: 'warm' }];
     renderCM();

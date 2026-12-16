@@ -227,7 +227,7 @@
     });
   }
   var cmFold = {};
-  function cmRetire() { var c = CM; c.retired = true; c.pending = null; cmNews('Lily retires after ' + (c.year - CM_Y0 + 1) + ' seasons, ' + c.rec.w + ' wins and ' + c.titles.length + ' titles.', true); }
+  function cmRetire() { var c = CM; c.retired = true; c.pending = null; rvRetire(c); cmNews('Lily retires after ' + (c.year - CM_Y0 + 1) + ' seasons, ' + c.rec.w + ' wins and ' + c.titles.length + ' titles.', true); }
 
   /* ================= v106 UI: body card, weekly hours, specializations, the once-only measurement sheet ================= */
   var NETTXT = { 243: "7'11⅝\"", 224: "7'4⅛\"", 213: "7'0\"" };
@@ -519,6 +519,7 @@
       if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank
       if (!c.retired && !c.rivals) { cmRivals(c); cmNewGoals(); }
       rvHomeFix(c);   // and her rivals' names and looks live on their world players only (src/30f, docs/rivals.md Stage 0)
+      if (!c.retired) rvPeopleFix(c);   // and her rivals become people: old pairs carry over as earned rivalries, the lifelong rival is named (Stage 3)
       cmWoFix(c);   // saved workouts (src/30): the old taper checkbox becomes the week-before-an-event choice
       if (c.wk7 || c.wkP) { c.wk7 = null; c.wkP = null; }   // the week plan and partner days were removed (Eli, Dec 15 2026: 7A, 5A): every week is Steady
       if (c.coach) coSeatOut(c);   // a coach seat saved inside her career (Dec 13 builds) ends: Coach Mode is its own mode now (src/36c)

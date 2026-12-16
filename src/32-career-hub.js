@@ -284,7 +284,7 @@
       c.inj ? ['RECOVERY', 'Out ' + c.inj + ' week' + (c.inj > 1 ? 's' : '')] : ['TRAINING WEEK', nx ? esc(nx.name) + ' in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : 'Off-season'];
     var g = c.goals ? c.goals.list : [], gd = g.filter(function (x) { return x.done; }).length, rv = rvViews(c);
     var T = [['goals', 'flag', 'Goals', gd + ' / ' + g.length, g.filter(function (x) { return !x.done; }).map(function (x) { return esc(x.t); })[0] || 'All done this season'],
-      ['rivals', 'swords', 'Rivals', rv.length ? rv.reduce(function (a, r) { return a + r.w; }, 0) + '-' + rv.reduce(function (a, r) { return a + r.l; }, 0) : '-', rv.length ? esc(rv.map(function (r) { return r.a.split(' ')[0]; }).join(', ')) : 'None yet'],
+      ['rivals', 'swords', 'Rivals', rv.length ? rv.reduce(function (a, r) { return a + r.w; }, 0) + '-' + rv.reduce(function (a, r) { return a + r.l; }, 0) : '-', rv.length ? esc(rv.map(function (r) { return r.a.split(' ')[0]; }).join(', ')) + cmRivalAway(c, rv) : 'None yet'],
       ['season', 'trophy', 'Season', c.season.w + '-' + c.season.l, esc(cmRankLbl()) + (c.season.best ? ' · best: ' + esc(c.season.best) : '')],
       ['msgs', 'chat', 'Inbox', c.news.length ? cmWho(c.news[0].t)[0] : '-', c.news.length ? esc(c.news[0].t.slice(0, 54)) + (c.news[0].t.length > 54 ? '…' : '') : 'Nothing yet']];
     if ((cmHub === 'scout' && !(E && !E.done && cmHasCoach(c))) || cmHub === 'plan') cmHub = null;   // the plan is set ahead on Team, not on match day (Eli, Dec 16)
@@ -392,15 +392,33 @@
     var exr = rvExHard(c).filter(function (e) { return c.world && wdById(c.world, e.wid); }).slice(0, RV_EX.show);
     var rivals = rv.length || exr.length ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + rv.map(function (r) {
       var lead = r.w > r.l ? 'Lily leads' : r.w < r.l ? 'They lead' : r.w + r.l ? 'Dead even' : 'Haven\'t met yet', run = rvRun(r.r);
-      return '<div class="rival"><div class="rsprs">' + sprC(r.la, tok('--opp'), 'idle', 'mid', -1, 2) + sprC(r.lb, tok('--opp'), 'idle', 'mid', -1, 3) + '</div><div class="rinfo"><b>' + cmRivalNm(c, r, 'a') + ' / ' + cmRivalNm(c, r, 'b') + '</b><div class="mini">' + lead + (Math.abs(run) >= 2 ? ' · ' + (run > 0 ? 'Lily has won ' : 'they have won ') + Math.abs(run) + ' in a row' : '') + ' · they play up about ' + r.edge + ' against her</div><div class="rps">' + cmPsHtml(c, r.pa) + cmPsHtml(c, r.pb) + '</div></div><div class="h2h px"><b>' + r.w + '-' + r.l + '</b><span>H2H</span></div>' + cmRivalPage(c, r) + '</div>';
+      return '<div class="rival"><div class="rsprs">' + sprC(r.la, tok('--opp'), 'idle', 'mid', -1, 2) + (r.lb ? sprC(r.lb, tok('--opp'), 'idle', 'mid', -1, 3) : '') + '</div><div class="rinfo"><b>' + cmRivalNm(c, r, 'a') + (r.k ? '' : ' / ' + cmRivalNm(c, r, 'b')) + '</b>' + cmRivalKind(c, r) + (r.k && r.pb ? '<div class="mini">with ' + cmRivalNm(c, r, 'b') + '</div>' : '') + '<div class="mini">' + lead + (Math.abs(run) >= 2 ? ' · ' + (run > 0 ? 'Lily has won ' : 'they have won ') + Math.abs(run) + ' in a row' : '') + (r.k ? '' : ' · they play up about ' + r.edge + ' against her') + '</div>' + cmRivalStand(c, r) + '<div class="rps">' + cmPsHtml(c, r.pa) + cmPsHtml(c, r.pb) + '</div></div><div class="h2h px"><b>' + r.w + '-' + r.l + '</b><span>H2H</span></div>' + cmRivalPage(c, r) + '</div>';
     }).join('') + exr.map(function (e) {
       return '<div class="rival"><div class="rsprs">' + sprC(cmWdLook(wdById(c.world, e.wid)), tok('--opp'), 'idle', 'mid', -1, 2) + '</div><div class="rinfo"><b>' + esc(wdById(c.world, e.wid).n) + '</b><div class="mini">Former partner (' + (e.y0 === e.y1 ? e.y0 : e.y0 + '-' + e.y1) + ', ' + e.w + '-' + e.l + ' together) · the split was hard</div><div class="rps">' + cmPsHtml(c, e.wid) + '</div></div><div class="h2h px"><b>' + (e.vw || 0) + '-' + (e.vl || 0) + '</b><span>SINCE</span></div></div>';
     }).join('') + '</section>' : '';
     return partner + cmPlayHtml() + rivals;
   }
   function cmRivalNm(c, r, f) {   // a rival's name (r: her view, src/30f), with Rename when she is a world player
-    var p = c.world && r['p' + f] != null ? wdById(c.world, r['p' + f]) : null;
-    return p ? cmRnHtml(p.i, p.n) : esc(r[f]);
+    var p = c.world && r['p' + f] ? wdById(c.world, r['p' + f]) : null;
+    return p ? cmRnHtml(p.i, p.n) : esc(r[f] || '');
+  }
+  // Home: one line on the lifelong rival when she is at another level
+  function cmRivalAway(c, rv) {
+    var r = rv.filter(function (x) { return x.k === 'life'; })[0], W = c.world, p = r && W ? wdById(W, r.pa) : null; if (!p || wdLvl(p, W.y) === cmLvl(c)) return '';
+    return ' · ' + esc(rvFirst(p.n)) + ' is ' + (p.st === 'p' ? 'on the pro tour' : p.st === 'c' ? 'in college' : p.st === 'y' ? 'in ' + wdDiv(W.y - p.by) : 'not playing');
+  }
+  // what kind of rivalry it is (Stage 3), as a chip with its tooltip
+  function cmRivalKind(c, r) {
+    if (!r.k) return '';
+    var v = vsOf(c, r.pa), life = r.k === 'life';
+    return ' <span class="rchip px tt" tabindex="0"' + tipA(life ? 'Lifelong rival' : 'Earned rival', life ? 'Born the same year as Lily, with a ceiling like hers. This rivalry lasts her whole career, whoever either of them plays with.' : 'Earned from results: ' + (v ? v.w + v.l + ' meetings, ' + v.cl + ' close, ' + v.lt + ' in semifinals or finals' : 'their meetings') + '. It follows her if she changes partner, and cools after ' + RV_EARN.cool + ' years without a meeting.') + '>' + (life ? 'LIFELONG' : 'EARNED') + '</span>';
+  }
+  // where a rival stands when she is not at Lily's level: her level and her last result (docs/rivals.md, section 4)
+  function cmRivalStand(c, r) {
+    var W = c.world, p = W && r.k ? wdById(W, r.pa) : null; if (!p || wdLvl(p, W.y) === cmLvl(c)) return '';
+    var lv = p.st === 'p' ? 'on the pro tour' : p.st === 'c' ? 'in college' + (CM_SCHOOLS[p.sc] ? ' at ' + CM_SCHOOLS[p.sc].n : '') : p.st === 'y' ? 'in ' + wdDiv(W.y - p.by) : 'not playing';
+    var L = (p.res || []).map(wdDec).sort(function (a, b) { return b.wk - a.wk; })[0];
+    return '<div class="mini rvstand">Now ' + esc(lv) + (L && FINL[L.fin] ? ' · last result: ' + esc(FINL[L.fin]) : '') + '</div>';
   }
   // a player's personality type as a badge with its tooltip (the types are Coach Mode's, src/18a); nothing without a world player
   function cmPsHtml(c, wid) { var T = rvPs(c, wid); return T ? coPsBadge(T) : ''; }
@@ -412,7 +430,7 @@
     o += '<div class="mini rvh"><span class="tt" tabindex="0"' + tipA('Scouted', 'What Lily has learned of each player from playing her: her favourite shots, her block calls and where she serves. It fades a little each year. It sharpens her reads in a key rally; no result changes.') + '>Scouted</span></div>' + (N ? [r.a, r.b].map(function (nm, i) { return '<div class="ebar cpb"><span class="mini">' + esc(rvFirst(nm)) + '</span><span class="mini">shots</span>' + dots(N[i].s) + '<span class="mini">calls</span>' + dots(N[i].c) + '<span class="mini">serves</span>' + dots(N[i].z) + '</div>'; }).join('') : '<div class="mini">Nothing yet. Notes come from playing them.</div>');
     if (W) { var S = [r.pa, r.pb].map(function (id) { return wdById(W, id); }).filter(Boolean), res = S.length ? S[0].res.map(wdDec).filter(function (x) { return S.length < 2 || S[1].res.indexOf(wdEnc(x.wk, x.tier, x.fin)) >= 0; }) : [];
       var ord = cmBestFin(res), t = res.filter(function (x) { return x.fin === 'champ'; }).length;
-      o += '<div class="mini rvh">Their last 12 months</div><div class="mini">' + (res.length ? res.length + ' event' + (res.length === 1 ? '' : 's') + ' together · ' + t + ' title' + (t === 1 ? '' : 's') + (ord ? ' · best: ' + esc(FINL[ord] || ord) : '') : 'No results together yet.') + '</div>'; }
+      o += '<div class="mini rvh">' + (S.length < 2 ? 'Her' : 'Their') + ' last 12 months</div><div class="mini">' + (res.length ? res.length + ' event' + (res.length === 1 ? '' : 's') + (S.length < 2 ? '' : ' together') + ' · ' + t + ' title' + (t === 1 ? '' : 's') + (ord ? ' · best: ' + esc(FINL[ord] || ord) : '') : 'No results together yet.') + '</div>'; }
     return '<details class="fold rvpage"' + (cmFold[k] ? ' open' : '') + ' data-fold="' + k + '"><summary><span class="mini">History and scouting</span></summary><div class="box">' + o + '</div></details>';
   }
   // the best finish in a list of results (the order of FINL's keys, best first)

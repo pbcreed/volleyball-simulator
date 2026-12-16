@@ -1,6 +1,6 @@
 # Rivals, friends and the partner as a person
 
-**Status:** the design is **approved** (Eli, 2026-12-16, his picks from the options page https://claude.ai/artifact/DUHdFxv5kcS7mdvhZKt1pt: "Do it all"). It is built in the stages in section 3, one pull request per stage. **Stages 0, 1 and 2 are built** (rivals: `src/30f-rivals.js`, checked by `tests/rivals.js`; the partner's scenes and story: `src/30a-partner.js` and `src/31a-partner-story.js`, checked by `tests/partners.js`): read a rival with `rvView(c, r)`. As each stage lands, a section "as built" is added below, as in [`partners.md`](partners.md).
+**Status:** the design is **approved** (Eli, 2026-12-16, his picks from the options page https://claude.ai/artifact/DUHdFxv5kcS7mdvhZKt1pt: "Do it all"). It is built in the stages in section 3, one pull request per stage. **Stages 0 to 3 are built** (rivals: `src/30f-rivals.js`, checked by `tests/rivals.js`; the partner's scenes and story: `src/30a-partner.js` and `src/31a-partner-story.js`, checked by `tests/partners.js`): read a rival with `rvView(c, r)`. As each stage lands, a section "as built" is added below, as in [`partners.md`](partners.md).
 **For Lily only.** Coach Mode keeps its own rules ([`coach-mode.md`](coach-mode.md)); the two share the personality types (`src/18a`).
 
 Read this before you change rival code, the feed's rival lines, the Team screen's Rivals panel, or the partner pieces listed here (scenes, her own story, named steps, personality). How partners work today: [`partners.md`](partners.md). How rivals work today: section 5.
@@ -55,13 +55,16 @@ Each stage is one pull request and is done when its checks pass. Stages 0 to 2 c
 - **Stage 4, the pressure number:** no direct volleyball source is known. It starts small (at most the size of today's lift, shared by both teams) and the realism entry says so.
 - **Stage 5, older careers:** asking for Lily's type once, the first time an older career is opened (as body measurements were).
 
-## 5. Rivals today (after Stage 0)
+## 5. Rivals today (after Stage 3)
 
-- **Assigned:** when a stage starts, `cmRivals(c)` picks two world teams 2 to 5 OVR above Lily (`cmWorldRival`). One rival from the last stage carries over 6 times in 10 if the pair moved up too. Both in `src/30f`; the numbers are `RV_SET`.
-- **Met:** a rival is the opponent in 22% of rounds, 45% in semifinals, finals and duals (`cmWorldOpp`, `src/30b`; on the pro tour only when the draw brings them).
-- **The lift:** against Lily a rival plays `edge` (2 to 5) rating points above herself, 2 more in semifinals and finals (`rvLift`).
-- **Shown:** head-to-head, the last result, a box before the match, a news line, and one of six fixed lines in the feed (`FEED.rivW`, `FEED.rivL`, `src/30e`).
-- **Frozen:** a world player marked `rv` stays with her partner while the rivalry lasts (`src/17`).
+- **A rival is a person.** A rivalry is saved with one world player (`pa`) and a kind (`k`): `life` or `earn`. Her partner is whoever she plays with in the world now (`rvMate`). Read one with `rvView(c, r)`.
+- **The lifelong rival** is named once, when the career starts (`rvLifeSet`): a player born in Lily's year whose ceiling is nearest Lily's. The world keeps her playing at every level while Lily plays.
+- **Earned rivals** come from the record against a player (`rvEarned`, section 9), two at most at one time. One cools after two years without a meeting and can come back.
+- **Met:** a rival's team is the opponent in 22% of rounds, 45% in semifinals, finals and duals, when she is a team at Lily's level (`cmWorldOpp`, `src/30b`; on the pro tour only when the draw brings them).
+- **No lift.** A rival plays at the same rating as any other opponent in that event. Heat (Stage 4) is what a rival match will be worth.
+- **Shown:** Team lists rivals with their kind, partner, head-to-head, type and history; Home says where a rival at another level is; a box before the match, news lines, and lines by type in the feed.
+- **Not frozen:** a rival's pair splits and re-forms like any pair (`src/17`), with a line in the inbox when she has a new partner.
+- **A career with no player world** (very old saves before their repair) still uses the old pair rules at the top of `src/30f`.
 
 ## 6. Stage 0 as built (2026-12-16)
 
@@ -102,3 +105,29 @@ No match rule changed. A scene or her own story is asked through the weekly stor
 | Always "Stay together" (one partner all career) | 85.2 before, 85.0 after | 3.0 and 13.3 | 13.0% before, 14.6% after | 60.7 before, 60.9 after |
 
   The week a question comes is decided exactly as before; the small differences in the count come from careers taking different paths once a question differs. Wins between seeds range from 31% to 50% before the change, so both rows are inside the spread, one a little down and one a little up. Scenes and her story take the place of about 10 ordinary questions and 9 requests in a career.
+
+## 9. Stage 3 as built (2026-12-16)
+
+No engine rule changed. Who Lily's rivals are changed, and the hidden lift went with the assigned pairs (Eli's pick 2D says it goes; Stage 4 adds heat in its place). The rules are in `src/30f`, the world's part in `src/17`. Checks: `rivals` (the rules in Node), `rival-story` (the screens), `save-migrate` (old saves). Fixture `v144-lily-rival-people.json`.
+
+- **Saved shape.** A rivalry is `{ id, pa, k, w, l, y0, pm }` plus Stage 1's memory (`ms`, `st`, `last`, `ll`) and `off` (the year it cooled). `pa` is the player, `k` is `life` or `earn`, `y0` the year it began, `pm` the partner she had when last looked at (only to notice a change). `pb`, `stage` and `edge` are gone.
+- **The lifelong rival (1C).** `rvLifeSet`, no dice: among players born in Lily's year who are not her partner, the one whose potential is nearest Lily's average skill ceiling less `RV_LIFE.under` (8: a world player's potential is on a lower scale than Lily's ceilings). For a career already under way, the player nearest her rating now, at her level if possible. Nobody born that year: one year either side, then two. The world player is marked `lf`: she goes to college and on to the pro tour whatever her rating and does not retire while Lily plays (`wdSeason`). `rvRetire` lifts that when Lily retires.
+- **Earned rivals (1B).** One function of the record against a player (`rvEarnScore`, from `c.vs`): meetings + 2 for each close one + 2 for each semifinal or final + 1 for each time she knocked Lily out + 2 for each win of the side that has fewer. At 3 meetings and a score of 10 (`RV_EARN`) she is a rival, checked after each match against a team with no rival in it (`rvEarnMaybe`). Of two partners who both qualify, the higher score. Two earned rivals at most. Lily's own partner and a former partner after a hard split (already under Rivals) are left out.
+- **Cooling.** An earned rivalry with no meeting for more than 2 years, or whose player stops playing, is switched off with a line in the inbox (`rvWeek`). Its record is kept, and if she earns it again it comes back as the same rivalry.
+- **Pairs split (4C).** The freeze is gone (`p.rv`). A rival enters Lily's events with whoever she plays with that week (`cmWorldEnter`). When she has a new partner, the inbox says so and who she left.
+- **No lift.** `rvLift` is 0 for a person. It was 2 to 5 rating points, 2 more in semifinals and finals, against Lily only.
+- **At another level.** Team says where she is and her last result; the Home rivals tile adds one line. This is the only rival watch built (section 4).
+- **A rival can't be Lily's partner.** Rivals are left out of the partner cards and the ask list (`rvSkip`).
+- **Old saves, once** (`rvPeopleFix`): each rival pair becomes an earned rivalry with its first player (its second if the first has stopped playing), with its record and history; pairs from an earlier stage, or with nobody still playing, are kept as cooled. The lifelong rival is named then (her record so far is read from `c.vs`).
+- **Measured** (seeded careers, age 12 to 26, six seeds, Stage 2 build before and this build after):
+
+| | Before (assigned pairs, with the lift) | After (people, no lift) |
+|---|---|---|
+| Wins | 35.0% | 38.1% |
+| OVR at 26 | 66.8 | 66.8 |
+| Titles | 3.5 | 6.0 |
+| Matches | 312 | 305 |
+| Matches against a rival | 49 | 92 |
+| Rivalries in a career | 6.0 (two assigned at each of three stages) | 6.3 (the lifelong rival and about five earned, two or fewer at a time) |
+
+  Wins between seeds range from 24% to 43% before and 32% to 52% after, so the 3 points are inside the spread; the direction fits the lift going. Lily meets a rival about twice as often because there are up to three at a time and an earned rival is by definition a team she keeps drawing. The lifelong rival's record after 14 years ran from 6-19 to 17-5 across the six careers (most of it before the pro tour, where they meet only when the draw brings them). The weekly re-tune has these numbers to work from; Stage 4 changes rival matches again.

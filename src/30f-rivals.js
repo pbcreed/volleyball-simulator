@@ -4,25 +4,32 @@
      Everything else reads a rival through rvView(c, r), as the partner is read through ptView. A rival with no world
      players (a career that ended before the world, Dec 6) keeps her saved copies (a, b, la, lb), and the view returns those.
      Rules here use only the world, the career's dice and the helpers in RV_NEEDS: tests/rivals.js runs them in plain Node. */
-  var RV_NEEDS = ['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmTeamOf', 'cmNews', 'CM_LAST', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdTeams', 'wdR', 'wdLvl', 'psOf'];
+  var RV_NEEDS = ['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmNews', 'CM_LAST', 'CM_BDAY', 'SK', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdLvl', 'psOf', 'ptEx'];
   // n: rivals a stage. edge: how far above herself a rival plays against Lily (edge0 to edge0 + edgeN - 1 rating points), bigAdd more in
   // semifinals and finals. meet: the chance a rival is the next opponent (meetBig in semifinals, finals and duals). carry: the chance
   // the most-played rival of the last stage stays one when the pair has moved up too. near: picked from the teams nearest her target.
   var RV_SET = { n: 2, edge0: 2, edgeN: 4, bigAdd: 2, meet: 0.22, meetBig: 0.45, carry: 0.6, near: 3 };
   function rvBig(rd) { return rd === 'Final' || rd === 'Semifinal'; }
-  function rvLift(r, rd) { return r.edge + (rvBig(rd) ? RV_SET.bigAdd : 0); }   // rivals raise their game when it matters
-  function rvNow(c) { return ((c && c.rivals) || []).filter(function (r) { return r.stage === c.stage; }); }
+  // the lift a rival pair from before Stage 3 plays with against Lily (a career with no player world). A rival who is a
+  // person has none: she plays as herself, like every other opponent (Eli's pick 2D; Stage 4 adds heat in its place).
+  function rvLift(r, rd) { return r.k ? 0 : r.edge + (rvBig(rd) ? RV_SET.bigAdd : 0); }
+  // her rivals now, the lifelong one first. A rival from before Stage 3 with no world player (r.k missing) still goes by her stage.
+  function rvNow(c) { return ((c && c.rivals) || []).filter(function (r) { return !r.off && (r.k || r.stage === c.stage); }).sort(function (a, b) { return (b.k === 'life') - (a.k === 'life'); }); }
+  // who she plays with now: the world's word for a rival who is a person (Stage 3), the saved partner for an older one
+  function rvMate(c, r) { if (!r.k) return r.pb || 0; var p = c && c.world ? wdById(c.world, r.pa) : null; return p && typeof p.m === 'number' && p.m ? p.m : 0; }
   function rvById(c, id) { return id == null ? null : ((c && c.rivals) || []).filter(function (r) { return r.id === id; })[0] || null; }
   // who a rival is, for every screen and line: names and looks from her world players
   function rvView(c, r) {
     if (!r) return null;
-    var W = c && c.world, p = W && r.pa ? wdById(W, r.pa) : null, q = W && r.pb ? wdById(W, r.pb) : null;
-    return { r: r, id: r.id, pa: r.pa, pb: r.pb, a: p ? p.n : r.a || 'Rival', b: q ? q.n : r.b || 'Rival', la: p ? cmWdLook(p) : r.la, lb: q ? cmWdLook(q) : r.lb,
+    var W = c && c.world, pb = rvMate(c, r), p = W && r.pa ? wdById(W, r.pa) : null, q = W && pb ? wdById(W, pb) : null;
+    return { r: r, id: r.id, k: r.k || '', pa: r.pa, pb: q ? pb : r.k ? 0 : r.pb, a: p ? p.n : r.a || 'Rival', b: q ? q.n : r.k ? '' : r.b || 'Rival', la: p ? cmWdLook(p) : r.la, lb: q ? cmWdLook(q) : r.k ? null : r.lb,
       edge: r.edge, w: r.w, l: r.l, last: r.last || null, stage: r.stage, idn: r.idn };
   }
   function rvViews(c) { return rvNow(c).map(function (r) { return rvView(c, r); }); }
   // a world team that is one of her current rivals (either order)
-  function cmRivalOf(c, t) { var a = t.p[0].i, b = t.p[1].i; return rvNow(c).filter(function (r) { return (r.pa === a && r.pb === b) || (r.pa === b && r.pb === a); })[0] || null; }
+  function cmRivalOf(c, t) { var a = t.p[0].i, b = t.p[1].i; return rvNow(c).filter(function (r) { return r.k ? r.pa === a || r.pa === b : (r.pa === a && r.pb === b) || (r.pa === b && r.pb === a); })[0] || null; }
+  // both names, for a line about a match ("Tessa Walsh and Maya Vega"; her alone when she has no partner)
+  function rvNames(v) { return v.a + (v.b ? ' and ' + v.b : ''); }
   // a match against a rival is over: the head-to-head and the last meeting
   // one meeting with Lily: the head-to-head, the last result, the kept meetings (newest first) and the run. The one place a meeting is written.
   function rvResult(c, r, win, last) {
@@ -40,34 +47,108 @@
       delete r.a; delete r.b; delete r.la; delete r.lb;
     });
   }
-  // a new rival: a real team at her level, a little better than her
-  function cmWorldRival(c) {
-    var W = c.world, lvl = cmLvl(c), mine = c.partner && c.partner.wid, taken = {};
-    (c.rivals || []).forEach(function (r) { taken[r.pa] = taken[r.pb] = 1; });
-    var edge = RV_SET.edge0 + Math.floor(rnd() * RV_SET.edgeN), tgt = cmOvr(c.s) + edge;
-    var T = wdTeams(W, lvl, W.y).filter(function (t) { return !taken[t.p[0].i] && !taken[t.p[1].i] && t.p[0].i !== mine && t.p[1].i !== mine; });
-    if (!T.length) return null;
-    T.sort(function (a, b) { return Math.abs(a.o - tgt) - Math.abs(b.o - tgt); });
-    var t = T[Math.floor(wdR(W) * Math.min(RV_SET.near, T.length))];
-    t.p.forEach(function (p) { p.k = 1; p.rv = 1; });
-    return { id: 'r' + cmAbsW(c).toString(36) + t.id, pa: t.p[0].i, pb: t.p[1].i, edge: edge, w: 0, l: 0, stage: c.stage };
-  }
   // ---- a new stage (or a new career): named pairs that keep showing up at this level, with a head-to-head record
   function cmRandLook() { var rp = function (k) { return LOOKS[k][Math.floor(rnd() * LOOKS[k].length)]; }; return Object.assign({}, BASE_LOOK, { hair: rp('hair'), hc: LOOKS.hc[1 + Math.floor(rnd() * 5)], sk: rp('sk'), top: oneOf(['tank', 'tee', 'jersey']), shorts: rp('shorts'), head: rnd() < 0.4 ? rp('head') : 'none', headc: rp('headc'), glasses: rnd() < 0.3 ? 'sunglasses' : 'none' }); }
   function cmRivals(c) {
     c.rivals = c.rivals || [];
+    if (c.world) { rvLifeSet(c); return; }   // in the player world rivals are people (Stage 3, below): the lifelong one is named, the rest are earned
+    // a career with no player world (it ended before Dec 6): named pairs by stage, as before
     var old = c.rivals.filter(function (r) { return r.stage !== c.stage && r.w + r.l > 0; }).sort(function (a2, b2) { return (b2.w + b2.l) - (a2.w + a2.l); })[0];
     var n = RV_SET.n, said = function (r) { var v = rvView(c, r); cmNews('Old rivals ' + v.a + ' and ' + v.b + ' have moved up too. The rivalry continues.', true); };
-    if (c.world) {   // rivals are real teams in the player world; old rivals who moved up to her level keep the rivalry
-      var W = c.world, keep = old && rnd() < RV_SET.carry && old.pa && cmTeamOf(W, [old.pa, old.pb]);
-      W.P.forEach(function (p) { delete p.rv; });   // last stage's rivalries are over
-      if (keep && keep.p[0].m === keep.p[1].i && wdLvl(keep.p[0], W.y) === cmLvl(c)) { keep.p.forEach(function (p) { p.rv = 1; }); var mw = JSON.parse(JSON.stringify(old)); mw.id = 'r' + cmAbsW(c).toString(36) + 'm'; mw.stage = c.stage; c.rivals.push(mw); n = RV_SET.n - 1; said(mw); }
-      for (var wi = 0; wi < n; wi++) { var R = cmWorldRival(c); if (R) { R.id += wi; c.rivals.push(R); } }
-      return;
-    }
     if (old && rnd() < RV_SET.carry) { var mv = JSON.parse(JSON.stringify(old)); mv.id = 'r' + cmAbsW(c).toString(36) + 'm'; mv.stage = c.stage; mv.w = old.w; mv.l = old.l; c.rivals.push(mv); n = RV_SET.n - 1; said(mv); }
     for (var i = 0; i < n; i++) { var a = oneOf(CM_LAST), b = oneOf(CM_LAST.filter(function (x) { return x !== a; })); c.rivals.push({ id: 'r' + cmAbsW(c).toString(36) + i, a: a, b: b, la: cmRandLook(), lb: cmRandLook(), edge: RV_SET.edge0 + Math.floor(rnd() * RV_SET.edgeN), w: 0, l: 0, stage: c.stage }); }
   }
+
+  /* ---- Stage 3 (docs/rivals.md, 1D and 4C): a rival is a person, and rivals are no longer assigned ----
+     c.rivals[] = { id, pa (her world id), k ('life' the lifelong rival, 'earn' earned from results), w, l, last, ms, st, ll,
+                    y0 (the year it began), pm (her partner when last looked), off (the year it cooled; missing while it is on) }
+     Her partner is whoever she plays with in the world now (rvMate), so the rivalry follows her through every split.
+     The lifelong rival: a player born in Lily's year with a ceiling like hers, named when the career starts. The world
+     keeps her playing while Lily plays (p.lf, src/17). Earned rivals: one rule of Lily's record against a player (c.vs).
+     None of this draws dice. */
+  // under: a typical Lily peaks about this far below the average of her skill ceilings (her world-scale potential).
+  // lvl: for a career already under way, how much a player at another level counts against her.
+  var RV_LIFE = { under: 8, lvl: 6, span: 2 };
+  // n: fewest meetings. min: the score to reach. max: earned rivals at one time. cool: years without a meeting before it cools.
+  var RV_EARN = { n: 3, min: 10, max: 2, cool: 2 };
+  function rvBy(c) { return c.year - c.age - (c.week >= CM_BDAY ? 0 : 1); }   // Lily's birth year
+  function rvLife(c) { return ((c && c.rivals) || []).filter(function (r) { return r.k === 'life'; })[0] || null; }
+  function rvOf(c, id) { return ((c && c.rivals) || []).filter(function (r) { return r.k && r.pa === id; })[0] || null; }   // her rivalry with this player, on or cooled
+  function rvRecord(c, id) { var v = vsOf(c, id); return v ? { w: v.w, l: v.l } : { w: 0, l: 0 }; }
+  // name the lifelong rival, once: the player born in Lily's year whose ceiling is nearest hers (a young Lily), or who is
+  // nearest her now and at her level (a career already under way). No one that near her age: the year either side, then two.
+  function rvLifeSet(c) {
+    var W = c && c.world; if (!W || c.retired || c.lf0 || rvLife(c)) return null;
+    var by = rvBy(c), mine = c.partner && c.partner.wid, young = c.stage === 'youth', lvl = cmLvl(c), o = cmOvr(c.s), best = null, bd = 0;
+    var tgt = c.cap ? SK.reduce(function (a, k) { return a + (c.cap[k] || 0); }, 0) / SK.length - RV_LIFE.under : o;
+    for (var d = 0; d <= RV_LIFE.span && !best; d++) W.P.forEach(function (p) {
+      if (Math.abs(p.by - by) !== d || p.st === 'x' || p.m === 'L' || p.i === mine || p.s || p.co || rvOf(c, p.i) || ((ptEx(c, p.i) || {}).end === 'hard')) return;
+      var cost = young && c.cap ? Math.abs(p.pt - tgt) : Math.abs(p.o - o) + (wdLvl(p, W.y) === lvl ? 0 : RV_LIFE.lvl);
+      if (!best || cost < bd || (cost === bd && p.i < best.i)) { best = p; bd = cost; }
+    });
+    if (!best) { c.lf0 = 1; return null; }
+    best.k = 1; best.lf = 1;
+    var rec = rvRecord(c, best.i), r = { id: 'rl' + best.i, pa: best.i, k: 'life', w: rec.w, l: rec.l, y0: c.year, pm: typeof best.m === 'number' ? best.m : 0 };
+    c.rivals = c.rivals || []; c.rivals.push(r);
+    cmNews(young && c.age <= 13 ? best.n + ' was born the same year as Lily and looks every bit as promising. They will see a lot of each other.' : 'Lily\'s lifelong rival: ' + best.n + ', born ' + (best.by === by ? 'the same year' : 'within a year or two of her') + '. Their story is kept from here on.');
+    return r;
+  }
+  // Lily has retired: the world no longer holds her lifelong rival in the game
+  function rvRetire(c) { var W = c && c.world; if (W) W.P.forEach(function (p) { delete p.lf; }); }
+  // the rule for an earned rival, from Lily's record against one player (vsOf): meetings, close ones, late rounds,
+  // the times she knocked Lily out, and how even it is. The one place it is decided.
+  function rvEarnScore(v) { return v ? (v.w + v.l) + 2 * v.cl + 2 * v.lt + v.ko + 2 * Math.min(v.w, v.l) : 0; }
+  function rvEarned(v) { return !!v && v.w + v.l >= RV_EARN.n && rvEarnScore(v) >= RV_EARN.min; }
+  // after a match against a world team (tid 'a-b') that is not a rival's: has one of them earned it? Returns the rivalry
+  // (new, or an old one back on), or null. Of two partners who both qualify, the one with the higher score; her partner
+  // is then covered while they play together.
+  function rvEarnMaybe(c, tid) {
+    var W = c && c.world; if (!W || !tid || c.retired) return null;
+    var ids = String(tid).split('-').map(Number), now = rvNow(c);
+    if (ids.length !== 2 || ids.some(function (id) { return !(id > 0) || now.some(function (r) { return r.pa === id; }); })) return null;
+    var mine = c.partner && c.partner.wid, C2 = ids.filter(function (id) { var p = wdById(W, id); return p && p.st !== 'x' && id !== mine && (ptEx(c, id) || {}).end !== 'hard' && rvEarned(vsOf(c, id)); });
+    if (!C2.length) return null;
+    C2.sort(function (a, b) { return (rvEarnScore(vsOf(c, b)) - rvEarnScore(vsOf(c, a))) || (a - b); });
+    var id = C2[0], p = wdById(W, id), r = rvOf(c, id), v = vsOf(c, id);
+    if (r) { delete r.off; r.pm = typeof p.m === 'number' ? p.m : 0; cmNews('The rivalry with ' + p.n + ' is back on.', true); return r; }
+    if (now.filter(function (x) { return x.k === 'earn'; }).length >= RV_EARN.max) return null;
+    p.k = 1;
+    r = { id: 're' + id, pa: id, k: 'earn', w: v.w, l: v.l, y0: c.year, pm: typeof p.m === 'number' ? p.m : 0 };
+    c.rivals = c.rivals || []; c.rivals.push(r);
+    cmNews('A rivalry: Lily and ' + p.n + ' have met ' + (v.w + v.l) + ' times (' + v.w + '-' + v.l + ')' + (v.cl >= 2 ? ', ' + v.cl + ' of them close' : '') + '. This one means something now.', true);
+    return r;
+  }
+  // every week: a rival who changed partner (a line in the inbox), an earned rival who stopped playing or whom Lily
+  // hasn't met in RV_EARN.cool years (the rivalry cools; its record is kept and it can come back)
+  function rvWeek(c) {
+    var W = c && c.world; if (!W || c.retired) return;
+    (c.rivals || []).forEach(function (r) {
+      if (!r.k || r.off) return;
+      var p = wdById(W, r.pa);
+      if (!p || (p.st === 'x' && r.k === 'earn')) { r.off = c.year; if (p) cmNews(p.n + ' has stopped playing. The rivalry ends at ' + r.w + '-' + r.l + '.'); return; }
+      var m = typeof p.m === 'number' ? p.m : 0, q = m ? wdById(W, m) : null, was = r.pm ? wdById(W, r.pm) : null;
+      if (q && m !== r.pm) { cmNews(p.n + ' (rival) has a new partner: ' + q.n + '.' + (was ? ' She and ' + was.n + ' have split.' : '')); r.pm = m; }
+      if (r.k === 'earn' && c.year - Math.max(r.y0 || 0, r.last ? r.last.y : 0) > RV_EARN.cool) { r.off = c.year; cmNews('The rivalry with ' + p.n + ' has cooled: no meeting in over ' + RV_EARN.cool + ' years.'); }
+    });
+  }
+  // an older save, once: its rival pairs become earned rivalries with the first player of each (her partner is whoever she
+  // plays with now; the second player if the first has stopped playing); pairs from an earlier stage, or with nobody still playing, are kept as cooled. The lifelong rival is named. Pairs no longer freeze.
+  function rvPeopleFix(c) {
+    var W = c && c.world, ch = false; if (!W) return false;
+    (c.rivals || []).forEach(function (r) {
+      if (r.k || !r.pa || !wdById(W, r.pa)) return;
+      var q = r.pb ? wdById(W, r.pb) : null;
+      r.k = 'earn'; r.pm = r.pb || 0; r.y0 = r.last ? r.last.y : c.year;
+      if (wdById(W, r.pa).st === 'x' && q && q.st !== 'x' && q.m !== 'L' && !rvOf(c, q.i)) { r.pa = q.i; r.pm = typeof q.m === 'number' ? q.m : 0; }   // the first has stopped playing: the rivalry goes on with her partner
+      if (r.stage !== c.stage || wdById(W, r.pa).st === 'x') r.off = r.y0;
+      delete r.pb; delete r.stage; delete r.edge; ch = true;
+    });
+    W.P.forEach(function (p) { if (p.rv) { delete p.rv; ch = true; } });
+    if (rvLifeSet(c)) ch = true;
+    return ch;
+  }
+  // players Lily can't be offered as a partner: her rivals
+  function rvSkip(c, skip) { rvNow(c).forEach(function (r) { if (r.k) skip[r.pa] = 1; }); return skip; }
 
   /* ---- Stage 1 (docs/rivals.md): rivals with a memory. Story only: nothing below touches a match or draws dice. ----
      r.ms   her meetings with Lily, newest first (at most RV_MS): { y, ev, rd, res, sets }
@@ -126,7 +207,7 @@
     if (win) f = r.w === 1 && r.l > 0 ? 'You finally got one.' : was <= -2 ? 'The run had to end sometime.' : s >= 3 ? s + ' straight for you.' : last && rvClose(last.sets) ? 'A couple of points in it.' : r.w + '-' + r.l + ' now.';
     else f = r.l === 1 && r.w > 0 ? 'First one for us.' : was >= 2 ? 'Your run is over.' : s <= -3 ? (-s) + ' in a row.' : last && rvClose(last.sets) ? 'Close, but ours.' : r.l + '-' + r.w + ' to us now.';
     var k = win ? 'w' : 'l', who = v.a, t = f + ' ' + rvVoice(rvPs(c, r.pa), k);
-    if (t === r.ll) { who = v.b; t = f + ' ' + rvVoice(rvPs(c, r.pb), k); if (t === r.ll) t = f; }
+    if (t === r.ll) { if (v.pb) { who = v.b; t = f + ' ' + rvVoice(rvPs(c, v.pb), k); } if (t === r.ll) t = f; }
     r.ll = t;
     return { who: rvFirst(who), t: t };
   }

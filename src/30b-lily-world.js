@@ -38,7 +38,7 @@
     (c.rivals || []).forEach(function (r) {
       if (r.pa) return;
       var o = cmOvr(c.s) + (r.edge || 0) / 2, a = join(r.a, r.la, o), b = join(r.b, r.lb, o);
-      a.m = b.i; b.m = a.i; r.pa = a.i; r.pb = b.i; if (r.stage === c.stage) a.rv = b.rv = 1;
+      a.m = b.i; b.m = a.i; r.pa = a.i; r.pb = b.i;
     });
     if (c.partner && c.partner.s && !c.partner.wid) { var p = join(c.partner.name, c.partner.look, cmOvr(c.partner.s)); p.m = 'L'; c.partner.wid = p.i; }   // a partner saved before Stage 0; ptHomeFix then moves her in
   }
@@ -88,9 +88,8 @@
     else {
       var ev = { lvl: lvl, base: E.base + 1.5, top: E.tier === 'olympics' || E.tier === 'finals', sc: null }, n = (E.tier === 'finals' ? 8 : WD_SET.n) - 1;
       f = wdField(W, ev, y, wk, n, null, WD_SET.lily);
-      (c.rivals || []).forEach(function (r) {
-        if (r.stage !== c.stage) return;
-        var t = cmTeamOf(W, [r.pa, r.pb]);
+      rvNow(c).forEach(function (r) {   // a rival enters with whoever she plays with now
+        var mt = rvMate(c, r), t = mt ? cmTeamOf(W, [r.pa, mt]) : null;
         if (!t || t.p[0].m !== t.p[1].i || wdLvl(t.p[0], y) !== lvl || f.some(function (x) { return x.id === t.id; })) return;
         var far = 0; f.forEach(function (x, j) { if (Math.abs(x.o - E.base) > Math.abs(f[far].o - E.base)) far = j; });
         if (f.length >= n) f[far] = t; else f.push(t);
