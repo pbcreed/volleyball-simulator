@@ -78,6 +78,7 @@
   }
   function trPresetOn(w, kind) {
     var o = C.cm; if (!o || !o.tr || kind === 'real') return false;
+    if (/^w\d+$/.test(kind)) { var W = cmWoById(o, kind); return !!W && woSame(o, W); }   // a saved workout
     var B = trBudgetCM(o), weak = cmRoleWeak(o), P = trPreset(kind, B, weak);
     return TRK.every(function (k) { return (P[k] || 0) === (o.tr[k] || 0); });
   }
@@ -120,6 +121,19 @@
       x.style.width = N.pr + '%'; if (v) v.textContent = N.v; if (cb) cb.style.width = N.v + '%'; if (n) n.textContent = N.nx + ' XP';
     });
   }
+  /* ---- saved workouts on Train > Hours (rules in src/30, cmWo*) ---- */
+  function woSame(o, W) { var a = trNorm(o.tr); return TRK.every(function (k) { return (a[k] || 0) === (W.t[k] || 0); }); }
+  function woRowHtml(o) {
+    cmWoFix(o);
+    var L = o.wo.map(function (W) { var on = woSame(o, W); return '<span class="wo"><button type="button" class="btn ghost" data-act="wo" data-v="' + W.id + '" aria-pressed="' + on + '"' + tipA(W.n, 'Load this workout: ' + (Math.round(trLoad(W.t) * 2) / 2) + ' h a week. ' + TRK.filter(function (k) { return (W.t[k] || 0) > 0; }).map(function (k) { return (SKL[k] || TRL[k]) + ' ' + W.t[k]; }).join(', ') + '.') + '>' + esc(W.n) + '</button><button type="button" class="wox" data-act="wodel" data-v="' + W.id + '" aria-label="Delete ' + esc(W.n) + '">&times;</button></span>'; }).join('');
+    var full = o.wo.length >= WO_MAX;
+    return L + '<span class="wonew"><input type="text" id="woName" maxlength="20" placeholder="' + (full ? 'Name to save over' : 'Name this week') + '" aria-label="Workout name"><button type="button" class="btn ghost" data-act="wosave"' + tipA('Save workout', 'Save the hours below as a workout' + (full ? '. Six is the most: type a saved name to save over it.' : ' (up to six). The same name saves over an old one.')) + '>Save</button></span>';
+  }
+  function woEvHtml(o) {
+    cmWoFix(o);
+    var opts = [['', 'Usual hours'], ['taper', 'Light taper']].concat(o.wo.map(function (W) { return [W.id, W.n]; }));
+    return '<label class="mochk woev">Week before an event <select data-cm="woev">' + opts.map(function (p) { return '<option value="' + p[0] + '"' + (o.woEv === p[0] ? ' selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('') + '</select>' + infoChip('Week before an event', 'What Lily trains the week before a tournament, by itself. The other weeks run the hours on this screen. Light taper: no lifting or plyos and 40% fewer skill hours. Heavy leg work right before a tournament lowers that week\'s [[vert|vertical]].') + '</label>';
+  }
   function trPanelHtml(w) {
     var D = trRowsData(w), T = D.T, o = T.o, t = T.t, B = T.ctx.B, mx = trMax(B), ro = !!T.real, ph = LAY() === 'phone', he = w === 'ec';
     var at = w === 'cm' ? 'data-act' : 'data-ec', weak = w === 'cm' ? cmRoleWeak(o) : SK.slice().sort(function (a, b) { return o.s[a] - o.s[b]; })[0];
@@ -145,14 +159,14 @@
         return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span></th><td class="tsl">' + slider(k, nm) + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</td><td>' + rate + '</td><td class="tnx">' + (isS ? N.nx + ' XP' : '') + '</td></tr>';
       }).join('');
     };
-    var pre = [['bal', 'Balanced', 'Skills first, steady body work.'], ['skill', 'Skill focus', 'Most hours on ' + SKL[weak] + ', the weakest skill that matters for the role.'], ['athl', 'Athletic', 'Strength, jump and sand speed get the big share.'], ['taper', 'Taper', 'Light week, legs fresh for an event: no lifting or plyos.'], ['rest', 'Rest', 'Recovery only.']];
+    var pre = [['rest', 'Rest', 'Recovery only.']];   // the old presets gave way to saved workouts (Eli, Dec 15: 2C)
     if (he && REAL && !testerOn() && realAvgHours()) pre.push(['real', 'My real week', 'The average of your last four logged weeks from the Quest Log.']);
     var realC = ro ? '<div class="realc"><b>Real week</b> · uses what you logged: ' + (Math.round(trLoad(t) * 2) / 2) + ' h (' + Object.keys(T.real.n).filter(function (k) { return REAL_MAP[k]; }).map(function (k) { return T.real.n[k] + ' ' + ({ full: 'full-body', court: 'court', mob: 'stretch', vert: 'vertical', rope: 'rope', sleep: 'sleep' })[k]; }).join(', ') + ')' + infoChip('Real week', 'From your Quest Log, synced on request. See [[realweek|real week]]. How logs turn into hours:\n' + Object.keys(REAL_ML).map(function (k) { return '· ' + REAL_ML[k]; }).join('\n')) + '<button type="button" class="btn ghost" ' + at + '="realoff">Use the sliders instead</button></div>' : (he && C.ec.realOn === false && realWeek(o.year, o.week) ? '<div class="realc">Real data exists for this week. <button type="button" class="btn ghost" ' + at + '="realon">Use my real week</button></div>' : '');
     var table = ph ? '<div class="trlist"><div class="trlh"><span>Skills</span><span>Hours this week</span></div>' + rows(TRS) + '<div class="trlh"><span>Body</span><span></span></div>' + rows(TRB) + '</div>'
       : '<div class="trtw"><table class="trt' + (w === 'cm' ? ' hbt' : '') + '"><thead><tr><th scope="col">Skills</th><th scope="col">' + (w === 'cm' ? 'Half-hours' : 'Hours') + '</th><th scope="col"></th><th scope="col">This week</th><th scope="col">Rating and ceiling</th><th scope="col">To next point</th></tr></thead><tbody>' + rows(TRS) + '</tbody><thead><tr><th scope="col">Body</th><th></th><th></th><th scope="col">This week</th><th scope="col">Now</th><th></th></tr></thead><tbody>' + rows(TRB) + '</tbody></table></div>';
-    return '<section class="panel trp" id="trp-' + w + '"><div class="ptitle">Weekly hours' + infoChip('Weekly hours', (w === 'cm' ? trStageTxt(o) + '. ' : 'Bare\'s volleyball time depends on the week plan (more in summer). ') + 'Split the hours however you like; the split carries over week to week. Spreading hours usually beats piling them on. See [[budget|hours budget]] and [[xp|XP]].') + (ro ? '' : '<div class="trpre">' + pre.map(function (p) { return '<button type="button" class="btn ghost" ' + at + '="trp" data-v="' + p[0] + '"' + (w === 'cm' ? ' aria-pressed="' + trPresetOn(w, p[0]) + '"' : '') + tipA(p[1], p[2]) + '>' + p[1] + '</button>'; }).join('') + '</div>') + '</div>' + realC +
+    return '<section class="panel trp" id="trp-' + w + '"><div class="ptitle">Weekly hours' + infoChip('Weekly hours', (w === 'cm' ? trStageTxt(o) + '. ' : 'Bare\'s volleyball time depends on the week plan (more in summer). ') + 'Split the hours however you like; the split carries over week to week. Spreading hours usually beats piling them on. See [[budget|hours budget]] and [[xp|XP]].') + (ro ? '' : '<div class="trpre">' + (w === 'cm' ? woRowHtml(o) : '') + pre.map(function (p) { return '<button type="button" class="btn ghost" ' + at + '="trp" data-v="' + p[0] + '"' + (w === 'cm' ? ' aria-pressed="' + trPresetOn(w, p[0]) + '"' : '') + tipA(p[1], p[2]) + '>' + p[1] + '</button>'; }).join('') + '</div>') + '</div>' + realC +
       '<div id="trs-' + w + '">' + trSumHtml(D) + '</div>' + table +
-      (w === 'cm' ? '<div class="trfoot"><label class="mochk"><input type="checkbox" data-cm="taper"' + (o.trTaper ? ' checked' : '') + '> Taper the week before an event' + infoChip('Auto-taper', 'The week before an event: no lifting or plyos and 40% fewer skill hours. Heavy leg work right before a tournament lowers that week\'s [[vert|vertical]].') + '</label><button type="button" class="btn ghost" data-act="week">' + (o.inj ? 'Rest 1 week' : 'Train 1 week only') + '</button></div>' : '') + '</section>';
+      (w === 'cm' ? '<div class="trfoot">' + woEvHtml(o) + '<button type="button" class="btn ghost" data-act="week">' + (o.inj ? 'Rest 1 week' : 'Train 1 week only') + '</button></div>' : '') + '</section>';
   }
 
   // each panel renders on its own: one bad saved value can't stop the rest of the game (menu, buttons) from starting

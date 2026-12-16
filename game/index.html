@@ -1380,6 +1380,8 @@ button.corow:hover, button.corow:focus-visible { background: color-mix(in srgb, 
 .trt tr.on th, .trt tr.on td { background: color-mix(in srgb, var(--sand) 16%, transparent); }
 .rcap { display: flex; align-items: center; gap: 8px; } .rbars { flex: 1; max-width: 150px; display: flex; flex-direction: column; gap: 3px; } .rbars .cbar2 { max-width: none; flex: none; width: 100%; }
 .ptk { display: inline-grid; place-items: center; width: 22px; height: 22px; min-height: 0; margin-left: 6px; padding: 0; vertical-align: middle; border: 2px solid var(--line); border-radius: var(--r); background: var(--panel); color: #0b1a12; font: 700 13px/1 sans-serif; cursor: pointer; } .ptk.on { background: var(--ink); border-color: var(--ink); color: var(--panel); } .ptk[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.wo { display: inline-flex; align-items: stretch; } .wo .btn { border-top-right-radius: 0; border-bottom-right-radius: 0; } .wox { min-height: 0; padding: 0 7px; border: 2px solid var(--line); border-left: 0; border-radius: 0 var(--r) var(--r) 0; background: var(--panel); color: var(--ink); cursor: pointer; font-size: 14px; }
+.wonew { display: inline-flex; gap: 4px; } .wonew input { width: 9.5em; min-height: 0; padding: 4px 6px; font-size: 13px; border: 2px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink); } .woev select { margin-left: 6px; font-size: 13px; }
 .xpm { position: relative; height: 4px; background: var(--panel2); border-radius: var(--r); overflow: hidden; } .xpm i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--good); transition: width .3s; } @media (prefers-reduced-motion: reduce) { .xpm i { transition: none; } } .rcap b { width: 22px; font-variant-numeric: tabular-nums; }
 .cbar2 { position: relative; flex: 1; max-width: 150px; height: 6px; background: var(--panel2); border-radius: var(--r); cursor: help; }
 .cbar2 i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); border-radius: var(--r); } .cbar2 s { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--leg); }
@@ -12113,7 +12115,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       look: Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', sk: 2, top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' }, P.look || {}, { body: P.build || 'average' }),
       stage: 'youth', school: null, committed: null, recruited: false, collegeYr: 0, partner: null, pts: 0, money: 0,
       rec: { w: 0, l: 0 }, season: { w: 0, l: 0, titles: 0, best: '' }, seasons: [], titles: [], ach: {}, news: [], ev: null, evDone: {}, pending: null, retired: false,
-      g: 'f', bd: cmBodyNew(P), past: { bg: P.bg, kid: P.kid }, spec: {}, specMode: 'auto', tr: trPreset('bal', 8), trTaper: true, lk: 'youth' };
+      g: 'f', bd: cmBodyNew(P), past: { bg: P.bg, kid: P.kid }, spec: {}, specMode: 'auto', tr: trPreset('bal', 8), wo: [], woEv: 'taper', lk: 'youth' };
     var df = cmDiffPick(P); if (df) c.diff = df;
     c.rep = REP.start;   // reputation (src/30e): an unknown 12-year-old
     if (c.bd.adultH - c.bd.mpH >= 5) c.look.height = 'tall'; else if (c.bd.adultH - c.bd.mpH <= -5) c.look.height = 'short';
@@ -12619,10 +12621,28 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   // one week passes
   function cmWeek(train, mult, quiet, G) { return cmDice(CM, function () { cmWeekRun(train, mult, quiet, G); }); }
-  // this week's hours, with the automatic taper the week before an event
+  /* ---- saved workouts (Eli's picks 2C, 3A, Dec 15 2026): c.wo = [{ id, n: name, t: hours }], at most WO_MAX, none to start.
+     Loading one copies its hours onto Train > Hours. c.woEv says what the week before an event trains: '' the usual hours,
+     'taper' the built-in light week (no lifting or plyos, 40% fewer skill hours), or a workout's id. Older saves: c.trTaper
+     on becomes 'taper', off or missing becomes '' (cmWoFix, once on load). ---- */
+  var WO_MAX = 6;
+  function cmWoFix(c) { if (!Array.isArray(c.wo)) c.wo = []; if (typeof c.woEv !== 'string') c.woEv = c.trTaper ? 'taper' : ''; }
+  function cmWoById(c, id) { return (c.wo || []).filter(function (x) { return x.id === id; })[0] || null; }
+  function cmWoSave(c, name) {
+    cmWoFix(c); name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Workout ' + (c.wo.length + 1);
+    var W = c.wo.filter(function (x) { return x.n.toLowerCase() === name.toLowerCase(); })[0];
+    if (W) { W.n = name; W.t = trNorm(c.tr); return W; }   // the same name saves over it (a rename is a new save)
+    if (c.wo.length >= WO_MAX) return null;
+    var n = 1; while (cmWoById(c, 'w' + n)) n++;
+    W = { id: 'w' + n, n: name, t: trNorm(c.tr) }; c.wo.push(W); return W;
+  }
+  function cmWoLoad(c, id) { var W = cmWoById(c, id); if (!W) return false; c.tr = trNorm(W.t); c.plan.focus = trTop(c.tr); c.plan.int = trInt(c.tr, trBudgetCM(c)); return true; }
+  function cmWoDel(c, id) { cmWoFix(c); c.wo = c.wo.filter(function (x) { return x.id !== id; }); if (c.woEv === id) c.woEv = ''; }
+  // this week's hours: the week before an event runs what c.woEv says
   function cmWkT(c) {
-    var NX = cmNextEvent(), t = c.tr;
-    if (c.trTaper && NX && NX.inW === 1) { t = Object.assign({}, t, { str: 0, plyo: 0, rec: Math.max(c.tr.rec || 0, 1.5) }); TRS.forEach(function (k) { t[k] = Math.round((c.tr[k] || 0) * 0.6 * 2) / 2; }); }
+    var NX = cmNextEvent(), t = c.tr, E = typeof c.woEv === 'string' ? c.woEv : (c.trTaper ? 'taper' : ''), W;
+    if (E && E !== 'taper' && NX && NX.inW === 1 && (W = cmWoById(c, E))) return trNorm(W.t);
+    if (E === 'taper' && NX && NX.inW === 1) { t = Object.assign({}, t, { str: 0, plyo: 0, rec: Math.max(c.tr.rec || 0, 1.5) }); TRS.forEach(function (k) { t[k] = Math.round((c.tr[k] || 0) * 0.6 * 2) / 2; }); }
     return t;
   }
   function cmInjure(c, R) {
@@ -14226,6 +14246,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       ptCpFix(c);   // and her chemistry splits into its three parts, and Lily gets a preferred court side (src/30a, Stage 3)
       if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank
       if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
+      cmWoFix(c);   // saved workouts (src/30): the old taper checkbox becomes the week-before-an-event choice
       if (c.wk7 || c.wkP) { c.wk7 = null; c.wkP = null; }   // the week plan and partner days were removed (Eli, Dec 15 2026: 7A, 5A): every week is Steady
       if (c.coach) coSeatOut(c);   // a coach seat saved inside her career (Dec 13 builds) ends: Coach Mode is its own mode now (src/36c)
       if (!LOOK_N[c.lk] || (c.stage === 'pro' && c.lk !== 'pro')) c.lk = cmLookGuess(c);   // a pro wears the pro look (older saves kept varsity until season end)
@@ -14735,6 +14756,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (a.slice(0, 3) === 'clk') { clkAct(a, b); return; }   // the clock's own buttons (src/34a): no week passes, nothing to save
     if ((a === 'week' || a === 'toevent') && cmWeekHeld(c)) return;   // an event or a decision holds the week (N2)
     if (a === 'trp') trApplyPreset('cm', b.dataset.v);
+    else if (a === 'wo') cmWoLoad(c, b.dataset.v);   // saved workouts (src/30)
+    else if (a === 'wodel') cmWoDel(c, b.dataset.v);
+    else if (a === 'wosave') { var wn = $('woName'); if (!cmWoSave(c, wn ? wn.value : '')) cmToast('Six workouts is the most. Type a saved name to save over it.'); }
     else if (a === 'specpick') { var sk2 = b.dataset.k; if (SPEC[sk2] && specOpen(sk2) && specVal(c, sk2) >= specNeed(sk2, specSlotIdx(c)) && specAdd(c, sk2)) { c.pending = null; c.specLater = 0; cmNews('Lily specializes: ' + SPEC[sk2].n + (c.spec[sk2] > 1 ? ' ' + ROMAN[c.spec[sk2]] : '') + '. New ability: ' + SPEC[sk2].ab + '.', true); try { cmToast('<span class="px tl">Specialization</span><span class="up">' + esc(SPEC[sk2].n) + ' · ' + esc(SPEC[sk2].ab) + '</span>', 'gold'); } catch (x) {} } }
     else if (a === 'speclater') { c.pending = null; c.specLater = cmAbsW(c) + 8; }
     else if (a === 'specnow') { if (specOwed(c) && !c.pending && !(c.ev && !c.ev.done)) { c.specLater = 0; c.pending = { type: 'spec' }; cmTab = 'home'; } }
@@ -14790,7 +14814,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   $('cmRoot').addEventListener('toggle', function (e) { var d = e.target; if (d.dataset && d.dataset.fold) cmFold[d.dataset.fold] = d.open; }, true);
   $('cmRoot').addEventListener('change', function (e) {
     var c = C.cm, t = e.target; if (t.dataset && t.dataset.past) { PAST[t.dataset.past] = +t.value; renderCM(); return; } if (!c || t.closest('#arena')) return;
-    if (t.dataset.cm === 'taper') { c.trTaper = t.checked; save(); return; }
+    if (t.dataset.cm === 'woev') { c.woEv = t.value === 'taper' || cmWoById(c, t.value) ? t.value : ''; save(); return; }
     if (t.dataset.cm === 'asp') { if (CM_ARCH[t.value] && c.stage === 'youth') { c.arch = t.value; cmNews('Lily\'s dream role is now ' + CM_ARCH[t.value].l.toLowerCase() + '.'); } save(); renderCM(); return; }
     if (t.dataset.cm === 'focus') c.plan.focus = t.value;
     else if (t.dataset.cm && t.dataset.cm.indexOf('ps-') === 0) cmPS(c)[t.dataset.cm.slice(3)] = t.value;
@@ -16158,6 +16182,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function trPresetOn(w, kind) {
     var o = C.cm; if (!o || !o.tr || kind === 'real') return false;
+    if (/^w\d+$/.test(kind)) { var W = cmWoById(o, kind); return !!W && woSame(o, W); }   // a saved workout
     var B = trBudgetCM(o), weak = cmRoleWeak(o), P = trPreset(kind, B, weak);
     return TRK.every(function (k) { return (P[k] || 0) === (o.tr[k] || 0); });
   }
@@ -16200,6 +16225,19 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       x.style.width = N.pr + '%'; if (v) v.textContent = N.v; if (cb) cb.style.width = N.v + '%'; if (n) n.textContent = N.nx + ' XP';
     });
   }
+  /* ---- saved workouts on Train > Hours (rules in src/30, cmWo*) ---- */
+  function woSame(o, W) { var a = trNorm(o.tr); return TRK.every(function (k) { return (a[k] || 0) === (W.t[k] || 0); }); }
+  function woRowHtml(o) {
+    cmWoFix(o);
+    var L = o.wo.map(function (W) { var on = woSame(o, W); return '<span class="wo"><button type="button" class="btn ghost" data-act="wo" data-v="' + W.id + '" aria-pressed="' + on + '"' + tipA(W.n, 'Load this workout: ' + (Math.round(trLoad(W.t) * 2) / 2) + ' h a week. ' + TRK.filter(function (k) { return (W.t[k] || 0) > 0; }).map(function (k) { return (SKL[k] || TRL[k]) + ' ' + W.t[k]; }).join(', ') + '.') + '>' + esc(W.n) + '</button><button type="button" class="wox" data-act="wodel" data-v="' + W.id + '" aria-label="Delete ' + esc(W.n) + '">&times;</button></span>'; }).join('');
+    var full = o.wo.length >= WO_MAX;
+    return L + '<span class="wonew"><input type="text" id="woName" maxlength="20" placeholder="' + (full ? 'Name to save over' : 'Name this week') + '" aria-label="Workout name"><button type="button" class="btn ghost" data-act="wosave"' + tipA('Save workout', 'Save the hours below as a workout' + (full ? '. Six is the most: type a saved name to save over it.' : ' (up to six). The same name saves over an old one.')) + '>Save</button></span>';
+  }
+  function woEvHtml(o) {
+    cmWoFix(o);
+    var opts = [['', 'Usual hours'], ['taper', 'Light taper']].concat(o.wo.map(function (W) { return [W.id, W.n]; }));
+    return '<label class="mochk woev">Week before an event <select data-cm="woev">' + opts.map(function (p) { return '<option value="' + p[0] + '"' + (o.woEv === p[0] ? ' selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('') + '</select>' + infoChip('Week before an event', 'What Lily trains the week before a tournament, by itself. The other weeks run the hours on this screen. Light taper: no lifting or plyos and 40% fewer skill hours. Heavy leg work right before a tournament lowers that week\'s [[vert|vertical]].') + '</label>';
+  }
   function trPanelHtml(w) {
     var D = trRowsData(w), T = D.T, o = T.o, t = T.t, B = T.ctx.B, mx = trMax(B), ro = !!T.real, ph = LAY() === 'phone', he = w === 'ec';
     var at = w === 'cm' ? 'data-act' : 'data-ec', weak = w === 'cm' ? cmRoleWeak(o) : SK.slice().sort(function (a, b) { return o.s[a] - o.s[b]; })[0];
@@ -16225,14 +16263,14 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         return '<tr><th scope="row"><span class="tt" tabindex="0"' + tipA(nm, tipOf(k, nm)) + '>' + nm + '</span></th><td class="tsl">' + slider(k, nm) + '</td><td class="thr"><b id="trh-' + w + '-' + k + '">' + (t[k] || 0) + ' h</b></td><td class="trg" id="trg-' + w + '-' + k + '">' + trGainTxt(k, D.g[k]) + '</td><td>' + rate + '</td><td class="tnx">' + (isS ? N.nx + ' XP' : '') + '</td></tr>';
       }).join('');
     };
-    var pre = [['bal', 'Balanced', 'Skills first, steady body work.'], ['skill', 'Skill focus', 'Most hours on ' + SKL[weak] + ', the weakest skill that matters for the role.'], ['athl', 'Athletic', 'Strength, jump and sand speed get the big share.'], ['taper', 'Taper', 'Light week, legs fresh for an event: no lifting or plyos.'], ['rest', 'Rest', 'Recovery only.']];
+    var pre = [['rest', 'Rest', 'Recovery only.']];   // the old presets gave way to saved workouts (Eli, Dec 15: 2C)
     if (he && REAL && !testerOn() && realAvgHours()) pre.push(['real', 'My real week', 'The average of your last four logged weeks from the Quest Log.']);
     var realC = ro ? '<div class="realc"><b>Real week</b> · uses what you logged: ' + (Math.round(trLoad(t) * 2) / 2) + ' h (' + Object.keys(T.real.n).filter(function (k) { return REAL_MAP[k]; }).map(function (k) { return T.real.n[k] + ' ' + ({ full: 'full-body', court: 'court', mob: 'stretch', vert: 'vertical', rope: 'rope', sleep: 'sleep' })[k]; }).join(', ') + ')' + infoChip('Real week', 'From your Quest Log, synced on request. See [[realweek|real week]]. How logs turn into hours:\n' + Object.keys(REAL_ML).map(function (k) { return '· ' + REAL_ML[k]; }).join('\n')) + '<button type="button" class="btn ghost" ' + at + '="realoff">Use the sliders instead</button></div>' : (he && C.ec.realOn === false && realWeek(o.year, o.week) ? '<div class="realc">Real data exists for this week. <button type="button" class="btn ghost" ' + at + '="realon">Use my real week</button></div>' : '');
     var table = ph ? '<div class="trlist"><div class="trlh"><span>Skills</span><span>Hours this week</span></div>' + rows(TRS) + '<div class="trlh"><span>Body</span><span></span></div>' + rows(TRB) + '</div>'
       : '<div class="trtw"><table class="trt' + (w === 'cm' ? ' hbt' : '') + '"><thead><tr><th scope="col">Skills</th><th scope="col">' + (w === 'cm' ? 'Half-hours' : 'Hours') + '</th><th scope="col"></th><th scope="col">This week</th><th scope="col">Rating and ceiling</th><th scope="col">To next point</th></tr></thead><tbody>' + rows(TRS) + '</tbody><thead><tr><th scope="col">Body</th><th></th><th></th><th scope="col">This week</th><th scope="col">Now</th><th></th></tr></thead><tbody>' + rows(TRB) + '</tbody></table></div>';
-    return '<section class="panel trp" id="trp-' + w + '"><div class="ptitle">Weekly hours' + infoChip('Weekly hours', (w === 'cm' ? trStageTxt(o) + '. ' : 'Bare\'s volleyball time depends on the week plan (more in summer). ') + 'Split the hours however you like; the split carries over week to week. Spreading hours usually beats piling them on. See [[budget|hours budget]] and [[xp|XP]].') + (ro ? '' : '<div class="trpre">' + pre.map(function (p) { return '<button type="button" class="btn ghost" ' + at + '="trp" data-v="' + p[0] + '"' + (w === 'cm' ? ' aria-pressed="' + trPresetOn(w, p[0]) + '"' : '') + tipA(p[1], p[2]) + '>' + p[1] + '</button>'; }).join('') + '</div>') + '</div>' + realC +
+    return '<section class="panel trp" id="trp-' + w + '"><div class="ptitle">Weekly hours' + infoChip('Weekly hours', (w === 'cm' ? trStageTxt(o) + '. ' : 'Bare\'s volleyball time depends on the week plan (more in summer). ') + 'Split the hours however you like; the split carries over week to week. Spreading hours usually beats piling them on. See [[budget|hours budget]] and [[xp|XP]].') + (ro ? '' : '<div class="trpre">' + (w === 'cm' ? woRowHtml(o) : '') + pre.map(function (p) { return '<button type="button" class="btn ghost" ' + at + '="trp" data-v="' + p[0] + '"' + (w === 'cm' ? ' aria-pressed="' + trPresetOn(w, p[0]) + '"' : '') + tipA(p[1], p[2]) + '>' + p[1] + '</button>'; }).join('') + '</div>') + '</div>' + realC +
       '<div id="trs-' + w + '">' + trSumHtml(D) + '</div>' + table +
-      (w === 'cm' ? '<div class="trfoot"><label class="mochk"><input type="checkbox" data-cm="taper"' + (o.trTaper ? ' checked' : '') + '> Taper the week before an event' + infoChip('Auto-taper', 'The week before an event: no lifting or plyos and 40% fewer skill hours. Heavy leg work right before a tournament lowers that week\'s [[vert|vertical]].') + '</label><button type="button" class="btn ghost" data-act="week">' + (o.inj ? 'Rest 1 week' : 'Train 1 week only') + '</button></div>' : '') + '</section>';
+      (w === 'cm' ? '<div class="trfoot">' + woEvHtml(o) + '<button type="button" class="btn ghost" data-act="week">' + (o.inj ? 'Rest 1 week' : 'Train 1 week only') + '</button></div>' : '') + '</section>';
   }
 
   // each panel renders on its own: one bad saved value can't stop the rest of the game (menu, buttons) from starting

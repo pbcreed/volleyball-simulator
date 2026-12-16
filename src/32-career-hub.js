@@ -487,6 +487,9 @@
     if (a.slice(0, 3) === 'clk') { clkAct(a, b); return; }   // the clock's own buttons (src/34a): no week passes, nothing to save
     if ((a === 'week' || a === 'toevent') && cmWeekHeld(c)) return;   // an event or a decision holds the week (N2)
     if (a === 'trp') trApplyPreset('cm', b.dataset.v);
+    else if (a === 'wo') cmWoLoad(c, b.dataset.v);   // saved workouts (src/30)
+    else if (a === 'wodel') cmWoDel(c, b.dataset.v);
+    else if (a === 'wosave') { var wn = $('woName'); if (!cmWoSave(c, wn ? wn.value : '')) cmToast('Six workouts is the most. Type a saved name to save over it.'); }
     else if (a === 'specpick') { var sk2 = b.dataset.k; if (SPEC[sk2] && specOpen(sk2) && specVal(c, sk2) >= specNeed(sk2, specSlotIdx(c)) && specAdd(c, sk2)) { c.pending = null; c.specLater = 0; cmNews('Lily specializes: ' + SPEC[sk2].n + (c.spec[sk2] > 1 ? ' ' + ROMAN[c.spec[sk2]] : '') + '. New ability: ' + SPEC[sk2].ab + '.', true); try { cmToast('<span class="px tl">Specialization</span><span class="up">' + esc(SPEC[sk2].n) + ' · ' + esc(SPEC[sk2].ab) + '</span>', 'gold'); } catch (x) {} } }
     else if (a === 'speclater') { c.pending = null; c.specLater = cmAbsW(c) + 8; }
     else if (a === 'specnow') { if (specOwed(c) && !c.pending && !(c.ev && !c.ev.done)) { c.specLater = 0; c.pending = { type: 'spec' }; cmTab = 'home'; } }
@@ -542,7 +545,7 @@
   $('cmRoot').addEventListener('toggle', function (e) { var d = e.target; if (d.dataset && d.dataset.fold) cmFold[d.dataset.fold] = d.open; }, true);
   $('cmRoot').addEventListener('change', function (e) {
     var c = C.cm, t = e.target; if (t.dataset && t.dataset.past) { PAST[t.dataset.past] = +t.value; renderCM(); return; } if (!c || t.closest('#arena')) return;
-    if (t.dataset.cm === 'taper') { c.trTaper = t.checked; save(); return; }
+    if (t.dataset.cm === 'woev') { c.woEv = t.value === 'taper' || cmWoById(c, t.value) ? t.value : ''; save(); return; }
     if (t.dataset.cm === 'asp') { if (CM_ARCH[t.value] && c.stage === 'youth') { c.arch = t.value; cmNews('Lily\'s dream role is now ' + CM_ARCH[t.value].l.toLowerCase() + '.'); } save(); renderCM(); return; }
     if (t.dataset.cm === 'focus') c.plan.focus = t.value;
     else if (t.dataset.cm && t.dataset.cm.indexOf('ps-') === 0) cmPS(c)[t.dataset.cm.slice(3)] = t.value;
