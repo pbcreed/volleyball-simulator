@@ -59,7 +59,7 @@ async function run(browser, lay) {
   if (hasRiv) {
     const rid = await page.getAttribute('.rival [data-act="rn"]', 'data-k');
     await tap(page.locator('.rival [data-act="rn"]').first()); await page.fill('#cmRn', 'Bea Quill'); await tap(page.locator('[data-act="rnok"]'));
-    const rv = await ev('JSON.stringify({ w: wdById(C.cm.world, ' + (+rid) + ').n, r: C.cm.rivals.filter(function (r) { return r.pa === ' + (+rid) + ' || r.pb === ' + (+rid) + '; }).map(function (r) { return r.pa === ' + (+rid) + ' ? r.a : r.b; }) })');
+    const rv = await ev('JSON.stringify({ w: wdById(C.cm.world, ' + (+rid) + ').n, r: C.cm.rivals.filter(function (r) { return r.pa === ' + (+rid) + ' || r.pb === ' + (+rid) + '; }).map(function (r) { var v = rvView(C.cm, r); return r.pa === ' + (+rid) + ' ? v.a : v.b; }) })');
     const R = JSON.parse(rv);
     check(R.w === 'Bea Quill' && R.r.length && R.r.every((x) => /Quill/.test(x)) && /Quill/.test(await page.textContent('.rival')), L + 'a rival is renamed, in the world and in the rivals list');
   } else check(false, L + 'the save has a rival to rename');

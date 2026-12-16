@@ -1,6 +1,6 @@
 # Rivals, friends and the partner as a person
 
-**Status:** the design is **approved** (Eli, 2026-12-16, his picks from the options page https://claude.ai/artifact/DUHdFxv5kcS7mdvhZKt1pt: "Do it all"). It is built in the stages in section 3, one pull request per stage. **Nothing is built yet.** As each stage lands, a section "as built" is added below, as in [`partners.md`](partners.md).
+**Status:** the design is **approved** (Eli, 2026-12-16, his picks from the options page https://claude.ai/artifact/DUHdFxv5kcS7mdvhZKt1pt: "Do it all"). It is built in the stages in section 3, one pull request per stage. **Stage 0 is built** (`src/30f-rivals.js`, checked by `tests/rivals.js`): read a rival with `rvView(c, r)`. As each stage lands, a section "as built" is added below, as in [`partners.md`](partners.md).
 **For Lily only.** Coach Mode keeps its own rules ([`coach-mode.md`](coach-mode.md)); the two share the personality types (`src/18a`).
 
 Read this before you change rival code, the feed's rival lines, the Team screen's Rivals panel, or the partner pieces listed here (scenes, her own story, named steps, personality). How partners work today: [`partners.md`](partners.md). How rivals work today: section 5.
@@ -55,11 +55,18 @@ Each stage is one pull request and is done when its checks pass. Stages 0 to 2 c
 - **Stage 4, the pressure number:** no direct volleyball source is known. It starts small (at most the size of today's lift, shared by both teams) and the realism entry says so.
 - **Stage 5, older careers:** asking for Lily's type once, the first time an older career is opened (as body measurements were).
 
-## 5. Rivals today (before Stage 0)
+## 5. Rivals today (after Stage 0)
 
-- **Assigned:** when a stage starts, `cmRivals` (`src/31`) picks two world teams 2 to 5 OVR above Lily (`cmWorldRival`, `src/30b`). One rival from the last stage carries over 6 times in 10 if the pair moved up too.
-- **Met:** a rival is the opponent in 22% of rounds, 45% in semifinals, finals and duals (`cmNextOppDraw`; on the pro tour only when the draw brings them).
-- **The lift:** against Lily a rival plays `edge` (2 to 5) rating points above herself, 2 more in semifinals and finals (`src/30`).
+- **Assigned:** when a stage starts, `cmRivals(c)` picks two world teams 2 to 5 OVR above Lily (`cmWorldRival`). One rival from the last stage carries over 6 times in 10 if the pair moved up too. Both in `src/30f`; the numbers are `RV_SET`.
+- **Met:** a rival is the opponent in 22% of rounds, 45% in semifinals, finals and duals (`cmWorldOpp`, `src/30b`; on the pro tour only when the draw brings them).
+- **The lift:** against Lily a rival plays `edge` (2 to 5) rating points above herself, 2 more in semifinals and finals (`rvLift`).
 - **Shown:** head-to-head, the last result, a box before the match, a news line, and one of six fixed lines in the feed (`FEED.rivW`, `FEED.rivL`, `src/30e`).
 - **Frozen:** a world player marked `rv` stays with her partner while the rivalry lasts (`src/17`).
-- **Saved:** `c.rivals[]` = `{ id, a, b, la, lb, pa, pb, edge, w, l, last, stage }`.
+
+## 6. Stage 0 as built (2026-12-16)
+
+- **One home.** A rival is two world players. Her name and look are read from them through `rvView(c, r)` (`a`, `b`, `la`, `lb`, plus the record); `rvViews(c)` is the current stage's list. Saved: `c.rivals[]` = `{ id, pa, pb, edge, w, l, last, stage, idn }`, with no names or looks.
+- **Older saves** (`rvHomeFix` in `migrate()`): the copies `a, b, la, lb` are dropped once. If a rival was shown with a look her world player would not give, that look becomes the world player's kept look (`lk`), so she looks the same. A rival with no world players (a career that ended before the world) keeps her copies, and the view returns them.
+- **Rules in one part:** `cmRivals`, `cmWorldRival`, `cmRivalOf`, `rvLift`, `rvResult`, `rvNow`, `rvById`. Renaming a rival (`cmRename`, `src/30b`) writes the world player only.
+- **One visible difference:** a rival across the net now always wears her own look. Before, the two looks could be swapped when the world listed the pair in the other order.
+- **Checked:** three seeded careers from 12 to 24 (first option everywhere) are identical to `main`, save for the dropped copies. Fixture `v141-lily-rivals-one-home.json`.
