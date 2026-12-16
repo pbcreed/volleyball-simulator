@@ -4,7 +4,7 @@
   // as her read. No won or lost shares, no list of outcomes, no "what if they..." answers (4B): facts, no grading (rule 15).
   // Eli, Dec 11 (8C): What if is free, once per decision. The pool (2 at low Volleyball IQ up to 6 at the top, 2D) now
   // counts only the longer looks at the block on her own attack (12C: the one What if that changes anything in the rally),
-  // so playing by hand can't take that look on every swing. tb: take-backs used this match (8D, src/22-key-rally-1).
+  // so playing by hand can't take that look on every swing. tb: take-backs used (the Dec 11 Take back, gone Dec 16; still read from older match saves).
   // The pool is kept here for the match being watched. Nothing else in the real rally changes.
   var KR_PN = 24, KR_POOL = { M: null, max: 0, left: 0, tb: 0 };
   function krPoolMax(p, plan) { return 2 + Math.round(4 * iqW(p || {}, plan || {})); }
@@ -218,11 +218,9 @@
     var K = play && play.kr, d = K && K.d; if (!d || !krReady()) return;
     var s = K.sel, ch = krChoice(d, s);
     if (d.kind === 'attack' || d.kind === 'adjust') { K.lastTech = ch.tech; K.lastAim = ch.aim || null; }
-    play.krUndo = krUndoLeft() > 0 ? { k: K.k, picks: mresPicks(K), hist: K.hist.slice(), auto: current.plan.krAuto || null } : null;   // 8D: the rally as it stood before this pick
     K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s), lbl: kcPickLbl(d, ch), sk: krSkillOf(d), rd: krReadOf(d), alt: d.alt ? ch.alt || null : undefined });   // rd: what she read they would do, for the read check (4B)
     KRV.fb = null;
     K.d = null; krOverOff();
     if (!ST.on && LAY() !== 'desk') { var cr = $('court').getBoundingClientRect(); if (cr.top < 0 || cr.bottom > innerHeight) $('court').scrollIntoView({ block: 'start', behavior: krScrollB() }); }   // phone: watch the step it leads to (review fix)
-    if (K.drv.commit(d, ch)) { mresKr(); krNext(); } else play.krUndo = null;
-    krUndoBtn();   // a watched career match: her pick is saved the moment it is committed (src/30c)
+    if (K.drv.commit(d, ch)) { mresKr(); krNext(); }   // a watched career match: her pick is saved the moment it is committed (src/30c)
   }

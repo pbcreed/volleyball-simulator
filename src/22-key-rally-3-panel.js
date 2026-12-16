@@ -165,6 +165,10 @@
     if (more && d.hes) h += '<button type="button" class="btn ghost" data-krh="1" aria-pressed="' + !!s.hes + '">Hesitate</button>';   // K4b (choices 4A, 5A)
     // Eli, Dec 10 (8B): no pause when she sees the block move. Her call (she picks for herself), stay, or a backup shot
     if (more && d.alt) h += '<button type="button" class="btn ghost" data-kra="1" aria-pressed="' + !!s.alt + '">Backup: ' + (!s.alt ? 'her call' : s.alt === 'stay' ? 'stay' : esc(krAltLab(d, s.alt))) + '</button>';
+    // Eli, Dec 16: her ability on Manual is fired from the key rally's own choices, not a button under the court. It
+    // starts after this rally, for the next 8 rallies, once a set (as the old button did when pressed mid-rally)
+    var FS = fireSpec();
+    if (FS && (fireLeft() || play.fireReq)) h += '<button type="button" class="btn ghost" data-krf="1" aria-pressed="' + !!play.fireReq + '"' + tipA('Fire ' + FS.ab, 'Her ability is on Manual, so it stays off until you fire it. Fired, it runs at 2.5 times its usual strength for the 8 rallies after this one, once a set. In matches you don\'t watch, it fires by itself on a 3-point run against her or late in the set.') + '>' + (play.fireReq ? 'Firing ' : 'Fire ') + esc(FS.ab) + '</button>';
     $('krAims').hidden = !h; $('krAims').innerHTML = h;
     if (K.pv && K.pv.key !== krPvKey(K, d)) K.pv = null;   // a ghost is for the pick it was asked about
     if (!K.pv && K.wr === K.n) krGhostSoon(K, d);   // What if is open for this decision: the ghost follows her pick
@@ -633,7 +637,6 @@
   }
   $('krPanel').addEventListener('click', function (e) {
     var K = play && play.kr, d = K && K.d, b = e.target.closest('button');
-    if (b && b.id === 'krUndo2') { krTakeBack(); return; }   // 8D: while the step plays (no decision is up)
     if (!d || !b) return;
     var s = K.sel;
     if (b.id === 'krTrail') { KRV.trails = !KRV.trails; b.setAttribute('aria-pressed', String(KRV.trails)); krRender(); return; }
@@ -646,6 +649,7 @@
     if (b.dataset.krr != null) { s.ri = +b.dataset.krr; if (!d.aims.some(function (a) { return a.ri === s.ri && a.weak; })) s.weak = false; krRender(); return; }
     if (b.dataset.krz) { s.zone = s.zone === b.dataset.krz ? null : b.dataset.krz; krRender(); return; }
     if (b.dataset.krw) { s.weak = !s.weak; krRender(); }
+    if (b.dataset.krf) { if (play.fireReq || fireLeft()) { play.fireReq = !play.fireReq; updTO(); mresCheckpoint(); } krRender(); return; }
     if (b.dataset.krb) { KRV.blk = b.dataset.krb; krRender(); return; }
     if (b.dataset.krc) { s.callIt = !s.callIt; krRender(); return; }
     if (b.dataset.krs) { s.seam = s.seam === b.dataset.krs ? null : b.dataset.krs; krRender(); }
