@@ -180,9 +180,13 @@ No injuries occurred in these three training weeks. The Serve plan earned less t
 
   **December 13 follow-up (Codex, v107, [tested revision](https://github.com/pbcreed/Volleyball-Simulator/commit/c7a948f82ff607a7c5bc7b188858f6f827e1b88e)).** Reproduced in desktop Chromium with the newer day-by-day training and half-hour controls. In week 17, the 8-hour Serve plan forecast 82 → 78 energy. Advancing used 5 hours and brought Lily to 90. The three-week disposable runs also confirmed zero training XP for Recovery-only and Serve 14 → 15 for Serve-only. Recovery still showed the same +8 energy at 3 and 8 hours on desktop and phone.
 
+  **December 16 follow-up (Codex, v107, [tested revision](https://github.com/pbcreed/volleyball-simulator/commit/b7e65c871fc4359e74450ccfc3ae35da15ab4f4f)).** Reproduced with the new **Week before an event → Light taper** setting. Set Hit to 8 h and open Train → Hours in week 17. The preview shows 8 / 8 h and energy 82 → 78. Train 1 week only uses 5 h and leaves Lily at 90 energy.
+
 ### Feature suggestion
 
 - **Mark the effective Recovery limit on the slider.** At 3 and 8 h, the row displayed the same rounded +8 energy. Recovery is outside the workload budget, and the source caps its benefit at 3 h, as the glossary already notes. Consider a visible 3 h marker with tooltip detail if the slider should still record larger amounts, or cap manual entry at 3 h if the field is only for effective recovery. The marker preserves the player's planned hours. The cap makes the control simpler. [Recovery calculation](https://github.com/pbcreed/Volleyball-Simulator/blob/a5ec7df6a6bf1c9f2dc699bdf6937233dea12bbc/game/index.html#L1848)
+
+  **Verified December 16 (Codex, v107, same revision).** The Recovery control now caps input at 3 h. After selecting Rest and raising Recovery to 3 h, the plus button is disabled and the forecast shows +8 energy from Recovery.
 
 Checked open PRs #10, #21, #22 and #25. The Train screen stage looks in #25 overlap the affected screen, so coordinate any later UI fix with the career-screen owner. This entry records observations only.
 
