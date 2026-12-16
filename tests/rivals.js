@@ -44,6 +44,7 @@ const HELPERS = `
   ${src('30a-partner.js').match(/function ptEx\(c, wid\) \{[^\n]*\}/)[0]}
   function cmWdLook(p) { return p.lk || { hair: 'seed ' + p.ls }; }
   var NEWS = []; function cmNews(t) { NEWS.push(t); }
+  function frId(c) { return c && c.fr && !c.fr.off ? c.fr.id : 0; }   // her friend on tour (src/30g)
   var BASE_LOOK = {}, LOOKS = { hair: ['long'], hc: ['a', 'b', 'c', 'd', 'e', 'f'], sk: [1], shorts: ['navy'], head: ['visor'], headc: ['white'] };
 `;
 function load() {
@@ -56,7 +57,7 @@ function load() {
 }
 let A;
 try { A = load(); check(true, 'src/30f-rivals.js loads in plain Node with the world and its named helpers'); } catch (e) { check(false, 'loads in plain Node: ' + e.message); process.exit(1); }
-check(JSON.stringify(A.RV_NEEDS) === JSON.stringify(['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmNews', 'CM_LAST', 'CM_BDAY', 'SK', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdLvl', 'psOf', 'ptEx', 'clamp']), 'RV_NEEDS names exactly the helpers this check provides');
+check(JSON.stringify(A.RV_NEEDS) === JSON.stringify(['rnd', 'oneOf', 'cmOvr', 'cmLvl', 'cmAbsW', 'cmWdLook', 'cmNews', 'CM_LAST', 'CM_BDAY', 'SK', 'LOOKS', 'BASE_LOOK', 'wdById', 'wdLvl', 'psOf', 'ptEx', 'clamp', 'frId']), 'RV_NEEDS names exactly the helpers this check provides');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const sheet = (v) => ({ serve: v, pass: v, set: v, hit: v, block: v, def: v, mental: v });
@@ -170,6 +171,11 @@ function young(seed) {
   check(A.rvEarnMaybe(c, mate + '-' + low.i) === null, 'her own partner is never picked');
   c.exes = [{ wid: T[2].p[0].i, end: 'hard' }]; c.vs[T[2].p[0].i] = [2, 2, 4, 4, 2, 2044]; c.vs[T[2].p[1].i] = [0, 1, 0, 0, 0, 2044];
   check(A.rvEarnMaybe(c, tid(T[2])) === null, 'a former partner after a hard split is already a rival and is not picked again');
+  { const d = clone(c), T5 = T[5]; for (let i = 0; i < 4; i++) A.vsAdd(d, tid(T5), i % 2 === 0, '21-19, 19-21, 15-13', 'Semifinal');
+    d.fr = { id: T5.p[0].i, y0: d.year, tw: 0, sc: 0, w: 0, l: 0 }; const rf = A.rvEarnMaybe(d, tid(T5));
+    check(rf && rf.pa === T5.p[1].i, 'her friend on tour is never earned as a rival: the rivalry goes to her partner');
+    const e = clone(d); e.rivals = e.rivals.filter((r) => r.pa !== T5.p[1].i); e.fr.off = e.year; const rg = A.rvEarnMaybe(e, tid(T5));
+    check(rg && [T5.p[0].i, T5.p[1].i].includes(rg.pa), 'once the friendship has ended she can be'); }
   play(T[3], 4); const r2 = A.rvEarnMaybe(c, tid(T[3])); play(T[4], 4);
   check(r2 && A.rvEarnMaybe(c, tid(T[4])) === null && A.rvNow(c).length === 2, 'two earned rivals at most');
   c.vs[T[5].p[0].i] = [1, 2, 3, 3, 2, 2044]; c.vs[T[5].p[1].i] = [1, 2, 1, 0, 0, 2044]; r2.off = 2044;

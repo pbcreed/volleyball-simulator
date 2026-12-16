@@ -268,6 +268,12 @@ Eli's pick 2D replaced the hidden lift rivals had against Lily with heat, and 3D
 - **What it is worth outside the score (C, game numbers):** at heat 100 a win adds 3 reputation and 2 Trust, a loss takes 1.5 and 1. The smallest title adds 10 reputation, so one rival match never outweighs a title. Sponsor and NIL money follow reputation by the rule in 6f.
 - **Rivals adapt (C):** teams scout opponents they meet often and practice against what beat them; I found no number for how much that changes a rematch. The game moves one rating point a meeting toward what Lily exposed and one toward what worked, takes each from another skill so the total never changes, and stops at 3 points a skill (`RV_AD`).
 
+## 6k. Lily's personality, click and clash, named steps, and the friend on tour (December 16)
+
+- **Real:** the same ground as 6c and 6h. Elite two-person teams name communication and trust as what a partnership is built from, and describe temperaments that fit or grate (Wickwire, Bloom and Loughead 2004). No study gives a size for how much faster a well-matched beach pair comes together, or for what a settled partnership is worth in points (C).
+- **What the game does:** it adds no new size. Lily's partnerships now use the match-up numbers Coach Mode's pairs already use (6h: where chemistry starts, and 30% faster or slower), which are game assumptions. Named steps re-cut the chemistry effects of 6c at 30, 60 and 90 and add nothing on top: a part at 90 or more gives exactly what 100 gave before. The five partner moods are gone; they had no source either (a Steady partner softened errors by 15%, a Critic sharpened them by 20% and added 8% training XP, a Nervous one lost 2 points under pressure). Before and after on seeded careers: `docs/rivals.md`, section 11.
+- **The friend on tour:** training partners from other teams are ordinary on the beach tours, where pairs share courts and practice against each other, and players and coaches trade scouting on common opponents; I found no measured size for either (C). The game adds no new size for training: a week with the friend uses the partner numbers of 6b for one skill (x1.1 in place of x0.85) and adds no hours. How often (every third training week) is a game assumption. Her scouting notes are the notes of `docs/key-rallies-systems.md` and change no result.
+
 ## 7. Questions for Eli
 Answered December 5:
 - **Gap 1 (level gaps):** keep (A).

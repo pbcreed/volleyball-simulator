@@ -3,7 +3,7 @@
      (PT_LV) and is written for her personality type (src/18a); her own story comes once a season. Both are asked
      through the weekly story question (cmChoiceMaybe, src/31), each with two fair answers whose effects show on the buttons. */
   // her type's key: a world player's own, otherwise fixed by her name
-  function cmPtPsK(c) { var v = ptView(c), T = c.partner ? rvPs(c, c.partner.wid) : null; return T ? T.k : PS_TYPES[hashN((v && v.name) || 'x') % PS_TYPES.length].k; }
+  function cmPtPsK(c) { return ptPsK(c) || PS_TYPES[0].k; }
   // what she says, by type, at each level: 1 how she plays, 2 something she doesn't tell people, 3 what the team is to her
   var PT_SCENE = {
     fb: ['I yell out there. You\'ve seen it. It\'s never at you, okay? It\'s just how a bad point leaves my body.',

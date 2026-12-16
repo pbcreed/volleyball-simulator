@@ -54,6 +54,8 @@ if (A) {
   const aged = JSON.parse(JSON.stringify(W)); for (let y = 2040; y <= 2044; y++) A.wdSeason(aged, y);
   const still = W.P.slice(0, 200).filter((p) => { const q = aged.P.filter((x) => x.i === p.i)[0]; return q && JSON.stringify(A.psOf(aged, q)) !== JSON.stringify(A.psOf(W, p)); });
   check(still.length === 0, 'she is the same person five seasons later');
+  { const p5 = W.P[5], k0 = A.psOf(W, p5).k, k1 = A.PS_TYPES.map((T) => T.k).find((k) => k !== k0), carded = A.psOf(W, { i: p5.i, pk: k1 });
+    check(carded.k === k1 && A.PS_TR.every((k) => carded.tr[k] >= 1 && carded.tr[k] <= 20) && A.psOf(W, { i: p5.i, pk: 'nope' }).k === k0, 'the one exception: a partner picked from a draft card keeps the type her card showed (p.pk); a type that does not exist is ignored'); }
 
   // 4. across a world
   const all = W.P.map((p) => A.psOf(W, p)), n = all.length, by = {};

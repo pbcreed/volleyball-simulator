@@ -251,8 +251,8 @@
 :root[data-lay="desk"] .panel:has(> .sk7) > .ptitle { grid-column: 1 / -1; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .pcard { grid-column: 1; grid-row: 2 / span 3; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .sk7 { grid-column: 1; grid-row: 5; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; align-self: start; }
-:root[data-lay="desk"] .panel:has(> .sk7) > .trait, :root[data-lay="desk"] .panel:has(> .sk7) > .ebar, :root[data-lay="desk"] .panel:has(> .sk7) > .pc { grid-column: 2; }
-:root[data-lay="desk"] .panel:has(> .sk7) > .trait { grid-row: 2; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .trait, :root[data-lay="desk"] .panel:has(> .sk7) > .lilyps, :root[data-lay="desk"] .panel:has(> .sk7) > .ebar, :root[data-lay="desk"] .panel:has(> .sk7) > .pc { grid-column: 2; }
+:root[data-lay="desk"] .panel:has(> .sk7) > .trait, :root[data-lay="desk"] .panel:has(> .sk7) > .lilyps { grid-row: 2; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .ebar { grid-row: 3; align-self: start; }
 :root[data-lay="desk"] .panel:has(> .sk7) > .pc { grid-row: 4 / span 2; }
 /* Partner Stage 1: the partnership's record, goal and former partners run under both columns */

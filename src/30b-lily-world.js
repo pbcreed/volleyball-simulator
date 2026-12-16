@@ -59,7 +59,7 @@
     var W = c.world; if (!W) return np;
     var old = c.partner, oh = ptHome(c);
     if (old && old.wid) { wdLilyRelease(W, old.wid, cmOvr(ptSheet(c))); ptDrop(oh); }
-    if (np && !np.wid && np.s) { var lvl = cmLvl(c), q = wdAdd(W, W.y - (c.stage === 'pro' ? 26 : c.stage === 'college' ? 20 : c.age), cmOvr(np.s), lvl.charAt(0), c.stage === 'college' && c.school ? cmSchIdx(c.school.n) : null); q.n = np.name; q.lk = np.look; np.wid = q.i; }
+    if (np && !np.wid && np.s) { var lvl = cmLvl(c), q = wdAdd(W, W.y - (c.stage === 'pro' ? 26 : c.stage === 'college' ? 20 : c.age), cmOvr(np.s), lvl.charAt(0), c.stage === 'college' && c.school ? cmSchIdx(c.school.n) : null); q.n = np.name; q.lk = np.look; q.pk = ptPsOf(c, np); np.wid = q.i; }
     if (np && np.wid) { var p = wdLilyPair(W, np.wid); if (p) return ptMove(np, p); }
     return np;
   }
@@ -155,7 +155,11 @@
       var up = function (k) { return Math.round(Math.min(CM_NOTES.cap, old[j][k] * CM_NOTES.keep + seen[j][k] / CM_NOTES.per) * 10) / 10; };
       c.notes[id] = [up('s'), up('c'), up('z'), c.year || 0];
     });
-    var all = Object.keys(c.notes);
+    cmNotesTrim(c);
+  }
+  // at most CM_NOTES.max players' notes are kept: the oldest go first
+  function cmNotesTrim(c) {
+    var all = Object.keys(c.notes || {});
     if (all.length > CM_NOTES.max) all.sort(function (a, b) { return (c.notes[a][3] || 0) - (c.notes[b][3] || 0); }).slice(0, all.length - CM_NOTES.max).forEach(function (id) { delete c.notes[id]; });
   }
   // the event is over: everyone in it gets a finish (duals: only Lily and her partner have a result)

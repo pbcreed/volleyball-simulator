@@ -22,7 +22,7 @@
   function hlStr(v, n) { return String(v == null ? '' : v).slice(0, n || 60); }
   function hlP(p) {   // the bits of a player the playback reads: name, look, gender, ratings, partner trait
     var o = { name: hlStr(p && p.name, 24), look: cleanLook(p && p.look, BASE_LOOK), g: p && p.g === 'm' ? 'm' : 'f' };
-    if (p && p.isEli) o.isEli = true; if (p && typeof p.trait === 'string') o.trait = p.trait.slice(0, 16);
+    if (p && p.isEli) o.isEli = true; var tq = p && (typeof p.say === 'string' ? p.say : p.trait); if (typeof tq === 'string') o.trait = tq.slice(0, 16);   // what her chatter sounds like
     SK.forEach(function (k) { o[k] = clamp(Math.round(hlFin(p && p[k], 50)), 1, 99); });
     return o;
   }

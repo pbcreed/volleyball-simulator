@@ -368,8 +368,22 @@
     return o ? '<div class="phist">' + o + '</div>' : '';
   }
   // chemistry's three parts and the court sides (docs/partners.md Stage 3; rules in src/30a)
+  // the three named steps of one part of chemistry (rule: PT_STEP, src/30a): reached ones are lit, each says what it is worth
+  function cmStepsHtml(k, v) {
+    var n = ptStepN(v);
+    return '<span class="steps" role="list" aria-label="' + PT_CPN[k] + ' steps">' + PT_STEP.n[k].map(function (nm, i) {
+      return '<span role="listitem" class="step tt' + (i < n ? ' on' : '') + '" tabindex="0"' + tipA(nm + ' (' + PT_CPN[k] + ' ' + PT_LV[i] + ')', (i < n ? 'Reached. ' : 'Not reached yet. ') + 'From here: ' + cmStepTxt(k, i + 1) + '. A step is lost again if ' + PT_CPN[k] + ' falls back under ' + PT_LV[i] + '. See [[steps|named steps]].') + '>' + esc(nm) + '</span>';
+    }).join('') + '</span>';
+  }
+  // Lily's own type on Team: her badge once chosen; until then the eight to choose from, once (rule: ptLilyPsSet, src/30a)
+  function cmLilyPsHtml(c) {
+    var k = ptLilyPs(c), pk = c.partner ? ptPsK(c) : null;
+    if (k) { var ft = c.partner && !c.partner.sub ? ptFit(c) : null; return '<div class="mini lilyps">Lily: ' + coPsBadge(psType(k)) + (ft == null ? '' : ' <b class="tt ' + (ft > 0 ? 'up' : ft < 0 ? 'dn' : '') + '" tabindex="0"' + tipA(PS_FIT[ft].n, 'Lily and ' + esc(ptFirst(c)) + '. See [[fit|click and clash]].') + '>' + PS_FIT[ft].n + '</b>') + '</div>'; }
+    return '<div class="field lilyps"><span class="label tt" tabindex="0"' + tipA('Lily\'s personality', 'Chosen once and kept for her career. Until then every match-up is neutral. See [[fit|click and clash]].') + '>Lily\'s personality: choose once</span><div class="mates" role="group" aria-label="Lily\'s personality">' + PS_TYPES.map(function (T) { var f = pk ? psFit(T.k, pk) : 0; return '<button type="button" class="btn ghost" data-act="pty" data-v="' + T.k + '"' + tipA(T.n, cmPsTip(T) + (pk && f ? ' With ' + esc(ptFirst(c)) + ' now: ' + PS_FIT[f].n.toLowerCase() + '.' : '')) + '>' + esc(T.n) + '</button>'; }).join('') + '</div></div>';
+  }
+  function cmPsTip(T) { var a = psList(T.k, 1), b = psList(T.k, -1); return T.d + ' Clicks with: ' + a.join(', ') + '. Clashes with: ' + (b.length ? b.join(', ') : 'nobody') + '.'; }
   function cmChemHtml(c, p) {
-    var P = ptCp(c) || { com: 0, tru: 0, rhy: 0 }, bar = function (k, gk, col) { return '<div class="ebar cpb"><span class="mini tt" tabindex="0"' + tipA(PT_CPN[k], 'See [[' + gk + '|' + PT_CPN[k] + ']].') + '>' + PT_CPN[k] + '</span>' + segBar(P[k], 10, col) + '<b>' + Math.round(P[k]) + '</b></div>'; };
+    var P = ptCp(c) || { com: 0, tru: 0, rhy: 0 }, bar = function (k, gk, col) { return '<div class="ebar cpb"><span class="mini tt" tabindex="0"' + tipA(PT_CPN[k], 'See [[' + gk + '|' + PT_CPN[k] + ']].') + '>' + PT_CPN[k] + '</span>' + segBar(P[k], 10, col) + '<b>' + Math.round(P[k]) + '</b>' + cmStepsHtml(k, P[k]) + '</div>'; };
     var o = '<div class="ebar"><span class="mini tt" tabindex="0"' + tipA('Chemistry', 'See [[chem|chemistry]].') + '>' + icon('heart', 11) + ' Chemistry</span>' + segBar(p.chem || 0, 10, 'var(--pink)') + '<b>' + Math.round(p.chem || 0) + '</b></div>' +
       '<div class="cparts">' + bar('com', 'com', 'var(--up)') + bar('tru', 'tru', 'var(--good)') + bar('rhy', 'rhy', 'var(--sand)') + '</div>';
     o = '<div class="chemw">' + o + '</div>';
@@ -388,7 +402,7 @@
     var c = CM, p = ptView(c), rv = rvViews(c);
     var partner = p ? '<section class="panel"><div class="ptitle px">' + icon('team', 12) + ' PARTNER</div><div class="pcard">' + sprC(p.look, tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + cmRnHtml(ptHome(c) ? c.partner.wid : 'pt', p.name) + '</div><span class="rchip px">' + esc((CM_ROLEL[p.role] || 'Partner').toUpperCase()) + '</span>' + cmPsHtml(c, ptHome(c) ? c.partner.wid : 0) + '<div class="mini">' + CM_ARCH[p.arch].l + ' · fit with Lily: ' + cmFit(c.arch, p.arch) + '</div><div class="ovrbig px">' + Math.round(cmOvr(p.s)) + '<small>OVR</small></div><div class="mini">' + (function () { var dd = Math.round(cmOvr(p.s) - cmOvr(c.s)); return dd > 0 ? dd + ' above Lily' : dd < 0 ? -dd + ' below Lily' : 'Same as Lily'; })() + '</div></div></div>' +
       '<div class="sk7">' + SK.map(function (k) { return '<span>' + SKL[k].slice(0, 3) + '<b>' + p.s[k] + '</b></span>'; }).join('') + '</div>' +
-      (CM_TRAITS[cmTraitOf(p)] ? '<div class="trait"><span class="px">' + CM_TRAITS[p.trait].n.toUpperCase() + '</span> ' + CM_TRAITS[p.trait].d + '</div>' : '') + cmChemHtml(c, p) + cmPtStoryHtml(c) + cmPartnerPros(p, true) + cmPartnerHist(c) + '</section>' : '';
+      cmLilyPsHtml(c) + cmChemHtml(c, p) + cmPtStoryHtml(c) + cmPartnerPros(p, true) + cmPartnerHist(c) + '</section>' : '';
     var exr = rvExHard(c).filter(function (e) { return c.world && wdById(c.world, e.wid); }).slice(0, RV_EX.show);
     var rivals = rv.length || exr.length ? '<section class="panel"><div class="ptitle px">' + icon('swords', 12) + ' RIVALS</div>' + rv.map(function (r) {
       var lead = r.w > r.l ? 'Lily leads' : r.w < r.l ? 'They lead' : r.w + r.l ? 'Dead even' : 'Haven\'t met yet', run = rvRun(r.r);
@@ -396,7 +410,21 @@
     }).join('') + exr.map(function (e) {
       return '<div class="rival"><div class="rsprs">' + sprC(cmWdLook(wdById(c.world, e.wid)), tok('--opp'), 'idle', 'mid', -1, 2) + '</div><div class="rinfo"><b>' + esc(wdById(c.world, e.wid).n) + '</b><div class="mini">Former partner (' + (e.y0 === e.y1 ? e.y0 : e.y0 + '-' + e.y1) + ', ' + e.w + '-' + e.l + ' together) · the split was hard</div><div class="rps">' + cmPsHtml(c, e.wid) + '</div></div><div class="h2h px"><b>' + (e.vw || 0) + '-' + (e.vl || 0) + '</b><span>SINCE</span></div></div>';
     }).join('') + '</section>' : '';
-    return partner + cmPlayHtml() + rivals;
+    return partner + cmPlayHtml() + cmFriendHtml(c) + rivals;
+  }
+  // her friend on tour (rules: src/30g): who she is, when they next train together, and the record across the net
+  var FR_SAY = { fb: 'Friends after. Not before.', ic: 'See you at the net.', ge: 'I know your plan. I helped write it.', wh: 'We did the work together. Now we find out.', pf: 'Play your best. I want to beat your best.', cp: 'No favors today.', fs: 'Loser buys dinner.', gl: 'Whatever happens, dinner after.' };
+  function cmFriendWhere(c, p) { return p.st === 'p' ? 'on the pro tour' : p.st === 'c' ? 'in college' : 'in ' + wdDiv(c.world.y - p.by); }
+  function cmFriendHtml(c) {
+    var V = frView(c); if (!V) return '';
+    var nx = frNext(c), r = V.r;
+    var st = !V.together ? 'She is ' + cmFriendWhere(c, V.p) + ' now: no weeks together until they share a level'
+      : V.on ? 'Training together this week' + (V.skill ? ': ' + SKL[V.skill] + ' counts as trained together' : '') : c.inj && nx === 0 ? 'Lily is hurt: no session this week' : 'Next week together: ' + (nx <= 0 ? 'in ' + FR.every + ' weeks' : nx === 1 ? 'next week' : 'in ' + nx + ' weeks');
+    return '<section class="panel frpanel"><div class="ptitle px">' + icon('heart', 12) + ' <span class="tt" tabindex="0"' + tipA('Friend on tour', 'See [[friend|friend on tour]].') + '>FRIEND ON TOUR</span></div>' +
+      '<div class="frow"><div class="rsprs">' + sprC(cmWdLook(V.p), tok('--opp'), 'idle', 'mid', -1, 2) + '</div><div class="rinfo"><b>' + cmRnHtml(V.p.i, V.n) + '</b>' + (V.mate ? '<div class="mini">plays with ' + esc(V.mate) + '</div>' : '') +
+      '<div class="mini frst">' + st + '</div><div class="mini">Weeks together <b>' + r.tw + '</b> · scouting notes from her <b>' + r.sc + '</b> · friends since ' + r.y0 + '</div>' +
+      '<div class="rps">' + cmPsHtml(c, V.p.i) + (ptLilyPs(c) ? ' <b class="mini tt' + (V.fit > 0 ? ' up' : '') + '" tabindex="0"' + tipA(PS_FIT[V.fit].n, 'Lily and ' + esc(V.first) + '. See [[fit|click and clash]].') + '>' + PS_FIT[V.fit].n + '</b>' : '') + '</div></div>' +
+      '<div class="h2h px tt" tabindex="0"' + tipA('Across the net', 'Lily\'s matches against ' + esc(V.first) + '\'s team since they became friends. She is an opponent like any other there.') + '><b>' + r.w + '-' + r.l + '</b><span>SINCE</span></div></div></section>';
   }
   function cmRivalNm(c, r, f) {   // a rival's name (r: her view, src/30f), with Rename when she is a world player
     var p = c.world && r['p' + f] ? wdById(c.world, r['p' + f]) : null;
@@ -416,7 +444,7 @@
   // heat (docs/rivals.md, section 10): how much the next meeting is worth, with the numbers in the tooltip
   function cmHeatTip(c, r) {
     var S = rvStakes(c, r.r || r);
-    return 'Heat rises with every meeting, more for a close match, a semifinal or final, or a loss that puts Lily out. It cools by the week. At ' + S.h + ', a win is worth reputation +' + S.w.rep + (S.w.tru ? ' and Trust +' + S.w.tru : '') + '; a loss costs reputation −' + S.l.rep + (S.l.tru ? ' and Trust −' + S.l.tru : '') + '. Both teams feel the pressure: strong heads rise, shaky ones tighten.';
+    return 'Heat rises with every meeting, more for a close match, a semifinal or final, or a loss that puts Lily out. It cools by the week. At ' + S.h + ', a win is worth reputation +' + S.w.rep + (S.w.tru ? ' and Trust +' + ptChemShown(c, S.w.tru) : '') + '; a loss costs reputation −' + S.l.rep + (S.l.tru ? ' and Trust −' + Math.abs(ptChemShown(c, -S.l.tru)) : '') + '. Both teams feel the pressure: strong heads rise, shaky ones tighten.';
   }
   function cmRivalHeat(c, r) {
     if (!r.k) return '';
@@ -454,6 +482,8 @@
       h = '<span class="px rvt">RIVALS</span> Head-to-head <b>' + RVv.w + '-' + RVv.l + '</b>' + (L ? '. Last time: ' + (L.res === 'W' ? 'Lily won' : 'they won') + ' ' + esc(L.sets) + ' at ' + esc(L.ev) + (L.rd && L.rd !== 'Match' ? ' (' + esc(/^KOB /.test(L.rd) ? 'game ' + L.rd.slice(4) : L.rd.toLowerCase()) + ')' : '') + ' in ' + L.y + '.' : '. First meeting.'); }
     else if (ex && ex.end === 'hard') { q = rvExPre(c, ex);
       h = '<span class="px rvt">FORMER PARTNER</span> ' + esc(ex.n) + ' and Lily played together ' + (ex.y0 === ex.y1 ? 'in ' + ex.y0 : ex.y0 + ' to ' + ex.y1) + ' (' + ex.w + '-' + ex.l + '). Since the split: <b>' + (ex.vw || 0) + '-' + (ex.vl || 0) + '</b>.'; }
+    else if (frIn(c, O.tid)) { var FV = frView(c); q = { who: FV.first, t: FR_SAY[FV.k] || FR_SAY.gl };
+      h = '<span class="px rvt">FRIEND</span> ' + esc(FV.n) + ' is across the net' + (rd === 'Final' ? ', in the final' : '') + '. <b>' + FV.r.w + '-' + FV.r.l + '</b> against her since they started training together.'; }
     else if (rd === 'Final') { var ids = cmNoteIds(O.tid), V = ids ? ids.map(function (id) { return vsOf(c, id); }).filter(Boolean) : [], w = 0, l = 0; V.forEach(function (v) { w = Math.max(w, v.w); l = Math.max(l, v.l); });
       h = '<span class="px rvt">FINAL</span> ' + esc(O.oppN) + '. ' + (w + l ? 'Lily is <b>' + w + '-' + l + '</b> against them.' : 'First time against this team.'); }
     else return '';
@@ -488,7 +518,7 @@
     var lk = pastLook();
     return heroHtml('LILY\'S CAREER', 'April 2038') + '<section class="panel"><div class="ptitle px">CHOOSE HER PAST' + infoChip('Her past', 'These set her body: adult height (drawn from her parents), ceilings for jump, strength and speed, and a small head start in a skill or two. Volleyball skill itself she has to earn.') + '</div><div>Lily just turned 12, and Mom and Dad signed her up for her first beach club season. Club, recruiting, college, the pro tour. She has to earn every step.</div>' +
       '<div class="srgrid"><label class="lk"><span>Mom\'s height</span><select data-past="mom">' + htOpts(PAST.mom, 145, 195) + '</select></label><label class="lk"><span>Dad\'s height</span><select data-past="dad">' + htOpts(PAST.dad, 155, 210) + '</select></label></div><div class="mini">' + cmPastProj() + '</div>' +
-      chips('bg', PAST_BG, 'Her parents\' sports', function (k) { return pastTip(PAST_BG[k][1]); }) + chips('kid', PAST_KID, 'Before volleyball', function (k) { return PAST_KID[k][2] + ' ' + pastTip(PAST_KID[k][1]); }) + chips('build', BUILDL, 'Build', function (k) { return BUILDD[k]; }) + '<div class="row">' + unitsBtn() + '<button type="button" class="btn ghost" data-wd="start">' + icon('gear', 10) + ' Her look</button></div></section>' +
+      chips('bg', PAST_BG, 'Her parents\' sports', function (k) { return pastTip(PAST_BG[k][1]); }) + chips('kid', PAST_KID, 'Before volleyball', function (k) { return PAST_KID[k][2] + ' ' + pastTip(PAST_KID[k][1]); }) + chips('build', BUILDL, 'Build', function (k) { return BUILDD[k]; }) + chips('pty', (function () { var M = {}; PS_TYPES.forEach(function (T) { M[T.k] = T.n; }); return M; })(), 'Personality', function (k) { return cmPsTip(psType(k)) + ' Kept for her career. Leave it for now and she can choose once on Team.'; }) + '<div class="row">' + unitsBtn() + '<button type="button" class="btn ghost" data-wd="start">' + icon('gear', 10) + ' Her look</button></div></section>' +
       '<section class="panel"><div class="ptitle px">CHALLENGE' + infoChip('Challenge', 'Real is the realistic game. These are set for the whole career and can\'t be changed later. Other teams\' results and the world ranking stay real.') + '</div><div style="display:flex;flex-wrap:wrap;gap:0 28px">' + Object.keys(CM_DIFF).map(function (k) { return chips(k, CM_DIFF[k], CM_DIFFL[k], function (v) { return dTip[k][v]; }); }).join('') + '</div></section>' +
       '<section class="panel"><div class="ptitle px">HER DREAM ROLE' + infoChip('Aspiration', 'At 12 it is about basics, so this is a dream, not an archetype: no stat jump and no higher ceiling, just +10% XP in those skills (All-around: +3% in everything). She can change it any time before college. Real identities come later as specializations, at 16, in college and as a pro.') + '</div><div class="archs">' + Object.keys(CM_ARCH).map(function (k) {
         var A = CM_ARCH[k], pose = k === 'blocker' ? 'block' : k === 'defender' ? 'ready' : k === 'setter' ? 'set' : 'idle';
@@ -588,13 +618,14 @@
     else if (a === 'sim') { if (BOX) cmBoxEnd(); else cmPlay(false); return; }
     else if (a === 'simall') { if (BOX) cmBoxEnd(); var g = 0; while (c.ev && !c.ev.done && g++ < 12) cmPlay(false); return; }
     else if (a === 'cont') cmContinue();
+    else if (a === 'pty') { if (ptLilyPsSet(c, b.dataset.v)) cmNews('Lily is a ' + psType(c.pty).n + '. ' + psType(c.pty).d); }
     else if (a === 'pside') { var SS = ptSides(c); if (SS) ptSideSet(c, SS.l === 'L' ? 'R' : 'L'); }
     else if (a === 'ptk') ptShareSet(c, b.dataset.k);   // Train > Hours: a skill with her partner (src/30a)
     else if (a === 'sub') { cmSubV = b.dataset.v; try { localStorage.setItem('eli-cm-sub', cmSubV); } catch (x) {} }
     else if (a === 'next') cmWeek(false);
     else if (a === 'partner') { var po = c.pending.opts[+b.dataset.i]; if (!po || po.no) return;
       if (po.ask) { if (rnd() >= po.ask.p) { po.no = 1; cmNews(po.name + ' said no' + (po.ask.p < 0.35 ? ': she was a long shot.' : '. Lily can ask someone else.')); save(); renderCM(); return; } cmNews(po.name + ' said yes!', true); delete po.ask; }
-      c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); ptNewSeason(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; if (ptCoach(c)) cmNews('The team coach stays with ' + ptFirst(c) + '.'); var how = rvExEnd(c), wid0 = c.partner && c.partner.wid, nm0 = c.partner ? ptFirst(c) : ''; ptEndHist(c); if (how && wid0 && c.exes && c.exes[0] && c.exes[0].wid === wid0) { c.exes[0].end = how; if (how === 'hard') cmNews(nm0 + ' did not take the split well. She will be looking for Lily across the net.'); } c.partner = cmWorldPartner(c, po); ptStartHist(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').'); } cmGoalAsk(c); }
+      c.pending = null; cmGoalDone(c); if (po.keep) { var up = ptKeep(c), pv = ptView(c); ptNewSeason(c); cmNews('Lily and ' + pv.name + ' stay together for another season' + (up ? '. ' + ptFirst(c) + ' put in the work this offseason (+' + up + ' to every skill).' : '.')); } else { po.chem = 0; var pnm = po.name, pa = po.arch; if (ptCoach(c)) cmNews('The team coach stays with ' + ptFirst(c) + '.'); var how = rvExEnd(c), wid0 = c.partner && c.partner.wid, nm0 = c.partner ? ptFirst(c) : ''; ptEndHist(c); if (how && wid0 && c.exes && c.exes[0] && c.exes[0].wid === wid0) { c.exes[0].end = how; if (how === 'hard') cmNews(nm0 + ' did not take the split well. She will be looking for Lily across the net.'); } c.partner = cmWorldPartner(c, po); ptStartHist(c); ptStartChem(c); cmNews('Lily partners with ' + pnm + ' (' + CM_ARCH[pa].l.toLowerCase() + ').' + (ptFit(c) ? ' ' + PS_FIT[ptFit(c)].n + '.' : '')); } cmGoalAsk(c); }
     else if (a === 'visit') { cmVisit = { i: +b.dataset.i, q: [] }; renderCM(); return; }
     else if (a === 'vq') { if (cmVisit && cmVisit.q.indexOf(b.dataset.v) < 0) cmVisit.q.push(b.dataset.v); renderCM(); return; }
     else if (a === 'vback') { cmVisit = null; renderCM(); return; }
