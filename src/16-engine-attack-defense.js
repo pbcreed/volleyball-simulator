@@ -132,7 +132,7 @@
       if (tightP && opM) sOpts.push({ id: 'option', label: 'Attack on two', m: opM });
       if (fakeOk) sOpts.push({ id: 'fake', label: 'Fake on two, set', m: opM });
       return krAsk(manual, 'set', ev, {
-        player: setter, opponent: dps[blI], options: sOpts, now: krNow(manual, ev, T, plan),
+        player: setter, opponent: dps[blI], options: sOpts, now: krNow(manual, ev, T, plan), press: krPressK(setter, ['qb']),
         facts: { q: q, tight: !!tightP, hitter: fromI, wet: wet0 },
         ai: { tech: krOpt ? 'option' : aiHand ? (krFake ? 'fake' : 'hand') : 'bump' }
       }, function (ch) { return resolveSet(ch.tech, true); });
@@ -214,7 +214,8 @@
         ev.push({ a: 'dig', s: 1 - side, i: fi, q: fq, free: true });
         return attack(T, 1 - side, fi, ev[ev.length - 1].q, fmt, plan, streak, line, ev, depth + 1, false, false, manual);
       }
-      var Q = SETQ[sq], brz = spk(hitter, 'bruiser'); if (brz && (sq === 'off' || sq === 'tight')) Q = { a: Math.max(Q.a, 1 + 2 * brz), err: Math.min(Q.err, 1.05), blk: Math.min(Q.blk, 1.2), shot: Q.shot * 0.3 };
+      var Q, brz; bruiserQ();
+      function bruiserQ() { Q = SETQ[sq]; brz = spk(hitter, 'bruiser'); if (brz && (sq === 'off' || sq === 'tight')) Q = { a: Math.max(Q.a, 1 + 2 * brz), err: Math.min(Q.err, 1.05), blk: Math.min(Q.blk, 1.2), shot: Q.shot * 0.3 }; }   // again after a pressed Trouble Ball (Eli, Dec 16, 6B)
       var qbF = setter && setter !== hitter && sq !== 'option' ? spk(setter, 'qb') : 0;
       var offP = side === 0 ? plan.off : ((plan.opp && plan.opp.off) || 'balanced');
       // style + team plan + set quality decide swing vs placed shot; then they pick from the shots they actually have
@@ -241,7 +242,8 @@
       }
       function blockChance(dir, strength, coverage, atNet) {
         var chance = 0.15 * realBlk(plan, blockSkill) * Math.exp((blockSkill - strength) / 22) * Q.blk * DIRQ[dir].b * coverage.b * (1 + 0.25 * (atNet ? seal : 0));
-        return atNet && eraser && ldd[0] === dir && ldd[1] === dir ? chance * (1 + 1.6 * eraser) : chance;
+        var er = spPressed(dps[blI], 'eraser') ? spk(dps[blI], 'eraser') : eraser;   // a Read & Erase she pressed at her block call counts (Eli, Dec 16, 6B)
+        return atNet && er && ldd[0] === dir && ldd[1] === dir ? chance * (1 + 1.6 * er) : chance;
       }
       function hitError(dq, swing, soft, dm) {
         return 0.095 * Math.exp((50 - hs) / 36) * (offP === 'power' ? 1.4 : offP === 'place' ? 0.7 : 1) * Q.err * dq.e * (style === 'power' && swing && !soft ? 1.15 : 1) * (style === 'placement' && !swing ? 0.85 : 1) * (soft ? 0.7 : 1) * (1 + (1 - dm) * 1.1) * (1 - 0.07 * qbF);
@@ -292,7 +294,7 @@
         return vals;
       }
       function iqCall(bl) {
-        var wB = iqW(bl, plan), sg = krSigma(bl._rd || 50, Math.min(1.2, spk(hitter, 'magician')));
+        var wB = iqW(bl, plan), sg = krSigma(bl._rd || 50, spkC(hitter, 'magician', 1.2));
         return iqPick(iqCallVals(bl, iqMix(krBlur(rnd, shotMix(), sg), iqSeen(plan, 'shot', side, hitI), wB)), IQ.tau, rnd);
       }
       // the calls the hitter faces, as a mix (no dice): her read of the blocker in a key rally
@@ -311,7 +313,7 @@
         if (!iqAI || !iqPart(plan, 'def') || !ev.sp) return null;
         var di = 1 - blI, dp = dps[di], wD = iqW(dp, plan);
         if (rnd() >= wD * IQ.def) return null;   // IQ.def: how often a reader acts on it (0.5 from the Dec 6 re-tune; 1 from Eli's Dec 11 pick 5C, stronger adapting, with IQ.near 1 to 1.5; 0.5 again since Dec 15: no computer player should pick the right answer by rote)
-        var sg = krSigma(dp._rd || 50, Math.min(1.2, spk(hitter, 'magician'))), mix = krTellRead(iqMix(krBlur(rnd, shotMix(), sg), iqSeen(plan, 'shot', side, hitI), wD), krTell, krTellSee(dp, hitter, plan));
+        var sg = krSigma(dp._rd || 50, spkC(hitter, 'magician', 1.2)), mix = krTellRead(iqMix(krBlur(rnd, shotMix(), sg), iqSeen(plan, 'shot', side, hitI), wD), krTell, krTellSee(dp, hitter, plan));
         return function (call) {
           var ds = 1 - side, dcs = T[ds].cs, hp = spHitPt(Tm.cs, hitI, sq === 'option' ? 'tight' : over ? 'off' : sq), hB = spBody(hitter, plan), B = spBody(dp, plan), net = (plan.net || NETS.f) / 100;
           hp.z = hB.touch * 0.97;
@@ -417,7 +419,7 @@
             seamL.forEach(function (SM) { if (!SM[1]) return;
               var seamRes = SM[0], dP = dps[digI], dRaw = dvRaw(dP, hardB), hv = hardB ? abM(hitter, 'heavy') : 0, pw = style === 'power' && shot === 'swing' && !soft;
               var a = hitStrength(DQ, CQ, shot === 'swing', soft, dm, hv) - (hes ? 3 : 0);
-              var mgc = shot === 'shot' || soft ? spk(hitter, 'magician') : 0, pR = hes ? 0 : readP(dP, hardB) * (mgc ? 1 - 0.7 * Math.min(1.2, mgc) : 1);
+              var mgc = shot === 'shot' || soft ? spk(hitter, 'magician') : 0, pR = hes ? 0 : readP(dP, hardB) * (mgc ? 1 - 0.7 * spkC(hitter, 'magician', 1.2) : 1);
               var pErr = hitError(DQ, shot === 'swing', soft, dm) * (hes ? 1.3 : 1) * (aim ? krAimErr(aimA, aim) : 1);
               var spA = spX ? spCoverAdj(spX, T, side, hitI, digI, blI, bz, dz, dir, hardB, soft, sqS) : null, blAway = spA ? spAway(spX, 1 - side, blI) : false;
               var digQ = digWho && digI === digWho.i && !seamRes ? 1 - spDigQ(digWho.s[digI], hardB, dRaw) : 1;
@@ -467,7 +469,7 @@
           aims: kAreas, facts: { sq: sq, over: !!over, power: Math.round(pPow * 100) / 100, hitter: hitI },
           aimOk: function (a) { return a && isFinite(+a.u) && isFinite(+a.v) ? { u: +a.u, v: +a.v } : null; },
           ai: { tech: kDir, aim: null, hes: pHes > 0 ? kHes : undefined }, hesOk: pHes > 0, altOk: !!(manual.auto && manual.auto.adjust),
-          focusOk: true,
+          focusOk: true, press: krPressK(hitter, ['magician']) || (sq === 'off' || sq === 'tight' ? krPressK(hitter, ['bruiser']) : null),
           // Eli, Dec 14 (3B): her odds on this swing against the block calls she reads (calls: call -> share), from atkOdds
           odds: function (t, hs2, aim, calls) {
             var o = { err: 0, blk: 0, fault: 0, kill: 0, up: 0 }, tot = 0, am = aim && kAreas[t] ? krAimClamp(kAreas[t], aim) : null;
@@ -483,7 +485,7 @@
             var L = krLearn(krSigma(((hitter._rd || 50) + hitter.hit) / 2 + 10 * abM(hitter, 'vision'), (abM(kBl, 'fake3') || abM(kBl, 'fake4')) ? 0.3 : 0) * (fk || 1), iqSeen(plan, 'call', 1 - side, blI), hitter, plan, krNote(plan, 1 - side, blI, 'c')), sg = L.sigma;
             return { sigma: Math.round(sg * 100) / 100, calls: krHonest(krBlur(R, iqAI ? iqCallMix(kBl) : callMix(over ? 'line' : kMode, hitter, kBl, sq), sg), sg, KR_TAU.calls), sd: { calls: krDoubt(sg, KR_TAU.calls) }, seen: L.n };
           }
-        }, function (ch) { krAlt = ch.alt || null; krFocus = !!ch.focus; return resolveShot(ch.tech, ch.aim ? krAimClamp(kAreas[ch.tech], ch.aim) : null, pHes > 0 ? !!ch.hes : false); });
+        }, function (ch) { krAlt = ch.alt || null; krFocus = !!ch.focus; if (spPressed(hitter, 'bruiser')) bruiserQ(); return resolveShot(ch.tech, ch.aim ? krAimClamp(kAreas[ch.tech], ch.aim) : null, pHes > 0 ? !!ch.hes : false); });
       }
       return resolveShot(null);
 
@@ -517,7 +519,7 @@
           var hpD = spHitPt(Tm.cs, hitI, sq === 'option' ? 'tight' : sq); hpD.z = HBd.touch * 0.97;
           (isBl ? okCalls : [ac]).forEach(function (c) { var CSd = CALLSET[c]; basesD[c] = spLoc(T[dsd].cs, isBl ? (CSd[0] === 'none' ? spDefPt(T[dsd].cs, hpD.y, 'split', true) : spBlockPt(T[dsd].cs, hpD, CSd[0])) : spDefPt(T[dsd].cs, hpD.y, CSd[0] === 'none' ? 'split' : CSd[1], false)); });
           return krAsk(manual, 'defend', ev, {
-            player: dps[dme], opponent: hitter, now: nowD, area: areaD,
+            player: dps[dme], opponent: hitter, now: nowD, area: areaD, press: isBl && ldd[0] && ldd[0] === ldd[1] ? krPressK(dps[dme], ['eraser']) : null, pressOn: isBl && ldd[0] === ldd[1] ? ldd[0] : null,
             options: (isBl ? okCalls : [ac]).map(function (c) { return { id: c, label: CALLL[c], m: abM(dps[blI], CALLAB[c]) }; }),
             callOk: !isBl && iqOn(plan) ? AK.can.slice() : null,
             facts: { role: isBl ? 'block' : 'defend', sq: sq, hitter: hitI, call: ac, bases: basesD }, seamOk: iqOn(plan),
@@ -552,7 +554,7 @@
               return o;
             },
             see: function (R, fk) {   // the hitter's shot mix, as she reads it; disguise blurs it; 2B: sharper with every shot this hitter has hit
-              var mx = shotMix(), L = krLearn(krSigma(dps[dme]._rd || 50, Math.min(1.2, spk(hitter, 'magician'))) * (fk || 1), iqSeen(plan, 'shot', side, hitI), dps[dme], plan, krNote(plan, side, hitI, 's')), sg = L.sigma;
+              var mx = shotMix(), L = krLearn(krSigma(dps[dme]._rd || 50, spkC(hitter, 'magician', 1.2)) * (fk || 1), iqSeen(plan, 'shot', side, hitI), dps[dme], plan, krNote(plan, side, hitI, 's')), sg = L.sigma;
               // adj: how often this hitter changes her shot when she sees the block (a trait she shows all match, not a read of this ball)
               return { sigma: Math.round(sg * 100) / 100, shots: krTellRead(krHonest(krBlur(R, mx, sg), sg, KR_TAU.shots * habT), krTell, krTellSee(dps[dme], hitter, plan)), tell: krTell ? { ap: krTell.ap, arm: krTell.arm } : null, sd: { shots: krDoubt(sg, KR_TAU.shots * habT) }, seen: L.n, adj: Math.round(adjAll() * 20) / 20 };
             }
@@ -717,7 +719,7 @@
         var readIt = rnd() < readP(dP, hardB);
         if (snm) abU(dP, 'sniff');
         if (hes) readIt = false;   // K4b: she can't read a swing that hasn't started
-        var mgc = shot === 'shot' || soft ? spk(hitter, 'magician') : 0; if (mgc && readIt && rnd() < 0.7 * Math.min(1.2, mgc)) readIt = false;
+        var mgc = shot === 'shot' || soft ? spk(hitter, 'magician') : 0; if (mgc && readIt && rnd() < 0.7 * spkC(hitter, 'magician', 1.2)) readIt = false;
         dP._dv = dvRaw(dP, hardB);
         var dRaw = dP._dv;
         var dig = digPts(dP, dRaw, CQ.d, readIt, hardB, soft, dir, mgc);

@@ -297,7 +297,7 @@
   /* ---- specializations on the court (Eli, Dec 15: "If it's an active, it should get special attention like the court wide
      tag when a point is won, kind of like an ultimate ability. If it's a passive it should be visible on top of the screen").
      The engine writes which ability made a play on the rally (r.spx). A point won by one gets Legend's card in red with
-     the ability's name, Hype or not; firing one gets its own card; the scoreboard lists every player's abilities. Looks only. ---- */
+     the ability's name, Hype or not; a pressed one (Dec 16, 6B) always gets it; the scoreboard lists every player's abilities. Looks only. ---- */
   var SP_GAP = 4;   // rallies before the same always-on ability gets the card again, so it stays special
   function specWon(r) { var L = (r.spx || []).filter(function (u) { return u.s === r.win && SPEC[u.k]; }); return L.length ? L[L.length - 1] : null; }
   function specPl(u) { return arena.sides[u.s] && arena.sides[u.s][u.i]; }
@@ -308,22 +308,10 @@
   function specCard(r) {
     var u = specWon(r), pl = u && specPl(u); if (!pl) return false;
     var key = u.k + ':' + u.s + ':' + u.i, last = (play.spLast || {})[key], st = r.state || {};
-    if (!(st.fire > 0 || (pl.p && pl.p._spm === 'manual')) && last != null && play.ri - last < SP_GAP) return false;   // a fired one always shows
+    if (!u.x && last != null && play.ri - last < SP_GAP) return false;   // a pressed one always shows (Eli, Dec 16, 6B)
     (play.spLast = play.spLast || {})[key] = play.ri;
-    specShow(pl, SPEC[u.k].ab.toUpperCase() + '!', pName(pl).toUpperCase() + '  ·  ' + SPEC[u.k].n.toUpperCase());
+    specShow(pl, SPEC[u.k].ab.toUpperCase() + '!', pName(pl).toUpperCase() + '  ·  ' + (u.x ? 'PRESSED' : SPEC[u.k].n.toUpperCase()));
     return true;
-  }
-  // the first rally of a fired ability (the button, or Auto firing it): its own card as that rally starts
-  function specFirePl() { var o = null; (arena.sides[0] || []).forEach(function (q) { if (o || !q.p || q.p._spm !== 'manual' || !q.p.spec) return; var ks = Object.keys(q.p.spec).filter(function (x) { return SPEC[x] && !SPEC[x].pas; }); if (ks.length) o = { pl: q, k: ks[0] }; }); return o; }
-  function specFired(r, nr) {
-    if (!nr || !nr.state || nr.set !== r.set || !(nr.state.fire === 7) || (r.state && r.state.fire > 0) || play.fireCard === nr.set) return null;
-    var o = specFirePl(); if (!o) return null; play.fireCard = nr.set;
-    return function () { specShow(o.pl, SPEC[o.k].ab.toUpperCase(), 'FIRED  ·  NEXT 8 RALLIES'); };
-  }
-  function specFireNow() {   // the Fire button: the card at once
-    var o = specFirePl(), st = play && play.M.rallies[play.ri] && play.M.rallies[play.ri].state; if (!o) return;
-    if (st) play.fireCard = play.M.rallies[play.ri].set;
-    if (speed < 8) specShow(o.pl, SPEC[o.k].ab.toUpperCase(), 'FIRED  ·  NEXT 8 RALLIES');
   }
   // the scoreboard's ability chips: passive ones always on, fired ones with the rallies left, a flash when one just made a play
   function specChips(M, s, r, bug) {   // bug: the short version for the score bug over the court (no tooltips there)
@@ -331,10 +319,9 @@
     ps.forEach(function (p, i) {
       Object.keys(p.spec || {}).forEach(function (k) {
         var S = SPEC[k]; if (!S) return;
-        var man = p._spm === 'manual' && !S.pas, cls = S.pas ? ' pas' : '', stx = S.pas ? 'on' : '';
-        if (man) { if (st && st.fire > 0) { stx = st.fire + ' left'; cls += ' live'; } else if (st && st.fset === st.s) stx = 'used'; else stx = 'ready'; }
+        var man = p._spm === 'manual' && KR_PRESS.k.indexOf(k) >= 0, cls = S.pas ? ' pas' : '', stx = S.pas ? 'on' : '';
         if (r && (r.spx || []).some(function (u) { return u.s === s && u.i === i && u.k === k; })) cls += ' hot';
-        var how = S.pas ? ' Passive: always on.' : man ? ' You fire it: much stronger for 8 rallies, once a set (the Fire button).' : ' Active: works by itself when the play calls for it. A point it wins gets the big card on the court.';
+        var how = S.pas ? ' Passive: always on.' : man ? ' Always on. In a key rally you can also press it in her menu: ' + KR_PRESS.x + ' times as strong for that one ball, ' + KR_PRESS.n + ' times a match.' : ' Active: works by itself when the play calls for it. A point it wins gets the big card on the court.';
         if (bug) { h += '<em class="spc' + cls + '">&#9733; ' + esc(S.ab) + (stx && stx !== 'on' ? ' ' + stx : '') + '</em>'; return; }
         h += '<span class="spc' + cls + '"' + tipA((p.name || 'Bare').split(' ')[0] + ': ' + S.n + (p.spec[k] > 1 ? ' ' + ROMAN[p.spec[k]] : ''), S.ab + '. ' + S.d + how) + '>&#9733; ' + esc(S.ab) + (stx ? ' <em>' + stx + '</em>' : '') + '</span>';
       });
@@ -374,8 +361,6 @@
       var runA = run >= 3 ? 1 + Math.min(0.8, (run - 2) * 0.2) : 1;   // the crowd gets louder with every point of a run
       if (!lgR && !play.replay && specCard(r)) { cutOn = true; play.wait = Math.max(play.wait, 1500); }
       if (lgR && legendCut(r, run)) { cutOn = true; play.wait = Math.max(play.wait, 1500); sfx('cheer', 0.5 * (SND.crowd || 1)); if (arena.cut.tag) setTimeout(function () { sfx('clap', 0.9 * (SND.crowd || 1)); }, 300); }   // Legend: the crowd gets louder too
-      var fireCard = !play.replay ? specFired(r, M.rallies[play.ri]) : null;
-      if (fireCard) { if (cutOn) { var plF = play; setTimeout(function () { if (play === plF && !play.done) fireCard(); }, 1450); play.wait = Math.max(play.wait, 3000); } else { fireCard(); cutOn = true; play.wait = Math.max(play.wait, 1500); } }
       if (!paid) sfx('cheer', (r.win === 0 ? 0.8 : 0.45) * (bigS ? 1.6 : 1) * runA * (SND.crowd || 1)); if (bigS || run >= 4) sfx('clap', 0.8 * runA * (SND.crowd || 1)); if (run >= 5) setTimeout(function () { sfx('chant', 0.9 * (SND.crowd || 1)); }, 700);
     }
     if (arena.fmt !== 6 && !r.sw) {
@@ -421,7 +406,6 @@
     }
     if (r.sw) { arena.msg = r.tto ? 'TECHNICAL TIMEOUT' : 'SWITCH SIDES'; play.swAt = (arena.clock || 0) + (r.tto ? 1300 : 850); play.wait = r.tto ? 2900 : 2100; arena.sides.forEach(function (sd, si) { sd.forEach(function (pl, j) { pl.tx = NETX + (si === 0 ? -1 : 1) * (7 + j * 8); pl.td = 1.1 + j * 0.05; pl.ritual = null; pl.pose = 'idle'; }); }); addFeed('<div class="setline">' + (r.tto ? 'Technical timeout at 21 points, then switch sides' : 'Switch sides') + '</div>'); if (!play.replay && seenShow(M, play.ri + 1)) play.wait += 1500; }
     if (play.toReq) { play.toReq = false; liveTimeout(); }
-    if (play.fireReq) { play.fireReq = false; liveFire(); }
     updTO();
     mresCheckpoint();   // a watched career match is saved after every rally (src/30c)
     if (arena.ball) arena.ball.z = 0;

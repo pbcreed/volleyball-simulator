@@ -149,8 +149,12 @@
   var KR_CALL = { min: 0.4, up: 0.08, down: 0.05 };
   function krCallAI(mix) { var top = null; Object.keys(mix || {}).forEach(function (t) { if (top == null || mix[t] > mix[top]) top = t; }); return top != null && mix[top] >= KR_CALL.min ? top : null; }
   var KR_FOCUS = { see: 0.6, adj: 0.1 };   // What if on her attack (Eli, Dec 10, 12C): her read's noise times see; her chance to see the block move plus adj
+  // Eli, Dec 16 (5A): the abilities she can press in a key rally's menu, when her ability is on Manual: the first of ks she has
+  function krPressK(p, ks) { if (!p || p._spm !== 'manual' || !p.spec) return null; for (var i = 0; i < ks.length; i++) if (p.spec[ks[i]] && SPEC[ks[i]] && KR_PRESS.k.indexOf(ks[i]) >= 0) return ks[i]; return null; }
+  var KR_LOCK = { per: 3, max: 4, cap: 36 };   // Target Lock: pressure on the passer's pass per stack, at most max stacks and cap in all (cap only reached when pressed). Eli, Dec 16 (7C): stronger waits for the weekly re-tune (4.5 tipped the world formula check)
   function krAsk(m, kind, ev, info, done) {
     m.n = (m.n || 0) + 1;
+    SPM.ball = null;   // a press lasts one ball: her next touch ends it
     // Eli, Dec 10 (choice 7): a touch she leaves to herself (plan.krAuto: her receive spot and her set by default) is
     // played exactly as an automatic rally plays it. It is no decision: nothing is asked and nothing joins her picks.
     if (m.auto && m.auto[kind]) { var ai0 = info.ai || {}; return done({ tech: ai0.tech, aim: info.aimOk ? ai0.aim || null : undefined, spot: ai0.spot || null, seam: info.seamOk ? null : undefined, callIt: info.callOk ? null : undefined, hes: info.hesOk ? !!ai0.hes : undefined, focus: info.focusOk ? false : undefined, alt: info.altOk ? null : undefined }); }
@@ -165,8 +169,10 @@
     d.odds = info.odds || null;   // Eli, Dec 14 (3B): her odds on each ball (atkOdds in src/16), never anything she can't see   // 4B: her own numbers for a pick (never anything about their answer)
     d.open = info.open || null;
     d.callOk = info.callOk || null;   // 9B: the shots she may call
+    d.press = info.press || null; d.pressOn = info.pressOn || null; d.lock = info.lock || null;   // 6B, 7C
     d.resume = function (choice) {
       var ch = choice && typeof choice === 'object' ? choice : {}, ai = info.ai || {}, ok = {};
+      if (info.press && ch.press) { SPM.ball = { k: info.press, p: info.player }; ok.press = true; }   // Eli, Dec 16 (6B): pressed, for this ball
       ok.tech = d.options.some(function (o) { return o.id === ch.tech; }) ? ch.tech : ai.tech;
       if (info.aimOk) ok.aim = ch.aim != null && info.aimOk(ch.aim) ? info.aimOk(ch.aim) : ai.aim || null;
       ok.spot = d.area && ch.spot ? krClamp(d.area, ch.spot) : ai.spot || null;

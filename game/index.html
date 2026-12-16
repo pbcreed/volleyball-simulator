@@ -293,9 +293,9 @@ body.stadium-on #arena.stadium > .row { left: var(--stPad); right: var(--stPad);
 body.stadium-on #arena.stadium #spdSeg { display: grid; grid-template-columns: max-content minmax(0, 1fr) repeat(9, max-content); align-items: end; gap: 0; overflow: visible; }
 body.stadium-on #arena.stadium #spdSeg .btn, body.stadium-on #arena.stadium .stdock .btn { pointer-events: auto; background: none; border: 0; box-shadow: none; border-radius: 0; min-height: 0; padding: 4px 8px;
   color: #9fd8ff; font: italic 700 15px var(--f-body); text-transform: uppercase; text-shadow: 0 3px 0 rgba(0, 0, 0, .5); white-space: nowrap; transition: transform .12s steps(3), color .12s; }
-body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #fireBtn, #toBtn, #gpBtn) { grid-column: 1; justify-self: start; color: #fff; font-size: clamp(24px, 3vw, 44px); line-height: 1.1; letter-spacing: -.02em; padding: 0 8px; }
+body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #toBtn, #gpBtn) { grid-column: 1; justify-self: start; color: #fff; font-size: clamp(24px, 3vw, 44px); line-height: 1.1; letter-spacing: -.02em; padding: 0 8px; }
 body.stadium-on #arena.stadium #spdSeg #pauseBtn { grid-row: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { grid-row: 2; } body.stadium-on #arena.stadium #spdSeg #krBtn { grid-row: 3; }   /* Skip replay on its own line, never over Take rally (Eli, Dec 8) */
-body.stadium-on #arena.stadium #spdSeg #fireBtn { grid-row: 4; } body.stadium-on #arena.stadium #spdSeg #toBtn { grid-row: 5; } body.stadium-on #arena.stadium #spdSeg #gpBtn { grid-row: 6; }
+body.stadium-on #arena.stadium #spdSeg #toBtn { grid-row: 5; } body.stadium-on #arena.stadium #spdSeg #gpBtn { grid-row: 6; }
 body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2, #krMode) { grid-row: 6; } body.stadium-on #arena.stadium #spdSeg #krMode { grid-column: 11; }
 body.stadium-on #arena.stadium #spdSeg [data-s="0.5"] { grid-column: 3; } body.stadium-on #arena.stadium #spdSeg [data-s="1"] { grid-column: 4; } body.stadium-on #arena.stadium #spdSeg [data-s="3"] { grid-column: 5; }
 body.stadium-on #arena.stadium #spdSeg [data-s="8"] { grid-column: 6; } body.stadium-on #arena.stadium #spdSeg #skip { grid-column: 7; } body.stadium-on #arena.stadium #spdSeg #tagBtn { grid-column: 8; }
@@ -305,7 +305,7 @@ body.stadium-on #arena.stadium #spdSeg [data-s][aria-pressed="true"], body.stadi
 body.stadium-on #arena.stadium #spdSeg :is(#tagBtn, #sndBtn, #musBtn2)[aria-pressed="false"] { opacity: .5; text-decoration: line-through; }
 body.stadium-on #arena.stadium #spdSeg .btn:disabled, body.stadium-on #arena.stadium .stdock .btn:disabled { opacity: .35; }
 body.stadium-on #arena.stadium #spdSeg .btn:not(:disabled):is(:hover, :focus-visible), body.stadium-on #arena.stadium .stdock .btn:not(:disabled):is(:hover, :focus-visible) { color: var(--sand); outline: none; }
-body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #fireBtn, #toBtn, #gpBtn):not(:disabled):is(:hover, :focus-visible) { transform: translateX(12px); }
+body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #toBtn, #gpBtn):not(:disabled):is(:hover, :focus-visible) { transform: translateX(12px); }
 .sthint { display: none; }
 body.stadium-on #arena.stadium .sthint { display: block; position: fixed; z-index: 91; right: var(--stPad); bottom: calc(var(--cvBot, 0px) + 10px); padding: 6px 10px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   color: #fff; background: rgba(13, 27, 42, .7); border: 2px solid rgba(255, 255, 255, .25); pointer-events: none; transition: opacity .4s; }
@@ -318,8 +318,8 @@ body.stadium-on #arena.stadium .sthint[hidden], body.stadium-on #arena.stadium.s
   body.stadium-on #arena.stadium > .board { bottom: calc(100vh - var(--stRowTop, 60vh) + var(--stMomoH, 34px)); }
   body.stadium-on #arena.stadium > .row { left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 40px + var(--stBotBar, 0px)); padding: 10px 12px 4px; background: rgba(8, 16, 28, .95); }
   body.stadium-on #arena.stadium #spdSeg { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; }
-  body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #fireBtn, #toBtn, #gpBtn) { flex: 0 0 100%; text-align: left; font-size: 30px; }
-  body.stadium-on #arena.stadium #spdSeg #pauseBtn { order: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { order: 2; } body.stadium-on #arena.stadium #spdSeg #krBtn { order: 2; } body.stadium-on #arena.stadium #spdSeg #fireBtn { order: 3; }
+  body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #toBtn, #gpBtn) { flex: 0 0 100%; text-align: left; font-size: 30px; }
+  body.stadium-on #arena.stadium #spdSeg #pauseBtn { order: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { order: 2; } body.stadium-on #arena.stadium #spdSeg #krBtn { order: 2; }
   body.stadium-on #arena.stadium #spdSeg #toBtn { order: 4; } body.stadium-on #arena.stadium #spdSeg #gpBtn { order: 5; }
   body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2) { order: 6; padding: 8px 7px; margin: 0; }
   body.stadium-on #arena.stadium .stdock { top: auto; left: 0; right: 0; bottom: var(--stBotBar, 0px); padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 6px); background: rgba(8, 16, 28, .95); pointer-events: none; }
@@ -725,6 +725,15 @@ html[data-lay="desk"] .tipQ, #arena.tiplive .tipQ { display: none !important; }
 #arena #krPanel #krOpts.fan.fan.fan .krErr { color: #9fd3ff; opacity: 1; }
 #arena #krPanel #krOpts.fan.fan.fan .btn[aria-pressed="true"] .krErr { color: #141b2c; }
 #krPanel.busy #krOpts.fan { display: none !important; }
+/* Eli, Dec 16 (6B, 7C): her ability press and Target Lock's stacks, in the menu */
+#krPanel .krPress { border-color: #e2574a; }
+#krPanel .krPress[aria-pressed="true"] { background: #e2574a; color: #fff; }
+#krPanel .krLock { display: inline-block; padding: 4px 10px; font: 700 13px/1.2 var(--f-body); color: #e2574a; }
+#arena #krPanel #krOpts.fan.fan.fan .btn.krPress { margin-top: 6px; background: #3a1620; color: #ffd9d4; }
+#arena #krPanel #krOpts.fan.fan.fan .btn.krPress[aria-pressed="true"] { background: #e2574a; color: #fff; }
+#arena #krPanel #krOpts.fan.fan.fan .btn.krPress .krErr { color: #ffb3a8; }
+#arena #krPanel #krOpts.fan.fan.fan .btn.krPress[aria-pressed="true"] .krErr { color: #fff; }
+#arena #krPanel #krOpts.fan.fan.fan .krLock { background: #141b2c; color: #ff8f80; padding: 5px 14px; }
 /* ===== career hub ===== */
 .px { font-family: var(--f-display); font-weight: 400; letter-spacing: .02em; }
 .pi { display: inline-block; vertical-align: -2px; flex: none; }
@@ -1186,7 +1195,6 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 #askSheet .sheet { z-index: 151; } #askSheet .sheetbg { z-index: 150; }
 .askg { display: flex; flex-direction: column; gap: 6px; border: 2px solid var(--line); border-radius: var(--r); padding: 10px; background: var(--panel); }
 .askg .px { font-size: 9px; }
-#fireBtn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 
 #guideBox { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); top: 12px; width: min(420px, calc(100vw - 20px)); background: var(--panel, #fff); color: var(--ink, #222); border: 3px solid var(--line); border-radius: 4px; box-shadow: 0 6px 0 rgba(0,0,0,.25); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 #guideBox[hidden] { display: none !important; }
@@ -3710,7 +3718,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
 
     }
     ENV = S.env; BIGV = clamp(+plan.big || 0, 0, 1); bodyPrepAll(us, them, plan); abDayApply(ALL, S.day);
-    if (from && from.fire) { S.fire = 8; S.fset = S.s; }
     var snap = function (p) { return Object.assign({}, p.st); };
     var prev = [us.map(snap), them.map(snap)], forceTO = !!(from && from.forceTO), TOT = { early: 2, auto: 3, late: 4, never: 99 };
     var M = { rallies: rallies, sets: S.sets, res: null, line: S.line, us: us, them: them, env: S.env };
@@ -3731,7 +3738,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         pending = beginPoint(goal, sc).decision || null;
         if (manual) return M;
       }
-      abLearn(us.concat(them), plan); FATN = 0; SPM.on = false;
+      abLearn(us.concat(them), plan); FATN = 0; SPM.ball = null;
       M.res = S.won[0] > S.won[1] ? 'W' : 'L';
       return M;
     }
@@ -3759,8 +3766,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       for (var q2 = 0; q2 < 2; q2++) if (sc[q2] >= goal - 1 && sc[q2] > sc[1 - q2]) { spT = q2; mpT = S.won[q2] === need - 1; }
       PRESS = { on: spT >= 0 || (sc[0] >= goal - 3 && sc[1] >= goal - 3 && Math.abs(sc[0] - sc[1]) <= 1), sc: sc.slice() };
       if (PRESS.on) us.concat(them).forEach(function (p) { if (abM(p, 'clutch')) abU(p, 'clutch'); });
-      if (plan.autoFire && S.fset !== S.s && (S.streak[1] >= 3 || S.sc[0] + S.sc[1] >= (S.s === 2 ? 14 : 26)) && us.some(function (q3) { return q3._spm === 'manual' && q3.spec && Object.keys(q3.spec).some(function (k3) { return SPEC[k3] && !SPEC[k3].pas; }); })) { S.fire = 8; S.fset = S.s; }
-      FATN = rallies.length; SPM.on = (S.fire || 0) > 0;
+      FATN = rallies.length; SPM.ball = null;
       point = manual ? { set: S.s, spotScore: sc.slice(), to: toSide, sp: spT, mp: mpT } : null;
       var pointTouches = manual;
       if (manual && manual.kr) {   // Key Rallies K2: this rally is hers if the controller says so
@@ -3781,7 +3787,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         if (nA >= 5) r.text = 'What a rally: ' + nA + ' attacks. ' + r.text;
         var srvWas = S.srv, runWas = S.streak[S.srv];
         sc[r.win]++; S.streak[r.win]++; S.streak[1 - r.win] = 0;
-        if (S.fire > 0) S.fire--;
         if (S.streak[r.win] === 3) { var thf = T[1 - r.win].ps.filter(function (q3) { return spk(q3, 'thief'); })[0]; if (thf) { var thm = spk(thf, 'thief'); thf.mor = clamp((thf.mor || 0) + 0.45 * thm, -1, 1); T[1 - r.win].ps.forEach(function (q3) { if (q3 !== thf) q3.mor = clamp((q3.mor || 0) + 0.1 * thm, -1, 1); }); T[r.win].ps.forEach(function (q3) { q3.mor = (q3.mor || 0) * 0.5; }); S.streak[r.win] = 0; r.text += ' ' + (thf.name || 'Bare').split(' ')[0] + ' steals the momentum back.'; spUse(r.ev, 1 - r.win, T[1 - r.win].ps.indexOf(thf), 'thief'); } }
         if (r.win !== S.srv) { S.srv = r.win; S.rot[S.srv] = (S.rot[S.srv] + 1) % T[S.srv].ps.length; }
         var mo = moraleStep(T, prev, r.win, S.line, srvWas, runWas);
@@ -3822,14 +3827,14 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // With a seed, the seed alone replays the match exactly. `random` (tests) supplies the dice directly; the seed is then unknown.
   function newSeed() { return Math.floor(rnd() * 4294967296); }
   function matchCtx(seed, random) {
-    var ctx = { seed: random ? null : seed >>> 0, random: random || srng(seed >>> 0) }, state = [ENV, PRESS, BIGV, FATN, SPM.on];
+    var ctx = { seed: random ? null : seed >>> 0, random: random || srng(seed >>> 0) }, state = [ENV, PRESS, BIGV, FATN, SPM.ball];
     ctx.run = function (run) {
-      var prev = [ENV, PRESS, BIGV, FATN, SPM.on, rnd];
-      ENV = state[0]; PRESS = state[1]; BIGV = state[2]; FATN = state[3]; SPM.on = state[4]; rnd = ctx.random;
+      var prev = [ENV, PRESS, BIGV, FATN, SPM.ball, rnd];
+      ENV = state[0]; PRESS = state[1]; BIGV = state[2]; FATN = state[3]; SPM.ball = state[4]; rnd = ctx.random;
       try { return run(); }
       finally {
-        state = [ENV, PRESS, BIGV, FATN, SPM.on];
-        ENV = prev[0]; PRESS = prev[1]; BIGV = prev[2]; FATN = prev[3]; SPM.on = prev[4]; rnd = prev[5];
+        state = [ENV, PRESS, BIGV, FATN, SPM.ball];
+        ENV = prev[0]; PRESS = prev[1]; BIGV = prev[2]; FATN = prev[3]; SPM.ball = prev[4]; rnd = prev[5];
       }
     };
     return ctx;
@@ -3889,12 +3894,18 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     });
     return { notes: notes.slice(0, 2), lifts: lifts, drags: drags, snap: { ps: T.map(function (tm) { return tm.ps.map(function (p) { return Math.round(p.mor * 100) / 100; }); }), tm: T.map(function (tm) { return Math.round(tm.ps[0].tm * 100) / 100; }) } };
   }
-  var FATN = 0, SPM = { on: false };
-  // a specialization's ability strength: passive ones always on; Manual ones only while fired
+  // Eli, Dec 16 (5A, 6B): every ability works at its full strength in every match, Manual or Auto. On Manual, five of them
+  // (KR_PRESS.k) can also be pressed in a key rally's menu: the press makes that one ball's ability KR_PRESS.x times as
+  // strong, KR_PRESS.n times a match. SPM.ball is the press for the ball in play ({ k, p }); it ends at her next decision
+  // or with the rally. Nothing else changes and no dice are drawn.
+  var FATN = 0, SPM = { ball: null }, KR_PRESS = { x: 3, n: 3, k: ['sniper', 'magician', 'bruiser', 'qb', 'eraser'] };
+  function spPressed(p, k) { return !!(SPM.ball && SPM.ball.k === k && SPM.ball.p === p); }
+  // a capped ability (No-Look) may go 0.2 past its cap while pressed
+  function spkC(p, k, c) { return Math.min(c + (spPressed(p, k) ? 0.2 : 0), spk(p, k)); }
   // Eli, Dec 15: a specialization that just made the play is written on the rally (r.spx: who, which), so the match view can
   // show it. No dice and nothing else read from it. Returns true, so it can sit inside a condition.
-  function spUse(ev, s, i, k) { if (ev && i >= 0) (ev.spx = ev.spx || []).push({ k: k, s: s, i: i }); return true; }
-  function spk(p, k) { var t = p.spec && p.spec[k]; if (!t || !SPEC[k]) return 0; var m = TIERM[t] || 1; if (p._spm === 'manual' && !SPEC[k].pas) return SPM.on ? m * 2.5 : 0; return m; }
+  function spUse(ev, s, i, k) { if (ev && i >= 0) { var u = { k: k, s: s, i: i }; if (SPM.ball && SPM.ball.k === k) u.x = 1; (ev.spx = ev.spx || []).push(u); } return true; }   // x: pressed (6B)
+  function spk(p, k) { var t = p.spec && p.spec[k]; if (!t || !SPEC[k]) return 0; var m = TIERM[t] || 1; return spPressed(p, k) ? m * KR_PRESS.x : m; }
   // body traits against a typical player at this level and net height; conditioning decides how much the legs fade
   function bodyPrepAll(us, them, plan) {
     var all = us.concat(them), tvs = them.map(function (p) { return +p.tv; }).filter(function (v) { return isFinite(v) && v > 0; });
@@ -4721,6 +4732,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         var sk0 = server._rd || 50;
         return krAsk(manual, 'serve', ev, {
           player: server, opponent: rcv, now: krForm(T, sv, si, plan, ev),
+          press: krPressK(server, ['sniper']), lock: server._lock && spk(server, 'sniper') ? { r: B.ps.indexOf(server._lock.r), n: server._lock.n } : null,   // Eli, Dec 16 (7C): her Target Lock so far
           options: SR.can.map(function (t) { return { id: t, label: SVL[t], m: t === 'basic' ? 1 : abM(server, t) }; }),
           aims: sAims, aimOk: aimOf, ai: { tech: stype, aim: aimOf(aimId(ri, aiZone, aiWeak)) },
           own: function (t, z) {   // 4B: her own chance to miss this serve (a zone, or the range over the zones when she leaves the aim to herself)
@@ -4769,7 +4781,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var agg = serveAgg();
       var svv = eff(server, 'serve', sv, streak), psv = eff(rcv, 'pass', 1 - sv, streak) - (PRESS.on ? Math.max(0, 50 - rcv.mental) * 0.12 : 0) - Math.max(0, -(rcv.mor || 0)) * 6 - (onWeak ? 5 : 0) - (struggle ? 6 : 0) - (ENV.sun && B.cs === 0 ? (stype === 'sky' ? 8 : 3) : 0), sp2 = svv + SQ.pr;
       server.st.sva++;
-      var snp = spk(server, 'sniper'); if (snp) { if (server._lock && server._lock.r === rcv) server._lock.n++; else server._lock = { r: rcv, n: 1 }; psv -= Math.min(4, server._lock.n - 1) * 3 * snp; }   // Target Lock
+      var snp = spk(server, 'sniper'); if (snp) { if (server._lock && server._lock.r === rcv) server._lock.n++; else server._lock = { r: rcv, n: 1 }; psv -= Math.min(KR_LOCK.cap, Math.min(KR_LOCK.max, server._lock.n - 1) * KR_LOCK.per * snp); }   // Target Lock (Eli, Dec 16, 7C: per stack 3 -> KR_LOCK.per)
       // placement: at the body, deep corner, short, the seam between the two passers, or down the sideline
       var ZW = aimZW(stype, ri, wside), zm = abM(server, 'zone');
       var ZK = Object.keys(ZW), stm = stype === 'basic' ? 1 : abM(server, stype);
@@ -4953,7 +4965,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       if (tightP && opM) sOpts.push({ id: 'option', label: 'Attack on two', m: opM });
       if (fakeOk) sOpts.push({ id: 'fake', label: 'Fake on two, set', m: opM });
       return krAsk(manual, 'set', ev, {
-        player: setter, opponent: dps[blI], options: sOpts, now: krNow(manual, ev, T, plan),
+        player: setter, opponent: dps[blI], options: sOpts, now: krNow(manual, ev, T, plan), press: krPressK(setter, ['qb']),
         facts: { q: q, tight: !!tightP, hitter: fromI, wet: wet0 },
         ai: { tech: krOpt ? 'option' : aiHand ? (krFake ? 'fake' : 'hand') : 'bump' }
       }, function (ch) { return resolveSet(ch.tech, true); });
@@ -5035,7 +5047,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         ev.push({ a: 'dig', s: 1 - side, i: fi, q: fq, free: true });
         return attack(T, 1 - side, fi, ev[ev.length - 1].q, fmt, plan, streak, line, ev, depth + 1, false, false, manual);
       }
-      var Q = SETQ[sq], brz = spk(hitter, 'bruiser'); if (brz && (sq === 'off' || sq === 'tight')) Q = { a: Math.max(Q.a, 1 + 2 * brz), err: Math.min(Q.err, 1.05), blk: Math.min(Q.blk, 1.2), shot: Q.shot * 0.3 };
+      var Q, brz; bruiserQ();
+      function bruiserQ() { Q = SETQ[sq]; brz = spk(hitter, 'bruiser'); if (brz && (sq === 'off' || sq === 'tight')) Q = { a: Math.max(Q.a, 1 + 2 * brz), err: Math.min(Q.err, 1.05), blk: Math.min(Q.blk, 1.2), shot: Q.shot * 0.3 }; }   // again after a pressed Trouble Ball (Eli, Dec 16, 6B)
       var qbF = setter && setter !== hitter && sq !== 'option' ? spk(setter, 'qb') : 0;
       var offP = side === 0 ? plan.off : ((plan.opp && plan.opp.off) || 'balanced');
       // style + team plan + set quality decide swing vs placed shot; then they pick from the shots they actually have
@@ -5062,7 +5075,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       }
       function blockChance(dir, strength, coverage, atNet) {
         var chance = 0.15 * realBlk(plan, blockSkill) * Math.exp((blockSkill - strength) / 22) * Q.blk * DIRQ[dir].b * coverage.b * (1 + 0.25 * (atNet ? seal : 0));
-        return atNet && eraser && ldd[0] === dir && ldd[1] === dir ? chance * (1 + 1.6 * eraser) : chance;
+        var er = spPressed(dps[blI], 'eraser') ? spk(dps[blI], 'eraser') : eraser;   // a Read & Erase she pressed at her block call counts (Eli, Dec 16, 6B)
+        return atNet && er && ldd[0] === dir && ldd[1] === dir ? chance * (1 + 1.6 * er) : chance;
       }
       function hitError(dq, swing, soft, dm) {
         return 0.095 * Math.exp((50 - hs) / 36) * (offP === 'power' ? 1.4 : offP === 'place' ? 0.7 : 1) * Q.err * dq.e * (style === 'power' && swing && !soft ? 1.15 : 1) * (style === 'placement' && !swing ? 0.85 : 1) * (soft ? 0.7 : 1) * (1 + (1 - dm) * 1.1) * (1 - 0.07 * qbF);
@@ -5113,7 +5127,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         return vals;
       }
       function iqCall(bl) {
-        var wB = iqW(bl, plan), sg = krSigma(bl._rd || 50, Math.min(1.2, spk(hitter, 'magician')));
+        var wB = iqW(bl, plan), sg = krSigma(bl._rd || 50, spkC(hitter, 'magician', 1.2));
         return iqPick(iqCallVals(bl, iqMix(krBlur(rnd, shotMix(), sg), iqSeen(plan, 'shot', side, hitI), wB)), IQ.tau, rnd);
       }
       // the calls the hitter faces, as a mix (no dice): her read of the blocker in a key rally
@@ -5132,7 +5146,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         if (!iqAI || !iqPart(plan, 'def') || !ev.sp) return null;
         var di = 1 - blI, dp = dps[di], wD = iqW(dp, plan);
         if (rnd() >= wD * IQ.def) return null;   // IQ.def: how often a reader acts on it (0.5 from the Dec 6 re-tune; 1 from Eli's Dec 11 pick 5C, stronger adapting, with IQ.near 1 to 1.5; 0.5 again since Dec 15: no computer player should pick the right answer by rote)
-        var sg = krSigma(dp._rd || 50, Math.min(1.2, spk(hitter, 'magician'))), mix = krTellRead(iqMix(krBlur(rnd, shotMix(), sg), iqSeen(plan, 'shot', side, hitI), wD), krTell, krTellSee(dp, hitter, plan));
+        var sg = krSigma(dp._rd || 50, spkC(hitter, 'magician', 1.2)), mix = krTellRead(iqMix(krBlur(rnd, shotMix(), sg), iqSeen(plan, 'shot', side, hitI), wD), krTell, krTellSee(dp, hitter, plan));
         return function (call) {
           var ds = 1 - side, dcs = T[ds].cs, hp = spHitPt(Tm.cs, hitI, sq === 'option' ? 'tight' : over ? 'off' : sq), hB = spBody(hitter, plan), B = spBody(dp, plan), net = (plan.net || NETS.f) / 100;
           hp.z = hB.touch * 0.97;
@@ -5238,7 +5252,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
             seamL.forEach(function (SM) { if (!SM[1]) return;
               var seamRes = SM[0], dP = dps[digI], dRaw = dvRaw(dP, hardB), hv = hardB ? abM(hitter, 'heavy') : 0, pw = style === 'power' && shot === 'swing' && !soft;
               var a = hitStrength(DQ, CQ, shot === 'swing', soft, dm, hv) - (hes ? 3 : 0);
-              var mgc = shot === 'shot' || soft ? spk(hitter, 'magician') : 0, pR = hes ? 0 : readP(dP, hardB) * (mgc ? 1 - 0.7 * Math.min(1.2, mgc) : 1);
+              var mgc = shot === 'shot' || soft ? spk(hitter, 'magician') : 0, pR = hes ? 0 : readP(dP, hardB) * (mgc ? 1 - 0.7 * spkC(hitter, 'magician', 1.2) : 1);
               var pErr = hitError(DQ, shot === 'swing', soft, dm) * (hes ? 1.3 : 1) * (aim ? krAimErr(aimA, aim) : 1);
               var spA = spX ? spCoverAdj(spX, T, side, hitI, digI, blI, bz, dz, dir, hardB, soft, sqS) : null, blAway = spA ? spAway(spX, 1 - side, blI) : false;
               var digQ = digWho && digI === digWho.i && !seamRes ? 1 - spDigQ(digWho.s[digI], hardB, dRaw) : 1;
@@ -5288,7 +5302,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
           aims: kAreas, facts: { sq: sq, over: !!over, power: Math.round(pPow * 100) / 100, hitter: hitI },
           aimOk: function (a) { return a && isFinite(+a.u) && isFinite(+a.v) ? { u: +a.u, v: +a.v } : null; },
           ai: { tech: kDir, aim: null, hes: pHes > 0 ? kHes : undefined }, hesOk: pHes > 0, altOk: !!(manual.auto && manual.auto.adjust),
-          focusOk: true,
+          focusOk: true, press: krPressK(hitter, ['magician']) || (sq === 'off' || sq === 'tight' ? krPressK(hitter, ['bruiser']) : null),
           // Eli, Dec 14 (3B): her odds on this swing against the block calls she reads (calls: call -> share), from atkOdds
           odds: function (t, hs2, aim, calls) {
             var o = { err: 0, blk: 0, fault: 0, kill: 0, up: 0 }, tot = 0, am = aim && kAreas[t] ? krAimClamp(kAreas[t], aim) : null;
@@ -5304,7 +5318,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
             var L = krLearn(krSigma(((hitter._rd || 50) + hitter.hit) / 2 + 10 * abM(hitter, 'vision'), (abM(kBl, 'fake3') || abM(kBl, 'fake4')) ? 0.3 : 0) * (fk || 1), iqSeen(plan, 'call', 1 - side, blI), hitter, plan, krNote(plan, 1 - side, blI, 'c')), sg = L.sigma;
             return { sigma: Math.round(sg * 100) / 100, calls: krHonest(krBlur(R, iqAI ? iqCallMix(kBl) : callMix(over ? 'line' : kMode, hitter, kBl, sq), sg), sg, KR_TAU.calls), sd: { calls: krDoubt(sg, KR_TAU.calls) }, seen: L.n };
           }
-        }, function (ch) { krAlt = ch.alt || null; krFocus = !!ch.focus; return resolveShot(ch.tech, ch.aim ? krAimClamp(kAreas[ch.tech], ch.aim) : null, pHes > 0 ? !!ch.hes : false); });
+        }, function (ch) { krAlt = ch.alt || null; krFocus = !!ch.focus; if (spPressed(hitter, 'bruiser')) bruiserQ(); return resolveShot(ch.tech, ch.aim ? krAimClamp(kAreas[ch.tech], ch.aim) : null, pHes > 0 ? !!ch.hes : false); });
       }
       return resolveShot(null);
 
@@ -5338,7 +5352,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
           var hpD = spHitPt(Tm.cs, hitI, sq === 'option' ? 'tight' : sq); hpD.z = HBd.touch * 0.97;
           (isBl ? okCalls : [ac]).forEach(function (c) { var CSd = CALLSET[c]; basesD[c] = spLoc(T[dsd].cs, isBl ? (CSd[0] === 'none' ? spDefPt(T[dsd].cs, hpD.y, 'split', true) : spBlockPt(T[dsd].cs, hpD, CSd[0])) : spDefPt(T[dsd].cs, hpD.y, CSd[0] === 'none' ? 'split' : CSd[1], false)); });
           return krAsk(manual, 'defend', ev, {
-            player: dps[dme], opponent: hitter, now: nowD, area: areaD,
+            player: dps[dme], opponent: hitter, now: nowD, area: areaD, press: isBl && ldd[0] && ldd[0] === ldd[1] ? krPressK(dps[dme], ['eraser']) : null, pressOn: isBl && ldd[0] === ldd[1] ? ldd[0] : null,
             options: (isBl ? okCalls : [ac]).map(function (c) { return { id: c, label: CALLL[c], m: abM(dps[blI], CALLAB[c]) }; }),
             callOk: !isBl && iqOn(plan) ? AK.can.slice() : null,
             facts: { role: isBl ? 'block' : 'defend', sq: sq, hitter: hitI, call: ac, bases: basesD }, seamOk: iqOn(plan),
@@ -5373,7 +5387,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
               return o;
             },
             see: function (R, fk) {   // the hitter's shot mix, as she reads it; disguise blurs it; 2B: sharper with every shot this hitter has hit
-              var mx = shotMix(), L = krLearn(krSigma(dps[dme]._rd || 50, Math.min(1.2, spk(hitter, 'magician'))) * (fk || 1), iqSeen(plan, 'shot', side, hitI), dps[dme], plan, krNote(plan, side, hitI, 's')), sg = L.sigma;
+              var mx = shotMix(), L = krLearn(krSigma(dps[dme]._rd || 50, spkC(hitter, 'magician', 1.2)) * (fk || 1), iqSeen(plan, 'shot', side, hitI), dps[dme], plan, krNote(plan, side, hitI, 's')), sg = L.sigma;
               // adj: how often this hitter changes her shot when she sees the block (a trait she shows all match, not a read of this ball)
               return { sigma: Math.round(sg * 100) / 100, shots: krTellRead(krHonest(krBlur(R, mx, sg), sg, KR_TAU.shots * habT), krTell, krTellSee(dps[dme], hitter, plan)), tell: krTell ? { ap: krTell.ap, arm: krTell.arm } : null, sd: { shots: krDoubt(sg, KR_TAU.shots * habT) }, seen: L.n, adj: Math.round(adjAll() * 20) / 20 };
             }
@@ -5538,7 +5552,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         var readIt = rnd() < readP(dP, hardB);
         if (snm) abU(dP, 'sniff');
         if (hes) readIt = false;   // K4b: she can't read a swing that hasn't started
-        var mgc = shot === 'shot' || soft ? spk(hitter, 'magician') : 0; if (mgc && readIt && rnd() < 0.7 * Math.min(1.2, mgc)) readIt = false;
+        var mgc = shot === 'shot' || soft ? spk(hitter, 'magician') : 0; if (mgc && readIt && rnd() < 0.7 * spkC(hitter, 'magician', 1.2)) readIt = false;
         dP._dv = dvRaw(dP, hardB);
         var dRaw = dP._dv;
         var dig = digPts(dP, dRaw, CQ.d, readIt, hardB, soft, dir, mgc);
@@ -5833,8 +5847,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var KR_CALL = { min: 0.4, up: 0.08, down: 0.05 };
   function krCallAI(mix) { var top = null; Object.keys(mix || {}).forEach(function (t) { if (top == null || mix[t] > mix[top]) top = t; }); return top != null && mix[top] >= KR_CALL.min ? top : null; }
   var KR_FOCUS = { see: 0.6, adj: 0.1 };   // What if on her attack (Eli, Dec 10, 12C): her read's noise times see; her chance to see the block move plus adj
+  // Eli, Dec 16 (5A): the abilities she can press in a key rally's menu, when her ability is on Manual: the first of ks she has
+  function krPressK(p, ks) { if (!p || p._spm !== 'manual' || !p.spec) return null; for (var i = 0; i < ks.length; i++) if (p.spec[ks[i]] && SPEC[ks[i]] && KR_PRESS.k.indexOf(ks[i]) >= 0) return ks[i]; return null; }
+  var KR_LOCK = { per: 3, max: 4, cap: 36 };   // Target Lock: pressure on the passer's pass per stack, at most max stacks and cap in all (cap only reached when pressed). Eli, Dec 16 (7C): stronger waits for the weekly re-tune (4.5 tipped the world formula check)
   function krAsk(m, kind, ev, info, done) {
     m.n = (m.n || 0) + 1;
+    SPM.ball = null;   // a press lasts one ball: her next touch ends it
     // Eli, Dec 10 (choice 7): a touch she leaves to herself (plan.krAuto: her receive spot and her set by default) is
     // played exactly as an automatic rally plays it. It is no decision: nothing is asked and nothing joins her picks.
     if (m.auto && m.auto[kind]) { var ai0 = info.ai || {}; return done({ tech: ai0.tech, aim: info.aimOk ? ai0.aim || null : undefined, spot: ai0.spot || null, seam: info.seamOk ? null : undefined, callIt: info.callOk ? null : undefined, hes: info.hesOk ? !!ai0.hes : undefined, focus: info.focusOk ? false : undefined, alt: info.altOk ? null : undefined }); }
@@ -5849,8 +5867,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     d.odds = info.odds || null;   // Eli, Dec 14 (3B): her odds on each ball (atkOdds in src/16), never anything she can't see   // 4B: her own numbers for a pick (never anything about their answer)
     d.open = info.open || null;
     d.callOk = info.callOk || null;   // 9B: the shots she may call
+    d.press = info.press || null; d.pressOn = info.pressOn || null; d.lock = info.lock || null;   // 6B, 7C
     d.resume = function (choice) {
       var ch = choice && typeof choice === 'object' ? choice : {}, ai = info.ai || {}, ok = {};
+      if (info.press && ch.press) { SPM.ball = { k: info.press, p: info.player }; ok.press = true; }   // Eli, Dec 16 (6B): pressed, for this ball
       ok.tech = d.options.some(function (o) { return o.id === ch.tech; }) ? ch.tech : ai.tech;
       if (info.aimOk) ok.aim = ch.aim != null && info.aimOk(ch.aim) ? info.aimOk(ch.aim) : ai.aim || null;
       ok.spot = d.area && ch.spot ? krClamp(d.area, ch.spot) : ai.spot || null;
@@ -9119,6 +9139,17 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (sh != null) o.push('<span' + tipA('They\'ve seen', 'What she has shown these two so far this match. They remember it: a blocker takes away a shot she keeps seeing, and passers lean toward the serve they keep getting.') + '>They\'ve seen: ' + (sh ? esc(sh) : 'nothing yet') + '</span>');
     return o.length ? '<span class="krWhy krOwn">' + o.join(' · ') + '</span>' : '';
   }
+  // Eli, Dec 16 (5A, 6B, 7C): on Manual, the ability that fits this ball is in her menu: pressed, it is KR_PRESS.x times as
+  // strong for this one ball, KR_PRESS.n times a match (the pool keeps the count). Target Lock shows its stacks on every serve.
+  function krPressLeft() { return Math.max(0, KR_PRESS.n - (krPool().pr || 0)); }
+  function krPressHtml(d, s) {
+    var h = '', L = d.lock;
+    if (L && L.n >= 1 && play.M.them[L.r]) h += '<span class="krLock"' + tipA('Target Lock', 'Every serve in a row at the same passer adds a stack (up to ' + KR_LOCK.max + '): each one makes her pass worse. Serve someone else and it starts over.') + '>&#9678; Lock &times;' + Math.min(KR_LOCK.max, L.n) + ' on ' + esc(krNm(play.M.them[L.r])) + '</span>';
+    if (!d.press || !SPEC[d.press]) return h;
+    var S = SPEC[d.press], left = krPressLeft(), on = !!s.press;
+    var when = d.press === 'eraser' ? ' Only if he hits ' + esc(krDirW(d.pressOn)) + ' again.' : d.press === 'sniper' ? ' Only on the passer she has locked.' : d.press === 'qb' ? ' On her partner\'s swing off this set.' : '';
+    return h + '<button type="button" class="btn ghost krPress" data-krp="1" aria-pressed="' + on + '"' + (left > 0 || on ? '' : ' disabled') + tipA(S.ab, S.d + ' Pressed: ' + KR_PRESS.x + ' times as strong, this ball only.' + when + ' ' + KR_PRESS.n + ' presses a match.') + '>&#9733; ' + esc(S.ab) + '<em class="krErr">' + (on ? 'pressed' : left + ' left') + '</em></button>';
+  }
   function krRender() {
     var K = play.kr, d = K.d, s = K.sel, h = '';
     $('krRead').innerHTML = krReadHtml(d);
@@ -9128,6 +9159,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var m = clamp(o.m || 0, 0, 1), pip = m >= 0.95 ? '●●●' : m >= 0.75 ? '●●○' : '●○○', er = krErrOf(d, s, o.id);   // 4A (Eli, Dec 16): her own error chance on each attack and serve
       return '<button type="button" class="btn ghost" data-krt="' + esc(o.id) + '" aria-pressed="' + (s.tech === o.id) + '" style="--o:' + Math.round(Math.abs(j - (nO - 1) / 2) * 12) + 'px">' + (j < 9 ? '<b class="kn" aria-hidden="true">' + (j + 1) + '</b>' : '') + esc(KR_SHORT[o.id] || String(o.label).replace(/^\d · /, '')) + '<i aria-hidden="true">' + pip + '</i>' + (er != null ? '<em class="krErr">err ' + er + '%</em>' : '') + '</button>';
     }).join('');
+    var prH = krPressHtml(d, s);
+    if (prH && nO >= 2) $('krOpts').innerHTML += prH;
     if (d.kind === 'serve') {
       var rs = [], hasW = function (r) { return d.aims.some(function (a) { return a.ri === r && a.weak; }); };
       d.aims.forEach(function (a) { if (rs.indexOf(a.ri) < 0) rs.push(a.ri); });
@@ -9149,10 +9182,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (BR && more) h += ['line', 'angle', 'both'].map(function (z) { return '<button type="button" class="btn ghost" data-krb="' + z + '" aria-pressed="' + (BR.z === z) + '">' + (z === 'both' ? 'Both blocks' : 'Their block: ' + z) + '</button>'; }).join('');   // Eli, Dec 8 (both: Eli, Dec 8 evening)
     // Eli, Dec 16 (3C): Hesitate, the backup shot and the call of the open shot for her partner are no longer hers to pick:
     // she does them by her own instinct, exactly as in a rally she doesn't take (krChoice, KR_AUTO.call)
-    // Eli, Dec 16: her ability on Manual is fired from the key rally's own choices, not a button under the court. It
-    // starts after this rally, for the next 8 rallies, once a set (as the old button did when pressed mid-rally)
-    var FS = fireSpec();
-    if (FS && (fireLeft() || play.fireReq)) h += '<button type="button" class="btn ghost" data-krf="1" aria-pressed="' + !!play.fireReq + '"' + tipA('Fire ' + FS.ab, 'Her ability is on Manual, so it stays off until you fire it. Fired, it runs at 2.5 times its usual strength for the 8 rallies after this one, once a set. In matches you don\'t watch, it fires by itself on a 3-point run against her or late in the set.') + '>' + (play.fireReq ? 'Firing ' : 'Fire ') + esc(FS.ab) + '</button>';
+    if (prH && nO < 2) h += prH;
     $('krAims').hidden = !h; $('krAims').innerHTML = h;
     if (K.pv && K.pv.key !== krPvKey(K, d)) K.pv = null;   // a ghost is for the pick it was asked about
     if (!K.pv && K.wr === K.n) krGhostSoon(K, d);   // What if is open for this decision: the ghost follows her pick
@@ -9649,7 +9679,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (b.dataset.krr != null) { s.ri = +b.dataset.krr; if (!d.aims.some(function (a) { return a.ri === s.ri && a.weak; })) s.weak = false; krRender(); return; }
     if (b.dataset.krz) { s.zone = s.zone === b.dataset.krz ? null : b.dataset.krz; krRender(); return; }
     if (b.dataset.krw) { s.weak = !s.weak; krRender(); }
-    if (b.dataset.krf) { if (play.fireReq || fireLeft()) { play.fireReq = !play.fireReq; updTO(); mresCheckpoint(); } krRender(); return; }
+    if (b.dataset.krp) { if (s.press || krPressLeft() > 0) s.press = !s.press; krRender(); return; }
     if (b.dataset.krb) { KRV.blk = b.dataset.krb; krRender(); return; }
     if (b.dataset.krc) { s.callIt = !s.callIt; krRender(); return; }
     if (b.dataset.krs) { s.seam = s.seam === b.dataset.krs ? null : b.dataset.krs; krRender(); }
@@ -9670,6 +9700,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (d.callOk && s.callIt) { var tc = krTopRead(d, { tech: ch.tech, spot: ch.spot }); if (tc && d.callOk.indexOf(tc.id) >= 0) ch.callIt = tc.id; }
     if (d.hes) ch.hes = !!(d._ai && d._ai.hes);   // 3C: she hesitates as she would on her own; no backup shot is named (her own call)
     if (d.focus) ch.focus = !!d.focused;   // 12C: What if was used on this attack
+    if (d.press && s.press) ch.press = true;   // Eli, Dec 16 (6B): her ability, pressed for this ball
     return ch;
   }
   /* ---------- What if (Key Rallies K5, Dec 7; redesigned by Eli, Dec 8: choices 1B, 2D, 3A, 4B, 5C) ---------- */
@@ -9680,11 +9711,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // counts only the longer looks at the block on her own attack (12C: the one What if that changes anything in the rally),
   // so playing by hand can't take that look on every swing. tb: take-backs used (the Dec 11 Take back, gone Dec 16; still read from older match saves).
   // The pool is kept here for the match being watched. Nothing else in the real rally changes.
-  var KR_PN = 24, KR_POOL = { M: null, max: 0, left: 0, tb: 0 };
+  var KR_PN = 24, KR_POOL = { M: null, max: 0, left: 0, tb: 0, pr: 0 };   // pr: her ability presses this match (Eli, Dec 16, 6B)
   function krPoolMax(p, plan) { return 2 + Math.round(4 * iqW(p || {}, plan || {})); }
   function krPool() {
     var K = play.kr, M = play.M;
-    if (KR_POOL.M !== M) { var mx = krPoolMax(M.us[K ? K.ci : play.krCi || 0], current && current.plan); KR_POOL = { M: M, max: mx, left: mx, tb: 0 }; }
+    if (KR_POOL.M !== M) { var mx = krPoolMax(M.us[K ? K.ci : play.krCi || 0], current && current.plan); KR_POOL = { M: M, max: mx, left: mx, tb: 0, pr: 0 }; }
     return KR_POOL;
   }
   // how foggy her read is at this decision (krSigma: 0.15 sharp to about 1.25), and how clearly things she reads are drawn
@@ -9913,6 +9944,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function krCommit() {
     var K = play && play.kr, d = K && K.d; if (!d || !krReady()) return;
     var s = K.sel, ch = krChoice(d, s);
+    if (ch.press) krPool().pr = (krPool().pr || 0) + 1;   // 6B: a press is spent when the pick is made
     if (d.kind === 'attack' || d.kind === 'adjust') { K.lastTech = ch.tech; K.lastAim = ch.aim || null; }
     K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s), lbl: kcPickLbl(d, ch), sk: krSkillOf(d), rd: krReadOf(d), alt: d.alt ? ch.alt || null : undefined });   // rd: what she read they would do, for the read check (4B)
     KRV.fb = null;
@@ -10219,7 +10251,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   /* ---- specializations on the court (Eli, Dec 15: "If it's an active, it should get special attention like the court wide
      tag when a point is won, kind of like an ultimate ability. If it's a passive it should be visible on top of the screen").
      The engine writes which ability made a play on the rally (r.spx). A point won by one gets Legend's card in red with
-     the ability's name, Hype or not; firing one gets its own card; the scoreboard lists every player's abilities. Looks only. ---- */
+     the ability's name, Hype or not; a pressed one (Dec 16, 6B) always gets it; the scoreboard lists every player's abilities. Looks only. ---- */
   var SP_GAP = 4;   // rallies before the same always-on ability gets the card again, so it stays special
   function specWon(r) { var L = (r.spx || []).filter(function (u) { return u.s === r.win && SPEC[u.k]; }); return L.length ? L[L.length - 1] : null; }
   function specPl(u) { return arena.sides[u.s] && arena.sides[u.s][u.i]; }
@@ -10230,22 +10262,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function specCard(r) {
     var u = specWon(r), pl = u && specPl(u); if (!pl) return false;
     var key = u.k + ':' + u.s + ':' + u.i, last = (play.spLast || {})[key], st = r.state || {};
-    if (!(st.fire > 0 || (pl.p && pl.p._spm === 'manual')) && last != null && play.ri - last < SP_GAP) return false;   // a fired one always shows
+    if (!u.x && last != null && play.ri - last < SP_GAP) return false;   // a pressed one always shows (Eli, Dec 16, 6B)
     (play.spLast = play.spLast || {})[key] = play.ri;
-    specShow(pl, SPEC[u.k].ab.toUpperCase() + '!', pName(pl).toUpperCase() + '  ·  ' + SPEC[u.k].n.toUpperCase());
+    specShow(pl, SPEC[u.k].ab.toUpperCase() + '!', pName(pl).toUpperCase() + '  ·  ' + (u.x ? 'PRESSED' : SPEC[u.k].n.toUpperCase()));
     return true;
-  }
-  // the first rally of a fired ability (the button, or Auto firing it): its own card as that rally starts
-  function specFirePl() { var o = null; (arena.sides[0] || []).forEach(function (q) { if (o || !q.p || q.p._spm !== 'manual' || !q.p.spec) return; var ks = Object.keys(q.p.spec).filter(function (x) { return SPEC[x] && !SPEC[x].pas; }); if (ks.length) o = { pl: q, k: ks[0] }; }); return o; }
-  function specFired(r, nr) {
-    if (!nr || !nr.state || nr.set !== r.set || !(nr.state.fire === 7) || (r.state && r.state.fire > 0) || play.fireCard === nr.set) return null;
-    var o = specFirePl(); if (!o) return null; play.fireCard = nr.set;
-    return function () { specShow(o.pl, SPEC[o.k].ab.toUpperCase(), 'FIRED  ·  NEXT 8 RALLIES'); };
-  }
-  function specFireNow() {   // the Fire button: the card at once
-    var o = specFirePl(), st = play && play.M.rallies[play.ri] && play.M.rallies[play.ri].state; if (!o) return;
-    if (st) play.fireCard = play.M.rallies[play.ri].set;
-    if (speed < 8) specShow(o.pl, SPEC[o.k].ab.toUpperCase(), 'FIRED  ·  NEXT 8 RALLIES');
   }
   // the scoreboard's ability chips: passive ones always on, fired ones with the rallies left, a flash when one just made a play
   function specChips(M, s, r, bug) {   // bug: the short version for the score bug over the court (no tooltips there)
@@ -10253,10 +10273,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     ps.forEach(function (p, i) {
       Object.keys(p.spec || {}).forEach(function (k) {
         var S = SPEC[k]; if (!S) return;
-        var man = p._spm === 'manual' && !S.pas, cls = S.pas ? ' pas' : '', stx = S.pas ? 'on' : '';
-        if (man) { if (st && st.fire > 0) { stx = st.fire + ' left'; cls += ' live'; } else if (st && st.fset === st.s) stx = 'used'; else stx = 'ready'; }
+        var man = p._spm === 'manual' && KR_PRESS.k.indexOf(k) >= 0, cls = S.pas ? ' pas' : '', stx = S.pas ? 'on' : '';
         if (r && (r.spx || []).some(function (u) { return u.s === s && u.i === i && u.k === k; })) cls += ' hot';
-        var how = S.pas ? ' Passive: always on.' : man ? ' You fire it: much stronger for 8 rallies, once a set (the Fire button).' : ' Active: works by itself when the play calls for it. A point it wins gets the big card on the court.';
+        var how = S.pas ? ' Passive: always on.' : man ? ' Always on. In a key rally you can also press it in her menu: ' + KR_PRESS.x + ' times as strong for that one ball, ' + KR_PRESS.n + ' times a match.' : ' Active: works by itself when the play calls for it. A point it wins gets the big card on the court.';
         if (bug) { h += '<em class="spc' + cls + '">&#9733; ' + esc(S.ab) + (stx && stx !== 'on' ? ' ' + stx : '') + '</em>'; return; }
         h += '<span class="spc' + cls + '"' + tipA((p.name || 'Bare').split(' ')[0] + ': ' + S.n + (p.spec[k] > 1 ? ' ' + ROMAN[p.spec[k]] : ''), S.ab + '. ' + S.d + how) + '>&#9733; ' + esc(S.ab) + (stx ? ' <em>' + stx + '</em>' : '') + '</span>';
       });
@@ -10296,8 +10315,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var runA = run >= 3 ? 1 + Math.min(0.8, (run - 2) * 0.2) : 1;   // the crowd gets louder with every point of a run
       if (!lgR && !play.replay && specCard(r)) { cutOn = true; play.wait = Math.max(play.wait, 1500); }
       if (lgR && legendCut(r, run)) { cutOn = true; play.wait = Math.max(play.wait, 1500); sfx('cheer', 0.5 * (SND.crowd || 1)); if (arena.cut.tag) setTimeout(function () { sfx('clap', 0.9 * (SND.crowd || 1)); }, 300); }   // Legend: the crowd gets louder too
-      var fireCard = !play.replay ? specFired(r, M.rallies[play.ri]) : null;
-      if (fireCard) { if (cutOn) { var plF = play; setTimeout(function () { if (play === plF && !play.done) fireCard(); }, 1450); play.wait = Math.max(play.wait, 3000); } else { fireCard(); cutOn = true; play.wait = Math.max(play.wait, 1500); } }
       if (!paid) sfx('cheer', (r.win === 0 ? 0.8 : 0.45) * (bigS ? 1.6 : 1) * runA * (SND.crowd || 1)); if (bigS || run >= 4) sfx('clap', 0.8 * runA * (SND.crowd || 1)); if (run >= 5) setTimeout(function () { sfx('chant', 0.9 * (SND.crowd || 1)); }, 700);
     }
     if (arena.fmt !== 6 && !r.sw) {
@@ -10343,7 +10360,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     if (r.sw) { arena.msg = r.tto ? 'TECHNICAL TIMEOUT' : 'SWITCH SIDES'; play.swAt = (arena.clock || 0) + (r.tto ? 1300 : 850); play.wait = r.tto ? 2900 : 2100; arena.sides.forEach(function (sd, si) { sd.forEach(function (pl, j) { pl.tx = NETX + (si === 0 ? -1 : 1) * (7 + j * 8); pl.td = 1.1 + j * 0.05; pl.ritual = null; pl.pose = 'idle'; }); }); addFeed('<div class="setline">' + (r.tto ? 'Technical timeout at 21 points, then switch sides' : 'Switch sides') + '</div>'); if (!play.replay && seenShow(M, play.ri + 1)) play.wait += 1500; }
     if (play.toReq) { play.toReq = false; liveTimeout(); }
-    if (play.fireReq) { play.fireReq = false; liveFire(); }
     updTO();
     mresCheckpoint();   // a watched career match is saved after every rally (src/30c)
     if (arena.ball) arena.ball.z = 0;
@@ -10729,10 +10745,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function envText(e) { if (!e || !e.beach) return 'Indoor: no wind, no sun.'; if (e.venue === 'gym') return 'Indoor sand gym: no wind, no sun, a loud crowd under the lights · Switch sides every 7 points.'; return (e.tod === 'night' ? 'Night under the lights · ' : e.tod === 'sunset' ? 'Sunset · ' : '') + (e.wx === 'hot' ? 'Hot: legs get heavy, tired players fade · ' : e.wx === 'drizzle' ? 'Drizzle: slick ball, more bump sets · ' : e.wx === 'overcast' ? 'Overcast · ' : '') + 'Wind: ' + ['calm', 'breezy', 'windy'][e.str] + (e.str ? (e.wind > 0 ? ' →' : ' ←') : '') + (e.sun ? ' · Sun in the eyes of whoever is on the left side' : '') + ' · Switch sides every 7 points.'; }
   // live timeout: the rest of the match is re-simulated from the current score with your timeout called
   function toLeft() { if (!play || play.done || !play.ri || play.kr || krHeld() || (current && current.view && !current.co)) return 0; var st = play.M.rallies[play.ri - 1].state; return st ? 1 - st.to[0] : 0; }
-  function fireSpec() { var c = C.cm; if (!current || !current.cm || !c || (c.specMode || 'auto') !== 'manual' || !c.spec) return null; var k = Object.keys(c.spec).filter(function (q) { return SPEC[q] && !SPEC[q].pas; })[0]; return k ? SPEC[k] : null; }
-  function fireLeft() { if (!play || play.done || !play.ri || (current && current.view)) return 0; var st = play.M.rallies[play.ri - 1].state; return st && st.fset !== st.s && !(st.fire > 0) ? 1 : 0; }
-  function liveFire() { var k = play.ri; if (!k || !fireLeft()) return; liveResim(k, 'fire'); specFireNow(); var F = fireSpec(); try { addFeed('<div class="setline">' + esc(F ? F.ab : 'Ability') + ' fired: 8 rallies</div>'); } catch (x) {} }
-  function updTO() { var fb = $('fireBtn'), FS = fireSpec(); if (fb) { fb.hidden = !FS; if (FS) { var fl = fireLeft(); fb.disabled = !fl || !!(play && play.fireReq); var fst = play && play.ri ? play.M.rallies[play.ri - 1].state : null; fb.textContent = play && play.fireReq ? 'Firing…' : 'Fire ' + FS.ab + (fl || !fst ? '' : fst.fire > 0 ? ' (on)' : ' (used this set)'); } } krBtnUpd(); var b2 = $('toBtn'); if (!b2) return; var n = toLeft(); b2.disabled = !n || !!(play && play.toReq); b2.textContent = play && play.toReq ? 'Timeout called' : 'Timeout' + (n ? ' (1 left)' : ''); }
+  function updTO() { krBtnUpd(); var b2 = $('toBtn'); if (!b2) return; var n = toLeft(); b2.disabled = !n || !!(play && play.toReq); b2.textContent = play && play.toReq ? 'Timeout called' : 'Timeout' + (n ? ' (1 left)' : ''); }
   /* ---- dropdowns: every select gets an animated menu (a bottom sheet on phones); the real select stays underneath, so forms, labels and saved values work as before ---- */
   var DD = null;
   function ddText(sel) { var o = sel.options[sel.selectedIndex]; return o ? o.textContent : ''; }
@@ -11331,7 +11344,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   $('spdSeg').addEventListener('click', function (e) {
     if (e.target.id === 'pauseBtn') { setPause(!paused); return; }
     if (e.target.id === 'skip') { setPause(false); skipToEnd(); return; }
-    if (e.target.id === 'fireBtn') { if (fireLeft() && play && !play.done) { play.fireReq = true; if (!play.segs) { play.fireReq = false; liveFire(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'krSkip') { tlrSkip(); return; }
     if (e.target.id === 'krMode') { krManualSet(!krManual()); return; }
     if (e.target.id === 'krBtn') { if (play && play.krReq && !play.kr) play.krReq = false; else if (krCan()) play.krReq = true; krBtnUpd(); return; }
@@ -13428,8 +13440,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function mresCheckpoint() {
     if (!mresLive()) return;
     var k = play.ri; MRES.k = k; MRES.cp = mresCp(k ? MRES_M.rallies[k - 1] : null);
-    MRES.req = { to: !!play.toReq, fire: !!play.fireReq }; MRES.plan = mresClone(current.plan);
-    if (KR_POOL.M === MRES_M) MRES.wp = { max: KR_POOL.max, left: KR_POOL.left, tb: KR_POOL.tb || 0 };
+    MRES.req = { to: !!play.toReq }; MRES.plan = mresClone(current.plan);
+    if (KR_POOL.M === MRES_M) MRES.wp = { max: KR_POOL.max, left: KR_POOL.left, tb: KR_POOL.tb || 0, pr: KR_POOL.pr || 0 };
     mresWrite();
   }
   // Key rallies (src/22): her picks as she gave them, saved after each one she commits, and the decided key rally put on
@@ -13453,7 +13465,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // the rally and what changed. The one place this is done: live (below) and when a saved match is replayed.
   function matchResim(M, k, why, plan, fmt, len) {
     var from = { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k) };
-    if (why === 'fire') from.fire = true; else if (why === 'timeout') from.forceTO = true;
+    if (why === 'timeout') from.forceTO = true;   // an older save's fired ability ('fire') changes nothing since Dec 16 (6B)
     var M2 = seededSim(M.us, M.them, fmt, plan, len, resimSeed(M, k, why), from);
     M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
   }
@@ -13495,10 +13507,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!M) { mresAuto(R, L); return; }
     MRES = R; launchMatch(Object.assign({}, L, { M: M, us: M.us, them: M.them, plan: mresClone(plan) })); MRES_M = M;
     mresSkipTo(R.k);
-    if (R.wp) KR_POOL = { M: M, max: R.wp.max, left: R.wp.left, tb: R.wp.tb > 0 ? 1 : 0 };
+    if (R.wp) KR_POOL = { M: M, max: R.wp.max, left: R.wp.left, tb: R.wp.tb > 0 ? 1 : 0, pr: Math.max(0, Math.min(KR_PRESS.n, R.wp.pr | 0)) };
     var kl = R.acts.filter(function (a) { return a.t === 'kr' && a.k >= R.k; }).pop();   // a decided key rally not seen yet: it plays as its replay, and can't be taken again
     if (kl && play && !play.done) { play.krLast = kl.k; play.krCi = Math.max(0, M.us.findIndex(function (p) { return p.isEli; })); play.krHist = kl.hist || []; }
-    if (play && !play.done) { play.toReq = !!R.req.to; play.fireReq = !!R.req.fire; updTO(); }
+    if (play && !play.done) { play.toReq = !!R.req.to; updTO(); }
     if (R.kr && play && !play.done && R.kr.k === R.k && play.ri === R.k) { var pre = R.kr; MRES.kr = null; krStart({ picks: pre.picks, hist: pre.hist || [], auto: pre.auto || null }); }   // back into her key rally, at her next decision (even if Options > Key rallies is Off now: her picks stand)
     else { if (R.kr) MRES.kr = null; mresCheckpoint(); }
     krBtnUpd();
@@ -16041,7 +16053,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var done = src.sets.filter(function (s, i) { return i < first.set; }).map(function (s) { return s[0] + '-' + s[1]; });
     $('setsTxt').textContent = 'Set ' + (first.set + 1) + (one && done.length ? ' · ' + done.join(', ') : '');
     $('feed').innerHTML = ''; $('feed2').innerHTML = ''; $('xpBar').hidden = true; $('result').hidden = true; $('live').hidden = true; $('coachStatus').textContent = '';
-    ['toBtn', 'fireBtn'].forEach(function (id) { var b = $(id); if (b) { b.dataset.hlHid = b.hidden ? '1' : ''; b.hidden = true; } });
+    ['toBtn'].forEach(function (id) { var b = $(id); if (b) { b.dataset.hlHid = b.hidden ? '1' : ''; b.hidden = true; } });
     addFeed('<div class="setline">' + esc(one ? (opts.title || 'Highlight') + ': ' + (opts.why || '') : 'Coach\'s Corner: ' + hlEvTxt(src) + ' vs ' + src.opp) + '</div>');
     hlBar(); A.hidden = false;
     setSpeed(one ? 0.5 : 1); $('pauseBtn').textContent = 'Pause'; $('pauseBtn').setAttribute('aria-pressed', 'false');
@@ -16075,7 +16087,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!HLR) return; var back = HLR.back; HLR = null;
     loopId++; ambStop(); play = null; current = null; arena.ball = null;
     ['hlTop', 'hlBot'].forEach(function (id) { var el = $(id); if (el) el.remove(); });
-    ['toBtn', 'fireBtn'].forEach(function (id) { var b = $(id); if (b) { b.hidden = b.dataset.hlHid === '1'; delete b.dataset.hlHid; } });
+    ['toBtn'].forEach(function (id) { var b = $(id); if (b) { b.hidden = b.dataset.hlHid === '1'; delete b.dataset.hlHid; } });
     if (keep) return;
     $('arena').hidden = true; cmBusy = false; renderCM();
     var f = back && $(back); if (!f) return;

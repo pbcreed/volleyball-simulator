@@ -6,11 +6,11 @@
   // counts only the longer looks at the block on her own attack (12C: the one What if that changes anything in the rally),
   // so playing by hand can't take that look on every swing. tb: take-backs used (the Dec 11 Take back, gone Dec 16; still read from older match saves).
   // The pool is kept here for the match being watched. Nothing else in the real rally changes.
-  var KR_PN = 24, KR_POOL = { M: null, max: 0, left: 0, tb: 0 };
+  var KR_PN = 24, KR_POOL = { M: null, max: 0, left: 0, tb: 0, pr: 0 };   // pr: her ability presses this match (Eli, Dec 16, 6B)
   function krPoolMax(p, plan) { return 2 + Math.round(4 * iqW(p || {}, plan || {})); }
   function krPool() {
     var K = play.kr, M = play.M;
-    if (KR_POOL.M !== M) { var mx = krPoolMax(M.us[K ? K.ci : play.krCi || 0], current && current.plan); KR_POOL = { M: M, max: mx, left: mx, tb: 0 }; }
+    if (KR_POOL.M !== M) { var mx = krPoolMax(M.us[K ? K.ci : play.krCi || 0], current && current.plan); KR_POOL = { M: M, max: mx, left: mx, tb: 0, pr: 0 }; }
     return KR_POOL;
   }
   // how foggy her read is at this decision (krSigma: 0.15 sharp to about 1.25), and how clearly things she reads are drawn
@@ -239,6 +239,7 @@
   function krCommit() {
     var K = play && play.kr, d = K && K.d; if (!d || !krReady()) return;
     var s = K.sel, ch = krChoice(d, s);
+    if (ch.press) krPool().pr = (krPool().pr || 0) + 1;   // 6B: a press is spent when the pick is made
     if (d.kind === 'attack' || d.kind === 'adjust') { K.lastTech = ch.tech; K.lastAim = ch.aim || null; }
     K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s), lbl: kcPickLbl(d, ch), sk: krSkillOf(d), rd: krReadOf(d), alt: d.alt ? ch.alt || null : undefined });   // rd: what she read they would do, for the read check (4B)
     KRV.fb = null;

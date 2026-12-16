@@ -459,7 +459,6 @@ main:not([data-tab="cm"]) #cmRoot { display: none !important; }
 #askSheet .sheet { z-index: 151; } #askSheet .sheetbg { z-index: 150; }
 .askg { display: flex; flex-direction: column; gap: 6px; border: 2px solid var(--line); border-radius: var(--r); padding: 10px; background: var(--panel); }
 .askg .px { font-size: 9px; }
-#fireBtn[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 
 #guideBox { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); top: 12px; width: min(420px, calc(100vw - 20px)); background: var(--panel, #fff); color: var(--ink, #222); border: 3px solid var(--line); border-radius: 4px; box-shadow: 0 6px 0 rgba(0,0,0,.25); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 #guideBox[hidden] { display: none !important; }
