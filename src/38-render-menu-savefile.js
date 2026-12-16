@@ -54,6 +54,8 @@
       '<div class="orow2"><span>Feedback' + infoChip('Feedback', 'Copies a short report (the build, your screen size and any page errors, never your save) to paste into a message to the person who sent you this game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap">' + (FEEDBACK_URL ? '<a class="btn" href="' + esc(FEEDBACK_URL) + '" target="_blank" rel="noopener">Send feedback</a>' : '') + '<button type="button" class="btn ghost" data-mmo="fb">Copy report</button></span></div>' +
       (IO.fb ? '<textarea readonly rows="6" style="width:100%" aria-label="Feedback report">' + esc(IO.fb) + '</textarea>' : '') +
       (TESTER_BUILD ? '' : tg('tester', testerOn(), 'Tester view' + infoChip('Tester view', 'Hides the Quest Log and postgame notes, so the game shows what a tester sees. Your saves are not changed. Turn it off to bring everything back.'))) +
+      '<div class="orow2"><span>What\'s new' + infoChip('What\'s new', 'Version ' + esc(GAME_VERSION) + '. What changed in each version, in plain words.') + '</span><button type="button" class="btn ghost" data-mmo="wn" aria-pressed="' + IO.wn + '">' + (IO.wn ? 'Hide' : esc(GAME_VERSION)) + '</button></div>' +
+      (IO.wn ? '<div class="mini" id="wnList" style="max-height:40vh;overflow:auto;text-align:left">' + PATCH_NOTES.map(function (n) { return '<b>' + esc(n.v) + ' \u00b7 ' + esc(n.d) + '</b><ul style="margin:2px 0 8px 16px;padding:0">' + n.l.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>'; }).join('') + '</div>' : '') +
       '<div class="mini">' + esc(GAME_BUILD) + '</div>' +
       (IO.pend ? '<div class="orow2"><span>' + esc(IO.pendTxt) + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn" data-mmo="impgo">Replace</button><button type="button" class="btn ghost" data-mmo="impno">Cancel</button></span></div>' : '') +
       (IO.msg ? '<div class="mini" id="ioMsg" aria-live="polite">' + esc(IO.msg) + (IO.copy ? ' <button type="button" class="btn ghost" data-mmo="copy">Copy save instead</button>' : '') + '</div>' : '') +
@@ -79,7 +81,7 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
     try { navigator.clipboard.writeText(t).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
   }
   /* ---------- save file export / import ---------- */
-  var IO = { msg: '', pend: null, pendTxt: '', copy: false, fb: '', dl: null };
+  var IO = { msg: '', pend: null, pendTxt: '', copy: false, fb: '', dl: null, wn: false };
   var SAVE_APP = 'eli-volley-career', SAVE_FMT = 1, GAME_VER = 107;
   function ioPack() { return JSON.stringify({ app: SAVE_APP, format: SAVE_FMT, game: GAME_VER, exported: new Date().toISOString(), career: C, highlights: HL }, null, 1); }
   function ioRedraw() { if ($('mmOpt') && !$('mmOpt').hidden) $('mmOpt').innerHTML = mmOptHtml(); }
@@ -179,7 +181,8 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
       else if (k === 'look') { cmLookPref = LOOK_PREF[(LOOK_PREF.indexOf(cmLookPref) + 1) % LOOK_PREF.length]; try { localStorage.setItem('eli-look', cmLookPref); } catch (x) {} if (C.cm) renderCM(); }
       else if (k === 'kr') { try { localStorage.setItem(KR_PREF_KEY, KR_PREFS[(KR_PREFS.indexOf(krPref()) + 1) % KR_PREFS.length]); } catch (x) {} krBtnUpd(); }
       else if (k === 'vis') { mmClose(); if ($('visPanel').hidden) $('visBtn').click(); return; }
-      else if (k === 'close') { $('mmOpt').hidden = true; IO.msg = ''; IO.fb = ''; IO.pend = null; return; }
+      else if (k === 'close') { $('mmOpt').hidden = true; IO.msg = ''; IO.fb = ''; IO.pend = null; IO.wn = false; return; }
+      else if (k === 'wn') { IO.wn = !IO.wn; ioRedraw(); return; }
       else if (k === 'fb') { feedbackCopy(); return; }
       else if (k === 'tester') { try { localStorage.setItem(TESTER_KEY, testerOn() ? '0' : '1'); } catch (x) {} testerApply(); mmShowcase(mmCur); }
       else if (k === 'export') { ioExport(); return; }

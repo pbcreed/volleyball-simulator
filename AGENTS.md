@@ -17,6 +17,7 @@ Rules for Claude, ChatGPT/Codex and any other assistant. Read this file in full 
 | `docs/realism.md` | Real volleyball numbers with sources, and where today's engine differs | Before you change balance numbers, the match engine's rates or the spatial model's physics |
 | `docs/playing.md` | How to play the game with `npm run play` | You run or change the career playtest |
 | `docs/art-style.md` | The game art's palette, sprite sizes, outline, light, poses and juice | Before you change sprites, layers, court drawing or effects |
+| `docs/patch-notes.md` | The player version and patch notes, in players' words | The nightly run writes it. Read it to see what players were told |
 | `docs/suggestions.md` | Findings and ideas waiting for Eli | You have findings or ideas to log |
 
 Don't copy information from one file into another. Link to it instead.
@@ -40,6 +41,7 @@ This repo was recreated on December 5, 2026, and its pull request numbers restar
 | `desktop/electron/`, `desktop/tauri/` | Desktop test builds. Both load `game/index.html` unchanged. |
 | `.github/workflows/` | `check.yml`: `npm test` (3 pieces, `--shard`) and the match-stats balance check (4 pieces; every count must equal the baseline), all run side by side, then one `saves` result that needs both, on pull requests, merges to `main` and by hand; a change to `.md` files only passes without the game tests. `desktop.yml`: Windows and Mac builds, by hand only. `docs-upkeep.yml`: merges docs-only pull requests and fixes `.md`-only conflicts. |
 | `tools/docs-upkeep/` | The conflict fixer. Try it with `DRY_RUN=1 bash tools/docs-upkeep/fix-doc-conflicts.sh <branch>`. |
+| `tools/patch-notes.js` | `npm run build` first turns `docs/patch-notes.md` into `src/10a-patch-notes.js` (the player version `GAME_VERSION`, the build line and the "What's new" list in Options). Never edit that part by hand. The player version (`0.MINOR.PATCH` until release) is separate from the internal save version (the fixtures). |
 | `tools/build.js`, `tools/split.js` | `npm run build` joins `src/` into `game/index.html`. `npm run split` copies a direct edit of `game/index.html` back into `src/`. |
 | `tools/code-map.js` | `npm run map -- <word>` lists sections and functions with their `src/` part and line number. Use it to find code instead of reading whole parts. |
 | `tools/readability/` | Blind quiz of match clips. Re-run it after any sprite, animation or court-effect change. |
@@ -58,6 +60,7 @@ The live claude.ai version (https://claude.ai/artifact/TcVAgkJbxQByWYB9u6gA2C) r
    - `**Needs from Eli:** a decision: <the question, with the options>`
    - `**Needs from Eli:** a playtest: <what to try and what to look for>`
 5. **Update only the docs your change makes wrong,** in the same pull request, and only in their one home:
+   - something a player will notice (a new feature, a visible fix, a changed number) → a **Player-facing changes** heading in the pull request description, one plain sentence each, in players' words ("Key Rallies: you now see the block before she swings"). Write "none" for a change players won't see. Don't edit `docs/patch-notes.md`: the nightly run copies the day's merged lines into it and bumps the version
    - a decision Eli made → a **Decisions** heading in the pull request description, one line each (date, decision, Eli). Don't edit `docs/decisions.md`: the nightly run copies the day's merged **Decisions** into it.
    - a changed system, number or data shape → `docs/handoff.md` (or `docs/key-rallies-systems.md` for Key Rallies, match dice, Legend and IQ)
    - findings or ideas → `docs/suggestions.md` (author, date, version, evidence, and whether you saw it in play or read it in the source). Get Eli's approval before implementing one.
@@ -144,13 +147,13 @@ Reuse statistical baselines that already passed (in `docs/handoff.md` and `docs/
   - touch a decision on the "waiting on Eli" list.
 
   A reasonable fix that fits an approved item counts. **Art fixes** (stray pixels, colors, alignment on approved frames) count too, if they follow **Rules for the art**. New poses and new art wait for Eli.
-- **Claude's nightly run** applies these rules to open pull requests, updates roadmap statuses from what merged that day, copies the **Decisions** sections of that day's merged pull requests into `docs/decisions.md` (log lines, and moves settled open questions), lists what it merged under **While you were away** at the top of `docs/roadmap.md` (replacing the previous one), and sends Eli a short morning digest of what was merged and what's waiting on him.
+- **Claude's nightly run** applies these rules to open pull requests, updates roadmap statuses from what merged that day, copies the **Decisions** sections of that day's merged pull requests into `docs/decisions.md` (log lines, and moves settled open questions), copies their **Player-facing changes** into `docs/patch-notes.md` under a new version (a new minor, such as 0.13.0, if anything is a new feature; a patch, such as 0.12.1, if only fixes and polish; nothing changes if no pull request had any), runs `npm run build` and sends that as a small pull request with the game's tests (it is the one change the nightly run makes to `src/` and `game/index.html`), lists what it merged under **While you were away** at the top of `docs/roadmap.md` (replacing the previous one), and sends Eli a short morning digest of what was merged and what's waiting on him. The digest also holds a **Daily roundup**: one plain line for each thread that finished that day, saying what it did (from the merged pull requests and the threads' final replies).
 - **Everything else: Eli merges.**
 
 ## Nightly playtest
 - Every night a scheduled Claude session, started fresh each night, plays two careers with different strategies (one computer, one phone) using `npm run play`, and commits a plain-language report to `reports/nightly/YYYY-MM-DD.md` on the `claude/nightly-playtest` branch. It runs `npm test` only if `main` changed since the last report: GitHub already ran it on every merge.
 - The script lives on `main`, so the nightly run tests the newest game. The branch holds only reports and takes `main` in before each run.
-- The nightly session never edits the game (`src/` or `game/index.html`). Eli reads the reports and decides. Any assistant may pick up a reported bug in its own pull request.
+- The nightly session never edits the game (`src/` or `game/index.html`), except the generated patch-notes part through `npm run build` (see above). Eli reads the reports and decides. Any assistant may pick up a reported bug in its own pull request.
 
 ## Rules for the code
 - **Old saves must always load.** The save is `localStorage['eli-career']`. New fields need defaults (see `cleanC` and the other `clean*` functions). Never rename or remove a saved field without migration code. Add a fixture for any new save shape.
