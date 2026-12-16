@@ -16,7 +16,7 @@
     R.classList.toggle('courtbg', cmHomeBg()); R.classList.toggle('homebg', cmTab === 'home' && cmHomeBg()); R.classList.toggle('phhome', cmTab === 'home' && !cmBusy && ph);
     var T = { home: cmHomeHtml, train: cmTrainScreen, cal: cmCalScreen, team: cmTeamScreen, career: cmCareerScreen, inbox: cmInboxScreen }[cmTab] || cmHomeHtml;
     $('cmScreen').innerHTML = T(); $('cmNav').innerHTML = cmNavHtml(); guideRefresh(); scrAnim('cm', cmTab, cmTab === 'train' ? cmSubV : '');
-    if (cmWeekHeld(CM)) $('cmScreen').querySelectorAll('[data-act="week"],[data-act="toevent"],[data-act="practice"]').forEach(function (b2) { b2.disabled = true; });
+    if (cmWeekHeld(CM)) $('cmScreen').querySelectorAll('[data-act="week"],[data-act="toevent"]').forEach(function (b2) { b2.disabled = true; });
     var ibo = !ph && IBX_OPEN && !cmBusy; R.classList.toggle('ibopen', ibo);   // the Inbox drawer (src/34): filled only while open, read when opened
     $('cmInbox').innerHTML = ibo ? '<button type="button" class="ibx-x" data-ibx aria-label="Close the Inbox">&#10005;</button>' + inboxHtml(CM, bubble, 'cm') : ''; if (ibo) inboxSeen(CM);
     tickDraw('cm');

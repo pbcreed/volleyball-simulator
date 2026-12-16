@@ -84,15 +84,14 @@
   function subTabs(list, cur, at) { return '<div class="subtabs" role="tablist">' + list.map(function (s) { return '<button type="button" role="tab" class="stab' + (cur === s[0] ? ' on' : '') + '" aria-selected="' + (cur === s[0]) + '" ' + at + '="sub" data-v="' + s[0] + '">' + s[1] + (s[2] ? '<i class="sdot" aria-label="needs attention"></i>' : '') + '</button>'; }).join('') + '</div>'; }
   function scrHead(title, tabs) { return '<div class="scrhd"><h1 class="scrT">' + title + '</h1>' + (tabs || '') + '</div>'; }
   function cmTrainScreen() {
-    var c = CM; cmBodyFix(c); var rest = trLoad(c.tr || {}) <= 0, PF = cmPracNow(), S = cmShopCfg(c);
-    var subs = [['hours', 'Hours'], ['week', 'Week'], ['body', 'Body'], ['abil', 'Abilities', !c.proj && abReady(c).length > 0], ['spec', 'Specialization', cmSpecDue(c)], ['prac', 'Practice', !PF && !c.inj && !rest], ['shop', S.key === 'bud' ? 'Club shop' : S.key === 'nil' ? 'NIL' : 'Shop']];
+    var c = CM; cmBodyFix(c); var S = cmShopCfg(c);
+    var subs = [['hours', 'Hours'], ['week', 'Week'], ['body', 'Body'], ['abil', 'Abilities', !c.proj && abReady(c).length > 0], ['spec', 'Specialization', cmSpecDue(c)], ['shop', S.key === 'bud' ? 'Club shop' : S.key === 'nil' ? 'NIL' : 'Shop']];
     if (!subs.some(function (s) { return s[0] === cmSubV; })) cmSubV = 'hours';
     var sub = cmSubV, body;
     if (sub === 'body') body = '<section class="panel"><div class="ptitle">Body' + infoChip('Body', 'Height and [[reach]] come from growth; [[vert|vertical]], [[str|strength]], [[spd|sand speed]] and [[cond|conditioning]] come from the hours. Each tile compares her with a typical player at her level.') + '</div>' + cmBodyHtml(c) + '<div class="row">' + unitsBtn() + '</div></section>';
     else if (sub === 'abil') body = abPanelHtml(c, 'Lily', 'data-act');
     else if (sub === 'week') body = cmWeekPlanHtml(c);
     else if (sub === 'spec') body = specPanelHtml(c);
-    else if (sub === 'prac') { var SS = CM_SESS[c.plan.focus] || CM_SESS.balanced; body = c.inj || rest ? '<section class="panel"><div class="mini">No practice this week (' + (c.inj ? 'injured' : 'rest week') + ').</div></section>' : PF ? cmPracDoneHtml() : '<section class="panel sess"><div class="ptitle">' + cmMon(c.week) + ' practice · ' + SS[0].charAt(0) + SS[0].slice(1).toLowerCase() + '</div><div class="mini">' + SS[1] + '</div>' + cmGradeHtml(SS[2]) + '<button type="button" class="btn big wide" data-act="practice">' + icon('ball', 14) + ' Watch practice</button></section>'; }
     else if (sub === 'shop') body = cmShopHtml();
     else body = stripHtml('cm', c.tr, 'Lily', '<span class="bchip coachN" tabindex="0"' + tipA('Coach', cmCoachTip(c)) + '>Coach\'s note</span>') + trPanelHtml('cm') + '<section class="panel">' + dsubHtml(c, 'data-act') + '</section>';   // defense's three skills sit with the hours (Eli, Dec 15)
     return cmAlertHtml('train') + scrHead('Training', subTabs(subs, sub, 'data-act')) + body;
@@ -101,10 +100,9 @@
 
   /* ---- hours panel: a table on the computer, compact rows on the phone ---- */
   function trSumHtml(D) {
-    var R = D.R, B = R.B, o = D.T.o, eA = clamp(o.energy + R.dE, 0, 100), rk = R.risk * 100, w = o === C.cm ? 'cm' : 'ec', PF = w === 'cm' ? cmPracNow() : null;
+    var R = D.R, B = R.B, o = D.T.o, eA = clamp(o.energy + R.dE, 0, 100), rk = R.risk * 100, w = o === C.cm ? 'cm' : 'ec';
     return '<div class="trm"><b class="tt" tabindex="0"' + tipA('Hours this week', (Math.round(R.L * 2) / 2) + ' of ' + B + ' hours. See [[budget|hours budget]].' + (R.over > 0 ? '\nOver by ' + (Math.round(R.over * 2) / 2) + ' h: [[energy]] drains faster and [[injury]] risk climbs steeply.' + (w === 'ec' ? ' For Bare the extra hours also come out of family and work.' : '') : '')) + '>' + (Math.round(R.L * 2) / 2) + ' / ' + B + ' h</b><span class="trbar' + (R.over > 0 ? ' over' : '') + '"><i style="width:' + clamp(R.L / (B * 1.6) * 100, 0, 100) + '%"></i><s style="left:' + (100 / 1.6) + '%"></s></span></div>' +
       '<div class="echips"><span class="echip" tabindex="0"' + tipA('Energy ' + Math.round(o.energy) + ' → ' + Math.round(eA), energyTip(o, D.T.t, D.T.ctx, R)) + '>Energy ' + Math.round(o.energy) + ' → ' + Math.round(eA) + '</span><span class="echip ' + (rk >= 3 ? 'bad' : rk >= 1.5 ? 'warn' : 'dark') + '" tabindex="0"' + tipA('Injury risk this week', riskTip(o, D.T.t, D.T.ctx, R)) + '>Injury risk ' + (rk < 0.95 ? rk.toFixed(1) : Math.round(rk)) + '%</span>' +
-      (PF ? '<span class="echip ok" tabindex="0"' + tipA('Practice grade ' + PF.g, CM_FORMT[PF.g] + ' It counts for every training week this month. See [[practice|practice grade]].') + '>Practice ' + PF.g + ' · ' + (PF.mult >= 1 ? '+' : '') + Math.round((PF.mult - 1) * 100) + '% XP</span>' : '') +
       (R.over > 0 ? '<span class="echip bad">+' + (Math.round(R.over * 2) / 2) + ' h over</span>' : '') + '</div>';
   }
   function trNow(o, k) {
