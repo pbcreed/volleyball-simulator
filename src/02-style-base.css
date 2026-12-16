@@ -729,3 +729,5 @@ html[data-lay="desk"] .tipQ, #arena.tiplive .tipQ { display: none !important; }
 #arena #krPanel #krOpts.fan.fan.fan .btn.krPress .krErr { color: #ffb3a8; }
 #arena #krPanel #krOpts.fan.fan.fan .btn.krPress[aria-pressed="true"] .krErr { color: #fff; }
 #arena #krPanel #krOpts.fan.fan.fan .krLock { background: #141b2c; color: #ff8f80; padding: 5px 14px; }
+/* Eli, Dec 16 (3): the play-by-play tags (bottom left) stay up through a key rally's decisions and steps, as in the match */
+body.stadium-on #arena.stadium.stui:has(#krPanel:not([hidden])) #ticker { opacity: 1; }
