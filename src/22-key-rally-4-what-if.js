@@ -236,12 +236,23 @@
     figs.forEach(function (o) { g.globalAlpha = (o.her ? 0.6 : 0.45) * (cl || 1); mqDraw(g, o.X, o.Y, o.ci, o.pose, o.f, now, null, o.her); });
     g.restore();
   }
+  // Eli, Dec 16 (8 Other, "playing defense should feel more rewarding"; Stage 3, A): her side's chance to keep each of
+  // their shots up from where she stands and the block she called, as a whole percent of the balls that got past the block
+  // and came in (atkOdds, d.odds: no dice). Worked out when she commits, shown only after the ball (krOutcome), never before.
+  function krDigOdds(d, ch) {
+    if (!d.odds || !ch.tech) return null;
+    var o = null; try { o = d.odds(ch.tech, ch.spot || null); } catch (x) { o = null; }
+    if (!o) return null;
+    var r = {}, any = false; Object.keys(o).forEach(function (t) { var a = o[t], n = a ? a.up + a.kill : 0; if (n > 1e-6) { r[t] = Math.round(100 * a.up / n); any = true; } });
+    return any ? r : null;
+  }
   function krCommit() {
     var K = play && play.kr, d = K && K.d; if (!d || !krReady()) return;
     var s = K.sel, ch = krChoice(d, s);
     if (ch.press) krPool().pr = (krPool().pr || 0) + 1;   // 6B: a press is spent when the pick is made
     if (d.kind === 'attack' || d.kind === 'adjust') { K.lastTech = ch.tech; K.lastAim = ch.aim || null; }
-    K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s), lbl: kcPickLbl(d, ch), sk: krSkillOf(d), rd: krReadOf(d), alt: d.alt ? ch.alt || null : undefined });   // rd: what she read they would do, for the read check (4B)
+    var dg = d.kind === 'defend' ? krDigOdds(d, ch) : null;   // Eli, Dec 16 (Stage 3, A): her dig odds, worked out now, shown after the ball
+    K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s), lbl: kcPickLbl(d, ch), sk: krSkillOf(d), rd: krReadOf(d), alt: d.alt ? ch.alt || null : undefined, dg: dg || undefined });   // rd: what she read they would do, for the read check (4B)
     KRV.fb = null;
     K.d = null; krOverOff();
     if (!ST.on && LAY() !== 'desk') { var cr = $('court').getBoundingClientRect(); if (cr.top < 0 || cr.bottom > innerHeight) $('court').scrollIntoView({ block: 'start', behavior: krScrollB() }); }   // phone: watch the step it leads to (review fix)

@@ -146,7 +146,7 @@
     };
     // how far from her pick it was played or came down (left out under 0.2 m: a zone's own spot says nothing new)
     var dist = function (lab) { if (!ball || !h.pt) return ''; var m = Math.sqrt(Math.pow(ball.x - h.pt.x, 2) + Math.pow(ball.y - h.pt.y, 2)); return m < 0.2 ? '' : ' ' + m.toFixed(1) + ' m from ' + lab + '.'; };
-    var k = h.kind, e, o, read = null, mine = false, called = null, swTo = null;
+    var k = h.kind, e, o, read = null, mine = false, called = null, swTo = null, pcOut = null;
     if (k === 'receive') {
       e = find(function (x) { return x.a === 'serve' || x.a === 'serr' || x.a === 'ace'; });
       if (find(function (x) { return x.a === 'serr'; })) { w.push('Their serve went out.'); good = true; }
@@ -168,15 +168,17 @@
         if (e.adj) { var tsw = krShotW(e); swTo = 'They switched › ' + tsw.charAt(0).toUpperCase() + tsw.slice(1); }   // Eli, Dec 15: the shot they switched to
         ball = flightOf(1, ['attack']);
         o = find(function (x) { return x.a === 'block' || x.a === 'dig' || x.a === 'kill' || x.a === 'aerr' || x.a === 'net' || x.a === 'whistle'; });
+        var pc = h.dg && e.dir && h.dg[e.dir] != null ? h.dg[e.dir] : null; pcOut = pc;   // Stage 3: her side's dig odds on the shot that came, after the ball
         if (!o) { good = null; }
         else if (o.a === 'block' && me(o)) { w.push(o.cover ? 'You got a touch on it at the net.' : 'You blocked it.'); good = true; mine = true; }
         else if (o.a === 'block') { w.push(nm(o.s, o.i) + ' blocked it.'); good = true; }
-        else if (o.a === 'dig' && me(o)) { w.push('You dug it, ' + KR_Q[o.q] + '.' + (dist('your spot') ? ' It came' + dist('your spot') : '')); good = true; mine = o.q > 0; }
-        else if (o.a === 'dig') { w.push(nm(o.s, o.i) + ' dug it.' + (dist('your spot') ? ' It came' + dist('your spot') : '')); good = true; }
+        else if (o.a === 'dig' && me(o)) { w.push('You dug it, ' + KR_Q[o.q] + '.' + (dist('your spot') ? ' It came' + dist('your spot') : '') + (pc != null ? ' You had a ' + pc + '% chance.' : '')); good = true; mine = o.q > 0; }
+        else if (o.a === 'dig') { w.push(nm(o.s, o.i) + ' dug it.' + (dist('your spot') ? ' It came' + dist('your spot') : '') + (pc != null ? ' Your side had ' + pc + '%.' : '')); good = true; }
         else if (o.a === 'kill' && o.tool) { w.push('It came off the block and out.'); good = false; }   // a tool: the ball mark is out of the court, and that is right
         else if (o.a === 'kill' && o.shankLost) { w.push('Dug, but shanked out of reach.'); good = false; }
         else if (o.a === 'kill' && beat) { w.push(beat.i === K.ci ? (beat.hard ? 'Right at you, but too hard to control: off your arms.' : 'You got to it, but it came off your arms.') : 'It went to ' + nm(beat.s, beat.i) + ', ' + (beat.hard ? 'too hard to control.' : 'who got there but couldn\'t control it.')); good = false; }   // she was in time: the hitter won the duel
         else if (o.a === 'kill') { w.push('It went down' + (dist('your spot') || '.')); good = false; }
+        if (o && o.a === 'kill' && !o.tool && pc != null) w.push('Your side had ' + pc + '% to keep it up.');
         else if (o.a === 'aerr') { w.push('It went out.'); good = true; }
         else { w.push('Fault at the net.'); good = o.s === 1; }
       } else w.push('No attack came: ' + (find(function (x) { return x.a === 'over'; }) ? 'they sent it over.' : 'the rally ended first.'));
@@ -231,7 +233,7 @@
         good = r2 ? r2.a === 'kill' : null;
       }
     }
-    return { n: n, txt: w.join(' '), pick: h.pt, ball: ball, good: good, read: read, mine: mine, called: called, swTo: swTo };   // read: her read came true (4B); mine: her own touch won the ball (6B)
+    return { n: n, txt: w.join(' '), pick: h.pt, ball: ball, good: good, read: read, mine: mine, called: called, swTo: swTo, pc: pcOut };   // read: her read came true (4B); mine: her own touch won the ball (6B)
   }
   // 2B on either court: her pick (gold, dashed), where the ball went (a ring, green or red) and a line between them
   // what her last pick led to (Eli, Dec 8): a ball mark where the ball went, a pixel check (green) or cross (red) above it,
