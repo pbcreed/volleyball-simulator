@@ -109,7 +109,7 @@
     if (!T.length) return null;
     var tgt = E.base + (CM_RB[rd] || 0) + (rnd() * 4 - 2), big = rd === 'Final' || rd === 'Semifinal';
     var rv = T.filter(function (t) { return cmRivalOf(c, t); });
-    if (rv.length && rnd() < (big || E.kind === 'dual' ? 0.45 : 0.22)) { var rt = rv[Math.floor(wdR(W) * rv.length)]; return { t: rt, riv: cmRivalOf(c, rt), tgt: tgt }; }
+    if (rv.length && rnd() < (big || E.kind === 'dual' ? RV_SET.meetBig : RV_SET.meet)) { var rt = rv[Math.floor(wdR(W) * rv.length)]; return { t: rt, riv: cmRivalOf(c, rt), tgt: tgt }; }
     var wt = T.map(function (t) { var d = (t.o - tgt) / 1.5; return Math.exp(-d * d) + 1e-6; }), sum = wt.reduce(function (a, b) { return a + b; }, 0), r = wdR(W) * sum, j = 0;
     while (j < wt.length - 1 && (r -= wt[j]) > 0) j++;
     return { t: T[j], riv: cmRivalOf(c, T[j]), tgt: tgt };
