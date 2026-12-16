@@ -705,3 +705,21 @@ body.wd-on { overflow: hidden; }
 html[data-lay="desk"] .tipQ, #arena.tiplive .tipQ { display: none !important; }
 .krWhy { display: block; margin-top: 2px; }
 
+/* Eli, Dec 16 (1A): the key rally's choices fanned out beside her on the match view (krFan), slanted bars like an ink menu */
+#arena #krPanel #krOpts.fan.fan.fan { position: fixed; z-index: 97; display: flex; flex-direction: column; gap: 4px; flex-wrap: nowrap; width: max-content; pointer-events: auto; }
+#arena #krPanel #krOpts.fan.fan.fan[data-side="l"] { align-items: flex-end; }
+#arena #krPanel #krOpts.fan.fan.fan[data-side="up"] { align-items: center; }
+#arena #krPanel #krOpts.fan.fan.fan .btn { margin: 0; padding: 7px 22px 7px 16px; min-height: 0; border: 0; border-radius: 0; background: #141b2c; color: #e9eef7; font: 700 15px/1.1 var(--f-body); text-transform: none; letter-spacing: 0; text-align: left;
+  clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, .45)); transition: margin .12s; }
+#arena #krPanel #krOpts.fan.fan.fan[data-side="l"] .btn { margin-right: var(--o, 0px); }
+#arena #krPanel #krOpts.fan.fan.fan[data-side="r"] .btn { margin-left: var(--o, 0px); }
+#arena #krPanel #krOpts.fan.fan.fan .btn::before { content: none; }
+#arena #krPanel #krOpts.fan.fan.fan .btn:hover, #arena #krPanel #krOpts.fan.fan.fan .btn:focus-visible { background: #22304f; }
+#arena #krPanel #krOpts.fan.fan.fan .btn[aria-pressed="true"] { background: var(--sand); color: #141b2c; }
+#arena #krPanel #krOpts.fan.fan.fan .btn .kn { display: inline-block; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: #2c3a5a; color: #e9eef7; opacity: 1; font-size: 11px; line-height: 18px; text-align: center; }
+#arena #krPanel #krOpts.fan.fan.fan .btn[aria-pressed="true"] .kn { background: #141b2c; color: var(--sand); }
+#arena #krPanel #krOpts.fan.fan.fan .btn i { display: none; }
+.krErr { font-style: normal; font-size: .8em; margin-left: 12px; opacity: .8; }
+#arena #krPanel #krOpts.fan.fan.fan .krErr { color: #9fd3ff; opacity: 1; }
+#arena #krPanel #krOpts.fan.fan.fan .btn[aria-pressed="true"] .krErr { color: #141b2c; }
+#krPanel.busy #krOpts.fan { display: none !important; }

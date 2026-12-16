@@ -397,7 +397,9 @@
           hp.z = zh; meet(s, hi, hp, zh, Ts, 'attack', k + 1, 0.6, { planned: true, prep: 0, rec: 0.6, move: 'jump', extra: nx.lt ? { shot: nx.shot, dir: nx.dir, lt: nx.lt } : { shot: nx.shot, dir: nx.dir } });   // lt: the digger's late second move (2D)
         } else { hp.z = zh; meet(s, hi, hp, zh, Ts, 'attack', k + 1, 0.9, { prep: 0.2, extra: { shot: 'free' } }); }
         // the setter covers behind the hitter
-        var sc0 = spP(cs[s], aps.u + 2.2, aps.v * 0.5); go(s, e.i, sc0.x, sc0.y, cur.t - Ts + 0.4, cur.t, 'cover');
+        // the setter covers inside, toward the middle (Dec 16: at half the hitter's width she stood where the hitter backs off
+        // to, so the two were drawn on top of each other once the approach started sooner)
+        var sc0 = spP(cs[s], aps.u + 1.8, aps.v * 0.2); go(s, e.i, sc0.x, sc0.y, cur.t - Ts + 0.4, cur.t, 'cover');
         k += 1; continue;
       }
       if (e.a === 'attack') {
