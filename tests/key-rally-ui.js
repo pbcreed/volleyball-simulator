@@ -213,14 +213,10 @@ async function decide(page, touch, label, step) {
   // Eli, Dec 10 (7, 8B): by default she is never asked for her receive spot, her set or the moving block; her attack has a backup
   const every = await page.evaluate(() => localStorage.getItem('eli-kr') === 'all');
   if (!every) assert(!['receive', 'set', 'adjust'].includes(s.d.kind), `by default Lily picks her own receive spot and set, and the moving block is no pause (asked: ${s.d.kind})`);
-  const alt = page.locator('#krAims [data-kra]');
-  assert.equal(await alt.count(), s.d.kind === 'attack' && !every ? 1 : 0, 'the backup button shows on her attack by default, and nowhere else');
-  if (await alt.count()) {
-    assert(/her call/.test(await alt.textContent()), 'with no backup picked, the moving block is her call');
-    await alt.click(); assert(/stay/.test(await alt.textContent()), 'a press: stay with this shot');
-    if (step % 2) { await alt.click(); assert(!/stay|her call/.test(await alt.textContent()), 'another press names a backup shot'); assert((await state(page)).d.sel.alt !== (await state(page)).d.sel.tech, 'the backup is another shot than the one picked'); }
-    backups++;
-  }
+  // Eli, Dec 16 (3C): no backup button, no Hesitate: she does both by her own instinct, More on or off
+  assert.equal(await page.locator('#krPanel [data-kra], #krPanel [data-krh]').count(), 0, 'no backup or Hesitate button on any decision');
+  assert(s.d.kind !== 'call', 'her call of the open shot for her partner is her own instinct, never asked (3C)');
+  if (s.d.kind === 'attack' && !every) backups++;
   if (s.d.kind === 'serve') {
     await page.locator('#krAims [data-krr]').first().click();
     await page.locator('#krAims [data-krz]').nth(step % 5).click();
@@ -374,7 +370,7 @@ async function slice(browser, options, label) {
     clips = 0; lines = 0; covers = 0; whats = 0; poolOut = 0; stays = 0; defs = 0; ghostFollows = 0; k7tags = 0; k7turns = 0; k7stamps = 0; backups = 0;
     let rallies = 0, decisions = 0, handBack = false, instant = false, replays = 0, watched = false, skipped = 0;
     const want = options.every ? ['receive', 'serve', 'set', 'attack', 'defend'] : ['serve', 'attack', 'defend'], mine = new Set();
-    for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k)) || !handBack || !calls); round++) {   // a partner call (7B) is rare: keep taking rallies until one comes (which rallies are taken depends on the machine's speed)
+    for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k)) || !handBack); round++) {   // (the partner call, 7B, is never asked since Dec 16, 3C) (which rallies are taken depends on the machine's speed)
       // right after a key rally is decided, before it plays back, it can't be taken again and no timeout can simulate over it
       if (round) {
         const held = await state(page);
@@ -549,7 +545,6 @@ async function hiddenElsewhere(browser) {
     const missing = want.filter((k) => !seen.has(k));
     console.log(`  decision kinds on screen: ${[...seen].sort().join(', ')}`);
     assert.deepEqual(missing, [], 'the common decision kinds came up on screen');
-    assert(calls > 0, 'her call of the open shot for her partner came up at least once (7B)');
     console.log('\nAll key-rally screen checks passed');
   } finally {
     await browser.close();

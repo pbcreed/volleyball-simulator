@@ -37,8 +37,9 @@
   // Eli, Dec 10 (choices 7 and 8B): by default she picks her own receive spot and her own set, and seeing the block move is
   // no pause (her backup, on the attack). "Every touch" asks her all of it, as before. Kept on the plan the key rally is
   // played with (plan.krAuto), so a saved match replays each key rally with the touches it was played with.
-  var KR_AUTO = { receive: 1, set: 1, adjust: 1 };
-  function krAuto() { return krPref() === 'all' ? null : JSON.parse(JSON.stringify(KR_AUTO)); }
+  // Eli, Dec 16 (3C): her call of the open shot for her partner (7B) is always her own instinct, even on "every touch"
+  var KR_AUTO = { receive: 1, set: 1, adjust: 1, call: 1 };
+  function krAuto() { return krPref() === 'all' ? { call: 1 } : JSON.parse(JSON.stringify(KR_AUTO)); }
   function krPref() { var v = null; try { v = localStorage.getItem(KR_PREF_KEY); } catch (e) {} return KR_PREFS.indexOf(v) >= 0 ? v : KR_PREFS[0]; }
   function krLily() { return !!(current && current.cm && current.xp && current.xp.kind === 'cm'); }
   function krCareer() { return krLily() && !current.auto && krPref() !== 'off'; }

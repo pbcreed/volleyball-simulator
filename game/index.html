@@ -707,6 +707,24 @@ body.wd-on { overflow: hidden; }
 html[data-lay="desk"] .tipQ, #arena.tiplive .tipQ { display: none !important; }
 .krWhy { display: block; margin-top: 2px; }
 
+/* Eli, Dec 16 (1A): the key rally's choices fanned out beside her on the match view (krFan), slanted bars like an ink menu */
+#arena #krPanel #krOpts.fan.fan.fan { position: fixed; z-index: 97; display: flex; flex-direction: column; gap: 4px; flex-wrap: nowrap; width: max-content; pointer-events: auto; }
+#arena #krPanel #krOpts.fan.fan.fan[data-side="l"] { align-items: flex-end; }
+#arena #krPanel #krOpts.fan.fan.fan[data-side="up"] { align-items: center; }
+#arena #krPanel #krOpts.fan.fan.fan .btn { margin: 0; padding: 7px 22px 7px 16px; min-height: 0; border: 0; border-radius: 0; background: #141b2c; color: #e9eef7; font: 700 15px/1.1 var(--f-body); text-transform: none; letter-spacing: 0; text-align: left;
+  clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, .45)); transition: margin .12s; }
+#arena #krPanel #krOpts.fan.fan.fan[data-side="l"] .btn { margin-right: var(--o, 0px); }
+#arena #krPanel #krOpts.fan.fan.fan[data-side="r"] .btn { margin-left: var(--o, 0px); }
+#arena #krPanel #krOpts.fan.fan.fan .btn::before { content: none; }
+#arena #krPanel #krOpts.fan.fan.fan .btn:hover, #arena #krPanel #krOpts.fan.fan.fan .btn:focus-visible { background: #22304f; }
+#arena #krPanel #krOpts.fan.fan.fan .btn[aria-pressed="true"] { background: var(--sand); color: #141b2c; }
+#arena #krPanel #krOpts.fan.fan.fan .btn .kn { display: inline-block; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: #2c3a5a; color: #e9eef7; opacity: 1; font-size: 11px; line-height: 18px; text-align: center; }
+#arena #krPanel #krOpts.fan.fan.fan .btn[aria-pressed="true"] .kn { background: #141b2c; color: var(--sand); }
+#arena #krPanel #krOpts.fan.fan.fan .btn i { display: none; }
+.krErr { font-style: normal; font-size: .8em; margin-left: 12px; opacity: .8; }
+#arena #krPanel #krOpts.fan.fan.fan .krErr { color: #9fd3ff; opacity: 1; }
+#arena #krPanel #krOpts.fan.fan.fan .btn[aria-pressed="true"] .krErr { color: #141b2c; }
+#krPanel.busy #krOpts.fan { display: none !important; }
 /* ===== career hub ===== */
 .px { font-family: var(--f-display); font-weight: 400; letter-spacing: .02em; }
 .pi { display: inline-block; vertical-align: -2px; flex: none; }
@@ -4321,7 +4339,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
           hp.z = zh; meet(s, hi, hp, zh, Ts, 'attack', k + 1, 0.6, { planned: true, prep: 0, rec: 0.6, move: 'jump', extra: nx.lt ? { shot: nx.shot, dir: nx.dir, lt: nx.lt } : { shot: nx.shot, dir: nx.dir } });   // lt: the digger's late second move (2D)
         } else { hp.z = zh; meet(s, hi, hp, zh, Ts, 'attack', k + 1, 0.9, { prep: 0.2, extra: { shot: 'free' } }); }
         // the setter covers behind the hitter
-        var sc0 = spP(cs[s], aps.u + 2.2, aps.v * 0.5); go(s, e.i, sc0.x, sc0.y, cur.t - Ts + 0.4, cur.t, 'cover');
+        // the setter covers inside, toward the middle (Dec 16: at half the hitter's width she stood where the hitter backs off
+        // to, so the two were drawn on top of each other once the approach started sooner)
+        var sc0 = spP(cs[s], aps.u + 1.8, aps.v * 0.2); go(s, e.i, sc0.x, sc0.y, cur.t - Ts + 0.4, cur.t, 'cover');
         k += 1; continue;
       }
       if (e.a === 'attack') {
@@ -8316,8 +8336,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // Eli, Dec 10 (choices 7 and 8B): by default she picks her own receive spot and her own set, and seeing the block move is
   // no pause (her backup, on the attack). "Every touch" asks her all of it, as before. Kept on the plan the key rally is
   // played with (plan.krAuto), so a saved match replays each key rally with the touches it was played with.
-  var KR_AUTO = { receive: 1, set: 1, adjust: 1 };
-  function krAuto() { return krPref() === 'all' ? null : JSON.parse(JSON.stringify(KR_AUTO)); }
+  // Eli, Dec 16 (3C): her call of the open shot for her partner (7B) is always her own instinct, even on "every touch"
+  var KR_AUTO = { receive: 1, set: 1, adjust: 1, call: 1 };
+  function krAuto() { return krPref() === 'all' ? { call: 1 } : JSON.parse(JSON.stringify(KR_AUTO)); }
   function krPref() { var v = null; try { v = localStorage.getItem(KR_PREF_KEY); } catch (e) {} return KR_PREFS.indexOf(v) >= 0 ? v : KR_PREFS[0]; }
   function krLily() { return !!(current && current.cm && current.xp && current.xp.kind === 'cm'); }
   function krCareer() { return krLily() && !current.auto && krPref() !== 'off'; }
@@ -9078,6 +9099,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // Eli, Dec 15 (2B, the mind game): no odds for the ball on screen. The Dec 14 line (kill, blocked and dug chances)
   // is gone; what she goes on is the tells, their habits and what she has shown them. The rally's own d.odds stays in
   // the engine (src/16), checked in tests/key-rally.js.
+  function krErrOf(d, s, id) {
+    if (!d.own || (d.kind !== 'attack' && d.kind !== 'serve')) return null;
+    var f = d.own(id, d.kind === 'serve' ? s.zone || null : !!s.hes, d.kind === 'attack' && s.tech === id ? s.aim || null : null);
+    return f && f.err != null ? krPct(f.err) : null;
+  }
   function krOwnHtml(K, d, s) {
     var o = [];
     if (d.own && s.tech) {
@@ -9097,9 +9123,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var K = play.kr, d = K.d, s = K.sel, h = '';
     $('krRead').innerHTML = krReadHtml(d);
     $('krOpts').hidden = d.options.length < 2;
+    var nO = d.options.length;
     $('krOpts').innerHTML = d.options.map(function (o, j) {
-      var m = clamp(o.m || 0, 0, 1), pip = m >= 0.95 ? '●●●' : m >= 0.75 ? '●●○' : '●○○';
-      return '<button type="button" class="btn ghost" data-krt="' + esc(o.id) + '" aria-pressed="' + (s.tech === o.id) + '">' + (j < 9 ? '<b class="kn" aria-hidden="true">' + (j + 1) + '</b>' : '') + esc(KR_SHORT[o.id] || String(o.label).replace(/^\d · /, '')) + '<i aria-hidden="true">' + pip + '</i></button>';
+      var m = clamp(o.m || 0, 0, 1), pip = m >= 0.95 ? '●●●' : m >= 0.75 ? '●●○' : '●○○', er = krErrOf(d, s, o.id);   // 4A (Eli, Dec 16): her own error chance on each attack and serve
+      return '<button type="button" class="btn ghost" data-krt="' + esc(o.id) + '" aria-pressed="' + (s.tech === o.id) + '" style="--o:' + Math.round(Math.abs(j - (nO - 1) / 2) * 12) + 'px">' + (j < 9 ? '<b class="kn" aria-hidden="true">' + (j + 1) + '</b>' : '') + esc(KR_SHORT[o.id] || String(o.label).replace(/^\d · /, '')) + '<i aria-hidden="true">' + pip + '</i>' + (er != null ? '<em class="krErr">err ' + er + '%</em>' : '') + '</button>';
     }).join('');
     if (d.kind === 'serve') {
       var rs = [], hasW = function (r) { return d.aims.some(function (a) { return a.ri === r && a.weak; }); };
@@ -9120,9 +9147,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     var BR = krBlkRead(d);
     if (BR && more) h += ['line', 'angle', 'both'].map(function (z) { return '<button type="button" class="btn ghost" data-krb="' + z + '" aria-pressed="' + (BR.z === z) + '">' + (z === 'both' ? 'Both blocks' : 'Their block: ' + z) + '</button>'; }).join('');   // Eli, Dec 8 (both: Eli, Dec 8 evening)
-    if (more && d.hes) h += '<button type="button" class="btn ghost" data-krh="1" aria-pressed="' + !!s.hes + '">Hesitate</button>';   // K4b (choices 4A, 5A)
-    // Eli, Dec 10 (8B): no pause when she sees the block move. Her call (she picks for herself), stay, or a backup shot
-    if (more && d.alt) h += '<button type="button" class="btn ghost" data-kra="1" aria-pressed="' + !!s.alt + '">Backup: ' + (!s.alt ? 'her call' : s.alt === 'stay' ? 'stay' : esc(krAltLab(d, s.alt))) + '</button>';
+    // Eli, Dec 16 (3C): Hesitate, the backup shot and the call of the open shot for her partner are no longer hers to pick:
+    // she does them by her own instinct, exactly as in a rally she doesn't take (krChoice, KR_AUTO.call)
     // Eli, Dec 16: her ability on Manual is fired from the key rally's own choices, not a button under the court. It
     // starts after this rally, for the next 8 rallies, once a set (as the old button did when pressed mid-rally)
     var FS = fireSpec();
@@ -9269,7 +9295,23 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!H || performance.now() > H.until || !play || play.kr || play.tlr || !krOnCourt() || !(V = krMainView(H.cs))) { KRV.hold = null; krOverOff(); return; }
     V.g.setTransform(1, 0, 0, 1, 0, 0); V.g.clearRect(0, 0, V.W, V.H); krPixelLayer(V, function (g2, px) { krFbPaint(V, H.fb, g2, px); });
   }
-  function krOverOff() { var o = $('krOver'); if (o && !o.hidden) { o.hidden = true; KRV.mv = null; KRV.drag = false; } }
+  function krOverOff() { krFanOff(); var o = $('krOver'); if (o && !o.hidden) { o.hidden = true; KRV.mv = null; KRV.drag = false; } }
+  // Eli, Dec 16 (1A): on the computer the choices fan out beside her on the match view, Expedition 33 style, instead of
+  // sitting under the court: on her own side of the net, away from the court she plays into, and above her on defense
+  // (the court she defends is her own side). The same buttons (#krOpts) move there; the panel keeps the rest.
+  function krFanOff() { var el = $('krOpts'); if (el && el.classList.contains('fan')) { el.classList.remove('fan'); el.style.left = el.style.top = ''; delete el.dataset.side; } }
+  function krFan(V, K, d, hq) {
+    var el = $('krOpts'), o = $('krOver');
+    if (!el || V.top || LAY() !== 'desk' || d.options.length < 2 || !o) { krFanOff(); return; }
+    var r = o.getBoundingClientRect(), sx = r.width / V.W, sy = r.height / V.H, me = V.P(hq.x, hq.y), hd = V.P(hq.x, hq.y, 2.3), net = V.P(0, hq.y);
+    var X = r.left + me[0] * sx, Y = r.top + me[1] * sy, top0 = r.top + hd[1] * sy, nx = r.left + net[0] * sx, def = d.kind === 'defend', side = def ? 'up' : nx > X ? 'l' : 'r';
+    el.classList.add('fan'); el.dataset.side = side;
+    var w = el.offsetWidth, h = el.offsetHeight, L, T;
+    if (def) { L = X - w / 2; T = top0 - 10 - h; }
+    else { L = side === 'l' ? X - 34 - w : X + 34; T = (top0 + Y) / 2 - h / 2; }
+    L = clamp(L, r.left + 4, Math.max(r.left + 4, r.right - w - 4)); T = clamp(T, r.top + 4, Math.max(r.top + 4, r.bottom - h - 4));
+    el.style.left = Math.round(L) + 'px'; el.style.top = Math.round(T) + 'px';
+  }
   // the overhead court, drawn at the size it shows on screen (sharp on any phone); u = device pixels per CSS pixel
   function krTopView() {
     var c = $('krCourt'); if (!c) return null;
@@ -9515,7 +9557,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (seamTag) krSeamTag(V, seamTag);
     if (mm && !(K.pv && K.pv.tl)) krGhostMe(V, K, mm, ps0[0][K.ci], d);   // Eli, Dec 8, pick 2: a ghost of her where she will stand (the What if's ghost has her in it)
     if (K.pv) krGhostPaint(V, K, d);   // K5: the what-if's ghost
-    if (!V.top) { var hq = ps0[0][K.ci]; circ(hq.x, hq.y, 0.5, null, '#f2c25b', 2.5); return; }   // the sprites are the players; her ring at her feet
+    if (!V.top) { var hq = ps0[0][K.ci]; circ(hq.x, hq.y, 0.5, null, '#f2c25b', 2.5); krFan(V, K, d, hq); return; }   // the sprites are the players; her ring at her feet
     // players now, and the ball (Eli, Dec 8): the dots and the ball in pixels, their letters sharp on top
     var bl = tl ? spBallAt(tl, t) : null;
     if (!bl && tl && tl.acts.length) { var la = tl.acts[tl.acts.length - 1]; bl = { x: la.x, y: la.y, z: la.z || 0 }; }
@@ -9626,8 +9668,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     else if (krStays(d)) { var b = krClamp(d.area, krBase(d)); ch.spot = { u: b.u, v: b.v }; }   // 6A: an unmoved defender stays where she is (no Volleyball IQ move)
     if (s.seam) ch.seam = s.seam;
     if (d.callOk && s.callIt) { var tc = krTopRead(d, { tech: ch.tech, spot: ch.spot }); if (tc && d.callOk.indexOf(tc.id) >= 0) ch.callIt = tc.id; }
-    if (d.hes) ch.hes = !!s.hes;
-    if (d.alt && s.alt && s.alt !== s.tech) ch.alt = s.alt;
+    if (d.hes) ch.hes = !!(d._ai && d._ai.hes);   // 3C: she hesitates as she would on her own; no backup shot is named (her own call)
     if (d.focus) ch.focus = !!d.focused;   // 12C: What if was used on this attack
     return ch;
   }
@@ -9769,27 +9810,49 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // her reaction, then her own speed and acceleration (spBody, the same numbers the rally moves her with), in the run pose;
   // she holds the spot a moment, and the run starts over. A new spot starts a new run. Still with reduced motion
   var KR_GHOLD = 1.2;
+  // Eli, Dec 16 (9A): on defense the ghost then runs on from her spot toward where her read's likeliest shot comes, at her
+  // own speed from her reaction as the ball is hit, for as long as that ball takes, and stops where she would really be: on
+  // it in time (the dig rule's own reach: 0.9 m for a hard swing, 1.6 m for a soft shot, spDigSlack), or short of it.
+  // Drawing only: what she reads, never what they will really hit, and no result reads it.
+  function krReadRun(K, d, spot) {
+    var f = d.info || {}; if (d.kind !== 'defend' || !d.opponent || !d.player) return null;
+    if (f.role === 'block' && !(K.sel.spot && K.sel.spot.u > 1.2)) return null;   // a blocker at the net blocks; she doesn't run to dig
+    var t = krTopShot(d), ct = krContact(d); if (!t || !ct) return null;
+    var pl = (K.src && K.src.plan) || (current && current.plan) || {}, hB = spBody(d.opponent, pl), B = spBody(d.player, pl), hard = SWINGS.indexOf(t) >= 0;
+    var hp = { x: ct.p.x, y: ct.p.y, z: hB.touch * 0.97 }, q = spShotPt(K.cs[0], hp.y, t), T = spShotT(hp, q, t, false, (pl.net || NETS.f) / 100, hB), R = hard ? 0.9 : 1.6;
+    var dx = q.x - spot.x, dy = q.y - spot.y, L = Math.sqrt(dx * dx + dy * dy), ok = spDigSlack(B, spot, hp, q, T, R, hard) >= 0;
+    var need = Math.max(0, L - R), m = Math.min(need, spCovered(B, T - B.react));
+    return { B: B, T: T, ok: ok, to: L > 1e-3 ? { x: spot.x + dx * m / L, y: spot.y + dy * m / L } : spot, m: m };
+  }
   function krGhostAt(K, d, q, from) {
-    var dx = q.x - from.x, dy = q.y - from.y, L = Math.sqrt(dx * dx + dy * dy), key = q.x.toFixed(2) + ',' + q.y.toFixed(2);
-    if (L < 1e-3) return { x: q.x, y: q.y, run: false };
+    var dx = q.x - from.x, dy = q.y - from.y, L = Math.sqrt(dx * dx + dy * dy), RR = krReadRun(K, d, q), key = q.x.toFixed(2) + ',' + q.y.toFixed(2) + (RR ? ',' + RR.to.x.toFixed(2) + ',' + RR.to.y.toFixed(2) : '');
+    if (L < 1e-3 && !RR) return { x: q.x, y: q.y, run: false };
     if (!K.gm || K.gm.key !== key || K.gm.n !== K.n) K.gm = { key: key, n: K.n, t0: performance.now() };
-    var B = spBody(d.player || play.M.us[K.ci] || {}, current && current.plan), cyc = B.react + spMoveT(B, L) + KR_GHOLD;
-    var a = matchMedia('(prefers-reduced-motion: reduce)').matches ? cyc : ((performance.now() - K.gm.t0) / 1000) % cyc, m = Math.min(L, spCovered(B, a - B.react));
-    return { x: from.x + dx * m / L, y: from.y + dy * m / L, run: a > B.react && m < L - 1e-3 };
+    var B = spBody(d.player || play.M.us[K.ci] || {}, current && current.plan), t1 = L < 1e-3 ? 0 : B.react + spMoveT(B, L), t2 = RR ? RR.T + 0.15 : 0, cyc = t1 + t2 + KR_GHOLD;
+    var a = matchMedia('(prefers-reduced-motion: reduce)').matches ? cyc : ((performance.now() - K.gm.t0) / 1000) % cyc;
+    if (a <= t1 || !RR) { var m = L < 1e-3 ? 0 : Math.min(L, spCovered(B, a - B.react)); return { x: from.x + (L ? dx * m / L : 0), y: from.y + (L ? dy * m / L : 0), run: a > B.react && m < L - 1e-3 }; }
+    var e = RR.to.x - q.x, f = RR.to.y - q.y, L2 = Math.sqrt(e * e + f * f), m2 = L2 < 1e-3 ? 0 : Math.min(L2, spCovered(RR.B, a - t1 - RR.B.react)), end = m2 >= L2 - 1e-3;
+    return { x: q.x + (L2 ? e * m2 / L2 : 0), y: q.y + (L2 ? f * m2 / L2 : 0), run: !end && a - t1 > RR.B.react, end: end, ok: RR.ok, read: true };
   }
   function krGhostMe(V, K, q, from, d) {
     var g = V.g, u = V.u, pl = arena && arena.sides[0] && arena.sides[0][K.ci], at = from && d ? krGhostAt(K, d, q, from) : { x: q.x, y: q.y, run: false };
     if (!V.top && V.tf && mqOn()) {
       var A = tlrPt({ cs: V.cs }, { x: at.x, y: at.y, z: 0 }), pr = proj(A.x, A.d, 0), F = V.tf;
       g.save(); g.setTransform(F[0], F[1], F[2], F[3], F[4], F[5]); g.globalAlpha = 0.5;
-      mqDraw(g, Math.round(pr.x), Math.round(pr.y), pl ? mqSlot(pl) : K.ci, at.run ? 'run' : 'ready', arena.flip ? -1 : 1, performance.now(), null, true);
-      g.restore(); return;
+      mqDraw(g, Math.round(pr.x), Math.round(pr.y), pl ? mqSlot(pl) : K.ci, at.run ? 'run' : at.end && at.ok ? 'pass' : 'ready', arena.flip ? -1 : 1, performance.now(), null, true);
+      g.restore(); krGhostEnd(V, at); return;
     }
     var c = V.P(at.x, at.y), nm = (play.M.us[K.ci] && play.M.us[K.ci].name) || 'Bare';
     g.save(); g.globalAlpha = 0.55; g.beginPath(); g.arc(c[0], c[1], 11 * u, 0, Math.PI * 2); g.fillStyle = '#1f8fc4'; g.fill();
     g.setLineDash([3 * u, 2 * u]); g.strokeStyle = '#f2c25b'; g.lineWidth = 2.5 * u; g.stroke(); g.setLineDash([]);
     g.fillStyle = '#fff'; g.font = 'bold ' + Math.round(11 * u) + 'px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nm.charAt(0).toUpperCase(), c[0], c[1] + 1);
-    g.restore();
+    g.restore(); krGhostEnd(V, at);
+  }
+  // 9A: where her run to the read ends, a ring at the ghost's feet: green when she gets there in time, red when she is short
+  function krGhostEnd(V, at) {
+    if (!at.read || !at.end) return;
+    var g = V.g, u = V.u, c = V.P(at.x, at.y), e = V.P(at.x + 0.6, at.y), f = V.P(at.x, at.y + 0.6), rx = Math.max(8 * u, Math.abs(e[0] - c[0]) + Math.abs(e[1] - c[1])), ry = Math.max(5 * u, Math.min(rx, Math.abs(f[1] - c[1]) + Math.abs(f[0] - c[0]) * 0.3));
+    g.save(); g.lineWidth = 2.5 * u; g.strokeStyle = at.ok ? '#2e9e5b' : '#e2574a'; g.beginPath(); g.ellipse(c[0], c[1], rx, ry, 0, 0, Math.PI * 2); g.stroke(); g.restore();
   }
   // the pixel pass's fades (Eli, Dec 8, coach's view 1B: solid steps, no checker dither): each see-through pixel snaps to
   // one of a few flat strengths, so a fade is a few flat bands with hard pixel edges; the faintest go clear
