@@ -118,6 +118,8 @@ const instrumented = instrument(html, `
       for (var z = 0; z < Math.max(A0.length, A1.length) && fd < 0; z++) if (JSON.stringify(A0[z]) !== JSON.stringify(A1[z])) fd = z;
       return { firstDiff: fd < 0 ? null : { frame: fd, a: A0[fd], b: A1[fd] }, frames: A0.length, same: runs[0] === runs[1], dev: dev, beats: beats, moved: moved, sameResult: res0 === result(), played: play.ri === k + 1, end: !play.tlr, camZ: camZ };
     },
+    // Eli, Dec 16 (Stage 3): her side's dig odds for this pick, kept for the line after the ball
+    digOdds: function () { var K = play.kr, d = K && K.d; return d && d.kind === 'defend' ? krDigOdds(d, krChoice(d, K.sel)) : null; },
     stale: function () { return play.M.rallies.filter(function (r) { return r.kr != null; }).length; },
     // what the court's key lists, and whether the block and the contact point are drawn
     coverZone: function () { return krCoverZone(play.kr.d); },
@@ -151,7 +153,7 @@ const shots = process.env.KR_SHOTS;
 const state = (page) => page.evaluate(() => window.krTest.state());
 const seen = new Set();
 let undone = null, owns = 0, odds = 0, cores = 0;   // undone: checked that no take-back is offered (gone Dec 16); 4B and 5B: her own numbers showed
-let clips = 0, lines = 0, covers = 0, whats = 0, poolOut = 0, stays = 0, defs = 0, ghostFollows = 0, k7tags = 0, k7turns = 0, k7stamps = 0, backups = 0, calls = 0;   // key rally steps, their result lines and what-ifs, per layout
+let digOdds = 0, clips = 0, lines = 0, covers = 0, whats = 0, poolOut = 0, stays = 0, defs = 0, ghostFollows = 0, k7tags = 0, k7turns = 0, k7stamps = 0, backups = 0, calls = 0;   // key rally steps, their result lines and what-ifs, per layout
 // waits for the match to reach a state
 async function until(page, fn, arg, timeout) {
   const t0 = Date.now();
@@ -333,6 +335,7 @@ async function decide(page, touch, label, step) {
   if (shots) await page.screenshot({ path: path.join(shots, label + '-' + step + '-' + s.d.kind + '.png') });
   await page.waitForTimeout(Math.max(0, 330 - (Date.now() - t0)));   // a click right after a decision appears is ignored, and Commit shows it is off until then
   assert(await commit.isEnabled(), 'Commit is ready');
+  if (s.d.kind === 'defend') { const dg = await page.evaluate(() => window.krTest.digOdds()); assert(dg && Object.keys(dg).length > 0 && Object.values(dg).every((v) => v >= 0 && v <= 100), 'her dig odds for every shot are kept for after the ball (' + JSON.stringify(dg) + ')'); digOdds++; }
   const before = s.d.committed;
   await commit.click();
   // Eli, Dec 16: Take back is gone; nothing on the screen offers to undo a committed pick
