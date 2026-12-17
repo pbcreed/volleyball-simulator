@@ -1,4 +1,4 @@
-// Key Rallies K3: the first playable slice. A watched Simulator doubles match, "Take rally", her decisions on the
+// Key Rallies K3: the first playable slice. A watched Simulator doubles match, Rallies: Manual, her decisions on the
 // overhead court (techniques, aims, dragging her spot inside the reachable area), Commit, Hand back, then the normal
 // playback and the end of the match. Computer and phone layouts, no page errors.
 // Dec 7 (choice 1C, 2A, 2B): after each Commit the match view plays up to the next decision; on the computer the
@@ -21,14 +21,19 @@ const instrumented = instrument(html, `
   KR_PCALL.lo = KR_PCALL.hi;
   var krReadMoment0 = krReadMoment;
   krReadMoment = function (R, K, t0, t1, motion) { var rd = function () { return (R.tags || []).filter(function (g) { return g.stamp === 'read'; }); }, n0 = rd().length; krReadMoment0(R, K, t0, t1, motion); var rt = rd(); if (rt.length > n0) { window.krTest.rm++; var tg = rt[rt.length - 1], c = R.cues.filter(function (q) { return q.t > t0 && q.t <= t1 && Math.abs(q.t - tg.t0) < 1e-9; }); if (!c.length) window.krTest.rmBad++; } };   // only a read stamp counts (#212's "Switched!" line is a tag too)
+  // Eli, Dec 17 (4): no Take rally button. A test takes one rally by switching Rallies to Manual until that key rally starts
+  var krStart0 = krStart;
+  krStart = function (pre) { if (window.__krOnce) { window.__krOnce = false; krManualSet(false); } return krStart0(pre); };
   window.krTest = {
+    take: function () { window.__krOnce = true; krManualSet(true); },
+    canTake: function () { return krTake() && !play.done && !play.kr && !window.__krOnce && !krHeld() && play.ri < play.M.rallies.length - 1; },
     choice: function () { return play && play.kr && play.kr.d ? krChoice(play.kr.d, play.kr.sel) : null; },
     seeded: function (seed) { return function () { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 4294967296; }; },
     seedScene: function (seed) { rnd = this.seeded(seed); },
     live: function () { return play; },
     state: function () {
       var K = play && play.kr, d = K && K.d;
-      return { kr: !!K, clip: !!(play && play.tlr && play.tlr.step), req: !!(play && play.krReq), can: krCan(), held: krHeld(), to: toLeft(), ri: play ? play.ri : -1, n: play ? play.M.rallies.length : 0, res: play ? play.M.res : null, done: !!(play && play.done),
+      return { kr: !!K, clip: !!(play && play.tlr && play.tlr.step), req: !!window.__krOnce, can: window.krTest.canTake(), held: krHeld(), to: toLeft(), ri: play ? play.ri : -1, n: play ? play.M.rallies.length : 0, res: play ? play.M.res : null, done: !!(play && play.done),
         d: d ? { kind: d.kind, n: d.n, options: d.options.map(function (o) { return o.id; }), area: d.area ? d.area.kind : null, aims: d.aims ? (Array.isArray(d.aims) ? 'list' : Object.keys(d.aims)) : null,
           role: d.info && d.info.role, sel: JSON.parse(JSON.stringify(K.sel)), committed: K.n, age: performance.now() - (K.at || 0) } : null };
     },
@@ -85,7 +90,7 @@ const instrumented = instrument(html, `
   };
 `);
 
-// every: Options > Key rallies set to "Take rally, every touch" (Eli, Dec 10: by default Lily picks her own receive spot and
+// every: Options > Key rallies set to "On, every touch" (Eli, Dec 10: by default Lily picks her own receive spot and
 // set, and seeing the block move is no pause)
 async function open(browser, options) {
   const { every, ...rest } = options || {};
@@ -313,13 +318,8 @@ async function slice(browser, options, label) {
     await page.locator('[data-u="rand"]').click();
     await page.locator('#play').click();
     await page.locator('#spdSeg [data-s="8"]').click();
-    const btn = page.locator('#krBtn');
-    await btn.waitFor({ state: 'visible' });
-    // request, cancel, request again (paused, so the queued rally can't start between the two presses at 8x speed)
-    await page.locator('#pauseBtn').click();
-    await btn.click(); assert((await state(page)).req, 'Take rally queues the next rally');
-    await btn.click(); assert(!(await state(page)).req, 'a second press cancels it');
-    await page.locator('#pauseBtn').click();
+    await page.locator('#krMode').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#krBtn').count(), 0, 'no Take rally button (Eli, Dec 17): the Rallies switch is the one control');
     undone = null; owns = 0; odds = 0; cores = 0; await page.evaluate(() => { window.krTest.rm = 0; window.krTest.rmBad = 0; });
     clips = 0; lines = 0; covers = 0; whats = 0; poolOut = 0; stays = 0; defs = 0; ghostFollows = 0; backups = 0;
     let rallies = 0, decisions = 0, handBack = false, instant = false, replays = 0, watched = false, skipped = 0;
@@ -328,11 +328,11 @@ async function slice(browser, options, label) {
       // right after a key rally is decided, before it plays back, it can't be taken again and no timeout can simulate over it
       if (round) {
         const held = await state(page);
-        if (held.held) { assert(!held.can && !held.to, 'a decided key rally is held until it has played'); assert(await btn.isDisabled() || !(await state(page)).held, 'Take rally is disabled while it is held'); }
+        if (held.held) assert(!held.can && !held.to, 'a decided key rally is held until it has played');
       }
       await until(page, () => { const s = window.krTest.state(); return s.can && !s.req; }, null, 60000);
       const marked = await page.evaluate(() => window.krTest.stale());
-      await btn.click();
+      await page.evaluate(() => window.krTest.take());
       await until(page, (m) => window.krTest.state().kr || window.krTest.stale() > m, marked, 60000);
       const start = await state(page);
       const k = start.ri;
@@ -426,7 +426,7 @@ async function replayRepeat(browser) {
     // skipping to the end of the match in the middle of a replay ends the replay with it
     for (let t = 0; t < 6; t++) {
       await until(page, () => { const s = window.krTest.state(); return s.can && !s.req; }, null, 60000);
-      await page.locator('#krBtn').click();
+      await page.evaluate(() => window.krTest.take());
       await until(page, () => { const x = window.krTest.state(); return x.kr || !x.req; }, null, 60000);
       if ((await state(page)).kr) break;
     }
@@ -445,7 +445,7 @@ async function replayRepeat(browser) {
 }
 
 async function hiddenElsewhere(browser) {
-  // Key Moments and both Manual modes were retired (Eli, Dec 7): the Simulator has no coaching choice, and Take rally is
+  // Key Moments and both Manual modes were retired (Eli, Dec 7): the Simulator has no coaching choice, and the Rallies switch is
   // the way to play your own touches in a doubles match.
   const { context, page, errors } = await open(browser, { viewport: { width: 1280, height: 800 } });
   try {
@@ -454,9 +454,9 @@ async function hiddenElsewhere(browser) {
     assert.equal(await page.locator('#planCoach, #coachPanel, #coachDelegates').count(), 0, 'no coaching setup or panel left');
     await page.locator('[data-u="rand"]').click();
     await page.locator('#play').click();
-    await page.waitForFunction(() => !document.getElementById('krBtn').hidden, null, { timeout: 15000 });
+    await page.waitForFunction(() => !document.getElementById('krMode').hidden, null, { timeout: 15000 });
     assert.deepEqual(errors, []);
-    console.log('  ok   no Key Moments or Manual coaching in the Simulator; Take rally is offered in a doubles match');
+    console.log('  ok   no Key Moments or Manual coaching in the Simulator; the Rallies switch is offered in a doubles match');
   } finally {
     await context.close();
   }

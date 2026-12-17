@@ -8,13 +8,13 @@ Read this before you touch the match engine, the Simulator, playback or replays.
 
 ## What a key rally is
 
-An optional, turn-based rally for the career character. The player presses **Take rally** before a serve, makes her decisions with unlimited time, watches the rally play step by step, then sees a full replay. After that the automatic match carries on. **Realistic simulation, stylized presentation.** Since December 15 it is a **mind game** (Eli, choice 2B): the player reads habits and tells and guesses what the other side will do; the screen shows no percentage for how a ball will end.
+An optional, turn-based rally for the career character. The player sets **Rallies: Manual** on the match screen and plays every rally from the next one on: makes her decisions with unlimited time, watches the rally play step by step, then sees a full replay. After that the automatic match carries on. **Realistic simulation, stylized presentation.** Since December 15 it is a **mind game** (Eli, choice 2B): the player reads habits and tells and guesses what the other side will do; the screen shows no percentage for how a ball will end.
 
 ## The rules today
 
 | # | Topic | Rule |
 |---|---|---|
-| 1 | Stepping in | Always the player's choice: **Take rally**, 3 uses a match in the career, and only once the data bar is at least half full. No automatic offers. Options > Key rallies can turn it off. |
+| 1 | Stepping in | Always the player's choice: **Rallies: Manual** plays every rally, **Auto** watches (Eli, Dec 17: the Take rally button, its 3 uses and the data bar are gone). No automatic offers. Options > Key rallies can turn it off. |
 | 2 | Entry | Always before the serve, never halfway through a rally. |
 | 3 | Control | Only the career character. Partners and opponents decide for themselves. |
 | 4 | Movement | She stands anywhere her body can reach in the time she has. |
