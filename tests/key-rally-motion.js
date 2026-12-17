@@ -25,6 +25,9 @@ const html = instrument(fs.readFileSync(path.join(__dirname, '..', 'game', 'inde
     if (__figs && __cur && g === cx) { var m = g.getTransform(); if (m.d > 0) __figs.push([__cur.side, arena.sides[__cur.side].indexOf(__cur), pose, m.a, __cur.x, __cur.d, __cur.jh || 0]); }
     return __pl.apply(this, arguments);
   };
+  // Eli, Dec 17 (4): no Take rally button; a key rally is taken by switching Rallies to Manual until it starts
+  var krStart0 = krStart;
+  krStart = function (pre) { if (window.__krOnce) { window.__krOnce = false; krManualSet(false); } return krStart0(pre); };
   window.KM = {
     rng: function (s) { return function () { s = (1664525 * s + 1013904223) >>> 0; return s / 4294967296; }; },
     seed: function (s) { rnd = this.rng(s); },
@@ -49,7 +52,7 @@ const html = instrument(fs.readFileSync(path.join(__dirname, '..', 'game', 'inde
           var ph = play.kr ? (play.tlr && play.tlr.step ? 'clip' : play.kr.d ? 'decide' : 'kr') : play.tlr ? 'replay' : 'normal';
           speed = ph === 'normal' && !inKey ? 8 : 1;
           if (play.ri !== lastRi) { lastRi = play.ri; if (!play.kr && !play.tlr) { if (inKey) { inKey = false; keys++; } gap--; } }
-          if (!inKey && gap <= 0 && !play.krReq && krCan()) { play.krReq = true; gap = 1 + Math.floor(R() * 2); }
+          if (!inKey && gap <= 0 && !window.__krOnce && !play.kr && !krHeld() && krTake() && play.ri < play.M.rallies.length - 1) { window.__krOnce = true; krManualSet(true); gap = 1 + Math.floor(R() * 2); }
           if (play.kr) inKey = true;
           if (ph === 'decide') {
             var K = play.kr, d = K.d, s = K.sel;
@@ -123,7 +126,7 @@ function check(out, label) {
       await page.evaluate((s) => window.KM.seed(s), seed);
       await page.locator('[data-u="rand"]').click();
       await page.locator('#play').click();
-      await page.locator('#krBtn').waitFor({ state: 'visible' });
+      await page.locator('#krMode').waitFor({ state: 'visible' });
       const out = await page.evaluate((s) => window.KM.run(4, s), seed);
       check(out, `${label} (match ${seed})`);
       assert.deepEqual(errors, [], 'no page errors');
