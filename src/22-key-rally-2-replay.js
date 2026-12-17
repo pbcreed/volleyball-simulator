@@ -72,6 +72,10 @@
     return Math.max(at.t - up + BLOCK_READ / 1000, at.t + tn - rise);
   }
   // the cues that animate the recording: run-ups, jumps and contacts, each at its recorded time (seconds)
+  // Eli, Dec 16 (4): "I've never seen my character dive in a key rally." The recording marks a dig made at full stretch
+  // (the engine's dive: about a quarter of digs), but the replay drew every dig as a standing bump. It now draws the dive.
+  var TLR_DIVE = { lead: 0.28, hold: 0.75 };
+  function tlrDive(tl, a, e) { return !!(a.dive || (e && e.dive)); }
   function tlrCues(r, tl) {
     var q = [], A = arena.sides, me = play.krCi || 0, EV = tlrEvs(r, tl);
     // Legend in the replay (Eli, Dec 7): the hit that ends the point and great digs are hero shots. Dec 8 (3B): by the same
@@ -114,6 +118,10 @@
         cue(a.t, function () { pl.swingT = arena.clock; pl.swK = SWK_SERVE[ty] || 'none'; if (!sj) pl.pose = 'ready'; touch('serve', 1, ({ basic: 'lob', sky: 'lob', topspin: 'hard' })[ty] || 'float')(); });
         cue(a.t + 0.5, function () { if (pl.pose === 'serve') pl.pose = 'ready'; });   // landed: she runs in as herself, not in the serve pose (Dec 8)
       } else if (a.a === 'pass' || a.a === 'dig' || a.a === 'beat') {
+        if (tlrDive(tl, a, e)) {   // Eli, Dec 16 (4): a dig at full stretch is drawn as the dive normal play draws
+          cue(a.t - TLR_DIVE.lead, function () { var c = tlrPt(tl, a); pl.tx = c.x; pl.td = c.d; pl.pose = 'dive'; });
+          cue(a.t + TLR_DIVE.hold, function () { if (pl.pose === 'dive') pl.pose = 'ready'; });
+        }
         cue(tlrPrep(tl, a, 0.4), function () { pl.bumpPrepT = arena.clock; });
         cue(a.t, function () { pl.bumpT = arena.clock; touch(a.a === 'beat' || e && e.a === 'dig' && !e.free ? 'dig' : 'bump')(); });
       } else if (a.a === 'set') {
@@ -179,12 +187,40 @@
     var b = $('krSkip'); if (b) b.hidden = false;
     sayPlay('Key rally · replay');
   }
+  // Eli, Dec 16 (floats didn't float in key rallies and replays): a float serve wobbles in the air as it does in a watched
+  // match (src/22-match-playback: the same sway, the same size, strongest mid-flight). Drawing only
+  function tlrFloat(tl, t, q) {
+    var f = tl.fl[0]; if (!f || t < f.t0 || t >= f.t0 + f.T) return;
+    var k = (t - f.t0) / f.T, ms = (t - f.t0) * 1000; if (k >= 0.95) return;
+    var wa = Math.sin(k * Math.PI); q.d += Math.sin(ms / 34) * 0.04 * wa; q.z += Math.sin(ms / 50) * 3.2 * wa;
+  }
+  // Eli, Dec 16 (*2): the ball meets the hands. The recording's contact heights are in metres and the drawn jumps are the
+  // sprites' own, so a spike met the ball about a head above her hand. Within TLR_HAND.w seconds of each touch the drawn
+  // ball eases onto her hand (normal play's hand(), src/21): exactly there at the touch, the recorded flight elsewhere.
+  var TLR_HAND = { w: 0.2 };
+  // where her hands are: normal play's hand(), or at full stretch in a dive (normal play's dive, src/21)
+  function tlrHandOf(pl) {
+    if (!pl.diveOn) return hand(pl);
+    var de = arena.clock - pl.diveT0, fw = pl.diveDir ? pl.diveDir * (arena.flip ? -1 : 1) : (pl.side === 0 ? 1 : -1), hp = de < 90 ? 7 : de < 430 ? 6.5 + 7 * Math.sin(Math.PI * (de - 90) / 340) : 3;
+    return { x: pl.x + fw * 15, d: pl.d, z: hp / (0.9 + 0.1 * pl.d) };
+  }
+  function tlrHand(R, q) {
+    var tl = R.tl, best = null, bw = 0;
+    for (var j = 0; j < tl.acts.length; j++) {
+      var a = tl.acts[j]; if (a.a === 'block jump' || a.a === 'beat' || a.a === 'whistle') continue;
+      var u = 1 - Math.abs(R.t - a.t) / TLR_HAND.w; if (u <= bw) continue;
+      var pl = arena.sides[a.s] && arena.sides[a.s][a.i]; if (pl) { best = pl; bw = u; }
+    }
+    if (!best) return q;
+    var h = tlrHandOf(best), w = bw * bw * (3 - 2 * bw);
+    return { x: q.x + (h.x - q.x) * w, d: q.d + (h.d - q.d) * w, z: q.z + (h.z - q.z) * w };
+  }
   function tlrBall(R) {
     var tl = R.tl, a = tl.acts[0], b = R.t >= R.a0 ? spBallAt(tl, R.t) : null;
-    if (b) return tlrPt(tl, b);
+    if (b) { var q = tlrPt(tl, b); if (R.bs === 'float') tlrFloat(tl, R.t, q); return tlrHand(R, q); }
     if (R.t < R.a0) {   // in the server's hand while she walks to her spot, then the toss up to the contact
       var sv = arena.sides[a.s][a.i], c = tlrPt(tl, a), hx = sv.x + (a.s === 0 ? 3 : -3), u = clamp((R.t - (R.a0 - TLR.toss)) / TLR.toss, 0, 1);
-      return { x: hx + (c.x - hx) * u, d: sv.d + (c.d - sv.d) * u, z: 13 + (c.z - 13) * Math.sin(u * Math.PI / 2) };
+      return tlrHand(R, { x: hx + (c.x - hx) * u, d: sv.d + (c.d - sv.d) * u, z: 13 + (c.z - 13) * Math.sin(u * Math.PI / 2) });
     }
     return R.last;   // after the last flight: where it came down
   }

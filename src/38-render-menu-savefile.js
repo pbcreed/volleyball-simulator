@@ -46,7 +46,7 @@
   function mmBg() { try { var g = $('mmBg').getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 640, 320); g.setTransform(2, 0, 0, 2, 0, 0); g.drawImage(bgCanvas(false), 0, 0); drawCrowd(g, 0, true); g.setTransform(1, 0, 0, 1, 0, 0); } catch (e) {} }
   function mmOptHtml() {
     var tg = function (id, on, lbl) { return '<div class="orow2"><span>' + lbl + '</span><button type="button" class="btn ghost" data-mmo="' + id + '" aria-pressed="' + on + '">' + (on ? 'On' : 'Off') + '</button></div>'; };
-    return '<div class="ptitle px">Options</div>' + tg('music', MUS.on, 'Music') + tg('sound', SND.on, 'Sound effects') +
+    return '<div class="ptitle px">OPTIONS</div>' + tg('music', MUS.on, 'Music') + tg('sound', SND.on, 'Sound effects') +
       '<div class="orow2"><span>Look' + infoChip('Look', 'Lily\'s career only. Follow Lily\'s stage: a beach club in youth, varsity in her school\'s colors in college, a TV broadcast as a pro. The look changes at the end of a season. Or pick one look to keep.') + '</span><button type="button" class="btn ghost" data-mmo="look">' + esc(lookPrefTxt()) + '</button></div>' +
       '<div class="orow2"><span>Key rallies' + infoChip('Key rallies', 'Lily\'s career only. Take rally: in a match you watch, play up to ' + KR_USES + ' rallies a match yourself, from before the serve to the point. You play her serve, her attack and her defense; she picks her own receive spot and set. A rally that never comes to her doesn\'t count. Every touch: you also pick her receive spot and set, and pause when she sees the block move. Off: her matches always play on their own. On the match screen, Rallies: Manual plays every rally as a key rally instead (for playtesting). Saved on this device.') + '</span><button type="button" class="btn ghost" data-mmo="kr">' + esc(KR_PREF_L[krPref()]) + '</button></div>' +
       '<div class="orow2"><span>Court, scene and player looks</span><button type="button" class="btn ghost" data-mmo="vis">Visuals</button></div>' +
@@ -54,6 +54,8 @@
       '<div class="orow2"><span>Feedback' + infoChip('Feedback', 'Copies a short report (the build, your screen size and any page errors, never your save) to paste into a message to the person who sent you this game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap">' + (FEEDBACK_URL ? '<a class="btn" href="' + esc(FEEDBACK_URL) + '" target="_blank" rel="noopener">Send feedback</a>' : '') + '<button type="button" class="btn ghost" data-mmo="fb">Copy report</button></span></div>' +
       (IO.fb ? '<textarea readonly rows="6" style="width:100%" aria-label="Feedback report">' + esc(IO.fb) + '</textarea>' : '') +
       (TESTER_BUILD ? '' : tg('tester', testerOn(), 'Tester view' + infoChip('Tester view', 'Hides the Quest Log and postgame notes, so the game shows what a tester sees. Your saves are not changed. Turn it off to bring everything back.'))) +
+      '<div class="orow2"><span>What\'s new' + infoChip('What\'s new', 'Version ' + esc(GAME_VERSION) + '. What changed in each version, in plain words.') + '</span><button type="button" class="btn ghost" data-mmo="wn" aria-pressed="' + IO.wn + '">' + (IO.wn ? 'Hide' : esc(GAME_VERSION)) + '</button></div>' +
+      (IO.wn ? '<div class="mini" id="wnList" style="max-height:40vh;overflow:auto;text-align:left">' + PATCH_NOTES.map(function (n) { return '<b>' + esc(n.v) + ' \u00b7 ' + esc(n.d) + '</b><ul style="margin:2px 0 8px 16px;padding:0">' + n.l.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>'; }).join('') + '</div>' : '') +
       '<div class="mini">' + esc(GAME_BUILD) + '</div>' +
       (IO.pend ? '<div class="orow2"><span>' + esc(IO.pendTxt) + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn" data-mmo="impgo">Replace</button><button type="button" class="btn ghost" data-mmo="impno">Cancel</button></span></div>' : '') +
       (IO.msg ? '<div class="mini" id="ioMsg" aria-live="polite">' + esc(IO.msg) + (IO.copy ? ' <button type="button" class="btn ghost" data-mmo="copy">Copy save instead</button>' : '') + '</div>' : '') +
@@ -79,7 +81,7 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
     try { navigator.clipboard.writeText(t).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
   }
   /* ---------- save file export / import ---------- */
-  var IO = { msg: '', pend: null, pendTxt: '', copy: false, fb: '', dl: null };
+  var IO = { msg: '', pend: null, pendTxt: '', copy: false, fb: '', dl: null, wn: false };
   var SAVE_APP = 'eli-volley-career', SAVE_FMT = 1, GAME_VER = 107;
   function ioPack() { return JSON.stringify({ app: SAVE_APP, format: SAVE_FMT, game: GAME_VER, exported: new Date().toISOString(), career: C, highlights: HL }, null, 1); }
   function ioRedraw() { if ($('mmOpt') && !$('mmOpt').hidden) $('mmOpt').innerHTML = mmOptHtml(); }
@@ -179,7 +181,8 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
       else if (k === 'look') { cmLookPref = LOOK_PREF[(LOOK_PREF.indexOf(cmLookPref) + 1) % LOOK_PREF.length]; try { localStorage.setItem('eli-look', cmLookPref); } catch (x) {} if (C.cm) renderCM(); }
       else if (k === 'kr') { try { localStorage.setItem(KR_PREF_KEY, KR_PREFS[(KR_PREFS.indexOf(krPref()) + 1) % KR_PREFS.length]); } catch (x) {} krBtnUpd(); }
       else if (k === 'vis') { mmClose(); if ($('visPanel').hidden) $('visBtn').click(); return; }
-      else if (k === 'close') { $('mmOpt').hidden = true; IO.msg = ''; IO.fb = ''; IO.pend = null; return; }
+      else if (k === 'close') { $('mmOpt').hidden = true; IO.msg = ''; IO.fb = ''; IO.pend = null; IO.wn = false; return; }
+      else if (k === 'wn') { IO.wn = !IO.wn; ioRedraw(); return; }
       else if (k === 'fb') { feedbackCopy(); return; }
       else if (k === 'tester') { try { localStorage.setItem(TESTER_KEY, testerOn() ? '0' : '1'); } catch (x) {} testerApply(); mmShowcase(mmCur); }
       else if (k === 'export') { ioExport(); return; }
@@ -229,6 +232,8 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
     var hs = Array.prototype.filter.call(document.querySelectorAll('.sheet .sheeth .btn:not(.unitb)'), function (b) { return vis(b) && !b.closest('#askSheet'); })[0];
     if (hs) { hs.click(); return done(); }
     if (ST.on && ST.dr && !$('arena').hidden) { stDrawer(ST.dr); return done(); }
+    // a match on screen with its controls put away: Escape brings them up (src/23); the next Escape opens the main menu
+    if (ST.on && !$('arena').hidden && $('menu').hidden && play && !play.done && !$('arena').classList.contains('stui')) { stUi(true); return done(); }
   }, true);
   $('menuBtn').addEventListener('click', mmOpen);
   function applyBig() { document.body.classList.toggle('bigpic', bigOn()); }

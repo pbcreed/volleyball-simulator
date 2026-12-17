@@ -4,13 +4,13 @@
   // as her read. No won or lost shares, no list of outcomes, no "what if they..." answers (4B): facts, no grading (rule 15).
   // Eli, Dec 11 (8C): What if is free, once per decision. The pool (2 at low Volleyball IQ up to 6 at the top, 2D) now
   // counts only the longer looks at the block on her own attack (12C: the one What if that changes anything in the rally),
-  // so playing by hand can't take that look on every swing. tb: take-backs used this match (8D, src/22-key-rally-1).
+  // so playing by hand can't take that look on every swing. tb: take-backs used (the Dec 11 Take back, gone Dec 16; still read from older match saves).
   // The pool is kept here for the match being watched. Nothing else in the real rally changes.
-  var KR_PN = 24, KR_POOL = { M: null, max: 0, left: 0, tb: 0 };
+  var KR_PN = 24, KR_POOL = { M: null, max: 0, left: 0, tb: 0, pr: 0 };   // pr: her ability presses this match (Eli, Dec 16, 6B)
   function krPoolMax(p, plan) { return 2 + Math.round(4 * iqW(p || {}, plan || {})); }
   function krPool() {
     var K = play.kr, M = play.M;
-    if (KR_POOL.M !== M) { var mx = krPoolMax(M.us[K ? K.ci : play.krCi || 0], current && current.plan); KR_POOL = { M: M, max: mx, left: mx, tb: 0 }; }
+    if (KR_POOL.M !== M) { var mx = krPoolMax(M.us[K ? K.ci : play.krCi || 0], current && current.plan); KR_POOL = { M: M, max: mx, left: mx, tb: 0, pr: 0 }; }
     return KR_POOL;
   }
   // how foggy her read is at this decision (krSigma: 0.15 sharp to about 1.25), and how clearly things she reads are drawn
@@ -136,27 +136,49 @@
   // her reaction, then her own speed and acceleration (spBody, the same numbers the rally moves her with), in the run pose;
   // she holds the spot a moment, and the run starts over. A new spot starts a new run. Still with reduced motion
   var KR_GHOLD = 1.2;
+  // Eli, Dec 16 (9A): on defense the ghost then runs on from her spot toward where her read's likeliest shot comes, at her
+  // own speed from her reaction as the ball is hit, for as long as that ball takes, and stops where she would really be: on
+  // it in time (the dig rule's own reach: 0.9 m for a hard swing, 1.6 m for a soft shot, spDigSlack), or short of it.
+  // Drawing only: what she reads, never what they will really hit, and no result reads it.
+  function krReadRun(K, d, spot) {
+    var f = d.info || {}; if (d.kind !== 'defend' || !d.opponent || !d.player) return null;
+    if (f.role === 'block' && !(K.sel.spot && K.sel.spot.u > 1.2)) return null;   // a blocker at the net blocks; she doesn't run to dig
+    var t = krTopShot(d), ct = krContact(d); if (!t || !ct) return null;
+    var pl = (K.src && K.src.plan) || (current && current.plan) || {}, hB = spBody(d.opponent, pl), B = spBody(d.player, pl), hard = SWINGS.indexOf(t) >= 0;
+    var hp = { x: ct.p.x, y: ct.p.y, z: hB.touch * 0.97 }, q = spShotPt(K.cs[0], hp.y, t), T = spShotT(hp, q, t, false, (pl.net || NETS.f) / 100, hB), R = hard ? 0.9 : 1.6;
+    var dx = q.x - spot.x, dy = q.y - spot.y, L = Math.sqrt(dx * dx + dy * dy), ok = spDigSlack(B, spot, hp, q, T, R, hard) >= 0;
+    var need = Math.max(0, L - R), m = Math.min(need, spCovered(B, T - B.react));
+    return { B: B, T: T, ok: ok, to: L > 1e-3 ? { x: spot.x + dx * m / L, y: spot.y + dy * m / L } : spot, m: m };
+  }
   function krGhostAt(K, d, q, from) {
-    var dx = q.x - from.x, dy = q.y - from.y, L = Math.sqrt(dx * dx + dy * dy), key = q.x.toFixed(2) + ',' + q.y.toFixed(2);
-    if (L < 1e-3) return { x: q.x, y: q.y, run: false };
+    var dx = q.x - from.x, dy = q.y - from.y, L = Math.sqrt(dx * dx + dy * dy), RR = krReadRun(K, d, q), key = q.x.toFixed(2) + ',' + q.y.toFixed(2) + (RR ? ',' + RR.to.x.toFixed(2) + ',' + RR.to.y.toFixed(2) : '');
+    if (L < 1e-3 && !RR) return { x: q.x, y: q.y, run: false };
     if (!K.gm || K.gm.key !== key || K.gm.n !== K.n) K.gm = { key: key, n: K.n, t0: performance.now() };
-    var B = spBody(d.player || play.M.us[K.ci] || {}, current && current.plan), cyc = B.react + spMoveT(B, L) + KR_GHOLD;
-    var a = matchMedia('(prefers-reduced-motion: reduce)').matches ? cyc : ((performance.now() - K.gm.t0) / 1000) % cyc, m = Math.min(L, spCovered(B, a - B.react));
-    return { x: from.x + dx * m / L, y: from.y + dy * m / L, run: a > B.react && m < L - 1e-3 };
+    var B = spBody(d.player || play.M.us[K.ci] || {}, current && current.plan), t1 = L < 1e-3 ? 0 : B.react + spMoveT(B, L), t2 = RR ? RR.T + 0.15 : 0, cyc = t1 + t2 + KR_GHOLD;
+    var a = matchMedia('(prefers-reduced-motion: reduce)').matches ? cyc : ((performance.now() - K.gm.t0) / 1000) % cyc;
+    if (a <= t1 || !RR) { var m = L < 1e-3 ? 0 : Math.min(L, spCovered(B, a - B.react)); return { x: from.x + (L ? dx * m / L : 0), y: from.y + (L ? dy * m / L : 0), run: a > B.react && m < L - 1e-3 }; }
+    var e = RR.to.x - q.x, f = RR.to.y - q.y, L2 = Math.sqrt(e * e + f * f), m2 = L2 < 1e-3 ? 0 : Math.min(L2, spCovered(RR.B, a - t1 - RR.B.react)), end = m2 >= L2 - 1e-3;
+    return { x: q.x + (L2 ? e * m2 / L2 : 0), y: q.y + (L2 ? f * m2 / L2 : 0), run: !end && a - t1 > RR.B.react, end: end, ok: RR.ok, read: true };
   }
   function krGhostMe(V, K, q, from, d) {
     var g = V.g, u = V.u, pl = arena && arena.sides[0] && arena.sides[0][K.ci], at = from && d ? krGhostAt(K, d, q, from) : { x: q.x, y: q.y, run: false };
     if (!V.top && V.tf && mqOn()) {
       var A = tlrPt({ cs: V.cs }, { x: at.x, y: at.y, z: 0 }), pr = proj(A.x, A.d, 0), F = V.tf;
       g.save(); g.setTransform(F[0], F[1], F[2], F[3], F[4], F[5]); g.globalAlpha = 0.5;
-      mqDraw(g, Math.round(pr.x), Math.round(pr.y), pl ? mqSlot(pl) : K.ci, at.run ? 'run' : 'ready', arena.flip ? -1 : 1, performance.now(), null, true);
-      g.restore(); return;
+      mqDraw(g, Math.round(pr.x), Math.round(pr.y), pl ? mqSlot(pl) : K.ci, at.run ? 'run' : at.end && at.ok ? 'pass' : 'ready', arena.flip ? -1 : 1, performance.now(), null, true);
+      g.restore(); krGhostEnd(V, at); return;
     }
     var c = V.P(at.x, at.y), nm = (play.M.us[K.ci] && play.M.us[K.ci].name) || 'Bare';
     g.save(); g.globalAlpha = 0.55; g.beginPath(); g.arc(c[0], c[1], 11 * u, 0, Math.PI * 2); g.fillStyle = '#1f8fc4'; g.fill();
     g.setLineDash([3 * u, 2 * u]); g.strokeStyle = '#f2c25b'; g.lineWidth = 2.5 * u; g.stroke(); g.setLineDash([]);
     g.fillStyle = '#fff'; g.font = 'bold ' + Math.round(11 * u) + 'px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nm.charAt(0).toUpperCase(), c[0], c[1] + 1);
-    g.restore();
+    g.restore(); krGhostEnd(V, at);
+  }
+  // 9A: where her run to the read ends, a ring at the ghost's feet: green when she gets there in time, red when she is short
+  function krGhostEnd(V, at) {
+    if (!at.read || !at.end) return;
+    var g = V.g, u = V.u, c = V.P(at.x, at.y), e = V.P(at.x + 0.6, at.y), f = V.P(at.x, at.y + 0.6), rx = Math.max(8 * u, Math.abs(e[0] - c[0]) + Math.abs(e[1] - c[1])), ry = Math.max(5 * u, Math.min(rx, Math.abs(f[1] - c[1]) + Math.abs(f[0] - c[0]) * 0.3));
+    g.save(); g.lineWidth = 2.5 * u; g.strokeStyle = at.ok ? '#2e9e5b' : '#e2574a'; g.beginPath(); g.ellipse(c[0], c[1], rx, ry, 0, 0, Math.PI * 2); g.stroke(); g.restore();
   }
   // the pixel pass's fades (Eli, Dec 8, coach's view 1B: solid steps, no checker dither): each see-through pixel snaps to
   // one of a few flat strengths, so a fade is a few flat bands with hard pixel edges; the faintest go clear
@@ -214,15 +236,25 @@
     figs.forEach(function (o) { g.globalAlpha = (o.her ? 0.6 : 0.45) * (cl || 1); mqDraw(g, o.X, o.Y, o.ci, o.pose, o.f, now, null, o.her); });
     g.restore();
   }
+  // Eli, Dec 16 (8 Other, "playing defense should feel more rewarding"; Stage 3, A): her side's chance to keep each of
+  // their shots up from where she stands and the block she called, as a whole percent of the balls that got past the block
+  // and came in (atkOdds, d.odds: no dice). Worked out when she commits, shown only after the ball (krOutcome), never before.
+  function krDigOdds(d, ch) {
+    if (!d.odds || !ch.tech) return null;
+    var o = null; try { o = d.odds(ch.tech, ch.spot || null); } catch (x) { o = null; }
+    if (!o) return null;
+    var r = {}, any = false; Object.keys(o).forEach(function (t) { var a = o[t], n = a ? a.up + a.kill : 0; if (n > 1e-6) { r[t] = Math.round(100 * a.up / n); any = true; } });
+    return any ? r : null;
+  }
   function krCommit() {
     var K = play && play.kr, d = K && K.d; if (!d || !krReady()) return;
     var s = K.sel, ch = krChoice(d, s);
+    if (ch.press) krPool().pr = (krPool().pr || 0) + 1;   // 6B: a press is spent when the pick is made
     if (d.kind === 'attack' || d.kind === 'adjust') { K.lastTech = ch.tech; K.lastAim = ch.aim || null; }
-    play.krUndo = krUndoLeft() > 0 ? { k: K.k, picks: mresPicks(K), hist: K.hist.slice(), auto: current.plan.krAuto || null } : null;   // 8D: the rally as it stood before this pick
-    K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s), lbl: kcPickLbl(d, ch), sk: krSkillOf(d), rd: krReadOf(d), alt: d.alt ? ch.alt || null : undefined });   // rd: what she read they would do, for the read check (4B)
+    var dg = d.kind === 'defend' ? krDigOdds(d, ch) : null;   // Eli, Dec 16 (Stage 3, A): her dig odds, worked out now, shown after the ball
+    K.hist.push({ t: d.now ? d.now.t || 0 : 0, form: d.now && !d.now.tl ? d.now.form : null, kind: d.kind, ev: d.ev.length, pt: krPickPt(d, s), lbl: kcPickLbl(d, ch), sk: krSkillOf(d), rd: krReadOf(d), alt: d.alt ? ch.alt || null : undefined, dg: dg || undefined });   // rd: what she read they would do, for the read check (4B)
     KRV.fb = null;
     K.d = null; krOverOff();
     if (!ST.on && LAY() !== 'desk') { var cr = $('court').getBoundingClientRect(); if (cr.top < 0 || cr.bottom > innerHeight) $('court').scrollIntoView({ block: 'start', behavior: krScrollB() }); }   // phone: watch the step it leads to (review fix)
-    if (K.drv.commit(d, ch)) { mresKr(); krNext(); } else play.krUndo = null;
-    krUndoBtn();   // a watched career match: her pick is saved the moment it is committed (src/30c)
+    if (K.drv.commit(d, ch)) { mresKr(); krNext(); }   // a watched career match: her pick is saved the moment it is committed (src/30c)
   }

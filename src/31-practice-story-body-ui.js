@@ -68,6 +68,8 @@
   function cmGoalAsk(c) { if (c.partner && !c.partner.sub && !c.retired) c.pending = { type: 'choice', id: 909, q: cmGoalQ(c) }; }
   function cmChoiceMaybe() {
     var c = CM; if (c.pending || c.retired || c.inj || (c.ev && !c.ev.done) || rnd() > 0.13) return;
+    var sc = ptSceneDue(c); if (sc && ptSceneSeen(c, cmPtPsK(c) + sc)) { c.pending = { type: 'choice', id: 930 + sc, q: cmSceneQ(c, sc) }; return; }   // a scene with her instead (src/31a)
+    var ok = ptOwnDue(c); if (ok) { ptOwnAsked(c, ok); c.pending = { type: 'choice', id: 940 + PT_OWN.k.indexOf(ok), q: cmOwnQ(c, ok) }; return; }   // her own story instead, once a season
     if (ptRqDue(c)) { var rq = cmRequestQ(c); if (rq) { ptRqAsked(c); c.pending = { type: 'choice', id: 900 + rq.k, q: rq }; return; } }   // her request instead (src/30a)
     var pool = CM_CHOICES.map(function (q, i) { return i; }).filter(function (i) { var q = CM_CHOICES[i]; return q.s === 'all' || q.s === c.stage; });
     if (c.lastChoice != null) pool = pool.filter(function (i) { return i !== c.lastChoice; });
@@ -88,6 +90,7 @@
     }
     if (fx.ch && c.partner) ptChem(c, fx.ch);
     if (fx.rq) ptRqYes(c);
+    if (fx.own != null) ptOwnAnswer(c, fx.own);
     if (fx.blk) cmPS(c).blk = fx.blk;
     if (fx.goal) ptGoalSet(c, fx.goal, cmRank());
     if (fx.lv && c.partner && c.partner.lv) c.partner.lv.st = fx.lv;
@@ -167,7 +170,7 @@
     if (!P || P.type !== 'choice') return '';
     var q = cmChoiceQ(P); if (!q) return '';
     var gr = ST_GREET[q.w] || ['Hey.'];
-    return stHtml({ name: ST_NAME[q.w] || q.w, text: gr[P.id % gr.length] + ' ' + q.t, opts: q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + ' stOpt" data-act="choice" data-i="' + i + '"><span>' + esc(o[0]) + '</span><small>' + esc(cmFxTxt(o[1])) + '</small></button>'; }).join('') });
+    return stHtml({ name: ST_NAME[q.w] || q.w, text: (q.ng ? '' : gr[P.id % gr.length] + ' ') + q.t, opts: q.o.map(function (o, i) { return '<button type="button" class="btn big ' + (i === 0 ? 'gobtn' : 'ghost') + ' stOpt" data-act="choice" data-i="' + i + '"><span>' + esc(o[0]) + '</span><small>' + esc(cmFxTxt(o[1])) + '</small></button>'; }).join('') });
   }
   function cmChoiceHtml(P) {
     var q = cmChoiceQ(P); if (!q) return '';
@@ -179,29 +182,13 @@
   function cmFxList(fx) {   // one entry per effect (a goal's text can hold commas, so never split the joined text)
     var t = [];
     if (fx.x) Object.keys(fx.x).forEach(function (k) { t.push((k === 'all' ? 'every skill' : k === 'focus' ? 'focus skill' : SKL[k]) + ' +' + fx.x[k] + ' XP'); });
-    if (fx.e) t.push((fx.e > 0 ? '+' : '') + fx.e + ' energy'); if (fx.ch) t.push((fx.ch > 0 ? '+' : '') + fx.ch + ' Trust'); if (fx.m) t.push('+' + money(fx.m)); if (fx.inj) t.push('injury risk'); if (fx.blk) t.push(fx.blk === 'partner' ? 'partner blocks' : 'Lily blocks'); if (fx.goal) t.push(PT_GOALS[fx.goal].d); if (fx.lv) t.push(fx.lv === 'go' ? 'she leaves at the next partner pick' : 'she stays if things change by then, and might anyway (better chemistry helps)');
+    if (fx.e) t.push((fx.e > 0 ? '+' : '') + fx.e + ' energy'); if (fx.ch) { var chv = CM && CM.partner ? ptChemShown(CM, fx.ch) : fx.ch; t.push((chv > 0 ? '+' : '') + chv + ' Trust'); } if (fx.m) t.push('+' + money(fx.m)); if (fx.inj) t.push('injury risk'); if (fx.blk) t.push(fx.blk === 'partner' ? 'partner blocks' : 'Lily blocks'); if (fx.goal) t.push(PT_GOALS[fx.goal].d); if (fx.lv) t.push(fx.lv === 'go' ? 'she leaves at the next partner pick' : 'she stays if things change by then, and might anyway (better chemistry helps)');
     return t;
   }
 
   function cmUntil() {
     var c = CM, wasInj = c.inj, n = 0;
     while (n++ < 60) { cmWeek(true, null, true); if (c.pending || c.retired || (!wasInj && c.inj) || (wasInj && !c.inj) || cmEventNow()) break; }
-  }
-  // ---- rivals: named pairs that keep showing up at this level, with a head-to-head record
-  function cmRandLook() { var rp = function (k) { return LOOKS[k][Math.floor(rnd() * LOOKS[k].length)]; }; return Object.assign({}, BASE_LOOK, { hair: rp('hair'), hc: LOOKS.hc[1 + Math.floor(rnd() * 5)], sk: rp('sk'), top: oneOf(['tank', 'tee', 'jersey']), shorts: rp('shorts'), head: rnd() < 0.4 ? rp('head') : 'none', headc: rp('headc'), glasses: rnd() < 0.3 ? 'sunglasses' : 'none' }); }
-  function cmRivals() {
-    var c = CM; c.rivals = c.rivals || [];
-    var old = c.rivals.filter(function (r) { return r.stage !== c.stage && r.w + r.l > 0; }).sort(function (a2, b2) { return (b2.w + b2.l) - (a2.w + a2.l); })[0];
-    var n = 2;
-    if (c.world) {   // rivals are real teams in the player world; old rivals who moved up to her level keep the rivalry
-      var W = c.world, keep = old && rnd() < 0.6 && old.pa && cmTeamOf(W, [old.pa, old.pb]);
-      W.P.forEach(function (p) { delete p.rv; });   // last stage's rivalries are over
-      if (keep && keep.p[0].m === keep.p[1].i && wdLvl(keep.p[0], W.y) === cmLvl(c)) { keep.p.forEach(function (p) { p.rv = 1; }); var mw = JSON.parse(JSON.stringify(old)); mw.id = 'r' + cmAbsW(c).toString(36) + 'm'; mw.stage = c.stage; c.rivals.push(mw); n = 1; cmNews('Old rivals ' + mw.a + ' and ' + mw.b + ' have moved up too. The rivalry continues.', true); }
-      for (var wi = 0; wi < n; wi++) { var R = cmWorldRival(c); if (R) { R.id += wi; c.rivals.push(R); } }
-      return;
-    }
-    if (old && rnd() < 0.6) { var mv = JSON.parse(JSON.stringify(old)); mv.id = 'r' + cmAbsW(c).toString(36) + 'm'; mv.stage = c.stage; mv.w = old.w; mv.l = old.l; c.rivals.push(mv); n = 1; cmNews('Old rivals ' + mv.a + ' and ' + mv.b + ' have moved up too. The rivalry continues.', true); }
-    for (var i = 0; i < n; i++) { var a = oneOf(CM_LAST), b = oneOf(CM_LAST.filter(function (x) { return x !== a; })); c.rivals.push({ id: 'r' + cmAbsW(c).toString(36) + i, a: a, b: b, la: cmRandLook(), lb: cmRandLook(), edge: 2 + Math.floor(rnd() * 4), w: 0, l: 0, stage: c.stage }); }
   }
   // ---- season goals
   function cmNewGoals() {
@@ -240,7 +227,7 @@
     });
   }
   var cmFold = {};
-  function cmRetire() { var c = CM; c.retired = true; c.pending = null; cmNews('Lily retires after ' + (c.year - CM_Y0 + 1) + ' seasons, ' + c.rec.w + ' wins and ' + c.titles.length + ' titles.', true); }
+  function cmRetire() { var c = CM; c.retired = true; c.pending = null; rvRetire(c); cmNews('Lily retires after ' + (c.year - CM_Y0 + 1) + ' seasons, ' + c.rec.w + ' wins and ' + c.titles.length + ' titles.', true); }
 
   /* ================= v106 UI: body card, weekly hours, specializations, the once-only measurement sheet ================= */
   var NETTXT = { 243: "7'11⅝\"", 224: "7'4⅛\"", 213: "7'0\"" };
@@ -261,7 +248,7 @@
       t('Standing reach', fLen(b.reach) + (b.est && b.est.reach ? '<small class="est">est.</small>' : ''), b.est && b.est.reach ? 'From height x 1.33' : b.adultH ? 'Grows with her' : 'Measured', 'Standing reach: one arm straight up, flat-footed. ' + (b.est && b.est.reach ? 'This one is an estimate (height x 1.33); a real measurement can be an inch or two either way.' : '') + (rs ? '\n\nTypical at this level: ' + fLen(R.reach) + '.' : '')),
       t('Vertical', fLen(b.vj, true), 'Sand ≈ ' + fLen(b.vj * sandK(b), true), 'Hard-court vertical jump. On sand it is lower, about ' + Math.round(sandK(b) * 100) + '% of it for this body; sand speed work narrows the gap.' + (cap.vj ? '\n\nCeiling right now: about ' + fLen(cap.vj * ageCapF(o.age || 25) * matF(o.age || 25) * (0.86 + 0.28 * clamp(S.relS, 0, 100) / 100), true) + '. Strength raises it; plyos turn strength into jump.' : '') + (b.legF ? '\n\nHeavy leg work this week: about ' + Math.round(b.legF * 100) + '% of the jump is missing until the legs come back.' : '')),
       t('Touch on sand', fLen(S.touch), 'Hard court ' + fLen(S.touchHard), 'How high your hand gets at the top of an approach jump: reach plus jump. Sand: ' + fLen(S.touch) + '. Hard court: ' + fLen(S.touchHard) + '.'),
-      t('Above the net', fSgn(up), 'Hard court ' + fSgn(upH) + ', net ' + netTxt(net), 'How far your touch clears the tape on sand (' + netTxt(net) + (net === NETS.m ? ", the men's net; coed uses it too" : net === NETS.f ? ", the women's net" : ', a youth net') + '). More room means steeper swings and bigger blocks.' + (rs ? '\n\nTypical at this level: ' + fSgn(rs.touch - net) + '. ' + (up - (rs.touch - net) >= 0 ? 'You have ' + fLen(up - (rs.touch - net), true) + ' more than that.' : 'You give up ' + fLen((rs.touch - net) - up, true) + ' to that, so win with shots, reads and defense.') : '')),
+      t('Above the net', fSgn(up), 'Hard court ' + fSgn(upH) + ' · net ' + netTxt(net), 'How far your touch clears the tape on sand (' + netTxt(net) + (net === NETS.m ? ", the men's net; coed uses it too" : net === NETS.f ? ", the women's net" : ', a youth net') + '). More room means steeper swings and bigger blocks.' + (rs ? '\n\nTypical at this level: ' + fSgn(rs.touch - net) + '. ' + (up - (rs.touch - net) >= 0 ? 'You have ' + fLen(up - (rs.touch - net), true) + ' more than that.' : 'You give up ' + fLen((rs.touch - net) - up, true) + ' to that, so win with shots, reads and defense.') : '')),
       t('Strength', Math.round(b.str), cmp(b.str, R && R.str, 4) || 'of 100', 'Raises the ceiling for power and vertical. Slow to build, slow to fade: about one session a week holds it.' + (cap.str ? '\n\nGenetic ceiling about ' + Math.round(cap.str) + '.' : '') + '\nStrength relative to body weight is what jumps: ' + Math.round(S.relS) + '.', bar(b.str)),
       t('Sand speed', Math.round(b.spd), cmp(b.spd, R && R.spd, 4) || 'of 100', 'Agility and first steps in the sand: defensive range and chasing. Extra weight slows it unless strength keeps up (effective now: ' + Math.round(S.spdE) + ').' + (cap.spd ? '\n\nCeiling about ' + Math.round(cap.spd) + '.' : ''), bar(b.spd)),
       t('Conditioning', Math.round(b.cond), cmp(b.cond, R && R.cond, 4) || 'of 100', 'How much the legs fade late in sets and on long tournament days. Fast to gain, fast to lose: it fades first when training stops.', bar(b.cond)),
@@ -277,7 +264,7 @@
   function trCtx(w) {
     if (w === 'cm') {
       var c = C.cm, B = trBudgetCM(c), A = cmAsp(c), sch = c.stage === 'college' && c.school ? c.school.tb : 1;
-      var em = clamp(c.energy / 70, 0.45, 1.1) * (cmPerk('coach') ? 1.1 : 1) * (c.partner && c.partner.trait === 'critic' ? 1.08 : 1);
+      var em = clamp(c.energy / 70, 0.45, 1.1) * (cmPerk('coach') ? 1.1 : 1);
       return { o: c, t: c.tr, ctx: { B: B, age: c.age, energy: c.energy, asp: A.asp, aspF: A.aspF, spx: cmXpM(c), riskM: cmPerk('physio') ? 0.4 : 1, base: 20 }, xpOf: function (k, x) { return x * em * cmAgeMult(c.age) * clamp((c.cap[k] - c.s[k]) / 18, 0.08, 1) * sch; } };
     }
   }
@@ -357,12 +344,12 @@
       var boost = (S.sk || []).map(function (s) { return SKL[s]; }).concat(S.bd ? [{ spd: 'Sand speed', str: 'Strength', cond: 'Conditioning', vj: 'Vertical' }[S.bd]] : []).join(' + ');
       return { ok: ok, v: v - need, h: '<div class="dcard spc' + (ok ? '' : ' lockd') + '"><div class="px spn">' + esc(S.n.toUpperCase()) + (have ? ' · ' + ROMAN[have] + ' → ' + ROMAN[have + 1] : '') + '</div><span class="rchip px">' + esc(S.ab.toUpperCase()) + '</span><div class="mini">' + esc(S.d) + '</div><div class="mini"><b>Boosts:</b> ' + esc(boost) + ' (+20% XP, +4 ceiling)' + (S.pas ? ' · always on' : '') + '</div><div class="mini ' + (ok ? 'okc' : 'noc') + '">' + (ok ? 'Qualifies: ' : 'Needs ') + esc(String(specFmt(k, need))) + (ok ? '' : ', she has ' + esc(String(specFmt(k, v)))) + '</div><button type="button" class="btn big ' + (ok ? 'gobtn' : 'ghost') + '" data-act="specpick" data-k="' + k + '"' + (ok ? '' : ' disabled') + '>' + (have ? 'Upgrade to ' + ROMAN[have + 1] : 'Specialize') + '</button></div>' };
     }).sort(function (a, b) { return (b.ok - a.ok) || (b.v - a.v); });
-    return '<section class="panel draftp"><div class="ptitle px">' + icon('star', 12) + ' Specialization ' + (slot + 1) + ' of 3' + infoChip('Specializations', 'Lily picks one ' + when + '. Each gives more XP in its skills, a higher ceiling on them, and a unique ability nobody else has unless it is their specialization too. A later pick can be a new one or the same one again (tier II, then III). Permanent: no respec.') + '</div><div class="mini">Pick who Lily becomes. The ones she qualifies for are first. Swipe for more.</div><div class="draft">' + cards.map(function (x) { return x.h; }).join('') + '</div><button type="button" class="btn ghost wide" data-act="speclater">Decide later (8 weeks)</button></section>';
+    return '<section class="panel draftp"><div class="ptitle px">' + icon('star', 12) + ' SPECIALIZATION ' + (slot + 1) + ' OF 3' + infoChip('Specializations', 'Lily picks one ' + when + '. Each gives more XP in its skills, a higher ceiling on them, and a unique ability nobody else has unless it is their specialization too. A later pick can be a new one or the same one again (tier II, then III). Permanent: no respec.') + '</div><div class="mini">Pick who Lily becomes. The ones she qualifies for are first. Swipe for more.</div><div class="draft">' + cards.map(function (x) { return x.h; }).join('') + '</div><button type="button" class="btn ghost wide" data-act="speclater">Decide later (8 weeks)</button></section>';
   }
   function specPanelHtml(c) {
     var sp = c.spec || {}, ks = Object.keys(sp).filter(function (k) { return SPEC[k]; }), owed = specOwed(c), nx = specSlots(c) >= 3 ? '' : c.age < 16 ? 'First one at 16' : c.stage === 'youth' ? 'Next one in college' : c.stage === 'college' ? 'Next one as a first-year pro' : '';
     var manualAny = ks.some(function (k) { return !SPEC[k].pas; });
-    return '<section class="panel"><div class="ptitle px">' + icon('star', 12) + ' Specializations' + infoChip('Specializations', 'Unlock at 16, in college and in the first pro season. More XP in the boosted skills, a higher ceiling, and a unique ability.\n\nAuto: the ability works on its own whenever its conditions come up. Manual: it stays off until you fire it in a match, then runs 2.5 times as strong for 8 rallies, once a set. Simmed matches fire it on a 3-point run against her or late in the set. Auto is steadier; Manual pays off when you pick the big moments.') + '</div>' +
+    return '<section class="panel"><div class="ptitle px">' + icon('star', 12) + ' SPECIALIZATIONS' + infoChip('Specializations', 'Unlock at 16, in college and in the first pro season. More XP in the boosted skills, a higher ceiling, and a unique ability.\n\nAuto: the ability works on its own whenever its conditions come up. Manual: it stays off until you fire it in a match, then runs 2.5 times as strong for 8 rallies, once a set. Simmed matches fire it on a 3-point run against her or late in the set. Auto is steadier; Manual pays off when you pick the big moments.') + '</div>' +
       (ks.length ? ks.map(function (k) { return '<div class="spown"><b>' + esc(SPEC[k].n) + ' ' + ROMAN[sp[k]] + '</b><span class="mini tt" tabindex="0"' + tipA(SPEC[k].ab, SPEC[k].d) + '>' + esc(SPEC[k].ab) + (SPEC[k].pas ? ' · always on' : '') + '</span></div>'; }).join('') : '<div class="mini">None yet. ' + esc(nx) + '.</div>') +
       (owed && !(c.pending && c.pending.type === 'spec') ? '<button type="button" class="btn big gobtn wide" data-act="specnow">Pick a specialization now</button>' : '') +
       (manualAny ? '<div class="mates" role="group" aria-label="Ability mode">' + ['auto', 'manual'].map(function (m) { return '<button type="button" class="btn ghost" data-act="specmode" data-v="' + m + '" aria-pressed="' + ((c.specMode || 'auto') === m) + '">' + (m === 'auto' ? 'Auto' : 'Manual') + '</button>'; }).join('') + '</div>' : '') + (ks.length && nx ? '<div class="mini">' + esc(nx) + '.</div>' : '') + '</section>';
@@ -435,7 +422,7 @@
   function realSumTxt() { if (!REAL) return ''; var n = REAL.n; return (n.full || 0) + ' full-body sessions, ' + (n.court || 0) + ' court days, ' + (n.mob || 0) + ' stretching days, ' + REAL.games.length + ' rated games logged.'; }
 
   /* ---- Lily v106: her past, her body, her weekly hours ---- */
-  var PAST = { mom: 167.6, dad: 182.9, bg: 'none', kid: 'none', build: 'average', asp: 'allround', inj: 'real', opp: 'real', gro: 'real' };
+  var PAST = { mom: 167.6, dad: 182.9, bg: 'none', kid: 'none', build: 'average', asp: 'allround', inj: 'real', opp: 'real', gro: 'real', pty: '' };   // pty: her personality type, '' = not chosen yet
   // her look on the start screen (Wardrobe before the career starts); cmNew dresses her in it
   function pastLook() { if (!PAST.look) PAST.look = Object.assign({}, BASE_LOOK, { hair: 'ponytail', hc: 'brown', sk: 2, top: 'tank', shorts: 'black', head: 'visor', headc: 'gold' }); PAST.look.body = PAST.build; return PAST.look; }
   function cmBodyFix(c) {
@@ -529,8 +516,11 @@
       ptHomeFix(c);   // and her partner moves onto her world player (src/30a)
       ptHistFix(c);   // and her partnership's history starts (src/30a, Stage 1)
       ptCpFix(c);   // and her chemistry splits into its three parts, and Lily gets a preferred court side (src/30a, Stage 3)
+      if (ptStepFix(c) && !c.retired && !ptLilyPs(c)) c.news.unshift({ y: c.year, w: c.week, t: 'New: Lily can have a personality. Choose it once on Team. It decides who she clicks and clashes with.', big: false, id: newsId(c) });   // named steps start from where the pair stands (Round 2, Stage 5)
       if (!c.retired && c.world && !c.world.rk) cmRankInit(c);   // and start the world ranking at their old rank
-      if (!c.retired && !c.rivals) { cmRivals(); cmNewGoals(); }
+      if (!c.retired && !c.rivals) { cmRivals(c); cmNewGoals(); }
+      rvHomeFix(c);   // and her rivals' names and looks live on their world players only (src/30f, docs/rivals.md Stage 0)
+      if (!c.retired) rvPeopleFix(c);   // and her rivals become people: old pairs carry over as earned rivalries, the lifelong rival is named (Stage 3)
       cmWoFix(c);   // saved workouts (src/30): the old taper checkbox becomes the week-before-an-event choice
       if (c.wk7 || c.wkP) { c.wk7 = null; c.wkP = null; }   // the week plan and partner days were removed (Eli, Dec 15 2026: 7A, 5A): every week is Steady
       if (c.coach) coSeatOut(c);   // a coach seat saved inside her career (Dec 13 builds) ends: Coach Mode is its own mode now (src/36c)
@@ -548,7 +538,7 @@
     if (c.diff) cmNews('Challenge for this career: ' + cmDiffTxt(c) + '.');
     cmNews('Happy 12th birthday, Lily! Mom and Dad signed her up for her first beach club season.', true);
     c.pending = { type: 'partner', opts: cmPartnerChoice() };
-    cmRivals(); cmNewGoals(); migrate();
+    cmRivals(c); cmNewGoals(); migrate();
     save(); renderCM();
     try { guideMaybe(); } catch (x) {}   // first-five-minutes guide, once per device
   }

@@ -14,6 +14,9 @@
 // 10. Stage 4 part: the team coach (share of prize money, faster chemistry gains only, help after a talk).
 // 13. Stage 3: chemistry in three parts (old saves carry over, equal parts play as one number did, each part rises and falls) and court side.
 // 12. Stage 4 part: training with her partner by skill (the cap, auto skills, the player's checks, faster together-skills, the rest unchanged).
+// 15. Round 2, Stage 5 (docs/rivals.md): Lily's type (chosen once), click and clash (where chemistry starts, how fast it moves),
+//     named steps (three a part, each told once), the moods retired.
+// 14. Round 2, Stage 2 (docs/rivals.md): a scene at each chemistry level, her own story once a season, no dice, fair answers, no extra questions.
 //  9. Stage 2: she may leave only after a warning 4 to 8 weeks before the pick, for a real reason; asking odds are sensible.
 // Run: node tests/partners.js   (under 1 s)
 'use strict';
@@ -34,19 +37,22 @@ const HELPERS = `
   function reseed(s) { __a = s; }
   function oneOf(a) { return a[Math.floor(rnd() * a.length)]; }
   ${src('10-core-abilities-tooltips.js').match(/function hashN\(t\) \{[^\n]*\}/)[0]}
-  ${src('30-lily-career.js').match(/function cmOvr\(s\) \{[^\n]*\}/)[0]}
+  ${src('10-core-abilities-tooltips.js').match(/function srng\(seed\) \{[^\n]*\}/)[0]}
+  ${src('18b-shared-helpers.js').match(/function cmOvr\(s\) \{[^\n]*\}/)[0]}
   ${src('30-lily-career.js').match(/function cmNeed\(v\) \{[^\n]*\}/)[0]}
   ${src('30-lily-career.js').match(/function cmAgeMult\(a\) \{[^\n]*\}/)[0]}
 `;
 function load() {
   const ctx = vm.createContext({});
   const names = ['ptHome', 'ptView', 'ptSheet', 'ptFirst', 'ptMove', 'ptDrop', 'ptHomeFix', 'ptChem', 'ptMatch', 'ptWeek', 'ptGrow', 'ptKeep', 'ptAge', 'ptOverFix', 'ptSplit', 'ptXpm', 'cmTraitOf', 'cmFit', 'ptStartHist', 'ptHistFix', 'ptEndHist', 'ptEx', 'ptExIn', 'ptEvent', 'ptGoalSet', 'ptGoalNow', 'ptGoalEnd', 'ptRqDue', 'ptRqAsked', 'ptRqYes', 'PT_RQ', 'PT_GOALS', 'ptLeaveWhy', 'ptLeaveDue', 'ptLeaveRoll', 'ptLeaving', 'ptLeaveStay', 'ptNewSeason', 'ptAskOdds', 'PT_LEAVE', 'PT_ASK', 'ptCoach', 'ptCoachSet', 'ptCoachFee', 'PT_COACH', 'ptFocus', 'ptFocusLeft', 'ptFocusOdds', 'ptFocusWait', 'ptFocusCan', 'ptFocusAsk', 'PT_FOCUS', 'PT_SH', 'PT_CP', 'PT_SIDE', 'ptCp', 'ptCpFix', 'ptChemP', 'ptMatchFx', 'ptSides', 'ptSideSet', 'ptSideFx', 'ptSideMatch', 'ptPrefOf', 'ptLilySide0', 'ptPartSide0', 'ptAbsW', 'ptShareCap', 'ptShareSk', 'ptShareSet', 'ptShareDays', 'ptShareX', 'PT_NEEDS', 'PT_CHEM', 'CM_PGROW', 'wdNew', 'wdById', 'wdAdd', 'wdLilyPair', 'wdLilyRelease', 'reseed', 'rnd', 'oneOf', 'SK', 'clamp', 'cmOvr', 'cmNeed', 'cmAgeMult'];
-  vm.runInContext('(function () {' + HELPERS + src('17-world.js') + '\n' + src('18-full-player.js') + '\n' + src('30a-partner.js') + '\nthis.api = {' + names.map((n) => n + ': ' + n).join(', ') + '};\n}).call(this);', ctx, { filename: 'partners' });
+  const more = ['PT_STEP', 'ptStepN', 'ptStepV', 'ptSteps', 'ptStepFx', 'ptStepUp', 'ptStepFix', 'ptLilyPs', 'ptLilyPsSet', 'ptPsOf', 'ptPsK', 'ptFitK', 'ptFit', 'ptStartChem', 'PT_SAY', 'PS_FIT', 'psOf', 'psFit', 'psType', 'ptCp', 'ptChemP', 'ptFxOf', 'PT_LV', 'PT_OWN', 'ptReal', 'ptSceneDue', 'ptSceneSeen', 'ptOwnKinds', 'ptOwnDue', 'ptOwnAsked', 'ptOwnAnswer', 'ptOwnEnds', 'PT_SCENE', 'PT_SCENE_O', 'PT_OWN_T', 'cmSceneQ', 'cmOwnQ', 'cmOwnEndT', 'PS_TYPES', 'dice'];
+  const STORY = '\nfunction rvPs() { return null; }\nvar __n = 0, __r0 = rnd; rnd = function () { __n++; return __r0(); }; function dice() { return __n; }\n' + src('31a-partner-story.js');   // the words (src/31a) need only her type
+  vm.runInContext('(function () {' + HELPERS + src('17-world.js') + '\n' + src('18-full-player.js') + '\n' + src('18a-personality.js') + '\n' + src('30a-partner.js') + STORY + '\nthis.api = {' + names.concat(more).map((n) => n + ': ' + n).join(', ') + '};\n}).call(this);', ctx, { filename: 'partners' });
   return ctx.api;
 }
 let A;
 try { A = load(); check(true, 'src/30a-partner.js loads in plain Node with the world and its named helpers'); } catch (e) { check(false, 'loads in plain Node: ' + e.message); process.exit(1); }
-check(JSON.stringify(A.PT_NEEDS) === JSON.stringify(['SK', 'clamp', 'rnd', 'oneOf', 'hashN', 'cmOvr', 'cmNeed', 'cmAgeMult', 'fpDrop']), 'PT_NEEDS names exactly the helpers this check provides');
+check(JSON.stringify(A.PT_NEEDS) === JSON.stringify(['SK', 'clamp', 'rnd', 'oneOf', 'hashN', 'cmOvr', 'cmNeed', 'cmAgeMult', 'fpDrop', 'psOf', 'psFit', 'psType', 'PS_FIT', 'PS_TYPES']), 'PT_NEEDS names exactly the helpers this check provides');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const SELF = ['name', 'look', 's', 'xp', 'bd', 'g', 'arch'];
@@ -78,7 +84,7 @@ function oldCareer(seed) {
 // 3. no world player
 {
   const c = oldCareer(2); delete c.world; delete c.partner.trait; const before = clone(c.partner);
-  check(A.ptHomeFix(c) === true && c.partner.trait === A.cmTraitOf({ name: before.name }), 'with no world, only her personality is saved');
+  check(A.ptHomeFix(c) === false && c.partner.trait === undefined, 'with no world, nothing moves and no mood is saved (the moods are retired, Round 2 Stage 5)');
   delete c.partner.trait; check(JSON.stringify(c.partner) === JSON.stringify(before), 'with no world, everything else stays in c.partner');
   c.partner.trait = 'steady';
   check(A.ptHomeFix(c) === false, 'and a second repair changes nothing');
@@ -247,17 +253,19 @@ for (const growth of ['rising', 'steady', 'peaked']) {
   const snap = JSON.stringify(c); const P0 = A.ptCp(c); A.ptSides(c); A.ptMatchFx(c, 0, false);
   check(P0.com === 57 && P0.tru === 57 && P0.rhy === 57 && JSON.stringify(c) === snap, 'an older save reads its one chemistry number as all three parts, and reading changes nothing');
   check(A.ptCpFix(c) === true && c.partner.cp.tru === 57 && (c.sideP === 'L' || c.sideP === 'R') && A.ptCpFix(c) === false, 'the repair saves the parts and Lily\'s side once');
-  // equal parts play exactly as one chemistry number did (both players on their own side)
+  // equal parts play as one chemistry number did before steps, at the value of the step they stand on (Round 2, Stage 5:
+  // steps cut the smooth rule, they add nothing): under 30 as 0 did, 30 to 59 as 33, 60 to 89 as 67, 90 and up as 100
   const old = (x, fit) => { const fb = fit + Math.floor(x / 25); return { mental: fb, set: Math.round(fb * 0.75), pass: Math.round(fb * 0.5), hit: 0 }; };
+  const stepV = (x) => (x >= 90 ? 100 : x >= 60 ? 67 : x >= 30 ? 33 : 0);
   let same = true;
-  for (const x of [0, 10, 24, 25, 40, 49.5, 77, 100]) for (const fit of [-4, 0, 4]) {
+  for (const x of [0, 10, 24, 29.9, 30, 40, 49.5, 59.9, 60, 77, 89.9, 90, 100]) for (const fit of [-4, 0, 4]) {
     const d = clone(c); d.partner.cp = { com: x, tru: x, rhy: x }; d.partner.chem = x; d.partner.cf = { l: 100, p: 100 };
-    const F = A.ptMatchFx(d, fit, false), o = old(x, fit);
-    if (F.com !== Math.round(x) || F.p.some((q) => JSON.stringify(q) !== JSON.stringify(o))) same = false;
+    const F = A.ptMatchFx(d, fit, false), o = old(stepV(x), fit);
+    if (F.com !== stepV(x) || F.p.some((q) => JSON.stringify(q) !== JSON.stringify(o))) same = false;
   }
-  check(same, 'a pair with all three parts equal (and settled on their sides) gets exactly the old chemistry and fit effects');
+  check(same, 'a pair with all three parts equal (and settled on their sides) gets the old chemistry and fit effects at its step: nothing under 30, and from 90 exactly what 100 gave');
   const F2 = A.ptMatchFx(Object.assign(clone(c), { partner: Object.assign(clone(c.partner), { cp: { com: 80, tru: 10, rhy: 50 } }) }), 0, false);
-  check(F2.com === 80 && F2.p[0].mental === 0 && F2.p[0].set === Math.round(2 * 0.75) && F2.p[0].pass === Math.round(3 * 0.5), 'each part drives its own effect: Communication the calls and receive, Trust morale, Rhythm the set');
+  check(F2.com === 67 && F2.p[0].mental === 0 && F2.p[0].set === Math.round(1 * 0.75) && F2.p[0].pass === Math.round(2 * 0.5), 'each part drives its own effect: Communication the calls and receive, Trust morale, Rhythm the set');
   const FS = A.ptMatchFx(c, 4, true); check(FS.com === 0 && FS.p.every((q) => !q.mental && !q.set && !q.pass && !q.hit), 'a stand-in partner gets no chemistry, fit or side effects');
   // rises and falls
   const m = clone(c); m.partner.cp = { com: 40, tru: 40, rhy: 40 }; m.partner.ls = 0;
@@ -286,6 +294,59 @@ for (const growth of ['rising', 'steady', 'peaked']) {
   for (let i = 0; i < 20; i++) A.ptMatch(sd, true); check(A.ptSideFx(sd)[0] === 0, 'fully comfortable: no cost');
   const pr = A.ptSides(sd); check(pr.po === (pr.p !== A.ptPartSide0(sd)), 'her partner\'s side is the other one, off side when it isn\'t hers');
 }
+// 14. Round 2, Stage 2 (docs/rivals.md): her scenes and her own story
+{
+  const mk = (chem) => ({ year: 2044, week: 20, age: 20, stage: 'college', s: { serve: 50, pass: 50, set: 50, hit: 50, block: 50, def: 50, mental: 50 },
+    partner: { name: 'Ava Carter', chem, cp: { com: chem, tru: chem, rhy: chem }, h: { y0: 2044, w0: 2, w: 0, l: 0, sw: 0, sl: 0, t: 0 } } });
+  const c = mk(10), d0 = A.dice();
+  check(A.ptSceneDue(c) === 0, 'no scene below the first chemistry level (' + A.PT_LV.join(', ') + ')');
+  c.partner.chem = 95;
+  check(A.ptSceneDue(c) === 1, 'the scenes come in order, the first one first, even when chemistry is already high');
+  A.ptSceneSeen(c);
+  check(A.ptSceneDue(c) === 0 && c.partner.sc === 1, 'never two in a row: the next waits ' + A.PT_OWN.gap + ' weeks');
+  c.week += A.PT_OWN.gap; check(A.ptSceneDue(c) === 2, 'then the second');
+  A.ptSceneSeen(c); c.week += A.PT_OWN.gap; A.ptSceneSeen(c); c.week += 30;
+  check(A.ptSceneDue(c) === 0 && c.partner.sc === A.PT_LV.length, 'one scene a level, then no more with this partner');
+  const two = mk(95); two.scn = ['gl1'];
+  check(A.ptSceneSeen(two, 'gl1') === false && two.partner.sc === 1 && two.partner.sat == null && A.ptSceneSeen(two, 'gl2') === true && two.scn.join() === 'gl1,gl2' && two.partner.sat != null, 'a scene Lily already had with an earlier partner of the same type is passed over without a question');
+  const sub = mk(95); sub.partner.sub = 1; const none = mk(95); none.partner = null; const pend = mk(95); pend.pending = { type: 'x' };
+  check(A.ptSceneDue(sub) === 0 && A.ptSceneDue(none) === 0 && A.ptSceneDue(pend) === 0 && A.ptOwnDue(sub) === null && A.ptOwnDue(none) === null, 'none with a stand-in, without a partner, or while something else waits');
+  // her own story
+  const o = mk(50); o.partner.sc = 3;
+  const k1 = A.ptOwnDue(o);
+  check(A.PT_OWN.k.includes(k1) && k1 !== 'slump' && A.ptOwnDue(o) === k1, 'her own story: the same career and year always give the same one (' + k1 + '), and no slump without one');
+  A.ptOwnAsked(o, k1);
+  check(A.ptOwnDue(o) === null && A.ptOwnEnds(o) === null, 'one a season, and no ending before Lily answers');
+  A.ptOwnAnswer(o, 1); A.ptOwnAnswer(o, 0);
+  check(o.partner.own.a === 1 && A.ptOwnEnds(o) === null, 'her first answer stands; the ending waits ' + A.PT_OWN.end + ' weeks');
+  o.week += A.PT_OWN.end; const e1 = A.ptOwnEnds(o);
+  check(e1 && e1.k === k1 && e1.done === 1 && A.ptOwnEnds(o) === null, 'the ending is told once');
+  const line = A.cmOwnEndT(o, e1); check(/^Ava/.test(line) && line.indexOf('{n}') < 0, 'its line names her ("' + line + '")');
+  const np = clone(o); np.partner = mk(50).partner; check(A.ptOwnDue(np) === null, 'a new partner in the same year brings no second story');
+  o.year++; o.week = 20; const k2 = A.ptOwnDue(o);
+  check(k2 && k2 !== k1, 'next season\'s story is another kind (' + k2 + ')');
+  const sl = mk(50); sl.partner.h.sw = 2; sl.partner.h.sl = 6;
+  check(A.ptOwnDue(sl) === 'slump', 'a real slump (2 wins in 8 since the pick) comes first');
+  const lv = mk(50); lv.partner.lv = { why: 'chem', st: 'warn' };
+  check(A.ptOwnDue(lv) === null, 'no story of her own while she is thinking of leaving');
+  const off = mk(50); A.ptOwnAsked(off, 'offer'); A.ptOwnAnswer(off, 0); off.partner.lv = { why: 'chem', st: 'talk' };
+  check(/hasn't answered/.test(A.cmOwnEndT(off, off.partner.own)), 'an offer stays open while she is thinking of leaving');
+  check(A.dice() === d0, 'scenes and her own story draw no dice');
+  // the words
+  const types = A.PS_TYPES.map((T) => T.k);
+  check(types.every((k) => A.PT_SCENE[k] && A.PT_SCENE[k].length === A.PT_LV.length && A.PT_SCENE[k].every((t) => t && t.length < 140)) && Object.keys(A.PT_SCENE).length === types.length, 'every personality type has a short scene for every level');
+  const all = [].concat.apply([], A.PT_SCENE_O).concat([].concat.apply([], A.PT_OWN.k.map((k) => A.PT_OWN_T[k].o)));
+  check(A.PT_SCENE_O.length === A.PT_LV.length && all.length === (A.PT_LV.length + A.PT_OWN.k.length) * 2 && all.every((x) => x[1].ch >= 2 && !x[1].inj && !(x[1].m < 0)), 'every scene and story has two fair answers: each builds Trust, none is a trap');
+  check(A.PT_SCENE_O.concat(A.PT_OWN.k.map((k) => A.PT_OWN_T[k].o)).every((O) => O[0][1].ch > O[1][1].ch && (O[1][1].e > (O[0][1].e || 0) || O[1][1].x)), 'the first answer builds more Trust; the second gives Lily something instead');
+  check(A.PT_OWN.k.every((k) => A.PT_OWN_T[k].end.length === 2 && A.PT_OWN_T[k].o[0][1].own === 0 && A.PT_OWN_T[k].o[1][1].own === 1), 'every story has an ending for each answer');
+  const q = A.cmSceneQ(mk(95), 2), q2 = A.cmOwnQ(mk(50), 'goal');
+  check(q.w === 'Partner' && q.o.length === 2 && q.ng === 1 && q2.o.length === 2 && q2.k === 43, 'they are asked as her partner\'s question');
+  // asked only through the weekly story question, so a career gets no extra questions
+  const callers = [];
+  fs.readdirSync(path.join(root, 'src')).filter((f) => f.endsWith('.js')).forEach((f) => { src(f).split('\n').forEach((ln, i) => { if (/\b(cmSceneQ|cmOwnQ)\(c, /.test(ln) && !/^\s*function (cmSceneQ|cmOwnQ)\b/.test(ln)) callers.push(f + ':' + (i + 1)); }); });
+  const cm = src('31-practice-story-body-ui.js'), body = cm.slice(cm.indexOf('function cmChoiceMaybe()'), cm.indexOf('function cmApplyFx'));
+  check(callers.length === 2 && callers.every((x) => /^31-practice/.test(x)) && /cmSceneQ\(c, sc\)/.test(body) && /cmOwnQ\(c, ok\)/.test(body) && body.indexOf('rnd() > 0.13') < body.indexOf('ptSceneDue'), 'scenes and her story are asked only in place of a weekly story question (' + callers.join(', ') + ')');
+}
 // 7. who she is is read only through src/30a
 {
   const allowed = { '30a-partner.js': 1, '37-bare-career-match-xp.js': 1 };   // Bare's frozen career has its own partners
@@ -296,6 +357,67 @@ for (const growth of ['rising', 'steady', 'peaked']) {
     });
   });
   check(bad.length === 0, 'no other part reads her name, look, sheet, archetype, XP or body from c.partner' + (bad.length ? ': ' + bad.join(', ') : ''));
+}
+
+// 15. Round 2, Stage 5: Lily's type, click and clash, named steps
+{
+  const mk = (seed) => { const c = oldCareer(seed); A.ptHomeFix(c); c.year = 2044; c.week = 20; c.partner.h = { y0: 2044, w0: 1, w: 0, l: 0, t: 0 }; return c; };
+  const S0 = [31, 32, 33, 34, 35, 36, 37, 38, 39, 40].find((sd) => { const k = A.ptPsK(mk(sd)); return A.PS_TYPES.some((T) => A.psFit(T.k, k) === -1); });   // a partner whose type has a clash (Glue has none)
+  const c = mk(S0), pk = A.ptPsK(c), wp = c.world.P.find((p) => p.i === c.partner.wid);
+  check(pk === A.psOf(c.world, wp).k, 'her partner\'s type is her world player\'s');
+  check(A.ptLilyPs(c) === null && A.ptFit(c) === 0, 'until Lily\'s type is chosen every match-up is neutral');
+  const clickK = A.PS_TYPES.map((T) => T.k).find((k) => A.psFit(k, pk) === 1), clashK = A.PS_TYPES.map((T) => T.k).find((k) => A.psFit(k, pk) === -1);
+  check(A.ptLilyPsSet(c, 'nope') === false && A.ptLilyPs(c) === null, 'a type that does not exist is not taken');
+  check(A.ptLilyPsSet(c, clickK) === true && c.pty === clickK && A.ptFit(c) === 1, 'Lily\'s type is saved on the career (c.pty), and a neighbor on the ring clicks');
+  check(A.ptLilyPsSet(c, 'gl') === false && c.pty === clickK, 'it is chosen once: a second choice changes nothing');
+  { const d = mk(S0); d.partner.sub = 1; d.pty = clickK; check(A.ptFit(d) === 0, 'a stand-in is always neutral'); }
+  // where chemistry starts
+  const start = (pty) => { const d = mk(S0); if (pty) d.pty = pty; A.ptStartChem(d); return d.partner; };
+  const s1 = start(clickK), s0 = start(null), F = A.PS_FIT;
+  check(JSON.stringify(s1.cp) === JSON.stringify(F['1'].cp) && JSON.stringify(s0.cp) === JSON.stringify(F['0'].cp), 'a new partnership starts where the match-up puts it (the numbers Coach Mode\'s pairs use)');
+  check(Math.abs(s1.chem - (F['1'].cp.com + F['1'].cp.tru + F['1'].cp.rhy) / 3) < 0.01 && JSON.stringify(s1.sn) === JSON.stringify({ com: 0, tru: 1, rhy: 0 }), 'chemistry is their average, and a step she starts on is not news');
+  { const s2 = start(clashK); check(JSON.stringify(s2.cp) === JSON.stringify(F['-1'].cp) && s2.chem < s0.chem && s0.chem < s1.chem, 'a clash starts below neutral, a click above'); }
+  // how fast it moves: the same step, paced by the match-up
+  const moved = (pty, d0) => { const d = mk(S0); if (pty) d.pty = pty; d.partner.cp = { com: 50, tru: 50, rhy: 50 }; A.ptChemP(d, 'tru', d0); return d.partner.cp.tru - 50; };
+  check(Math.abs(moved(clickK, 2) - 2 * F['1'].up) < 1e-9 && Math.abs(moved(clickK, -2) + 2 * F['1'].dn) < 1e-9 && moved(null, 2) === 2 && moved(null, -2) === -2, 'a pair that clicks gains 30% faster and loses 30% slower; a neutral pair moves as before');
+  check(Math.abs(moved(clashK, 2) - 2 * F['-1'].up) < 1e-9 && Math.abs(moved(clashK, -2) + 2 * F['-1'].dn) < 1e-9, 'a pair that clashes gains slower and loses faster');
+  // a draft card (no world id yet) shows a type from her name, and the same type goes with her into the world
+  const card = { name: 'Rhea Quinn' }, ck = A.ptPsOf(c, card), q = A.wdAdd(c.world, 2018, 60, 'p', null); q.n = card.name;
+  const other = A.PS_TYPES.map((T) => T.k).find((k) => k !== A.psOf(c.world, q).k);
+  q.pk = other; check(A.psOf(c.world, q).k === other && A.psType(ck) !== null, 'a draft card has a type from her name, and a world player made from a card keeps the type her card showed (p.pk)');
+  q.pk = 'nope'; check(A.psType(A.psOf(c.world, q).k) !== null, 'a type that does not exist on a world player is ignored');
+  // named steps
+  check(JSON.stringify(A.PT_LV) === '[30,60,90]' && [0, 29.9, 30, 59.9, 60, 89.9, 90, 100].map(A.ptStepN).join() === '0,0,1,1,2,2,3,3', 'three steps a part, at 30, 60 and 90');
+  check(['com', 'tru', 'rhy'].every((k) => A.PT_STEP.n[k].length === 3 && A.PT_STEP.n[k].every((n) => typeof n === 'string' && n)) && new Set([].concat(A.PT_STEP.n.com, A.PT_STEP.n.tru, A.PT_STEP.n.rhy)).size === 9, 'every step has a name of its own');
+  const fx = (k) => [1, 2, 3].map((n) => A.ptStepFx(k, n));
+  const up = (L, f) => L[0][f] > 0 && L[0][f] <= L[1][f] && L[1][f] <= L[2][f] && L[2][f] > L[0][f];
+  check(up(fx('tru'), 'mental') && up(fx('rhy'), 'set') && up(fx('com'), 'com') && up(fx('com'), 'pass') && fx('tru').every((o) => o.set === 0 && o.pass === 0 && o.com === 0) && fx('rhy').every((o) => o.mental === 0 && o.pass === 0),
+    'each step is worth more than the last, in its own part only: Trust in Mental, Rhythm in Set, Communication in calls and Pass');
+  const top = A.ptFxOf({ com: 100, tru: 100, rhy: 100 }, 0, null);
+  check(fx('tru')[2].mental === top.p[0].mental && fx('rhy')[2].set === top.p[0].set && fx('com')[2].pass === top.p[0].pass && fx('com')[2].com === 100, 'the last step of each part is what a full part gave before steps: nothing is added on top');
+  // told once
+  const e = mk(33); e.partner.cp = { com: 10, tru: 10, rhy: 10 }; e.partner.chem = 10;
+  check(A.ptStepUp(e).length === 0, 'no step, no news');
+  e.partner.cp.com = 31; const u1 = A.ptStepUp(e);
+  check(u1.length === 1 && u1[0].k === 'com' && u1[0].n === 1 && u1[0].name === A.PT_STEP.n.com[0] && e.partner.sn.com === 1, 'reaching a step is told with its name');
+  check(A.ptStepUp(e).length === 0, 'and only once');
+  e.partner.cp.com = 20; A.ptStepUp(e); e.partner.cp.com = 35; check(A.ptStepUp(e).length === 0, 'a step lost and reached again is not told again');
+  e.partner.cp = { com: 95, tru: 61, rhy: 35 }; const u2 = A.ptStepUp(e);
+  check(u2.length === 3 && u2.map((u) => u.k + u.n).join() === 'com3,tru2,rhy1', 'the highest step reached in each part is told');
+  // an older save: where the pair stands is not news
+  const g = mk(34); g.partner.cp = { com: 70, tru: 40, rhy: 95 }; delete g.partner.sn;
+  check(A.ptStepFix(g) === true && JSON.stringify(g.partner.sn) === JSON.stringify({ com: 2, tru: 1, rhy: 3 }) && A.ptStepUp(g).length === 0 && A.ptStepFix(g) === false, 'an older save starts from the steps it stands on, once, with no news');
+  // reading changes nothing
+  const h = mk(35); h.pty = 'gl'; const snap = JSON.stringify(h);
+  A.ptSteps(h); A.ptFit(h); A.ptPsK(h); A.ptLilyPs(h); A.ptStepFx('com', 2); A.ptCp(h);
+  check(JSON.stringify(h) === snap, 'reading her type, the match-up and the steps never changes the save');
+  // the moods are retired: no part of the game reads one in play
+  const bad = [];
+  fs.readdirSync(path.join(root, 'src')).filter((f) => f.endsWith('.js') && !/^(13|22|35|36|37)/.test(f)).forEach((f) => {
+    src(f).split('\n').forEach((line, i) => { if (/partner\.trait\b|\btrait === '(critic|nervous|steady|hype|fiery)'|cmTraitOf\(/.test(line) && !/function cmTraitOf/.test(line)) bad.push(f + ':' + (i + 1)); });
+  });
+  check(bad.length === 0, 'no career rule reads a partner\'s old mood' + (bad.length ? ': ' + bad.join(', ') : ''));
+  check(Object.keys(A.PT_SAY).every((k) => A.psType(k)) , 'between-point chatter is picked by her type');
 }
 
 console.log(fails.length ? '\n' + fails.length + ' FAILED' : '\nAll partner checks passed.');

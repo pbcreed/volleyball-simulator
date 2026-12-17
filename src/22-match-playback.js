@@ -1,7 +1,7 @@
   function startPlayback(M) {
     try { boardFaces(M); } catch (e) {}
     paused = false; if ($('pauseBtn')) { $('pauseBtn').setAttribute('aria-pressed', 'false'); $('pauseBtn').textContent = 'Pause'; }
-    krHide(); $('krSkip').hidden = true; $('krUndo').hidden = true; $('krUndo2').hidden = true; musPlay('match');
+    krHide(); $('krSkip').hidden = true; musPlay('match');
     loopId++; lastTs = 0; ambStop(); ambStart(M.env && M.env.beach, M.env && M.env.str);
     play = { M: M, ri: 0, segs: null, si: 0, t: 0, seg: null, from: null, to: null, wait: 0, done: false, lastSet: -1, legend: scene().hype === 'legend' };   // Legend: Visuals > Hype (Eli, Dec 7: in career too)
     arena.cut = null; legendReset();
@@ -217,10 +217,10 @@
     [['usMeta', 0], ['themMeta', 1]].forEach(function (q) {
       var el = $(q[0]); if (!el) return;
       el.innerHTML = (sv === q[1] ? '<span class="sv" data-tipo="serving"' + tipA('Serving', 'This team has the serve. Beach volleyball is rally scoring: whoever wins the point serves next.') + '>&#9679; Serving</span>' : '') +
-        '<span class="tos" data-tipo="timeout"' + tipA('Timeout', 'One timeout per team per set. A full dot is still available, an empty one is used.') + '>TO ' + (to[q[1]] ? '&#9675;' : '&#9679;') + '</span>' + specChips(M, q[1], r);
+        '<span class="tos" data-tipo="timeout"' + tipA('Timeout', 'One timeout per team per set. A full dot is still available, an empty one is used.') + '>TO ' + (to[q[1]] ? '&#9675;' : '&#9679;') + '</span>';   // abilities moved to the player card (Eli, Dec 16, 5)
     });
     var sc = r ? r.score : [0, 0], nm = function (id, d) { var t = $(id) ? $(id).textContent.trim() : d; return esc((t || d).slice(0, 3).toUpperCase()); };
-    var bug = $('sbug'); if (bug) bug.innerHTML = '<b>' + nm('usName', 'US') + '</b><span class="num">' + sc[0] + ' - ' + sc[1] + '</span><b>' + nm('themName', 'OPP') + '</b><i>S' + ((r ? r.set : 0) + 1) + '</i>' + specChips(M, 0, r, true);
+    var bug = $('sbug'); if (bug) bug.innerHTML = '<b>' + nm('usName', 'US') + '</b><span class="num">' + sc[0] + ' - ' + sc[1] + '</span><b>' + nm('themName', 'OPP') + '</b><i>S' + ((r ? r.set : 0) + 1) + '</i>';
     var tk = $('ticker'); if (tk) tk.dataset.sv = sv;
     var lad = $('pointStrip');
     if (lad) {
@@ -228,11 +228,11 @@
       for (var i = 0; i <= idx; i++) { var q = M.rallies[i]; if (q.set !== ls) { if (ls >= 0) h += '<span class="gap"></span>'; ls = q.set; } h += '<i class="lw' + q.win + '"></i>'; /* no tip: "Set 1, 1-0" only repeated the dot (Eli, Dec 8: 5A) */ }
       lad.innerHTML = h; lad.hidden = idx < 0;
     }
-    if (r) [['usFaces', 0], ['themFaces', 1]].forEach(function (q) {
+    [['usFaces', 0], ['themFaces', 1]].forEach(function (q) {
       var fs = $(q[0]) ? $(q[0]).querySelectorAll('.fw') : [];
       Array.prototype.forEach.call(fs, function (c, i) {
-        var E = r.box[q[1]][i], p = (q[1] ? M.them : M.us)[i]; if (!E || !p) return;
-        c.setAttribute('data-tiph', (p.name || 'Bare')); c.setAttribute('data-tip', E.k + ' kills, hitting ' + hitPct(E) + ', ' + E.dig + ' digs, ' + E.blk + ' blocks, ' + E.ace + ' aces, ' + (E.ae + E.se) + ' errors so far.');
+        var E = r ? r.box[q[1]][i] : null, p = (q[1] ? M.them : M.us)[i]; if (!p) return;
+        c.setAttribute('data-tiph', (p.name || 'Bare')); c.setAttribute('data-tip', pfCard(p, q[1], E));
       });
     });
   }
@@ -297,7 +297,7 @@
   /* ---- specializations on the court (Eli, Dec 15: "If it's an active, it should get special attention like the court wide
      tag when a point is won, kind of like an ultimate ability. If it's a passive it should be visible on top of the screen").
      The engine writes which ability made a play on the rally (r.spx). A point won by one gets Legend's card in red with
-     the ability's name, Hype or not; firing one gets its own card; the scoreboard lists every player's abilities. Looks only. ---- */
+     the ability's name, Hype or not; a pressed one (Dec 16, 6B) always gets it; the scoreboard lists every player's abilities. Looks only. ---- */
   var SP_GAP = 4;   // rallies before the same always-on ability gets the card again, so it stays special
   function specWon(r) { var L = (r.spx || []).filter(function (u) { return u.s === r.win && SPEC[u.k]; }); return L.length ? L[L.length - 1] : null; }
   function specPl(u) { return arena.sides[u.s] && arena.sides[u.s][u.i]; }
@@ -308,38 +308,29 @@
   function specCard(r) {
     var u = specWon(r), pl = u && specPl(u); if (!pl) return false;
     var key = u.k + ':' + u.s + ':' + u.i, last = (play.spLast || {})[key], st = r.state || {};
-    if (!(st.fire > 0 || (pl.p && pl.p._spm === 'manual')) && last != null && play.ri - last < SP_GAP) return false;   // a fired one always shows
+    if (!u.x && last != null && play.ri - last < SP_GAP) return false;   // a pressed one always shows (Eli, Dec 16, 6B)
     (play.spLast = play.spLast || {})[key] = play.ri;
-    specShow(pl, SPEC[u.k].ab.toUpperCase() + '!', pName(pl).toUpperCase() + '  ·  ' + SPEC[u.k].n.toUpperCase());
+    specShow(pl, SPEC[u.k].ab.toUpperCase() + '!', pName(pl).toUpperCase() + '  ·  ' + (u.x ? 'PRESSED' : SPEC[u.k].n.toUpperCase()));
     return true;
   }
-  // the first rally of a fired ability (the button, or Auto firing it): its own card as that rally starts
-  function specFirePl() { var o = null; (arena.sides[0] || []).forEach(function (q) { if (o || !q.p || q.p._spm !== 'manual' || !q.p.spec) return; var ks = Object.keys(q.p.spec).filter(function (x) { return SPEC[x] && !SPEC[x].pas; }); if (ks.length) o = { pl: q, k: ks[0] }; }); return o; }
-  function specFired(r, nr) {
-    if (!nr || !nr.state || nr.set !== r.set || !(nr.state.fire === 7) || (r.state && r.state.fire > 0) || play.fireCard === nr.set) return null;
-    var o = specFirePl(); if (!o) return null; play.fireCard = nr.set;
-    return function () { specShow(o.pl, SPEC[o.k].ab.toUpperCase(), 'FIRED  ·  NEXT 8 RALLIES'); };
-  }
-  function specFireNow() {   // the Fire button: the card at once
-    var o = specFirePl(), st = play && play.M.rallies[play.ri] && play.M.rallies[play.ri].state; if (!o) return;
-    if (st) play.fireCard = play.M.rallies[play.ri].set;
-    if (speed < 8) specShow(o.pl, SPEC[o.k].ab.toUpperCase(), 'FIRED  ·  NEXT 8 RALLIES');
-  }
-  // the scoreboard's ability chips: passive ones always on, fired ones with the rallies left, a flash when one just made a play
-  function specChips(M, s, r, bug) {   // bug: the short version for the score bug over the court (no tooltips there)
-    var ps = (s ? M.them : M.us) || [], st = r && r.state, h = '';
-    ps.forEach(function (p, i) {
-      Object.keys(p.spec || {}).forEach(function (k) {
-        var S = SPEC[k]; if (!S) return;
-        var man = p._spm === 'manual' && !S.pas, cls = S.pas ? ' pas' : '', stx = S.pas ? 'on' : '';
-        if (man) { if (st && st.fire > 0) { stx = st.fire + ' left'; cls += ' live'; } else if (st && st.fset === st.s) stx = 'used'; else stx = 'ready'; }
-        if (r && (r.spx || []).some(function (u) { return u.s === s && u.i === i && u.k === k; })) cls += ' hot';
-        var how = S.pas ? ' Passive: always on.' : man ? ' You fire it: much stronger for 8 rallies, once a set (the Fire button).' : ' Active: works by itself when the play calls for it. A point it wins gets the big card on the court.';
-        if (bug) { h += '<em class="spc' + cls + '">&#9733; ' + esc(S.ab) + (stx && stx !== 'on' ? ' ' + stx : '') + '</em>'; return; }
-        h += '<span class="spc' + cls + '"' + tipA((p.name || 'Bare').split(' ')[0] + ': ' + S.n + (p.spec[k] > 1 ? ' ' + ROMAN[p.spec[k]] : ''), S.ab + '. ' + S.d + how) + '>&#9733; ' + esc(S.ab) + (stx ? ' <em>' + stx + '</em>' : '') + '</span>';
-      });
+  // Eli, Dec 16 (5): hovering a portrait on the scoreboard opens her player card: what you know of her skills, her
+  // abilities and her match so far. Her own side shows every skill; the other side what a scouting report would show
+  // (best and weakest skill, how she serves and attacks) when Lily has a coach to scout, in a career match. Looks only.
+  function pfCard(p, s, E) {
+    var L = [], cm = current && current.cm, full = s === 0 || !cm, scout = !full && C.cm && cmHasCoach(C.cm);
+    if (full) L.push(SK.map(function (k) { return (SKL[k] || k) + ' ' + Math.round(p[k] || 0); }).join(' · '));
+    else if (scout) {
+      var best = SK.reduce(function (b, k) { return p[k] > p[b] ? k : b; }, SK[0]), worst = SK.reduce(function (b, k) { return p[k] < p[b] ? k : b; }, SK[0]), sr = p.sr || DEF_SR, ak = p.atk || DEF_ATK;
+      L.push('Best ' + SKL[best] + ' ' + Math.round(p[best]) + ' · weakest ' + SKL[worst] + ' ' + Math.round(p[worst]));
+      L.push('Serves ' + SVL[sr.pref].toLowerCase() + ' · ' + (ak.style === 'power' ? 'swings hard' : ak.style === 'placement' ? 'lives on shots' : 'mixes it up') + ', loves the ' + ATL[ak.fav || 'cross'].toLowerCase());
+    } else L.push('Her skills: unknown without a coach to scout her.');
+    Object.keys(p.spec || {}).forEach(function (k) {
+      var S = SPEC[k]; if (!S) return;
+      var man = p._spm === 'manual' && KR_PRESS.k.indexOf(k) >= 0;
+      L.push('★ ' + S.ab + ' (' + S.n + (p.spec[k] > 1 ? ' ' + ROMAN[p.spec[k]] : '') + '): ' + S.d + (S.pas ? ' Always on.' : man ? ' Press it in a key rally for one stronger ball.' : ''));
     });
-    return h;
+    if (E) L.push('This match: ' + E.k + ' kills, hitting ' + hitPct(E) + ', ' + E.dig + ' digs, ' + E.blk + ' blocks, ' + E.ace + ' aces, ' + (E.ae + E.se) + ' errors.');
+    return L.join('\n');
   }
   function endRally() {
     var M = play.M, r = M.rallies[play.ri], run = 0, cutOn = false;   // cutOn: Legend's card is up, so it's the only banner (review fix)
@@ -374,8 +365,6 @@
       var runA = run >= 3 ? 1 + Math.min(0.8, (run - 2) * 0.2) : 1;   // the crowd gets louder with every point of a run
       if (!lgR && !play.replay && specCard(r)) { cutOn = true; play.wait = Math.max(play.wait, 1500); }
       if (lgR && legendCut(r, run)) { cutOn = true; play.wait = Math.max(play.wait, 1500); sfx('cheer', 0.5 * (SND.crowd || 1)); if (arena.cut.tag) setTimeout(function () { sfx('clap', 0.9 * (SND.crowd || 1)); }, 300); }   // Legend: the crowd gets louder too
-      var fireCard = !play.replay ? specFired(r, M.rallies[play.ri]) : null;
-      if (fireCard) { if (cutOn) { var plF = play; setTimeout(function () { if (play === plF && !play.done) fireCard(); }, 1450); play.wait = Math.max(play.wait, 3000); } else { fireCard(); cutOn = true; play.wait = Math.max(play.wait, 1500); } }
       if (!paid) sfx('cheer', (r.win === 0 ? 0.8 : 0.45) * (bigS ? 1.6 : 1) * runA * (SND.crowd || 1)); if (bigS || run >= 4) sfx('clap', 0.8 * runA * (SND.crowd || 1)); if (run >= 5) setTimeout(function () { sfx('chant', 0.9 * (SND.crowd || 1)); }, 700);
     }
     if (arena.fmt !== 6 && !r.sw) {
@@ -401,8 +390,8 @@
       lS.forEach(function (pl) { if (pl.dove) pl.ritual = { pose: 'brush', from: ck2 + 250, until: ck2 + 1150 }; else if (nAtk >= 3) pl.ritual = { pose: 'knees', from: ck2 + 200, until: ck2 + 1200 }; else if (fxR() < 0.35) pl.ritual = { pose: 'hips', from: ck2 + 200, until: ck2 + 900 }; });
       if (nAtk >= 4) wS.forEach(function (pl) { if (pl.ritual) pl.ritual.until += 0; });
       // the partner's personality shows up between points
-      var pt = arena.sides[0].filter(function (pl) { return !pl.p.isEli && pl.p.trait; })[0];
-      if (pt && !cutOn && fxR() < 0.3) { var TR = pt.p.trait, lost = r.win !== 0, Lx = null;
+      var pt = arena.sides[0].filter(function (pl) { return !pl.p.isEli && (pl.p.say || pl.p.trait); })[0];
+      if (pt && !cutOn && fxR() < 0.3) { var TR = pt.p.say || pt.p.trait, lost = r.win !== 0, Lx = null;
         if (TR === 'fiery') Lx = lost ? (run >= 2 ? ['LET\'S GO! Wake up!', 'Come ON!', 'Our ball. Next one!'] : null) : ['YES!', 'That\'s us!'];
         else if (TR === 'steady') Lx = lost ? ['Next ball.', 'All good. Reset.', 'Breathe.'] : ['Nice.', 'Good, keep it simple.'];
         else if (TR === 'nervous') Lx = lost ? ['Sorry...', 'My bad.', 'Ugh.'] : (r.sp >= 0 ? ['Okay okay okay...'] : null);
@@ -421,7 +410,6 @@
     }
     if (r.sw) { arena.msg = r.tto ? 'TECHNICAL TIMEOUT' : 'SWITCH SIDES'; play.swAt = (arena.clock || 0) + (r.tto ? 1300 : 850); play.wait = r.tto ? 2900 : 2100; arena.sides.forEach(function (sd, si) { sd.forEach(function (pl, j) { pl.tx = NETX + (si === 0 ? -1 : 1) * (7 + j * 8); pl.td = 1.1 + j * 0.05; pl.ritual = null; pl.pose = 'idle'; }); }); addFeed('<div class="setline">' + (r.tto ? 'Technical timeout at 21 points, then switch sides' : 'Switch sides') + '</div>'); if (!play.replay && seenShow(M, play.ri + 1)) play.wait += 1500; }
     if (play.toReq) { play.toReq = false; liveTimeout(); }
-    if (play.fireReq) { play.fireReq = false; liveFire(); }
     updTO();
     mresCheckpoint();   // a watched career match is saved after every rally (src/30c)
     if (arena.ball) arena.ball.z = 0;

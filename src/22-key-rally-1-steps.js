@@ -2,8 +2,7 @@
   // "Take rally" plays the next rally as a key rally. The rest of the match is simulated again from there on new dice (as a
   // timeout does), with the career character deciding for herself in that one rally (krMatch). At each of her decisions an
   // overhead court shows the rally frozen at that moment: where everyone is, where they were at her earlier decisions, the
-  // ball's path so far, the area she can still reach and where her shots can go. A committed choice can't be taken back,
-  // except once a match with Take back (Eli, Dec 11, choice 8D; krTakeBack below).
+  // ball's path so far, the area she can still reach and where her shots can go. A committed choice can't be taken back.
   // When the rally is over it plays back as usual and the match carries on. Nothing here shows what the AI would do.
   var KRV = { s: 40, trails: false, drag: false, view: 'top' };   // trails: the More switch (K6, choice 4A); view: the phone's court (5A)
   var KR_KIND = { receive: 'Serve receive', serve: 'Serve', set: 'Set', attack: 'Attack', adjust: 'Attack: the block moves', call: 'Call the open shot', defend: 'Defense' };
@@ -38,8 +37,9 @@
   // Eli, Dec 10 (choices 7 and 8B): by default she picks her own receive spot and her own set, and seeing the block move is
   // no pause (her backup, on the attack). "Every touch" asks her all of it, as before. Kept on the plan the key rally is
   // played with (plan.krAuto), so a saved match replays each key rally with the touches it was played with.
-  var KR_AUTO = { receive: 1, set: 1, adjust: 1 };
-  function krAuto() { return krPref() === 'all' ? null : JSON.parse(JSON.stringify(KR_AUTO)); }
+  // Eli, Dec 16 (3C): her call of the open shot for her partner (7B) is always her own instinct, even on "every touch"
+  var KR_AUTO = { receive: 1, set: 1, adjust: 1, call: 1 };
+  function krAuto() { return krPref() === 'all' ? { call: 1 } : JSON.parse(JSON.stringify(KR_AUTO)); }
   function krPref() { var v = null; try { v = localStorage.getItem(KR_PREF_KEY); } catch (e) {} return KR_PREFS.indexOf(v) >= 0 ? v : KR_PREFS[0]; }
   function krLily() { return !!(current && current.cm && current.xp && current.xp.kind === 'cm'); }
   function krCareer() { return krLily() && !current.auto && krPref() !== 'off'; }
@@ -146,7 +146,7 @@
     };
     // how far from her pick it was played or came down (left out under 0.2 m: a zone's own spot says nothing new)
     var dist = function (lab) { if (!ball || !h.pt) return ''; var m = Math.sqrt(Math.pow(ball.x - h.pt.x, 2) + Math.pow(ball.y - h.pt.y, 2)); return m < 0.2 ? '' : ' ' + m.toFixed(1) + ' m from ' + lab + '.'; };
-    var k = h.kind, e, o, read = null, mine = false, called = null, swTo = null;
+    var k = h.kind, e, o, read = null, mine = false, called = null, swTo = null, pcOut = null;
     if (k === 'receive') {
       e = find(function (x) { return x.a === 'serve' || x.a === 'serr' || x.a === 'ace'; });
       if (find(function (x) { return x.a === 'serr'; })) { w.push('Their serve went out.'); good = true; }
@@ -168,15 +168,17 @@
         if (e.adj) { var tsw = krShotW(e); swTo = 'They switched › ' + tsw.charAt(0).toUpperCase() + tsw.slice(1); }   // Eli, Dec 15: the shot they switched to
         ball = flightOf(1, ['attack']);
         o = find(function (x) { return x.a === 'block' || x.a === 'dig' || x.a === 'kill' || x.a === 'aerr' || x.a === 'net' || x.a === 'whistle'; });
+        var pc = h.dg && e.dir && h.dg[e.dir] != null ? h.dg[e.dir] : null; pcOut = pc;   // Stage 3: her side's dig odds on the shot that came, after the ball
         if (!o) { good = null; }
         else if (o.a === 'block' && me(o)) { w.push(o.cover ? 'You got a touch on it at the net.' : 'You blocked it.'); good = true; mine = true; }
         else if (o.a === 'block') { w.push(nm(o.s, o.i) + ' blocked it.'); good = true; }
-        else if (o.a === 'dig' && me(o)) { w.push('You dug it, ' + KR_Q[o.q] + '.' + (dist('your spot') ? ' It came' + dist('your spot') : '')); good = true; mine = o.q > 0; }
-        else if (o.a === 'dig') { w.push(nm(o.s, o.i) + ' dug it.' + (dist('your spot') ? ' It came' + dist('your spot') : '')); good = true; }
+        else if (o.a === 'dig' && me(o)) { w.push('You dug it, ' + KR_Q[o.q] + '.' + (dist('your spot') ? ' It came' + dist('your spot') : '') + (pc != null ? ' You had a ' + pc + '% chance.' : '')); good = true; mine = o.q > 0; }
+        else if (o.a === 'dig') { w.push(nm(o.s, o.i) + ' dug it.' + (dist('your spot') ? ' It came' + dist('your spot') : '') + (pc != null ? ' Your side had ' + pc + '%.' : '')); good = true; }
         else if (o.a === 'kill' && o.tool) { w.push('It came off the block and out.'); good = false; }   // a tool: the ball mark is out of the court, and that is right
         else if (o.a === 'kill' && o.shankLost) { w.push('Dug, but shanked out of reach.'); good = false; }
         else if (o.a === 'kill' && beat) { w.push(beat.i === K.ci ? (beat.hard ? 'Right at you, but too hard to control: off your arms.' : 'You got to it, but it came off your arms.') : 'It went to ' + nm(beat.s, beat.i) + ', ' + (beat.hard ? 'too hard to control.' : 'who got there but couldn\'t control it.')); good = false; }   // she was in time: the hitter won the duel
         else if (o.a === 'kill') { w.push('It went down' + (dist('your spot') || '.')); good = false; }
+        if (o && o.a === 'kill' && !o.tool && pc != null) w.push('Your side had ' + pc + '% to keep it up.');
         else if (o.a === 'aerr') { w.push('It went out.'); good = true; }
         else { w.push('Fault at the net.'); good = o.s === 1; }
       } else w.push('No attack came: ' + (find(function (x) { return x.a === 'over'; }) ? 'they sent it over.' : 'the rally ended first.'));
@@ -231,7 +233,7 @@
         good = r2 ? r2.a === 'kill' : null;
       }
     }
-    return { n: n, txt: w.join(' '), pick: h.pt, ball: ball, good: good, read: read, mine: mine, called: called, swTo: swTo };   // read: her read came true (4B); mine: her own touch won the ball (6B)
+    return { n: n, txt: w.join(' '), pick: h.pt, ball: ball, good: good, read: read, mine: mine, called: called, swTo: swTo, pc: pcOut };   // read: her read came true (4B); mine: her own touch won the ball (6B)
   }
   // 2B on either court: her pick (gold, dashed), where the ball went (a ring, green or red) and a line between them
   // what her last pick led to (Eli, Dec 8): a ball mark where the ball went, a pixel check (green) or cross (red) above it,
@@ -308,7 +310,6 @@
     if (form) arena.ball = null;
     play.keyAction = play.tlr.action;
     var b = $('krSkip'); if (b) { b.hidden = false; b.textContent = mid ? 'Skip' : 'Skip replay'; }
-    krUndoBtn();
   }
   /* ---------- A read that comes true, in the moment (Eli, Dec 11, choice 6C) ---------- */
   // When the step her pick led to shows her read coming true on a ball she wins herself (the "Read it!" of Dec 10), the
@@ -337,38 +338,7 @@
     R.cues.sort(function (a, b) { return a.t - b.t; });
   }
   /* ---------- Take back (Eli, Dec 11, choice 8D): one Commit a match can be undone ---------- */
-  // Once a match, while the step her pick led to is still playing (until her next decision shows, or the point's last
-  // stretch ends), Take back puts the rally back to that decision: the key rally starts again from the rally's own start
-  // with her earlier picks made again (as a saved match reopens one, krStart's pre), so the same dice give the same rally
-  // up to there. This changes the Dec 5 rule "a committed choice can't be taken back" by exactly one pick a match. The
-  // count is kept with the match being watched (KR_POOL.tb, saved with a watched career match).
-  var KR_UNDO = 1;
-  function krUndoLeft() { return play && play.M ? Math.max(0, KR_UNDO - (krPool().tb || 0)) : 0; }
-  function krUndoOk() { var U = play && play.krUndo, R = play && play.tlr; return !!(U && R && R.step && !play.done && play.ri === U.k); }
-  // two buttons, one shown: beside Skip in the commands, or in the panel's head where the panel stays up during a step and
-  // covers the commands (the phone's sheet)
-  function krUndoBtn() {
-    var b = $('krUndo'), b2 = $('krUndo2'), p = $('krPanel'), ok = krUndoOk(), up = !!(p && !p.hidden && getComputedStyle(p).display !== 'none');
-    if (b) b.hidden = !(ok && !up); if (b2) b2.hidden = !(ok && up);
-  }
-  function krTakeBack() {
-    if (!krUndoOk()) return;
-    var U = play.krUndo, M = play.M, o = U.old;
-    play.krUndo = null; play.tlr = null; play.keyAction = null; play.keyContact = null; play.segs = null; play.wait = 0; arena.hitstop = 0; arena.trail = []; arena.path = []; KRV.hold = null; KRV.fb = null;
-    if (o) {   // the point had ended: the match goes back to what it was before this key rally was decided
-      M.rallies = o.rallies; M.sets = o.sets; M.res = o.res; M.line = o.line; current.res = o.res; current.sets = o.sets; current.line = o.line;
-      play.krLast = o.krLast; play.krCi = o.krCi; play.krHist = o.krHist; play.krFeed = [];
-      if (o.acts != null && MRES.acts.length > o.acts) MRES.acts.length = o.acts;
-    }
-    krPool().tb = (krPool().tb || 0) + 1;
-    play.kr = null;
-    arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.jump = 0; pl.air = false; pl.jh = 0; pl.vz = 0; pl.apr = null; pl.pose = 'ready'; }); });
-    krStart({ picks: U.picks, hist: U.hist, auto: U.auto });
-    var R = play.tlr;   // no second watch of the way there: everyone is put straight back at the decision (a cut, faded in)
-    if (R && R.step) { R.t = R.end; if (!R.form && R.tl) { var b = tlrBall(R); if (b) { arena.ball = { x: b.x, d: b.d, z: b.z }; R.last = arena.ball; } } arena.fade = performance.now(); tlrEnd(); }
-    sayPlay('Taken back.');
-    krBtnUpd(); krUndoBtn();
-  }
+  // Eli, Dec 16: Take back (Dec 11, 8D) is gone. A committed choice can't be taken back (the Dec 5 rule again).
   // the clip is over: everyone holds the moment of the decision, as the clip's last frame showed it (tlrStep stops a step's
   // clock at its end). A step in the middle of the rally is a freeze frame: a runner keeps her stride and a jumper stays in
   // the air until the next step plays on (Dec 8: they used to keep moving and land while the decision was up)
@@ -380,14 +350,12 @@
     play.tlr = null; play.keyAction = null; play.segs = null; arena.trailC = null;   // playback picks up the rally where it stood
     var b = $('krSkip'); if (b) { b.hidden = true; b.textContent = 'Skip replay'; }
     $('krPanel').classList.remove('busy');
-    play.krUndo = null; krUndoBtn();   // 8D: the step has played, so the pick behind it stands
     if (R.done) R.done();
     if (!R.mid && ST.on) stFit();   // the point's last stretch is over: the court goes back down (stKr)
   }
   // the rally is decided: the rest of the match plays on its own, then playback carries on from the key rally
   function krFinish() {
     var K = play.kr, M = play.M, M2 = K.drv.M, oldR = M.rallies[K.k];
-    if (play.krUndo) play.krUndo.old = { rallies: M.rallies, sets: M.sets, res: M.res, line: M.line, krLast: play.krLast, krCi: play.krCi, krHist: play.krHist, acts: mresLive() ? MRES.acts.length : null };   // 8D: what Take back puts back
     while (!M2.res) K.drv.next();
     if (M2.rallies[K.k]) { M2.rallies[K.k].kr = K.n; if (krLily()) { krXpMark(M2.rallies[K.k], krXpSk(K.hist)); K.reads = krReads(K, M2.rallies[K.k]); if (K.reads) M2.rallies[K.k].krr = K.reads; } }
     play.krLast = K.k; play.krCi = K.ci; play.krHist = K.hist;   // K7: her picks, for the replay's tags
@@ -410,8 +378,7 @@
     if (r) K.hist.forEach(function (h, j) { var f2 = krOutcome(K, h, r.ev, r.tl, 0), mate = M.us[1 - K.ci]; if (f2 && f2.read === true && f2.mine) play.krFeed.push('<div class="setline"><b>' + (f2.called === true ? 'Called it!' : 'Read it!') + '</b>' + (mate ? ' ' + krNm(mate) + ': "' + KC_CHEER[(K.k * 3 + j) % KC_CHEER.length] + '"' : '') + '</div>'); });
     play.krFeed.push('<div class="setline">Key rally' + (K.n ? ': ' + K.n + (K.n > 1 ? ' decisions' : ' decision') : ': it never reached ' + esc((M.us[K.ci].name || 'Bare').split(' ')[0]) + '.' + (current.cm && !krManual() ? ' Take rally kept.' : '')) + '</div>');
     if (!K.n) sayPlay('It never reached ' + (M.us[K.ci].name || 'Bare').split(' ')[0] + '.' + (current.cm && !krManual() ? ' Take rally kept.' : ''));   // Eli, Dec 10 (9A)
-    if (!(play.tlr && play.tlr.step)) play.krUndo = null;   // no last stretch to watch: nothing to take back
-    krBtnUpd(); updTO(); krUndoBtn();
+    krBtnUpd(); updTO();
   }
   // The point's payoff as the last stretch ends (Eli, Dec 12, choice C): a key rally with no replay ends right there, with
   // the whistle, the crowd, the score and Legend's card, while her result line stays up; one that gets its replay has the
@@ -442,7 +409,6 @@
   function krXpMark(r, sk) { if (!sk || !sk.length) return; var n = {}, x = {}, left = KR_XP; sk.forEach(function (k) { n[k] = (n[k] || 0) + 1; }); var ks = Object.keys(n); ks.forEach(function (k, i) { x[k] = Math.round((i === ks.length - 1 ? left : KR_XP * n[k] / sk.length) * 1000) / 1000; left -= x[k]; }); r.krx = x; }
   function krHandBack() {
     var K = play && play.kr, d; if (!K) return;
-    play.krUndo = null;
     while ((d = K.drv.decision()) && K.drv.M.rallies.length === K.k) K.drv.commit(d, {});
     krFinish();
   }

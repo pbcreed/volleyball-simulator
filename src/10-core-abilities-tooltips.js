@@ -14,7 +14,7 @@
   var SKL = { serve: 'Serve', pass: 'Pass', set: 'Set', hit: 'Hit', block: 'Block', def: 'Defense', mental: 'Mental' };
   var DEFAULT_ELI = { serve: 50, pass: 32, set: 51, hit: 30, block: 40, def: 52, mental: 34 };
   /* ---- playtest build (Dec 8, 2026): version, tester view, feedback. One place for all three. ---- */
-  var GAME_BUILD = 'Playtest 0.1 \u00b7 Dec 10 2026';   // shown on the main menu and in Options; bump it for each build you send out
+  /* GAME_BUILD, GAME_VERSION and PATCH_NOTES are in src/10a-patch-notes.js, generated from docs/patch-notes.md. */
   var FEEDBACK_URL = '';   // a page testers can open to leave feedback (an itch.io page, a form). Empty: testers copy a report instead.
   var TESTER_BUILD = false;   // `npm run build:tester` makes a copy of the game with this true: personal features gone, no switch
   var TESTER_KEY = 'volley-tester';   // this device only (never in a save): '1' = tester view on
@@ -65,12 +65,13 @@
   function hashN(t) { var h = 7; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h >>> 0; }
   // seeded dice: the engine, playback and replays all use it, so it lives here with hashN
   function srng(seed) { var a = seed >>> 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  // defense is three things: reading the hitter, controlling hard balls, and refusing to let anything drop
+  // defense is three things: reading the hitter, controlling hard balls, and refusing to let anything drop. Without saved
+  // splits they come from her name: hn, the name she was made with, when she has been renamed (so a rename plays the same)
   function dsubOf(p, k) {
     if (p[k] != null) return p[k];
     var d = p.def != null ? p.def : 50;
     if (p.ds) return clamp(Math.round(d + (p.ds[k] || 0)), 1, 99);
-    var h = hashN(p.name || p.id), o = { rd: (h & 15) - 7.5, dg: ((h >> 4) & 15) - 7.5, ef: ((h >> 8) & 15) - 7.5 }, m = (o.rd + o.dg + o.ef) / 3;
+    var h = hashN(p.hn || p.name || p.id), o = { rd: (h & 15) - 7.5, dg: ((h >> 4) & 15) - 7.5, ef: ((h >> 8) & 15) - 7.5 }, m = (o.rd + o.dg + o.ef) / 3;
     return clamp(Math.round(d + (o[k] - m) * 0.8), 1, 99);
   }
   function abSk(p, sk) { return DSL[sk] ? dsubOf(p, sk) : (p[sk] || 0); }

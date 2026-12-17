@@ -58,7 +58,6 @@ const instrumented = instrument(html, `
     readPct: function () { return /%|~\d/.test($('krRead').textContent); },
     what: function () { var K = play.kr, P = K.pv, pool = krPool(); return { left: pool.left, max: pool.max, ghost: !!(P && P.tl && P.tl.acts.length), cl: P ? P.cl : null, top: P && P.top, ok: P ? P.ok : null, rows: document.querySelectorAll('#krWhat .krRg').length, btn: $('krWhatBtn').textContent, off: $('krWhatBtn').disabled }; },
     // Eli, Dec 11 (8D): the take-back; (6C): the read moments the steps marked; (11B): which rallies are big
-    undo: function () { return { shown: !$('krUndo').hidden !== !$('krUndo2').hidden, both: !$('krUndo').hidden && !$('krUndo2').hidden, left: krUndoLeft(), log: play.kr ? play.kr.drv.kr.log.length : null }; },
     rm: 0, rmBad: 0, pause: function (on) { setPause(on); },
     big: function () { var at = { a: 'attack' }; return [kcBig({ ev: [at], sp: -1, mp: false }), kcBig({ ev: [], sp: 0, mp: false }), kcBig({ ev: [], sp: -1, mp: true }), kcBig({ ev: [at, at, at], sp: -1 }), kcBig({ ev: [{ a: 'dig', great: true }], sp: -1 }), kcBig({ ev: [], sp: -1, krr: 1 })]; },
     stays: function () {
@@ -119,6 +118,8 @@ const instrumented = instrument(html, `
       for (var z = 0; z < Math.max(A0.length, A1.length) && fd < 0; z++) if (JSON.stringify(A0[z]) !== JSON.stringify(A1[z])) fd = z;
       return { firstDiff: fd < 0 ? null : { frame: fd, a: A0[fd], b: A1[fd] }, frames: A0.length, same: runs[0] === runs[1], dev: dev, beats: beats, moved: moved, sameResult: res0 === result(), played: play.ri === k + 1, end: !play.tlr, camZ: camZ };
     },
+    // Eli, Dec 16 (Stage 3): her side's dig odds for this pick, kept for the line after the ball
+    digOdds: function () { var K = play.kr, d = K && K.d; return d && d.kind === 'defend' ? krDigOdds(d, krChoice(d, K.sel)) : null; },
     stale: function () { return play.M.rallies.filter(function (r) { return r.kr != null; }).length; },
     // what the court's key lists, and whether the block and the contact point are drawn
     coverZone: function () { return krCoverZone(play.kr.d); },
@@ -151,8 +152,8 @@ async function open(browser, options) {
 const shots = process.env.KR_SHOTS;
 const state = (page) => page.evaluate(() => window.krTest.state());
 const seen = new Set();
-let undone = null, owns = 0, odds = 0, cores = 0;   // 8D: the one take-back of the match was tried; 4B and 5B: her own numbers showed
-let clips = 0, lines = 0, covers = 0, whats = 0, poolOut = 0, stays = 0, defs = 0, ghostFollows = 0, k7tags = 0, k7turns = 0, k7stamps = 0, backups = 0, calls = 0;   // key rally steps, their result lines and what-ifs, per layout
+let undone = null, owns = 0, odds = 0, cores = 0;   // undone: checked that no take-back is offered (gone Dec 16); 4B and 5B: her own numbers showed
+let digOdds = 0, clips = 0, lines = 0, covers = 0, whats = 0, poolOut = 0, stays = 0, defs = 0, ghostFollows = 0, k7tags = 0, k7turns = 0, k7stamps = 0, backups = 0, calls = 0;   // key rally steps, their result lines and what-ifs, per layout
 // waits for the match to reach a state
 async function until(page, fn, arg, timeout) {
   const t0 = Date.now();
@@ -214,14 +215,10 @@ async function decide(page, touch, label, step) {
   // Eli, Dec 10 (7, 8B): by default she is never asked for her receive spot, her set or the moving block; her attack has a backup
   const every = await page.evaluate(() => localStorage.getItem('eli-kr') === 'all');
   if (!every) assert(!['receive', 'set', 'adjust'].includes(s.d.kind), `by default Lily picks her own receive spot and set, and the moving block is no pause (asked: ${s.d.kind})`);
-  const alt = page.locator('#krAims [data-kra]');
-  assert.equal(await alt.count(), s.d.kind === 'attack' && !every ? 1 : 0, 'the backup button shows on her attack by default, and nowhere else');
-  if (await alt.count()) {
-    assert(/her call/.test(await alt.textContent()), 'with no backup picked, the moving block is her call');
-    await alt.click(); assert(/stay/.test(await alt.textContent()), 'a press: stay with this shot');
-    if (step % 2) { await alt.click(); assert(!/stay|her call/.test(await alt.textContent()), 'another press names a backup shot'); assert((await state(page)).d.sel.alt !== (await state(page)).d.sel.tech, 'the backup is another shot than the one picked'); }
-    backups++;
-  }
+  // Eli, Dec 16 (3C): no backup button, no Hesitate: she does both by her own instinct, More on or off
+  assert.equal(await page.locator('#krPanel [data-kra], #krPanel [data-krh]').count(), 0, 'no backup or Hesitate button on any decision');
+  assert(s.d.kind !== 'call', 'her call of the open shot for her partner is her own instinct, never asked (3C)');
+  if (s.d.kind === 'attack' && !every) backups++;
   if (s.d.kind === 'serve') {
     await page.locator('#krAims [data-krr]').first().click();
     await page.locator('#krAims [data-krz]').nth(step % 5).click();
@@ -338,29 +335,12 @@ async function decide(page, touch, label, step) {
   if (shots) await page.screenshot({ path: path.join(shots, label + '-' + step + '-' + s.d.kind + '.png') });
   await page.waitForTimeout(Math.max(0, 330 - (Date.now() - t0)));   // a click right after a decision appears is ignored, and Commit shows it is off until then
   assert(await commit.isEnabled(), 'Commit is ready');
+  if (s.d.kind === 'defend') { const dg = await page.evaluate(() => window.krTest.digOdds()); assert(dg && Object.keys(dg).length > 0 && Object.values(dg).every((v) => v >= 0 && v <= 100), 'her dig odds for every shot are kept for after the ball (' + JSON.stringify(dg) + ')'); digOdds++; }
   const before = s.d.committed;
-  // Eli, Dec 11 (8D): one Commit a match can be taken back while the step it led to is still playing. Paused here, so the
-  // step can't finish before the press. The same decision comes back, with her earlier picks as they were.
-  const tryUndo = !undone && step > 0, log0 = tryUndo ? (await page.evaluate(() => window.krTest.undo())).log : null;
-  if (tryUndo) await page.evaluate(() => window.krTest.pause(true));
   await commit.click();
-  if (tryUndo) {
-    const mid = await state(page), u0 = await page.evaluate(() => window.krTest.undo());
-    if (mid.clip && (mid.kr || !touch || step >= 6)) {   // the phone tries it mid-rally first, where the panel stays up over the commands
-      assert(u0.shown && u0.left === 1, 'Take back shows while the step her pick led to plays, with one left this match');
-      await page.locator('#krUndo:visible, #krUndo2:visible').click();
-      const s2 = await state(page), u1 = await page.evaluate(() => window.krTest.undo());
-      assert(s2.kr && s2.d && s2.d.kind === s.d.kind && s2.d.n === s.d.n && s2.d.options.join() === s.d.options.join() && s2.d.committed === before, `Take back brings the same decision back (${s.d.kind} ${s.d.n} → ${s2.d && s2.d.kind} ${s2.d && s2.d.n})`);
-      assert(u1.left === 0 && !u1.shown && !u1.both && u1.log === log0, `the taken-back pick is gone from her picks and no take-back is left (${log0} picks, now ${u1.log})`);
-      assert(await page.locator('#krPanel').isVisible() && !(await page.evaluate(() => window.krTest.state().clip)), 'the decision is up again at once');
-      undone = mid.kr ? 'mid-rally' : 'last pick';
-      await page.evaluate(() => window.krTest.pause(false));
-      return;
-    }
-    await page.evaluate(() => window.krTest.pause(false));
-  }
+  // Eli, Dec 16: Take back is gone; nothing on the screen offers to undo a committed pick
+  if (!undone) { undone = 'checked'; assert(await page.locator('text=Take back').count() === 0, 'no Take back button anywhere'); }
   const after = await state(page);
-  if (undone) assert(await page.locator('#krUndo').isHidden() && await page.locator('#krUndo2').isHidden(), 'one take-back a match: it isn\'t offered again');
   if (after.kr && after.clip) clips++;   // Key rally steps: the match view plays up to her next decision
   if (s.d.committed > 1 || after.clip) { const fb = await page.evaluate(() => { const e = document.getElementById('krLast'); return e && !e.hidden ? e.textContent : ''; }); if (fb) { lines++; assert(!/\b(should|mistake|wrong pick|bad pick|best|recommend)\b/i.test(fb), 'the result line states facts, never a grade: ' + fb); } }
   assert(!after.d || after.d.n !== s.d.n, 'the decision is gone once committed');
@@ -393,7 +373,7 @@ async function slice(browser, options, label) {
     clips = 0; lines = 0; covers = 0; whats = 0; poolOut = 0; stays = 0; defs = 0; ghostFollows = 0; k7tags = 0; k7turns = 0; k7stamps = 0; backups = 0;
     let rallies = 0, decisions = 0, handBack = false, instant = false, replays = 0, watched = false, skipped = 0;
     const want = options.every ? ['receive', 'serve', 'set', 'attack', 'defend'] : ['serve', 'attack', 'defend'], mine = new Set();
-    for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k)) || !handBack || !calls); round++) {   // a partner call (7B) is rare: keep taking rallies until one comes (which rallies are taken depends on the machine's speed)
+    for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k)) || !handBack); round++) {   // (the partner call, 7B, is never asked since Dec 16, 3C) (which rallies are taken depends on the machine's speed)
       // right after a key rally is decided, before it plays back, it can't be taken again and no timeout can simulate over it
       if (round) {
         const held = await state(page);
@@ -470,7 +450,7 @@ async function slice(browser, options, label) {
     assert(lines > 0, `a result line said what her last pick led to (${lines} times)`);
     assert.deepEqual(want.filter((k) => !mine.has(k)), [], `every common decision kind came up on the ${label} layout`);
     assert(handBack, 'Hand back was tried');
-    assert(undone, 'the match\'s one take-back was tried');
+    assert(undone, 'checked that no Take back is offered');
     assert(owns > 0, `her own error chance showed on her serves and swings (${owns} times)`);
     assert(odds > 0 && cores > 0, `no odds for the ball on any decision (${odds} looked at), and each opened on its core with More off (${cores})`);
     const rm = await page.evaluate(() => ({ n: window.krTest.rm, bad: window.krTest.rmBad, big: window.krTest.big() }));
@@ -568,7 +548,6 @@ async function hiddenElsewhere(browser) {
     const missing = want.filter((k) => !seen.has(k));
     console.log(`  decision kinds on screen: ${[...seen].sort().join(', ')}`);
     assert.deepEqual(missing, [], 'the common decision kinds came up on screen');
-    assert(calls > 0, 'her call of the open shot for her partner came up at least once (7B)');
     console.log('\nAll key-rally screen checks passed');
   } finally {
     await browser.close();

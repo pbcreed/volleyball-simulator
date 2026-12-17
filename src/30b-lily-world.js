@@ -13,13 +13,6 @@
     if (c.stage === 'college') return k + 'c';
     return k + (E.tier === 'pro' ? (/^Pro Challenge/.test(E.name) ? 'p0' : 'p1') : 'p');
   }
-  // a world player's look: kept from an older save, or made from their look seed (never the game's dice)
-  function cmWdLook(p) {
-    if (p.lk) return p.lk;
-    var R = srng(p.ls >>> 0), pk = function (a) { return a[Math.floor(R() * a.length)]; };
-    return Object.assign({}, BASE_LOOK, { hair: pk(['long', 'ponytail', 'ponytail', 'braids', 'bun', 'curly', 'high ponytail', 'wavy', 'bob']), hc: LOOKS.hc[1 + Math.floor(R() * 4)], sk: pk(LOOKS.sk), top: pk(['tank', 'sports bra', 'crop top']), slen: pk(['short', 'regular', 'compression']), shorts: pk(LOOKS.shorts), head: pk(['none', 'visor', 'headband', 'none']), headc: pk(LOOKS.headc), glasses: R() < 0.25 ? 'sunglasses' : 'none' });
-  }
-  function cmSurname(p) { return String(p.n).split(' ').pop(); }
   function cmTeamOf(W, ids) { var p = wdById(W, ids[0]), q = wdById(W, ids[1]); return p && q ? { id: p.i + '-' + q.i, p: [p, q], o: (p.o + q.o) / 2 } : null; }
 
   // a new world: last season is played out too, then this season up to this week, so entry lists and seeds have history
@@ -38,7 +31,7 @@
     (c.rivals || []).forEach(function (r) {
       if (r.pa) return;
       var o = cmOvr(c.s) + (r.edge || 0) / 2, a = join(r.a, r.la, o), b = join(r.b, r.lb, o);
-      a.m = b.i; b.m = a.i; r.pa = a.i; r.pb = b.i; if (r.stage === c.stage) a.rv = b.rv = 1;
+      a.m = b.i; b.m = a.i; r.pa = a.i; r.pb = b.i;
     });
     if (c.partner && c.partner.s && !c.partner.wid) { var p = join(c.partner.name, c.partner.look, cmOvr(c.partner.s)); p.m = 'L'; c.partner.wid = p.i; }   // a partner saved before Stage 0; ptHomeFix then moves her in
   }
@@ -59,23 +52,25 @@
     var W = c.world; if (!W) return np;
     var old = c.partner, oh = ptHome(c);
     if (old && old.wid) { wdLilyRelease(W, old.wid, cmOvr(ptSheet(c))); ptDrop(oh); }
-    if (np && !np.wid && np.s) { var lvl = cmLvl(c), q = wdAdd(W, W.y - (c.stage === 'pro' ? 26 : c.stage === 'college' ? 20 : c.age), cmOvr(np.s), lvl.charAt(0), c.stage === 'college' && c.school ? cmSchIdx(c.school.n) : null); q.n = np.name; q.lk = np.look; np.wid = q.i; }
+    if (np && !np.wid && np.s) { var lvl = cmLvl(c), q = wdAdd(W, W.y - (c.stage === 'pro' ? 26 : c.stage === 'college' ? 20 : c.age), cmOvr(np.s), lvl.charAt(0), c.stage === 'college' && c.school ? cmSchIdx(c.school.n) : null); q.n = np.name; q.lk = np.look; q.pk = ptPsOf(c, np); np.wid = q.i; }
     if (np && np.wid) { var p = wdLilyPair(W, np.wid); if (p) return ptMove(np, p); }
     return np;
   }
-  // rivals: real teams at her level, a little better than her
-  function cmWorldRival(c) {
-    var W = c.world, lvl = cmLvl(c), mine = c.partner && c.partner.wid, taken = {};
-    (c.rivals || []).forEach(function (r) { taken[r.pa] = taken[r.pb] = 1; });
-    var edge = 2 + Math.floor(rnd() * 4), tgt = cmOvr(c.s) + edge;
-    var T = wdTeams(W, lvl, W.y).filter(function (t) { return !taken[t.p[0].i] && !taken[t.p[1].i] && t.p[0].i !== mine && t.p[1].i !== mine; });
-    if (!T.length) return null;
-    T.sort(function (a, b) { return Math.abs(a.o - tgt) - Math.abs(b.o - tgt); });
-    var t = T[Math.floor(wdR(W) * Math.min(3, T.length))];
-    t.p.forEach(function (p) { p.k = 1; p.rv = 1; });
-    return { id: 'r' + cmAbsW(c).toString(36) + t.id, a: t.p[0].n, b: t.p[1].n, la: cmWdLook(t.p[0]), lb: cmWdLook(t.p[1]), pa: t.p[0].i, pb: t.p[1].i, edge: edge, w: 0, l: 0, stage: c.stage };
+  // Renaming (Eli, Dec 16: "Characters should be able to be renamed. Especially your partner"): a world player's name is her
+  // one home (n), so the new name shows everywhere from now on (rivals are read from it too, src/30f). n0 keeps the name she was
+  // made with, because her defense splits come from it (dsubOf, src/10): a renamed player plays exactly as before.
+  // A partner with no world player (some old saves) keeps her name in c.partner. History (former partners) is left as it was.
+  var CM_RN_MAX = 24;
+  function cmRnClean(nm) { return String(nm == null ? '' : nm).replace(/[<>"]/g, '').replace(/\s+/g, ' ').trim().slice(0, CM_RN_MAX); }
+  function cmRename(c, wid, nm) {
+    nm = cmRnClean(nm); if (!nm || !c) return false;
+    var p = wid && c.world ? wdById(c.world, wid) : null, r = c.partner;
+    if (!p && !(wid === 'pt' && r && r.name)) return false;
+    var o = p ? p : r, k = p ? 'n' : 'name', was = o[k]; if (was === nm) return false;
+    if (o.n0 == null) o.n0 = was; else if (o.n0 === nm) delete o.n0;
+    o[k] = nm;
+    return true;
   }
-  function cmRivalOf(c, t) { var a = t.p[0].i, b = t.p[1].i; return (c.rivals || []).filter(function (r) { return r.stage === c.stage && ((r.pa === a && r.pb === b) || (r.pa === b && r.pb === a)); })[0] || null; }
 
   // Lily enters: her entry list (her rivals enter whenever they are a team at her level)
   function cmWorldEnter(c, E) {
@@ -86,9 +81,8 @@
     else {
       var ev = { lvl: lvl, base: E.base + 1.5, top: E.tier === 'olympics' || E.tier === 'finals', sc: null }, n = (E.tier === 'finals' ? 8 : WD_SET.n) - 1;
       f = wdField(W, ev, y, wk, n, null, WD_SET.lily);
-      (c.rivals || []).forEach(function (r) {
-        if (r.stage !== c.stage) return;
-        var t = cmTeamOf(W, [r.pa, r.pb]);
+      rvNow(c).forEach(function (r) {   // a rival enters with whoever she plays with now
+        var mt = rvMate(c, r), t = mt ? cmTeamOf(W, [r.pa, mt]) : null;
         if (!t || t.p[0].m !== t.p[1].i || wdLvl(t.p[0], y) !== lvl || f.some(function (x) { return x.id === t.id; })) return;
         var far = 0; f.forEach(function (x, j) { if (Math.abs(x.o - E.base) > Math.abs(f[far].o - E.base)) far = j; });
         if (f.length >= n) f[far] = t; else f.push(t);
@@ -107,7 +101,7 @@
     if (!T.length) return null;
     var tgt = E.base + (CM_RB[rd] || 0) + (rnd() * 4 - 2), big = rd === 'Final' || rd === 'Semifinal';
     var rv = T.filter(function (t) { return cmRivalOf(c, t); });
-    if (rv.length && rnd() < (big || E.kind === 'dual' ? 0.45 : 0.22)) { var rt = rv[Math.floor(wdR(W) * rv.length)]; return { t: rt, riv: cmRivalOf(c, rt), tgt: tgt }; }
+    if (rv.length && rnd() < (big || E.kind === 'dual' ? RV_SET.meetBig : RV_SET.meet)) { var rt = rv[Math.floor(wdR(W) * rv.length)]; return { t: rt, riv: cmRivalOf(c, rt), tgt: tgt }; }
     var wt = T.map(function (t) { var d = (t.o - tgt) / 1.5; return Math.exp(-d * d) + 1e-6; }), sum = wt.reduce(function (a, b) { return a + b; }, 0), r = wdR(W) * sum, j = 0;
     while (j < wt.length - 1 && (r -= wt[j]) > 0) j++;
     return { t: T[j], riv: cmRivalOf(c, T[j]), tgt: tgt };
@@ -154,7 +148,11 @@
       var up = function (k) { return Math.round(Math.min(CM_NOTES.cap, old[j][k] * CM_NOTES.keep + seen[j][k] / CM_NOTES.per) * 10) / 10; };
       c.notes[id] = [up('s'), up('c'), up('z'), c.year || 0];
     });
-    var all = Object.keys(c.notes);
+    cmNotesTrim(c);
+  }
+  // at most CM_NOTES.max players' notes are kept: the oldest go first
+  function cmNotesTrim(c) {
+    var all = Object.keys(c.notes || {});
     if (all.length > CM_NOTES.max) all.sort(function (a, b) { return (c.notes[a][3] || 0) - (c.notes[b][3] || 0); }).slice(0, all.length - CM_NOTES.max).forEach(function (id) { delete c.notes[id]; });
   }
   // the event is over: everyone in it gets a finish (duals: only Lily and her partner have a result)
@@ -202,7 +200,7 @@
     var m = cmMe(c), T = m.T, show = T.filter(function (e) { return e.rk <= 5 || Math.abs(e.rk - m.rk) <= 1; }), last = 0, h = '';
     show.forEach(function (e) { if (e.rk > last + 1) h += '<div class="rkrow gap">…</div>'; last = e.rk; h += '<div class="rkrow' + (e.me ? ' me' : '') + '"><span>' + e.rk + '</span><b>' + esc(e.n) + '</b><span>' + e.pts + '</span></div>'; });
     var how = c.stage === 'youth' ? 'Youth, like USA Volleyball: each player on her own, her best 4 results in the last 365 days, in her age group.' : 'Like the World Federation: a result counts for 365 days. The table is each team\'s best 8 results together, so a new partnership starts from what the two have won together. Entry lists and seeds use each player\'s best 3 of their last 4 results, added for the pair.';
-    return '<div class="rktab"><div class="ptitle px">' + icon('trophy', 10) + ' ' + esc(c.stage === 'pro' ? 'World ranking' : c.stage === 'college' ? 'College ranking' : cmDiv(cmAgeAtEvent(c)) + ' Ranking') + infoChip('Ranking', how) + '</div>' + h + '</div>';
+    return '<div class="rktab"><div class="ptitle px">' + icon('trophy', 10) + ' ' + esc(c.stage === 'pro' ? 'WORLD RANKING' : c.stage === 'college' ? 'COLLEGE RANKING' : cmDiv(cmAgeAtEvent(c)) + ' RANKING') + infoChip('Ranking', how) + '</div>' + h + '</div>';
   }
   function cmAgeAtEvent(c) { return c.week >= CM_BDAY ? c.age : c.age + 1; }
 

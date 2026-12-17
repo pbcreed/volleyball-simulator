@@ -3,6 +3,7 @@
 //   npm run map                 the whole map (~900 lines)
 //   npm run map -- train        only sections and functions whose name contains "train" (any case)
 //   npm run map -- --sections   section headings only
+//   npm run map -- --sizes      every part's size, marking the ones over the 80 KB split limit (AGENTS.md)
 // Generated fresh each time from the current file, so it's never out of date. Nothing is committed.
 'use strict';
 
@@ -10,6 +11,15 @@ const args = process.argv.slice(2);
 const sectionsOnly = args.includes('--sections');
 const filter = (args.find((a) => !a.startsWith('--')) || '').toLowerCase();
 const { parts, read } = require('./source');
+
+if (args.includes('--sizes')) {
+  const LIMIT = 80 * 1024, EXEMPT = /19-mannequin-sheet/;
+  parts().map((p) => ({ rel: p.rel, kb: Buffer.byteLength(read(p)) / 1024 }))
+    .sort((a, b) => b.kb - a.kb)
+    .forEach((p) => console.log(p.kb.toFixed(0).padStart(5) + ' KB  ' + p.rel +
+      (p.kb * 1024 > LIMIT ? (EXEMPT.test(p.rel) ? '  (data, exempt)' : '  over the limit: split before adding a feature') : '')));
+  process.exit(0);
+}
 
 const SECTION = /^\s*\/\*\s*[=\-]{3,}\s*(.+?)\s*[=\-]{3,}/;   // /* ===== name ===== */ or /* ---- name ----
 const FUNC = /^\s*function\s+([A-Za-z0-9_$]+)\s*\(/;

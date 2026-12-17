@@ -46,7 +46,7 @@ const HELP = `window.KR = {
 };`;
 // three key rallies, each played to the end (closeAt: [key rally number, picks] to stop at, for the close-and-reopen runs)
 const PLAY3 = (closeAt) => `(function () {
-  var k = 14, out = [], free = 0;   // from rally 14 (the data bar opens at rally 10 in this seeded match; Dec 11, tells): the 2nd key rally then has two decisions
+  var k = 12, out = [], free = 0;   // from rally 12 (re-pointed Dec 16: her first opponents changed when rivals became people): the 1st and 3rd key rallies then have two decisions
   while (KR.used() < 3 && k < play.M.rallies.length - 2) {
     if (!KR.take(k)) { k++; continue; }
     var n = KR.used(), r = KR.go(${closeAt ? 'KR.used() + 1 === ' + closeAt[0] + ' ? ' + closeAt[1] + ' : null' : 'null'});   // stop only in the key rally it closes in (the others play to the end)
@@ -202,10 +202,11 @@ async function manual(browser, lay) {
   await P.ev(`$('krMode').click()`);
   const m1 = await P.ev(`({ txt: $('krMode').textContent, take: KR.btn().shown, ls: localStorage.getItem('eli-kr-mode') })`);
   check(m1.txt === 'Rallies: Manual' && !m1.take && m1.ls === 'manual', L + 'one press: Manual, Take rally hidden, kept on this device (' + JSON.stringify(m1) + ')');
-  // the real playback step starts each rally as a key rally by itself, from rally 7 (seeded: rally 6 of this match is over
-  // before it reaches her since the Dec 13 re-tune; re-point the start when the match changes, don't loosen the check)
+  // the real playback step starts each rally as a key rally by itself, from rally 9 (seeded: rally 10 of this match is over
+  // before it reaches her when the run starts at 7, since rivals became people on Dec 16; re-point the start when the
+  // match changes, don't loosen the check)
   const run = await P.ev(`(function () { var out = [];
-    for (var k = 7; k < 17; k++) { KR.past(k); play.keyContact = null; play.wait = 0; play.lastSet = play.M.rallies[k].set; step(0);
+    for (var k = 9; k < 19; k++) { KR.past(k); play.keyContact = null; play.wait = 0; play.lastSet = play.M.rallies[k].set; step(0);
       if (play.krLast !== k && !(play.kr && play.kr.k === k)) return { err: 'not started at ' + k };   // one that never reaches her is over at once
       var r = KR.go(null); if (r !== 'done') return { err: r + ' at ' + k }; out.push(play.M.rallies[k].kr || 0); }
     var M = play.M, b = XPF.cm.bonus(M, M.us[0].st), t = 0, M2 = { sets: M.sets, res: M.res, line: M.line, rallies: [] }, b2 = XPF.cm.bonus(M2, M.us[0].st), t2 = 0, rd = 0, nk = 0;

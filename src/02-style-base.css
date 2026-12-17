@@ -288,9 +288,9 @@ body.stadium-on #arena.stadium > .row { left: var(--stPad); right: var(--stPad);
 body.stadium-on #arena.stadium #spdSeg { display: grid; grid-template-columns: max-content minmax(0, 1fr) repeat(9, max-content); align-items: end; gap: 0; overflow: visible; }
 body.stadium-on #arena.stadium #spdSeg .btn, body.stadium-on #arena.stadium .stdock .btn { pointer-events: auto; background: none; border: 0; box-shadow: none; border-radius: 0; min-height: 0; padding: 4px 8px;
   color: #9fd8ff; font: italic 700 15px var(--f-body); text-transform: uppercase; text-shadow: 0 3px 0 rgba(0, 0, 0, .5); white-space: nowrap; transition: transform .12s steps(3), color .12s; }
-body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #fireBtn, #toBtn, #gpBtn) { grid-column: 1; justify-self: start; color: #fff; font-size: clamp(24px, 3vw, 44px); line-height: 1.1; letter-spacing: -.02em; padding: 0 8px; }
+body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #toBtn, #gpBtn) { grid-column: 1; justify-self: start; color: #fff; font-size: clamp(24px, 3vw, 44px); line-height: 1.1; letter-spacing: -.02em; padding: 0 8px; }
 body.stadium-on #arena.stadium #spdSeg #pauseBtn { grid-row: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { grid-row: 2; } body.stadium-on #arena.stadium #spdSeg #krBtn { grid-row: 3; }   /* Skip replay on its own line, never over Take rally (Eli, Dec 8) */
-body.stadium-on #arena.stadium #spdSeg #fireBtn { grid-row: 4; } body.stadium-on #arena.stadium #spdSeg #toBtn { grid-row: 5; } body.stadium-on #arena.stadium #spdSeg #gpBtn { grid-row: 6; }
+body.stadium-on #arena.stadium #spdSeg #toBtn { grid-row: 5; } body.stadium-on #arena.stadium #spdSeg #gpBtn { grid-row: 6; }
 body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2, #krMode) { grid-row: 6; } body.stadium-on #arena.stadium #spdSeg #krMode { grid-column: 11; }
 body.stadium-on #arena.stadium #spdSeg [data-s="0.5"] { grid-column: 3; } body.stadium-on #arena.stadium #spdSeg [data-s="1"] { grid-column: 4; } body.stadium-on #arena.stadium #spdSeg [data-s="3"] { grid-column: 5; }
 body.stadium-on #arena.stadium #spdSeg [data-s="8"] { grid-column: 6; } body.stadium-on #arena.stadium #spdSeg #skip { grid-column: 7; } body.stadium-on #arena.stadium #spdSeg #tagBtn { grid-column: 8; }
@@ -300,7 +300,7 @@ body.stadium-on #arena.stadium #spdSeg [data-s][aria-pressed="true"], body.stadi
 body.stadium-on #arena.stadium #spdSeg :is(#tagBtn, #sndBtn, #musBtn2)[aria-pressed="false"] { opacity: .5; text-decoration: line-through; }
 body.stadium-on #arena.stadium #spdSeg .btn:disabled, body.stadium-on #arena.stadium .stdock .btn:disabled { opacity: .35; }
 body.stadium-on #arena.stadium #spdSeg .btn:not(:disabled):is(:hover, :focus-visible), body.stadium-on #arena.stadium .stdock .btn:not(:disabled):is(:hover, :focus-visible) { color: var(--sand); outline: none; }
-body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #fireBtn, #toBtn, #gpBtn):not(:disabled):is(:hover, :focus-visible) { transform: translateX(12px); }
+body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #toBtn, #gpBtn):not(:disabled):is(:hover, :focus-visible) { transform: translateX(12px); }
 .sthint { display: none; }
 body.stadium-on #arena.stadium .sthint { display: block; position: fixed; z-index: 91; right: var(--stPad); bottom: calc(var(--cvBot, 0px) + 10px); padding: 6px 10px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   color: #fff; background: rgba(13, 27, 42, .7); border: 2px solid rgba(255, 255, 255, .25); pointer-events: none; transition: opacity .4s; }
@@ -313,8 +313,8 @@ body.stadium-on #arena.stadium .sthint[hidden], body.stadium-on #arena.stadium.s
   body.stadium-on #arena.stadium > .board { bottom: calc(100vh - var(--stRowTop, 60vh) + var(--stMomoH, 34px)); }
   body.stadium-on #arena.stadium > .row { left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 40px + var(--stBotBar, 0px)); padding: 10px 12px 4px; background: rgba(8, 16, 28, .95); }
   body.stadium-on #arena.stadium #spdSeg { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; }
-  body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #fireBtn, #toBtn, #gpBtn) { flex: 0 0 100%; text-align: left; font-size: 30px; }
-  body.stadium-on #arena.stadium #spdSeg #pauseBtn { order: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { order: 2; } body.stadium-on #arena.stadium #spdSeg #krBtn { order: 2; } body.stadium-on #arena.stadium #spdSeg #fireBtn { order: 3; }
+  body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #toBtn, #gpBtn) { flex: 0 0 100%; text-align: left; font-size: 30px; }
+  body.stadium-on #arena.stadium #spdSeg #pauseBtn { order: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { order: 2; } body.stadium-on #arena.stadium #spdSeg #krBtn { order: 2; }
   body.stadium-on #arena.stadium #spdSeg #toBtn { order: 4; } body.stadium-on #arena.stadium #spdSeg #gpBtn { order: 5; }
   body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2) { order: 6; padding: 8px 7px; margin: 0; }
   body.stadium-on #arena.stadium .stdock { top: auto; left: 0; right: 0; bottom: var(--stBotBar, 0px); padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 6px); background: rgba(8, 16, 28, .95); pointer-events: none; }
@@ -690,18 +690,44 @@ body.wd-on { overflow: hidden; }
 .chk input { width: 22px; height: 22px; min-height: 0; accent-color: var(--good); flex: none; }
 #envTxt { margin-top: -4px; }
 .fxk summary { cursor: pointer; }
-/* match screen tooltips (Eli, Dec 8: 1B, 2B, 6C; rules in src/34 "match screen tooltips"): a small "i" on what explains
-   itself, none while the ball is in play; a sand line fills under what the pointer rests on before its tip opens; "?" mode
+/* match screen tooltips (Eli, Dec 8: 1B, 2B, 6C; rules in src/34 "match screen tooltips"): no "i" marks (Eli, Dec 16:
+   hovering is enough), no tips while the ball is in play; a sand line fills under what the pointer rests on before its tip opens; "?" mode
    (phone) outlines everything a tap will explain */
 #tipCharge { position: fixed; z-index: 199; height: 3px; pointer-events: none; background: rgba(231, 176, 74, .25); }
 #tipCharge i { display: block; height: 100%; width: 0; background: var(--sand); }
 #arena [data-tip]:not(button, th, .mm), #arena .momo .label { position: relative; }
-#arena [data-tip]:not(button, th, .mm)::after, #arena .momo .label::after { content: 'i'; position: absolute; top: -5px; right: -7px; width: 11px; height: 11px; border-radius: 50%; background: var(--sand); color: #10202e; font: italic 800 9px/11px Inter, system-ui, sans-serif; text-align: center; text-transform: none; pointer-events: none; }
-#arena .momo .label::after { top: -1px; right: -13px; }   /* the morale bars clip their own corner, so their "i" sits on the word */
 #arena th[data-tip] { text-decoration: underline dotted; text-underline-offset: 3px; }
-#arena.tiplive [data-tip]::after, #arena.tiplive .momo .label::after { display: none; }
 #arena.tipex [data-tip]:not(button) { outline: 2px solid var(--sand); outline-offset: 1px; }
 .tipQ[aria-pressed="true"] { color: var(--sand) !important; }
 html[data-lay="desk"] .tipQ, #arena.tiplive .tipQ { display: none !important; }
 .krWhy { display: block; margin-top: 2px; }
 
+/* Eli, Dec 16 (1A): the key rally's choices fanned out beside her on the match view (krFan), slanted bars like an ink menu */
+#arena #krPanel #krOpts.fan.fan.fan { position: fixed; z-index: 97; display: flex; flex-direction: column; gap: 4px; flex-wrap: nowrap; width: max-content; pointer-events: auto; }
+#arena #krPanel #krOpts.fan.fan.fan[data-side="l"] { align-items: flex-end; }
+#arena #krPanel #krOpts.fan.fan.fan[data-side="up"] { align-items: center; }
+#arena #krPanel #krOpts.fan.fan.fan .btn { margin: 0; padding: 7px 22px 7px 16px; min-height: 0; border: 0; border-radius: 0; background: #141b2c; color: #e9eef7; font: 700 15px/1.1 var(--f-body); text-transform: none; letter-spacing: 0; text-align: left;
+  clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, .45)); transition: margin .12s; }
+#arena #krPanel #krOpts.fan.fan.fan[data-side="l"] .btn { margin-right: var(--o, 0px); }
+#arena #krPanel #krOpts.fan.fan.fan[data-side="r"] .btn { margin-left: var(--o, 0px); }
+#arena #krPanel #krOpts.fan.fan.fan .btn::before { content: none; }
+#arena #krPanel #krOpts.fan.fan.fan .btn:hover, #arena #krPanel #krOpts.fan.fan.fan .btn:focus-visible { background: #22304f; }
+#arena #krPanel #krOpts.fan.fan.fan .btn[aria-pressed="true"] { background: var(--sand); color: #141b2c; }
+#arena #krPanel #krOpts.fan.fan.fan .btn .kn { display: inline-block; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: #2c3a5a; color: #e9eef7; opacity: 1; font-size: 11px; line-height: 18px; text-align: center; }
+#arena #krPanel #krOpts.fan.fan.fan .btn[aria-pressed="true"] .kn { background: #141b2c; color: var(--sand); }
+#arena #krPanel #krOpts.fan.fan.fan .btn i { display: none; }
+.krErr { font-style: normal; font-size: .8em; margin-left: 12px; opacity: .8; }
+#arena #krPanel #krOpts.fan.fan.fan .krErr { color: #9fd3ff; opacity: 1; }
+#arena #krPanel #krOpts.fan.fan.fan .btn[aria-pressed="true"] .krErr { color: #141b2c; }
+#krPanel.busy #krOpts.fan { display: none !important; }
+/* Eli, Dec 16 (6B, 7C): her ability press and Target Lock's stacks, in the menu */
+#krPanel .krPress { border-color: #e2574a; }
+#krPanel .krPress[aria-pressed="true"] { background: #e2574a; color: #fff; }
+#krPanel .krLock { display: inline-block; padding: 4px 10px; font: 700 13px/1.2 var(--f-body); color: #e2574a; }
+#arena #krPanel #krOpts.fan.fan.fan .btn.krPress { margin-top: 6px; background: #3a1620; color: #ffd9d4; }
+#arena #krPanel #krOpts.fan.fan.fan .btn.krPress[aria-pressed="true"] { background: #e2574a; color: #fff; }
+#arena #krPanel #krOpts.fan.fan.fan .btn.krPress .krErr { color: #ffb3a8; }
+#arena #krPanel #krOpts.fan.fan.fan .btn.krPress[aria-pressed="true"] .krErr { color: #fff; }
+#arena #krPanel #krOpts.fan.fan.fan .krLock { background: #141b2c; color: #ff8f80; padding: 5px 14px; }
+/* Eli, Dec 16 (3): the play-by-play tags (bottom left) stay up through a key rally's decisions and steps, as in the match */
+body.stadium-on #arena.stadium.stui:has(#krPanel:not([hidden])) #ticker { opacity: 1; }

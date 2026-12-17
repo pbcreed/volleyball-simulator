@@ -2,16 +2,17 @@
      Who her partner is and how good she is live on her world player (src/17, C.cm.world.P, paired with Lily: m 'L'):
        n name, lk look, a archetype (WD_ARCH index), s skill sheet, xp skill XP in progress, bd body, g gender.
      The career keeps only the partnership in c.partner:
-       wid world player id, role, growth, xpm, rel, split, trait, chem (and sub on very old saves).
+       wid world player id, role, growth, xpm, rel, split, chem (and sub on very old saves; trait, a retired mood, on older ones).
      A partner with no world player (a career without a world, such as some retired ones) keeps everything in c.partner.
      Read her with ptView(c): a fresh object each time, so writing to it changes nothing except her skill sheet and look,
      which are her own objects. Change her with the pt* functions below.
      These rules use only plain JavaScript, the world (src/17) and the shared helpers in PT_NEEDS: tests/partners.js runs
      them in Node with nothing else. */
-  var PT_NEEDS = ['SK', 'clamp', 'rnd', 'oneOf', 'hashN', 'cmOvr', 'cmNeed', 'cmAgeMult', 'fpDrop'];   // fpDrop: src/18
-  var PT_SELF = { n: 'name', lk: 'look', s: 's', xp: 'xp', bd: 'bd', g: 'g' };   // world player field: old c.partner field (a = arch, below)
+  var PT_NEEDS = ['SK', 'clamp', 'rnd', 'oneOf', 'hashN', 'cmOvr', 'cmNeed', 'cmAgeMult', 'fpDrop', 'psOf', 'psFit', 'psType', 'PS_FIT', 'PS_TYPES'];   // fpDrop: src/18; ps*: src/18a
+  var PT_SELF = { n: 'name', n0: 'n0', lk: 'look', s: 's', xp: 'xp', bd: 'bd', g: 'g' };   // world player field: old c.partner field (a = arch, below); n0: the name she was made with, once renamed (src/30b)
   var PT_CHEM = { match: 3, week: 0.4, max: 100 };   // chemistry: per match together, per training week together, top
   var CM_PGROW = { rising: 6.6, steady: 4.6, peaked: 0 };   // weekly XP base by growth (see ptGrow)
+  // The five moods are retired (Round 2, Stage 5): nothing reads them in play. They stay so an older save's mood (its trait field) keeps a name.
   var CM_TRAITS = {
     fiery: { n: 'Fiery', d: 'Gets louder when they fall behind and can fire the team up.' },
     steady: { n: 'Steady', d: 'Calm voice. Errors bother Lily less.' },
@@ -41,7 +42,6 @@
   function ptMove(r, p) {
     for (var k in PT_SELF) { if (r[PT_SELF[k]] != null) p[k] = r[PT_SELF[k]]; delete r[PT_SELF[k]]; }
     if (r.arch) p.a = Math.max(0, WD_ARCH.indexOf(r.arch)); delete r.arch;
-    if (!r.trait) r.trait = cmTraitOf({ name: p.n });   // her personality comes from her name, as before
     return r;
   }
   // she leaves Lily: back in the pool with her rating; her sheet, XP and body go (a new partnership makes a new sheet), name and look stay
@@ -51,8 +51,7 @@
     var r = c && c.partner; if (!r) return false;
     var p = r.s && r.wid && c.world ? wdById(c.world, r.wid) : null;
     if (p) { ptMove(r, p); return true; }
-    if (!r.trait && r.name) { cmTraitOf(r); return true; }   // no world player: she keeps everything, and her personality is saved now
-    return false;
+    return false;   // no world player: she keeps everything where it was
   }
   /* ---- Stage 3 (docs/partners.md, 1C): chemistry in three parts, each 0 to 100 and each able to fall.
        com  Communication: block calls and seam calls (the match's plan.chem), and serve-receive calls (+pass)
@@ -81,9 +80,16 @@
   function ptCpSync(r) { r.chem = Math.round((r.cp.com + r.cp.tru + r.cp.rhy) / 3 * 100) / 100; }
   // change one part (k) or all three (k null) by d; a team coach speeds up gains (Stage 4)
   function ptChemP(c, k, d) {
-    var r = c && c.partner; if (!r || !d) return; var P = r.cp = ptCp(c);
+    var r = c && c.partner; if (!r || !d) return; var P = r.cp = ptCp(c), F = PS_FIT[ptFit(c)];
+    d *= d > 0 ? F.up : F.dn;   // the match-up paces it (Stage 5, below): a pair that clicks gains faster and loses slower
     (k ? [k] : PT_CP.k).forEach(function (q) { ptCpAdd(P, q, d > 0 && r.tc ? d * PT_COACH.chem : d); });
     ptCpSync(r);
+  }
+  // what a change of d to a part will really be for this pair (the match-up's pace, and a team coach on gains), to one decimal:
+  // what a button or a line shows, so it says what happens
+  function ptChemShown(c, d) {
+    var r = c && c.partner; if (!r || !d) return d || 0; var F = PS_FIT[ptFit(c)];
+    return Math.round(d * (d > 0 ? F.up : F.dn) * (d > 0 && r.tc ? PT_COACH.chem : 1) * 10) / 10;
   }
   // story choices and her requests: a yes builds Trust (a no that costs her something is the request's own text)
   function ptChem(c, d) { ptChemP(c, 'tru', d); }
@@ -109,9 +115,12 @@
   }
   // the formula itself, for any pair: P the three parts, f the fit bonus, S what each player's court side costs her (or null).
   // Lily's team comes here through ptMatchFx, a coach's pair through src/36a: one chemistry rule.
+  // Each part counts by its step (ptStepV, Stage 5 below): below the first step it gives nothing, and from the last step
+  // it gives what 100 gave before steps.
   function ptFxOf(P, f, S) {
-    var fm = f + Math.floor(P.tru / 25), fs = f + Math.floor(P.rhy / 25), fp = f + Math.floor(P.com / 25);
-    return { com: Math.round(P.com), p: [0, 1].map(function (i) {
+    var tru = ptStepV(P.tru), rhy = ptStepV(P.rhy), com = ptStepV(P.com);
+    var fm = f + Math.floor(tru / 25), fs = f + Math.floor(rhy / 25), fp = f + Math.floor(com / 25);
+    return { com: com, p: [0, 1].map(function (i) {
       var o = { mental: fm, set: Math.round(fs * 0.75), pass: Math.round(fp * 0.5), hit: 0 };
       if (S && S[i]) { o.pass -= S[i]; o.hit -= S[i]; }
       return o;
@@ -224,6 +233,102 @@
   function ptRqAsked(c) { var r = c.partner; r.rq = { at: ptAbsW(c), n: ((r.rq && r.rq.n) || 0) + 1, yes: (r.rq && r.rq.yes) || 0 }; }
   function ptRqYes(c) { var r = c.partner; if (r && r.rq) r.rq.yes++; }
 
+  /* ---- Round 2, Stage 5 (docs/rivals.md, 6B and 7B): Lily's type, click and clash, named steps ----
+     c.pty           Lily's personality type (a PS_TYPES key). Chosen on the start screen, or once on Team; it cannot be
+                     changed. Until it is chosen her match-up with everyone is neutral.
+     Her partner's type is who she is in the world (psOf, src/18a), as for every player; a partner with no world player
+     gets one from her name. The match-up of the two (psFit: they click, neutral, they clash) sets where a new
+     partnership's chemistry starts and how fast it rises and falls: PS_FIT, the numbers Coach Mode's pairs use.
+     Named steps: each part of chemistry has a step at each level in PT_LV (30, 60, 90). The match effect of a part is
+     what the smooth rule gave at the step's value (PT_STEP.v), so steps add nothing on top: a part under 30 counts as 0
+     did, and one at 90 or more as 100 did.
+     c.partner.sn    the highest step reached in each part with this partner ({ com, tru, rhy }), so each is told once ---- */
+  var PT_STEP = { v: [0, 33, 67, 100],
+    n: { com: ['Calls heard', 'Seam sorted', 'One voice'], tru: ['Shake it off', 'Got your back', 'Unshakable'], rhy: ['In tempo', 'Second nature', 'No look'] } };
+  function ptStepN(v) { var n = 0; PT_LV.forEach(function (L) { if (v >= L) n++; }); return n; }
+  function ptStepV(v) { return PT_STEP.v[ptStepN(+v || 0)]; }
+  // the steps a pair stands on now: { com, tru, rhy }, each 0 to 3
+  function ptSteps(c) { var P = ptCp(c), o = {}; PT_CP.k.forEach(function (k) { o[k] = P ? ptStepN(P[k]) : 0; }); return o; }
+  // what step n of part k is worth on its own: { mental, set, pass, com } for each player (no fit bonus)
+  function ptStepFx(k, n) { var P = { com: 0, tru: 0, rhy: 0 }; P[k] = PT_STEP.v[n]; var F = ptFxOf(P, 0, null); return { mental: F.p[0].mental, set: F.p[0].set, pass: F.p[0].pass, com: F.com }; }
+  // steps reached for the first time with this partner, since last asked: [{ k, n, name }]. Remembers them (c.partner.sn).
+  function ptStepUp(c) {
+    var r = ptReal(c); if (!r) return [];
+    var S = ptSteps(c), sn = r.sn && typeof r.sn === 'object' ? r.sn : null, out = [];
+    PT_CP.k.forEach(function (k) { var a = sn ? sn[k] || 0 : 0; if (S[k] > a) { if (!sn) sn = r.sn = { com: 0, tru: 0, rhy: 0 }; sn[k] = S[k]; out.push({ k: k, n: S[k], name: PT_STEP.n[k][S[k] - 1] }); } });
+    return out;
+  }
+  // Lily's type key, or null while it is not chosen
+  function ptLilyPs(c) { return c && typeof c.pty === 'string' && psType(c.pty) ? c.pty : null; }
+  // the type key of a player Lily is offered or has (o: an offer or a partner view): her world player's, or from her name
+  // while she has none (a draft card). The pick puts that on the world player she becomes (p.pk, cmWorldPartner).
+  function ptPsOf(c, o) {
+    var p = o && o.wid && c && c.world ? wdById(c.world, o.wid) : null; if (p) return psOf(c.world, p).k;
+    return PS_TYPES[hashN((o && o.name) || 'x') % PS_TYPES.length].k;
+  }
+  // her partner's type key
+  function ptPsK(c) { return c && c.partner ? ptPsOf(c, ptView(c)) : null; }
+  // an older save, once: the steps this partnership already stands on are not news
+  function ptStepFix(c) { var r = ptReal(c); if (!r || r.sn) return false; r.sn = ptSteps(c); return true; }
+  // what her type sounds like between points (the watched match's chatter only; no rule reads it)
+  var PT_SAY = { fb: 'fiery', cp: 'fiery', ic: 'steady', wh: 'steady', gl: 'steady', fs: 'hype', pf: 'nervous' };
+  // Lily with a player of type k: 1 they click, 0 neutral, -1 they clash (0 until Lily's type is chosen)
+  function ptFitK(c, k) { var a = ptLilyPs(c); return a && k ? psFit(a, k) : 0; }
+  // Lily and her partner (a stand-in is always neutral)
+  function ptFit(c) { var r = c && c.partner; return r && !r.sub && ptLilyPs(c) ? ptFitK(c, ptPsK(c)) : 0; }
+  // a new partnership: chemistry starts where the match-up puts it
+  function ptStartChem(c) {
+    var r = c && c.partner; if (!r || r.sub) return;
+    var S = PS_FIT[ptFit(c)].cp; r.cp = { com: S.com, tru: S.tru, rhy: S.rhy }; ptCpSync(r); r.sn = ptSteps(c);
+  }
+  // Lily's type is chosen (once). True if it was set.
+  function ptLilyPsSet(c, k) { if (!c || ptLilyPs(c) || !psType(k)) return false; c.pty = k; return true; }
+
+  /* ---- Round 2, Stage 2 (docs/rivals.md, 6C and 7C): the partner as a person ----
+     c.partner.sc    scenes reached with this partner (0 to PT_LV.length): one at each chemistry level, in order
+     c.scn           the scenes Lily has had in her career, as type and level ('fb1'): each is told once
+     c.partner.sat   absolute week of the last scene or story question of hers (they keep PT_OWN.gap weeks apart)
+     c.partner.own   her own story this season: { y, k (a PT_OWN.k kind), at (absolute week asked), a (Lily's answer, 0 or 1), done (1: its ending was told) }
+     c.ownY, c.ownK  the year and kind of the last such story in Lily's career: one a year whoever the partner is, and the next is another kind
+     Both take the place of a weekly story question, as her requests do (cmChoiceMaybe, src/31), so a career gets no
+     extra questions. Neither draws dice. Lily's answers move Trust, which the leaving rule above already reads. */
+  var PT_LV = [30, 60, 90];   // the chemistry levels
+  var PT_OWN = { k: ['slump', 'scare', 'offer', 'goal'], gap: 4, end: 4, slumpN: 6, slumpW: 0.4 };
+  function ptReal(c) { var r = c && c.partner; return r && !r.sub && r.h ? r : null; }
+  function ptQuiet(c, r) { var at = Math.max(r.sat || 0, ptAbsW({ year: r.h.y0, week: r.h.w0 })); return ptAbsW(c) - at >= PT_OWN.gap; }
+  // the scene that is due (1 to PT_LV.length), or 0: chemistry has reached the next level she hasn't had a scene for
+  function ptSceneDue(c) {
+    var r = ptReal(c); if (!r || c.pending || c.retired) return 0;
+    var n = r.sc || 0; return n < PT_LV.length && (r.chem || 0) >= PT_LV[n] && (!r.sat || ptQuiet(c, r)) ? n + 1 : 0;
+  }
+  // the scene is reached: true when it is shown (key: her type and the level, as 'fb1'). A scene Lily has already had with
+  // an earlier partner of the same type is passed over without a question, so no scene is ever told twice in a career.
+  function ptSceneSeen(c, key) {
+    var r = c.partner; r.sc = (r.sc || 0) + 1;
+    if (key) { var S = c.scn || (c.scn = []); if (S.indexOf(key) >= 0) return false; S.push(key); }
+    r.sat = ptAbsW(c); return true;
+  }
+  // her own story: which kinds fit now. A slump needs a real one (their record since the last pick).
+  function ptOwnKinds(c) {
+    var r = ptReal(c); if (!r) return [];
+    var w = r.h.sw || 0, n = w + (r.h.sl || 0), L = n >= PT_OWN.slumpN && w / n < PT_OWN.slumpW ? ['slump'] : [];
+    return L.concat(['scare', 'offer', 'goal']).filter(function (k) { return k !== c.ownK; });
+  }
+  // the kind that is due, or null: one a season, not while she is thinking of leaving, a real slump first, otherwise
+  // fixed by who she is and the year
+  function ptOwnDue(c) {
+    var r = ptReal(c); if (!r || c.pending || c.retired || r.lv || c.ownY === c.year || !ptQuiet(c, r)) return null;
+    var K = ptOwnKinds(c); if (!K.length) return null;
+    return K[0] === 'slump' ? 'slump' : K[hashN((c.world ? c.world.seed : 0) + ':own:' + (r.wid || 0) + ':' + c.year) % K.length];
+  }
+  function ptOwnAsked(c, k) { var r = c.partner; r.own = { y: c.year, k: k, at: ptAbsW(c) }; c.ownY = c.year; c.ownK = k; r.sat = ptAbsW(c); }
+  function ptOwnAnswer(c, i) { var o = c.partner && c.partner.own; if (o && o.a == null) o.a = i ? 1 : 0; }
+  // her story's ending, once, PT_OWN.end weeks after Lily answered: returns the story, or null
+  function ptOwnEnds(c) {
+    var r = ptReal(c), o = r && r.own; if (!o || o.done || o.a == null || ptAbsW(c) - o.at < PT_OWN.end) return null;
+    o.done = 1; return o;
+  }
+
   /* ---- Stage 2 (docs/partners.md, 3B and 4C): she can leave at season end, and in college and the pros Lily asks anyone ---- */
   // Leaving: at most once a season, 4 to 8 weeks before the next partner pick, when she is well ahead of Lily, the season
   // is going badly or chemistry is low. Each reason adds to the chance she raises it; the warning always comes first.
@@ -273,6 +378,9 @@
      chemistry grows faster, she writes a scouting note before each match, and she helps settle a talk about leaving. ---- */
   var PT_COACH = { fee: 0.1, chem: 1.5, talk: 0.15 };
   function ptCoach(c) { return !!(c && c.partner && !c.partner.sub && c.partner.tc); }
+  // a coach who scouts the next opponent (Eli, Dec 16, 7B: "Scouting report should only be available with a coach"): her
+  // college's head coach while she is in college, or the team coach she and her partner hire as pros; juniors have none
+  function cmHasCoach(c) { return !!(c && ((c.stage === 'college' && c.school) || ptCoach(c))); }
   function ptCoachSet(c, on) { var r = c.partner; if (!r || r.sub) return; r.tc = on ? { y: c.year, w: c.week } : null; }
   // the coach's share of a prize (Lily's share, after the partner split)
   function ptCoachFee(c, prize) { return ptCoach(c) && prize > 0 ? Math.round(prize * PT_COACH.fee) : 0; }

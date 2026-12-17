@@ -50,8 +50,8 @@
   function mresCheckpoint() {
     if (!mresLive()) return;
     var k = play.ri; MRES.k = k; MRES.cp = mresCp(k ? MRES_M.rallies[k - 1] : null);
-    MRES.req = { to: !!play.toReq, fire: !!play.fireReq }; MRES.plan = mresClone(current.plan);
-    if (KR_POOL.M === MRES_M) MRES.wp = { max: KR_POOL.max, left: KR_POOL.left, tb: KR_POOL.tb || 0 };
+    MRES.req = { to: !!play.toReq }; MRES.plan = mresClone(current.plan);
+    if (KR_POOL.M === MRES_M) MRES.wp = { max: KR_POOL.max, left: KR_POOL.left, tb: KR_POOL.tb || 0, pr: KR_POOL.pr || 0 };
     mresWrite();
   }
   // Key rallies (src/22): her picks as she gave them, saved after each one she commits, and the decided key rally put on
@@ -75,7 +75,7 @@
   // the rally and what changed. The one place this is done: live (below) and when a saved match is replayed.
   function matchResim(M, k, why, plan, fmt, len) {
     var from = { r: M.rallies[k - 1], rallies: M.rallies.slice(0, k) };
-    if (why === 'fire') from.fire = true; else if (why === 'timeout') from.forceTO = true;
+    if (why === 'timeout') from.forceTO = true;   // an older save's fired ability ('fire') changes nothing since Dec 16 (6B)
     var M2 = seededSim(M.us, M.them, fmt, plan, len, resimSeed(M, k, why), from);
     M.rallies = M2.rallies; M.sets = M2.sets; M.res = M2.res; M.line = M2.line;
   }
@@ -117,10 +117,10 @@
     if (!M) { mresAuto(R, L); return; }
     MRES = R; launchMatch(Object.assign({}, L, { M: M, us: M.us, them: M.them, plan: mresClone(plan) })); MRES_M = M;
     mresSkipTo(R.k);
-    if (R.wp) KR_POOL = { M: M, max: R.wp.max, left: R.wp.left, tb: R.wp.tb > 0 ? 1 : 0 };
+    if (R.wp) KR_POOL = { M: M, max: R.wp.max, left: R.wp.left, tb: R.wp.tb > 0 ? 1 : 0, pr: Math.max(0, Math.min(KR_PRESS.n, R.wp.pr | 0)) };
     var kl = R.acts.filter(function (a) { return a.t === 'kr' && a.k >= R.k; }).pop();   // a decided key rally not seen yet: it plays as its replay, and can't be taken again
     if (kl && play && !play.done) { play.krLast = kl.k; play.krCi = Math.max(0, M.us.findIndex(function (p) { return p.isEli; })); play.krHist = kl.hist || []; }
-    if (play && !play.done) { play.toReq = !!R.req.to; play.fireReq = !!R.req.fire; updTO(); }
+    if (play && !play.done) { play.toReq = !!R.req.to; updTO(); }
     if (R.kr && play && !play.done && R.kr.k === R.k && play.ri === R.k) { var pre = R.kr; MRES.kr = null; krStart({ picks: pre.picks, hist: pre.hist || [], auto: pre.auto || null }); }   // back into her key rally, at her next decision (even if Options > Key rallies is Off now: her picks stand)
     else { if (R.kr) MRES.kr = null; mresCheckpoint(); }
     krBtnUpd();

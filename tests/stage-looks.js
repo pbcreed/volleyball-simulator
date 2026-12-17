@@ -206,8 +206,8 @@ async function polish(browser) {
     const cap = await page.evaluate(() => ({ d: document.querySelector('#stripNow-cm .nowD').textContent, also: document.getElementById('stripMost-cm').textContent }));
     if (/weight room/.test(cap.d) || !/weight room/.test(cap.also)) fail(label + ': caption "' + cap.d + '" / "' + cap.also + '"');
     // health: a value, not just a label
-    const hp = await page.evaluate((ph) => { const el = ph ? document.querySelector('.pstrip .psr') : Array.prototype.filter.call(document.querySelectorAll('#cmHud .bchip'), (b) => /Health/.test(b.textContent))[0]; return el ? el.textContent.trim() : ''; }, phone);
-    if (!/Healthy|wk/.test(hp) || (!phone && !/Health\s+\S/.test(hp))) fail(label + ': health cell reads "' + hp + '"');
+    const hp = await page.evaluate((ph) => { const el = ph ? document.querySelector('.pstrip .psr') : Array.prototype.filter.call(document.querySelectorAll('#cmHud .hst'), (b) => /Health/.test(b.textContent))[0]; return el ? el.textContent.trim() : ''; }, phone);
+    if (!/Healthy|Fit|wk/.test(hp) || (!phone && !/Health\s+\S/.test(hp))) fail(label + ': health cell reads "' + hp + '"');
     // inbox: newest five (plus unread) and See all
     if (phone) { await page.evaluate(() => { const b = Array.prototype.filter.call(document.querySelectorAll('.nb'), (x) => /Inbox/.test(x.textContent) && x.offsetParent)[0]; if (b) b.click(); }); await page.waitForTimeout(300); }
     else { await page.click('#cmHud [data-ibx]'); await page.waitForTimeout(300); }   // computer: the Inbox is a drawer behind the bar's Inbox button

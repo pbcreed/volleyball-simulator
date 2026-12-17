@@ -186,7 +186,7 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
 
     const h = await hud();
     const age = await ageNow();
-    let stage = (h.match(/Age \d+(?: ·|,) (.+?) (Rank|$|#)/) || [])[1] || '';
+    let stage = (h.match(/Age \d+ · (.+?) (Rank|$|#)/) || [])[1] || '';
     // the phone's stat strip has no stage line: read the stage (and specializations, which the computer HUD lists) from the save
     if (!stage) stage = await page.evaluate(() => { try { const c = JSON.parse(localStorage.getItem('eli-career')).cm, sp = Object.keys(c.spec || {}).filter((k) => c.spec[k] > 0).map((k) => k + ' ' + ['', 'I', 'II', 'III'][c.spec[k]]); return (c.stage || '') + (sp.length ? ' · ' + sp.join(', ') : ''); } catch (e) { return ''; } });
     const energy = +((h.match(/Energy (\d+)/) || [])[1] || 100);
@@ -197,7 +197,7 @@ const problem = (m) => { problems.push(m); log('  PROBLEM: ' + m); };
     if (injN > injuries || (injured && !wasInjured && injN === 0)) { injuries = Math.max(injN, injuries + 1); log('  injured (age ' + age + ', energy ' + energy + ')'); }
     wasInjured = injured;
     if (age !== null && age !== lastAge) {
-      const rec = (h.match(/Record (\d+-\d+)/) || [])[1] || '';
+      const rec = (h.match(/Record (\d+-\d+)/) || [])[1] || await page.evaluate(() => { try { const c = JSON.parse(localStorage.getItem('eli-career')).cm; return c.rec.w + '-' + c.rec.l; } catch (e) { return ''; } });   // the computer's bar has no record since Dec 16
       const ovr = (h.match(/Lily (\d+)/) || [])[1] || '';
       let hrs = '';   // weekly training hours vs. the budget, from Train > Hours
       if (await tab('train')) { await click('[data-act=sub][data-v=hours]'); hrs = await page.evaluate(() => { const m = ((document.querySelector('#cmRoot') || {}).innerText || '').match(/(\d+(?:\.\d)?) \/ (\d+) h/); return m ? m[1] + '/' + m[2] + ' h' : ''; }); await tab('home'); }

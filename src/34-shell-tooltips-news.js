@@ -25,6 +25,9 @@
     com: { l: 'Communication', d: 'Talking on court, 0 to 100: cleaner block calls and seam calls, and a little better serve receive. Builds with every match and week together; rusts after six weeks without a match.' },
     tru: { l: 'Trust', d: 'Belief in each other, 0 to 100: morale, and how errors land. Wins build it most, losses a little; a losing run, a missed season goal and saying no to her cost some.' },
     rhy: { l: 'Rhythm', d: 'The set and the hit connecting, 0 to 100: better sets. Builds with matches and training days together (Train > Week); fades in a training week apart.' },
+    steps: { l: 'named steps', d: 'Each part of chemistry has three steps, at 30, 60 and 90. A part gives nothing in a match below its first step, and each step gives more: Communication sharpens block and seam calls and adds to Pass, Trust adds to Mental, Rhythm adds to Set, for both players. A step is lost if the part falls back under it.' },
+    friend: { l: 'friend on tour', d: 'A player on another team who gets along with Lily. A friendship starts from the record: two meetings with a player at her level whose personality does not clash with hers. Every third training week, while they play at the same level and Lily is fit, they train together: one skill Lily would have trained alone counts as trained with someone, and she passes on a scouting note about one of Lily\'s rivals. In a match she is an opponent like any other. One friend at a time; a friend never becomes a rival.' },
+    fit: { l: 'click and clash', d: 'Every player has one of eight personalities. Two that click start a partnership with more chemistry, build it 30% faster and lose it 30% slower. Two that clash start lower, build 30% slower and lose it 30% faster. Everyone else is neutral. It changes nothing else in a match.' },
     cside: { l: 'court side', d: 'Each player prefers the left or the right side. On her off side a player passes and hits up to 3 points worse, less as comfort builds there (+4% a match). The pair chooses who plays where on the Team page.' },
     rank: { l: 'ranking points', d: 'Points from event finishes, scaled by how big the event is. A result counts for 365 days. Pro and college rank teams like the World Federation: a team\'s best 8 results together; entry lists and seeds add each player\'s best 3 of their last 4. Youth ranks each player on her own: her best 4 results in her age group.' },
     reach: { l: 'reach', d: 'Standing reach: about 1.33 x height. Add the vertical to get the touch, and compare it with the net to see how far above it she can hit and block.' },
@@ -233,7 +236,7 @@
   function inboxSeen(o) { if (o && o.nid && o.seenId !== o.nid) { o.seenId = o.nid; save(); } }
   function contBtn(m, nd, ns) {
     var at = m === 'cm' ? 'data-act' : 'data-ec';
-    return '<button type="button" class="contb' + (nd ? ' need' : '') + '" ' + at + '="cont"' + tipA('Continue', nd ? 'Something needs you first: ' + nd + '. Continue takes you to it.' : 'Skips ahead week by week and stops at: ' + ns + '. It also stops sooner if a decision, an injury, a new [[ability]] or low [[energy]] comes up.') + '><span>' + (nd ? 'Go to it' : 'Continue') + '</span><small>' + esc(nd ? 'Needs you: ' + nd : 'Stops at: ' + ns) + '</small></button>';
+    return '<button type="button" class="contb' + (nd ? ' need' : '') + '" ' + at + '="cont"' + tipA('Continue', nd ? 'Something needs you first: ' + nd + '. Continue takes you to it.' : 'Skips ahead week by week and stops at: ' + ns + '. It also stops sooner if a decision, an injury, a new [[ability]] or low [[energy]] comes up.') + '><span>' + (nd ? 'Go to it' : 'Continue') + ' &#9656;</span><small>' + esc(nd ? 'Needs you: ' + nd : 'Stops at: ' + ns) + '</small></button>';
   }
   function wlItem(t, sub, at, v, cls) { return '<button type="button" class="wli' + (cls ? ' ' + cls : '') + '" ' + at + '="tab" data-v="' + v + '"><b>' + t + '</b><span>' + sub + '</span></button>'; }
 
@@ -260,7 +263,7 @@
     if (c.stage === 'pro' && w < 10) L.push([10 - w, 'Partner choice']);
     if (c.stage === 'youth' && c.age >= 17 && !c.recruited && w < 44) L.push([44 - w, 'College offers']);
     L.sort(function (a, b) { return a[0] - b[0]; }); var x = L[0];
-    return x ? x[1] + ', ' + x[0] + ' wk' + (x[0] > 1 ? 's' : '') : 'Next week';
+    return x ? x[1] + ' · ' + x[0] + ' wk' + (x[0] > 1 ? 's' : '') : 'Next week';
   }
   function cmSpecDue(c) { return specOwed(c) > 0 && !(c.specLater && cmAbsW(c) < c.specLater); }
   // One week of Continue: plays it, then says why time should stop ('' = keep going). s0 is how things stood before
@@ -334,21 +337,46 @@
   document.addEventListener('keydown', function (e) { if (IBX_OPEN && e.key === 'Escape' && CM) { e.stopImmediatePropagation(); e.preventDefault(); ibxSet(false); } }, true);
   function cmHudHtml() {
     var c = CM, o = cmOvr(c.s), E = Math.round(c.energy), nd = cmNeedsYou(c), ns = c.retired ? '' : cmNextStop(c), S = cmShopCfg(c);
-    var chips = [
-      bChip('Rank', '#' + cmRank(), cmRankLbl(), Math.round(c.pts) + ' [[rank|ranking points]] this season. ' + cmRankLbl() + '.'),
-      bChip('Record', c.rec.w + '-' + c.rec.l, 'Career record', 'This season: ' + c.season.w + '-' + c.season.l + (c.season.best ? ', best finish ' + c.season.best : '') + '.'),
-      bChip('Energy', E, 'Energy', E + ' of 100 now. See [[energy]].', E < 25 ? 'bad' : E < 45 ? 'warn' : ''),
-      c.inj ? bChip('Health', esc(cmInjName(c)) + ', ' + c.inj + ' wk', 'Injured', 'Out ' + c.inj + ' more week' + (c.inj > 1 ? 's' : '') + '. Training turns into recovery until then.', 'bad') : bChip('Health', '<i class="hdot" aria-hidden="true"></i>Healthy', 'Healthy', 'No injuries. Keep the [[injury]] risk down with [[recovery]] hours and by staying near the [[budget|hours budget]].'),
-      bChip(S.key === 'bud' ? 'Club budget' : S.key === 'nil' ? 'NIL' : 'Prize money', money(S.bal), S.title.charAt(0) + S.title.slice(1).toLowerCase(), S.intro + ' ' + S.tip),
-      bChip('Wk ' + c.week, cmMon(c.week) + ' ' + c.year, 'Calendar', 'Week ' + c.week + ' of 52. Her birthday is week ' + CM_BDAY + '.')
-    ];
-    var who = '<div class="bwho">' + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<div><div class="bnm">Lily <span class="bovr"' + tipA('OVR ' + Math.round(o), SK.map(function (k) { return SKL[k] + ' ' + c.s[k]; }).join(' · ') + '\nSee [[ovr|OVR]].') + ' tabindex="0">' + Math.round(o) + '</span></div><div class="bsub">Age ' + c.age + ', ' + esc(cmStageLbl()) + (c.spec && specTxt(c.spec) ? ' · ' + esc(specTxt(c.spec)) : '') + '</div></div></div>';
     var lk = cmLook(c);
     if (LAY() === 'phone') {
       var all = 'OVR ' + Math.round(o) + ' · ' + cmRankLbl() + '\nRecord ' + c.rec.w + '-' + c.rec.l + ' (this season ' + c.season.w + '-' + c.season.l + ')\n[[energy|Energy]] ' + E + (c.inj ? ' · injured, out ' + c.inj + ' wk' : ' · healthy') + '\n' + S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '\nWeek ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year;
-      return '<div class="phbar">' + bmHtml() + '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ', ' + cmMon(c.week) + ' ' + c.year + ', #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + clkHtml(c) + contBtn('cm', nd, ns) + '</div>');
+      return '<div class="phbar">' + bmHtml() + '<div class="pstrip tt" tabindex="0"' + tipA('Lily', all) + '>' + (lk === 'college' ? lookCrestHtml(c, true) : '') + sprC(c.look, tok('--leg'), 'idle', 'hudav', 1, 0) + '<span class="psm"><b>Lily</b> <span class="bovr">' + Math.round(o) + '</span><br><span>Wk ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year + ' · #' + cmRank() + '</span></span><span class="psr">Energy <b class="' + (E < 25 ? 'bad' : '') + '">' + E + '</b><br>' + (c.inj ? 'Out ' + c.inj + ' wk' : '<i class="hdot" aria-hidden="true"></i>Healthy') + '</span><span class="psv" aria-hidden="true">&#9662;</span></div></div>' + (c.retired || cmBusy ? '' : '<div class="phone-cont">' + clkHtml(c) + contBtn('cm', nd, ns) + '</div>');
     }
-    return '<div class="bbar">' + bmHtml() + (lk === 'college' ? lookCrestHtml(c) : '') + who + '<div class="bchips">' + chips.join('') + '</div>' + (c.retired ? '' : ibxBtn(c) + clkHtml(c) + contBtn('cm', nd, ns)) + '</div>';
+    return '<div class="bbar fp">' + bmHtml() + (lk === 'college' ? lookCrestHtml(c) : '') + cmHudWho(c, o) + cmHudStats(c, E, S) + '<span class="bsp"></span>' + (c.retired ? '' : ibxBtn(c) + clkHtml(c) + contBtn('cm', nd, ns)) + cmSeasonStrip(c) + '</div>';
+  }
+  /* the computer's top bar, Frostpunk style (Eli, Dec 16: "Icon, Number, small bar underneath"; picks 1C 2C 3A 4C, 5: "No
+     portrait, that requires a real artist. Name, OVR, and age only"). Three readouts that run down (energy, health, money),
+     each an icon (its name in the tooltip and for screen readers), a number and a small bar of this week's change: green to
+     the right when it went up since the week began, red to the left when it went down. Rank and record live on Home and Career.
+     The date is a strip of the season's 52 weeks along the bottom. The phone keeps its own strip (6B). */
+  function cmHudWho(c, o) {
+    var t = 'Age ' + c.age + ' · ' + cmStageLbl() + (c.spec && specTxt(c.spec) ? '\n' + specTxt(c.spec) : '') + '\n' + SK.map(function (k) { return SKL[k] + ' ' + c.s[k]; }).join(' · ') + '\nSee [[ovr|OVR]].';
+    return '<div class="bwho fpw tt" tabindex="0"' + tipA('Lily', t) + '><span class="bnm">Lily</span> <span class="bovr">' + Math.round(o) + '</span> <span class="bage">Age ' + c.age + '</span></div>';
+  }
+  function cmHudTrend(d) {   // d: -1 (down a lot) to 1 (up a lot); 0 or no week-start record: an empty bar
+    var w = Math.round(Math.min(1, Math.abs(d || 0)) * 100);
+    return '<span class="htr" aria-hidden="true"><span>' + (d < 0 ? '<i class="dn" style="width:' + w + '%"></i>' : '') + '</span><span>' + (d > 0 ? '<i class="up" style="width:' + w + '%"></i>' : '') + '</span></span>';
+  }
+  function cmHudStats(c, E, S) {
+    var W = c.wk0 && c.wk0.w === cmAbsW(c) ? c.wk0 : null, sgn = function (x) { return x > 0 ? '+' + x : '' + x; };
+    var dE = W ? E - W.e : 0, dM = W ? S.bal - W.m : 0, dI = W ? W.inj - (c.inj || 0) : 0;
+    var st = function (ic, nm, val, tip, d, cls) { return '<span class="hst' + (cls ? ' ' + cls : '') + ' tt" tabindex="0"' + tipA(nm, tip) + '>' + icon(ic, 16) + '<span class="hv"><span class="sr">' + nm + ' </span><b>' + val + '</b>' + cmHudTrend(d) + '</span></span>'; };
+    var wk = function (x, u) { return W ? (x ? ' This week: ' + x + u + '.' : ' No change this week.') : ''; };
+    var mn = S.key === 'bud' ? 'Club budget' : S.key === 'nil' ? 'NIL' : 'Prize money';
+    return '<div class="bstats">' +
+      st('bolt', 'Energy', E, E + ' of 100 now.' + wk(dE ? sgn(dE) : 0, '') + ' See [[energy]].', dE / 30, E < 25 ? 'bad' : E < 45 ? 'warn' : '') +
+      (c.inj ? st('heart', 'Health', c.inj + ' wk', 'Injured: ' + esc(cmInjName(c)) + '. Out ' + c.inj + ' more week' + (c.inj > 1 ? 's' : '') + '. Training turns into recovery until then.', dI ? (dI > 0 ? 0.6 : -1) : 0, 'bad')
+        : st('heart', 'Health', 'Fit', 'Healthy: no injuries.' + (W && W.inj ? ' Back from injury this week.' : '') + ' Keep the [[injury]] risk down with [[recovery]] hours and by staying near the [[budget|hours budget]].', W && W.inj ? 1 : 0)) +
+      st('coin', mn, money(S.bal), S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '.' + (W && dM ? ' This week: ' + (dM > 0 ? '+' : '-') + money(Math.abs(dM)) + '.' : W ? ' No change this week.' : '') + ' ' + S.intro + ' ' + S.tip, dM ? (dM > 0 ? 1 : -1) * Math.min(1, Math.abs(dM) / Math.max(100, Math.abs(W.m) * 0.5)) : 0) +
+      '</div>';
+  }
+  function cmSeasonStrip(c) {   // 4C: the season's weeks: played, this week, still to come; events marked in their tier's color
+    var ev = {}; try { cmEvents().forEach(function (e) { ev[e.w] = e; }); } catch (x) {}
+    var cells = '', e0 = ev[c.week];
+    for (var w = 1; w <= 52; w++) { var e = ev[w]; cells += '<i class="' + (w < c.week ? 'd' : w === c.week ? 'n' : '') + (e ? ' e' : '') + (w === CM_BDAY ? ' b' : '') + '"' + (e ? ' style="--ec:var(' + (CM_TIERC[e.tier] || '--sand') + ')"' : '') + '></i>'; }
+    var nx = Object.keys(ev).map(Number).filter(function (w) { return w > c.week; }).sort(function (a, b) { return a - b; })[0];
+    var t = 'Week ' + c.week + ' of 52 · ' + cmMon(c.week) + ' ' + c.year + (e0 ? '\nThis week: ' + e0.name : '') + (nx ? '\nNext event: ' + ev[nx].name + ', in ' + (nx - c.week) + ' week' + (nx - c.week === 1 ? '' : 's') : '') + '\nHer birthday is week ' + CM_BDAY + '. Opens the calendar.';
+    return '<button type="button" class="bseason" data-act="tab" data-v="cal"' + tipA('Week ' + c.week + ' · ' + cmMon(c.week) + ' ' + c.year, t) + ' aria-label="Week ' + c.week + ' of 52, ' + cmMon(c.week) + ' ' + c.year + '. Open the calendar"><span class="sr">Wk ' + c.week + ' </span>' + cells + '</button>';
   }
   function cmWatch(c) {
     var L = [], at = 'data-act', nd = cmNeedsYou(c);
@@ -377,7 +405,7 @@
   function trTopAll(t) { var b = 'rec', bv = 0; TRK.forEach(function (k) { if ((t[k] || 0) > bv) { bv = t[k]; b = k; } }); return { k: b, h: bv }; }
   function stripHtml(m, t, who, extra) {
     var T = trTopAll(t || {}), nm = SKL[T.k] || TRL[T.k] || 'Recovery';
-    if (m === 'cm') { var S = trSandTop(t), sm = stripMostHtml(S); return '<div class="strip lkStrip"><div class="stripH"><span class="nowT" id="stripNow-cm" data-k="' + S.k + '">' + stripCapHtml(S) + '</span><span class="stripR"><span class="mostH" id="stripMost-cm"' + (sm ? '' : ' hidden') + '>' + sm + '</span>' + (extra || '') + '<span class="tcam" aria-hidden="true"><i></i>Training cam</span></span></div><canvas id="strip-' + m + '" width="720" height="120" role="img" aria-label="' + esc(who) + ': ' + esc(DRILL_N[S.k] || DRILL_N.rec) + '"></canvas></div>'; }
+    if (m === 'cm') { var S = trSandTop(t), sm = stripMostHtml(S); return '<div class="strip lkStrip"><div class="stripH"><span class="nowT" id="stripNow-cm" data-k="' + S.k + '">' + stripCapHtml(S) + '</span><span class="stripR"><span class="mostH" id="stripMost-cm"' + (sm ? '' : ' hidden') + '>' + sm + '</span>' + (extra || '') + '<span class="tcam" aria-hidden="true"><i></i>TRAINING CAM</span></span></div><canvas id="strip-' + m + '" width="720" height="120" role="img" aria-label="' + esc(who) + ': ' + esc(DRILL_N[S.k] || DRILL_N.rec) + '"></canvas></div>'; }
     return '<div class="strip"><canvas id="strip-' + m + '" width="720" height="120" role="img" aria-label="' + esc(who) + ' working on ' + esc(nm) + '"></canvas><div class="stripL"><span>Most hours: <b>' + esc(nm) + '</b> · ' + T.h + ' h</span>' + (extra || '') + '</div></div>';
   }
   function stripStart(m) {

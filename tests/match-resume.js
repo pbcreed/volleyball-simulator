@@ -36,7 +36,7 @@ const ACT = `(function () {
   var k = 2; mresSkipTo(k); mresCheckpoint();
   while (!toLeft() && k < play.M.rallies.length - 6) { mresSkipTo(++k); mresCheckpoint(); }
   $('toBtn').click();
-  mresSkipTo(k + 3); mresCheckpoint(); liveFire();
+  mresSkipTo(k + 3); mresCheckpoint(); liveResim(play.ri, 'fire');   // a fired ability, as older match saves have it (Dec 16: it changes nothing now)
   mresSkipTo(k + 5); mresCheckpoint();
   return { k: play.ri, acts: MRES.acts.map(function (a) { return a.t + '@' + a.k; }).join(' ') };
 })()`;

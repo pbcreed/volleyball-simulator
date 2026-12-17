@@ -120,6 +120,11 @@
   // Eli, Dec 15 (2B, the mind game): no odds for the ball on screen. The Dec 14 line (kill, blocked and dug chances)
   // is gone; what she goes on is the tells, their habits and what she has shown them. The rally's own d.odds stays in
   // the engine (src/16), checked in tests/key-rally.js.
+  function krErrOf(d, s, id) {
+    if (!d.own || (d.kind !== 'attack' && d.kind !== 'serve')) return null;
+    var f = d.own(id, d.kind === 'serve' ? s.zone || null : !!s.hes, d.kind === 'attack' && s.tech === id ? s.aim || null : null);
+    return f && f.err != null ? krPct(f.err) : null;
+  }
   function krOwnHtml(K, d, s) {
     var o = [];
     if (d.own && s.tech) {
@@ -135,14 +140,28 @@
     if (sh != null) o.push('<span' + tipA('They\'ve seen', 'What she has shown these two so far this match. They remember it: a blocker takes away a shot she keeps seeing, and passers lean toward the serve they keep getting.') + '>They\'ve seen: ' + (sh ? esc(sh) : 'nothing yet') + '</span>');
     return o.length ? '<span class="krWhy krOwn">' + o.join(' · ') + '</span>' : '';
   }
+  // Eli, Dec 16 (5A, 6B, 7C): on Manual, the ability that fits this ball is in her menu: pressed, it is KR_PRESS.x times as
+  // strong for this one ball, KR_PRESS.n times a match (the pool keeps the count). Target Lock shows its stacks on every serve.
+  function krPressLeft() { return Math.max(0, KR_PRESS.n - (krPool().pr || 0)); }
+  function krPressHtml(d, s) {
+    var h = '', L = d.lock;
+    if (L && L.n >= 1 && play.M.them[L.r]) h += '<span class="krLock"' + tipA('Target Lock', 'Every serve in a row at the same passer adds a stack (up to ' + KR_LOCK.max + '): each one makes her pass worse. Serve someone else and it starts over.') + '>&#9678; Lock &times;' + Math.min(KR_LOCK.max, L.n) + ' on ' + esc(krNm(play.M.them[L.r])) + '</span>';
+    if (!d.press || !SPEC[d.press]) return h;
+    var S = SPEC[d.press], left = krPressLeft(), on = !!s.press;
+    var when = d.press === 'eraser' ? ' Only if he hits ' + esc(krDirW(d.pressOn)) + ' again.' : d.press === 'sniper' ? ' Only on the passer she has locked.' : d.press === 'qb' ? ' On her partner\'s swing off this set.' : '';
+    return h + '<button type="button" class="btn ghost krPress" data-krp="1" aria-pressed="' + on + '"' + (left > 0 || on ? '' : ' disabled') + tipA(S.ab, S.d + ' Pressed: ' + KR_PRESS.x + ' times as strong, this ball only.' + when + ' ' + KR_PRESS.n + ' presses a match.') + '>&#9733; ' + esc(S.ab) + '<em class="krErr">' + (on ? 'pressed' : left + ' left') + '</em></button>';
+  }
   function krRender() {
     var K = play.kr, d = K.d, s = K.sel, h = '';
     $('krRead').innerHTML = krReadHtml(d);
     $('krOpts').hidden = d.options.length < 2;
+    var nO = d.options.length;
     $('krOpts').innerHTML = d.options.map(function (o, j) {
-      var m = clamp(o.m || 0, 0, 1), pip = m >= 0.95 ? '●●●' : m >= 0.75 ? '●●○' : '●○○';
-      return '<button type="button" class="btn ghost" data-krt="' + esc(o.id) + '" aria-pressed="' + (s.tech === o.id) + '">' + (j < 9 ? '<b class="kn" aria-hidden="true">' + (j + 1) + '</b>' : '') + esc(KR_SHORT[o.id] || String(o.label).replace(/^\d · /, '')) + '<i aria-hidden="true">' + pip + '</i></button>';
+      var m = clamp(o.m || 0, 0, 1), pip = m >= 0.95 ? '●●●' : m >= 0.75 ? '●●○' : '●○○', er = krErrOf(d, s, o.id);   // 4A (Eli, Dec 16): her own error chance on each attack and serve
+      return '<button type="button" class="btn ghost" data-krt="' + esc(o.id) + '" aria-pressed="' + (s.tech === o.id) + '" style="--o:' + Math.round(Math.abs(j - (nO - 1) / 2) * 12) + 'px">' + (j < 9 ? '<b class="kn" aria-hidden="true">' + (j + 1) + '</b>' : '') + esc(KR_SHORT[o.id] || String(o.label).replace(/^\d · /, '')) + '<i aria-hidden="true">' + pip + '</i>' + (er != null ? '<em class="krErr">err ' + er + '%</em>' : '') + '</button>';
     }).join('');
+    var prH = krPressHtml(d, s);
+    if (prH && nO >= 2) $('krOpts').innerHTML += prH;
     if (d.kind === 'serve') {
       var rs = [], hasW = function (r) { return d.aims.some(function (a) { return a.ri === r && a.weak; }); };
       d.aims.forEach(function (a) { if (rs.indexOf(a.ri) < 0) rs.push(a.ri); });
@@ -162,9 +181,9 @@
     }
     var BR = krBlkRead(d);
     if (BR && more) h += ['line', 'angle', 'both'].map(function (z) { return '<button type="button" class="btn ghost" data-krb="' + z + '" aria-pressed="' + (BR.z === z) + '">' + (z === 'both' ? 'Both blocks' : 'Their block: ' + z) + '</button>'; }).join('');   // Eli, Dec 8 (both: Eli, Dec 8 evening)
-    if (more && d.hes) h += '<button type="button" class="btn ghost" data-krh="1" aria-pressed="' + !!s.hes + '">Hesitate</button>';   // K4b (choices 4A, 5A)
-    // Eli, Dec 10 (8B): no pause when she sees the block move. Her call (she picks for herself), stay, or a backup shot
-    if (more && d.alt) h += '<button type="button" class="btn ghost" data-kra="1" aria-pressed="' + !!s.alt + '">Backup: ' + (!s.alt ? 'her call' : s.alt === 'stay' ? 'stay' : esc(krAltLab(d, s.alt))) + '</button>';
+    // Eli, Dec 16 (3C): Hesitate, the backup shot and the call of the open shot for her partner are no longer hers to pick:
+    // she does them by her own instinct, exactly as in a rally she doesn't take (krChoice, KR_AUTO.call)
+    if (prH && nO < 2) h += prH;
     $('krAims').hidden = !h; $('krAims').innerHTML = h;
     if (K.pv && K.pv.key !== krPvKey(K, d)) K.pv = null;   // a ghost is for the pick it was asked about
     if (!K.pv && K.wr === K.n) krGhostSoon(K, d);   // What if is open for this decision: the ghost follows her pick
@@ -307,7 +326,23 @@
     if (!H || performance.now() > H.until || !play || play.kr || play.tlr || !krOnCourt() || !(V = krMainView(H.cs))) { KRV.hold = null; krOverOff(); return; }
     V.g.setTransform(1, 0, 0, 1, 0, 0); V.g.clearRect(0, 0, V.W, V.H); krPixelLayer(V, function (g2, px) { krFbPaint(V, H.fb, g2, px); });
   }
-  function krOverOff() { var o = $('krOver'); if (o && !o.hidden) { o.hidden = true; KRV.mv = null; KRV.drag = false; } }
+  function krOverOff() { krFanOff(); var o = $('krOver'); if (o && !o.hidden) { o.hidden = true; KRV.mv = null; KRV.drag = false; } }
+  // Eli, Dec 16 (1A): on the computer the choices fan out beside her on the match view, Expedition 33 style, instead of
+  // sitting under the court: on her own side of the net, away from the court she plays into, and above her on defense
+  // (the court she defends is her own side). The same buttons (#krOpts) move there; the panel keeps the rest.
+  function krFanOff() { var el = $('krOpts'); if (el && el.classList.contains('fan')) { el.classList.remove('fan'); el.style.left = el.style.top = ''; delete el.dataset.side; } }
+  function krFan(V, K, d, hq) {
+    var el = $('krOpts'), o = $('krOver');
+    if (!el || V.top || LAY() !== 'desk' || d.options.length < 2 || !o) { krFanOff(); return; }
+    var r = o.getBoundingClientRect(), sx = r.width / V.W, sy = r.height / V.H, me = V.P(hq.x, hq.y), hd = V.P(hq.x, hq.y, 2.3), net = V.P(0, hq.y);
+    var X = r.left + me[0] * sx, Y = r.top + me[1] * sy, top0 = r.top + hd[1] * sy, nx = r.left + net[0] * sx, def = d.kind === 'defend', side = def ? 'up' : nx > X ? 'l' : 'r';
+    el.classList.add('fan'); el.dataset.side = side;
+    var w = el.offsetWidth, h = el.offsetHeight, L, T;
+    if (def) { L = X - w / 2; T = top0 - 10 - h; }
+    else { L = side === 'l' ? X - 34 - w : X + 34; T = (top0 + Y) / 2 - h / 2; }
+    L = clamp(L, r.left + 4, Math.max(r.left + 4, r.right - w - 4)); T = clamp(T, r.top + 4, Math.max(r.top + 4, r.bottom - h - 4));
+    el.style.left = Math.round(L) + 'px'; el.style.top = Math.round(T) + 'px';
+  }
   // the overhead court, drawn at the size it shows on screen (sharp on any phone); u = device pixels per CSS pixel
   function krTopView() {
     var c = $('krCourt'); if (!c) return null;
@@ -553,7 +588,7 @@
     if (seamTag) krSeamTag(V, seamTag);
     if (mm && !(K.pv && K.pv.tl)) krGhostMe(V, K, mm, ps0[0][K.ci], d);   // Eli, Dec 8, pick 2: a ghost of her where she will stand (the What if's ghost has her in it)
     if (K.pv) krGhostPaint(V, K, d);   // K5: the what-if's ghost
-    if (!V.top) { var hq = ps0[0][K.ci]; circ(hq.x, hq.y, 0.5, null, '#f2c25b', 2.5); return; }   // the sprites are the players; her ring at her feet
+    if (!V.top) { var hq = ps0[0][K.ci]; circ(hq.x, hq.y, 0.5, null, '#f2c25b', 2.5); krFan(V, K, d, hq); return; }   // the sprites are the players; her ring at her feet
     // players now, and the ball (Eli, Dec 8): the dots and the ball in pixels, their letters sharp on top
     var bl = tl ? spBallAt(tl, t) : null;
     if (!bl && tl && tl.acts.length) { var la = tl.acts[tl.acts.length - 1]; bl = { x: la.x, y: la.y, z: la.z || 0 }; }
@@ -633,7 +668,6 @@
   }
   $('krPanel').addEventListener('click', function (e) {
     var K = play && play.kr, d = K && K.d, b = e.target.closest('button');
-    if (b && b.id === 'krUndo2') { krTakeBack(); return; }   // 8D: while the step plays (no decision is up)
     if (!d || !b) return;
     var s = K.sel;
     if (b.id === 'krTrail') { KRV.trails = !KRV.trails; b.setAttribute('aria-pressed', String(KRV.trails)); krRender(); return; }
@@ -646,6 +680,7 @@
     if (b.dataset.krr != null) { s.ri = +b.dataset.krr; if (!d.aims.some(function (a) { return a.ri === s.ri && a.weak; })) s.weak = false; krRender(); return; }
     if (b.dataset.krz) { s.zone = s.zone === b.dataset.krz ? null : b.dataset.krz; krRender(); return; }
     if (b.dataset.krw) { s.weak = !s.weak; krRender(); }
+    if (b.dataset.krp) { if (s.press || krPressLeft() > 0) s.press = !s.press; krRender(); return; }
     if (b.dataset.krb) { KRV.blk = b.dataset.krb; krRender(); return; }
     if (b.dataset.krc) { s.callIt = !s.callIt; krRender(); return; }
     if (b.dataset.krs) { s.seam = s.seam === b.dataset.krs ? null : b.dataset.krs; krRender(); }
@@ -664,8 +699,8 @@
     else if (krStays(d)) { var b = krClamp(d.area, krBase(d)); ch.spot = { u: b.u, v: b.v }; }   // 6A: an unmoved defender stays where she is (no Volleyball IQ move)
     if (s.seam) ch.seam = s.seam;
     if (d.callOk && s.callIt) { var tc = krTopRead(d, { tech: ch.tech, spot: ch.spot }); if (tc && d.callOk.indexOf(tc.id) >= 0) ch.callIt = tc.id; }
-    if (d.hes) ch.hes = !!s.hes;
-    if (d.alt && s.alt && s.alt !== s.tech) ch.alt = s.alt;
+    if (d.hes) ch.hes = !!(d._ai && d._ai.hes);   // 3C: she hesitates as she would on her own; no backup shot is named (her own call)
     if (d.focus) ch.focus = !!d.focused;   // 12C: What if was used on this attack
+    if (d.press && s.press) ch.press = true;   // Eli, Dec 16 (6B): her ability, pressed for this ball
     return ch;
   }

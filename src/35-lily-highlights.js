@@ -22,7 +22,7 @@
   function hlStr(v, n) { return String(v == null ? '' : v).slice(0, n || 60); }
   function hlP(p) {   // the bits of a player the playback reads: name, look, gender, ratings, partner trait
     var o = { name: hlStr(p && p.name, 24), look: cleanLook(p && p.look, BASE_LOOK), g: p && p.g === 'm' ? 'm' : 'f' };
-    if (p && p.isEli) o.isEli = true; if (p && typeof p.trait === 'string') o.trait = p.trait.slice(0, 16);
+    if (p && p.isEli) o.isEli = true; var tq = p && (typeof p.say === 'string' ? p.say : p.trait); if (typeof tq === 'string') o.trait = tq.slice(0, 16);   // what her chatter sounds like
     SK.forEach(function (k) { o[k] = clamp(Math.round(hlFin(p && p[k], 50)), 1, 99); });
     return o;
   }
@@ -254,7 +254,7 @@
     var done = src.sets.filter(function (s, i) { return i < first.set; }).map(function (s) { return s[0] + '-' + s[1]; });
     $('setsTxt').textContent = 'Set ' + (first.set + 1) + (one && done.length ? ' · ' + done.join(', ') : '');
     $('feed').innerHTML = ''; $('feed2').innerHTML = ''; $('xpBar').hidden = true; $('result').hidden = true; $('live').hidden = true; $('coachStatus').textContent = '';
-    ['toBtn', 'fireBtn'].forEach(function (id) { var b = $(id); if (b) { b.dataset.hlHid = b.hidden ? '1' : ''; b.hidden = true; } });
+    ['toBtn'].forEach(function (id) { var b = $(id); if (b) { b.dataset.hlHid = b.hidden ? '1' : ''; b.hidden = true; } });
     addFeed('<div class="setline">' + esc(one ? (opts.title || 'Highlight') + ': ' + (opts.why || '') : 'Coach\'s Corner: ' + hlEvTxt(src) + ' vs ' + src.opp) + '</div>');
     hlBar(); A.hidden = false;
     setSpeed(one ? 0.5 : 1); $('pauseBtn').textContent = 'Pause'; $('pauseBtn').setAttribute('aria-pressed', 'false');
@@ -288,7 +288,7 @@
     if (!HLR) return; var back = HLR.back; HLR = null;
     loopId++; ambStop(); play = null; current = null; arena.ball = null;
     ['hlTop', 'hlBot'].forEach(function (id) { var el = $(id); if (el) el.remove(); });
-    ['toBtn', 'fireBtn'].forEach(function (id) { var b = $(id); if (b) { b.hidden = b.dataset.hlHid === '1'; delete b.dataset.hlHid; } });
+    ['toBtn'].forEach(function (id) { var b = $(id); if (b) { b.hidden = b.dataset.hlHid === '1'; delete b.dataset.hlHid; } });
     if (keep) return;
     $('arena').hidden = true; cmBusy = false; renderCM();
     var f = back && $(back); if (!f) return;
@@ -344,9 +344,9 @@
     var body = hlEraHtml(tab), wrap = lk ? '<div class="hlWrap hlEraBox" data-look="' + lk + '"' + (S ? ' style="--sc-p:' + S.p + ';--sc-s:' + S.s + ';--sc-hi:' + S.hi + '"' : '') + '><div class="lkS hlIn">' + body + '</div></div>' : '<div class="hlIn">' + body + '</div>';
     var slots = HL.corner.map(function (m, i) { return m ? hlMatchRow(m, 'Slot ' + (i + 1), i) : '<div class="ccRow empty"><span class="ccL px">Slot ' + (i + 1) + '</span><span class="hlNone">Empty</span></div>'; }).join('');
     var last = HL.last ? hlMatchRow(HL.last, 'Last match', 'last') + (HLUI.ask === 'last' ? hlAskHtml('last') : '') : '';
-    return '<section class="panel hlP" id="hlPanel"><div class="ptitle px">' + icon('ball', 12) + ' Highlights' + infoChip('Highlights', 'Lily\'s best plays, saved as real rallies after every match she plays (watched or simulated): the top ' + HL_N + ' in each category for each stage of her career. Replays play in the look of the stage they happened in. See [[hlnotable|notable play]].') + '</div>' +
+    return '<section class="panel hlP" id="hlPanel"><div class="ptitle px">' + icon('ball', 12) + ' HIGHLIGHTS' + infoChip('Highlights', 'Lily\'s best plays, saved as real rallies after every match she plays (watched or simulated): the top ' + HL_N + ' in each category for each stage of her career. Replays play in the look of the stage they happened in. See [[hlnotable|notable play]].') + '</div>' +
       '<div class="hlTabs" role="tablist" aria-label="Career stage">' + tabs + '</div>' + wrap + '</section>' +
-      '<section class="panel ccP" id="ccPanel"><div class="ptitle px">' + icon('star', 12) + ' Coach\'s Corner' + infoChip('Coach\'s Corner', 'Keep up to 3 whole matches to watch again. Save one from the result screen, or save the last match from here until her next match starts.') + '</div>' + slots + last + (HLUI.msg ? '<div class="mini" role="status">' + esc(HLUI.msg) + '</div>' : '') + '</section>';
+      '<section class="panel ccP" id="ccPanel"><div class="ptitle px">' + icon('star', 12) + ' COACH\'S CORNER' + infoChip('Coach\'s Corner', 'Keep up to 3 whole matches to watch again. Save one from the result screen, or save the last match from here until her next match starts.') + '</div>' + slots + last + (HLUI.msg ? '<div class="mini" role="status">' + esc(HLUI.msg) + '</div>' : '') + '</section>';
   }
   function hlClipFind(era, id) { return HL.eras[era] && HL.eras[era].clips[id]; }
   function hlClick(e) {

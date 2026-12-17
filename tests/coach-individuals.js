@@ -106,9 +106,9 @@ const PAIR = "(function () { var c = C.co; " + RECRUIT.replace(/\s*\n\s*/g, ' ')
 
       // 5 and 6. chemistry and morale by the weeks, with the stop on for a match day
       await ev(page, "C.co.coach.stop = 1; var n = 0; while (!coWaits(C.co) && n++ < 400) coStepDay(C.co); save(true); coTab = 'home'; renderCO(); 1");
-      const b4 = await evJ(page, "(function () { var c = C.co, pr = c.coach.pairs[0], w = coWaits(c); return { cp: coCp(c, pr), mo: [coMo(pr.st[0]), coMo(pr.st[1])], fx: coMatchFx(c, pr), chem: w.S.plan.chem, wk: c.week, tr: coPlayers(c, pr).map(function (p) { return coPs(c, p).tr.comp; }) }; })()");
+      const b4 = await evJ(page, "(function () { var c = C.co, pr = c.coach.pairs[0], w = coWaits(c); return { cp: coCp(c, pr), mo: [coMo(pr.st[0]), coMo(pr.st[1])], fx: coMatchFx(c, pr), step: ptStepV(coCp(c, pr).com), chem: w.S.plan.chem, wk: c.week, tr: coPlayers(c, pr).map(function (p) { return coPs(c, p).tr.comp; }) }; })()");
       check(b4.cp.com > who.cp.com && b4.cp.rhy > who.cp.rhy && b4.cp.tru > who.cp.tru, L + 'training weeks together build all three parts (' + JSON.stringify(who.cp) + ' to ' + JSON.stringify(b4.cp) + ' by week ' + b4.wk + ')');
-      check(b4.chem === b4.fx.com && b4.fx.com === Math.round(b4.cp.com), L + 'their Communication goes into the match plan, by the partner formula');
+      check(b4.chem === b4.fx.com && b4.fx.com === b4.step && b4.step === (b4.cp.com >= 90 ? 100 : b4.cp.com >= 60 ? 67 : b4.cp.com >= 30 ? 33 : 0), L + 'their Communication goes into the match plan by its step, by the partner formula (' + b4.cp.com + ' counts as ' + b4.step + ')');
       await page.locator('#coScreen [data-co=skip]').click(); await page.waitForTimeout(150);
       const af = await evJ(page, "(function () { var c = C.co, pr = c.coach.pairs[0], m = pr.ms[pr.ms.length - 1]; return { cp: coCp(c, pr), mo: [coMo(pr.st[0]), coMo(pr.st[1])], win: m.res === 'W' }; })()");
       check(af.cp.com > b4.cp.com && af.cp.rhy > b4.cp.rhy && af.cp.tru > b4.cp.tru, L + 'a match together builds them more (' + JSON.stringify(af.cp) + ')');
@@ -145,7 +145,7 @@ const PAIR = "(function () { var c = C.co; " + RECRUIT.replace(/\s*\n\s*/g, ' ')
         ['1', '0', '-1'].forEach(function (v) { var pr = P[v], a = coCp(c, pr).rhy; coChem(c, pr, 'rhy', 2); gain[v] = Math.round((pr.cp.rhy - a) * 100) / 100; a = pr.cp.rhy; coChem(c, pr, 'rhy', -0.5); fall[v] = Math.round((a - pr.cp.rhy) * 100) / 100; });
         R.gain = gain; R.fall = fall; R.noDice = W.r === d0 && c.coach.r === r0;
         var pr = P['0']; pr.cp = { com: 99.5, tru: 0.2, rhy: 50 }; coChem(c, pr, 'com', 3); coChem(c, pr, 'tru', -2); R.bounds = pr.cp.com === 100 && pr.cp.tru === 0;
-        pr.cp = { com: 50, tru: 50, rhy: 50 }; var fx = ptFxOf(pr.cp, 4, null); R.fx = JSON.stringify(fx.p[0]) === JSON.stringify({ mental: 6, set: 5, pass: 3, hit: 0 }) && fx.com === 50;
+        pr.cp = { com: 50, tru: 50, rhy: 50 }; var fx = ptFxOf(pr.cp, 4, null); R.fx = JSON.stringify(fx.p[0]) === JSON.stringify({ mental: 5, set: 4, pass: 3, hit: 0 }) && fx.com === 33;   // 50 stands on the first step (30), which counts as 33 did (src/30a, PT_STEP)
       }
       // morale
       var st = {}; R.mo0 = coMo(st) === 60 && coMoMental(st) === 0 && st.mo === undefined;
@@ -161,7 +161,7 @@ const PAIR = "(function () { var c = C.co; " + RECRUIT.replace(/\s*\n\s*/g, ' ')
     check(R.bad && R.set && R.once, 'the sheet is set once: a bad one is refused, a good one is saved, a second one is refused');
     check(R.found && R.gain['1'] > R.gain['0'] && R.gain['0'] > R.gain['-1'] && R.gain['0'] === 2, 'the partner rule\'s step of 2 builds a click faster than a clash (' + JSON.stringify(R.gain) + '), and a neutral pair by the plain rule');
     check(R.found && R.fall['1'] < R.fall['0'] && R.fall['0'] < R.fall['-1'] && R.fall['0'] === 0.5, 'and a fall costs a clash more (' + JSON.stringify(R.fall) + ')');
-    check(R.noDice && R.bounds && R.fx, 'chemistry moves no dice, stays between 0 and 100, and reaches the match by the partner formula (50 in each part with a great fit: Mental +6, Set +5, Pass +3)');
+    check(R.noDice && R.bounds && R.fx, 'chemistry moves no dice, stays between 0 and 100, and reaches the match by the partner formula (50 in each part, the first step, with a great fit: Mental +5, Set +4, Pass +3)');
     check(R.mo0 && R.moTop && R.moLow, 'morale starts at 60 without being saved, stays between 0 and 100 and moves Mental by 3 at most');
     check(JSON.stringify(R.comp) === JSON.stringify([-2, 0, 2]), 'Composure moves Mental in a match by 2 at most');
     check(!R0.errs.length, 'no page errors ' + R0.errs.slice(0, 2).join(' | '));

@@ -2,10 +2,16 @@
 //   npm run build              write game/index.html from src/
 //   npm run build -- --check   only check that game/index.html matches src/ (used by `npm test`)
 // The parts are joined exactly as they are: nothing is added, removed or reordered.
+// One part, src/10a-patch-notes.js, is generated from docs/patch-notes.md (tools/patch-notes.js) before joining.
 'use strict';
 const fs = require('node:fs');
 const { GAME, parts, joined } = require('./source');
+const patchNotes = require('./patch-notes');
 
+// The player version and patch notes come from docs/patch-notes.md: refresh (or, with --check, verify) their part first.
+if (process.argv.includes('--check')) {
+  if (fs.readFileSync(patchNotes.OUT, 'utf8') !== patchNotes.generate()) { console.error('src/10a-patch-notes.js does not match docs/patch-notes.md.\n  Run: npm run build'); process.exit(1); }
+} else fs.writeFileSync(patchNotes.OUT, patchNotes.generate());
 const out = joined();
 
 // --tester: a copy for invited testers at dist/volley-tester.html. Personal features are gone and there is no switch; game/index.html is not touched.

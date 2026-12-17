@@ -87,7 +87,7 @@
     if (play.replay) { replayDone(); drawScene(); return; }
     play.krReq = false; if (play.kr) krHandBack();
     if (play.swAt) { play.swAt = 0; arena.flip = !arena.flip; }
-    if (play.tlr) { play.tlr = null; play.keyAction = null; play.keyContact = null; play.krUndo = null; $('krSkip').hidden = true; $('krUndo').hidden = true; $('krUndo2').hidden = true; }   // a key rally replay in progress ends with the rest
+    if (play.tlr) { play.tlr = null; play.keyAction = null; play.keyContact = null; $('krSkip').hidden = true; }   // a key rally replay in progress ends with the rest
     var M = play.M;
     logRallies(M, play.ri, M.rallies.length);
     play.ri = M.rallies.length; play.segs = null; play.seg = null;
@@ -108,10 +108,7 @@
   function envText(e) { if (!e || !e.beach) return 'Indoor: no wind, no sun.'; if (e.venue === 'gym') return 'Indoor sand gym: no wind, no sun, a loud crowd under the lights · Switch sides every 7 points.'; return (e.tod === 'night' ? 'Night under the lights · ' : e.tod === 'sunset' ? 'Sunset · ' : '') + (e.wx === 'hot' ? 'Hot: legs get heavy, tired players fade · ' : e.wx === 'drizzle' ? 'Drizzle: slick ball, more bump sets · ' : e.wx === 'overcast' ? 'Overcast · ' : '') + 'Wind: ' + ['calm', 'breezy', 'windy'][e.str] + (e.str ? (e.wind > 0 ? ' →' : ' ←') : '') + (e.sun ? ' · Sun in the eyes of whoever is on the left side' : '') + ' · Switch sides every 7 points.'; }
   // live timeout: the rest of the match is re-simulated from the current score with your timeout called
   function toLeft() { if (!play || play.done || !play.ri || play.kr || krHeld() || (current && current.view && !current.co)) return 0; var st = play.M.rallies[play.ri - 1].state; return st ? 1 - st.to[0] : 0; }
-  function fireSpec() { var c = C.cm; if (!current || !current.cm || !c || (c.specMode || 'auto') !== 'manual' || !c.spec) return null; var k = Object.keys(c.spec).filter(function (q) { return SPEC[q] && !SPEC[q].pas; })[0]; return k ? SPEC[k] : null; }
-  function fireLeft() { if (!play || play.done || !play.ri || (current && current.view)) return 0; var st = play.M.rallies[play.ri - 1].state; return st && st.fset !== st.s && !(st.fire > 0) ? 1 : 0; }
-  function liveFire() { var k = play.ri; if (!k || !fireLeft()) return; liveResim(k, 'fire'); specFireNow(); var F = fireSpec(); try { addFeed('<div class="setline">' + esc(F ? F.ab : 'Ability') + ' fired: 8 rallies</div>'); } catch (x) {} }
-  function updTO() { var fb = $('fireBtn'), FS = fireSpec(); if (fb) { fb.hidden = !FS; if (FS) { var fl = fireLeft(); fb.disabled = !fl || !!(play && play.fireReq); var fst = play && play.ri ? play.M.rallies[play.ri - 1].state : null; fb.textContent = play && play.fireReq ? 'Firing…' : 'Fire ' + FS.ab + (fl || !fst ? '' : fst.fire > 0 ? ' (on)' : ' (used this set)'); } } krBtnUpd(); var b2 = $('toBtn'); if (!b2) return; var n = toLeft(); b2.disabled = !n || !!(play && play.toReq); b2.textContent = play && play.toReq ? 'Timeout called' : 'Timeout' + (n ? ' (1 left)' : ''); }
+  function updTO() { krBtnUpd(); var b2 = $('toBtn'); if (!b2) return; var n = toLeft(); b2.disabled = !n || !!(play && play.toReq); b2.textContent = play && play.toReq ? 'Timeout called' : 'Timeout' + (n ? ' (1 left)' : ''); }
   /* ---- dropdowns: every select gets an animated menu (a bottom sheet on phones); the real select stays underneath, so forms, labels and saved values work as before ---- */
   var DD = null;
   function ddText(sel) { var o = sel.options[sel.selectedIndex]; return o ? o.textContent : ''; }
@@ -710,9 +707,7 @@
   $('spdSeg').addEventListener('click', function (e) {
     if (e.target.id === 'pauseBtn') { setPause(!paused); return; }
     if (e.target.id === 'skip') { setPause(false); skipToEnd(); return; }
-    if (e.target.id === 'fireBtn') { if (fireLeft() && play && !play.done) { play.fireReq = true; if (!play.segs) { play.fireReq = false; liveFire(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'krSkip') { tlrSkip(); return; }
-    if (e.target.id === 'krUndo') { krTakeBack(); return; }
     if (e.target.id === 'krMode') { krManualSet(!krManual()); return; }
     if (e.target.id === 'krBtn') { if (play && play.krReq && !play.kr) play.krReq = false; else if (krCan()) play.krReq = true; krBtnUpd(); return; }
     if (e.target.id === 'toBtn') { if (current && current.co) { if (toLeft() && play && !play.done && !play.toReq) coTalk('call'); return; } if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); mresCheckpoint(); } return; }
@@ -793,7 +788,10 @@
     A.style.setProperty('--stDock', Math.round(Math.min(cr.bottom + 8, innerHeight * 0.6)) + 'px');
     stGlide(cv, r0);
   }
-  /* clean screen: the controls come up on a mouse move, a key or a tap, and fade 3 s later unless something needs them */
+  /* clean screen: on a computer the controls come up only on Escape (Eli, Dec 16: "You should have to hit escape to bring up
+   the menu during matches. That way it's not always popping up"), not on a mouse move or another key; a second Escape
+   opens the main menu as before (the Escape ladder, src/38). On a phone a tap on the court shows or hides them. While they
+   are up the mouse keeps them up; they fade 3 s after it stops unless something needs them */
   var STUI = { t: 0, hover: false, eat: false, last: 0, hint: 0, mute: false };
   function stKeep() { var wide = innerWidth > 640; return paused || (wide && (!!ST.dr || !$('krPanel').hidden || !$('result').hidden)) || !play || play.done; }
   function stUi(on) {
@@ -816,7 +814,7 @@
     var n = 0; try { n = +localStorage.getItem('eli-st-hint') || 0; } catch (e) {}
     if (n >= 3) return; try { localStorage.setItem('eli-st-hint', String(n + 1)); } catch (e) {}
     var h = $('stHint'); if (!h) { h = document.createElement('div'); h.id = 'stHint'; h.className = 'sthint'; h.setAttribute('aria-hidden', 'true'); $('arena').appendChild(h); }
-    h.textContent = matchMedia('(pointer: coarse)').matches ? 'Tap the court for controls' : 'Move the mouse or press Space for controls'; h.hidden = true; STUI.hint = 1;
+    h.textContent = matchMedia('(pointer: coarse)').matches ? 'Tap the court for controls' : 'Press Esc for controls'; h.hidden = true; STUI.hint = 1;
   }
   function stSet() {
     ST.on = true; var A = $('arena');
@@ -830,7 +828,7 @@
   }
   (function () {
     var A = $('arena'), ctl = '#spdSeg .btn, #stDock .btn';
-    A.addEventListener('mousemove', function () { if (!ST.on) return; var n = Date.now(); if (n - STUI.last < 150) return; STUI.last = n; stUi(true); });
+    A.addEventListener('mousemove', function () { if (!ST.on || !A.classList.contains('stui')) return; var n = Date.now(); if (n - STUI.last < 150) return; STUI.last = n; stUi(true); });
     A.addEventListener('pointerover', function (e) { STUI.hover = !!(e.target.closest && e.target.closest(ctl + ', .board, .momo')); });
     A.addEventListener('focusin', function () { if (ST.on && !STUI.mute) stUi(true); });
     // a finger can't hover: the first tap on a faded control only brings the controls up, and a tap on the court shows or hides them
@@ -841,7 +839,8 @@
       if (e.target === $('court')) { if (up && !stKeep()) stUi(false); else stUi(true); }
     }, true);
     A.addEventListener('click', function (e) { if (!STUI.eat) return; STUI.eat = false; e.preventDefault(); e.stopPropagation(); }, true);
-    document.addEventListener('keydown', function (e) { if (ST.on && !A.hidden && e.key !== 'Escape') stUi(true); });
+    // a browser in full screen takes the first Escape to leave full screen and never passes it on: that press shows the controls
+    document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && ST.on && !A.hidden) stUi(true); });
     // the key rally bar brings the controls up; when it goes after the last pick they go too, so the point plays on a clear
     // court (Dec 11: they came up for 3 s and covered it, dimmed on a phone); a mouse move or a tap brings them back
     new MutationObserver(function () { if (ST.on) stUi(!$('krPanel').hidden || paused || STUI.hover); }).observe($('krPanel'), { attributes: true, attributeFilter: ['hidden'] });
