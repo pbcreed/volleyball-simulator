@@ -236,37 +236,59 @@ def _rows(out, table, cmap):
   return out
 HC = {'#': OLC, 'd': HAIR_DK, 'm': HAIR_MID, 'l': HAIR_LT, 's': HAIR_DKST, 'r': SCRUNCHIE}
 BUN = {4: (17, '.###.'), 5: (17, '#lmd#'), 6: (17, '#mdd#'), 7: (17, '#dds#'), 8: (18, '#r#')}
+BRAID = {14: (18, '#dm#'), 15: (18, '#md#'), 16: (18, '#dm#'), 17: (18, '#md#'), 18: (18, '#dm#'), 19: (18, '#md#'), 20: (18, '#dm#'), 21: (18, '#md#'), 22: (18, '#rr#'), 23: (18, '#ml#'), 24: (19, '##')}
+BOB = {14: (18, '#dm'), 15: (17, '#ddm'), 16: (17, '#dmm'), 17: (17, '#ddm#'), 18: (17, '####')}
+LOCS = {14: (17, '#dsd'), 15: (17, '#dsds'), 16: (16, '#dsdsd'), 17: (16, '#dsdsd'), 18: (16, '#dsdsd'), 19: (16, '#dsds#'), 20: (16, '#dsd#'), 21: (16, '#d#d#'), 22: (16, '#.#.#')}
+# Hairlines (Eli, Dec 17: "they all share the same base"): the cap itself changes, not only what hangs off it.
+def _hairline(cap, cut):
+  # the cap without the pixels cut(x, y) names (the fringe); what is left gets a dark lower edge so it reads as a hairline
+  out = cap.copy(); px = out.load(); gone = {p for p in occ(cap) if cut(*p)}
+  for p in gone: px[p] = (0, 0, 0, 0)
+  for (x, y) in occ(out):
+    if px[x, y][:3] != OLC and ((x, y + 1) in gone or (x + 1, y) in gone): px[x, y] = HAIR_DKST + (255,)
+  return out
+BACK = lambda x, y: (y >= 10 and x >= 25) or (y >= 12 and x >= 23)    # pulled back off the face: forehead and temple show
+SWEPT = lambda x, y: (y >= 12 and x >= 26) or (y >= 11 and x >= 30)   # a shorter fringe, swept to the side
+FACE = lambda x, y: (x >= 27 and y >= 10) or (x >= 25 and y >= 13)     # where the face must stay clear
+def _ball(inside, tex, FACE=FACE):
+  # a head of hair drawn as its own shape around the head: inside(x, y) says where, the face stays clear, the rim is the outline
+  out = Image.new('RGBA', (48, 48)); pts = {(x, y) for x in range(48) for y in range(48) if inside(x, y) and not FACE(x, y)}
+  for (x, y) in pts:
+    rim = any((x + a, y + c) not in pts and not FACE(x + a, y + c) for a, c in ((-1, 0), (1, 0), (0, -1), (0, 1)))
+    edge = any(FACE(x + a, y + c) for a, c in ((1, 0), (0, 1)))
+    out.putpixel((x, y), (OLC if rim else HAIR_DKST if edge else tex(x, y)) + (255,))
+  return out
+COIL = lambda x, y: (HAIR_MID, HAIR_DK, HAIR_MID, HAIR_LT, HAIR_DK, HAIR_MID, HAIR_DK)[(x * 5 + y * 3) % 7]
+SLEEK = lambda x, y: (HAIR_MID, HAIR_MID, HAIR_LT, HAIR_MID, HAIR_DK)[(x + 2 * y) % 5] if y < 10 else (HAIR_MID, HAIR_DK, HAIR_MID)[x % 3]
+def bob_hair(h, ci):
+  # its own helmet with a blunt fringe (Eli's hair sheet as the guide): round on top, straight down to the jaw at the back
+  if ci != 0: return short_hair(h, ci)
+  face = lambda x, y: (x >= 27 and y >= 12) or (x >= 24 and y >= 14)
+  return _ball(lambda x, y: (x - 24.5) ** 2 + (y - 11) ** 2 <= 62 and y <= 17 and x <= 32 or (17 <= x <= 23 and 12 <= y <= 18), SLEEK, face)
+def afro_hair(h, ci):
+  if ci != 0: return _grow(short_hair(h, ci), _ring(short_hair(h, ci), 2, lambda x, y: True), COIL)
+  return _ball(lambda x, y: (x - 24) ** 2 + (y - 10) ** 2 <= 72, COIL)
+def curly_hair(h, ci):
+  if ci != 0: return long_hair(h, ci)
+  inside = lambda x, y: ((x - 24) ** 2 + (y - 10.5) ** 2 <= 46 or (16 <= x <= 21 and 12 <= y <= 20)) and not ((x + y) % 2 == 0 and (x - 24) ** 2 + (y - 10.5) ** 2 > 34 and not (16 < x < 21 and 12 <= y < 20))
+  return _ball(inside, COIL)
 def bun_hair(h, ci):
-  out = short_hair(h, ci)
+  out = _hairline(short_hair(h, ci), BACK) if ci == 0 else short_hair(h, ci)
   return _rows(out, BUN, HC) if ci == 0 else out
 def high_ponytail(h, ci):
   if ci != 0: return h
-  cap = short_hair(h, ci); out = cap.copy(); tail = [p for p in occ(h) - occ(cap) if p[0] <= 21]
+  cap0 = short_hair(h, ci); out = _hairline(cap0, BACK); tail = [p for p in occ(h) - occ(cap0) if p[0] <= 21]
   for (x, y) in tail:
     if y - 3 >= 0 and not out.getpixel((x, y - 3))[3]: out.putpixel((x, y - 3), (HAIR_MID if h.getpixel((x, y))[:3] == SCRUNCHIE else h.getpixel((x, y))[:3]) + (255,))
   return _rows(out, {6: (20, '#r'), 7: (20, 'r')}, HC)
-BRAID = {14: (18, '#dm#'), 15: (18, '#md#'), 16: (18, '#dm#'), 17: (18, '#md#'), 18: (18, '#dm#'), 19: (18, '#md#'), 20: (18, '#dm#'), 21: (18, '#md#'), 22: (18, '#rr#'), 23: (18, '#ml#'), 24: (19, '##')}
 def braid_hair(h, ci):
-  out = short_hair(h, ci)
-  return _rows(out, BRAID, HC) if ci == 0 else long_hair(h, ci)
-BOB = {14: (18, '#dm'), 15: (17, '#ddm'), 16: (17, '#dmm'), 17: (17, '#ddm#'), 18: (17, '####')}
-def bob_hair(h, ci):
-  out = short_hair(h, ci)
-  if ci == 0:
-    for y, (x0, row) in BOB.items():
-      for i, c in enumerate(row):
-        if not out.getpixel((x0 + i, y))[3] or out.getpixel((x0 + i, y))[:3] == OLC: out.putpixel((x0 + i, y), HC[c] + (255,))
-  return out
-def afro_hair(h, ci):
-  cap = short_hair(h, ci)
-  return _grow(cap, _ring(cap, 3, lambda x, y: (x - 24) ** 2 + (y - 11) ** 2 <= 56 and y <= 16 and x <= 28), CURL)
-def curly_hair(h, ci):
-  cap = bob_hair(h, ci); bumps = {p for p in _ring(cap, 1, lambda x, y: y <= 19 and (x <= 29 or y <= 7)) if (p[0] + p[1]) % 2 == 0}
-  return _grow(cap, bumps, CURL)
-LOCS = {14: (17, '#dsd'), 15: (17, '#dsds'), 16: (16, '#dsdsd'), 17: (16, '#dsdsd'), 18: (16, '#dsdsd'), 19: (16, '#dsds#'), 20: (16, '#dsd#'), 21: (16, '#d#d#'), 22: (16, '#.#.#')}
-def locs_hair(h, ci):
-  out = short_hair(h, ci)
   if ci != 0: return long_hair(h, ci)
+  return _rows(_hairline(short_hair(h, ci), SWEPT), BRAID, HC)
+def locs_hair(h, ci):
+  if ci != 0: return long_hair(h, ci)
+  out = _hairline(short_hair(h, ci), BACK); px = out.load()
+  for (x, y) in occ(out):   # the cap in rows of locs: every other column dark
+    if px[x, y][:3] not in (OLC, HAIR_DKST): px[x, y] = (HAIR_DK if x % 2 else HAIR_MID) + (255,)
   for y, (x0, row) in LOCS.items():
     for i, c in enumerate(row):
       if c != '.' and (not out.getpixel((x0 + i, y))[3] or out.getpixel((x0 + i, y))[:3] == OLC): out.putpixel((x0 + i, y), HC[c] + (255,))
