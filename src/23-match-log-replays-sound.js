@@ -710,7 +710,7 @@
     if (e.target.id === 'skip') { setPause(false); skipToEnd(); return; }
     if (e.target.id === 'krSkip') { tlrSkip(); return; }
     if (e.target.id === 'krMode') { krManualSet(!krManual()); return; }
-    if (e.target.id === 'toBtn') { if (current && current.co) { if (toLeft() && play && !play.done && !play.toReq) coTalk('call'); return; } if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); mresCheckpoint(); } return; }
+    if (e.target.id === 'toBtn') { if (current && current.co) { if (!coTK && toLeft() && play && !play.done && !play.toReq) coTalk('call'); return; } if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'musBtn2') { musToggle(); return; }
     if (e.target.id === 'sndBtn') { SND.on = !SND.on; e.target.setAttribute('aria-pressed', String(SND.on)); try { localStorage.setItem('eli-sound', SND.on ? '1' : '0'); } catch (x) {} if (!SND.on) ambStop(); else if (play && !play.done) ambStart(arena.env && arena.env.beach, arena.env && arena.env.str); return; }
     if (e.target.id === 'tagBtn') { showTags = !showTags; e.target.setAttribute('aria-pressed', String(showTags)); try { localStorage.setItem('eli-career-tags', showTags ? '1' : '0'); } catch (x) {} $('ticker').hidden = !showTags; return; }

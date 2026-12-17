@@ -14,6 +14,7 @@
 // 10. The clock: paused on open, it takes the same days the Next day button takes (the same career, byte for byte),
 //     waits while the menu is open, stops when the game is hidden; Continue runs to the next stop.
 // 11. A coach's save from before the inbox loads and gets an empty inbox.
+// 12. With no pair yet, Continue goes one week (it used to run to the new season).
 // Run: node tests/coach.js   (about 35 s)
 'use strict';
 const fs = require('node:fs');
@@ -148,6 +149,12 @@ const goTab = async (page, v) => { await page.locator('#coNav .nb[data-v=' + v +
       await ev(page, SEAT);
       await ev(page, 'save(true)');
       check(await stored(page, 'cm') === lily0, L + 'Lily\'s career is byte-for-byte the same after a coach, a pair and weeks of coaching');
+      // Continue with no pair yet goes one week, not to the new season (Dec 17 playtest)
+      const nw0 = JSON.parse(await ev(page, 'JSON.stringify([C.co.year, C.co.week, C.co.coach.pairs.length])'));
+      check(/next week/.test(await page.locator('#coHud [data-co=cont]').textContent()), L + 'with no pair, Continue says it stops next week');
+      await page.locator('#coHud [data-co=cont]').click(); await page.waitForTimeout(200);
+      const nw1 = JSON.parse(await ev(page, 'JSON.stringify([C.co.year, C.co.week, C.co.day])'));
+      check(nw0[2] === 0 && nw1[0] === nw0[0] && nw1[1] === nw0[1] + 1 && nw1[2] === 0, L + 'with no pair, Continue goes one week (' + nw0.join('/') + ' to ' + nw1.join('/') + ')');
       await page.click('#menuBtn'); await page.waitForTimeout(200); await page.click('.mmList [data-mm="cm"]'); await page.waitForTimeout(500);
       for (let i = 0; i < 4; i++) { await page.evaluate(() => { const x = document.querySelector('#cmStory [data-act=recapok],#cmStory [data-act=storyok],#cmStory [data-act=choice]'); if (x && x.offsetParent) x.click(); }); await page.waitForTimeout(120); }
       check(await page.locator('#cmNav [data-act=tab]').count() > 3 && await page.locator('#cmNav [data-act=tab][data-v=coach]').count() === 0 && !(await page.locator('#coRoot').isVisible()), L + 'Lily\'s career has no Coach tab');

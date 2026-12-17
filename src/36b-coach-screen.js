@@ -410,6 +410,7 @@
     coTalk(kind); return true;
   }
   function coTalk(kind) {
+    if (coTK) return;   // one talk at a time: a second would take the first's place and leave the match paused when it closed
     var P = current.plan, pick = {}; CO_TALK.forEach(function (R) { pick[R[0]] = coTalkVal(R[0], P[R[0]]); });
     coTK = { kind: kind, k: play.ri, was: paused, pick: pick }; setPause(true); coTalkDraw(true);
   }
