@@ -129,7 +129,7 @@
     if (play.tlr) { tlrStep(dt); return; }
     if (!play.segs) {
       var r = M.rallies[play.ri];
-      if (!r) { if (play.krReq) { play.krReq = false; krBtnUpd(); } if (play.replay) replayDone(); else finish(); return; }
+      if (!r) { if (play.replay) replayDone(); else finish(); return; }
       if (current.co && !play.replay && coTalkDue(r)) return;   // the coach's windows: a set break, the pair's time-out (src/36b)
       if (r.set !== play.lastSet) { play.lastSet = r.set; arena.msg = 'SET ' + (r.set + 1); play.wait = 900; addFeed('<div class="setline">Set ' + (r.set + 1) + '</div>'); updTO(); return; }
       if (r.to >= 0 && !r.toShown) {
@@ -144,7 +144,6 @@
         return;
       }
       // a key rally starts after the set's banner and a timeout before it (Dec 11: they used to show after her first point)
-      if (play.krReq) { play.krReq = false; if (krCan()) { arena.msg = ''; krStart(); return; } krBtnUpd(); }
       if (krCanManual()) { arena.msg = ''; krStart(); return; }   // Rallies: Manual (Eli, Dec 11): every rally is hers to play
       arena.msg = '';
       if (tlrOk(r) && r.kr > 0 && (!kcWorth(r) || krManual() && !kcBig(r))) { endRally(); krBtnUpd(); return; }   // Eli, Dec 11 (11B): with Rallies on Manual only the big ones are replayed   // a ball that just went out isn't replayed (Eli, Dec 7): the last step showed it

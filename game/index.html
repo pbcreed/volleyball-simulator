@@ -167,11 +167,7 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 .krAct { display: flex; gap: 6px; position: sticky; bottom: 0; z-index: 5; margin-top: 6px; padding: 4px 0 2px; background: var(--panel); }   /* the whole panel's bar, so Commit stays on screen (review fix, Dec 7) */
 .krWhat, .krPv { scroll-margin-bottom: 68px; }
 .krAct .btn { flex: 1 1 auto; min-height: 36px; }
-#krBtn[aria-pressed="true"], #krMode[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
-#krBtn .krData { display: block; position: relative; height: 4px; margin-top: 3px; background: rgba(127, 127, 127, .35); border-radius: 2px; overflow: hidden; }
-#krBtn .krData i { display: block; height: 100%; background: currentColor; opacity: .55; }
-#krBtn .krData.on i { opacity: 1; }
-#krBtn .krData::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: currentColor; }
+#krMode[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 @media (pointer: coarse) { .krOpts .btn, .krAct .btn { min-height: 42px; } }
 /* Stadium (Eli, Dec 8, choice 1B): the key rally is a dark command bar along the bottom of a full-size court on wide screens
    (the court sits a little higher, its top sky trimmed: stFit), a dark sheet under the court on phones; Stadium's own words */
@@ -293,19 +289,19 @@ body.stadium-on #arena.stadium > .row { left: var(--stPad); right: var(--stPad);
 body.stadium-on #arena.stadium #spdSeg { display: grid; grid-template-columns: max-content minmax(0, 1fr) repeat(9, max-content); align-items: end; gap: 0; overflow: visible; }
 body.stadium-on #arena.stadium #spdSeg .btn, body.stadium-on #arena.stadium .stdock .btn { pointer-events: auto; background: none; border: 0; box-shadow: none; border-radius: 0; min-height: 0; padding: 4px 8px;
   color: #9fd8ff; font: italic 700 15px var(--f-body); text-transform: uppercase; text-shadow: 0 3px 0 rgba(0, 0, 0, .5); white-space: nowrap; transition: transform .12s steps(3), color .12s; }
-body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #toBtn, #gpBtn) { grid-column: 1; justify-self: start; color: #fff; font-size: clamp(24px, 3vw, 44px); line-height: 1.1; letter-spacing: -.02em; padding: 0 8px; }
-body.stadium-on #arena.stadium #spdSeg #pauseBtn { grid-row: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { grid-row: 2; } body.stadium-on #arena.stadium #spdSeg #krBtn { grid-row: 3; }   /* Skip replay on its own line, never over Take rally (Eli, Dec 8) */
+body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krSkip, #toBtn, #gpBtn) { grid-column: 1; justify-self: start; color: #fff; font-size: clamp(24px, 3vw, 44px); line-height: 1.1; letter-spacing: -.02em; padding: 0 8px; }
+body.stadium-on #arena.stadium #spdSeg #pauseBtn { grid-row: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { grid-row: 2; }   /* Skip replay on its own line (Eli, Dec 8) */
 body.stadium-on #arena.stadium #spdSeg #toBtn { grid-row: 5; } body.stadium-on #arena.stadium #spdSeg #gpBtn { grid-row: 6; }
 body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2, #krMode) { grid-row: 6; } body.stadium-on #arena.stadium #spdSeg #krMode { grid-column: 11; }
 body.stadium-on #arena.stadium #spdSeg [data-s="0.5"] { grid-column: 3; } body.stadium-on #arena.stadium #spdSeg [data-s="1"] { grid-column: 4; } body.stadium-on #arena.stadium #spdSeg [data-s="3"] { grid-column: 5; }
 body.stadium-on #arena.stadium #spdSeg [data-s="8"] { grid-column: 6; } body.stadium-on #arena.stadium #spdSeg #skip { grid-column: 7; } body.stadium-on #arena.stadium #spdSeg #tagBtn { grid-column: 8; }
 body.stadium-on #arena.stadium #spdSeg #sndBtn { grid-column: 9; } body.stadium-on #arena.stadium #spdSeg #musBtn2 { grid-column: 10; }
 body.stadium-on #arena.stadium #spdSeg #skip { margin-right: 14px; }
-body.stadium-on #arena.stadium #spdSeg [data-s][aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg :is(#krBtn, #krMode)[aria-pressed="true"], body.stadium-on #arena.stadium .stdock .btn[aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg #pauseBtn[aria-pressed="true"] { color: var(--sand); background: none; }
+body.stadium-on #arena.stadium #spdSeg [data-s][aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg #krMode[aria-pressed="true"], body.stadium-on #arena.stadium .stdock .btn[aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg #pauseBtn[aria-pressed="true"] { color: var(--sand); background: none; }
 body.stadium-on #arena.stadium #spdSeg :is(#tagBtn, #sndBtn, #musBtn2)[aria-pressed="false"] { opacity: .5; text-decoration: line-through; }
 body.stadium-on #arena.stadium #spdSeg .btn:disabled, body.stadium-on #arena.stadium .stdock .btn:disabled { opacity: .35; }
 body.stadium-on #arena.stadium #spdSeg .btn:not(:disabled):is(:hover, :focus-visible), body.stadium-on #arena.stadium .stdock .btn:not(:disabled):is(:hover, :focus-visible) { color: var(--sand); outline: none; }
-body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #toBtn, #gpBtn):not(:disabled):is(:hover, :focus-visible) { transform: translateX(12px); }
+body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krSkip, #toBtn, #gpBtn):not(:disabled):is(:hover, :focus-visible) { transform: translateX(12px); }
 .sthint { display: none; }
 body.stadium-on #arena.stadium .sthint { display: block; position: fixed; z-index: 91; right: var(--stPad); bottom: calc(var(--cvBot, 0px) + 10px); padding: 6px 10px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   color: #fff; background: rgba(13, 27, 42, .7); border: 2px solid rgba(255, 255, 255, .25); pointer-events: none; transition: opacity .4s; }
@@ -318,8 +314,8 @@ body.stadium-on #arena.stadium .sthint[hidden], body.stadium-on #arena.stadium.s
   body.stadium-on #arena.stadium > .board { bottom: calc(100vh - var(--stRowTop, 60vh) + var(--stMomoH, 34px)); }
   body.stadium-on #arena.stadium > .row { left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 40px + var(--stBotBar, 0px)); padding: 10px 12px 4px; background: rgba(8, 16, 28, .95); }
   body.stadium-on #arena.stadium #spdSeg { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; }
-  body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #toBtn, #gpBtn) { flex: 0 0 100%; text-align: left; font-size: 30px; }
-  body.stadium-on #arena.stadium #spdSeg #pauseBtn { order: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { order: 2; } body.stadium-on #arena.stadium #spdSeg #krBtn { order: 2; }
+  body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krSkip, #toBtn, #gpBtn) { flex: 0 0 100%; text-align: left; font-size: 30px; }
+  body.stadium-on #arena.stadium #spdSeg #pauseBtn { order: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { order: 2; }
   body.stadium-on #arena.stadium #spdSeg #toBtn { order: 4; } body.stadium-on #arena.stadium #spdSeg #gpBtn { order: 5; }
   body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2) { order: 6; padding: 8px 7px; margin: 0; }
   body.stadium-on #arena.stadium .stdock { top: auto; left: 0; right: 0; bottom: var(--stBotBar, 0px); padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 6px); background: rgba(8, 16, 28, .95); pointer-events: none; }
@@ -2260,7 +2256,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         <button type="button" class="btn ghost" id="skip">Skip</button>
         <span class="brk" aria-hidden="true"></span>
         <button type="button" class="btn ghost" id="toBtn" disabled>Timeout</button>
-        <button type="button" class="btn ghost" id="krBtn" hidden aria-pressed="false">Take rally</button>
         <button type="button" class="btn ghost" id="krMode" hidden aria-pressed="false">Rallies: Auto</button>
         <button type="button" class="btn ghost" id="krSkip" hidden>Skip replay</button>
         <span class="brk" aria-hidden="true"></span>
@@ -8375,7 +8370,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       { base: 'Base', line: 'Line', cross: 'Cross', split: 'Split', tomahawk: 'Tomahawk' }]
   };
   /* ---------- Key rally screen (Key Rallies K3, Simulator doubles) ---------- */
-  // "Take rally" plays the next rally as a key rally. The rest of the match is simulated again from there on new dice (as a
+  // A key rally (Rallies: Manual) plays the next rally as hers. The rest of the match is simulated again from there on new dice (as a
   // timeout does), with the career character deciding for herself in that one rally (krMatch). At each of her decisions an
   // overhead court shows the rally frozen at that moment: where everyone is, where they were at her earlier decisions, the
   // ball's path so far, the area she can still reach and where her shots can go. A committed choice can't be taken back.
@@ -8406,10 +8401,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return '';
   }
   function krTake() { return !!(play && !play.replay && current && (!current.cm || krCareer()) && current.fmt === 2 && play.M && play.M.us.length === 2 && play.M.them.length === 2); }
-  // Lily's career (Eli, Dec 8: 1D, 2C, 3A, 9A, 11B): Take rally in her own watched matches, 3 a match, unless Options >
-  // Key rallies is Off (a setting of this device, like Look: never in the save). A key rally that never came to her
-  // (an ace, or an error before her first touch) doesn't use one up. Practice, Idle Tour and Bare's matches don't have it.
-  var KR_USES = 3, KR_PREF_KEY = 'eli-kr', KR_PREFS = ['take', 'all', 'off'], KR_PREF_L = { take: 'Take rally', all: 'Take rally, every touch', off: 'Off' };
+  // Lily's career (Eli, Dec 8: 1D, 2C, 3A, 9A, 11B): key rallies in her own watched matches, unless Options > Key rallies
+  // is Off (a setting of this device, like Look: never in the save). Since Dec 17 (Eli, item 4, "Auto just watches") the
+  // Take rally button, its 3 uses a match and its data bar are gone: Rallies: Manual is how she plays them. KR_USES is
+  // still the number of key rallies a match that give XP (src/37). Practice, Idle Tour and Bare's matches don't have them.
+  var KR_USES = 3, KR_PREF_KEY = 'eli-kr', KR_PREFS = ['take', 'all', 'off'], KR_PREF_L = { take: 'On', all: 'On, every touch', off: 'Off' };
   // Eli, Dec 10 (choices 7 and 8B): by default she picks her own receive spot and her own set, and seeing the block move is
   // no pause (her backup, on the attack). "Every touch" asks her all of it, as before. Kept on the plan the key rally is
   // played with (plan.krAuto), so a saved match replays each key rally with the touches it was played with.
@@ -8419,50 +8415,25 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function krPref() { var v = null; try { v = localStorage.getItem(KR_PREF_KEY); } catch (e) {} return KR_PREFS.indexOf(v) >= 0 ? v : KR_PREFS[0]; }
   function krLily() { return !!(current && current.cm && current.xp && current.xp.kind === 'cm'); }
   function krCareer() { return krLily() && !current.auto && krPref() !== 'off'; }
-  function krUsed(M) { return M.rallies.filter(function (r) { return r.kr > 0; }).length; }
-  function krLeft() { return current && current.cm ? Math.max(0, KR_USES - krUsed(play.M)) : Infinity; }
   // a decided key rally can't be played again or simulated over before it has been seen (commitment)
   function krHeld() { return !!(play && play.krLast != null && play.ri <= play.krLast && !play.segs); }
-  // Eli, Dec 10 (choice 13D): the data bar. In her career a rally can be taken once she has seen enough of these two
-  // opponents: their serves, attacks and block calls so far this match (krSeenOf), plus her scouting notes from earlier
-  // meetings (plan.krNotes, each note point worth KR_BAR.note). The bar is full at KR_BAR.full and Take rally needs
-  // KR_BAR.need of it; the three uses a match stay (KR_USES). Outside her career there is no bar.
-  var KR_BAR = { full: 24, need: 0.5, note: 0.5 };
-  function krBar() {
-    if (!play || !play.M || !(current && current.cm)) return 1;
-    var nx = play.ri + (play.segs ? 1 : 0), B = play.krBarC;
-    if (!B || B.M !== play.M || B.nx !== nx) {
-      var n = 0, N = current.plan && current.plan.krNotes, add = function (o) { n += (o.s || 0) + (o.c || 0) + (o.z || 0); };
-      krSeenOf(play.M.rallies, nx).forEach(add); var nn = 0; if (N) N.forEach(function (o) { nn += (o.s || 0) + (o.c || 0) + (o.z || 0); });
-      B = play.krBarC = { M: play.M, nx: nx, v: clamp((n + nn * KR_BAR.note) / KR_BAR.full, 0, 1) };
-    }
-    return B.v;
-  }
-  // Eli, Dec 11: a playtest switch on the match screen, Rallies: Auto (today: Take rally, 3 a match) or Manual (every rally
-  // of the match she plays herself, from the next one on: no uses, no data bar). Kept on this device (eli-kr-mode), never
+  // Eli, Dec 11: a switch on the match screen, Rallies: Auto (the match plays on its own; Dec 17) or Manual (every rally
+  // of the match she plays herself, from the next one on). Kept on this device (eli-kr-mode), never
   // in the save. XP stays what three key rallies give (src/37 counts only the first KR_USES), so Manual can't speed up
   // her career, and nothing about the match itself changes (rule 14: no hidden bonus for playing by hand).
   var KR_MODE_KEY = 'eli-kr-mode';
   function krManual() { var v = null; try { v = localStorage.getItem(KR_MODE_KEY); } catch (e) {} return v === 'manual'; }
-  function krManualSet(on) { try { localStorage.setItem(KR_MODE_KEY, on ? 'manual' : 'auto'); } catch (e) {} if (play) play.krReq = false; krBtnUpd(); }
+  function krManualSet(on) { try { localStorage.setItem(KR_MODE_KEY, on ? 'manual' : 'auto'); } catch (e) {} krBtnUpd(); }
   // Manual: the next rally starts as a key rally (a decided one not yet seen plays as its replay first)
   function krCanManual() { return krManual() && krTake() && !play.done && !play.kr && !play.segs && play.ri < play.M.rallies.length && !(play.krLast != null && play.ri <= play.krLast); }
-  function krCan() { var nx = play ? play.ri + (play.segs ? 1 : 0) : 0; return krTake() && !play.done && !play.kr && krLeft() > 0 && krBar() >= KR_BAR.need && nx < play.M.rallies.length && !(play.krLast != null && nx <= play.krLast); }
+  // Eli, Dec 17 (4): the Take rally button is gone; the Rallies switch is the one control. Auto: the match plays on its
+  // own. Manual: she plays every rally from the next one on (krCanManual). The name stays: every screen update calls it.
   function krBtnUpd() {
-    var b = $('krBtn'); if (!b) return;
-    var req = !!(play && (play.krReq || play.kr)), mb = $('krMode'), man = krManual();
-    if (mb) { mb.hidden = !krTake(); mb.setAttribute('aria-pressed', String(man)); mb.textContent = 'Rallies: ' + (man ? 'Manual' : 'Auto');
-      mb.setAttribute('data-tiph', 'Rallies: Auto or Manual');
-      mb.setAttribute('data-tip', 'Auto: the match plays on its own and Take rally lets you play ' + (current && current.cm ? 'up to ' + KR_USES + ' rallies a match' : 'a rally') + ' yourself. Manual: you play every rally from the next one on, as a key rally' + (current && current.cm ? ', with no limit and no data bar. Key rally XP stays what ' + KR_USES + ' key rallies give' : '') + '. Saved on this device.'); }
-    b.hidden = !krTake() || man; b.disabled = !!(play && play.kr) || (!req && !krCan()); b.setAttribute('aria-pressed', String(req));
-    var left = krTake() ? krLeft() : Infinity;   // her career: how many are left this match
-    if (left === Infinity) { b.textContent = 'Take rally'; b.removeAttribute('data-tip'); b.removeAttribute('data-tiph'); return; }
-    // her career: the uses left and the data bar (13D), with a mark where a rally can be taken
-    var v = krBar(), ok = v >= KR_BAR.need;
-    b.innerHTML = 'Take rally · ' + left + '<span class="krData' + (ok ? ' on' : '') + '" aria-hidden="true"><i style="width:' + Math.round(v * 100) + '%"></i></span>';
-    b.setAttribute('data-tiph', 'Data on them: ' + Math.round(v * 100) + '%');
-    b.setAttribute('data-tip', 'What Lily has seen of these two: their serves, attacks and block calls this match, and her scouting notes from earlier meetings. A rally can be taken once the bar is half full, up to ' + KR_USES + ' a match. The more she has seen, the sharper her read in the rally.');
-    b.setAttribute('aria-label', 'Take rally, ' + left + ' left, data ' + Math.round(v * 100) + ' percent' + (ok ? '' : ', not enough yet'));
+    var mb = $('krMode'); if (!mb) return;
+    var man = krManual();
+    mb.hidden = !krTake(); mb.setAttribute('aria-pressed', String(man)); mb.textContent = 'Rallies: ' + (man ? 'Manual' : 'Auto');
+    mb.setAttribute('data-tiph', 'Rallies: Auto or Manual');
+    mb.setAttribute('data-tip', 'Auto: the match plays on its own. Manual: you play every rally from the next one on, as a key rally' + (current && current.cm ? '. Key rally XP stays what ' + KR_USES + ' key rallies give' : '') + '. Saved on this device.');
   }
   // pre (a saved match reopened mid-way through a key rally, src/30c): the picks she had committed are made again, in
   // order, and she carries on from her next decision
@@ -8752,8 +8723,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     // Eli, Dec 10 (6B, 6C): a read that came true on a ball she won herself, in the feed with her partner's word (the replay stamps it)
     if (r) K.hist.forEach(function (h, j) { var f2 = krOutcome(K, h, r.ev, r.tl, 0), mate = M.us[1 - K.ci]; if (f2 && f2.read === true && f2.mine) play.krFeed.push('<div class="setline"><b>' + (f2.called === true ? 'Called it!' : 'Read it!') + '</b>' + (mate ? ' ' + krNm(mate) + ': "' + KC_CHEER[(K.k * 3 + j) % KC_CHEER.length] + '"' : '') + '</div>'); });
-    play.krFeed.push('<div class="setline">Key rally' + (K.n ? ': ' + K.n + (K.n > 1 ? ' decisions' : ' decision') : ': it never reached ' + esc((M.us[K.ci].name || 'Bare').split(' ')[0]) + '.' + (current.cm && !krManual() ? ' Take rally kept.' : '')) + '</div>');
-    if (!K.n) sayPlay('It never reached ' + (M.us[K.ci].name || 'Bare').split(' ')[0] + '.' + (current.cm && !krManual() ? ' Take rally kept.' : ''));   // Eli, Dec 10 (9A)
+    play.krFeed.push('<div class="setline">Key rally' + (K.n ? ': ' + K.n + (K.n > 1 ? ' decisions' : ' decision') : ': it never reached ' + esc((M.us[K.ci].name || 'Bare').split(' ')[0]) + '.') + '</div>');
+    if (!K.n) sayPlay('It never reached ' + (M.us[K.ci].name || 'Bare').split(' ')[0] + '.');   // Eli, Dec 10 (9A)
     krBtnUpd(); updTO();
   }
   // The point's payoff as the last stretch ends (Eli, Dec 12, choice C): a key rally with no replay ends right there, with
@@ -10179,7 +10150,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (play.tlr) { tlrStep(dt); return; }
     if (!play.segs) {
       var r = M.rallies[play.ri];
-      if (!r) { if (play.krReq) { play.krReq = false; krBtnUpd(); } if (play.replay) replayDone(); else finish(); return; }
+      if (!r) { if (play.replay) replayDone(); else finish(); return; }
       if (current.co && !play.replay && coTalkDue(r)) return;   // the coach's windows: a set break, the pair's time-out (src/36b)
       if (r.set !== play.lastSet) { play.lastSet = r.set; arena.msg = 'SET ' + (r.set + 1); play.wait = 900; addFeed('<div class="setline">Set ' + (r.set + 1) + '</div>'); updTO(); return; }
       if (r.to >= 0 && !r.toShown) {
@@ -10194,7 +10165,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         return;
       }
       // a key rally starts after the set's banner and a timeout before it (Dec 11: they used to show after her first point)
-      if (play.krReq) { play.krReq = false; if (krCan()) { arena.msg = ''; krStart(); return; } krBtnUpd(); }
       if (krCanManual()) { arena.msg = ''; krStart(); return; }   // Rallies: Manual (Eli, Dec 11): every rally is hers to play
       arena.msg = '';
       if (tlrOk(r) && r.kr > 0 && (!kcWorth(r) || krManual() && !kcBig(r))) { endRally(); krBtnUpd(); return; }   // Eli, Dec 11 (11B): with Rallies on Manual only the big ones are replayed   // a ball that just went out isn't replayed (Eli, Dec 7): the last step showed it
@@ -10744,7 +10714,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function skipToEnd() {
     if (!play || play.done) return;
     if (play.replay) { replayDone(); drawScene(); return; }
-    play.krReq = false; if (play.kr) krHandBack();
+    if (play.kr) krHandBack();
     if (play.swAt) { play.swAt = 0; arena.flip = !arena.flip; }
     if (play.tlr) { play.tlr = null; play.keyAction = null; play.keyContact = null; $('krSkip').hidden = true; }   // a key rally replay in progress ends with the rest
     play.krRep = null; $('krSkip').hidden = true;   // the watched replay too (tlrWatch)
@@ -11369,7 +11339,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (e.target.id === 'skip') { setPause(false); skipToEnd(); return; }
     if (e.target.id === 'krSkip') { tlrSkip(); return; }
     if (e.target.id === 'krMode') { krManualSet(!krManual()); return; }
-    if (e.target.id === 'krBtn') { if (play && play.krReq && !play.kr) play.krReq = false; else if (krCan()) play.krReq = true; krBtnUpd(); return; }
     if (e.target.id === 'toBtn') { if (current && current.co) { if (toLeft() && play && !play.done && !play.toReq) coTalk('call'); return; } if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'musBtn2') { musToggle(); return; }
     if (e.target.id === 'sndBtn') { SND.on = !SND.on; e.target.setAttribute('aria-pressed', String(SND.on)); try { localStorage.setItem('eli-sound', SND.on ? '1' : '0'); } catch (x) {} if (!SND.on) ambStop(); else if (play && !play.done) ambStart(arena.env && arena.env.beach, arena.env && arena.env.str); return; }
@@ -13354,8 +13323,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // Scouting notes (Eli, Dec 10, choice 2C): what Lily has seen of a world player in earlier matches, kept on her career as
   // c.notes[playerId] = [shots, block calls, serves, year], each 0 to CM_NOTES.cap. A match against a player adds what she
   // saw of her (a CM_NOTES.per-th of the count) to CM_NOTES.keep of the old note; a note fades by CM_NOTES.fade a year
-  // unmet, and only the CM_NOTES.max most recent players are kept. The notes sharpen her reads in a key rally and
-  // pre-fill the Take rally data bar (src/16a krNote, src/22 krBar); they change no match result.
+  // unmet, and only the CM_NOTES.max most recent players are kept. The notes sharpen her reads in a key rally
+  // (src/16a krNote); they change no match result.
   var CM_NOTES = { keep: 0.5, per: 4, cap: 5, fade: 0.7, max: 60 };
   function cmNoteIds(tid) { var ids = String(tid || '').split('-'); return ids.length === 2 && ids[0] && ids[1] ? ids : null; }
   function cmNotesOf(c, tid) {
@@ -19593,7 +19562,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var XPF = {
     cm: { lin: function (st) { return { serve: st.sva * 0.8 + st.ace * 3 + st.se, pass: st.rec * 1.1 + st.sre * 2.5, set: st.sa * 0.9 + st.sg * 0.8 + st.bhe * 2, hit: st.att * 0.8 + st.k * 2.5 + st.ae * 1.2, block: st.blk * 5 + (st.nf || 0) * 2, def: st.dig * 1.6 + (st.gd || 0) * 3, mental: 0 }; },
       bonus: function (M, st) { var close = M.sets.filter(function (q) { return Math.abs(q[0] - q[1]) <= 3; }).length, b = { pass: (st.prn ? st.pr / st.prn : 0) * 3, block: 3, mental: 5 + (M.res === 'W' ? 3 : 0) + close * 3 + (M.line.rattled || 0) * 2 };
-        var nk = 0;   // only the first KR_USES key rallies she played count, so Rallies: Manual (Eli, Dec 11) gives no more XP than Take rally
+        var nk = 0;   // only the first KR_USES key rallies she played count, so Rallies: Manual (Eli, Dec 11) gives no more XP than three key rallies
         M.rallies.forEach(function (r) { if (!(r.kr > 0) || nk++ >= KR_USES) return;
           if (r.krx) Object.keys(r.krx).forEach(function (k) { b[k] = (b[k] || 0) + r.krx[k]; });   // key rallies she played (src/22, krXpMark)
           if (r.krr) { b.def = (b.def || 0) + r.krr * KR_READ_XP / 2; b.mental += r.krr * KR_READ_XP / 2; } });   // her reads that came true (5C)
@@ -19785,7 +19754,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var tg = function (id, on, lbl) { return '<div class="orow2"><span>' + lbl + '</span><button type="button" class="btn ghost" data-mmo="' + id + '" aria-pressed="' + on + '">' + (on ? 'On' : 'Off') + '</button></div>'; };
     return '<div class="ptitle px">OPTIONS</div>' + tg('music', MUS.on, 'Music') + tg('sound', SND.on, 'Sound effects') +
       '<div class="orow2"><span>Look' + infoChip('Look', 'Lily\'s career only. Follow Lily\'s stage: a beach club in youth, varsity in her school\'s colors in college, a TV broadcast as a pro. The look changes at the end of a season. Or pick one look to keep.') + '</span><button type="button" class="btn ghost" data-mmo="look">' + esc(lookPrefTxt()) + '</button></div>' +
-      '<div class="orow2"><span>Key rallies' + infoChip('Key rallies', 'Lily\'s career only. Take rally: in a match you watch, play up to ' + KR_USES + ' rallies a match yourself, from before the serve to the point. You play her serve, her attack and her defense; she picks her own receive spot and set. A rally that never comes to her doesn\'t count. Every touch: you also pick her receive spot and set, and pause when she sees the block move. Off: her matches always play on their own. On the match screen, Rallies: Manual plays every rally as a key rally instead (for playtesting). Saved on this device.') + '</span><button type="button" class="btn ghost" data-mmo="kr">' + esc(KR_PREF_L[krPref()]) + '</button></div>' +
+      '<div class="orow2"><span>Key rallies' + infoChip('Key rallies', 'Lily\'s career only. On: in a match you watch, set Rallies to Manual on the match screen and you play every rally yourself, from before the serve to the point. You play her serve, her attack and her defense; she picks her own receive spot and set. On, every touch: you also pick her receive spot and set, and pause when she sees the block move. Off: her matches always play on their own. Saved on this device.') + '</span><button type="button" class="btn ghost" data-mmo="kr">' + esc(KR_PREF_L[krPref()]) + '</button></div>' +
       '<div class="orow2"><span>Game settings' + infoChip('Game settings', 'Which matches you watch, and how long a set is, for new careers and for the career you have open. Also in the three-lines menu in Lily\'s career.') + '</span><button type="button" class="btn ghost" data-mmo="gs">Open</button></div>' +
       '<div class="orow2"><span>Court, scene and player looks</span><button type="button" class="btn ghost" data-mmo="vis">Visuals</button></div>' +
       '<div class="orow2"><span>Save file' + infoChip('Save file', 'Export writes every career, the Simulator roster, match history, unlocks, Lily\'s highlights and Coach\'s Corner to a .json file you keep. Import loads a save file and replaces what is on this device. Use it to back up, or to move careers between the web game and the downloadable game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn ghost" data-mmo="export">Export</button><button type="button" class="btn ghost" data-mmo="import">Import</button></span></div>' +
