@@ -383,17 +383,26 @@
   // as that slot was last dressed on the match view. False when the setting is classic or the sheet isn't ready.
   // MQ_LAST: where each court slot's sprite was last drawn on the match view, so the Key Rallies overlay can keep players on top (krUnderPlayers)
   var MQ_LAST = {};
+  /* Height on court (Eli, Dec 17, 1C): a player is drawn at half her real height difference from the average of the players
+     on court, so a 188 cm blocker stands a little over the 170s around her. Only the size of the whole sprite changes; the
+     body is the atlas body. MQ_SC is the size for the sprite being drawn now (1 everywhere but the match court). */
+  var MQ_SC = 1, MQ_HT_K = 0.5;
+  function mqHtScale(pl) {
+    if (!arena || !pl || !pl.p || !pl.p.bd || !(pl.p.bd.h > 0)) return 1;
+    if (arena._mqH == null) { var n = 0, sum = 0; arena.sides.forEach(function (sd) { sd.forEach(function (q) { if (q.p && q.p.bd && q.p.bd.h > 0) { n++; sum += q.p.bd.h; } }); }); arena._mqH = n ? sum / n : 0; }
+    return arena._mqH ? clamp(1 + MQ_HT_K * (pl.p.bd.h / arena._mqH - 1), 0.9, 1.1) : 1;
+  }
   function mqDraw(g, X, Y, ci, pose, f, t, outline, isEli, look, J) {
     if (ci == null || !mqOn()) return false;
     var sp = look ? mqLook(look, J) : MQ_WORN[ci] || mqSlotLook(ci), sh = mqSheet(sp), so = outline ? mqSheet(sp, outline) : null; if (!sh) return false;
     var P = MQP[pose] || MQP.idle, cells = P[1].split(' '), k = P[0] ? Math.floor(Math.max(0, t || 0) / P[0]) % cells.length : 0, cr = cells[k].split(','), sx = +cr[0] * 48, sy = +cr[1] * 48;
-    var m = g.getTransform(), q = Math.abs(m.a) * MQ_H / 32, ox = m.a * X + m.e, oy = m.d * Y + m.f;
-    if (g === cx) { MQ_LAST[ci] = { X: X, Y: Y, ci: ci, pose: pose, f: f, t: t, m: [m.a, m.b, m.c, m.d, m.e, m.f], at: performance.now() }; if (look) MQ_WORN[ci] = sp; }
+    var m = g.getTransform(), q = Math.abs(m.a) * MQ_H * MQ_SC / 32, ox = m.a * X + m.e, oy = m.d * Y + m.f;
+    if (g === cx) { MQ_LAST[ci] = { X: X, Y: Y, ci: ci, pose: pose, f: f, t: t, sc: MQ_SC, m: [m.a, m.b, m.c, m.d, m.e, m.f], at: performance.now() }; if (look) MQ_WORN[ci] = sp; }
     g.save(); g.imageSmoothingEnabled = false;
     g.setTransform(q * (f > 0 ? 1 : -1), 0, 0, q * (m.d < 0 ? -1 : 1), ox, oy);
     if (so) [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (o) { g.drawImage(so, sx, sy, 48, 48, -25 + o[0], -38 + o[1], 48, 48); });   // coached-player highlight, one sheet pixel wide
     g.drawImage(sh, sx, sy, 48, 48, -25, -38, 48, 48); g.restore();
-    if (isEli) { var mk = Y - MQ_H - 4; g.fillStyle = pal(tok('--sand')); g.fillRect(X - 1, Math.round(mk), 3, 1); g.fillRect(X, Math.round(mk) + 1, 1, 1); }
+    if (isEli) { var mk = Y - Math.round(MQ_H * MQ_SC) - 4; g.fillStyle = pal(tok('--sand')); g.fillRect(X - 1, Math.round(mk), 3, 1); g.fillRect(X, Math.round(mk) + 1, 1, 1); }
     return true;
   }
   // a player figure: the mannequin for court slot ci when it's on, else the classic sprite (same arguments as sprite())
@@ -480,8 +489,10 @@
     else if (!ph0.soft && (softP || (ph0.p === 'setx' && pose === 'set')) && !air && !pl.diveOn && ck - ph0.seen < 50) pose = ph0.p;
     else pl._ph = { p: pose, t: ck, seen: ck, soft: softP };
     var tArg = pose === 'run' || pose === 'shuffle' ? (pl.stride || 0) * 12 : t;
+    MQ_SC = mqHtScale(pl);
     if (arena.fmt === 6) { cx.save(); cx.globalAlpha = 0.2; cx.transform(1, 0, 0, -1, 0, 2 * Y); player(mqSlot(pl), cx, X, Y, pl.p.look, J, null, pose, f, false, tArg); cx.restore(); }   // glossy indoor floor reflection
     player(mqSlot(pl), cx, X, Y, pl.p.look, J, pl.p.isEli ? tok('--up') : tok('--line'), pose, f, !!pl.p.isEli, tArg, outline);   // legs step with distance covered, not the clock
+    MQ_SC = 1;
     moodFx(pl, X, Y - (pose === 'dive' || pose === 'diveF' ? 11 : pose === 'kneel' ? 20 : 23), t);
     // swing smear: a hard arm whips through a fast arc over the top of the ball
     if (!pl.diveOn && pl.swingT != null && (pl.swK === 'hard') && ck - pl.swingT >= 0 && ck - pl.swingT < 150) {

@@ -261,7 +261,7 @@
   function krUnderPlayers(V) {
     var cv1 = $('court'), k = cv1 && cv1.width ? V.W / cv1.width : 0, now = performance.now(), g = V.g; if (!k || !mqOn()) return;
     g.save(); g.globalCompositeOperation = 'destination-out';
-    Object.keys(MQ_LAST).forEach(function (ci) { var o = MQ_LAST[ci], m = o.m; if (now - o.at > 500) return; g.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k, m[5] * k); mqDraw(g, o.X, o.Y, o.ci, o.pose, o.f, o.t, null, false); });
+    Object.keys(MQ_LAST).forEach(function (ci) { var o = MQ_LAST[ci], m = o.m; if (now - o.at > 500) return; g.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k, m[5] * k); MQ_SC = o.sc || 1; mqDraw(g, o.X, o.Y, o.ci, o.pose, o.f, o.t, null, false); MQ_SC = 1; });
     g.restore();
   }
   function krPixelLayer(V, fn) {
