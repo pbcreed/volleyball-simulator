@@ -312,7 +312,7 @@
   var TVK = 0.125;
   var tvOf = function (ovr) { return ovr * TVK; };
   var ovrOf = function (p) { var s = 0; SK.forEach(function (k) { s += p[k]; }); return s / SK.length; };
-  var LENS = { best3: { n: 3, p: 0, dec: 15, l: '2 of 3 sets' }, one21: { n: 1, p: 21, l: '1 set to 21' }, one28: { n: 1, p: 28, l: '1 set to 28' }, one15: { n: 1, p: 15, l: '1 set to 15' }, one11: { n: 1, p: 11, l: '1 game to 11' }, cap3: { n: 3, p: 21, dec: 15, cap: 23, dcap: 17, l: '2 of 3 sets, capped at 23 (17 in set 3)' }, one21c: { n: 1, p: 21, cap: 23, l: '1 set to 21, capped at 23' } };
+  var LENS = { best3: { n: 3, p: 0, dec: 15, l: '2 of 3 sets' }, one21: { n: 1, p: 21, l: '1 set to 21' }, one28: { n: 1, p: 28, l: '1 set to 28' }, one15: { n: 1, p: 15, l: '1 set to 15' }, one11: { n: 1, p: 11, l: '1 game to 11' }, cap3: { n: 3, p: 21, dec: 15, cap: 23, dcap: 17, l: '2 of 3 sets, capped at 23 (17 in set 3)' }, one21c: { n: 1, p: 21, cap: 23, l: '1 set to 21, capped at 23' }, best3s15: { n: 3, p: 15, dec: 11, l: '2 of 3 sets to 15' }, best3s11: { n: 3, p: 11, dec: 8, l: '2 of 3 sets to 11' } };
   var TSTAGES = [{ k: 'pool1', l: 'Pool match 1', len: 'one21', bump: -0.3 }, { k: 'pool2', l: 'Pool match 2', len: 'one21', bump: 0 }, { k: 'semi', l: 'Semifinal', len: 'best3', bump: 0.3 }, { k: 'final', l: 'Final', len: 'best3', bump: 0.6 }];
   function newRun() { return { stage: 0, poolW: 0, poolL: 0, log: [], done: false, finish: '' }; }
   function rankFor(tv) { return tv >= 8.5 ? 'Open' : tv >= 6.5 ? 'A' : tv >= 5 ? 'BB' : tv >= 3.5 ? 'B' : 'Social'; }

@@ -87,7 +87,7 @@ const LIB = MK + `
       R.asstIs = coLv(A) === K.asst.lv && A.coach.pts === K.asst.lv - 1 && coRep(A) === K.asst.rep && coSalary(A) === K.asst.pay && coSquadMax(A) === 0 && coPairsMax(A) === 2 && !coSwapCan(A) && A.coach.tg === undefined && coStaff(A) === 1 && !coHelpCan(A) && coPairBudget(A, A.coach.pairs[0]) === 20 && !coCanPair(A);
       coStepWeek(A);
       R.asstPay = near(coCash(A) - ca, K.asst.pay);
-      var A2 = cp(A); A2.coach.rep = K.floor.colA + 0.2; coStepWeek(A2); coStepWeek(A2);
+      var A2 = cp(A); A2.coach.rep = K.floor.colA + CO_CAR.repFade * 1.5; coStepWeek(A2); coStepWeek(A2);
       R.asstFloor = coRepFloor(A) === K.floor.colA && coRep(A2) === K.floor.colA;
       // 4. a head coach
       var H = mkc('colH'), TH = coColTeams(H, H.coach.sch), ch = coCash(H);

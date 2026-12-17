@@ -216,8 +216,8 @@
   function coScOf(c, p) { var x = c.coach.sc && c.coach.sc[p.i]; return x && x.y === c.world.y ? x : null; }
   function coScSet(c, p) { var co = c.coach; if (!co.sc) co.sc = {}; if (!co.sc[p.i] || co.sc[p.i].y !== c.world.y) co.sc[p.i] = { y: c.world.y }; return co.sc[p.i]; }
   // scouting time left this week (it refills by itself: the count belongs to its week)
-  function coApLeft(c) { var a = c.coach.ap; return a && a.w === wdWk(c.year, c.week) ? Math.max(0, CO_REC.ap - a.n) : CO_REC.ap; }
-  function coApUse(c) { var wk = wdWk(c.year, c.week), co = c.coach; if (!co.ap || co.ap.w !== wk) co.ap = { w: wk, n: 0 }; if (co.ap.n >= CO_REC.ap) return false; co.ap.n++; return true; }
+  function coApLeft(c) { var a = c.coach.ap; return a && a.w === wdWk(c.year, c.week) ? Math.max(0, CO_REC.ap + (a.x || 0) - a.n) : CO_REC.ap; }   // (x: a scouting trip's extra time, src/36l)
+  function coApUse(c) { var wk = wdWk(c.year, c.week), co = c.coach; if (!co.ap || co.ap.w !== wk) co.ap = { w: wk, n: 0 }; if (co.ap.n >= CO_REC.ap + (co.ap.x || 0)) return false; co.ap.n++; return true; }
   function coSigned(c) { return c.coach.yes.map(function (id) { return wdById(c.world, id); }).filter(function (p) { return p; }); }
   function coIsSigned(c, p) { return c.coach.yes.indexOf(p.i) >= 0; }
   // her interest in you against the bar she sets: { v, bar, yes, parts: [[what, points]] }. Reads only; no dice.
@@ -230,6 +230,7 @@
     var n = 0, w = 0; co.pairs.forEach(function (pr) { n += (pr.w || 0) + (pr.l || 0); w += pr.w || 0; });
     if (n >= CO_REC.recMin) add('Your pair\'s results (' + w + '-' + (n - w) + ')', clamp((w / n - 0.5) * CO_REC.rec, CO_REC.recLo, CO_REC.recHi));
     if (sc && sc.s) add('You came to watch her', CO_REC.scout);
+    if (sc && sc.v) add(col ? 'Her official visit' : 'You visited her family', CO_BUY.visit.v);   // (paid for, src/36l)
     if (sc && sc.p) { var P = CO_PITCH.filter(function (x) { return x[0] === sc.p; })[0]; if (P) add('Your pitch: ' + P[1], clamp((T.tr[P[2]] - 10) * CO_REC.pitch, CO_REC.pitchLo, CO_REC.pitchHi)); }
     var best = null; coSigned(c).forEach(function (q) { if (q === p || q.by !== p.by) return; var v = psFit(T.k, coPs(c, q).k); if (!best || v > best.v) best = { v: v, q: q }; });
     if (best && best.v) add(best.v > 0 ? 'She would click with ' + coFirst(best.q) : 'She would clash with ' + coFirst(best.q), best.v * CO_REC.mate);
@@ -296,7 +297,7 @@
     var at = coAt(c, pr), out = pr.st[0].inj > 0 || pr.st[1].inj > 0;
     coDice(c, function () {
       ps.forEach(function (p, i) {
-        var st = pr.st[i], o = { lift: coLift(coTrainMul(c, p, st, pr)), risk: coRisk(at.phy), tire: 2 - coAtMul(at.phy) };
+        var st = pr.st[i], o = coBuyO(c, pr, wk, { lift: coLift(coTrainMul(c, p, st, pr)), risk: coRisk(at.phy), tire: 2 - coAtMul(at.phy) });   // (what he pays for: camps, video, courts, src/36l)
         var was = st.inj > 0, r = fpTrainWeek(p, st, coFoPlan(pr, i), coAge(c, p), wkN / 52 - 0.5, B, ev, o); lw.ups[i] = r.ups; lw.hurt[i] = r.hurt;
         if (!ev && !was) coMoAdd(st, coLoadMo(c, p, pr.tr, B));   // a Workhorse likes a full week and a Free spirit a light one (Stage 6)
         coMoAdd(st, (CO_MO.rest + (at.mot - CO_AT0) * CO_MO.mot - coMo(st)) * CO_MO.back - (r.hurt ? CO_MO.hurt : 0) - (st.e < CO_MO.tiredE ? CO_MO.tired : 0));
@@ -307,9 +308,19 @@
     if (!out) { coChem(c, pr, 'com', PT_CP.week.com); coChem(c, pr, 'tru', PT_CP.week.tru); }
     if (!ev) coChem(c, pr, 'rhy', out ? PT_CP.apart : PT_CP.day * PT_SH.cap.youth);
     pr.lw = lw;
+    coCampEnd(c, pr, wk, ev);
     coCtlWeek(c, pr, wk, ev);
     var bits = ps.map(function (p, i) { return lw.hurt[i] ? coFirst(p) + ' is hurt, out ' + lw.hurt[i] + ' wk' + (lw.hurt[i] > 1 ? 's' : '') : lw.ups[i].length ? coFirst(p) + ' +' + lw.ups[i].join(', +') : ''; }).filter(function (x) { return x; });
-    if (bits.length) coNews(c, 'Training: ' + bits.join(' · '));
+    if (bits.length) coDigest(c, wk, bits.join(' · '));
+  }
+  // the week's training in the inbox (Eli's pick 3B, Dec 17): one message a week for all the pairs, a line each, and only the
+  // last few weeks are kept, so a season's news (goals, matches, a pair leaving) is not pushed out by training lines
+  var CO_DIGEST = 3;
+  function coDigest(c, wk, line) {
+    var N = (c.news || []).filter(function (x) { return x.tw === wk; })[0];
+    if (N) { N.t += '\n' + line; return; }
+    coNews(c, 'Training this week:\n' + line); c.news[0].tw = wk;
+    var n = 0; c.news = c.news.filter(function (x) { return !x.tw || ++n <= CO_DIGEST; });
   }
   /* ---- Stage 3: the pair's matches. In their age group's events the pair's own matches are played by the match engine
      (the world's formula still plays everyone else's). Each match has its own seeded dice; nothing else's dice move. ---- */

@@ -167,11 +167,7 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 .krAct { display: flex; gap: 6px; position: sticky; bottom: 0; z-index: 5; margin-top: 6px; padding: 4px 0 2px; background: var(--panel); }   /* the whole panel's bar, so Commit stays on screen (review fix, Dec 7) */
 .krWhat, .krPv { scroll-margin-bottom: 68px; }
 .krAct .btn { flex: 1 1 auto; min-height: 36px; }
-#krBtn[aria-pressed="true"], #krMode[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
-#krBtn .krData { display: block; position: relative; height: 4px; margin-top: 3px; background: rgba(127, 127, 127, .35); border-radius: 2px; overflow: hidden; }
-#krBtn .krData i { display: block; height: 100%; background: currentColor; opacity: .55; }
-#krBtn .krData.on i { opacity: 1; }
-#krBtn .krData::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: currentColor; }
+#krMode[aria-pressed="true"] { background: var(--sand); color: var(--on-accent); }
 @media (pointer: coarse) { .krOpts .btn, .krAct .btn { min-height: 42px; } }
 /* Stadium (Eli, Dec 8, choice 1B): the key rally is a dark command bar along the bottom of a full-size court on wide screens
    (the court sits a little higher, its top sky trimmed: stFit), a dark sheet under the court on phones; Stadium's own words */
@@ -293,19 +289,19 @@ body.stadium-on #arena.stadium > .row { left: var(--stPad); right: var(--stPad);
 body.stadium-on #arena.stadium #spdSeg { display: grid; grid-template-columns: max-content minmax(0, 1fr) repeat(9, max-content); align-items: end; gap: 0; overflow: visible; }
 body.stadium-on #arena.stadium #spdSeg .btn, body.stadium-on #arena.stadium .stdock .btn { pointer-events: auto; background: none; border: 0; box-shadow: none; border-radius: 0; min-height: 0; padding: 4px 8px;
   color: #9fd8ff; font: italic 700 15px var(--f-body); text-transform: uppercase; text-shadow: 0 3px 0 rgba(0, 0, 0, .5); white-space: nowrap; transition: transform .12s steps(3), color .12s; }
-body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #toBtn, #gpBtn) { grid-column: 1; justify-self: start; color: #fff; font-size: clamp(24px, 3vw, 44px); line-height: 1.1; letter-spacing: -.02em; padding: 0 8px; }
-body.stadium-on #arena.stadium #spdSeg #pauseBtn { grid-row: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { grid-row: 2; } body.stadium-on #arena.stadium #spdSeg #krBtn { grid-row: 3; }   /* Skip replay on its own line, never over Take rally (Eli, Dec 8) */
+body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krSkip, #toBtn, #gpBtn) { grid-column: 1; justify-self: start; color: #fff; font-size: clamp(24px, 3vw, 44px); line-height: 1.1; letter-spacing: -.02em; padding: 0 8px; }
+body.stadium-on #arena.stadium #spdSeg #pauseBtn { grid-row: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { grid-row: 2; }   /* Skip replay on its own line (Eli, Dec 8) */
 body.stadium-on #arena.stadium #spdSeg #toBtn { grid-row: 5; } body.stadium-on #arena.stadium #spdSeg #gpBtn { grid-row: 6; }
 body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2, #krMode) { grid-row: 6; } body.stadium-on #arena.stadium #spdSeg #krMode { grid-column: 11; }
 body.stadium-on #arena.stadium #spdSeg [data-s="0.5"] { grid-column: 3; } body.stadium-on #arena.stadium #spdSeg [data-s="1"] { grid-column: 4; } body.stadium-on #arena.stadium #spdSeg [data-s="3"] { grid-column: 5; }
 body.stadium-on #arena.stadium #spdSeg [data-s="8"] { grid-column: 6; } body.stadium-on #arena.stadium #spdSeg #skip { grid-column: 7; } body.stadium-on #arena.stadium #spdSeg #tagBtn { grid-column: 8; }
 body.stadium-on #arena.stadium #spdSeg #sndBtn { grid-column: 9; } body.stadium-on #arena.stadium #spdSeg #musBtn2 { grid-column: 10; }
 body.stadium-on #arena.stadium #spdSeg #skip { margin-right: 14px; }
-body.stadium-on #arena.stadium #spdSeg [data-s][aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg :is(#krBtn, #krMode)[aria-pressed="true"], body.stadium-on #arena.stadium .stdock .btn[aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg #pauseBtn[aria-pressed="true"] { color: var(--sand); background: none; }
+body.stadium-on #arena.stadium #spdSeg [data-s][aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg #krMode[aria-pressed="true"], body.stadium-on #arena.stadium .stdock .btn[aria-pressed="true"], body.stadium-on #arena.stadium #spdSeg #pauseBtn[aria-pressed="true"] { color: var(--sand); background: none; }
 body.stadium-on #arena.stadium #spdSeg :is(#tagBtn, #sndBtn, #musBtn2)[aria-pressed="false"] { opacity: .5; text-decoration: line-through; }
 body.stadium-on #arena.stadium #spdSeg .btn:disabled, body.stadium-on #arena.stadium .stdock .btn:disabled { opacity: .35; }
 body.stadium-on #arena.stadium #spdSeg .btn:not(:disabled):is(:hover, :focus-visible), body.stadium-on #arena.stadium .stdock .btn:not(:disabled):is(:hover, :focus-visible) { color: var(--sand); outline: none; }
-body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #toBtn, #gpBtn):not(:disabled):is(:hover, :focus-visible) { transform: translateX(12px); }
+body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krSkip, #toBtn, #gpBtn):not(:disabled):is(:hover, :focus-visible) { transform: translateX(12px); }
 .sthint { display: none; }
 body.stadium-on #arena.stadium .sthint { display: block; position: fixed; z-index: 91; right: var(--stPad); bottom: calc(var(--cvBot, 0px) + 10px); padding: 6px 10px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   color: #fff; background: rgba(13, 27, 42, .7); border: 2px solid rgba(255, 255, 255, .25); pointer-events: none; transition: opacity .4s; }
@@ -318,8 +314,8 @@ body.stadium-on #arena.stadium .sthint[hidden], body.stadium-on #arena.stadium.s
   body.stadium-on #arena.stadium > .board { bottom: calc(100vh - var(--stRowTop, 60vh) + var(--stMomoH, 34px)); }
   body.stadium-on #arena.stadium > .row { left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 40px + var(--stBotBar, 0px)); padding: 10px 12px 4px; background: rgba(8, 16, 28, .95); }
   body.stadium-on #arena.stadium #spdSeg { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; }
-  body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krBtn, #krSkip, #toBtn, #gpBtn) { flex: 0 0 100%; text-align: left; font-size: 30px; }
-  body.stadium-on #arena.stadium #spdSeg #pauseBtn { order: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { order: 2; } body.stadium-on #arena.stadium #spdSeg #krBtn { order: 2; }
+  body.stadium-on #arena.stadium #spdSeg :is(#pauseBtn, #krSkip, #toBtn, #gpBtn) { flex: 0 0 100%; text-align: left; font-size: 30px; }
+  body.stadium-on #arena.stadium #spdSeg #pauseBtn { order: 1; } body.stadium-on #arena.stadium #spdSeg #krSkip { order: 2; }
   body.stadium-on #arena.stadium #spdSeg #toBtn { order: 4; } body.stadium-on #arena.stadium #spdSeg #gpBtn { order: 5; }
   body.stadium-on #arena.stadium #spdSeg :is([data-s], #skip, #tagBtn, #sndBtn, #musBtn2) { order: 6; padding: 8px 7px; margin: 0; }
   body.stadium-on #arena.stadium .stdock { top: auto; left: 0; right: 0; bottom: var(--stBotBar, 0px); padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 6px); background: rgba(8, 16, 28, .95); pointer-events: none; }
@@ -1313,6 +1309,15 @@ button.corow:hover, button.corow:focus-visible { background: color-mix(in srgb, 
 /* Coach Mode, the college jobs: the lineup and the dual's score */
 .colu { flex-wrap: wrap; } .colu > b:first-child { flex: 0 0 76px; } .colu .colun { display: flex; gap: 6px; flex: 0 1 auto; align-items: center; } .colu .colun span { padding: 0 4px; } .colu > b:last-child { margin-left: auto; }
 .codual { background: color-mix(in srgb, var(--sand) 18%, transparent); margin-bottom: 8px; } .codual b { font-family: var(--f-ui2, inherit); }
+/* Coach Mode: the season plan grid, the agreed goal, the weekly training digest (Dec 17) */
+.coplw { overflow-x: auto; } .coplan { border-collapse: collapse; width: 100%; font-size: 13px; }
+.coplan th, .coplan td { padding: 3px 4px; text-align: center; border-bottom: 1px solid color-mix(in srgb, var(--line) 18%, transparent); }
+.coplan thead th { font-size: 12px; } .coplan tbody th { text-align: left; white-space: nowrap; font-weight: 700; } .coplan tr.past { opacity: .55; } .coplan tr.now th { box-shadow: inset 3px 0 0 var(--sand); }
+.coplan .copl { min-height: 34px; width: 100%; min-width: 74px; padding: 2px 6px; font-size: 12px; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.coplan .copl small, .coplan .copld small { font-size: 10px; opacity: .8; display: block; } .coplan .copl.out { opacity: .75; text-decoration: line-through; }
+.coplan .copld { font-size: 12px; } .coplan .coplall td { padding-top: 6px; } .coplan .coplall .btn { min-height: 30px; padding: 2px 6px; font-size: 12px; margin: 1px; }
+.cogpick { margin: 2px 0 6px; flex-wrap: wrap; } .cogpick .btn { min-height: 32px; padding: 3px 9px; font-size: 13px; }
+#coRoot .mbody > div:last-child { white-space: pre-line; }
 /* renaming a player on Team (src/32 cmRnHtml): a small Rename after the name, an inline box while typing */
 .rnbtn { background: none; border: 0; padding: 0 4px; margin: 0; min-height: 0; min-width: 0; font: 400 13px/1 system-ui, sans-serif; color: inherit; opacity: .45; cursor: pointer; vertical-align: baseline; box-shadow: none; }
 .rnbtn:hover, .rnbtn:focus-visible { opacity: 1; }
@@ -1323,6 +1328,7 @@ button.corow:hover, button.corow:focus-visible { background: color-mix(in srgb, 
 .rival .rvpage { grid-column: 1 / -1; } .rps { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; } .rvh { margin-top: 8px; font-weight: 700; }
 .rvheat { max-width: 240px; margin: 3px 0 2px; cursor: help; } .rvheat .seg8 { flex: 1; } .rvheat b { margin-left: 0; } .rvstk { margin-top: 5px; } .rvad { margin-top: 8px; }
 .rvbox.intro { margin: 8px 0; }
+.dlq { font-size: 13px; font-style: italic; margin: 4px 0 6px; line-height: 1.35; } .dlq b { font-style: normal; margin-right: 4px; }
 .pinfo > .cops { align-self: flex-start; } .ptstory { margin: 6px 0; } .ptdots { display: inline-flex; gap: 3px; vertical-align: middle; } .ptdots i { width: 8px; height: 8px; border: 2px solid var(--line); background: var(--panel2); } .ptdots i.on { background: var(--up); }
 /* Round 2, Stage 5: named steps under each part of chemistry, and Lily's own personality on Team */
 .cparts .ebar { flex-wrap: wrap; } .steps { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 4px 104px; }
@@ -1645,6 +1651,8 @@ main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen > :not(.hubbot):no
 #cmRoot .hst .hv { display: flex; flex-direction: column; gap: 3px; min-width: 46px; }
 #cmRoot .hst b { font-size: 17px; font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #cmRoot .hst.warn b { color: var(--sand); } #cmRoot .hst.bad b { color: #ff8a7a; }
+#cmRoot .hlv { display: block; height: 4px; width: 100%; background: color-mix(in srgb, currentColor 16%, transparent); }
+#cmRoot .hlv i { display: block; height: 100%; background: #6fcf7f; } #cmRoot .hlv.warn i { background: var(--sand); } #cmRoot .hlv.bad i { background: #e0645a; }
 #cmRoot .htr { display: flex; height: 4px; width: 100%; background: color-mix(in srgb, currentColor 16%, transparent); }
 #cmRoot .htr > span { flex: 1; position: relative; }
 #cmRoot .htr > span:first-child { border-right: 1px solid color-mix(in srgb, currentColor 45%, transparent); }
@@ -1657,6 +1665,9 @@ main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen > :not(.hubbot):no
 #cmRoot .bseason i.e { box-shadow: inset 0 -3px 0 var(--ec); }
 #cmRoot .bseason i.b { box-shadow: inset 0 -3px 0 var(--pink, #e88); }
 #cmRoot .bseason:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+#gsPanel { position: fixed; z-index: 400; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 94vw); max-height: 90vh; overflow: auto; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .55); }
+#gsPanel[hidden] { display: none; }
+#gsPanel .orow2 { flex-wrap: wrap; gap: 8px; }
 /* ================= Lily's career: stage looks (data-look on :is(#cmRoot, #coRoot)) =================
    One layout, three skins. The career root carries data-look="youth|college|pro"; the chrome children carry .lkS.
    Each look sets only colors (the game's palette variables, so every panel, chip and button follows) and its header bands.
@@ -2245,7 +2256,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         <button type="button" class="btn ghost" id="skip">Skip</button>
         <span class="brk" aria-hidden="true"></span>
         <button type="button" class="btn ghost" id="toBtn" disabled>Timeout</button>
-        <button type="button" class="btn ghost" id="krBtn" hidden aria-pressed="false">Take rally</button>
         <button type="button" class="btn ghost" id="krMode" hidden aria-pressed="false">Rallies: Auto</button>
         <button type="button" class="btn ghost" id="krSkip" hidden>Skip replay</button>
         <span class="brk" aria-hidden="true"></span>
@@ -2688,7 +2698,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var TVK = 0.125;
   var tvOf = function (ovr) { return ovr * TVK; };
   var ovrOf = function (p) { var s = 0; SK.forEach(function (k) { s += p[k]; }); return s / SK.length; };
-  var LENS = { best3: { n: 3, p: 0, dec: 15, l: '2 of 3 sets' }, one21: { n: 1, p: 21, l: '1 set to 21' }, one28: { n: 1, p: 28, l: '1 set to 28' }, one15: { n: 1, p: 15, l: '1 set to 15' }, one11: { n: 1, p: 11, l: '1 game to 11' }, cap3: { n: 3, p: 21, dec: 15, cap: 23, dcap: 17, l: '2 of 3 sets, capped at 23 (17 in set 3)' }, one21c: { n: 1, p: 21, cap: 23, l: '1 set to 21, capped at 23' } };
+  var LENS = { best3: { n: 3, p: 0, dec: 15, l: '2 of 3 sets' }, one21: { n: 1, p: 21, l: '1 set to 21' }, one28: { n: 1, p: 28, l: '1 set to 28' }, one15: { n: 1, p: 15, l: '1 set to 15' }, one11: { n: 1, p: 11, l: '1 game to 11' }, cap3: { n: 3, p: 21, dec: 15, cap: 23, dcap: 17, l: '2 of 3 sets, capped at 23 (17 in set 3)' }, one21c: { n: 1, p: 21, cap: 23, l: '1 set to 21, capped at 23' }, best3s15: { n: 3, p: 15, dec: 11, l: '2 of 3 sets to 15' }, best3s11: { n: 3, p: 11, dec: 8, l: '2 of 3 sets to 11' } };
   var TSTAGES = [{ k: 'pool1', l: 'Pool match 1', len: 'one21', bump: -0.3 }, { k: 'pool2', l: 'Pool match 2', len: 'one21', bump: 0 }, { k: 'semi', l: 'Semifinal', len: 'best3', bump: 0.3 }, { k: 'final', l: 'Final', len: 'best3', bump: 0.6 }];
   function newRun() { return { stage: 0, poolW: 0, poolL: 0, log: [], done: false, finish: '' }; }
   function rankFor(tv) { return tv >= 8.5 ? 'Open' : tv >= 6.5 ? 'A' : tv >= 5 ? 'BB' : tv >= 3.5 ? 'B' : 'Social'; }
@@ -5305,6 +5315,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var krCall = null;   // Eli, Dec 11 (9B): her own call of their shot in a key rally ({ i, t }; t null: as she would on her own, 'no': none)
       var krFocus = false;   // Eli, Dec 10 (12C): she used What if on this attack
       var krAlt = null;   // Eli, Dec 10 (8B): her backup shot if she sees the block move ('stay': keep her shot; null: her own call)
+      var krGhost = false;   // Eli, Dec 17 (*2): What if's ghost forced her read's shot: it is hit as read (no change on seeing the block, a swing at full power). Copies only (m.pred)
       if (side === 0 && dps.length === 2 && krMine(manual, 0, hitI)) {
         var kShot = rnd() < pShot ? 'shot' : 'swing';
         if (kShot === 'shot' && !shots.length) kShot = 'swing'; else if (kShot === 'swing' && !swings.length) kShot = 'shot';
@@ -5409,7 +5420,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
             }
           }, function (ch) {
             var pS = krPredPick(manual, 'shots', AK.can);   // K5: in a prediction, the shot she can't see yet is drawn from her read
-            if (pS) { dir = pS; shot = SWINGS.indexOf(dir) >= 0 ? 'swing' : 'shot'; if (pHes > 0) hes = rnd() < pHes; }
+            if (pS) { dir = pS; shot = SWINGS.indexOf(dir) >= 0 ? 'swing' : 'shot'; if (pHes > 0) hes = rnd() < pHes; krGhost = !!(manual.pred.force && manual.pred.force.shots === pS); }
             var call = isBl ? ch.tech : ac;
             if (ch.spot) { ev.sp.once = ev.sp.once || {}; ev.sp.once['d' + dsd + dme] = ch.spot; }
             if (ch.seam) ev.sp.seam = { k: dsd, i: dme, call: ch.seam };
@@ -5446,7 +5457,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         // looks sees, so a good fake fools her too. In a key rally, Lily makes the call for her partner.
         var pcOn = !seeIt && pcCan() && (!chosenAttack || krHit);
         var heard = pcOn && rnd() < krPcallP(ps[1 - hitI], side, plan), krCaller = heard && krMine(manual, side, 1 - hitI);
-        if ((seeIt || heard) && (!chosenAttack || krHit)) {   // a shot the player picked is the shot that is hit, unless she sees the block and changes it (key rally)
+        if ((seeIt || heard) && (!chosenAttack || krHit) && !krGhost) {   // the ghost's shot is her read's final shot: the read already counts the hitters who see the block   // a shot the player picked is the shot that is hit, unless she sees the block and changes it (key rally)
           var seenB = faked ? (bz === 'line' ? 'angle' : 'line') : bz, seenD = faked ? (dz === 'cross' ? 'line' : 'cross') : dz;
           var bestV = -99, bestT = dir;
           // K4b (choice 2A): a smart hitter also sees where the defenders stand (at her approach, before the hit) and goes for the hole
@@ -5523,7 +5534,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
           });
         }
         // power has to be earned: weak arms mostly get the ball over with a soft swing. A real spike is rare until Hit is about 40, routine from about 50.
-        var soft = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && rnd() > pPow * (hes ? 0.85 : 1);
+        var soft = shot === 'swing' && SWINGS.indexOf(dir) >= 0 && rnd() > pPow * (hes ? 0.85 : 1) && !krGhost;   // the ghost's read swing is a full swing (Eli, Dec 17)
         var CQ = cover(bz, dz, dir, late || optLate);
         // who digs depends on the call
         var digI, digWho = null, aimA = null;
@@ -7254,13 +7265,9 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     sandTakeoff: 11, sandLand: 16, sandLandBig: 24, bigJump: 14, // a big jump rises higher than this (world px)
     shadowFade: 70, shadowMin: 0.45,       // shadows shrink and fade until this height, down to this share of their size
     net: 520, netPx: 2, netReach: 0.22,    // net ripple: how long, how far the mesh moves, how far along the net it spreads
-    // the key rally replay (K7, Eli 2026-12-07; times in seconds of replay time)
-    camZoom: 0.30, camLead: 0.4, camEase: 220,      // action camera: how far in, how far it leans toward the next touch, how slowly it follows (ms)
-    slowBig: 0.75, slowBigPre: 0.2, slowBigPost: 0.15, slowSoft: 0.92, slowSoftPre: 0.1, slowSoftPost: 0.12,   // replay slow motion (Dec 13; Dec 15 Eli: too much, especially between touches, so it hugs the contact now; later that day: longer but shallower, a gentle ease; that evening: still too slow, so shorter and lighter again rather than a drag): speed and seconds around a big moment (slow before contact, a beat at it, then the ball flies at full speed: Dec 14) (hard swing, block, strong dig) and a light one (cut, roll, soft swing)
-    slowCall: 0.3,                                    // replay speed as a close ball lands (her touches and the turning point play at full speed since Dec 7)
     speedRun: 170,                                   // a player running faster than this (world px/s) trails speed lines
     // after a key rally (Eli, 2026-12-07: less dead time, and a hard swing's ball bounces)
-    tailLast: 0.5, tailReplay: 0.5, holdLast: 1200,  // seconds the last step and the replay run on after the ball lands; ms the result line holds
+    tailLast: 0.5, holdLast: 1200,  // seconds the last step runs on after the ball lands; ms the result line holds
     bounceUp: 0.35, bounceFwd: 0.16, bounceLoss: 0.4, bounceMax: 2.6, bounceN: 2   // a hard swing's bounce: share of the landing speed kept up and forward, kept per bounce, top speed up (m/s), bounces. Sand soaks up a spike: about 1.7 m of hop and roll (Dec 8: 0.55 forward carried the ball ~7 m, out of the court, after a kill that landed in)
   };
   function fxMotion() { return !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
@@ -7552,13 +7559,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (keyAge >= KEY_HOLD) key = null;
     var action = play && !play.done && play.keyAction;
     var inFlight = action && play.seg && play.seg.keyFlight && arena.ball;
-    var zoom = 1, focusBall = null, lgz = null, R7 = play && play.tlr && !play.tlr.step && play.tlr.motion && play.tlr.cam ? play.tlr : null;
-    arena.camZ = 0;
-    if (R7) {   // K7 (2C): the replay's action camera, with her contact punch and Legend's punch-in on top
-      zoom += (arena.camZ = FX.camZoom * clamp((R7.t - R7.t0) / Math.max(R7.lead, 0.6), 0, 1)); focusBall = R7.cam;
-      if (key && key.motion) zoom += KEY_LOOK[key.tone].zoom * Math.pow(Math.max(0, 1 - keyAge / 680), 1.4);
-      if (lgShow() && (lgz = legendZoom())) { zoom += lgz.z; focusBall = camMix(R7.cam, lgz); }
-    } else if (key && key.motion) {
+    var zoom = 1, focusBall = null, lgz = null;
+    if (key && key.motion) {
       zoom += KEY_LOOK[key.tone].zoom * Math.pow(Math.max(0, 1 - keyAge / 680), 1.4);
       focusBall = key.ball;
     } else if (inFlight && action.motion) {
@@ -8351,7 +8353,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       { base: 'Base', line: 'Line', cross: 'Cross', split: 'Split', tomahawk: 'Tomahawk' }]
   };
   /* ---------- Key rally screen (Key Rallies K3, Simulator doubles) ---------- */
-  // "Take rally" plays the next rally as a key rally. The rest of the match is simulated again from there on new dice (as a
+  // A key rally (Rallies: Manual) plays the next rally as hers. The rest of the match is simulated again from there on new dice (as a
   // timeout does), with the career character deciding for herself in that one rally (krMatch). At each of her decisions an
   // overhead court shows the rally frozen at that moment: where everyone is, where they were at her earlier decisions, the
   // ball's path so far, the area she can still reach and where her shots can go. A committed choice can't be taken back.
@@ -8382,10 +8384,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return '';
   }
   function krTake() { return !!(play && !play.replay && current && (!current.cm || krCareer()) && current.fmt === 2 && play.M && play.M.us.length === 2 && play.M.them.length === 2); }
-  // Lily's career (Eli, Dec 8: 1D, 2C, 3A, 9A, 11B): Take rally in her own watched matches, 3 a match, unless Options >
-  // Key rallies is Off (a setting of this device, like Look: never in the save). A key rally that never came to her
-  // (an ace, or an error before her first touch) doesn't use one up. Practice, Idle Tour and Bare's matches don't have it.
-  var KR_USES = 3, KR_PREF_KEY = 'eli-kr', KR_PREFS = ['take', 'all', 'off'], KR_PREF_L = { take: 'Take rally', all: 'Take rally, every touch', off: 'Off' };
+  // Lily's career (Eli, Dec 8: 1D, 2C, 3A, 9A, 11B): key rallies in her own watched matches, unless Options > Key rallies
+  // is Off (a setting of this device, like Look: never in the save). Since Dec 17 (Eli, item 4, "Auto just watches") the
+  // Take rally button, its 3 uses a match and its data bar are gone: Rallies: Manual is how she plays them. KR_USES is
+  // still the number of key rallies a match that give XP (src/37). Practice, Idle Tour and Bare's matches don't have them.
+  var KR_USES = 3, KR_PREF_KEY = 'eli-kr', KR_PREFS = ['take', 'all', 'off'], KR_PREF_L = { take: 'On', all: 'On, every touch', off: 'Off' };
   // Eli, Dec 10 (choices 7 and 8B): by default she picks her own receive spot and her own set, and seeing the block move is
   // no pause (her backup, on the attack). "Every touch" asks her all of it, as before. Kept on the plan the key rally is
   // played with (plan.krAuto), so a saved match replays each key rally with the touches it was played with.
@@ -8395,50 +8398,25 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function krPref() { var v = null; try { v = localStorage.getItem(KR_PREF_KEY); } catch (e) {} return KR_PREFS.indexOf(v) >= 0 ? v : KR_PREFS[0]; }
   function krLily() { return !!(current && current.cm && current.xp && current.xp.kind === 'cm'); }
   function krCareer() { return krLily() && !current.auto && krPref() !== 'off'; }
-  function krUsed(M) { return M.rallies.filter(function (r) { return r.kr > 0; }).length; }
-  function krLeft() { return current && current.cm ? Math.max(0, KR_USES - krUsed(play.M)) : Infinity; }
   // a decided key rally can't be played again or simulated over before it has been seen (commitment)
   function krHeld() { return !!(play && play.krLast != null && play.ri <= play.krLast && !play.segs); }
-  // Eli, Dec 10 (choice 13D): the data bar. In her career a rally can be taken once she has seen enough of these two
-  // opponents: their serves, attacks and block calls so far this match (krSeenOf), plus her scouting notes from earlier
-  // meetings (plan.krNotes, each note point worth KR_BAR.note). The bar is full at KR_BAR.full and Take rally needs
-  // KR_BAR.need of it; the three uses a match stay (KR_USES). Outside her career there is no bar.
-  var KR_BAR = { full: 24, need: 0.5, note: 0.5 };
-  function krBar() {
-    if (!play || !play.M || !(current && current.cm)) return 1;
-    var nx = play.ri + (play.segs ? 1 : 0), B = play.krBarC;
-    if (!B || B.M !== play.M || B.nx !== nx) {
-      var n = 0, N = current.plan && current.plan.krNotes, add = function (o) { n += (o.s || 0) + (o.c || 0) + (o.z || 0); };
-      krSeenOf(play.M.rallies, nx).forEach(add); var nn = 0; if (N) N.forEach(function (o) { nn += (o.s || 0) + (o.c || 0) + (o.z || 0); });
-      B = play.krBarC = { M: play.M, nx: nx, v: clamp((n + nn * KR_BAR.note) / KR_BAR.full, 0, 1) };
-    }
-    return B.v;
-  }
-  // Eli, Dec 11: a playtest switch on the match screen, Rallies: Auto (today: Take rally, 3 a match) or Manual (every rally
-  // of the match she plays herself, from the next one on: no uses, no data bar). Kept on this device (eli-kr-mode), never
+  // Eli, Dec 11: a switch on the match screen, Rallies: Auto (the match plays on its own; Dec 17) or Manual (every rally
+  // of the match she plays herself, from the next one on). Kept on this device (eli-kr-mode), never
   // in the save. XP stays what three key rallies give (src/37 counts only the first KR_USES), so Manual can't speed up
   // her career, and nothing about the match itself changes (rule 14: no hidden bonus for playing by hand).
   var KR_MODE_KEY = 'eli-kr-mode';
   function krManual() { var v = null; try { v = localStorage.getItem(KR_MODE_KEY); } catch (e) {} return v === 'manual'; }
-  function krManualSet(on) { try { localStorage.setItem(KR_MODE_KEY, on ? 'manual' : 'auto'); } catch (e) {} if (play) play.krReq = false; krBtnUpd(); }
+  function krManualSet(on) { try { localStorage.setItem(KR_MODE_KEY, on ? 'manual' : 'auto'); } catch (e) {} krBtnUpd(); }
   // Manual: the next rally starts as a key rally (a decided one not yet seen plays as its replay first)
   function krCanManual() { return krManual() && krTake() && !play.done && !play.kr && !play.segs && play.ri < play.M.rallies.length && !(play.krLast != null && play.ri <= play.krLast); }
-  function krCan() { var nx = play ? play.ri + (play.segs ? 1 : 0) : 0; return krTake() && !play.done && !play.kr && krLeft() > 0 && krBar() >= KR_BAR.need && nx < play.M.rallies.length && !(play.krLast != null && nx <= play.krLast); }
+  // Eli, Dec 17 (4): the Take rally button is gone; the Rallies switch is the one control. Auto: the match plays on its
+  // own. Manual: she plays every rally from the next one on (krCanManual). The name stays: every screen update calls it.
   function krBtnUpd() {
-    var b = $('krBtn'); if (!b) return;
-    var req = !!(play && (play.krReq || play.kr)), mb = $('krMode'), man = krManual();
-    if (mb) { mb.hidden = !krTake(); mb.setAttribute('aria-pressed', String(man)); mb.textContent = 'Rallies: ' + (man ? 'Manual' : 'Auto');
-      mb.setAttribute('data-tiph', 'Rallies: Auto or Manual');
-      mb.setAttribute('data-tip', 'Auto: the match plays on its own and Take rally lets you play ' + (current && current.cm ? 'up to ' + KR_USES + ' rallies a match' : 'a rally') + ' yourself. Manual: you play every rally from the next one on, as a key rally' + (current && current.cm ? ', with no limit and no data bar. Key rally XP stays what ' + KR_USES + ' key rallies give' : '') + '. Saved on this device.'); }
-    b.hidden = !krTake() || man; b.disabled = !!(play && play.kr) || (!req && !krCan()); b.setAttribute('aria-pressed', String(req));
-    var left = krTake() ? krLeft() : Infinity;   // her career: how many are left this match
-    if (left === Infinity) { b.textContent = 'Take rally'; b.removeAttribute('data-tip'); b.removeAttribute('data-tiph'); return; }
-    // her career: the uses left and the data bar (13D), with a mark where a rally can be taken
-    var v = krBar(), ok = v >= KR_BAR.need;
-    b.innerHTML = 'Take rally · ' + left + '<span class="krData' + (ok ? ' on' : '') + '" aria-hidden="true"><i style="width:' + Math.round(v * 100) + '%"></i></span>';
-    b.setAttribute('data-tiph', 'Data on them: ' + Math.round(v * 100) + '%');
-    b.setAttribute('data-tip', 'What Lily has seen of these two: their serves, attacks and block calls this match, and her scouting notes from earlier meetings. A rally can be taken once the bar is half full, up to ' + KR_USES + ' a match. The more she has seen, the sharper her read in the rally.');
-    b.setAttribute('aria-label', 'Take rally, ' + left + ' left, data ' + Math.round(v * 100) + ' percent' + (ok ? '' : ', not enough yet'));
+    var mb = $('krMode'); if (!mb) return;
+    var man = krManual();
+    mb.hidden = !krTake(); mb.setAttribute('aria-pressed', String(man)); mb.textContent = 'Rallies: ' + (man ? 'Manual' : 'Auto');
+    mb.setAttribute('data-tiph', 'Rallies: Auto or Manual');
+    mb.setAttribute('data-tip', 'Auto: the match plays on its own. Manual: you play every rally from the next one on, as a key rally' + (current && current.cm ? '. Key rally XP stays what ' + KR_USES + ' key rallies give' : '') + '. Saved on this device.');
   }
   // pre (a saved match reopened mid-way through a key rally, src/30c): the picks she had committed are made again, in
   // order, and she carries on from her next decision
@@ -8728,8 +8706,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     // Eli, Dec 10 (6B, 6C): a read that came true on a ball she won herself, in the feed with her partner's word (the replay stamps it)
     if (r) K.hist.forEach(function (h, j) { var f2 = krOutcome(K, h, r.ev, r.tl, 0), mate = M.us[1 - K.ci]; if (f2 && f2.read === true && f2.mine) play.krFeed.push('<div class="setline"><b>' + (f2.called === true ? 'Called it!' : 'Read it!') + '</b>' + (mate ? ' ' + krNm(mate) + ': "' + KC_CHEER[(K.k * 3 + j) % KC_CHEER.length] + '"' : '') + '</div>'); });
-    play.krFeed.push('<div class="setline">Key rally' + (K.n ? ': ' + K.n + (K.n > 1 ? ' decisions' : ' decision') : ': it never reached ' + esc((M.us[K.ci].name || 'Bare').split(' ')[0]) + '.' + (current.cm && !krManual() ? ' Take rally kept.' : '')) + '</div>');
-    if (!K.n) sayPlay('It never reached ' + (M.us[K.ci].name || 'Bare').split(' ')[0] + '.' + (current.cm && !krManual() ? ' Take rally kept.' : ''));   // Eli, Dec 10 (9A)
+    play.krFeed.push('<div class="setline">Key rally' + (K.n ? ': ' + K.n + (K.n > 1 ? ' decisions' : ' decision') : ': it never reached ' + esc((M.us[K.ci].name || 'Bare').split(' ')[0]) + '.') + '</div>');
+    if (!K.n) sayPlay('It never reached ' + (M.us[K.ci].name || 'Bare').split(' ')[0] + '.');   // Eli, Dec 10 (9A)
     krBtnUpd(); updTO();
   }
   // The point's payoff as the last stretch ends (Eli, Dec 12, choice C): a key rally with no replay ends right there, with
@@ -8861,7 +8839,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     tl.acts.forEach(function (a, ai) {
       var pl = A[a.s] && A[a.s][a.i]; if (!pl) return;
       var e = EV[ai], mine = a.s === 0 && a.i === me, lg = lgOf(a, e);
-      if (lg && lg.tier === 2) { var LT = { t: a.t, lg: lg }; q.push({ t: a.t, hero: LT, fn: function () {} }); }   // bullet time builds only toward a full hero shot
       if (lg && lg.fooled) {   // the defender the shot beat: a red ?! as it lands
         var lf = null; tl.fl.forEach(function (f) { if (!lf && f.t0 >= a.t - 1e-6) lf = f; });
         var dv = A[1 - a.s] && A[1 - a.s][lg.fooled.ti != null ? lg.fooled.ti : 0];
@@ -8933,26 +8910,21 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var arr = a.t - early; tl.segs[a.s][a.i].forEach(function (g) { if (g.t0 < a.t - 1e-6 && g.t1 > arr && Math.abs(g.x1 - g.x0) + Math.abs(g.y1 - g.y0) > 0.05) arr = Math.min(g.t1, a.t); });
     return Math.min(arr, a.t - 0.1);
   }
-  function tlrStart(r) {
-    var tl = r.tl, a0 = tl.acts[0].t;
+  // Eli, Dec 17 (*1: "they should look exactly like how the simulator is played"): the replay after a key rally is the
+  // watched match's own playback of the rally (setRallySegments, src/21 buildSegs), at the match's speed, with its walk to
+  // the line, spin, toss, contact freezes and Hype. It opens on a cut (arena.fade) with everyone on their base spot. The
+  // recording still drives the steps between her decisions (krClip); the replay no longer redraws it. Looks only.
+  function tlrWatch(r) {
     KRV.hold = null; krOverOff();
-    var lead = 0.05, t0 = a0 - TLR.toss - lead;   // S4a (Eli, Dec 7): everyone starts on their spot and the replay opens on the toss
-    arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tlrPt(tl, spPosAt(tl, s, i, a0 - TLR.toss)); pl.x = pl.tx = q.x; pl.d = pl.td = q.d; pl.vx = pl.vd = 0; }); });
-    arena.fade = performance.now();   // a cut, not a teleport: the replay fades in on everyone's starting spot (Dec 8)
-    fxRnd = srng(hashN('krfx:' + r.set + ':' + (r.spotScore || r.score || []).join('-')));
-    play.segs = []; play.si = 0; play.seg = null; play.from = play.to = null;
-    var motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    play.tlr = { r: r, tl: tl, t: t0, t0: t0, a0: a0, lead: lead, end: tl.end + FX.tailReplay, motion: motion, bs: 'normal', landed: false, ci: 0, cam: null,
-      from: arena.sides.map(function (sd) { return sd.map(function (pl) { return { x: pl.x, d: pl.d, ox: 0, od: 0 }; }); }), action: { text: 'Replay', motion: motion } };
-    play.tlr.cues = tlrCues(r, tl); play.tlr.lg = true;   // Legend in every key rally replay, whatever the Hype setting (Eli, Dec 7)
-    play.tlr.heroes = play.tlr.cues.filter(function (c) { return c.hero; }).map(function (c) { return c.hero; });
-    kcPlan(play.tlr);   // K7: slow motion, pick tags, the turning point and the line call
-    arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.apr = null; pl.ritual = null; pl.jump = 0; pl.pose = 'ready'; }); });
+    arena.fade = performance.now();
+    arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.x = pl.tx = pl.hx; pl.d = pl.td = pl.hd; pl.vx = pl.vd = 0; pl.apr = null; pl.ritual = null; pl.jump = 0; pl.air = false; pl.jh = 0; pl.vz = 0; pl.pose = 'idle'; }); });
     arena.trail = []; arena.path = []; arena.msg = '';
-    play.keyAction = play.tlr.action;
+    play.krRep = play.ri;
+    setRallySegments(r);
     var b = $('krSkip'); if (b) b.hidden = false;
     sayPlay('Key rally · replay');
   }
+  function tlrWatching() { return !!(play && play.krRep != null && play.krRep === play.ri && play.segs); }
   // Eli, Dec 16 (floats didn't float in key rallies and replays): a float serve wobbles in the air as it does in a watched
   // match (src/22-match-playback: the same sway, the same size, strongest mid-flight). Drawing only
   function tlrFloat(tl, t, q) {
@@ -9001,7 +8973,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       arena.ball = { x: b.x, d: b.d, z: b.z }; R.last = arena.ball; arena.bs = R.bs;
       if (R.bs === 'hard') { arena.trail.push({ x: b.x, d: b.d, z: b.z }); if (arena.trail.length > 10) arena.trail.shift(); } else if (arena.trail.length) arena.trail.shift();
       if (R.bs !== 'hard' && R.bs !== 'normal' && R.t - (R.lastDot || 0) >= 0.03) { R.lastDot = R.t; arena.path.push({ x: b.x, d: b.d, z: b.z, t0: performance.now(), bs: R.bs }); }   // as normal play: dots behind a placed, floated or lobbed ball
-      var k = 1 - Math.exp(-dt / (R.step ? TLR.cam : FX.camEase)), cg = R.step ? b : kcLead(R, b);   // K7 (2C): the replay's camera leans toward the next touch
+      var k = 1 - Math.exp(-dt / TLR.cam), cg = b;   // every clip is a step now (the replay is the watched playback, Dec 17)
       if (!R.cam) R.cam = { x: cg.x, d: cg.d, z: cg.z }; else { R.cam.x += (cg.x - R.cam.x) * k; R.cam.d += (cg.d - R.cam.d) * k; R.cam.z += (cg.z - R.cam.z) * k; }
     }
     while (R.ci < R.cues.length && R.cues[R.ci].t <= R.t) R.cues[R.ci++].fn();
@@ -9060,7 +9032,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var b = $('krSkip'); if (b) b.hidden = true;
     endRally();
   }
-  function tlrSkip() { if (play && play.tlr) { play.keyContact = null; arena.hitstop = 0; tlrEnd(); } }
+  function tlrSkip() {
+    if (play && play.tlr) { play.keyContact = null; arena.hitstop = 0; tlrEnd(); return; }
+    if (tlrWatching()) { play.keyContact = null; arena.hitstop = 0; play.wait = 0; play.seg = null; play.keyFlight = null; endRally(); }   // the watched replay ends at once, and the point is scored
+  }
   /* ---------- Key rally panel: the choices, the court markers and how she picks (computer and phone) ---------- */
   function krHide() {
     KRV.hold = null; krOverOff();
@@ -10046,7 +10021,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   // Key Rallies pace (Eli, Dec 8): steps between decisions and the replay run faster than real time; the replay slows and
   // freezes only on its big moments (a hero shot's bullet time and impact, a roof block or a big kill's boom, a close line call)
-  var KR_PACE = { step: 1.75, replay: 1.5 };   // Dec 15 (Eli: replays still too slow): 1.5, up from 1.25
+  var KR_PACE = { step: 1.75 };   // the replay plays at the match's own speed since Dec 17 (tlrWatch)
   function krBigNow(ts) { return (LEGEND.heroT && ts - LEGEND.heroT < 600) || (arena.shakeBig && ts - arena.shakeBig < 400); }
   // Watched matches (Eli, Dec 9: 2B): runs are drawn at real sand speeds, about 6.7 m/s flat out and 7.4 on an all-out chase
   // (docs/realism.md; the court is 17.25 px a metre), and players read the ball sooner so they still get there. Drawing only.
@@ -10055,7 +10030,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function tick(ts, id) {
     if (!play || id !== loopId) return;
     var playSpeed = speed;
-    if (play.tlr && !play.tlr.step) playSpeed = KR_PACE.replay;   // a key rally replay: one brisk pace whatever the match speed, slowed only for its big moments (Eli, Dec 8)
+    if (tlrWatching()) playSpeed = Math.min(speed, 1);   // a key rally's replay plays as a rally watched at 1x, or slower if the match is (Eli, Dec 17)
     var flight = play.seg || (play.segs && play.segs[play.si]);
     if (flight && flight.keyFlight && play.keyAction && play.keyAction.motion) {
       var approach = play.seg === flight ? play.t / flight.dur : 0;
@@ -10063,7 +10038,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }
     if (play.tlr && play.tlr.step) playSpeed = Math.max(playSpeed, KR_PACE.step);   // a step runs faster than real time (Eli, Dec 8: still too slow at 1.25x)
     if (play.legend && !play.tlr && speed < 8 && play.segs && play.si >= play.segs.length - 2) { var rSP = play.M.rallies[play.ri]; if (rSP && rSP.sp >= 0) playSpeed = Math.min(playSpeed, 0.45); }   // Legend: the last touches of a set or match point in slow motion
-    playSpeed = kcPace(playSpeed);   // K7: slow motion on her touches, the turning point and a close line call
     playSpeed = legendPace(playSpeed);   // Legend: bullet time before a hero shot
     var noStop = (play.tlr && play.tlr.step && !(play.tlr.rdAt && performance.now() - play.tlr.rdAt < KR_READ_FX.win)) || (flight && flight.keyFlight) || (play.tlr && !krBigNow(ts));   // no freeze-frames while a key rally plays live, and in its replay only on a big moment (Eli, Dec 8)
     var dt = paused || (!noStop && arena.hitstop && ts < arena.hitstop) ? 0 : Math.min(64, lastTs ? ts - lastTs : 16) * playSpeed; lastTs = ts;
@@ -10159,7 +10133,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (play.tlr) { tlrStep(dt); return; }
     if (!play.segs) {
       var r = M.rallies[play.ri];
-      if (!r) { if (play.krReq) { play.krReq = false; krBtnUpd(); } if (play.replay) replayDone(); else finish(); return; }
+      if (!r) { if (play.replay) replayDone(); else finish(); return; }
       if (current.co && !play.replay && coTalkDue(r)) return;   // the coach's windows: a set break, the pair's time-out (src/36b)
       if (r.set !== play.lastSet) { play.lastSet = r.set; arena.msg = 'SET ' + (r.set + 1); play.wait = 900; addFeed('<div class="setline">Set ' + (r.set + 1) + '</div>'); updTO(); return; }
       if (r.to >= 0 && !r.toShown) {
@@ -10174,12 +10148,11 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
         return;
       }
       // a key rally starts after the set's banner and a timeout before it (Dec 11: they used to show after her first point)
-      if (play.krReq) { play.krReq = false; if (krCan()) { arena.msg = ''; krStart(); return; } krBtnUpd(); }
       if (krCanManual()) { arena.msg = ''; krStart(); return; }   // Rallies: Manual (Eli, Dec 11): every rally is hers to play
       arena.msg = '';
       if (tlrOk(r) && r.kr > 0 && (!kcWorth(r) || krManual() && !kcBig(r))) { endRally(); krBtnUpd(); return; }   // Eli, Dec 11 (11B): with Rallies on Manual only the big ones are replayed   // a ball that just went out isn't replayed (Eli, Dec 7): the last step showed it
-      if (tlrOk(r)) { tlrStart(r); krBtnUpd(); return; }   // the replay runs from the next frame; its end calls endRally once (tlrEnd)
-      setRallySegments(r);
+      if (tlrOk(r)) tlrWatch(r);   // Eli, Dec 17 (*1): the replay is the watched playback of the rally (src/22-key-rally-2-replay); its end calls endRally as usual
+      else setRallySegments(r);
       krBtnUpd();
     }
     if (!play.seg) {
@@ -10381,6 +10354,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!play.replay) addRallyLogs(r, play.ri, M); else if (play.replay.hl) hlLog(r, play.ri, M);
     if (r.win === 0) arena.cheer = performance.now();
     if (!play.replay) renderLive(M, play.ri);
+    if (play.krRep != null) { play.krRep = null; var kb = $('krSkip'); if (kb) kb.hidden = true; }   // a key rally's replay is over (tlrWatch)
     play.ri++; play.segs = null; play.nAtk = 0; play.wait = play.replay ? 700 : 950;
     if (play.keyContact) play.wait = Math.max(play.wait, (play.keyContact.at + KEY_HOLD - performance.now()) * speed);
     play.keyAction = null;
@@ -10483,14 +10457,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var o = (d.options || []).filter(function (q) { return ch && q.id === ch.tech; })[0];
     return o ? (KR_SHORT[o.id] || String(o.label).replace(/^\d · /, '')) : (KC_KIND[d.kind] || 'Pick');
   }
-  // the camera's aim (2C): the ball, leaning toward where the next touch happens
-  function kcLead(R, b) {
-    var acts = R.tl.acts, nx = null;
-    for (var j = 0; j < acts.length; j++) if (acts[j].t > R.t && acts[j].a !== 'block jump') { nx = acts[j]; break; }
-    if (!nx) return b;
-    var c = tlrPt(R.tl, nx), k = FX.camLead;
-    return { x: b.x + (c.x - b.x) * k, d: b.d + (c.d - b.d) * k, z: b.z + (c.z - b.z) * k };
-  }
   // how far a landing is from the nearest line (metres, outside positive), and which line: baseline (|x| 8) or sideline (|y| 4)
   function kcGap(p) {
     var ax = Math.abs(p.x), ay = Math.abs(p.y);
@@ -10505,76 +10471,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   var KC_SWITCH = ['Smart!', 'Nice switch!', 'Good eyes!', 'There you go!'];
   var KC_CHEER = ['Knew it!', 'Great read!', 'Called it!', 'Nice eyes!', 'You saw that!', 'All day!'];
-  // everything K7 needs, worked out once when the replay starts
-  function kcPlan(R) {
-    var r = R.r, tl = R.tl, me = play.krCi || 0, EV = tlrEvs(r, tl), win = r.win, slow = [], tags = [];
-    var hero = function (t) { return (R.heroes || []).some(function (h) { return Math.abs(h.t - t) < 1e-6; }); };
-    // 4B: a short slow-down at each of her own contacts
-    // no slow motion on her touches or the turning point any more (Eli, Dec 7: shorter key rallies); hero shots and the line call keep theirs
-    // Eli, Dec 13: the replay runs at normal pace and slows only for the moment. Long and deep for a hard swing, a block or a
-    // strong dig; brief and light for a cut, roll, poke or soft swing. By the recording's own touches, never the dice.
-    tl.acts.forEach(function (a, j) {
-      var e = EV[j]; if (!e || a.a === 'block jump') return;
-      var big = a.a === 'block' || (a.a === 'attack' && swKind(e) === 'hard') || ((a.a === 'dig' || a.a === 'pass') && (e.hard || e.great));
-      var fin = a.a === 'attack' && !big && (/^(roll|cut|poke|highline|soft|tip)$/.test(e.dir || '') || swKind(e) !== 'hard');
-      if (big) slow.push({ t0: a.t - FX.slowBigPre, t1: a.t + FX.slowBigPost, k: FX.slowBig });
-      else if (fin) slow.push({ t0: a.t - FX.slowSoftPre, t1: a.t + FX.slowSoftPost, k: FX.slowSoft });
-    });
-    // Eli, Dec 14: when Lily sees the block and changes her pick, her partner says so as she swings
-    tl.acts.forEach(function (a, j) {
-      var e = EV[j]; if (!e || a.a !== 'attack' || !(a.s === 0 && a.i === me) || !e.adj) return;
-      var mate0 = arena.sides[0][1 - me]; if (mate0) tags.push({ pl: mate0, txt: KC_SWITCH[(play.ri + j) % KC_SWITCH.length], t0: a.t, t1: a.t + 1.3, res: Infinity, good: null, stamp: 'cheer', ping: true });   // Eli, Dec 14 (1F, 2A): her partner says it as she swings
-    });
-    // 4C: the turning point, the touch that decided the rally (not hers, not a hero shot): an error, a touch the losing
-    // side got poorly, else the winners' last dig that kept the rally alive
-    var best = null;
-    tl.acts.forEach(function (a, j) {
-      var e = EV[j]; if (!e || (a.s === 0 && a.i === me) || hero(a.t)) return;
-      var nx = r.ev[r.ev.indexOf(e) + 1], sc = 0;
-      if (a.a === 'attack' && nx && (nx.a === 'aerr' || nx.a === 'net') && a.s !== win) sc = 3;
-      else if ((a.a === 'pass' || a.a === 'dig') && e.q === 0 && a.s !== win) sc = 2;
-      else if (a.a === 'set' && (e.sq === 'off' || e.sq === 'over') && a.s !== win) sc = 2;
-      else if (a.a === 'dig' && a.s === win) sc = 1;
-      if (sc && (!best || sc >= best.sc)) best = { sc: sc, a: a };
-    });
-    if (best) {
-      var ta = best.a, tp = arena.sides[ta.s] && arena.sides[ta.s][ta.i];
-      if (tp) tags.push({ pl: tp, txt: 'Turning point', t0: ta.t - 0.3, t1: ta.t + 1.1, res: Infinity, good: null, turn: true });
-    }
-    R.turn = best ? best.a : null;
-    // 3B: a tag by her for each of her picks, marked when its result shows
-    var hist = play.krLast === play.ri && play.krHist ? play.krHist : [], her = arena.sides[0][me];
-    // two picks at one instant (a set call of "Attack on two", then the swing itself) show together, the later one nearest her;
-    // a tag otherwise ended where it began and never showed
-    hist.forEach(function (h, j) {
-      var fb = krOutcome({ ci: me }, h, r.ev, tl, 0), res = kcResT(tl, h), nx = null, row = 0;
-      for (var q = j + 1; q < hist.length && !nx; q++) { if (hist[q].t > h.t + 1e-6) nx = hist[q]; else row++; }
-      tags.push({ pl: her, txt: fb && fb.swTo ? fb.swTo : h.lbl || KC_KIND[h.kind] || 'Pick', t0: h.t, t1: nx ? Math.min(nx.t, res + 1) : res + 1.2, res: res, good: fb ? fb.good : null, row: row });
-      // Eli, Dec 10 (6B, 6C): her read came true and her own touch won the ball: a stamp by her, a word from her partner,
-      // and the crowd (kcDraw). No slow motion (Dec 7). Which word: by the rally and the pick, never the dice.
-      if (fb && fb.read === true && fb.mine && isFinite(res)) {
-        var mate = arena.sides[0][1 - me];
-        tags.push({ pl: her, txt: 'Read it!', t0: res, t1: res + 1.5, res: Infinity, good: null, row: row + 1, stamp: 'read' });
-        if (mate) tags.push({ pl: mate, txt: KC_CHEER[(play.ri * 3 + j) % KC_CHEER.length], t0: res + 0.25, t1: res + 1.6, res: Infinity, good: null, stamp: 'cheer' });
-      }
-    });
-    // 5D: the line call, when the point ends on a close ball (the engine's own call: in for a kill, out for an attack error)
-    var last = r.ev[r.ev.length - 1], lf = tl.fl[tl.fl.length - 1];
-    R.call = null;
-    if (last && last.close && !last.ant && (last.a === 'kill' || last.a === 'aerr') && lf) {
-      var lp = spAt(lf, lf.T), g = kcGap(lp);
-      var lpt = tlrPt(tl, lp); R.call = { t: lf.t0 + lf.T, inn: last.a === 'kill', gap: g.gap, base: g.base, left: lpt.x < NETX, pt: lpt };
-      // Eli, Dec 16: slow motion only for touches, so the landing of a close ball (not a touch) no longer slows the replay
-    }
-    R.slow = slow; R.tags = tags;
-  }
-  // 4B, 4C, 5D: the replay's speed at its current moment (eases in and out over 0.06 s)
-  function kcPace(cs) {
-    var R = play && play.tlr; if (!R || R.step || !R.slow) return cs;
-    var s = 1;
-    R.slow.forEach(function (w) { if (R.t < w.t0 || R.t > w.t1) return; var f = Math.min(1, (R.t - w.t0) / 0.06, (w.t1 - R.t) / 0.06); s = Math.min(s, 1 - (1 - w.k) * f); });
-    return Math.min(cs, s);
-  }
   // 5B: speed lines behind a hard-hit ball and behind anyone running flat out (not with reduced motion)
   function kcItems(items) {
     var R = play.tlr; if (!R.motion) return;
@@ -10801,9 +10697,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function skipToEnd() {
     if (!play || play.done) return;
     if (play.replay) { replayDone(); drawScene(); return; }
-    play.krReq = false; if (play.kr) krHandBack();
+    if (play.kr) krHandBack();
     if (play.swAt) { play.swAt = 0; arena.flip = !arena.flip; }
     if (play.tlr) { play.tlr = null; play.keyAction = null; play.keyContact = null; $('krSkip').hidden = true; }   // a key rally replay in progress ends with the rest
+    play.krRep = null; $('krSkip').hidden = true;   // the watched replay too (tlrWatch)
     var M = play.M;
     logRallies(M, play.ri, M.rallies.length);
     play.ri = M.rallies.length; play.segs = null; play.seg = null;
@@ -11425,7 +11322,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (e.target.id === 'skip') { setPause(false); skipToEnd(); return; }
     if (e.target.id === 'krSkip') { tlrSkip(); return; }
     if (e.target.id === 'krMode') { krManualSet(!krManual()); return; }
-    if (e.target.id === 'krBtn') { if (play && play.krReq && !play.kr) play.krReq = false; else if (krCan()) play.krReq = true; krBtnUpd(); return; }
     if (e.target.id === 'toBtn') { if (current && current.co) { if (!coTK && toLeft() && play && !play.done && !play.toReq) coTalk('call'); return; } if (toLeft() && play && !play.done) { play.toReq = true; if (!play.segs) { play.toReq = false; liveTimeout(); } updTO(); mresCheckpoint(); } return; }
     if (e.target.id === 'musBtn2') { musToggle(); return; }
     if (e.target.id === 'sndBtn') { SND.on = !SND.on; e.target.setAttribute('aria-pressed', String(SND.on)); try { localStorage.setItem('eli-sound', SND.on ? '1' : '0'); } catch (x) {} if (!SND.on) ambStop(); else if (play && !play.done) ambStart(arena.env && arena.env.beach, arena.env && arena.env.str); return; }
@@ -11772,12 +11668,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     LEGEND.last = LEGEND.heroT = -1e9; LEGEND.bt = LEGEND.z = LEGEND.imp = LEGEND.word = LEGEND.tense = LEGEND.fire = null; LEGEND.faces = [];
     LEGEND.still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
-  // Key rally replays (Eli, Dec 7: "the legends mode should coincide with the key rallies during the replay") always get
-  // Legend, whatever the Hype setting: the point's last hit and great digs are hero shots. Its steps don't (no slow motion).
-  function lgOn() { if (!play || play.done) return false; if (play.tlr) return !play.tlr.step && !!play.tlr.lg; return !!(play.legend && speed < 8); }
-  function lgShow() { return !!(play && (play.tlr ? !play.tlr.step && play.tlr.lg : play.legend)); }
-  // the replay's next hero shot, and how close it is (seconds of replay time)
-  function lgNextHero() { var R = play && play.tlr; if (!R || !R.heroes) return null; for (var i = 0; i < R.heroes.length; i++) if (R.heroes[i].t > R.t) return R.heroes[i]; return null; }
+  // Legend follows the Hype setting. A key rally's steps never get it (no slow motion); its replay is the watched playback
+  // since Dec 17 (Eli: "exactly like how the simulator is played"), so it gets Legend as any watched rally does.
+  function lgOn() { if (!play || play.done || play.tlr) return false; return !!(play.legend && speed < 8); }
+  function lgShow() { return !!(play && !play.tlr && play.legend); }
   function lgFace(p, side) {   // the scoreboard portrait, drawn once per player and kept
     for (var i = 0; i < LEGEND.faces.length; i++) if (LEGEND.faces[i].p === p) return LEGEND.faces[i].c;
     var c = null; try { c = faceCanvas(p, tok(side === 0 ? '--leg' : '--opp'), side === 0 ? 1 : -1); } catch (e) {}
@@ -11795,11 +11689,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   // Bullet time: the second half of the touch before a hero shot runs at a fifth of the speed, and the crowd goes quiet.
   function legendPace(cs) {
-    if (lgOn() && play.tlr) {   // the replay: bullet time over the last 0.45 s before a hero shot
-      var h = lgNextHero(), dtc = h ? h.t - play.tlr.t : 9; if (dtc > 0.2) return cs;   // Dec 15 (Eli: too much slow motion between touches): 0.3 s, down from 0.45; that evening 0.2 s and no slower than 0.7x
-      if (LEGEND.bt !== h) { LEGEND.bt = h; crowdHush(1.2); sfx('swell', 1); }
-      return Math.min(cs, 0.7 + 0.3 * clamp((dtc - 0.1) / 0.1, 0, 1));
-    }
     if (!lgOn() || !play.seg || !play.segs) return cs;
     var nx = play.segs[play.si], k = play.t / play.seg.dur;
     if (lgTier(nx) !== 2 || k < 0.5) return cs;
@@ -11827,13 +11716,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!lgOn() || LEGEND.still) return null;
     var now = performance.now();
     if (LEGEND.z) { var a = now - LEGEND.z.t0; if (a < 520) return { z: 0.42 * (a < 140 ? 1 : Math.pow(1 - (a - 140) / 380, 2)), f: LEGEND.z.f, a: a < 140 ? 1 : Math.max(0, 1 - (a - 140) / 380) }; LEGEND.z = null; }
-    if (LEGEND.bt && play.tlr && LEGEND.bt === lgNextHero() && arena.ball) { var kt = clamp(1 - (LEGEND.bt.t - play.tlr.t) / 0.45, 0, 1); return { z: 0.36 * (1 - Math.pow(1 - kt, 2)), f: arena.ball, a: clamp(kt / 0.7, 0, 1) }; }
     if (LEGEND.bt && play.seg === LEGEND.bt && arena.ball) { var k = clamp((play.t / play.seg.dur - 0.5) / 0.5, 0, 1); return { z: 0.36 * (1 - Math.pow(1 - k, 2)), f: arena.ball, a: clamp(k / 0.7, 0, 1) }; }
     return null;
   }
   function lgFocus() {   // where the hero shot sits on screen (the zoom keeps it in place), and how strong the fade is
     var Z = legendZoom(); if (!Z) return null;
-    var p = proj(Z.f.x, Z.f.d, Z.f.z), zx = clamp(p.x, 24, W - 24), zy = clamp(p.y, 16, H - 16), zm = 1 + Z.z + (arena.camZ || 0);   // K7: on top of the replay's action camera
+    var p = proj(Z.f.x, Z.f.d, Z.f.z), zx = clamp(p.x, 24, W - 24), zy = clamp(p.y, 16, H - 16), zm = 1 + Z.z;
     return { x: zx + zm * (p.x - zx), y: zy + zm * (p.y - zy), r: 30 * zm, a: Z.a };
   }
   function lgDev(fn) { cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); fn(cx.canvas.width, cx.canvas.height); cx.restore(); }
@@ -12070,7 +11958,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     third: '3rd place', fourth: '4th place', r9: '9th place', r13: '13th place', r17: '17th place', r19: '19th place', r21: '21st place', r25: '25th place', r33: '33rd place' };
   function evRounds(fmt, n) { return fmt === 'kotb' ? ['KOB 1', 'KOB 2', 'KOB 3'] : fmt === 'double' ? (n === 5 ? ['Round 1', 'Round 2', 'Quarterfinal', 'Semifinal', 'Final'] : ['Round 1', 'Round 2', 'Semifinal', 'Final']) : n === 5 ? CM_R5 : CM_R4; }
   function evRd(E) { if (E.kind === 'dual' || E.kind === 'league') return 'Match'; var r = E.rounds[Math.min(E.ri, E.rounds.length - 1)]; return E.cont ? 'Contenders ' + r : r; }
-  function evLen(E) {
+  function evLen(E) { return gsLen(evLen0(E)); }   // the game's length, shortened if the player's Game settings ask (src/37b)
+  function evLen0(E) {
     var f = E.fmt || 'pool', rd = evRd(E); if (E.kind === 'dual') return 'best3'; if (E.kind === 'league' || f === 'kotb') return 'one21';
     if (f === 'tour') return 'best3';   // every pro tour match is 2 of 3 sets
     if (f === 'double') return !E.cont && /^(Semifinal|Final)$/.test(rd) ? 'best3' : 'one21';
@@ -12428,7 +12317,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       Object.keys(S.items).map(function (k) { var S2 = S.items[k], on = cmPerk(k), left = on ? c.perk[k] - cmAbsW(c) : 0, can = m >= S2.cost && !on;
         return '<div class="shopi' + (on ? ' on' : '') + '"><b>' + S2.n + '</b><span class="mini">' + S2.d + '</span><button type="button" class="btn ' + (can ? 'gobtn' : 'ghost') + '" data-act="buy" data-k="' + k + '"' + (can ? '' : ' disabled') + '>' + (on ? left + ' wk left' : money(S2.cost)) + '</button></div>'; }).join('') + '</div></section>';
   }
-  function cmMatchMul(base) { var c = CM, E = c.ev; return cmXpMul(base) * 0.6 * (E && E.sub ? 1 : ptXpm(c)); }
+  function cmMatchMul(base) { var c = CM, E = c.ev; return cmXpMul(base) * (E ? gsXp(E) : 1) * 0.6 * (E && E.sub ? 1 : ptXpm(c)); }
   function cmXpMul(base) { return clamp(1 + (base - cmOvr(CM.s)) / 14, 0.45, 2.2); }
   function cmAbNote(k, th) { cmNews(th >= 1 ? 'Lily has mastered the ' + ABIL[k].n.toLowerCase() + '.' : ABIL[k].n + ' is getting reliable (' + Math.round(th * 100) + '%).', th >= 1); }
   function cmAbToast(k) { try { cmToast('<span class="px tl">NEW ABILITY</span><span class="up">' + ABIL[k].n + '</span>', 'lvl'); } catch (x) {} }
@@ -13417,8 +13306,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // Scouting notes (Eli, Dec 10, choice 2C): what Lily has seen of a world player in earlier matches, kept on her career as
   // c.notes[playerId] = [shots, block calls, serves, year], each 0 to CM_NOTES.cap. A match against a player adds what she
   // saw of her (a CM_NOTES.per-th of the count) to CM_NOTES.keep of the old note; a note fades by CM_NOTES.fade a year
-  // unmet, and only the CM_NOTES.max most recent players are kept. The notes sharpen her reads in a key rally and
-  // pre-fill the Take rally data bar (src/16a krNote, src/22 krBar); they change no match result.
+  // unmet, and only the CM_NOTES.max most recent players are kept. The notes sharpen her reads in a key rally
+  // (src/16a krNote); they change no match result.
   var CM_NOTES = { keep: 0.5, per: 4, cap: 5, fade: 0.7, max: 60 };
   function cmNoteIds(tid) { var ids = String(tid || '').split('-'); return ids.length === 2 && ids[0] && ids[1] ? ids : null; }
   function cmNotesOf(c, tid) {
@@ -14349,6 +14238,179 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   // weeks until they next train together (0: this week), or -1 while they are at different levels
   function frNext(c) { var r = frNow(c); if (!r || !frTogether(c)) return -1; return (FR.every - (cmAbsW(c) + r.id) % FR.every) % FR.every; }
+  /* ---------- dialogue (Eli, Dec 17, item 7: picks 3A, 3B, 3C, 3D, 4A and 4C) ----------
+     People talk on cards Lily's career already shows: around matches (the match-day card, the result card, the event
+     card), in training weeks, between other players, and from home and school. Not in the inbox (3E was not picked).
+     4A: no line asks a question, waits for a press or stops the clock. Each is one line on a card that is there anyway.
+     4C: every line here is AI-written until Eli rewrites it (the weekly swap, docs/human-text.md).
+     Which line shows comes from the world's seed, a counter and the place, never from the career's dice, so nothing here
+     can move a match, a career or the stats baseline. A place walks its list with a fixed stride: the same place never shows
+     the same line twice in a row, and every line comes round before one repeats. The counter is the week for weekly cards,
+     matches played for the match-day card and events finished for the result card, so a card's line holds still while the
+     card is redrawn (the clock redraws Home often).
+     The pure half (dlPick, dlFill, dlLine, dlPre, dlAfter, dlWeek, dlEvent) reads only the facts object it is given, and
+     tests/dialogue.js runs it in plain Node. dlFacts and dlHtml build that object from a career and draw a line, on the page.
+     Facts: seed, w (week), age, st (stage), p (partner's first name), pk (her type), coach (a coach to talk to), far (home is
+     a phone call away), inj, en, top (last week's best-trained skill), nx (next event's name), inW, fr and frm (the friend on
+     tour and her partner), ra and rb (a rival pair), rcr (colleges are calling), com (committed), rec, evn, and for a
+     match: rd, big, last ('W' or 'L' in this event), dual, fin ('w', 'c' or 'o'). */
+  var DL_NEEDS = ['hashN'];
+  // who says it: a speaker code, its name (a fact key or a fixed label) and its color
+  var DL_WHO = {
+    P: ['p', null, 'var(--up)'], C: [null, 'Coach', '#2E9E5B'], M: [null, 'Mom', '#D9568A'], D: [null, 'Dad', '#3E7CC4'],
+    T: [null, 'Teacher', '#B07A2A'], F: [null, 'School friend', '#8C6BC8'], R: [null, 'College recruiter', '#B07A2A'],
+    RM: [null, 'Roommate', '#8C6BC8'], PR: [null, 'Professor', '#B07A2A'], TM: [null, 'Teammate', '#8C6BC8'], OC: [null, 'Her old club coach', '#2E9E5B'],
+    X: [null, null, 'var(--mute)']   // overheard: the entry names who talks to whom
+  };
+  // ---- around matches (3A)
+  // her partner before a match, in her personality's voice (the eight types, src/18a)
+  var DL_PRE_PT = {
+    fb: ['Let\'s be loud today. I want them to hear us.', 'Get me the ball. I\'m feeling it.', 'If they start chirping, we answer with points.', 'Big energy from the first serve, okay?'],
+    ic: ['Same as practice. Side out, then serve tough.', 'One point at a time. Ignore the scoreboard.', 'Watch their hitter\'s shoulder on the first few swings.', 'Calm hands. Good things happen.'],
+    ge: ['I\'ll call the block. Trust the call.', 'Serve the seam until they prove they can pass it.', 'We stick to the plan, whatever the score.', 'Talk on every ball. I want to hear "mine" early.'],
+    wh: ['We put in the reps. Now we just play.', 'Nothing fancy. Pass, set, swing.', 'Legs feel good. Let\'s run them around.', 'Whatever happens, we keep working.'],
+    pf: ['My sets have to be cleaner than last time.', 'If I shank one, call it and move on. Don\'t let me stew.', 'Let\'s be perfect on serve receive today.', 'I checked the flags twice. The wind is coming off the water.'],
+    cp: ['I don\'t care how we look. I care about the score.', 'They looked good in warm-ups? Warm-ups don\'t count.', 'I want this one. Let\'s take it.', 'First to 21 wins. Let\'s be first.'],
+    fs: ['Sun\'s out, sand\'s warm. Let\'s have some fun.', 'I have a feeling about a jump-float ace today.', 'Let\'s keep it loose. Smiles between points.', 'Whatever they throw at us, we adapt.'],
+    gl: ['I\'ve got your back on every ball.', 'Bad pass? I\'ll make it work. Just swing.', 'We\'re a team today, whatever the score says.', 'Breathe, high five, next point. That\'s us.']
+  };
+  // the match in front of her: after a win or a loss in this event, a big round, a college dual
+  var DL_PRE = {
+    W: [['P', 'That\'s one. Same again.'], ['P', 'Good start. Don\'t let up now.'], ['C', 'Nice win. Same serving plan, same energy.'], ['P', 'We\'re rolling. Keep serving tough.'], ['C', 'Drink something and get out of the sun between matches.']],
+    L: [['P', 'We\'re still alive. Shake off that last one.'], ['P', 'New match, new score. Let\'s go.'], ['C', 'We know what went wrong. Fix the first ball and the rest follows.'], ['P', 'Forget the last match. This one decides our weekend.'], ['C', 'Short memory. Eat something and reset.']],
+    big: [['C', 'This is the round you trained for. Play your game, not the round.'], ['P', 'Win this and we keep playing. That\'s all I need to know.'], ['C', 'Big points go to the team that passes. Pass first.'], ['P', 'Nervous? Good. That means it matters.'], ['C', 'Serve tough at 18 and after. Don\'t give them free points.']],
+    dual: [['C', 'Every court counts in a dual. Win yours and cheer for the rest.'], ['TM', 'Court one is loud today. Let\'s make court two louder.'], ['C', 'Conference points on the line. Play smart.'], ['TM', 'Bus leaves right after. Win fast so we can eat.']],
+    first: [['C', 'First match of the weekend. Find your rhythm early.'], ['P', 'Let\'s get the sand-legs going. Early points matter.'], ['C', 'Check the sun before you serve. Don\'t pass into it blind.'], ['D', 'Have fun out there. And reapply the sunscreen.'], ['M', 'We found seats in the shade. Wave if you see us!']]
+  };
+  // after an event: a title or a dual won (w), a deep run (c), out early or a dual lost (o)
+  var DL_AFT_PT = {
+    fb: { w: 'That\'s what I\'m talking about! We need a bigger trophy shelf.', l: 'I\'m so mad right now. Give me ten minutes, then we talk.' },
+    ic: { w: 'Good weekend. We did our jobs.', l: 'We\'ll watch the film. It\'s fixable.' },
+    ge: { w: 'The plan worked because we stuck to it.', l: 'We drifted from the plan on the big points. That\'s on both of us.' },
+    wh: { w: 'All those early mornings. That\'s what this was.', l: 'Back on the sand Monday. We fix it with reps.' },
+    pf: { w: 'We won, and I still want three of my sets back.', l: 'I keep replaying the last point. I should have set it tighter.' },
+    cp: { w: 'Winning never gets old. Never.', l: 'I hate this feeling. Good. Let\'s use it.' },
+    fs: { w: 'Best weekend ever. Tacos to celebrate?', l: 'Eh, the sand\'s still warm. We\'ll get the next one.' },
+    gl: { w: 'I\'m so proud of you. Of us.', l: 'Hey. We lost together, we bounce back together.' }
+  };
+  var DL_AFT = {
+    w: [['C', 'That\'s a title. Enjoy tonight. Film on Monday.'], ['C', 'You won it in the long rallies, not the easy ones.'], ['M', 'Pizza\'s on us next time you\'re home, champ.'], ['D', 'I lost my voice watching the final. Worth it.'], ['OC', 'Saw the result. Told you that serve would win you things.'], ['C', 'Remember how this feels when training gets boring.']],
+    c: [['C', 'A deep run. The last match showed us exactly what to train.'], ['C', 'Close hurts because you were close. Bring that feeling to Tuesday.'], ['M', 'So proud of you. That last match was so close.'], ['D', 'One more round next time. You\'re right there.'], ['C', 'You played the best teams here even. That\'s progress.']],
+    o: [['C', 'Not our weekend. We\'ll find out why on film.'], ['C', 'Early exits happen to everyone. What you do this week matters more.'], ['D', 'Tough day. Call me if you want to not talk about it.'], ['M', 'You\'ll get them next time. Drink some water, okay?'], ['C', 'We lost the serve-receive battle. That\'s a fixable problem.']]
+  };
+  // the event card before she enters (3A)
+  var DL_EVENT = [
+    ['P', 'Brackets are out for {nx}. Let\'s see who we get.'], ['P', 'Pack two towels. Last time the wind put sand in everything.'], ['C', 'Light days before Saturday. Save the legs.'],
+    ['C', 'Hydrate from Thursday, not Saturday morning.'], ['P', '{ra} and {rb} are in the field. Good.'], ['M', 'I booked the hotel by the courts. Early night Friday.'],
+    ['C', 'Pool play is about not losing badly. Play clean.'], ['P', 'I\'ve been dreaming about {nx}. Weird dreams.']
+  ];
+  // ---- training weeks (3B)
+  var DL_SKILL = {
+    serve: [['C', 'Your toss is staying in front of you now. The float is moving.'], ['P', 'That jump float found the seam all week. Keep it.']],
+    pass: [['C', 'Quieter platform. Your passes are landing where I want them.'], ['P', 'Fewer shanks in the wind this week. That\'s the work showing.']],
+    set: [['C', 'Cleaner hands. Not one double-contact call this week.'], ['P', 'Your bump set is so much more hittable now. Thank you.']],
+    hit: [['C', 'You\'re seeing the block now instead of swinging into it.'], ['P', 'Your cut shot is getting nasty. Keep hitting it in practice.']],
+    block: [['C', 'Better timing at the net. You\'re not jumping early on the shots anymore.'], ['P', 'You took away the line all week. The hitters noticed.']],
+    def: [['C', 'You read the hitter\'s shoulder sooner. That\'s why you reach the cut.'], ['P', 'Good pursuit this week. You chased balls you used to watch land.']],
+    mental: [['C', 'You stayed even after mistakes this week. That\'s a skill too.'], ['P', 'I like your reset now. Breathe, look at me, next ball.']]
+  };
+  var DL_TRAIN = [
+    ['C', 'Wind\'s up this week. Perfect for serve receive.'], ['C', 'Hot sand today. Short drills, lots of water.'], ['C', 'Footwork first. Ten minutes of shuffles, then we play.'],
+    ['C', 'Good practice. Go home, eat, sleep.'], ['C', 'Queen of the court to finish. Losers rake the sand.'], ['P', 'Pepper before practice? I\'ll bring the ball.'],
+    ['P', 'My calves are still sore from the sand sprints.'], ['P', 'I watched pro film last night. We should steal their block signals.'], ['P', 'I\'ll stay late if you want to work on the cut shot.'],
+    ['C', 'Sand slows everybody down. The first step decides who gets there.'], ['P', 'Who moved the antenna? My line shot was in. I swear.']
+  ];
+  var DL_INJ = [['C', 'Ice, rest, and no sneaking in reps. I\'ll know.'], ['P', 'I\'m pairing with whoever is free while you\'re out. Hurry back.'], ['M', 'The doctor said rest means rest. Couch time.'], ['C', 'Rehab is training too. Do the boring exercises.'], ['D', 'I rented a movie. Doctor\'s orders.']];
+  var DL_TIRED = [['C', 'Your legs look heavy. Pull back a little this week.'], ['P', 'You look wiped. Early night?'], ['M', 'You fell asleep at dinner. Maybe one less session?'], ['C', 'Tired players get hurt. Sleep is part of the plan.']];
+  // ---- home and school (3D), by stage and age
+  var DL_HOME = {
+    y12: [['M', 'Homework first, then the beach.'], ['D', 'I put a net up in the backyard. It\'s a little crooked.'], ['T', 'Lily, is that you on the club poster in the hallway?'], ['F', 'Movies Friday, or is it a sand day again?'], ['M', 'New water bottle. Try not to leave this one at the courts.'], ['D', 'Your knee pads are in the wash. Sand everywhere. Everywhere.']],
+    y14: [['T', 'Your report on how a jump float moves was really good.'], ['M', 'Report cards came. Nice job keeping up with all the travel.'], ['D', 'I added it up. We drove two thousand miles to tournaments this year.'], ['F', 'Saw the club rankings. You\'re kind of famous now.'], ['M', 'Your little cousins want to know when you\'re going pro.'], ['T', 'You can take the quiz Monday since you\'re away Friday.']],
+    y16: [['M', 'The SAT is the same week as a tournament. We need a plan.'], ['D', 'Driving lessons in the beach parking lot. What could go wrong?'], ['T', 'Colleges will ask about grades too. Keep them up.'], ['F', 'Prom is the week before your big event. You coming?'], ['M', 'Your summer job can wait. Your coach called about extra sessions.'], ['D', 'Your old club shirt doesn\'t fit anymore. You\'re taller than your mom now.']],
+    rcr: [['R', 'We watched your last event. Our head coach would love a call.'], ['D', 'Another college coach emailed. They want to see her serve receive in person.'], ['M', 'Another letter from a college today. It\'s on the fridge.'], ['C', 'College scouts will be at the next event. Don\'t change a thing.']],
+    com: [['D', 'Still can\'t believe you\'re playing in college.'], ['M', 'We bought the sweatshirt. Already.'], ['T', 'Congratulations on committing. Don\'t check out of my class yet.']],
+    col: [['RM', 'Practice at six again? I\'ll be asleep.'], ['PR', 'Your travel letter is fine. Just turn in the lab report.'], ['M', 'Are you eating vegetables? Real ones?'], ['TM', 'Study hall at seven. Bring snacks.'], ['RM', 'There\'s sand in the shower. Again.'], ['D', 'Watched your dual on the school stream. The camera guy loves you.'], ['PR', 'Office hours are open if road trips put you behind.']],
+    pro: [['M', 'Which country are you in this week? I lost track.'], ['D', 'Found the stream at 3 a.m. It kept buffering, but I saw the last set.'], ['OC', 'Your picture is up at the club now. The kids stare at it.'], ['M', 'Call when you land. Doesn\'t matter what time.'], ['D', 'Your old backyard net is still up. Crooked as ever.'], ['OC', 'Saw you on the tour results. Proud of you.']]
+  };
+  // ---- between players (3C): what Lily overhears. 'X' entries name who talks to whom.
+  var DL_TALK = [
+    ['X', '{fr} to {frm}', 'Lily\'s team trains with us this week. Bring your A game.'], ['X', '{frm} to {fr}', 'Your friend serves way too tough for a friend.'],
+    ['X', '{fr} to {frm}', 'Watch {p} at the net. She reads everything.'], ['X', '{p} to {fr}', 'You two are scary in practice. Save some for the tournament.'],
+    ['X', '{ra} to {rb}', 'Lily has been serving the seam all year. Call it early.'], ['X', '{rb} to {ra}', 'Did you see their last score? They\'re getting better.'],
+    ['X', '{ra} to {rb}', 'I want them in the bracket. I want them in the final.'], ['X', '{p} to {ra}', 'See you Saturday. Bring sunscreen. It\'ll be a long one.'],
+    ['X', 'Two players on the next court', 'Who\'s that passer? Nothing hits the sand near her.'], ['X', 'A coach by the scorer\'s table', 'Lily\'s team keeps moving up. Watch them.'],
+    ['X', 'Parents in the stands', 'That\'s Lily. Watch her serve.']
+  ];
+  // ---- the pure half
+  function dlGcd(a, b) { while (b) { var t = a % b; a = b; b = t; } return a; }
+  // the k-th line of list L at place key: consecutive k never give the same line, and any n in a row give all n
+  function dlPick(L, key, k) {
+    var n = L.length; if (!n) return null; if (n === 1) return L[0];
+    var h = hashN(key), S = [], s, i;
+    for (s = 1; s < n; s++) if (dlGcd(s, n) === 1) S.push(s);
+    s = S[h % S.length]; i = ((h >>> 8) % n + ((Math.max(0, Math.floor(k || 0)) % n) * s) % n) % n;
+    return L[i];
+  }
+  function dlFill(t, F) { return String(t).replace(/\{(\w+)\}/g, function (m, k) { return F[k] != null && F[k] !== '' ? F[k] : m; }); }
+  // can entry e be said with these facts? its speaker exists and every name it uses is known
+  function dlOk(e, F) {
+    var W = DL_WHO[e[0]]; if (!W) return false;
+    if (e[0] === 'P' && !F.p) return false;
+    if (e[0] === 'C' && !F.coach) return false;
+    if ((e[0] === 'F' || e[0] === 'T') && F.st !== 'youth') return false;
+    return !/\{\w+\}/.test(dlFill(e.slice(1).join(' '), F));
+  }
+  // one line { who, t, s } from list L at place key, counter k
+  function dlLine(L, F, key, k) {
+    var ok = (L || []).filter(function (e) { return dlOk(e, F); }), e = dlPick(ok, F.seed + ':' + key, k); if (!e) return null;
+    var W = DL_WHO[e[0]], x = e.length > 2;
+    var who = x ? dlFill(e[1], F) : W[0] ? F[W[0]] : W[1];
+    if (!x && F.far && (e[0] === 'M' || e[0] === 'D')) who += ', on the phone';
+    return { who: who, t: dlFill(x ? e[2] : e[1], F), s: e[0] };
+  }
+  function dlPtOwn(T, F) { var L = (T[F.pk] || T.gl); return L.map ? L.map(function (t) { return ['P', t]; }) : []; }
+  // before a match (the match-day card)
+  function dlPre(F) {
+    var L = F.dual ? DL_PRE.dual : F.big ? DL_PRE.big : F.last === 'W' ? DL_PRE.W : F.last === 'L' ? DL_PRE.L : DL_PRE.first;
+    if (F.st !== 'youth') L = L.filter(function (e) { return e[0] !== 'M' && e[0] !== 'D'; });   // parents come to youth events, and call later on
+    return dlLine(L.concat(F.dual ? [] : dlPtOwn(DL_PRE_PT, F)), F, 'pre', F.rec);
+  }
+  // after an event (the result card): her partner in her voice, and one more voice
+  function dlAfter(F) {
+    var V = DL_AFT_PT[F.pk] || DL_AFT_PT.gl, out = [];
+    if (F.p && !F.dual) out.push({ who: F.p, t: F.fin === 'w' ? V.w : V.l, s: 'P' });
+    var o = dlLine(DL_AFT[F.fin] || DL_AFT.o, F, 'aft' + F.fin, F.evn); if (o) out.push(o);
+    return out;
+  }
+  // the event card before she enters
+  function dlEvent(F) { return dlLine(DL_EVENT, F, 'ev', F.w); }
+  // a training or recovery week: one line, taking turns between training, home and school, and the players around her
+  function dlWeek(F) {
+    var tr = F.inj ? DL_INJ : F.en != null && F.en < 35 ? DL_TIRED : (F.top && DL_SKILL[F.top] && F.w % 2 ? DL_SKILL[F.top] : DL_TRAIN);
+    var hm = F.st === 'pro' ? DL_HOME.pro : F.st === 'college' ? DL_HOME.col : F.rcr && F.w % 2 ? DL_HOME.rcr : F.com && F.w % 3 === 0 ? DL_HOME.com : F.age >= 16 ? DL_HOME.y16 : F.age >= 14 ? DL_HOME.y14 : DL_HOME.y12;
+    var K = [['tr', tr], ['hm', hm], ['tk', DL_TALK]], j = (F.w + hashN(F.seed + ':wk') % 3) % 3;
+    if (F.inj || (F.en != null && F.en < 35)) j = 0;   // an injury or tired legs come first
+    for (var i = 0; i < 3; i++) { var Q = K[(j + i) % 3], q = dlLine(Q[1], F, Q[0], Math.floor(F.w / 3)); if (q) return q; }
+    return null;
+  }
+  // ---- the page half: facts from a career, and a line drawn
+  function dlFacts(c) {
+    var v = c.partner ? ptView(c) : null, rv = rvViews(c)[0], fv = frView(c), nx = cmNextEvent(), E = c.ev, lw = c.lastWk, top = null, best = 0, k;
+    var first = function (n) { return n ? String(n).split(' ')[0] : ''; };
+    if (lw && lw.xp) for (k in lw.xp) if (DL_SKILL[k] && lw.xp[k] > best) { best = lw.xp[k]; top = k; }
+    var F = { seed: (c.world && c.world.seed) || 1, w: cmAbsW(c), age: c.age, st: c.stage, p: v ? first(v.name) : '', pk: c.partner ? ptPsK(c) : null,
+      coach: c.stage !== 'pro' || cmHasCoach(c), far: c.stage !== 'youth', inj: c.inj || 0, en: c.energy, top: top, nx: nx ? nx.name : (cmEventNow() || {}).name || '',
+      inW: nx ? nx.inW : 0, fr: fv ? fv.first : '', frm: fv ? first(fv.mate) : '', ra: rv ? first(rv.a) : '', rb: rv ? first(rv.b) : '',
+      rcr: c.stage === 'youth' && c.age >= 15 && !c.committed, com: c.stage === 'youth' && !!c.committed, rec: (c.rec.w || 0) + (c.rec.l || 0), evn: Object.keys(c.evDone || {}).length };
+    if (E) {
+      var rd = evRd(E), lg = E.log && E.log.length ? E.log[E.log.length - 1] : null, f = E.finish || '';
+      F.rd = rd; F.big = /Quarterfinal|Semifinal|Final/.test(rd); F.last = lg ? lg.res : ''; F.dual = E.kind === 'dual';
+      F.fin = f === 'Champion' || f === 'Won the dual' ? 'w' : /Runner-up|Semifinalist|3rd place/.test(f) ? 'c' : 'o';
+      if (E.sub) { F.p = first(E.sub.name); F.pk = null; }   // a stand-in partner this event
+    }
+    return F;
+  }
+  function dlHtml(q) { return q ? '<div class="dlq"><b style="color:' + DL_WHO[q.s][2] + '">' + esc(q.who) + '</b> "' + esc(q.t) + '"</div>' : ''; }
   // what the last training week actually gave: XP per skill, level-ups, the practice multiplier, ability progress, energy
   function cmEarnedHtml() {
     var c = CM, L = c.lastWk; if (!L || L.y !== c.year || L.w !== c.week - 1) return '';
@@ -15156,23 +15218,23 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       var rd = evRd(E);
       return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('ball', 12) + ' MATCH DAY</span><span class="tchip" style="background:var(' + (CM_TIERC[E.tier] || '--sand') + ')">' + (CM_TIERL[E.tier] || '') + '</span></div><div class="mdname px">' + esc(E.name.toUpperCase()) + '</div>' + (E.kind === 'dual' ? '' : cmSteps(E)) +
         '<div class="mini">Next: <b>' + rd + '</b> · ' + LENS[evLen(E)].l + (E.sub ? ' · ' + esc(E.sub.name) + (E.fmt === 'kotb' ? ' is her partner this game' : ' is subbing in') : '') + '</div>' +
-        (function () { var O0 = cmNextOpp(), I0 = O0 && O0.idn && OPP_ID[O0.idn]; return stakesHtml(evStakes(E), cmFinTxt(E)) + cmIntroHtml(c, E, O0, rd) + '<div class="scoutmini"><span class="px">NEXT</span><b>' + esc(O0.oppN) + '</b><span>' + (I0 ? esc(I0.n) + '. ' + esc(I0.d) : 'No clear team identity.') + '</span>' + (cmHasCoach(C.cm) ? '<div class="row"><button type="button" class="btn ghost" data-act="hub" data-v="scout">Scouting report</button></div>' : '') + '</div>'; })() +
-        '<div class="row2"><button type="button" class="btn big gobtn" data-act="watch">' + icon('ball', 14) + (BOX ? ' Watch from here' : ' Watch') + '</button><button type="button" class="btn big ghost" data-act="sim">' + (BOX ? 'Skip to result' : 'Sim match') + '</button></div>' + (E.kind === 'dual' ? '' : '<button type="button" class="btn ghost wide" data-act="simall">Sim the rest of the event</button>') + '</section>';
+        (function () { var O0 = cmNextOpp(), I0 = O0 && O0.idn && OPP_ID[O0.idn]; return stakesHtml(evStakes(E), cmFinTxt(E)) + cmIntroHtml(c, E, O0, rd) + dlHtml(dlPre(dlFacts(c))) + '<div class="scoutmini"><span class="px">NEXT</span><b>' + esc(O0.oppN) + '</b><span>' + (I0 ? esc(I0.n) + '. ' + esc(I0.d) : 'No clear team identity.') + '</span>' + (cmHasCoach(C.cm) ? '<div class="row"><button type="button" class="btn ghost" data-act="hub" data-v="scout">Scouting report</button></div>' : '') + '</div>'; })() +
+        (function () { var wb = '<button type="button" class="btn big ' + (gsWatch(c, E) ? 'gobtn' : 'ghost') + '" data-act="watch">' + icon('ball', 14) + (BOX ? ' Watch from here' : ' Watch') + '</button>', sb = '<button type="button" class="btn big ' + (gsWatch(c, E) ? 'ghost' : 'gobtn') + '" data-act="sim">' + (BOX ? 'Skip to result' : 'Sim match') + '</button>'; return '<div class="row2">' + (gsWatch(c, E) ? wb + sb : sb + wb) + '</div>'; })() + (E.kind === 'dual' ? '' : '<button type="button" class="btn ghost wide" data-act="simall">Sim the rest of the event</button>') + '</section>';
     }
     if (E && E.done) {
       var good = E.finish === 'Champion' || E.finish === 'Won the dual';
-      return '<section class="panel result-' + (good ? 'w' : 'l') + '"><div class="resicon">' + icon(E.finish === 'Champion' ? (/nationals|ncaa|finals|olympics/.test(E.tier) ? 'trophy2' : 'trophy') : good ? 'star' : 'flag', 44) + '</div><div class="px resbig">' + esc(E.finish.toUpperCase()) + '</div><div class="mini">' + esc(E.name) + ' · +' + E.pts + ' ranking pts' + (E.prize ? ' · ' + money(E.prize) : '') + '</div>' + (E.kind === 'dual' ? '' : cmSteps(E)) + '<button type="button" class="btn big gobtn" data-act="next">Next week ' + icon('plus', 10) + '</button></section>';
+      return '<section class="panel result-' + (good ? 'w' : 'l') + '"><div class="resicon">' + icon(E.finish === 'Champion' ? (/nationals|ncaa|finals|olympics/.test(E.tier) ? 'trophy2' : 'trophy') : good ? 'star' : 'flag', 44) + '</div><div class="px resbig">' + esc(E.finish.toUpperCase()) + '</div><div class="mini">' + esc(E.name) + ' · +' + E.pts + ' ranking pts' + (E.prize ? ' · ' + money(E.prize) : '') + '</div>' + (E.kind === 'dual' ? '' : cmSteps(E)) + dlAfter(dlFacts(c)).map(dlHtml).join('') + '<button type="button" class="btn big gobtn" data-act="next">Next week ' + icon('plus', 10) + '</button></section>';
     }
     var N = cmEventNow();
     if (N && N.q && !c.inj) {
       var rv = rvViews(c);
       return '<section class="panel matchday"><div class="mdtop"><span class="px">' + icon('flag', 12) + (cmDay(c) < CM_EVDAY ? ' EVENT ON SATURDAY' : ' EVENT TODAY') + '</span><span class="tchip" style="background:var(' + (CM_TIERC[N.tier] || '--sand') + ')">' + (CM_TIERL[N.tier] || '') + '</span></div><div class="mdname px">' + esc(N.name.toUpperCase()) + '</div>' +
         '<div class="mini">' + (N.kind === 'dual' ? 'One match, 2 of 3 sets.' : EV_FMT[N.fmt || 'pool'].d(N.rounds.length, N)) + '</div>' + cmVersus(N) +
-        (rv.length ? '<div class="rivwatch">' + icon('swords', 12) + ' Rivals in the field: ' + rv.map(function (r) { return esc(r.a + ' / ' + r.b); }).join(', ') + '</div>' : '') +
+        (rv.length ? '<div class="rivwatch">' + icon('swords', 12) + ' Rivals in the field: ' + rv.map(function (r) { return esc(r.a + ' / ' + r.b); }).join(', ') + '</div>' : '') + dlHtml(dlEvent(dlFacts(c))) +
         '<div class="row2"><button type="button" class="btn big gobtn" data-act="enter"' + (cmDay(c) < CM_EVDAY ? tipA('Enter', 'The event is on Saturday. Entering now skips the days before it.') : '') + '>Enter</button><button type="button" class="btn big ghost" data-act="skip">Skip, train</button></div></section>';
     }
     var nx = cmNextEvent(), I = CM_INT[c.plan.int];
-    return '<section class="panel"><div class="ptitle px">' + (c.inj ? 'RECOVERY WEEK' : 'TRAINING WEEK') + '</div>' +
+    return '<section class="panel"><div class="ptitle px">' + (c.inj ? 'RECOVERY WEEK' : 'TRAINING WEEK') + '</div>' + (c.retired ? '' : dlHtml(dlWeek(dlFacts(c)))) +
       (N ? '<div class="hint">' + esc(N.name) + ' is this week, but ' + (c.inj ? 'Lily is injured.' : 'she didn\'t qualify (' + esc(cmNeedTxt(N)) + ').') + '</div>' : '') +
       '<div class="plan"><div><span class="mini">Hours</span><b>' + (c.tr ? Math.round(trLoad(c.tr) * 2) / 2 : '-') + ' / ' + trBudgetCM(c) + '</b></div><div><span class="mini">Most time</span><b>' + (c.plan.focus === 'balanced' ? 'Spread out' : SKL[c.plan.focus]) + '</b></div><div><span class="mini">Next event</span><b>' + (nx ? nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : 'Off-season') + '</b></div></div>' +
       '<div class="row2"><button type="button" class="btn big gobtn" data-act="week">' + (c.inj ? 'Rest 1 week' : 'Train 1 week') + '</button><button type="button" class="btn big ghost" data-act="toevent">' + (c.inj ? 'Until healthy' : 'Until next event') + '</button></div>' +
@@ -16145,14 +16207,14 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function bmHtml() {
     var mus = $('musBtn') && $('musBtn').getAttribute('aria-pressed') === 'true';
     return '<span class="bmw"><button type="button" class="bmenu" data-bmenu aria-haspopup="true" aria-expanded="' + BM_OPEN + '" aria-label="Menu, music and visuals"><i></i><i></i><i></i></button>' +
-      (BM_OPEN ? '<span class="bmpop" role="menu"><button type="button" role="menuitem" data-bmi="menu">&#9664; Main menu</button><button type="button" role="menuitemcheckbox" aria-checked="' + mus + '" data-bmi="mus">Music <b>' + (mus ? 'On' : 'Off') + '</b></button><button type="button" role="menuitem" data-bmi="vis">Visuals</button></span>' : '') + '</span>';
+      (BM_OPEN ? '<span class="bmpop" role="menu"><button type="button" role="menuitem" data-bmi="menu">&#9664; Main menu</button><button type="button" role="menuitemcheckbox" aria-checked="' + mus + '" data-bmi="mus">Music <b>' + (mus ? 'On' : 'Off') + '</b></button><button type="button" role="menuitem" data-bmi="vis">Visuals</button><button type="button" role="menuitem" data-bmi="gs">Game settings</button></span>' : '') + '</span>';
   }
   function bmClose() { if (!BM_OPEN) return; BM_OPEN = false; if (C.cm) renderCM(); }
   document.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target : null; if (!t) return;
     if (t.closest('[data-bmenu]')) { BM_OPEN = !BM_OPEN; renderCM(); var b = document.querySelector('#cmHud [data-bmi]'); if (b) b.focus(); return; }
     var it = t.closest('[data-bmi]');
-    if (it) { var k = it.dataset.bmi; if (k === 'mus') { $('musBtn').click(); renderCM(); var m2 = document.querySelector('#cmHud [data-bmi="mus"]'); if (m2) m2.focus(); return; } BM_OPEN = false; renderCM(); $(k === 'menu' ? 'menuBtn' : 'visBtn').click(); return; }
+    if (it) { var k = it.dataset.bmi; if (k === 'mus') { $('musBtn').click(); renderCM(); var m2 = document.querySelector('#cmHud [data-bmi="mus"]'); if (m2) m2.focus(); return; } BM_OPEN = false; renderCM(); if (k === 'gs') { gsOpen(); return; } $(k === 'menu' ? 'menuBtn' : 'visBtn').click(); return; }
     if (BM_OPEN && !t.closest('.bmw')) bmClose();
   });
   document.addEventListener('keydown', function (e) { if (BM_OPEN && e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); bmClose(); var b = document.querySelector('#cmHud [data-bmenu]'); if (b) b.focus(); } }, true);
@@ -16193,16 +16255,19 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var w = Math.round(Math.min(1, Math.abs(d || 0)) * 100);
     return '<span class="htr" aria-hidden="true"><span>' + (d < 0 ? '<i class="dn" style="width:' + w + '%"></i>' : '') + '</span><span>' + (d > 0 ? '<i class="up" style="width:' + w + '%"></i>' : '') + '</span></span>';
   }
+  function cmHudLevel(f, cls) {   // a bar that fills to the level, 0 to 1: the cap is the right end
+    return '<span class="hlv' + (cls ? ' ' + cls : '') + '" aria-hidden="true"><i style="width:' + Math.round(Math.max(0, Math.min(1, f)) * 100) + '%"></i></span>';
+  }
   function cmHudStats(c, E, S) {
     var W = c.wk0 && c.wk0.w === cmAbsW(c) ? c.wk0 : null, sgn = function (x) { return x > 0 ? '+' + x : '' + x; };
     var dE = W ? E - W.e : 0, dM = W ? S.bal - W.m : 0, dI = W ? W.inj - (c.inj || 0) : 0;
-    var st = function (ic, nm, val, tip, d, cls) { return '<span class="hst' + (cls ? ' ' + cls : '') + ' tt" tabindex="0"' + tipA(nm, tip) + '>' + icon(ic, 16) + '<span class="hv"><span class="sr">' + nm + ' </span><b>' + val + '</b>' + cmHudTrend(d) + '</span></span>'; };
+    var st = function (ic, nm, val, tip, d, cls, lv) { return '<span class="hst' + (cls ? ' ' + cls : '') + ' tt" tabindex="0"' + tipA(nm, tip) + '>' + icon(ic, 16) + '<span class="hv"><span class="sr">' + nm + ' </span><b>' + val + '</b>' + (lv === undefined ? cmHudTrend(d) : cmHudLevel(lv, cls)) + '</span></span>'; };
     var wk = function (x, u) { return W ? (x ? ' This week: ' + x + u + '.' : ' No change this week.') : ''; };
     var mn = S.key === 'bud' ? 'Club budget' : S.key === 'nil' ? 'NIL' : 'Prize money';
     return '<div class="bstats">' +
-      st('bolt', 'Energy', E, E + ' of 100 now.' + wk(dE ? sgn(dE) : 0, '') + ' See [[energy]].', dE / 30, E < 25 ? 'bad' : E < 45 ? 'warn' : '') +
-      (c.inj ? st('heart', 'Health', c.inj + ' wk', 'Injured: ' + esc(cmInjName(c)) + '. Out ' + c.inj + ' more week' + (c.inj > 1 ? 's' : '') + '. Training turns into recovery until then.', dI ? (dI > 0 ? 0.6 : -1) : 0, 'bad')
-        : st('heart', 'Health', 'Fit', 'Healthy: no injuries.' + (W && W.inj ? ' Back from injury this week.' : '') + ' Keep the [[injury]] risk down with [[recovery]] hours and by staying near the [[budget|hours budget]].', W && W.inj ? 1 : 0)) +
+      st('bolt', 'Energy', E, E + ' of 100 now.' + wk(dE ? sgn(dE) : 0, '') + ' See [[energy]].', 0, E < 25 ? 'bad' : E < 45 ? 'warn' : '', E / 100) +
+      (c.inj ? st('heart', 'Health', c.inj + ' wk', 'Injured: ' + esc(cmInjName(c)) + '. Out ' + c.inj + ' more week' + (c.inj > 1 ? 's' : '') + '. Training turns into recovery until then.', 0, 'bad', 1 - c.inj / 5)
+        : st('heart', 'Health', 'Fit', 'Healthy: no injuries.' + (W && W.inj ? ' Back from injury this week.' : '') + ' Keep the [[injury]] risk down with [[recovery]] hours and by staying near the [[budget|hours budget]].', 0, '', 1)) +
       st('coin', mn, money(S.bal), S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '.' + (W && dM ? ' This week: ' + (dM > 0 ? '+' : '-') + money(Math.abs(dM)) + '.' : W ? ' No change this week.' : '') + ' ' + S.intro + ' ' + S.tip, dM ? (dM > 0 ? 1 : -1) * Math.min(1, Math.abs(dM) / Math.max(100, Math.abs(W.m) * 0.5)) : 0) +
       '</div>';
   }
@@ -16454,8 +16519,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!CLK.on) return;
     if (!c || c.retired) { CLK.on = false; return; }
     if (CLK.down) return;   // a press is half way down: a redraw now would swallow the click
-    var h = clkHeld(c); if (h !== CLK.held) { CLK.held = h; clkDraw(); }
-    if (h) { if (BOX) boxDraw(); return; }
+    var h = clkHeld(c); if (h !== CLK.held) { CLK.held = h; clkDraw(); if (h && BOX) boxDraw(); }   // draw the box when the hold starts, not on every tick (that rebuilt it 25 times a second)
+    if (h) return;
     if (c.ev && !c.ev.done) { clkBoxTick(c, dt); return; }
     CLK.acc += dt; var per = CLK_MS[CLK.sp - 1]; if (CLK.acc < per) return;
     CLK.acc = Math.min(CLK.acc - per, per);
@@ -16525,7 +16590,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // one clock tick on a match day
   function clkBoxTick(c, dt) {
     boxStale();
-    if (!BOX) { CM = c; cmDice(c, function () { cmPlay('box'); }); return; }
+    if (!BOX) { CM = c; if (!gsWatch(c, c.ev)) { cmPlay(false); return; } cmDice(c, function () { cmPlay('box'); }); return; }   // a match she isn't set to watch is played out at once (Game settings)
     var M = BOX.M;
     if (BOX.k >= M.rallies.length) { BOX.end += dt; if (BOX.end > 1500) cmBoxEnd(); return; }
     BOX.acc += dt; var per = BOX_MS[CLK.sp - 1]; if (BOX.acc < per) return;
@@ -17345,8 +17410,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function coScOf(c, p) { var x = c.coach.sc && c.coach.sc[p.i]; return x && x.y === c.world.y ? x : null; }
   function coScSet(c, p) { var co = c.coach; if (!co.sc) co.sc = {}; if (!co.sc[p.i] || co.sc[p.i].y !== c.world.y) co.sc[p.i] = { y: c.world.y }; return co.sc[p.i]; }
   // scouting time left this week (it refills by itself: the count belongs to its week)
-  function coApLeft(c) { var a = c.coach.ap; return a && a.w === wdWk(c.year, c.week) ? Math.max(0, CO_REC.ap - a.n) : CO_REC.ap; }
-  function coApUse(c) { var wk = wdWk(c.year, c.week), co = c.coach; if (!co.ap || co.ap.w !== wk) co.ap = { w: wk, n: 0 }; if (co.ap.n >= CO_REC.ap) return false; co.ap.n++; return true; }
+  function coApLeft(c) { var a = c.coach.ap; return a && a.w === wdWk(c.year, c.week) ? Math.max(0, CO_REC.ap + (a.x || 0) - a.n) : CO_REC.ap; }   // (x: a scouting trip's extra time, src/36l)
+  function coApUse(c) { var wk = wdWk(c.year, c.week), co = c.coach; if (!co.ap || co.ap.w !== wk) co.ap = { w: wk, n: 0 }; if (co.ap.n >= CO_REC.ap + (co.ap.x || 0)) return false; co.ap.n++; return true; }
   function coSigned(c) { return c.coach.yes.map(function (id) { return wdById(c.world, id); }).filter(function (p) { return p; }); }
   function coIsSigned(c, p) { return c.coach.yes.indexOf(p.i) >= 0; }
   // her interest in you against the bar she sets: { v, bar, yes, parts: [[what, points]] }. Reads only; no dice.
@@ -17359,6 +17424,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var n = 0, w = 0; co.pairs.forEach(function (pr) { n += (pr.w || 0) + (pr.l || 0); w += pr.w || 0; });
     if (n >= CO_REC.recMin) add('Your pair\'s results (' + w + '-' + (n - w) + ')', clamp((w / n - 0.5) * CO_REC.rec, CO_REC.recLo, CO_REC.recHi));
     if (sc && sc.s) add('You came to watch her', CO_REC.scout);
+    if (sc && sc.v) add(col ? 'Her official visit' : 'You visited her family', CO_BUY.visit.v);   // (paid for, src/36l)
     if (sc && sc.p) { var P = CO_PITCH.filter(function (x) { return x[0] === sc.p; })[0]; if (P) add('Your pitch: ' + P[1], clamp((T.tr[P[2]] - 10) * CO_REC.pitch, CO_REC.pitchLo, CO_REC.pitchHi)); }
     var best = null; coSigned(c).forEach(function (q) { if (q === p || q.by !== p.by) return; var v = psFit(T.k, coPs(c, q).k); if (!best || v > best.v) best = { v: v, q: q }; });
     if (best && best.v) add(best.v > 0 ? 'She would click with ' + coFirst(best.q) : 'She would clash with ' + coFirst(best.q), best.v * CO_REC.mate);
@@ -17425,7 +17491,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var at = coAt(c, pr), out = pr.st[0].inj > 0 || pr.st[1].inj > 0;
     coDice(c, function () {
       ps.forEach(function (p, i) {
-        var st = pr.st[i], o = { lift: coLift(coTrainMul(c, p, st, pr)), risk: coRisk(at.phy), tire: 2 - coAtMul(at.phy) };
+        var st = pr.st[i], o = coBuyO(c, pr, wk, { lift: coLift(coTrainMul(c, p, st, pr)), risk: coRisk(at.phy), tire: 2 - coAtMul(at.phy) });   // (what he pays for: camps, video, courts, src/36l)
         var was = st.inj > 0, r = fpTrainWeek(p, st, coFoPlan(pr, i), coAge(c, p), wkN / 52 - 0.5, B, ev, o); lw.ups[i] = r.ups; lw.hurt[i] = r.hurt;
         if (!ev && !was) coMoAdd(st, coLoadMo(c, p, pr.tr, B));   // a Workhorse likes a full week and a Free spirit a light one (Stage 6)
         coMoAdd(st, (CO_MO.rest + (at.mot - CO_AT0) * CO_MO.mot - coMo(st)) * CO_MO.back - (r.hurt ? CO_MO.hurt : 0) - (st.e < CO_MO.tiredE ? CO_MO.tired : 0));
@@ -17436,9 +17502,19 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (!out) { coChem(c, pr, 'com', PT_CP.week.com); coChem(c, pr, 'tru', PT_CP.week.tru); }
     if (!ev) coChem(c, pr, 'rhy', out ? PT_CP.apart : PT_CP.day * PT_SH.cap.youth);
     pr.lw = lw;
+    coCampEnd(c, pr, wk, ev);
     coCtlWeek(c, pr, wk, ev);
     var bits = ps.map(function (p, i) { return lw.hurt[i] ? coFirst(p) + ' is hurt, out ' + lw.hurt[i] + ' wk' + (lw.hurt[i] > 1 ? 's' : '') : lw.ups[i].length ? coFirst(p) + ' +' + lw.ups[i].join(', +') : ''; }).filter(function (x) { return x; });
-    if (bits.length) coNews(c, 'Training: ' + bits.join(' · '));
+    if (bits.length) coDigest(c, wk, bits.join(' · '));
+  }
+  // the week's training in the inbox (Eli's pick 3B, Dec 17): one message a week for all the pairs, a line each, and only the
+  // last few weeks are kept, so a season's news (goals, matches, a pair leaving) is not pushed out by training lines
+  var CO_DIGEST = 3;
+  function coDigest(c, wk, line) {
+    var N = (c.news || []).filter(function (x) { return x.tw === wk; })[0];
+    if (N) { N.t += '\n' + line; return; }
+    coNews(c, 'Training this week:\n' + line); c.news[0].tw = wk;
+    var n = 0; c.news = c.news.filter(function (x) { return !x.tw || ++n <= CO_DIGEST; });
   }
   /* ---- Stage 3: the pair's matches. In their age group's events the pair's own matches are played by the match engine
      (the world's formula still plays everyone else's). Each match has its own seeded dice; nothing else's dice move. ---- */
@@ -18007,7 +18083,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       '<div class="pcard">' + sprC(cmWdLook(p), tok('--up'), 'idle', 'big', 1, 1) + '<div class="pinfo"><div class="dname">' + esc(p.n) + '</div><div class="mini">Age ' + (W.y - p.by) + ' · born ' + p.by + ' · ' + coTypeL(p) + '</div><div>' + coPsBadge(T) + '</div><div class="ovrbig px">' + coRateTxt(c, p) + '<small>OVR</small></div></div></div></section>' +
       '<section class="panel">' + coHead('flag', 'Interest', 'She signs when her interest in you reaches what she needs. What she needs comes from her place in her age group. Her interest is the sum of the lines below: nothing is rolled.') +
       '<div class="cotr"><span>' + (sg ? 'Signed' : I.yes ? 'Ready to sign' : 'Not yet') + '</span>' + coMeter(I) + '<b>' + I.v + ' / ' + I.bar + '</b></div>' + parts +
-      '<div class="corow">' + coApHtml(c) + '</div><div class="seg cochips"><button type="button" class="btn ghost" data-co="scout" data-id="' + p.i + '"' + (sc.s || !ap || sg ? ' disabled' : '') + tipA('Watch her play', 'One piece of scouting time. You learn her five traits and her exact rating, and she notices you came: +' + CO_REC.scout + ' interest.') + '>' + (sc.s ? 'Watched' : 'Watch her play') + '</button>' + pitch + '</div>' +
+      '<div class="corow">' + coApHtml(c) + '</div><div class="seg cochips"><button type="button" class="btn ghost" data-co="scout" data-id="' + p.i + '"' + (sc.s || !ap || sg ? ' disabled' : '') + tipA('Watch her play', 'One piece of scouting time. You learn her five traits and her exact rating, and she notices you came: +' + CO_REC.scout + ' interest.') + '>' + (sc.s ? 'Watched' : 'Watch her play') + '</button>' + pitch + coVisitBtn(c, p) + '</div>' +
       '<div class="seg cochips costep"><button type="button" class="btn" data-co="sign" data-id="' + p.i + '"' + (sg || !I.yes || room <= 0 ? ' disabled' : '') + tipA('Sign her', sg ? 'She is in your squad.' : room <= 0 ? (coIsCol(c) ? 'Your class is full: ' + coSquadMax(c) + ' recruits a season.' : 'Your squad is full: ' + coSquadMax(c) + ' signed players can wait at once.') : I.yes ? (coIsCol(c) ? 'She commits to ' + coSchoolN(c) + ' and arrives when the season turns.' : 'She joins your squad and waits there until you pair her with a player born in ' + p.by + '.') : 'Her interest is ' + (I.bar - I.v) + ' short of what she needs.') + '>' + (sg ? 'Signed' : I.yes ? 'Sign her' : 'Needs ' + (I.bar - I.v) + ' more') + '</button>' + (sg ? '<button type="button" class="btn ghost" data-co="release" data-id="' + p.i + '">Release</button>' : '') + '</div></section>' +
       '<section class="panel">' + coHead('star', 'Personality', 'Her type is plain to see. Her five traits you learn by watching her play.') +
       '<div class="copsrow">' + coRingSvg(T.k, '') + '<div><div class="copsd">' + esc(T.d) + '<div class="mini">Clicks with ' + coAnd(psList(T.k, 1)) + ' · Clashes with ' + coAnd(psList(T.k, -1)) + '</div></div>' +
@@ -18035,12 +18111,12 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     }).join('');
     return '<section class="panel">' + coHead('cal', 'Season ' + c.year, coJob(c) === 'pro' ? 'The tour events your pair is in line for by its place on the entry list today: one event a week, Friday to Sunday in real life and played on Saturday here. The tour\'s list decides who plays, so there is nothing to enter, but you can sit them out: left alone they play about four weeks in five, every match costs energy, and a tired pair plays worse. As their results move them up the list, bigger events open.' : coIsCol(c) ? 'Your team\'s season: a dual against another school every week from week ' + CM_CAL.college.duals.from + ' to ' + CM_CAL.college.duals.to + ', then the college events for pairs. Everything is played on Saturday. Left alone, a pair gets into an event by the world\'s own draw; Enter puts it in for certain and Sit out keeps it home.' : 'The ' + (P ? 'events of your pair\'s age group' : coDivSel + ' events') + ' this season. Events are played on Saturday. Left alone, a pair is entered by the world\'s own draw: fields are drawn from teams near the event\'s level, so they do not play every one. Enter puts them in a Local or Regional event for certain; Sit out keeps them home to train.') +
       '<div class="corow"><b>' + CO_DAYS[cmDay(c)] + '</b><span class="mini">week ' + c.week + ' of 52 · ' + cmMon(c.week) + ' ' + c.year + '</span></div>' + coStepBtns(c) +
-      '<div class="seg cochips">' + coStopBtn(c) + '</div></section>' +
+      '<div class="seg cochips">' + coStopBtn(c) + '</div></section>' + coSeasonPlanHtml(c) +
       '<section class="panel">' + coHead('trophy', 'Events', 'This season\'s events, first to last.') + pick + coPairPick(c) + '<div class="colist">' + (rows || '<div class="mini">No events for this age group.</div>') + '</div></section>';
   }
   // who "sent" a line in the coach's inbox
   function coWho(t) {
-    if (/^Training/.test(t)) return ['Training', '#2E9E5B'];
+    if (/^Training|training camp/.test(t)) return ['Training', '#2E9E5B'];
     if (/^(Won|Lost) |^Dual: /.test(t)) return ['Scoreboard', '#1F8FC4'];
     if (/ said yes| signed with you|released from your squad|left your squad|has committed to|has arrived at|turned pro instead|not going on to play|had no place left/.test(t)) return ['Recruiting', '#7A7F99'];
     if (/^You are (the head coach|an assistant coach)|has let you go|the school\'s goal|wants you as/.test(t)) return ['Athletics office', '#C9921C'];
@@ -18231,6 +18307,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       ps.forEach(function (p, i) { var st = V.st[i]; if (st.inj) L.push(wlItem(esc(coFirst(p)) + ' is hurt', 'Out ' + st.inj + ' wk' + (st.inj > 1 ? 's' : ''), at, 'squad', 'hot')); else if (st.e < 30) L.push(wlItem(esc(coFirst(p)) + ': low energy', Math.round(st.e) + ' of 100', at, 'train', 'warn')); });
     });
     if (P && coPairable(c).length && co.pairs.length < coPairsMax(c)) L.push(wlItem('A new pair', 'Two can be paired', at, 'squad', 'warn'));
+    L.push(coPlanNudge(c));   // a season not planned, a goal not agreed (src/36m)
     if (nx && !w) L.push(wlItem(esc(nx.name), nx.inW ? 'in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : 'this Saturday', at, 'cal'));
     return L.join('');
   }
@@ -18375,7 +18452,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   var CO_CAR = {
     lvMax: 25, lv0: 60, lvStep: 40,            // level L to L + 1 takes lv0 + lvStep * L experience
     xpWeek: 2, xpMatch: 1, xpWin: 2, xpUp: 3, xpFin: 0.1,   // a pair's training week, a match, a win, a rating point a player gains, a finish (per ranking point)
-    repFin: 0.01, repMin: 30, repFade: 0.15, repGoal: 3, repMiss: -3, repSteps: [30, 65],   // a finish worth repMin ranking points or more counts
+    repFin: 0.008, repMin: 30, repFade: 0.12, repGoal: 3, repMiss: -3, repSteps: [30, 65],   // a finish worth repMin ranking points or more counts
+    repTitle: 1,                               // any title adds this on top of its finish (Eli's pick 1C, Dec 17; with repFin 0.008 a local title is 1.8, was 1)
+    repUp: { c: 1.5, p: 2 }, repUpYrs: 2,      // a player he coached reaches college, or the pro tour (1C): full credit for a player he had 2 seasons or more
+    goalRep: { s: 2, h: 5 },                   // a goal met, by the one agreed with the family: the safer or the harder (5C); a goal set before has repGoal
     cash0: 2000, fee: [120, 180, 260],         // a pair's weekly fee by reputation step: two sessions at $60, $90 and $130 (docs/realism.md 6h)
     trv: { local: 40, regional: 250, nationals: 900 },   // the coach's own trip to an event, per pair
     help: 300, helpShare: 0.5, helpBack: 1200, // an assistant: weekly wage, the extra coaching he adds, the cash needed to hire one
@@ -18428,7 +18508,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // ---- money
   function coCash(c) { return c.coach.cash == null ? CO_CAR.cash0 : c.coach.cash; }
   function coLed(c) { var co = c.coach; if (!co.led || co.led.y !== c.year) co.led = { y: c.year, fee: 0, pay: 0, trv: 0, help: 0 }; return co.led; }
-  function coPay(c, k, n) { if (!n) return; var co = c.coach, L = coLed(c), out = k === 'trv' || k === 'help'; L[k] = (L[k] || 0) + n; co.cash = coCash(c) + (out ? -n : n); }
+  function coPay(c, k, n) { if (!n) return; var co = c.coach, L = coLed(c), out = k === 'trv' || k === 'help' || k === 'buy'; L[k] = (L[k] || 0) + n; co.cash = coCash(c) + (out ? -n : n); }
   function coFee(c) { return CO_CAR.fee[coRepStep(c)]; }
   function coHelpCan(c) { return !c.coach.asst && !coPaid(c) && coCash(c) >= CO_CAR.helpBack; }   // a college team's staff is the school's
   function coHelpSet(c, on) {
@@ -18445,11 +18525,28 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var W = c.world, T = wdTeams(W, wdLvl(ps[0], W.y), W.y), o = (ps[0].o + ps[1].o) / 2, above = T.filter(function (t) { return t.o > o && t.p.indexOf(ps[0]) < 0; }).length;
     return T.length > 1 ? clamp(above / (T.length - 1), 0, 1) : 1;
   }
+  // the steps a goal can be set at, easiest first: the standing table's own, with one more at each end (5C)
+  var CO_GOALLAD = [30, 45, 70, 100, 126, 135, 180], CO_GOALLADP = [20, 33, 50, 63, 83, 92];
+  // the two goals the family can agree to: one step under where the pair stands (safer) and one over it (harder)
+  function coGoalOpts(c, pr, base) {
+    var L = coLvl(c, pr) === 'p' ? CO_GOALLADP : CO_GOALLAD, i = L.indexOf(base); if (i < 0) i = 0;
+    return { s: L[Math.max(0, i - 1)], h: L[Math.min(L.length - 1, i + 1)] };
+  }
   function coGoalSet(c, pr) {
     var f = coStand(c, pr), BY = coLvl(c, pr) === 'p' ? CO_PRO.goalBy : CO_GOALBY, g = BY.filter(function (x) { return f <= x[0]; })[0] || BY[BY.length - 1];   // a pro pair's goal is a finish on the tour (src/36j)
-    pr.goal = { y: c.year, s: g[1] }; pr.sb = 0;
+    var O = coGoalOpts(c, pr, g[1]);
+    pr.goal = { y: c.year, s: O.s, b: g[1], k: 's' }; pr.sb = 0;   // the family's own pick until the coach agrees another: the safer one
     return pr.goal;
   }
+  // agree the season's goal with the family (or the pro pair): 's' safer or 'h' harder, until their first event of the season
+  function coGoalCan(c, pr) { var g = pr.goal; return !!g && g.y === c.year && !!g.b && !g.lk && !coIsCol(c) && !coDayHeld(c); }
+  function coGoalPick(c, pr, k) {
+    if ((k !== 's' && k !== 'h') || !coGoalCan(c, pr)) return false;
+    var g = pr.goal; g.k = k; g.s = coGoalOpts(c, pr, g.b)[k]; g.ok = 1;
+    return true;
+  }
+  // what a met goal is worth: the harder one more (a goal set before this rule: as it was)
+  function coGoalRep(g) { return g && g.b ? CO_CAR.goalRep[g.k === 'h' ? 'h' : 's'] : CO_CAR.repGoal; }
   function coGoalMet(pr) { return !!pr.goal && (pr.sb || 0) >= pr.goal.s; }
   // ---- the record book and the players he coached
   function coBook(c) { var co = c.coach; if (!co.book) co.book = { w: 0, l: 0, t: [0, 0, 0], bf: 0, met: 0, miss: 0, ss: [] }; return co.book; }
@@ -18464,8 +18561,24 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // a pair is over (coEnd): both players go on the list of players he coached
   function coCarEnd(c, pr, ps) {
     var co = c.coach; if (!co.leg) co.leg = [];
-    ps.forEach(function (p, i) { if (!p) return; co.leg.unshift({ i: p.i, n: p.n, y0: pr.p0 ? pr.p0[i] : pr.y0, y1: c.world.y, o0: pr.o0 ? pr.o0[i] : p.o, o1: p.o, bf: pr.bf || 0, t: pr.t || 0 }); });
+    ps.forEach(function (p, i) { if (!p) return; co.leg.unshift({ i: p.i, n: p.n, y0: pr.p0 ? pr.p0[i] : pr.y0, y1: c.world.y, o0: pr.o0 ? pr.o0[i] : p.o, o1: p.o, bf: pr.bf || 0, t: pr.t || 0, s: coLegLv(pr, p) }); });
     if (co.leg.length > CO_CAR.leg) co.leg.length = CO_CAR.leg;
+  }
+  // ---- players sent on (Eli's pick 1C): a player he coached who later reaches college or the pro tour lifts his name once
+  // for each. A leg entry's s is the level she played at with him, up the level she has reached since (y, c, p).
+  var CO_LEGLV = ['y', 'c', 'p'];
+  function coLegLv(pr, p) { return pr.sl || p.st; }   // (pr.sl: the level the pair played at in its last week with him)
+  function coLegUp(c) {
+    var co = c.coach, seen = {}; (co.leg || []).forEach(function (e) {
+      var p = wdById(c.world, e.i), now = p ? CO_LEGLV.indexOf(p.st) : -1, was = CO_LEGLV.indexOf(e.s);
+      if (was < 0 || seen[e.i]) { if (now > was || was < 0) e.s = now >= 0 ? p.st : 'x'; return; }   // a player from a save before this rule: today's level is where she starts, nothing is paid for the past (and a player he coached in two pairs counts once)
+      seen[e.i] = 1;
+      if (now <= was) return;
+      e.s = p.st;
+      var m = clamp(((e.y1 || 0) - (e.y0 || 0)) / CO_CAR.repUpYrs, 0, 1); if (!m) return;   // the seasons he had her: full credit from repUpYrs, none for under a season
+      if (now >= 1 && was < 1) { coRepAdd(c, CO_CAR.repUp.c * m); if (now < 2) coNews(c, p.n + ', who you coached, now plays college beach volleyball. Your name grows with hers.'); }
+      if (now >= 2) { coRepAdd(c, CO_CAR.repUp.p * m); coNews(c, p.n + ', who you coached, has made the pro tour. Your name grows with hers.', true); }
+    });
   }
   // a match of a pair's is counted (coMatchApply)
   function coCarMatch(c, win) { var B = coBook(c); if (win) B.w++; else B.l++; coXpAdd(c, CO_CAR.xpMatch + (win ? CO_CAR.xpWin : 0)); }
@@ -18473,7 +18586,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function coCarFinish(c, pr, tier, fin, name) {
     var pts = wdPtsOf(tier, fin), B = coBook(c), ti = ['local', 'regional', 'nationals'].indexOf(tier);
     coXpAdd(c, pts * CO_CAR.xpFin);
-    if (pts >= CO_CAR.repMin) coRepAdd(c, pts * CO_CAR.repFin);
+    if (pts >= CO_CAR.repMin) coRepAdd(c, pts * CO_CAR.repFin + (fin === 'champ' ? CO_CAR.repTitle : 0));
+    if (pr.goal && pr.goal.y === c.year) pr.goal.lk = 1;   // the season's first event is played: the goal agreed with the family is set
     coPay(c, 'trv', CO_CAR.trv[tier] || 0);
     if (coJob(c) === 'pro') coPay(c, 'cut', coProCut(tier, fin));   // his share of what the finish pays the pair (src/36j)
     pr.sb = Math.max(pr.sb || 0, pts); pr.bf = Math.max(pr.bf || 0, pts);
@@ -18487,15 +18601,18 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     co.pairs.forEach(function (pr) {
       coCarPair(c, pr);
       var ps = coPlayers(c, pr); if (!ps) return;
+      pr.sl = ps[0].st;
       coXpAdd(c, CO_CAR.xpWeek);
       ps.forEach(function (p, i) { var o = Math.floor(p.o); if (o > pr.hi[i]) { coXpAdd(c, (o - pr.hi[i]) * CO_CAR.xpUp); pr.hi[i] = o; } });
     });
     if (n && !coPaid(c)) coPay(c, 'fee', n * coFee(c));
     coPay(c, 'pay', coSalary(c));
     if (co.asst) { coPay(c, 'help', CO_CAR.help); if (coCash(c) < 0) { delete co.asst; coNews(c, 'You could not pay your assistant coach, and he has left the staff.', true); } }
+    coSubWeek(c);   // video and courts (src/36l)
     var floor = coRepFloor(c); if (coRep(c) > floor) co.rep = Math.round(Math.max(floor, coRep(c) - CO_CAR.repFade) * 100) / 100;
     // a signed player who waits weighs you again each week: well under what she needs now, she leaves
     co.yes.slice().forEach(function (id) { var p = wdById(c.world, id); if (!p || !coFree(p)) return; var I = coInterest(c, p); if (I.v < I.bar - CO_CAR.slack) { co.yes.splice(co.yes.indexOf(id), 1); coNews(c, p.n + ' has had second thoughts and left your squad. Her interest in you fell well under what she needs.'); } });
+    coLegUp(c);
     coOfferCheck(c);
   }
   // the job on offer: { job, sc (the school, for a college job) }, or null
@@ -18530,7 +18647,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     co.pairs.slice().forEach(function (pr) {
       var ps = coPlayers(c, pr), nm = ps ? coFirst(ps[0]) + ' and ' + coFirst(ps[1]) : 'Your pair', pro = coJob(c) === 'pro';
       if (pr.goal && pr.goal.y === y) {
-        if (coGoalMet(pr)) { B.met++; pr.miss = 0; coRepAdd(c, CO_CAR.repGoal); if (pr.st) pr.st.forEach(function (st) { coMoAdd(st, CO_MO.champ); }); coNews(c, nm + ' met the season\'s goal (' + coGoalL(pr.goal.s) + '). ' + (pro ? 'They are pleased with their coach.' : 'The families are pleased.'), true); }
+        if (coGoalMet(pr)) { B.met++; pr.miss = 0; coRepAdd(c, coGoalRep(pr.goal)); if (pr.st) pr.st.forEach(function (st) { coMoAdd(st, CO_MO.champ); }); coNews(c, nm + ' met the season\'s goal (' + coGoalL(pr.goal.s) + '). ' + (pro ? 'They are pleased with their coach.' : 'The families are pleased.'), true); }
         else {
           B.miss++; pr.miss = (pr.miss || 0) + 1; coRepAdd(c, CO_CAR.repMiss);
           if (pr.miss >= CO_CAR.leave && ps) { coNews(c, nm + ' missed the season\'s goal for the second year running. ' + (pro ? 'They have hired another coach.' : 'Their families have found another coach.'), true); coEnd(c, pr, 'left'); return; }
@@ -18568,7 +18685,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // his job, level, reputation and money
   function coCareerHtml(c) {
     var co = c.coach, L = coLvOf(coXp(c)), n = co.hist.length + co.pairs.length, rs = coRepStep(c), Ld = co.led && co.led.y === c.year ? co.led : { fee: 0, pay: 0, trv: 0, help: 0 };
-    var col = coPaid(c), pro = coJob(c) === 'pro', net = (Ld.fee || 0) + (Ld.pay || 0) + (Ld.cut || 0) - (Ld.trv || 0) - (Ld.help || 0), wk = (col ? 0 : co.pairs.length * coFee(c)) + coSalary(c) - (co.asst ? CO_CAR.help : 0);   // (col: a job that pays by the week, college or pro)
+    var col = coPaid(c), pro = coJob(c) === 'pro', net = (Ld.fee || 0) + (Ld.pay || 0) + (Ld.cut || 0) - (Ld.trv || 0) - (Ld.help || 0) - (Ld.buy || 0), wk = (col ? 0 : co.pairs.length * coFee(c)) + coSalary(c) - (co.asst ? CO_CAR.help : 0) - (coBuyOn(c, 'v') ? coBuyP(c, 'video') : 0) - (coBuyOn(c, 'ct') ? coBuyP(c, 'court') : 0);   // (col: a job that pays by the week, college or pro)
     var row = function (lbl, tipH, tipT, bar, val) { return '<div class="cotr cocar"><span class="tt" tabindex="0"' + tipA(tipH, tipT) + '>' + lbl + '</span>' + bar + '<b>' + val + '</b></div>'; };
     var led = function (lbl, v, tipT) { return '<div class="corow"><span class="tt" tabindex="0"' + tipA(lbl, tipT) + '>' + lbl + '</span><span class="mini"></span><b>' + coUsd(v) + '</b></div>'; };
     var off = coDayHeld(c) ? ' disabled' : '';
@@ -18583,6 +18700,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
       (pro || Ld.cut ? led('Prize share', Ld.cut || 0, Math.round(CO_PRO.cut * 100) + '% of what your pair\'s finishes on the tour pay them.') : '') +
       (!col || Ld.trv ? led('Travel', -(Ld.trv || 0), 'Your own trip to each event a pair plays: $' + CO_CAR.trv.local + ' local, $' + CO_CAR.trv.regional + ' regional, $' + CO_CAR.trv.nationals + ' nationals.') : '') +
       (!col || Ld.help ? led('Assistant coach', -(Ld.help || 0), coUsd(CO_CAR.help) + ' a week while one is hired.') : '') +
+      (Ld.buy ? led('Spending', -Ld.buy, 'Camps, video, courts, scouting trips and visits this season. What each one buys is under Spend.') : '') +
       (col ? '</section>' : '<div class="seg cochips"><button type="button" class="btn' + (co.asst ? '' : ' ghost') + '" data-co="asst" data-v="' + (co.asst ? 0 : 1) + '" role="switch" aria-checked="' + !!co.asst + '"' + (off || (!co.asst && !coHelpCan(c)) ? ' disabled' : '') + tipA('Assistant coach', 'An assistant adds half a coach to what your pairs share: two pairs get 75% of you each instead of 50%. One pair already has all of you. He costs ' + coUsd(CO_CAR.help) + ' a week, you need ' + coUsd(CO_CAR.helpBack) + ' in hand to hire him, and he leaves if you cannot pay.') + '>Assistant coach: ' + (co.asst ? 'Hired' : 'None') + '</button></div></section>');
   }
   // each pair's goal for the season
@@ -18590,10 +18708,10 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var co = c.coach; if (coIsCol(c)) return coTeamHtml(c);
     if (!co.pairs.length) return '';
     var pro = coJob(c) === 'pro', GL = pro ? CO_PRO.goals : CO_GOALS;
-    return '<section class="panel">' + coHead('flag', 'Season goals', (pro ? 'Your pair sets a goal for the season from where it stands on the tour' : 'Each pair\'s families set a goal for the season from where the pair stands in its age group') + '. A finish worth as much or more meets it: ' + GL.map(function (g) { return g[1]; }).join(', ') + ', in that order. Met: your reputation rises and the pair is lifted. Missed: your reputation drops, and after two misses in a row the pair leaves you.') +
+    return '<section class="panel">' + coHead('flag', 'Season goals', (pro ? 'You and your pair agree a goal for the season' : 'You and each pair\'s families agree a goal for the season') + ', from where the pair stands: a safer one a step under it, or a harder one a step over it, until their first event of the season. A finish worth as much or more meets it: ' + GL.map(function (g) { return g[1]; }).join(', ') + ', in that order. Met: your reputation rises (+' + CO_CAR.goalRep.s + ' for the safer goal, +' + CO_CAR.goalRep.h + ' for the harder) and the pair is lifted. Missed, either one: your reputation drops ' + (-CO_CAR.repMiss) + ', and after two misses in a row the pair leaves you.') +
       co.pairs.map(function (pr) {
         var g = pr.goal, met = coGoalMet(pr);
-        return '<div class="corow"><b>' + esc(coPairName(c, pr)) + '</b><span class="mini">' + (g ? 'Reach ' + coGoalL(g.s) + (pr.miss ? ' · missed last season' : '') : 'Set at the end of the week') + '</span><span class="' + (met ? 'cogood' : pr.miss ? 'cobad' : '') + '">' + (!g ? '' : met ? 'Met' : (pr.sb || 0) >= GL[0][0] ? 'Best: ' + coGoalL(pro ? coProNear(pr.sb) : coGoalNear(pr.sb)) : 'Not yet') + '</span></div>';
+        return '<div class="corow"><b>' + esc(coPairName(c, pr)) + '</b><span class="mini">' + (g ? 'Reach ' + coGoalL(g.s) + (pr.miss ? ' · missed last season' : '') : 'Set at the end of the week') + '</span><span class="' + (met ? 'cogood' : pr.miss ? 'cobad' : '') + '">' + (!g ? '' : met ? 'Met' : (pr.sb || 0) >= GL[0][0] ? 'Best: ' + coGoalL(pro ? coProNear(pr.sb) : coGoalNear(pr.sb)) : 'Not yet') + '</span></div>' + coGoalPickHtml(c, pr);
       }).join('') + '</section>';
   }
   // the named finish at or under a number of ranking points
@@ -18601,7 +18719,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function coGoalLine(c, pr) {
     if (coIsCol(c)) return coTeamLine(c);
     var g = pr.goal; if (!g) return '';
-    return '<div class="corow"><span class="tt" tabindex="0"' + tipA('Season goal', 'Set ' + (coJob(c) === 'pro' ? 'by the pair from where it stands on the tour.' : 'by their families from where the pair stands.') + ' A finish worth as much or more meets it. All goals are on Office.') + '>Season goal</span><span class="mini">Reach ' + coGoalL(g.s) + '</span><span class="' + (coGoalMet(pr) ? 'cogood' : pr.miss ? 'cobad' : '') + '">' + (coGoalMet(pr) ? 'Met' : pr.miss ? 'Missed last season' : 'Not yet') + '</span></div>';
+    return '<div class="corow"><span class="tt" tabindex="0"' + tipA('Season goal', 'Agreed with ' + (coJob(c) === 'pro' ? 'the pair, from where it stands on the tour' : 'their families, from where the pair stands') + ': a safer goal or a harder one, until their first event of the season. A finish worth as much or more meets it. All goals are on Office.') + '>Season goal</span><span class="mini">Reach ' + coGoalL(g.s) + '</span><span class="' + (coGoalMet(pr) ? 'cogood' : pr.miss ? 'cobad' : '') + '">' + (coGoalMet(pr) ? 'Met' : pr.miss ? 'Missed last season' : 'Not yet') + '</span></div>' + coGoalPickHtml(c, pr);
   }
   // the ladder of jobs, and the offer when there is one
   function coJobBar(c, k) {
@@ -18638,7 +18756,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   function coOfficeHtml(c) {
     var co = c.coach;
-    return coCareerHtml(c) + coSheetHtml(c) + coGoalsHtml(c) + coLadderHtml(c) + coLegacyHtml(c) + coHistHtml(co) +
+    return coCareerHtml(c) + coBuyHtml(c) + coSheetHtml(c) + coGoalsHtml(c) + coLadderHtml(c) + coLegacyHtml(c) + coHistHtml(co) +
       '<section class="panel">' + coHead('gear', 'This save', 'Start over erases this coach and their world. Lily\'s career is not touched.') + '<div class="seg cochips"><button type="button" class="btn ghost" data-co="erase">' + (Date.now() - coEraseAt < 4000 ? 'Press again to erase this coach' : 'Start over') + '</button></div></section>';
   }
   /* ---------- Coach Mode, overhaul Stage 6: the coach's control (docs/coach-mode.md, "Stage 6 as built") ----------
@@ -18859,7 +18977,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     tierA: [60, 52], tierH: [70, 62],     // the reputation an Elite and a Strong school ask of an assistant and of a head coach
     floor: { colA: 40, colH: 50 },        // a college coach's reputation does not fade below this
     max: 6, courts: 5, commits: 3, classN: 18,
-    xpDual: 4, repDual: 0.4, repDualA: 0.2,
+    xpDual: 4, repDual: 0.6, repDualA: 0.3,          // a dual won (Eli's pick 1C, Dec 17: was 0.4 and 0.2)
     goal: [8, 7, 6, 3, 3, 1],             // dual wins of nine the school asks for, by its standing among the six schools (best first): a little under what an ordinary coach gets there
     leave: 2, school: [16, 8, 0]          // what an Elite, Strong and Solid school adds to a recruit's interest
   };
@@ -19248,13 +19366,188 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     return { who: p && q ? p.n + ' and ' + q.n + ' (ranked ' + r + ' on the tour) want you as their coach.' : 'A pro pair wants you as its coach.',
       take: 'You become their coach: ' + coUsd(coProRet(r)) + ' a week and ' + Math.round(CO_PRO.cut * 100) + '% of their prize money. One pair, 25 training hours a week, and their matches on the tour. The pairs you coach now stay behind' + (coJob(c) === 'pro' ? '.' : ', and your squad is released.') };
   }
+  /* ---------- Coach Mode: things to spend money on (Eli's pick 2B, Dec 17; docs/coach-mode.md section 18) ----------
+     Rules only; the screens are src/36m. Five things a coach can buy, each with a price on every rung of the ladder:
+       a training camp   one pair, this week: their training counts for more and they enjoy it      pr.camp (the week booked), pr.campL (the week of the last)
+       video analysis    every session filmed and reviewed, paid by the week: a little more growth   coach.buy.v
+       better courts     deeper, softer sand, paid by the week: fewer training injuries, less wear   coach.buy.ct
+       a scouting trip   this week only: two more pieces of scouting time                           coach.ap.x
+       a home visit      one prospect, once a season: her interest in you rises                     coach.sc[id].v
+     None of it rolls dice. Every price and size is an assumption (docs/realism.md 6h), in one table. */
+  var CO_BUY = {
+    sc: { pair: 1, club: 1.5, colA: 3, colH: 5, pro: 3 },   // prices by job: a college's or a pro pair's is a bigger operation
+    camp: { cost: 400, lift: 2, mo: 3, every: 6 },          // a pair's week; rating points on where her talent settles that week (fpTalent); morale; weeks from one camp of a pair to the next
+    video: { cost: 40, lift: 0.75 },                         // a week; rating points on where every coached player's talent settles
+    court: { cost: 60, risk: 0.8, tire: 0.9 },               // a week; training injury risk and a training week's energy cost, times
+    trip: { cost: 150, ap: 2 },                               // more scouting time this week
+    visit: { cost: 100, v: 6 }                                // interest
+  };
+  function coBuyP(c, k) { return Math.round(CO_BUY[k].cost * (CO_BUY.sc[coJob(c)] || 1)); }
+  function coBuyOn(c, k) { var b = c.coach.buy; return !!(b && b[k]); }
+  // what this week's training gets from his spending (coTrain): fpTrainWeek's lift, risk and tire
+  function coBuyO(c, pr, wk, o) {
+    if (coBuyOn(c, 'v')) o.lift += CO_BUY.video.lift;
+    if (coBuyOn(c, 'ct')) { o.risk *= CO_BUY.court.risk; o.tire *= CO_BUY.court.tire; }
+    if (pr.camp === wk) o.lift += CO_BUY.camp.lift;
+    return o;
+  }
+  // the week's end of a camp: enjoyed if they trained, paid back if they played an event instead (coTrain)
+  function coCampEnd(c, pr, wk, ev) {
+    if (pr.camp !== wk) return;
+    delete pr.camp;
+    if (ev) { coPay(c, 'buy', -coBuyP(c, 'camp')); delete pr.campL; coNews(c, coPairName(c, pr) + ' played an event in their camp week, so the camp was called off and paid back.'); return; }
+    if (pr.st) pr.st.forEach(function (st) { coMoAdd(st, CO_BUY.camp.mo); });
+  }
+  // ---- the camp: one pair, this week, not in a week they are entered in an event or hurt
+  function coCampWhy(c, pr) {
+    var wk = wdWk(c.year, c.week), ps = coPlayers(c, pr);
+    if (!ps) return 'No pair.';
+    if (pr.camp === wk) return 'Booked for this week.';
+    if (coDayHeld(c) || cmDay(c) >= CM_EVDAY) return 'Too late in the week: book a camp by Friday.';
+    if (pr.campL && wk - pr.campL < CO_BUY.camp.every) return 'Their last camp was ' + (wk - pr.campL) + ' week' + (wk - pr.campL > 1 ? 's' : '') + ' ago: one every ' + CO_BUY.camp.every + ' weeks.';
+    if (pr.st && (pr.st[0].inj > 0 || pr.st[1].inj > 0)) return 'One of them is hurt.';
+    if (coSeason(c, coLvl(c, pr)).some(function (e) { return e.w === c.week && !e.done && e.tier !== 'dual' && coEntOf(pr, e.key) > 0; })) return 'They are entered in an event this week.';
+    if (coCash(c) < coBuyP(c, 'camp')) return 'Not enough cash.';
+    return '';
+  }
+  function coCamp(c, pr) {
+    if (!pr || coCampWhy(c, pr)) return false;
+    var wk = wdWk(c.year, c.week); pr.camp = pr.campL = wk; coPay(c, 'buy', coBuyP(c, 'camp'));
+    coNews(c, coPairName(c, pr) + ' go to a training camp this week (' + coUsd(coBuyP(c, 'camp')) + ').');
+    return true;
+  }
+  // ---- video and courts: a switch each, paid every week at the week's end
+  function coSubSet(c, k, on) {
+    var co = c.coach; if ((k !== 'v' && k !== 'ct') || coDayHeld(c)) return false;
+    var cost = coBuyP(c, k === 'v' ? 'video' : 'court');
+    if (on) { if (coBuyOn(c, k) || coCash(c) < cost) return false; if (!co.buy) co.buy = {}; co.buy[k] = 1; }
+    else { if (!coBuyOn(c, k)) return false; delete co.buy[k]; if (!Object.keys(co.buy).length) delete co.buy; }
+    return true;
+  }
+  function coSubWeek(c) {
+    var co = c.coach, n = (coBuyOn(c, 'v') ? coBuyP(c, 'video') : 0) + (coBuyOn(c, 'ct') ? coBuyP(c, 'court') : 0); if (!n) return;
+    coPay(c, 'buy', n);
+    if (coCash(c) < 0) { delete co.buy; coNews(c, 'You could not pay for video and courts this week, so you have stopped both.', true); }
+  }
+  // ---- scouting trip: more scouting time this week (coApLeft reads ap.x)
+  function coTripWhy(c) {
+    var a = c.coach.ap, wk = wdWk(c.year, c.week);
+    if (coJob(c) === 'pro' || coJob(c) === 'colA') return 'You do not recruit in this job.';
+    if (a && a.w === wk && a.x) return 'You are on one this week.';
+    if (coCash(c) < coBuyP(c, 'trip')) return 'Not enough cash.';
+    return '';
+  }
+  function coTrip(c) {
+    if (coTripWhy(c)) return false;
+    var co = c.coach, wk = wdWk(c.year, c.week); if (!co.ap || co.ap.w !== wk) co.ap = { w: wk, n: 0 };
+    co.ap.x = CO_BUY.trip.ap; coPay(c, 'buy', coBuyP(c, 'trip'));
+    return true;
+  }
+  // ---- a home visit (in college, an official visit): once a player a season, on her page
+  function coVisitWhy(c, p) {
+    var sc = coScOf(c, p) || {};
+    if (!p || !coFree(p)) return 'She is not free to sign.';
+    if (sc.v) return 'You visited this season.';
+    if (coIsSigned(c, p)) return 'She has signed.';
+    if (coCash(c) < coBuyP(c, 'visit')) return 'Not enough cash.';
+    return '';
+  }
+  function coVisit(c, id) {
+    var p = wdById(c.world, id); if (!p || coVisitWhy(c, p)) return false;
+    coScSet(c, p).v = 1; coPay(c, 'buy', coBuyP(c, 'visit'));
+    return true;
+  }
+  /* ---------- Coach Mode: the season plan, the agreed goal and the Spend panel (Eli's picks 2B, 4C, 5C, Dec 17) ----------
+     Screens only; the rules are src/36f (entries), src/36d (goals) and src/36l (spending). */
+  // ---- the season plan (4C): every pair's entries for the season on one grid, one row an event week, one column a pair
+  var CO_TIERS = { local: 'Local', regional: 'Regional', nationals: 'Nationals', conference: 'Conference', ncaa: 'National' };
+  function coPlanPairs(c) { return coJob(c) === 'pro' ? [] : c.coach.pairs.filter(function (pr) { return coPlayers(c, pr); }); }
+  function coPlanEvs(c, pr) { return coSeason(c, coLvl(c, pr)).filter(function (e) { return e.tier !== 'dual'; }); }
+  function coPlanEnt(e) { return !(e.tier === 'nationals' || e.tier === 'ncaa' || WD_TOUR[e.tier]); }   // can be entered (a place at nationals is earned)
+  // what a press on a cell does next: Draw, then Enter, then Sit out, then Draw again
+  function coPlanNext(e, v) { return v === 0 ? (coPlanEnt(e) ? 1 : -1) : v === 1 ? -1 : 0; }
+  // every open Local and Regional event of a pair entered, or every choice of the pair cleared
+  function coPlanAll(c, pr, v) {
+    var n = 0; coPlanEvs(c, pr).forEach(function (e) { if (coEntOpen(c, e) && (v === 0 || coPlanEnt(e)) && coEntOf(pr, e.key) !== v && coEntSet(c, pr, e, v)) n++; });
+    return n;
+  }
+  function coSeasonPlanHtml(c) {
+    var L = coPlanPairs(c); if (!L.length) return '';
+    var held = coDayHeld(c), wks = {};
+    L.forEach(function (pr) { coPlanEvs(c, pr).forEach(function (e) { wks[e.w] = 1; }); });
+    var W = Object.keys(wks).map(Number).sort(function (a, b) { return a - b; }); if (!W.length) return '';
+    var cell = function (pr, w) {
+      var e = coPlanEvs(c, pr).filter(function (x) { return x.w === w; })[0]; if (!e) return '<td class="coplx"></td>';
+      var v = coEntOf(pr, e.key), lbl = v > 0 ? 'Enter' : v < 0 ? 'Sit out' : 'Draw', T = CO_TIERS[e.tier] || CO_TIERL[e.tier] || e.tier;
+      if (e.done || !coEntOpen(c, e)) return '<td class="copld"><small>' + T + '</small>' + (e.res ? esc(String(e.res).replace(/<[^>]*>/g, '')) : e.done ? 'Played' : lbl) + '</td>';
+      var nx = coPlanNext(e, v), nl = nx > 0 ? 'Enter' : nx < 0 ? 'Sit out' : 'Draw';
+      return '<td><button type="button" class="btn copl' + (v > 0 ? ' on' : v < 0 ? ' out' : ' ghost') + '" data-co="plan" data-p="' + coPrKey(pr) + '" data-k="' + e.key + '"' + (held ? ' disabled' : '') + tipA(esc(e.name), coPairName(c, pr) + ': ' + lbl + '. Press for ' + nl + '.' + (coPlanEnt(e) ? ' Enter: they play it for certain' + (CO_CAR.trv[e.tier] && !coPaid(c) ? ' (your trip ' + coUsd(CO_CAR.trv[e.tier]) + ')' : '') + '. Draw: the field\'s own draw decides. Sit out: they train at home.' : ' A place here is earned: Draw or Sit out.')) + '><small>' + T + '</small>' + lbl + '</button></td>';
+    };
+    return '<section class="panel" id="coPlan">' + coHead('cal', 'Season plan', 'Every pair\'s events this season on one grid. Press a cell to go from Draw (the field\'s own draw decides) to Enter (they play it for certain) to Sit out (they train at home). A choice stays open until the event\'s Saturday.' + (held ? ' Locked while a match is waiting.' : '')) +
+      '<div class="coplw"><table class="coplan"><thead><tr><th>Week</th>' + L.map(function (pr) { return '<th>' + esc(coPairName(c, pr)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      W.map(function (w) { return '<tr class="' + (w < c.week ? 'past' : w === c.week ? 'now' : '') + '"><th>' + w + ' <span class="mini">' + cmMon(w) + '</span></th>' + L.map(function (pr) { return cell(pr, w); }).join('') + '</tr>'; }).join('') +
+      '<tr class="coplall"><th></th>' + L.map(function (pr) { return '<td><button type="button" class="btn ghost" data-co="planall" data-p="' + coPrKey(pr) + '" data-v="1"' + (held ? ' disabled' : '') + tipA('Enter all', 'Enter ' + coPairName(c, pr) + ' in every Local and Regional event still open this season.') + '>All in</button><button type="button" class="btn ghost" data-co="planall" data-p="' + coPrKey(pr) + '" data-v="0"' + (held ? ' disabled' : '') + tipA('Clear', 'Back to the draw for every event still open.') + '>Clear</button></td>'; }).join('') + '</tr>' +
+      '</tbody></table></div></section>';
+  }
+  // the watch list's nudges: a season with no plan yet, a goal not yet agreed
+  function coPlanNudge(c) {
+    var L = coPlanPairs(c), np = 0, ng = 0;
+    L.forEach(function (pr) { var open = coPlanEvs(c, pr).filter(function (e) { return coEntOpen(c, e) && coPlanEnt(e); }); if (open.length >= 2 && !pr.ent) np++; if (coGoalCan(c, pr) && !pr.goal.ok) ng++; });
+    return (np ? wlItem('Plan the season', np + ' pair' + (np > 1 ? 's' : '') + ' on the draw', 'data-co', 'cal', 'warn') : '') + (ng ? wlItem('Agree the goals', ng + ' pair' + (ng > 1 ? 's' : '') + ' to agree', 'data-co', 'office', 'warn') : '');
+  }
+  // ---- the goal agreed with the family (5C): two buttons under the goal while it is open
+  function coGoalPickHtml(c, pr) {
+    var g = pr.goal; if (!g || !g.b || g.y !== c.year || coIsCol(c)) return '';
+    if (!coGoalCan(c, pr)) return '';
+    var O = coGoalOpts(c, pr, g.b), pro = coJob(c) === 'pro';
+    var b = function (k, lbl) { var on = g.k === k; return '<button type="button" class="btn' + (on ? '' : ' ghost') + '" data-co="goalpick" data-p="' + coPrKey(pr) + '" data-v="' + k + '" aria-pressed="' + on + '"' + tipA(lbl + ': ' + coGoalL(O[k]), (k === 's' ? 'A step under where the pair stands' : 'A step over where the pair stands') + '. Met: +' + CO_CAR.goalRep[k] + ' reputation. Missed: ' + CO_CAR.repMiss + ', and two misses in a row lose the pair. ' + (pro ? 'You and the pair' : 'You and the families') + ' can change it until their first event of the season.') + '>' + lbl + ': ' + coGoalL(O[k]).replace(/^(an?|the) /, '') + '</button>'; };
+    return '<div class="seg cochips cogpick" role="group" aria-label="Agree the goal">' + b('s', 'Safer') + b('h', 'Harder') + '</div>';
+  }
+  // ---- Spend (2B), on Office
+  function coBuyHtml(c) {
+    var co = c.coach, held = coDayHeld(c), L = c.coach.pairs.filter(function (pr) { return coPlayers(c, pr); }), rec = !(coJob(c) === 'pro' || coJob(c) === 'colA');
+    var sw = function (k, nm, what, tip) {
+      var on = coBuyOn(c, k), cost = coBuyP(c, k === 'v' ? 'video' : 'court');
+      return '<button type="button" class="btn' + (on ? '' : ' ghost') + '" data-co="sub" data-k="' + k + '" data-v="' + (on ? 0 : 1) + '" role="switch" aria-checked="' + on + '"' + (held || (!on && coCash(c) < cost) ? ' disabled' : '') + tipA(nm, what + ' ' + coUsd(cost) + ' a week, paid at the week\'s end. ' + tip) + '>' + nm + ': ' + (on ? 'On' : 'Off') + ' <span class="mini">' + coUsd(cost) + '/wk</span></button>';
+    };
+    var camp = L.map(function (pr) {
+      var why = coCampWhy(c, pr), wk = wdWk(c.year, c.week), on = pr.camp === wk;
+      return '<div class="corow"><b>' + esc(coPairName(c, pr)) + '</b><span class="mini">' + (on ? 'At camp this week' : why && !/cash/.test(why) ? why : '') + '</span><button type="button" class="btn ghost" data-co="camp" data-p="' + coPrKey(pr) + '"' + (why ? ' disabled' : '') + tipA('Training camp', 'This week\'s training counts for more (about ' + Math.round((Math.exp(CO_BUY.camp.lift / FP_TAL.g) - 1) * 100) + '% more growth this week) and they enjoy it (+' + CO_BUY.camp.mo + ' morale). One camp a pair every ' + CO_BUY.camp.every + ' weeks. If they end up playing an event this week, it is called off and paid back.') + '>Camp ' + coUsd(coBuyP(c, 'camp')) + '</button></div>';
+    }).join('');
+    var trip = rec ? '<div class="corow"><span class="tt" tabindex="0"' + tipA('Scouting trip', CO_BUY.trip.ap + ' more pieces of scouting time this week, to watch players and make pitches on Recruit.') + '>Scouting trip</span><span class="mini">' + (coTripWhy(c) === 'You are on one this week.' ? 'On one this week' : '') + '</span><button type="button" class="btn ghost" data-co="trip"' + (coTripWhy(c) ? ' disabled' : '') + '>Go ' + coUsd(coBuyP(c, 'trip')) + '</button></div>' : '';
+    return '<section class="panel" id="coBuy">' + coHead('gear', 'Spend', 'What your money can buy' + (coPaid(c) ? ' (the program\'s budget runs through your books)' : '') + '. Every price is higher in a bigger job. A home visit to a recruit is on her page.') +
+      '<div class="seg cochips">' + sw('v', 'Video analysis', 'Every session filmed and reviewed with your players: a little more growth from every training week (about +' + CO_BUY.video.lift + ' on where each player settles).', 'It stops by itself if you cannot pay.') +
+      sw('ct', 'Better courts', 'Deeper, softer sand and your own court time.', 'Training injuries ' + Math.round((1 - CO_BUY.court.risk) * 100) + '% rarer and a training week costs ' + Math.round((1 - CO_BUY.court.tire) * 100) + '% less energy. It stops by itself if you cannot pay.') + '</div>' +
+      (camp ? '<div class="mini cosub">Training camps</div>' + camp : '') + trip + '</section>';
+  }
+  // a prospect's page: the paid visit beside the free watch and pitch
+  function coVisitBtn(c, p) {
+    var why = coVisitWhy(c, p), sc = coScOf(c, p) || {}, col = coIsCol(c);
+    return '<button type="button" class="btn ghost" data-co="visit" data-id="' + p.i + '"' + (why ? ' disabled' : '') + tipA(col ? 'Official visit' : 'Home visit', (col ? 'The school brings her to campus' : 'You visit her and her family') + ': +' + CO_BUY.visit.v + ' interest. ' + coUsd(coBuyP(c, 'visit')) + ', once a season, no scouting time.' + (why ? ' ' + why : '')) + '>' + (sc.v ? 'Visited' : (col ? 'Official visit ' : 'Visit ') + coUsd(coBuyP(c, 'visit'))) + '</button>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-co]'); if (!b || b.disabled || tab !== 'co') return;
+    var a = b.dataset.co, c = C.co; if (!c || !coHas(c)) return;
+    var pr = b.dataset.p ? coPrByKey(c, b.dataset.p) : null;
+    if (a === 'plan' && pr) { var ev = coPlanEvs(c, pr).filter(function (x) { return x.key === b.dataset.k; })[0]; if (!ev || !coEntSet(c, pr, ev, coPlanNext(ev, coEntOf(pr, ev.key)))) return; sfx('blip', 0.6); }
+    else if (a === 'planall' && pr) { if (!coPlanAll(c, pr, +b.dataset.v)) return; sfx('blip', 0.7); }
+    else if (a === 'goalpick' && pr) { if (!coGoalPick(c, pr, b.dataset.v)) return; sfx('blip', 0.7); }
+    else if (a === 'camp' && pr) { if (!coCamp(c, pr)) return; sfx('blip', 0.8); }
+    else if (a === 'sub') { if (!coSubSet(c, b.dataset.k, b.dataset.v === '1')) return; sfx('blip', 0.6); }
+    else if (a === 'trip') { if (!coTrip(c)) return; sfx('blip', 0.7); }
+    else if (a === 'visit') { if (!coVisit(c, +b.dataset.id)) return; sfx('blip', 0.8); }
+    else return;
+    save(); renderCO();
+    var k = b.dataset.k, nb = document.querySelector('#coScreen [data-co="' + a + '"]' + (b.dataset.p ? '[data-p="' + b.dataset.p + '"]' : '') + (k ? '[data-k="' + k + '"]' : '') + (a === 'goalpick' || a === 'planall' ? '[data-v="' + b.dataset.v + '"]' : ''));
+    if (nb && !nb.disabled) nb.focus();
+  });
   /* ================= Match XP, rally by rally (Lily's career and the Idle Tour) =================
      Bare's rec career was retired (Eli, 2026-12-09): a save that has one keeps C.ec untouched until Bare is rebuilt on Lily's systems. */
   // the same steps run live in the log and for real after the match
   var XPF = {
     cm: { lin: function (st) { return { serve: st.sva * 0.8 + st.ace * 3 + st.se, pass: st.rec * 1.1 + st.sre * 2.5, set: st.sa * 0.9 + st.sg * 0.8 + st.bhe * 2, hit: st.att * 0.8 + st.k * 2.5 + st.ae * 1.2, block: st.blk * 5 + (st.nf || 0) * 2, def: st.dig * 1.6 + (st.gd || 0) * 3, mental: 0 }; },
       bonus: function (M, st) { var close = M.sets.filter(function (q) { return Math.abs(q[0] - q[1]) <= 3; }).length, b = { pass: (st.prn ? st.pr / st.prn : 0) * 3, block: 3, mental: 5 + (M.res === 'W' ? 3 : 0) + close * 3 + (M.line.rattled || 0) * 2 };
-        var nk = 0;   // only the first KR_USES key rallies she played count, so Rallies: Manual (Eli, Dec 11) gives no more XP than Take rally
+        var nk = 0;   // only the first KR_USES key rallies she played count, so Rallies: Manual (Eli, Dec 11) gives no more XP than three key rallies
         M.rallies.forEach(function (r) { if (!(r.kr > 0) || nk++ >= KR_USES) return;
           if (r.krx) Object.keys(r.krx).forEach(function (k) { b[k] = (b[k] || 0) + r.krx[k]; });   // key rallies she played (src/22, krXpMark)
           if (r.krr) { b.def = (b.def || 0) + r.krr * KR_READ_XP / 2; b.mental += r.krr * KR_READ_XP / 2; } });   // her reads that came true (5C)
@@ -19336,6 +19629,66 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   // the nav is redrawn on every screen change: keep the highlight on it
   function guideRefresh() { if (GUIDE && GUIDE.i >= 0 && GUIDE_STEPS[GUIDE.i])   // renderAll() runs at load, before this part sets its variables
      guideMark(GUIDE_STEPS[GUIDE.i].hi); }
+  /* ---------- Game settings (Eli, Dec 17): which career matches she watches, and how long a set is ----------
+     Two settings, each with a game default (localStorage 'eli-gs', used by new careers) and an override for the career that is
+     open (c.set, absent = follow the default). The standard game is every match, to 21: with both at their defaults nothing
+     in the game changes. Opened from Options and from the three-lines menu in Lily's career. */
+  // (functions, not variables: the career screen draws during boot, before this part's own lines have run)
+  function gsKey() { return 'eli-gs'; }
+  function gsDef(k) { return { watch: 'all', len: '21' }[k]; }
+  function gsRows() { return [
+    { k: 'watch', t: 'Matches you watch', tip: 'Every match: you choose Watch or Sim each time. Big matches only: semifinals, finals, rival matches and matches with a lot at stake open with Watch as the main button; every other match is simulated at once, with a result line, even while the career clock runs. Watch anyway stays on the card. None: the career clock plays every match out for you.', v: [['all', 'Every match'], ['big', 'Big matches only'], ['none', 'None']] },
+    { k: 'len', t: 'Set length', tip: 'Points to win a set. 21 is real beach doubles. 15 and 11 make a watched match about a third or half shorter. Skill XP is scaled to match, so a career ends in about the same place, but shorter sets are more upset-prone, so results change. Applies from the next match.', v: [['21', 'To 21 (real)'], ['15', 'To 15'], ['11', 'To 11']] }
+  ]; }
+  function gsGlobal() { var o = {}; try { o = JSON.parse(localStorage.getItem(gsKey()) || '{}') || {}; } catch (e) {} return o; }
+  function gsOk(k, v) { return gsRows().filter(function (r) { return r.k === k; })[0].v.some(function (x) { return x[0] === v; }); }
+  function gsDefault(k) { var v = gsGlobal()[k]; return v && gsOk(k, v) ? v : gsDef(k); }
+  function gsGet(k, c) { c = c || C.cm; var v = c && c.set && c.set[k]; return v && gsOk(k, v) ? v : gsDefault(k); }
+  // the match's length key, shortened when the settings ask. Standard lengths stay exactly as they are.
+  function gsLen(key) {
+    var v = gsGet('len'); if (v === '21') return key;
+    if (key === 'one21' || key === 'one21c') return v === '15' ? 'one15' : 'one11';
+    if (key === 'best3' || key === 'cap3') return v === '15' ? 'best3s15' : 'best3s11';
+    return key;
+  }
+  // XP follows the points played: a set to 15 gives 15/21 of the XP per match
+  function gsXp(E) { var a = LENS[evLen0(E)], b = LENS[evLen(E)]; return (a.p || 21) / (b.p || 21); }
+  // does she watch this match? (a rival, a semifinal or final, or a lot at stake counts as big)
+  function gsWatch(c, E) {
+    var w = gsGet('watch', c); if (w === 'all') return true; if (w === 'none') return false;
+    if (!E || E.done) return true;
+    var O = null; try { O = cmNextOpp(); } catch (e) {}
+    return evStakes(E).big >= 0.25 || /Semifinal|Final/.test(evRd(E)) || !!(O && O.riv);
+  }
+  function gsHtml() {
+    var c = C.cm, H = '<div class="ptitle px">GAME SETTINGS</div>';
+    gsRows().forEach(function (r) {
+      var lab = function (v) { return r.v.filter(function (x) { return x[0] === v; })[0][1]; };
+      H += '<div class="orow2"><span>' + r.t + infoChip(r.t, r.tip) + '</span><span class="row" style="gap:6px;flex-wrap:nowrap">' +
+        '<button type="button" class="btn ghost" data-gs="' + r.k + ':new" aria-label="' + r.t + ' for new careers: ' + lab(gsDefault(r.k)) + '">New careers: <b>' + lab(gsDefault(r.k)) + '</b></button>' +
+        (c && !c.retired ? '<button type="button" class="btn ghost" data-gs="' + r.k + ':this" aria-label="' + r.t + ' for this career: ' + (c.set && c.set[r.k] ? lab(c.set[r.k]) : 'follows the default') + '">This career: <b>' + (c.set && c.set[r.k] && gsOk(r.k, c.set[r.k]) ? lab(c.set[r.k]) : 'Game default') + '</b></button>' : '') + '</span></div>';
+    });
+    return H + '<button type="button" class="btn big" data-gs="close">Done</button>';
+  }
+  function gsOpen() {
+    var el = $('gsPanel');
+    if (!el) { el = document.createElement('div'); el.id = 'gsPanel'; el.className = 'card'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Game settings'); document.body.appendChild(el); }
+    el.innerHTML = gsHtml(); el.hidden = false; var b = el.querySelector('[data-gs]'); if (b) b.focus();
+  }
+  function gsClose() { var el = $('gsPanel'); if (el) el.hidden = true; if (C.cm && tab === 'cm') renderCM(); }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#gsPanel [data-gs]'); if (!b) return;
+    var a = b.dataset.gs; if (a === 'close') { gsClose(); return; }
+    var p = a.split(':'), r = gsRows().filter(function (x) { return x.k === p[0]; })[0], vs = r.v.map(function (x) { return x[0]; });
+    if (p[1] === 'new') {
+      var g = gsGlobal(); g[p[0]] = vs[(vs.indexOf(gsDefault(p[0])) + 1) % vs.length]; try { localStorage.setItem(gsKey(), JSON.stringify(g)); } catch (x) {}
+    } else if (C.cm) {   // game default, then each value in turn, then back to the default
+      var c = C.cm, cur = c.set && c.set[p[0]] && gsOk(p[0], c.set[p[0]]) ? c.set[p[0]] : '', i = cur ? vs.indexOf(cur) + 1 : 0;
+      c.set = c.set || {}; if (i >= vs.length) delete c.set[p[0]]; else c.set[p[0]] = vs[i]; save();
+    }
+    $('gsPanel').innerHTML = gsHtml(); var nb = $('gsPanel').querySelector('[data-gs="' + a + '"]'); if (nb) nb.focus();
+  });
+  document.addEventListener('keydown', function (e) { var el = $('gsPanel'); if (e.key === 'Escape' && el && !el.hidden) { e.stopPropagation(); gsClose(); } }, true);
   /* ---- Lily: render ---- */
   function renderCM() {
     CM = C.cm;   // save repairs run in migrate(), when a save is loaded, never while drawing
@@ -19386,7 +19739,8 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     var tg = function (id, on, lbl) { return '<div class="orow2"><span>' + lbl + '</span><button type="button" class="btn ghost" data-mmo="' + id + '" aria-pressed="' + on + '">' + (on ? 'On' : 'Off') + '</button></div>'; };
     return '<div class="ptitle px">OPTIONS</div>' + tg('music', MUS.on, 'Music') + tg('sound', SND.on, 'Sound effects') +
       '<div class="orow2"><span>Look' + infoChip('Look', 'Lily\'s career only. Follow Lily\'s stage: a beach club in youth, varsity in her school\'s colors in college, a TV broadcast as a pro. The look changes at the end of a season. Or pick one look to keep.') + '</span><button type="button" class="btn ghost" data-mmo="look">' + esc(lookPrefTxt()) + '</button></div>' +
-      '<div class="orow2"><span>Key rallies' + infoChip('Key rallies', 'Lily\'s career only. Take rally: in a match you watch, play up to ' + KR_USES + ' rallies a match yourself, from before the serve to the point. You play her serve, her attack and her defense; she picks her own receive spot and set. A rally that never comes to her doesn\'t count. Every touch: you also pick her receive spot and set, and pause when she sees the block move. Off: her matches always play on their own. On the match screen, Rallies: Manual plays every rally as a key rally instead (for playtesting). Saved on this device.') + '</span><button type="button" class="btn ghost" data-mmo="kr">' + esc(KR_PREF_L[krPref()]) + '</button></div>' +
+      '<div class="orow2"><span>Key rallies' + infoChip('Key rallies', 'Lily\'s career only. On: in a match you watch, set Rallies to Manual on the match screen and you play every rally yourself, from before the serve to the point. You play her serve, her attack and her defense; she picks her own receive spot and set. On, every touch: you also pick her receive spot and set, and pause when she sees the block move. Off: her matches always play on their own. Saved on this device.') + '</span><button type="button" class="btn ghost" data-mmo="kr">' + esc(KR_PREF_L[krPref()]) + '</button></div>' +
+      '<div class="orow2"><span>Game settings' + infoChip('Game settings', 'Which matches you watch, and how long a set is, for new careers and for the career you have open. Also in the three-lines menu in Lily\'s career.') + '</span><button type="button" class="btn ghost" data-mmo="gs">Open</button></div>' +
       '<div class="orow2"><span>Court, scene and player looks</span><button type="button" class="btn ghost" data-mmo="vis">Visuals</button></div>' +
       '<div class="orow2"><span>Save file' + infoChip('Save file', 'Export writes every career, the Simulator roster, match history, unlocks, Lily\'s highlights and Coach\'s Corner to a .json file you keep. Import loads a save file and replaces what is on this device. Use it to back up, or to move careers between the web game and the downloadable game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn ghost" data-mmo="export">Export</button><button type="button" class="btn ghost" data-mmo="import">Import</button></span></div>' +
       '<div class="orow2"><span>Feedback' + infoChip('Feedback', 'Copies a short report (the build, your screen size and any page errors, never your save) to paste into a message to the person who sent you this game.') + '</span><span class="row" style="gap:6px;flex-wrap:nowrap">' + (FEEDBACK_URL ? '<a class="btn" href="' + esc(FEEDBACK_URL) + '" target="_blank" rel="noopener">Send feedback</a>' : '') + '<button type="button" class="btn ghost" data-mmo="fb">Copy report</button></span></div>' +
@@ -19518,6 +19872,7 @@ window.addEventListener('error', function (e) { ERR_LOG.push(String(e.message ||
       else if (k === 'sound') $('sndBtn').click();
       else if (k === 'look') { cmLookPref = LOOK_PREF[(LOOK_PREF.indexOf(cmLookPref) + 1) % LOOK_PREF.length]; try { localStorage.setItem('eli-look', cmLookPref); } catch (x) {} if (C.cm) renderCM(); }
       else if (k === 'kr') { try { localStorage.setItem(KR_PREF_KEY, KR_PREFS[(KR_PREFS.indexOf(krPref()) + 1) % KR_PREFS.length]); } catch (x) {} krBtnUpd(); }
+      else if (k === 'gs') { gsOpen(); return; }
       else if (k === 'vis') { mmClose(); if ($('visPanel').hidden) $('visBtn').click(); return; }
       else if (k === 'close') { $('mmOpt').hidden = true; IO.msg = ''; IO.fb = ''; IO.pend = null; IO.wn = false; return; }
       else if (k === 'wn') { IO.wn = !IO.wn; ioRedraw(); return; }

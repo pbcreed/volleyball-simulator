@@ -117,7 +117,7 @@ const goTab = async (page, v) => { await page.locator('#coNav .nb[data-v=' + v +
       const d2 = JSON.parse(await ev(page, 'JSON.stringify([C.co.year, C.co.week, C.co.day, !!C.co.coach.pairs[0].lw])'));
       check(d1[2] === d0[2] + 1 && d1[1] === d0[1] && d2[1] === d0[1] + 1 && d2[2] === 0 && d2[3], L + 'Next day moves one day, Next week goes to Monday and the pair\'s training week is counted');
       for (let i = 0; i < 6; i++) { await page.locator('[data-co=week]').click(); await page.waitForTimeout(40); }
-      check(await ev(page, 'C.co.news.some(function (n) { return /^Training: /.test(n.t); }) ? 1 : 0') === 1, L + 'the weeks\' training arrives in the inbox');
+      check(await ev(page, 'C.co.news.some(function (n) { return n.t.indexOf("Training this week:") === 0 && n.tw; }) && C.co.news.filter(function (n) { return n.tw; }).length <= CO_DIGEST ? 1 : 0') === 1, L + 'the weeks\' training arrives in the inbox, one message a week, and only the last 3 weeks are kept');
       for (const t of ['home', 'squad', 'train', 'recruit', 'cal', 'office']) { await goTab(page, t); if (!(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))) check(false, L + t + ' fits the screen'); }
       check(true, L + 'every tab of Coach Mode fits the screen');
       // the clock: the same days as the button, and it never runs on its own when it should not

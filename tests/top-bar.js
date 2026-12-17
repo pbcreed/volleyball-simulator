@@ -46,7 +46,13 @@ async function page0(browser, ctxo, save) {
     check(!(await P.page.$('.htr i')), 'computer: a save without a week-start record shows no change');
     await P.ev("CM.wk0 = { w: cmAbsW(CM), e: Math.round(CM.energy) + 20, m: cmShopCfg(CM).bal - 400, inj: 0 }; renderCM()");
     const tr = await P.page.evaluate(() => [].map.call(document.querySelectorAll('#cmHud .hst'), (x) => (x.querySelector('.htr .dn') ? 'down' : x.querySelector('.htr .up') ? 'up' : 'flat')));
-    check(tr.join() === 'down,flat,up', 'computer: energy down, health flat, money up since the week began (' + tr.join() + ')');
+    check(tr[2] === 'up' && tr[0] === 'flat' && tr[1] === 'flat', 'computer: money still shows its change since the week began; energy and health show no change bar (' + tr.join() + ')');
+    const lv = await P.page.evaluate(() => [].map.call(document.querySelectorAll('#cmHud .hst .hlv i'), (i) => parseInt(i.style.width, 10)));
+    const en = await P.ev('Math.round(CM.energy)');
+    check(lv.length === 2 && lv[0] === en && lv[1] === 100, 'computer: energy fills to its level out of 100 and a fit Lily has a full health bar (' + lv.join() + ')');
+    await P.ev('CM.inj = 2; renderCM()');
+    check(await P.page.evaluate(() => parseInt(document.querySelectorAll('#cmHud .hst .hlv i')[1].style.width, 10)) === 60, 'computer: an injury shortens the health bar');
+    await P.ev('CM.inj = 0; renderCM()');
     await P.ev("CM.wk0.w -= 1; renderCM()");
     check(!(await P.page.$('.htr i')), 'computer: last week\'s record is not this week\'s change');
     await P.ev("delete CM.wk0; renderCM()");

@@ -109,8 +109,8 @@
     if (!CLK.on) return;
     if (!c || c.retired) { CLK.on = false; return; }
     if (CLK.down) return;   // a press is half way down: a redraw now would swallow the click
-    var h = clkHeld(c); if (h !== CLK.held) { CLK.held = h; clkDraw(); }
-    if (h) { if (BOX) boxDraw(); return; }
+    var h = clkHeld(c); if (h !== CLK.held) { CLK.held = h; clkDraw(); if (h && BOX) boxDraw(); }   // draw the box when the hold starts, not on every tick (that rebuilt it 25 times a second)
+    if (h) return;
     if (c.ev && !c.ev.done) { clkBoxTick(c, dt); return; }
     CLK.acc += dt; var per = CLK_MS[CLK.sp - 1]; if (CLK.acc < per) return;
     CLK.acc = Math.min(CLK.acc - per, per);
@@ -180,7 +180,7 @@
   // one clock tick on a match day
   function clkBoxTick(c, dt) {
     boxStale();
-    if (!BOX) { CM = c; cmDice(c, function () { cmPlay('box'); }); return; }
+    if (!BOX) { CM = c; if (!gsWatch(c, c.ev)) { cmPlay(false); return; } cmDice(c, function () { cmPlay('box'); }); return; }   // a match she isn't set to watch is played out at once (Game settings)
     var M = BOX.M;
     if (BOX.k >= M.rallies.length) { BOX.end += dt; if (BOX.end > 1500) cmBoxEnd(); return; }
     BOX.acc += dt; var per = BOX_MS[CLK.sp - 1]; if (BOX.acc < per) return;

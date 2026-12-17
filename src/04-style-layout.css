@@ -310,6 +310,8 @@ main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen > :not(.hubbot):no
 #cmRoot .hst .hv { display: flex; flex-direction: column; gap: 3px; min-width: 46px; }
 #cmRoot .hst b { font-size: 17px; font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #cmRoot .hst.warn b { color: var(--sand); } #cmRoot .hst.bad b { color: #ff8a7a; }
+#cmRoot .hlv { display: block; height: 4px; width: 100%; background: color-mix(in srgb, currentColor 16%, transparent); }
+#cmRoot .hlv i { display: block; height: 100%; background: #6fcf7f; } #cmRoot .hlv.warn i { background: var(--sand); } #cmRoot .hlv.bad i { background: #e0645a; }
 #cmRoot .htr { display: flex; height: 4px; width: 100%; background: color-mix(in srgb, currentColor 16%, transparent); }
 #cmRoot .htr > span { flex: 1; position: relative; }
 #cmRoot .htr > span:first-child { border-right: 1px solid color-mix(in srgb, currentColor 45%, transparent); }
@@ -322,3 +324,6 @@ main.cmbar #cmRoot.bsh:not(.watching):not(.nocar) > #cmScreen > :not(.hubbot):no
 #cmRoot .bseason i.e { box-shadow: inset 0 -3px 0 var(--ec); }
 #cmRoot .bseason i.b { box-shadow: inset 0 -3px 0 var(--pink, #e88); }
 #cmRoot .bseason:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+#gsPanel { position: fixed; z-index: 400; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 94vw); max-height: 90vh; overflow: auto; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .55); }
+#gsPanel[hidden] { display: none; }
+#gsPanel .orow2 { flex-wrap: wrap; gap: 8px; }
