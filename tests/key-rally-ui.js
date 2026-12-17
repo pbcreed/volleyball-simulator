@@ -68,56 +68,7 @@ const instrumented = instrument(html, `
     noLeak: function () { var t = $('krPanel').textContent; return !/recommend|\bbest\b|suggest/i.test(t) && !/\bAI\b/.test(t); },
     key: function (k) { var r = play.M.rallies[k]; return r ? { kr: r.kr, ev: r.ev.length, tl: !!r.tl } : null; },
     // Key Rallies K3R: the replay of a decided key rally
-    replay: function () { var R = play && play.tlr; return R && !R.step ? { t: R.t, t0: R.t0, lead: R.lead, end: R.end, ri: play.ri } : null; },
-    // K7: what the replay plans from the recording: slow motion on each of her touches, a tag for each of her picks
-    k7: function () {
-      var R = play.tlr, me = play.krCi || 0, her = R.tl.acts.filter(function (a) { return a.s === 0 && a.i === me && a.a !== 'block jump'; });
-      var slowHer = her.filter(function (a) { return a.a === 'set' || a.a === 'serve'; }).filter(function (a) { return R.slow.some(function (w) { return a.t > w.t0 && a.t < w.t1 && w.k !== FX.slowCall; }); }).length;
-      var gaps = [kcGap({ x: 8.04, y: 1 }), kcGap({ x: -3, y: -4.1 }), kcGap({ x: 7.97, y: 0 })];
-      return { her: her.length, slowHer: slowHer, tags: R.tags.filter(function (g) { return !g.turn && !g.stamp; }).length, stamps: R.tags.filter(function (g) { return g.stamp === 'read'; }).length, cheers: R.tags.filter(function (g) { return g.stamp === 'cheer' && !g.ping; }).length, picks: play.krLast === play.ri && play.krHist ? play.krHist.length : 0,
-        labels: R.tags.every(function (g) { return typeof g.txt === 'string' && g.txt.length > 0 && g.t1 > g.t0; }), turns: R.tags.filter(function (g) { return g.turn; }).length,
-        gapOk: gaps[0].base && Math.abs(gaps[0].gap - 0.04) < 1e-9 && !gaps[1].base && Math.abs(gaps[1].gap - 0.1) < 1e-9 && Math.abs(gaps[2].gap + 0.03) < 1e-9 };
-    },
-    // how far anyone is from the recording as drawn (tlrSpots: teammates parted, tests/key-rally-motion.js), after the lead-in, in arena units; a court is 276 long
-    replayDev: function () {
-      var R = play && play.tlr, m = 0; if (!R || R.t < R.t0 + R.lead) return 0;
-      arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tlrPt(R.tl, tlrSpots(R.tl, Math.max(R.t, R.a0 - TLR.toss))[s][i]); m = Math.max(m, Math.abs(q.x - pl.x), Math.abs(q.d - pl.d) * 138); }); });
-      return m;
-    },
-    // plays the current replay twice from the same start on a fixed 60 fps clock and returns both frame traces' summary
-    replayTwice: function () {
-      var R = play.tlr, r = R.r, k = play.ri, keepNow = performance.now, keepRaf = window.requestAnimationFrame, id = ++loopId, fake0 = keepNow.call(performance), fake = fake0;
-      var prim = function (o) { var c = {}; for (var key in o) { var v = o[key]; if (v === null || (typeof v !== 'object' && typeof v !== 'function')) c[key] = v; } return c; };
-      var snap = arena.sides.map(function (sd) { return sd.map(prim); }), clock0 = arena.clock, big0 = [LEGEND.heroT, arena.shakeBig, arena.shake];   // the fake clock restarts, so the big-moment stamps it set must go back too
-      var result = function () { return JSON.stringify([play.M.res, play.M.sets, play.M.rallies.map(function (q) { return [q.ev, q.win, q.score, q.kr]; })]); }, res0 = result();
-      var restore = function () {
-        arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var now = prim(pl); for (var key in now) if (!(key in snap[s][i])) delete pl[key]; Object.assign(pl, snap[s][i]); pl.apr = null; pl.ritual = null; }); });
-        arena.clock = clock0; LEGEND.heroT = big0[0]; arena.shakeBig = big0[1]; arena.shake = big0[2]; play.ri = k; play.segs = null; play.tlr = null; play.wait = 0; play.keyContact = null; play.keyAction = null; arena.hitstop = 0; arena.ball = null; lastTs = 0;
-      };
-      performance.now = function () { return fake; }; window.requestAnimationFrame = function () { return 0; };
-      var runs = [], dev = 0, beats = 0, moved = 0, camZ = 0;
-      try {
-        for (var run = 0; run < 2; run++) {
-          restore(); fake = fake0; tlrStart(r);
-          var tr = [], guard = 0, last = null;
-          while (play.tlr && guard++ < 4000) {
-            fake += 1000 / 60; tick(fake, id);
-            var T = play.tlr; if (!T) break;
-            tr.push([T.t, arena.ball && [arena.ball.x, arena.ball.d, arena.ball.z], T.cam && [T.cam.x, T.cam.d, T.cam.z], arena.sides.map(function (sd) { return sd.map(function (pl) { return [pl.x, pl.d, pl.jh || 0, pl.pose]; }); }), play.keyContact ? play.keyContact.text : null]);
-            if (run === 0) {
-              if (play.keyContact && play.keyContact.text !== last) { beats++; last = play.keyContact.text; }
-              camZ = Math.max(camZ, arena.camZ || 0);
-              if (arena.ball && tr.length > 1 && tr[tr.length - 2][1]) moved = Math.max(moved, Math.abs(arena.ball.x - tr[tr.length - 2][1][0]));
-              if (T.t >= T.t0 + T.lead) arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tlrPt(T.tl, tlrSpots(T.tl, Math.max(T.t, T.a0 - TLR.toss))[s][i]); dev = Math.max(dev, Math.abs(q.x - pl.x), Math.abs(q.d - pl.d) * 138); }); });
-            }
-          }
-          runs.push(JSON.stringify(tr));
-        }
-      } finally { performance.now = keepNow; window.requestAnimationFrame = keepRaf; lastTs = 0; requestAnimationFrame(function (ts) { tick(ts, id); }); }
-      var A0 = JSON.parse(runs[0]), A1 = JSON.parse(runs[1]), fd = -1;
-      for (var z = 0; z < Math.max(A0.length, A1.length) && fd < 0; z++) if (JSON.stringify(A0[z]) !== JSON.stringify(A1[z])) fd = z;
-      return { firstDiff: fd < 0 ? null : { frame: fd, a: A0[fd], b: A1[fd] }, frames: A0.length, same: runs[0] === runs[1], dev: dev, beats: beats, moved: moved, sameResult: res0 === result(), played: play.ri === k + 1, end: !play.tlr, camZ: camZ };
-    },
+    replay: function () { return tlrWatching() ? { ri: play.ri, segs: play.segs.length, same: play.segs.length === buildSegs(play.M.rallies[play.ri], null, play.M.rallies[play.ri].ev.length).length } : null; },
     // Eli, Dec 16 (Stage 3): her side's dig odds for this pick, kept for the line after the ball
     digOdds: function () { var K = play.kr, d = K && K.d; return d && d.kind === 'defend' ? krDigOdds(d, krChoice(d, K.sel)) : null; },
     stale: function () { return play.M.rallies.filter(function (r) { return r.kr != null; }).length; },
@@ -153,7 +104,7 @@ const shots = process.env.KR_SHOTS;
 const state = (page) => page.evaluate(() => window.krTest.state());
 const seen = new Set();
 let undone = null, owns = 0, odds = 0, cores = 0;   // undone: checked that no take-back is offered (gone Dec 16); 4B and 5B: her own numbers showed
-let digOdds = 0, clips = 0, lines = 0, covers = 0, whats = 0, poolOut = 0, stays = 0, defs = 0, ghostFollows = 0, k7tags = 0, k7turns = 0, k7stamps = 0, backups = 0, calls = 0;   // key rally steps, their result lines and what-ifs, per layout
+let digOdds = 0, clips = 0, lines = 0, covers = 0, whats = 0, poolOut = 0, stays = 0, defs = 0, ghostFollows = 0, backups = 0, calls = 0;   // key rally steps, their result lines and what-ifs, per layout
 // waits for the match to reach a state
 async function until(page, fn, arg, timeout) {
   const t0 = Date.now();
@@ -370,7 +321,7 @@ async function slice(browser, options, label) {
     await btn.click(); assert(!(await state(page)).req, 'a second press cancels it');
     await page.locator('#pauseBtn').click();
     undone = null; owns = 0; odds = 0; cores = 0; await page.evaluate(() => { window.krTest.rm = 0; window.krTest.rmBad = 0; });
-    clips = 0; lines = 0; covers = 0; whats = 0; poolOut = 0; stays = 0; defs = 0; ghostFollows = 0; k7tags = 0; k7turns = 0; k7stamps = 0; backups = 0;
+    clips = 0; lines = 0; covers = 0; whats = 0; poolOut = 0; stays = 0; defs = 0; ghostFollows = 0; backups = 0;
     let rallies = 0, decisions = 0, handBack = false, instant = false, replays = 0, watched = false, skipped = 0;
     const want = options.every ? ['receive', 'serve', 'set', 'attack', 'defend'] : ['serve', 'attack', 'defend'], mine = new Set();
     for (let round = 0; round < 24 && (decisions < 9 || want.some((k) => !mine.has(k)) || !handBack); round++) {   // (the partner call, 7B, is never asked since Dec 16, 3C) (which rallies are taken depends on the machine's speed)
@@ -419,17 +370,12 @@ async function slice(browser, options, label) {
         replays++;
         assert(await page.locator('#krSkip').isVisible(), 'Skip replay shows during the replay');
         assert.equal((await page.evaluate(() => window.krTest.replay())).ri, k, 'the replay is of the key rally itself: its point is scored once, when the replay ends');
-        const k7 = await page.evaluate(() => window.krTest.k7());
-        assert(k7.slowHer === 0, `her sets and serves play at full speed; slow motion is only for swings, digs and blocks (Eli, Dec 13): ${k7.slowHer} of ${k7.her} slowed`);
-        assert(k7.tags === k7.picks && k7.labels && k7.turns <= 1, `K7: a tag for each of her picks (${k7.tags} tags, ${k7.picks} picks, ${k7.turns} turning point)`);
-        assert(k7.gapOk, 'K7: the line call measures the gap to the nearest line');
-        assert(k7.cheers <= k7.stamps && k7.stamps <= k7.picks, `a Read it! stamp at most once a pick, her partner's word only with one (${k7.stamps} stamps, ${k7.cheers} cheers)`);
-        k7tags += k7.tags; k7turns += k7.turns; k7stamps += k7.stamps;
+        const rp = await page.evaluate(() => window.krTest.replay());
+        assert(rp.same, 'the replay is the watched playback of the rally (Eli, Dec 17: exactly like the Simulator)');
         if (replays === 1) {
-          let dev = 0, samples = 0;
-          while (await page.evaluate(() => !!window.krTest.replay())) { dev = Math.max(dev, await page.evaluate(() => window.krTest.replayDev())); samples++; await page.waitForTimeout(120); }
+          let samples = 0;
+          while (await page.evaluate(() => !!window.krTest.replay())) { samples++; await page.waitForTimeout(120); }
           assert(samples >= 10, `the replay plays at a watchable speed (${samples} samples)`);
-          assert(dev < 1e-6, `after the lead-in everyone is where the recording has them (off by ${dev})`);
           watched = true;
         } else {
           await page.locator('#krSkip').click();
@@ -462,13 +408,13 @@ async function slice(browser, options, label) {
     assert((await state(page)).res, 'the match has a result');
     assert(await page.locator('#result').isVisible(), 'the result shows');
     assert.deepEqual(errors, [], 'no page errors');
-    console.log(`  ok   ${label}: ${rallies} key rallies, ${decisions} decisions made on the court (${[...mine].sort().join(', ')}), Hand back${instant ? ' (an instant press ignored)' : ''}, ${replays} replays (1 watched on the recording, ${skipped} skipped), take-back at ${undone}, ${whats} what-ifs (${poolOut} with none left), ${stays} of ${defs} defender starts where she stood, ${k7tags} pick tags and ${k7turns} turning points in replays, match finished, no page errors`);
+    console.log(`  ok   ${label}: ${rallies} key rallies, ${decisions} decisions made on the court (${[...mine].sort().join(', ')}), Hand back${instant ? ' (an instant press ignored)' : ''}, ${replays} replays (1 watched as the Simulator plays it, ${skipped} skipped), take-back at ${undone}, ${whats} what-ifs (${poolOut} with none left), ${stays} of ${defs} defender starts where she stood, match finished, no page errors`);
   } finally {
     await context.close();
   }
 }
 
-// K3R: one replay played twice from the same start on a fixed frame clock is identical frame by frame, and no result changes
+// skipping to the end of the match in the middle of a key rally's replay ends the replay with it
 async function replayRepeat(browser) {
   const { context, page, errors } = await open(browser, { viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' });
   try {
@@ -477,26 +423,6 @@ async function replayRepeat(browser) {
     await page.locator('[data-u="rand"]').click();
     await page.locator('#play').click();
     await page.locator('#spdSeg [data-s="8"]').click();
-    let out = null;
-    for (let round = 0; round < 6 && !(out && out.beats); round++) {
-      await until(page, () => { const s = window.krTest.state(); return s.can && !s.req; }, null, 60000);
-      await page.locator('#krBtn').click();
-      await until(page, () => { const x = window.krTest.state(); return x.kr || !x.req; }, null, 60000);
-      if (!(await state(page)).kr) continue;   // the rally never came to her (an ace, or an error before her first touch): it's decided at once
-      await until(page, () => { const x = window.krTest.state(); return !x.kr || !!x.d; }, null, 20000);
-      await page.locator('#krBack').click({ delay: 0 });
-      await page.waitForFunction(() => { const x = window.krTest.state(); return !x.kr || x.d.age > 320; });
-      if ((await state(page)).kr) await page.locator('#krBack').click();
-      await until(page, () => !!window.krTest.replay(), null, 20000);
-      out = await page.evaluate(() => window.krTest.replayTwice());
-      assert(out.same, 'two replays of one recording are identical frame by frame: ' + JSON.stringify(out.firstDiff));
-      assert(out.sameResult, 'replaying changes no result');
-      assert(out.frames > 200 && out.moved > 0, `the replay moves (${out.frames} frames)`);
-      assert(out.dev < 1e-6, `after the lead-in everyone is where the recording has them (off by ${out.dev})`);
-      assert(out.played && out.end, 'the rally counts once, after its replay');
-      assert(Math.abs(out.camZ - 0.30) < 1e-9, `K7 (2C): the replay's action camera zooms in to +0.30 (${out.camZ})`);
-    }
-    assert(out && out.beats > 0, 'a replay with her own touches shows their contact bursts');
     // skipping to the end of the match in the middle of a replay ends the replay with it
     for (let t = 0; t < 6; t++) {
       await until(page, () => { const s = window.krTest.state(); return s.can && !s.req; }, null, 60000);
@@ -512,7 +438,7 @@ async function replayRepeat(browser) {
     assert(!(await page.evaluate(() => !!window.krTest.replay())) && await page.locator('#krSkip').isHidden(), 'skipping the match ends a replay in progress');
     assert(await page.locator('#result').isVisible(), 'the result shows');
     assert.deepEqual(errors, [], 'no page errors');
-    console.log(`  ok   replay: twice from one recording, identical over ${out.frames} frames at 60 fps; ${out.beats} contact bursts; no result changed; skipping the match mid-replay ends it`);
+    console.log('  ok   replay: skipping the match mid-replay ends it');
   } finally {
     await context.close();
   }

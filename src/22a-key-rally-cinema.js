@@ -15,14 +15,6 @@
     var o = (d.options || []).filter(function (q) { return ch && q.id === ch.tech; })[0];
     return o ? (KR_SHORT[o.id] || String(o.label).replace(/^\d · /, '')) : (KC_KIND[d.kind] || 'Pick');
   }
-  // the camera's aim (2C): the ball, leaning toward where the next touch happens
-  function kcLead(R, b) {
-    var acts = R.tl.acts, nx = null;
-    for (var j = 0; j < acts.length; j++) if (acts[j].t > R.t && acts[j].a !== 'block jump') { nx = acts[j]; break; }
-    if (!nx) return b;
-    var c = tlrPt(R.tl, nx), k = FX.camLead;
-    return { x: b.x + (c.x - b.x) * k, d: b.d + (c.d - b.d) * k, z: b.z + (c.z - b.z) * k };
-  }
   // how far a landing is from the nearest line (metres, outside positive), and which line: baseline (|x| 8) or sideline (|y| 4)
   function kcGap(p) {
     var ax = Math.abs(p.x), ay = Math.abs(p.y);
@@ -37,76 +29,6 @@
   }
   var KC_SWITCH = ['Smart!', 'Nice switch!', 'Good eyes!', 'There you go!'];
   var KC_CHEER = ['Knew it!', 'Great read!', 'Called it!', 'Nice eyes!', 'You saw that!', 'All day!'];
-  // everything K7 needs, worked out once when the replay starts
-  function kcPlan(R) {
-    var r = R.r, tl = R.tl, me = play.krCi || 0, EV = tlrEvs(r, tl), win = r.win, slow = [], tags = [];
-    var hero = function (t) { return (R.heroes || []).some(function (h) { return Math.abs(h.t - t) < 1e-6; }); };
-    // 4B: a short slow-down at each of her own contacts
-    // no slow motion on her touches or the turning point any more (Eli, Dec 7: shorter key rallies); hero shots and the line call keep theirs
-    // Eli, Dec 13: the replay runs at normal pace and slows only for the moment. Long and deep for a hard swing, a block or a
-    // strong dig; brief and light for a cut, roll, poke or soft swing. By the recording's own touches, never the dice.
-    tl.acts.forEach(function (a, j) {
-      var e = EV[j]; if (!e || a.a === 'block jump') return;
-      var big = a.a === 'block' || (a.a === 'attack' && swKind(e) === 'hard') || ((a.a === 'dig' || a.a === 'pass') && (e.hard || e.great));
-      var fin = a.a === 'attack' && !big && (/^(roll|cut|poke|highline|soft|tip)$/.test(e.dir || '') || swKind(e) !== 'hard');
-      if (big) slow.push({ t0: a.t - FX.slowBigPre, t1: a.t + FX.slowBigPost, k: FX.slowBig });
-      else if (fin) slow.push({ t0: a.t - FX.slowSoftPre, t1: a.t + FX.slowSoftPost, k: FX.slowSoft });
-    });
-    // Eli, Dec 14: when Lily sees the block and changes her pick, her partner says so as she swings
-    tl.acts.forEach(function (a, j) {
-      var e = EV[j]; if (!e || a.a !== 'attack' || !(a.s === 0 && a.i === me) || !e.adj) return;
-      var mate0 = arena.sides[0][1 - me]; if (mate0) tags.push({ pl: mate0, txt: KC_SWITCH[(play.ri + j) % KC_SWITCH.length], t0: a.t, t1: a.t + 1.3, res: Infinity, good: null, stamp: 'cheer', ping: true });   // Eli, Dec 14 (1F, 2A): her partner says it as she swings
-    });
-    // 4C: the turning point, the touch that decided the rally (not hers, not a hero shot): an error, a touch the losing
-    // side got poorly, else the winners' last dig that kept the rally alive
-    var best = null;
-    tl.acts.forEach(function (a, j) {
-      var e = EV[j]; if (!e || (a.s === 0 && a.i === me) || hero(a.t)) return;
-      var nx = r.ev[r.ev.indexOf(e) + 1], sc = 0;
-      if (a.a === 'attack' && nx && (nx.a === 'aerr' || nx.a === 'net') && a.s !== win) sc = 3;
-      else if ((a.a === 'pass' || a.a === 'dig') && e.q === 0 && a.s !== win) sc = 2;
-      else if (a.a === 'set' && (e.sq === 'off' || e.sq === 'over') && a.s !== win) sc = 2;
-      else if (a.a === 'dig' && a.s === win) sc = 1;
-      if (sc && (!best || sc >= best.sc)) best = { sc: sc, a: a };
-    });
-    if (best) {
-      var ta = best.a, tp = arena.sides[ta.s] && arena.sides[ta.s][ta.i];
-      if (tp) tags.push({ pl: tp, txt: 'Turning point', t0: ta.t - 0.3, t1: ta.t + 1.1, res: Infinity, good: null, turn: true });
-    }
-    R.turn = best ? best.a : null;
-    // 3B: a tag by her for each of her picks, marked when its result shows
-    var hist = play.krLast === play.ri && play.krHist ? play.krHist : [], her = arena.sides[0][me];
-    // two picks at one instant (a set call of "Attack on two", then the swing itself) show together, the later one nearest her;
-    // a tag otherwise ended where it began and never showed
-    hist.forEach(function (h, j) {
-      var fb = krOutcome({ ci: me }, h, r.ev, tl, 0), res = kcResT(tl, h), nx = null, row = 0;
-      for (var q = j + 1; q < hist.length && !nx; q++) { if (hist[q].t > h.t + 1e-6) nx = hist[q]; else row++; }
-      tags.push({ pl: her, txt: fb && fb.swTo ? fb.swTo : h.lbl || KC_KIND[h.kind] || 'Pick', t0: h.t, t1: nx ? Math.min(nx.t, res + 1) : res + 1.2, res: res, good: fb ? fb.good : null, row: row });
-      // Eli, Dec 10 (6B, 6C): her read came true and her own touch won the ball: a stamp by her, a word from her partner,
-      // and the crowd (kcDraw). No slow motion (Dec 7). Which word: by the rally and the pick, never the dice.
-      if (fb && fb.read === true && fb.mine && isFinite(res)) {
-        var mate = arena.sides[0][1 - me];
-        tags.push({ pl: her, txt: 'Read it!', t0: res, t1: res + 1.5, res: Infinity, good: null, row: row + 1, stamp: 'read' });
-        if (mate) tags.push({ pl: mate, txt: KC_CHEER[(play.ri * 3 + j) % KC_CHEER.length], t0: res + 0.25, t1: res + 1.6, res: Infinity, good: null, stamp: 'cheer' });
-      }
-    });
-    // 5D: the line call, when the point ends on a close ball (the engine's own call: in for a kill, out for an attack error)
-    var last = r.ev[r.ev.length - 1], lf = tl.fl[tl.fl.length - 1];
-    R.call = null;
-    if (last && last.close && !last.ant && (last.a === 'kill' || last.a === 'aerr') && lf) {
-      var lp = spAt(lf, lf.T), g = kcGap(lp);
-      var lpt = tlrPt(tl, lp); R.call = { t: lf.t0 + lf.T, inn: last.a === 'kill', gap: g.gap, base: g.base, left: lpt.x < NETX, pt: lpt };
-      // Eli, Dec 16: slow motion only for touches, so the landing of a close ball (not a touch) no longer slows the replay
-    }
-    R.slow = slow; R.tags = tags;
-  }
-  // 4B, 4C, 5D: the replay's speed at its current moment (eases in and out over 0.06 s)
-  function kcPace(cs) {
-    var R = play && play.tlr; if (!R || R.step || !R.slow) return cs;
-    var s = 1;
-    R.slow.forEach(function (w) { if (R.t < w.t0 || R.t > w.t1) return; var f = Math.min(1, (R.t - w.t0) / 0.06, (w.t1 - R.t) / 0.06); s = Math.min(s, 1 - (1 - w.k) * f); });
-    return Math.min(cs, s);
-  }
   // 5B: speed lines behind a hard-hit ball and behind anyone running flat out (not with reduced motion)
   function kcItems(items) {
     var R = play.tlr; if (!R.motion) return;

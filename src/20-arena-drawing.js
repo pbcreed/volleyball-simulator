@@ -556,13 +556,9 @@
     sandTakeoff: 11, sandLand: 16, sandLandBig: 24, bigJump: 14, // a big jump rises higher than this (world px)
     shadowFade: 70, shadowMin: 0.45,       // shadows shrink and fade until this height, down to this share of their size
     net: 520, netPx: 2, netReach: 0.22,    // net ripple: how long, how far the mesh moves, how far along the net it spreads
-    // the key rally replay (K7, Eli 2026-12-07; times in seconds of replay time)
-    camZoom: 0.30, camLead: 0.4, camEase: 220,      // action camera: how far in, how far it leans toward the next touch, how slowly it follows (ms)
-    slowBig: 0.75, slowBigPre: 0.2, slowBigPost: 0.15, slowSoft: 0.92, slowSoftPre: 0.1, slowSoftPost: 0.12,   // replay slow motion (Dec 13; Dec 15 Eli: too much, especially between touches, so it hugs the contact now; later that day: longer but shallower, a gentle ease; that evening: still too slow, so shorter and lighter again rather than a drag): speed and seconds around a big moment (slow before contact, a beat at it, then the ball flies at full speed: Dec 14) (hard swing, block, strong dig) and a light one (cut, roll, soft swing)
-    slowCall: 0.3,                                    // replay speed as a close ball lands (her touches and the turning point play at full speed since Dec 7)
     speedRun: 170,                                   // a player running faster than this (world px/s) trails speed lines
     // after a key rally (Eli, 2026-12-07: less dead time, and a hard swing's ball bounces)
-    tailLast: 0.5, tailReplay: 0.5, holdLast: 1200,  // seconds the last step and the replay run on after the ball lands; ms the result line holds
+    tailLast: 0.5, holdLast: 1200,  // seconds the last step runs on after the ball lands; ms the result line holds
     bounceUp: 0.35, bounceFwd: 0.16, bounceLoss: 0.4, bounceMax: 2.6, bounceN: 2   // a hard swing's bounce: share of the landing speed kept up and forward, kept per bounce, top speed up (m/s), bounces. Sand soaks up a spike: about 1.7 m of hop and roll (Dec 8: 0.55 forward carried the ball ~7 m, out of the court, after a kill that landed in)
   };
   function fxMotion() { return !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
@@ -854,13 +850,8 @@
     if (keyAge >= KEY_HOLD) key = null;
     var action = play && !play.done && play.keyAction;
     var inFlight = action && play.seg && play.seg.keyFlight && arena.ball;
-    var zoom = 1, focusBall = null, lgz = null, R7 = play && play.tlr && !play.tlr.step && play.tlr.motion && play.tlr.cam ? play.tlr : null;
-    arena.camZ = 0;
-    if (R7) {   // K7 (2C): the replay's action camera, with her contact punch and Legend's punch-in on top
-      zoom += (arena.camZ = FX.camZoom * clamp((R7.t - R7.t0) / Math.max(R7.lead, 0.6), 0, 1)); focusBall = R7.cam;
-      if (key && key.motion) zoom += KEY_LOOK[key.tone].zoom * Math.pow(Math.max(0, 1 - keyAge / 680), 1.4);
-      if (lgShow() && (lgz = legendZoom())) { zoom += lgz.z; focusBall = camMix(R7.cam, lgz); }
-    } else if (key && key.motion) {
+    var zoom = 1, focusBall = null, lgz = null;
+    if (key && key.motion) {
       zoom += KEY_LOOK[key.tone].zoom * Math.pow(Math.max(0, 1 - keyAge / 680), 1.4);
       focusBall = key.ball;
     } else if (inFlight && action.motion) {

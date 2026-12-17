@@ -34,12 +34,12 @@ const html = instrument(fs.readFileSync(path.join(__dirname, '..', 'game', 'inde
       performance.now = function () { return fake; }; window.requestAnimationFrame = function () { return 0; };
       var F = [], keys = 0, guard = 0, gap = 2, lastRi = play.ri, inKey = false, dev = 0, fades = 0, starts = 0, hands = 0, dives = 0, handOff = 0, lastT = null, lastTl = null;
       var frame = function (ph) {
-        fake += 1000 / 60; __figs = []; var hadT = play.tlr; tick(fake, id);
-        if (play.tlr && !play.tlr.step && play.tlr !== hadT) { starts++; if (arena.fade && fake - arena.fade < 50) fades++; ph = 'cut'; }
+        fake += 1000 / 60; __figs = []; var hadW = tlrWatching(); tick(fake, id);
+        if (tlrWatching() && !hadW) { starts++; if (arena.fade && fake - arena.fade < 50) fades++; ph = 'cut'; }   // Eli, Dec 17 (*1): the replay is the watched playback (match-motion checks its frames)
         var T = play.tlr; if (T && !T.form && T.tl) { var S = tlrSpots(T.tl, Math.max(T.t, T.a0 - TLR.toss)); for (var s = 0; s < 2; s++) for (var i = 0; i < 2; i++) { var p = spPosAt(T.tl, s, i, Math.max(T.t, T.a0 - TLR.toss)); dev = Math.max(dev, Math.hypot(S[s][i].x - p.x, S[s][i].y - p.y)); } }
         // the playback pace (KR_PACE, Eli Dec 8): steps and the replay run faster than real time on purpose, so speeds are
         // checked in the rally's own time (what the players really run), as a match watched at 3x is
-        var pace = T ? (T.step ? Math.max(speed, KR_PACE.step) : KR_PACE.replay) : 1;
+        var pace = T ? Math.max(speed, KR_PACE.step) : 1;
         // Eli, Dec 16 (*2): at each touch the drawn ball is on the toucher's hand (normal play's hand())
         if (T && !T.form && T.tl && arena.ball) { if (lastTl === T.tl && lastT != null) T.tl.acts.forEach(function (a) { if (a.a === 'block jump' || a.a === 'beat' || a.a === 'whistle' || !(a.t > lastT && a.t <= T.t)) return; var pl = arena.sides[a.s] && arena.sides[a.s][a.i]; if (!pl) return; var h = tlrHandOf(pl); hands++; if (pl.diveOn) dives++; handOff = Math.max(handOff, Math.hypot(arena.ball.x - h.x, (arena.ball.d - h.d) * 138, arena.ball.z - h.z)); }); lastTl = T.tl; lastT = T.t; } else lastTl = null;
         F.push([ph, __figs, !!(T && T.t - T.t0 < Math.min(T.lead, 0.4)), pace]);   // a clip's first moments: a pair that starts on one spot (a huddle) parts as they walk
@@ -60,7 +60,7 @@ const html = instrument(fs.readFileSync(path.join(__dirname, '..', 'game', 'inde
             for (var h = 0; h < 15; h++) frame('decide');
             krCommit(); continue;
           }
-          frame(inKey || play.kr || play.tlr ? ph : 'normal');
+          frame((inKey || play.kr || play.tlr) && !tlrWatching() ? ph : 'normal');
         }
       } finally { performance.now = keepNow; window.requestAnimationFrame = keepRaf; __figs = null; lastTs = 0; requestAnimationFrame(function (ts) { tick(ts, id); }); }
       return { F: F, keys: keys, dev: dev, fades: fades, starts: starts, hands: hands, dives: dives, handOff: handOff };
