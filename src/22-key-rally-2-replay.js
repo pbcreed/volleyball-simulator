@@ -95,7 +95,6 @@
     tl.acts.forEach(function (a, ai) {
       var pl = A[a.s] && A[a.s][a.i]; if (!pl) return;
       var e = EV[ai], mine = a.s === 0 && a.i === me, lg = lgOf(a, e);
-      if (lg && lg.tier === 2) { var LT = { t: a.t, lg: lg }; q.push({ t: a.t, hero: LT, fn: function () {} }); }   // bullet time builds only toward a full hero shot
       if (lg && lg.fooled) {   // the defender the shot beat: a red ?! as it lands
         var lf = null; tl.fl.forEach(function (f) { if (!lf && f.t0 >= a.t - 1e-6) lf = f; });
         var dv = A[1 - a.s] && A[1 - a.s][lg.fooled.ti != null ? lg.fooled.ti : 0];
@@ -167,26 +166,21 @@
     var arr = a.t - early; tl.segs[a.s][a.i].forEach(function (g) { if (g.t0 < a.t - 1e-6 && g.t1 > arr && Math.abs(g.x1 - g.x0) + Math.abs(g.y1 - g.y0) > 0.05) arr = Math.min(g.t1, a.t); });
     return Math.min(arr, a.t - 0.1);
   }
-  function tlrStart(r) {
-    var tl = r.tl, a0 = tl.acts[0].t;
+  // Eli, Dec 17 (*1: "they should look exactly like how the simulator is played"): the replay after a key rally is the
+  // watched match's own playback of the rally (setRallySegments, src/21 buildSegs), at the match's speed, with its walk to
+  // the line, spin, toss, contact freezes and Hype. It opens on a cut (arena.fade) with everyone on their base spot. The
+  // recording still drives the steps between her decisions (krClip); the replay no longer redraws it. Looks only.
+  function tlrWatch(r) {
     KRV.hold = null; krOverOff();
-    var lead = 0.05, t0 = a0 - TLR.toss - lead;   // S4a (Eli, Dec 7): everyone starts on their spot and the replay opens on the toss
-    arena.sides.forEach(function (sd, s) { sd.forEach(function (pl, i) { var q = tlrPt(tl, spPosAt(tl, s, i, a0 - TLR.toss)); pl.x = pl.tx = q.x; pl.d = pl.td = q.d; pl.vx = pl.vd = 0; }); });
-    arena.fade = performance.now();   // a cut, not a teleport: the replay fades in on everyone's starting spot (Dec 8)
-    fxRnd = srng(hashN('krfx:' + r.set + ':' + (r.spotScore || r.score || []).join('-')));
-    play.segs = []; play.si = 0; play.seg = null; play.from = play.to = null;
-    var motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    play.tlr = { r: r, tl: tl, t: t0, t0: t0, a0: a0, lead: lead, end: tl.end + FX.tailReplay, motion: motion, bs: 'normal', landed: false, ci: 0, cam: null,
-      from: arena.sides.map(function (sd) { return sd.map(function (pl) { return { x: pl.x, d: pl.d, ox: 0, od: 0 }; }); }), action: { text: 'Replay', motion: motion } };
-    play.tlr.cues = tlrCues(r, tl); play.tlr.lg = true;   // Legend in every key rally replay, whatever the Hype setting (Eli, Dec 7)
-    play.tlr.heroes = play.tlr.cues.filter(function (c) { return c.hero; }).map(function (c) { return c.hero; });
-    kcPlan(play.tlr);   // K7: slow motion, pick tags, the turning point and the line call
-    arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.apr = null; pl.ritual = null; pl.jump = 0; pl.pose = 'ready'; }); });
+    arena.fade = performance.now();
+    arena.sides.forEach(function (sd) { sd.forEach(function (pl) { pl.x = pl.tx = pl.hx; pl.d = pl.td = pl.hd; pl.vx = pl.vd = 0; pl.apr = null; pl.ritual = null; pl.jump = 0; pl.air = false; pl.jh = 0; pl.vz = 0; pl.pose = 'idle'; }); });
     arena.trail = []; arena.path = []; arena.msg = '';
-    play.keyAction = play.tlr.action;
+    play.krRep = play.ri;
+    setRallySegments(r);
     var b = $('krSkip'); if (b) b.hidden = false;
     sayPlay('Key rally · replay');
   }
+  function tlrWatching() { return !!(play && play.krRep != null && play.krRep === play.ri && play.segs); }
   // Eli, Dec 16 (floats didn't float in key rallies and replays): a float serve wobbles in the air as it does in a watched
   // match (src/22-match-playback: the same sway, the same size, strongest mid-flight). Drawing only
   function tlrFloat(tl, t, q) {
@@ -235,7 +229,7 @@
       arena.ball = { x: b.x, d: b.d, z: b.z }; R.last = arena.ball; arena.bs = R.bs;
       if (R.bs === 'hard') { arena.trail.push({ x: b.x, d: b.d, z: b.z }); if (arena.trail.length > 10) arena.trail.shift(); } else if (arena.trail.length) arena.trail.shift();
       if (R.bs !== 'hard' && R.bs !== 'normal' && R.t - (R.lastDot || 0) >= 0.03) { R.lastDot = R.t; arena.path.push({ x: b.x, d: b.d, z: b.z, t0: performance.now(), bs: R.bs }); }   // as normal play: dots behind a placed, floated or lobbed ball
-      var k = 1 - Math.exp(-dt / (R.step ? TLR.cam : FX.camEase)), cg = R.step ? b : kcLead(R, b);   // K7 (2C): the replay's camera leans toward the next touch
+      var k = 1 - Math.exp(-dt / TLR.cam), cg = b;   // every clip is a step now (the replay is the watched playback, Dec 17)
       if (!R.cam) R.cam = { x: cg.x, d: cg.d, z: cg.z }; else { R.cam.x += (cg.x - R.cam.x) * k; R.cam.d += (cg.d - R.cam.d) * k; R.cam.z += (cg.z - R.cam.z) * k; }
     }
     while (R.ci < R.cues.length && R.cues[R.ci].t <= R.t) R.cues[R.ci++].fn();
@@ -294,4 +288,7 @@
     var b = $('krSkip'); if (b) b.hidden = true;
     endRally();
   }
-  function tlrSkip() { if (play && play.tlr) { play.keyContact = null; arena.hitstop = 0; tlrEnd(); } }
+  function tlrSkip() {
+    if (play && play.tlr) { play.keyContact = null; arena.hitstop = 0; tlrEnd(); return; }
+    if (tlrWatching()) { play.keyContact = null; arena.hitstop = 0; play.wait = 0; play.seg = null; play.keyFlight = null; endRally(); }   // the watched replay ends at once, and the point is scored
+  }
