@@ -205,3 +205,8 @@ Picking the same spec again (up to III): ability strength ×1 / ×1.5 / ×1.9, X
 - Simulator on a phone is still one stacked page (no sub-tabs yet). Player cards in the Simulator keep some of the older, heavier borders.
 - Calendar, Team and Career screens got the clean look and some notes moved into tooltips, but no new table layouts.
 - Fonts load from Google Fonts; offline desktop builds fall back to system fonts until the fonts are bundled.
+
+## Game settings (Dec 17)
+Source `src/37b-game-settings.js`; opened from Options (main menu) and the three-lines menu in Lily's career. Two settings, each a game default (`localStorage['eli-gs']`, for new careers) plus an override for the open career (`c.set`, absent = default; saved with the career, no migration needed):
+- **Set length** `len`: `21` (standard), `15`, `11`. `evLen(E)` = `gsLen(evLen0(E))`: sets to 21 become `one15`/`one11`, best-of-3 becomes `best3s15` (third set to 11) / `best3s11` (to 8) in `LENS`. Career matches only: events, duals, tour, league. The Simulator and coed 4s keep their own lengths. Skill XP per match is scaled by 21/points (`gsXp`, in `cmMatchMul`) so a career ends in about the same place; win rates, upsets and rankings are **not** re-tuned for 15 or 11 (shorter sets are more upset-prone). At 21 nothing changes.
+- **Matches you watch** `watch`: `all` (standard), `big` (semifinal, final, a rival, or `evStakes(E).big >= 0.25` watched; others are simulated), `none`. On the match-day card the not-watched match leads with Sim and keeps Watch as the second button; with the career clock running, a not-watched match is simulated at once instead of opening the live box (`clkBoxTick`). Test: `tests/game-settings.js`.
