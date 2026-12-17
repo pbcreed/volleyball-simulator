@@ -13,13 +13,6 @@
     if (c.stage === 'college') return k + 'c';
     return k + (E.tier === 'pro' ? (/^Pro Challenge/.test(E.name) ? 'p0' : 'p1') : 'p');
   }
-  // a world player's look: kept from an older save, or made from their look seed (never the game's dice)
-  function cmWdLook(p) {
-    if (p.lk) return p.lk;
-    var R = srng(p.ls >>> 0), pk = function (a) { return a[Math.floor(R() * a.length)]; };
-    return Object.assign({}, BASE_LOOK, { hair: pk(['long', 'ponytail', 'ponytail', 'braids', 'bun', 'curly', 'high ponytail', 'wavy', 'bob']), hc: LOOKS.hc[1 + Math.floor(R() * 4)], sk: pk(LOOKS.sk), top: pk(['tank', 'sports bra', 'crop top']), slen: pk(['short', 'regular', 'compression']), shorts: pk(LOOKS.shorts), head: pk(['none', 'visor', 'headband', 'none']), headc: pk(LOOKS.headc), glasses: R() < 0.25 ? 'sunglasses' : 'none' });
-  }
-  function cmSurname(p) { return String(p.n).split(' ').pop(); }
   function cmTeamOf(W, ids) { var p = wdById(W, ids[0]), q = wdById(W, ids[1]); return p && q ? { id: p.i + '-' + q.i, p: [p, q], o: (p.o + q.o) / 2 } : null; }
 
   // a new world: last season is played out too, then this season up to this week, so entry lists and seeds have history

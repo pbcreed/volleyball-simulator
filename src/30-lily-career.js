@@ -56,7 +56,6 @@
   $('visClose').addEventListener('click', function () { setVis(false); });
 
   /* ---------- Lily's career mode ---------- */
-  var CM_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var CM_BDAY = 15, CM_Y0 = 2038;
   var CM_R4 = ['Pool 1', 'Pool 2', 'Semifinal', 'Final'], CM_R5 = ['Pool 1', 'Pool 2', 'Quarterfinal', 'Semifinal', 'Final'];
   // ---- tournament formats: pool play, double elimination (contenders bracket), King/Queen of the Beach, capped sets
@@ -126,8 +125,6 @@
   };
   var CM = null, cmBusy = false, cmResetArm = false;
   function cmDiv(a) { return wdDiv(a); }
-  function cmMon(w) { return CM_MON[Math.min(11, Math.floor((w - 1) * 12 / 52))]; }
-  function cmOvr(s) { return SK.reduce(function (a, k) { return a + s[k]; }, 0) / SK.length; }
   function cmRank() { var c = CM; return c.world && !c.retired ? cmMe(c).rk : cmRankF(c); }   // her place in the world's table (src/30b)
   function cmRankLbl() { var c = CM; return (c.stage === 'pro' ? 'World #' : c.stage === 'college' ? 'Collegiate #' : c.world && !c.retired ? cmDiv(cmAgeAtEvent(c)) + ' #' : cmDiv(c.age) + ' national #') + cmRank(); }
   function cmStageLbl() { var c = CM; return c.retired ? 'Retired' : c.stage === 'pro' ? 'Pro tour' : c.stage === 'college' ? c.school.n + ' · Year ' + Math.min(4, c.collegeYr + 1) : cmDiv(c.age) + ' club'; }
@@ -396,7 +393,6 @@
   function cmAbsW(c) { return c.year * 52 + c.week; }
   // days (career clock step 3): c.day is 0 (Monday) to 6 (Sunday). Events are played on Saturday; training happens day by day (step 5), and the week's news and abilities land when Sunday ends.
   var CM_EVDAY = 5, CM_DAYN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], CM_DAYL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  function cmDay(c) { var d = c ? +c.day : 0; return d >= 0 && d <= 6 ? Math.floor(d) : 0; }
   function cmAbsD(c) { return cmAbsW(c) * 7 + cmDay(c); }
   // an event Lily can enter is on this week's calendar, on any day of it
   function cmEvWaits(c) { if (!c || c.retired || c.inj || c.pending || c.ev) return null; var N = cmEventNow(); return N && N.q ? N : null; }

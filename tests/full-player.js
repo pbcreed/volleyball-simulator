@@ -29,7 +29,6 @@ const HELPERS = `
   var CM = null; function setCM(c) { CM = c; }
   var draws = 0, __gen = srng(12345); rnd = function () { draws++; return __gen(); };
   function reseed(s) { __gen = srng(s); }
-  ${line(/function cmOvr\(s\) \{[^\n]*\}/)}
   ${line(/function cmNeed\(v\) \{[^\n]*\}/)}
   ${line(/function cmAgeMult\(a\) \{[^\n]*\}/)}
   ${line(/var CM_PARCH = [^\n]*/)}

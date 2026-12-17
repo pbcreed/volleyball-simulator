@@ -31,7 +31,7 @@ const HELPERS = `
   function dice() { return __n; }
   function reseed(s) { __a = s; }
   function oneOf(a) { return a[Math.floor(rnd() * a.length)]; }
-  ${line('30-lily-career.js', /function cmOvr\(s\) \{[^\n]*\}/)}
+  ${line('18b-shared-helpers.js', /function cmOvr\(s\) \{[^\n]*\}/)}
   ${line('30-lily-career.js', /function cmAbsW\(c\) \{[^\n]*\}/)}
   function cmLvl(c) { return c.stage === 'pro' ? 'p' : c.stage === 'college' ? 'c' : 'y' + wdDiv(c.age); }
   var CM_BDAY = 10;
