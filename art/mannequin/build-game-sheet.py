@@ -236,7 +236,7 @@ def _rows(out, table, cmap):
   return out
 HC = {'#': OLC, 'd': HAIR_DK, 'm': HAIR_MID, 'l': HAIR_LT, 's': HAIR_DKST, 'r': SCRUNCHIE}
 BUN = {4: (17, '.###.'), 5: (17, '#lmd#'), 6: (17, '#mdd#'), 7: (17, '#dds#'), 8: (18, '#r#')}
-BRAID = {14: (18, '#dm#'), 15: (18, '#md#'), 16: (18, '#dm#'), 17: (18, '#md#'), 18: (18, '#dm#'), 19: (18, '#md#'), 20: (18, '#dm#'), 21: (18, '#md#'), 22: (18, '#rr#'), 23: (18, '#ml#'), 24: (19, '##')}
+BRAID = {14: (18, '#dm#'), 15: (17, '#mlmd#'), 16: (18, '#dmd#'), 17: (18, '#dmlm#'), 18: (18, '#dmd#'), 19: (17, '#mlmd#'), 20: (18, '#dmd#'), 21: (18, '#dmlm#'), 22: (18, '#dmd#'), 23: (18, '#rr#'), 24: (17, '#mldm#'), 25: (18, '#dm#'), 26: (19, '##')}   # plaits bulging side to side, a tie and a short tuft
 BOB = {14: (18, '#dm'), 15: (17, '#ddm'), 16: (17, '#dmm'), 17: (17, '#ddm#'), 18: (17, '####')}
 LOCS = {14: (17, '#dsd'), 15: (17, '#dsds'), 16: (16, '#dsdsd'), 17: (16, '#dsdsd'), 18: (16, '#dsdsd'), 19: (16, '#dsds#'), 20: (16, '#dsd#'), 21: (16, '#d#d#'), 22: (16, '#.#.#')}
 # Hairlines (Eli, Dec 17: "they all share the same base"): the cap itself changes, not only what hangs off it.
@@ -265,13 +265,20 @@ def bob_hair(h, ci):
   if ci != 0: return short_hair(h, ci)
   face = lambda x, y: (x >= 27 and y >= 12) or (x >= 24 and y >= 14)
   return _ball(lambda x, y: (x - 24.5) ** 2 + (y - 11) ** 2 <= 62 and y <= 17 and x <= 32 or (17 <= x <= 23 and 12 <= y <= 18), SLEEK, face)
+# Afro, curly and braid shapes follow a SpriteCook test drawn on idle-1's head (Eli, Dec 17: "A", use it as a shape guide only;
+# /mnt/project-files/player-looks/spritecook/). Redrawn here by rule in the template colors, nothing pasted from it.
+def _oval(x, y, cx, cy, rx, ry): return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+def _bumpy(d, x, y, k=3): return d <= 1 and not (d > 0.8 and (2 * x + y) % k == 0)   # a rim of coil bumps, not a smooth circle
 def afro_hair(h, ci):
   if ci != 0: return _grow(short_hair(h, ci), _ring(short_hair(h, ci), 2, lambda x, y: True), COIL)
-  return _ball(lambda x, y: (x - 24) ** 2 + (y - 10) ** 2 <= 72, COIL)
+  # a big ball sitting high and well behind the head, down to the jaw at the back, the forehead and face clear
+  return _ball(lambda x, y: _bumpy(_oval(x, y, 22.5, 8, 11, 8.5), x, y), COIL)
 def curly_hair(h, ci):
   if ci != 0: return long_hair(h, ci)
-  inside = lambda x, y: ((x - 24) ** 2 + (y - 10.5) ** 2 <= 46 or (16 <= x <= 21 and 12 <= y <= 20)) and not ((x + y) % 2 == 0 and (x - 24) ** 2 + (y - 10.5) ** 2 > 34 and not (16 < x < 21 and 12 <= y < 20))
-  return _ball(inside, COIL)
+  # a full cap with springy clumps, falling to the shoulder at the back in ragged ends of three lengths
+  cap = lambda x, y: _bumpy(_oval(x, y, 23.5, 9, 8.5, 7.5), x, y)
+  fall = lambda x, y: (15 - (y % 4 == 1) + (y % 4 == 3)) <= x <= 22 and 10 <= y <= (21, 23, 22)[x % 3] - (1 if x <= 15 or x == 22 else 0)
+  return _ball(lambda x, y: cap(x, y) or fall(x, y), COIL)
 def bun_hair(h, ci):
   out = _hairline(short_hair(h, ci), BACK) if ci == 0 else short_hair(h, ci)
   return _rows(out, BUN, HC) if ci == 0 else out
