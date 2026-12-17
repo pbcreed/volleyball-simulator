@@ -76,6 +76,7 @@
       ps.forEach(function (p, i) { var st = V.st[i]; if (st.inj) L.push(wlItem(esc(coFirst(p)) + ' is hurt', 'Out ' + st.inj + ' wk' + (st.inj > 1 ? 's' : ''), at, 'squad', 'hot')); else if (st.e < 30) L.push(wlItem(esc(coFirst(p)) + ': low energy', Math.round(st.e) + ' of 100', at, 'train', 'warn')); });
     });
     if (P && coPairable(c).length && co.pairs.length < coPairsMax(c)) L.push(wlItem('A new pair', 'Two can be paired', at, 'squad', 'warn'));
+    L.push(coPlanNudge(c));   // a season not planned, a goal not agreed (src/36m)
     if (nx && !w) L.push(wlItem(esc(nx.name), nx.inW ? 'in ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : 'this Saturday', at, 'cal'));
     return L.join('');
   }
