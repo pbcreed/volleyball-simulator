@@ -11,7 +11,7 @@ Run one check with `npm test -- <name>`, several with `npm test -- <name> <name>
 | `highlights` | Highlight recording, the "Lily only" rules, Coach's Corner, highlight saves | about 60 s |
 | `block-timing` | The blocker's jump peaks as the ball arrives (replays rallies in real time) | about 110 s |
 | `key-rally-predict` | Key rally "what if" predictions: a copy stands where she stands, never touches the real match, repeats exactly, doesn't peek, opponent answers are played (a shot the ghost sets is hit as set, at full swing) | about 60 s |
-| `key-rally-ui` | Key Rallies screen in Simulator doubles, computer and phone; the replay is the watched playback and Skip replay ends it | about 50 s |
+| `key-rally-ui` | Key Rallies screen in Simulator doubles, computer and phone; the replay is the watched playback, Pause lists her picks, and Skip replay ends it | about 50 s |
 | `key-rally-motion` | Key rallies play smoothly frame by frame: no jumps or impossible speeds, held decisions, no camera snaps, teammates never on top of each other, no sliding poses | about 30 s |
 | `match-motion` | Watched matches play smoothly frame by frame: no jumps, runs at real sand speeds, no pose flashes, no sliding passes or sets, no ball skips | about 25 s |
 | `ai-iq` | Volleyball IQ: off is exact, on is repeatable, no manual bonus, no peeking at the hidden shot | about 13 s |

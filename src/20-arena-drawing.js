@@ -1059,6 +1059,7 @@
     if (play && play.tlr && (!play.tlr.step || play.tlr.tags)) kcDraw();   // K7: her pick tags, the turning point, the line call (src/22a)
     if (action || key) drawKeyBeat(action, key, keyAge, L);
     if (play && play.replay && !play.done) { cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'left'; px(cx, 4, 4, 70, 14, L); cx.fillStyle = pal(tok('--sand')); cx.fillText('REPLAY', 9, 14); cx.textAlign = 'center'; }
+    var rc = $('krRecap'); if (rc && !rc.hidden && !(paused && play && !play.done && tlrWatching())) rc.hidden = true;   // the replay's pick list goes with the pause (3B)
     if (paused && play && !play.done) {
       cx.globalAlpha = 0.35; px(cx, 0, 0, W, 160, '#000'); cx.globalAlpha = 1;
       cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
