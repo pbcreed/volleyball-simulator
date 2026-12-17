@@ -15,7 +15,7 @@ concurrency:
   group: save-check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  # The game tests (3 pieces) and the balance check (4 pieces) all run side by side (Eli, 2026-12-07 and 12-08),
+  # The game tests (4 pieces; 3 until Eli's Dec 16 health pick 3C) and the balance check (4 pieces) all run side by side (Eli, 2026-12-07 and 12-08),
   # so results come back in about the time of the slowest piece instead of everything added up. "saves" is the one result branch protection and
   # docs-upkeep wait for: it passes only if both halves passed, or if the change touches .md files only.
   scope:
@@ -51,11 +51,11 @@ jobs:
     if: needs.scope.outputs.docs != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # The checks are split into 3 pieces balanced by run time (tests/run.js --shard); every check runs in exactly one.
+    # The checks are split into 4 pieces balanced by run time (tests/run.js --shard); every check runs in exactly one.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -77,7 +77,7 @@ jobs:
       - name: Install the browser's system packages (cache hit)
         if: steps.pw-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      - run: npm test -- --shard ${{ matrix.shard }}/3
+      - run: npm test -- --shard ${{ matrix.shard }}/4
   balance:
     needs: scope
     if: needs.scope.outputs.docs != 'true'
