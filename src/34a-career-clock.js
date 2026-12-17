@@ -109,8 +109,8 @@
     if (!CLK.on) return;
     if (!c || c.retired) { CLK.on = false; return; }
     if (CLK.down) return;   // a press is half way down: a redraw now would swallow the click
-    var h = clkHeld(c); if (h !== CLK.held) { CLK.held = h; clkDraw(); }
-    if (h) { if (BOX) boxDraw(); return; }
+    var h = clkHeld(c); if (h !== CLK.held) { CLK.held = h; clkDraw(); if (h && BOX) boxDraw(); }   // draw the box when the hold starts, not on every tick (that rebuilt it 25 times a second)
+    if (h) return;
     if (c.ev && !c.ev.done) { clkBoxTick(c, dt); return; }
     CLK.acc += dt; var per = CLK_MS[CLK.sp - 1]; if (CLK.acc < per) return;
     CLK.acc = Math.min(CLK.acc - per, per);
