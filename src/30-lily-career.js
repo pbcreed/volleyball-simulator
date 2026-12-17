@@ -70,7 +70,8 @@
     third: '3rd place', fourth: '4th place', r9: '9th place', r13: '13th place', r17: '17th place', r19: '19th place', r21: '21st place', r25: '25th place', r33: '33rd place' };
   function evRounds(fmt, n) { return fmt === 'kotb' ? ['KOB 1', 'KOB 2', 'KOB 3'] : fmt === 'double' ? (n === 5 ? ['Round 1', 'Round 2', 'Quarterfinal', 'Semifinal', 'Final'] : ['Round 1', 'Round 2', 'Semifinal', 'Final']) : n === 5 ? CM_R5 : CM_R4; }
   function evRd(E) { if (E.kind === 'dual' || E.kind === 'league') return 'Match'; var r = E.rounds[Math.min(E.ri, E.rounds.length - 1)]; return E.cont ? 'Contenders ' + r : r; }
-  function evLen(E) {
+  function evLen(E) { return gsLen(evLen0(E)); }   // the game's length, shortened if the player's Game settings ask (src/37b)
+  function evLen0(E) {
     var f = E.fmt || 'pool', rd = evRd(E); if (E.kind === 'dual') return 'best3'; if (E.kind === 'league' || f === 'kotb') return 'one21';
     if (f === 'tour') return 'best3';   // every pro tour match is 2 of 3 sets
     if (f === 'double') return !E.cont && /^(Semifinal|Final)$/.test(rd) ? 'best3' : 'one21';
@@ -428,7 +429,7 @@
       Object.keys(S.items).map(function (k) { var S2 = S.items[k], on = cmPerk(k), left = on ? c.perk[k] - cmAbsW(c) : 0, can = m >= S2.cost && !on;
         return '<div class="shopi' + (on ? ' on' : '') + '"><b>' + S2.n + '</b><span class="mini">' + S2.d + '</span><button type="button" class="btn ' + (can ? 'gobtn' : 'ghost') + '" data-act="buy" data-k="' + k + '"' + (can ? '' : ' disabled') + '>' + (on ? left + ' wk left' : money(S2.cost)) + '</button></div>'; }).join('') + '</div></section>';
   }
-  function cmMatchMul(base) { var c = CM, E = c.ev; return cmXpMul(base) * 0.6 * (E && E.sub ? 1 : ptXpm(c)); }
+  function cmMatchMul(base) { var c = CM, E = c.ev; return cmXpMul(base) * (E ? gsXp(E) : 1) * 0.6 * (E && E.sub ? 1 : ptXpm(c)); }
   function cmXpMul(base) { return clamp(1 + (base - cmOvr(CM.s)) / 14, 0.45, 2.2); }
   function cmAbNote(k, th) { cmNews(th >= 1 ? 'Lily has mastered the ' + ABIL[k].n.toLowerCase() + '.' : ABIL[k].n + ' is getting reliable (' + Math.round(th * 100) + '%).', th >= 1); }
   function cmAbToast(k) { try { cmToast('<span class="px tl">NEW ABILITY</span><span class="up">' + ABIL[k].n + '</span>', 'lvl'); } catch (x) {} }

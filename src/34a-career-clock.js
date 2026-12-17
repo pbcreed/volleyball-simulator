@@ -180,7 +180,7 @@
   // one clock tick on a match day
   function clkBoxTick(c, dt) {
     boxStale();
-    if (!BOX) { CM = c; cmDice(c, function () { cmPlay('box'); }); return; }
+    if (!BOX) { CM = c; if (!gsWatch(c, c.ev)) { cmPlay(false); return; } cmDice(c, function () { cmPlay('box'); }); return; }   // a match she isn't set to watch is played out at once (Game settings)
     var M = BOX.M;
     if (BOX.k >= M.rallies.length) { BOX.end += dt; if (BOX.end > 1500) cmBoxEnd(); return; }
     BOX.acc += dt; var per = BOX_MS[CLK.sp - 1]; if (BOX.acc < per) return;
