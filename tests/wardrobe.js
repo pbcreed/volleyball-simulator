@@ -28,7 +28,7 @@ async function run(browser, lay) {
   await ev("cmStart('setter')"); await page.waitForTimeout(300);
   await page.waitForFunction(() => window.RT.ev('mqSheet(mqLook(CM.look, tok("--leg"))) ? 1 : 0'), null, { timeout: 10000 });
   await ev("openWardrobe('clover')");
-  check(await tabs() === 'Hair,Skin,Top,Bottom', L + 'the Wardrobe shows the match player\'s four tabs (' + await tabs() + ')');
+  check(await tabs() === 'Hair,Skin,Top,Bottom,Gear', L + 'the Wardrobe shows the match player\'s five tabs (' + await tabs() + ')');
   check(await chip('hair', 'ponytail') === 'on' && await chip('hair', 'short') === 'open' && await chip('hair', 'long') === 'open', L + 'three hairs, her ponytail lit');
   await pick('hair', 'long');
   check(await ev('CM.look.hair') === 'long' && await ev('mqLook(CM.look, tok("--leg")).hair') === 'long', L + 'picking long hair sets her look and what she plays in');
@@ -50,6 +50,14 @@ async function run(browser, lay) {
   check(await chip('slen', 'leggings') === 'open' && await chip('slen', 'compression') === 'open', L + 'under 18 leggings and bike shorts are open');
   check(await ev('(function () { var a = mqLook(Object.assign({}, CM.look, { top: "crop top", slen: "leggings" }), tok("--leg")), b = mqLook(Object.assign({}, CM.look, { slen: "compression" }), tok("--leg")); return a.top + "/" + a.bottom + "/" + b.bottom; })()') === 'crop/legging/bike', L + 'under 18 she plays in the crop top, leggings and bike shorts');
   check(await ev('(function () { var s = mqLook(Object.assign({}, CM.look, { top: "long sleeve" }), tok("--leg")), c = mqSheet(s), t = mqSheet(mqLook(Object.assign({}, CM.look, { top: "tank" }), tok("--leg"))), a = c.getContext("2d").getImageData(0, 0, 384, 384).data, b = t.getContext("2d").getImageData(0, 0, 384, 384).data, n = 0, i; for (i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) n++; return s.top + "/" + (n > 200); })()') === 'sleeve/true', L + 'the sun shirt covers her arms');
+  // gear (Eli, Dec 17, 4B): the visor and sunglasses she picks are drawn on her
+  await press('#wardrobe [data-wtab="gear"]');
+  check(await chip('head', 'visor') === 'on' && await chip('glasses', 'none') === 'on', L + 'gear: her visor lit, no sunglasses');
+  await pick('glasses', 'sunglasses');
+  check(await ev('mqLook(CM.look, tok("--leg")).gear') === 'visor shades', L + 'picking sunglasses: she plays in the visor and sunglasses');
+  check(await ev('(function () { var s = mqLook(CM.look, tok("--leg")), c = mqSheet(s), t = mqSheet(mqLook(Object.assign({}, CM.look, { head: "none", glasses: "none" }), tok("--leg"))), a = c.getContext("2d").getImageData(0, 0, 48, 48).data, b = t.getContext("2d").getImageData(0, 0, 48, 48).data, n = 0, i; for (i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 3] !== b[i + 3]) n++; return n > 20; })()') === true, L + 'the visor and sunglasses show on her standing frame');
+  await pick('head', 'none');
+  check(await ev('mqLook(CM.look, tok("--leg")).gear') === ' shades', L + 'taking the visor off leaves the sunglasses');
   await press('#wardrobe [data-wdx].btn');
 
   // the same career at 20: the pro kit is a free choice
