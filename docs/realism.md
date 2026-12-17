@@ -274,6 +274,12 @@ Eli's pick 2D replaced the hidden lift rivals had against Lily with heat, and 3D
 - **What the game does:** it adds no new size. Lily's partnerships now use the match-up numbers Coach Mode's pairs already use (6h: where chemistry starts, and 30% faster or slower), which are game assumptions. Named steps re-cut the chemistry effects of 6c at 30, 60 and 90 and add nothing on top: a part at 90 or more gives exactly what 100 gave before. The five partner moods are gone; they had no source either (a Steady partner softened errors by 15%, a Critic sharpened them by 20% and added 8% training XP, a Nervous one lost 2 points under pressure). Before and after on seeded careers: `docs/rivals.md`, section 11.
 - **The friend on tour:** training partners from other teams are ordinary on the beach tours, where pairs share courts and practice against each other, and players and coaches trade scouting on common opponents; I found no measured size for either (C). The game adds no new size for training: a week with the friend uses the partner numbers of 6b for one skill (x1.1 in place of x0.85) and adds no hours. How often (every third training week) is a game assumption. Her scouting notes are the notes of `docs/key-rallies-systems.md` and change no result.
 
+## 6l. Coach Mode: reputation sources, spending and agreed goals (December 17)
+
+- **Real (B, general):** a coach's name in junior and college beach volleyball is built on the players he sends on (college commitments and pro careers are what club and college programs advertise), on titles and on wins. No source gives a size for any of it (C).
+- **Spending (B for prices, C for effects):** junior beach camps and clinics are commonly a few hundred dollars a player for a few days, and video analysis services and court rental are sold by the month or the hour; the game's prices ($400 a pair's camp week, $40 a week for video, $60 a week for better courts, $150 a scouting trip, $100 a home visit, more in bigger jobs) are round game numbers in that range. What each one does (a camp week worth about 65% more growth that week, video +0.75 on where a player settles, courts 20% fewer training injuries, +6 interest from a visit) has no data behind it (C).
+- **Agreed goals (C):** a step under or over where the pair stands, +2 or +5 reputation when met, -3 when missed: game numbers.
+- Numbers before and after: `docs/coach-mode.md` section 18.
 ## 7. Questions for Eli
 Answered December 5:
 - **Gap 1 (level gaps):** keep (A).
