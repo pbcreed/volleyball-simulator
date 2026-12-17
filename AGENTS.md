@@ -40,7 +40,7 @@ This repo was recreated on December 5, 2026, and its pull request numbers restar
 | `game/index.html` | The whole game as one self-contained HTML file: the `src/` parts joined, unchanged (`npm run build`). This is what ships, what the tests load and what's published. Don't edit it by hand. |
 | `tests/run.js` | Runs the checks (`npm test`), or only the ones named (`npm test -- save-reload`). |
 | `tests/*.js`, `tests/fixtures/*.json` | The checks (table under **Testing**) and anonymized saves from older versions. |
-| `tests/play-career.js` | Plays Lily's whole career through the real screens (`npm run play`, see `docs/playing.md`). |
+| `tests/play-career.js`, `tests/play-coach.js` | Play Lily's whole career (`npm run play`) and a Coach Mode career (`npm run play:coach`) through the real screens (see `docs/playing.md`). |
 | `reports/nightly/` (branch `claude/nightly-playtest` only) | Nightly playtest reports, one file per night. |
 | `desktop/electron/`, `desktop/tauri/` | Desktop test builds. Both load `game/index.html` unchanged. |
 | `.github/workflows/` | `check.yml`: `npm test` (4 pieces, `--shard`) and the match-stats balance check (4 pieces; every count must equal the baseline), all run side by side, then one `saves` result that needs both, on pull requests, merges to `main` and by hand; a change to `.md` files only passes without the game tests. `desktop.yml`: Windows and Mac builds, by hand only. `docs-upkeep.yml`: merges docs-only pull requests and fixes `.md`-only conflicts. |
@@ -110,7 +110,7 @@ Reuse statistical baselines that already passed (in `docs/handoff.md` and `docs/
 - **Everything else: Eli merges.**
 
 ## Nightly playtest
-- Every night a scheduled Claude session, started fresh each night, plays two careers with different strategies (one computer, one phone) using `npm run play`, and commits a plain-language report to `reports/nightly/YYYY-MM-DD.md` on the `claude/nightly-playtest` branch. It runs `npm test` only if `main` changed since the last report: GitHub already ran it on every merge.
+- Every night a scheduled Claude session, started fresh each night, plays two careers with different strategies (one computer, one phone) using `npm run play`, plus one 12-season Coach Mode career with `npm run play:coach` (layout and strategy alternating by night; Eli, Dec 16), and commits a plain-language report to `reports/nightly/YYYY-MM-DD.md` on the `claude/nightly-playtest` branch. It runs `npm test` only if `main` changed since the last report: GitHub already ran it on every merge.
 - The script lives on `main`, so the nightly run tests the newest game. The branch holds only reports and takes `main` in before each run.
 - **Human-written text, weekly** (Eli, Dec 16): each Sunday's report and digest list 5 lines of AI-written player text, each with where it shows up, for Eli to rewrite in his own words. Steps and the tracker: `docs/human-text.md`. When Eli has sent versions, the next nightly run puts them in exactly as written, in one small pull request (branch `claude/human-text-YYYY-MM-DD`: `src/` text only, `npm run build`, `docs/human-text.md` updated, `npm test -- playtest-prep build-current save-reload`) and merges it once the save check passes. Text in **Done** is Eli's: other changes keep his wording, or ask him.
 - The nightly session never edits the game (`src/` or `game/index.html`), except the generated patch-notes part through `npm run build` (see above) and Eli's text swaps. Eli reads the reports and decides. Any assistant may pick up a reported bug in its own pull request.
