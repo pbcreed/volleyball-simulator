@@ -297,7 +297,7 @@
   var MQP = { idle: [300, '0,0 1,5 2,5 3,5'], ready: [220, '1,0 2,0'], run: [60, '6,3 7,3 0,4 1,4 2,4 3,4'], shuffle: [110, '5,4 6,4 7,4 0,5'], pass: [0, '3,0'], passx: [0, '4,0'], set: [0, '5,0'], setx: [0, '6,0'], block: [0, '2,3'], jump: [0, '3,3'], astepA: [0, '1,1'], astepB: [0, '2,1'], load: [0, '3,1'], plant: [0, '4,1'], rise: [0, '5,1'], cock: [0, '6,1'], bow: [0, '7,1'], whip: [0, '0,2'], contact: [0, '1,2'], swing1: [0, '2,2'], swing1b: [0, '3,2'], swing2: [0, '4,2'], swing: [0, '3,2'], poke: [0, '7,2'], rollh: [0, '0,3'], cutp: [0, '1,3'], lunge: [0, '7,0'], diveF: [0, '4,4'], dive: [0, '0,7'], kneel: [0, '5,3'], flex: [0, '6,5'], five: [0, '7,5'], knees: [0, '0,6'], hips: [0, '3,6'], point: [0, '5,6'], serve: [0, '4,3'], land: [0, '6,2'], celebrate: [0, '3,3'], brush: [0, '0,6'], hold: [0, '3,6'] };
   // the sheet's key colors, in role order: skin (light, mid, dark), hair (4 shades, light to dark), scrunchie, top (light, mid, dark, stripe), shorts (light, dark, stripe).
   // The body outline (#1b2340) keeps its shape; mqSheet snaps its color to the palette like every other pixel.
-  var MQK = ['#ffc18d', '#e59a69', '#ac6949', '#ac6948', '#814a36', '#57332d', '#38232b', '#d8463a', '#f46a55', '#d8463b', '#8e3039', '#f7f3e8', '#46516e', '#303957', '#f7f3e9'];
+  var MQK = ['#ffc18d', '#e59a69', '#ac6949', '#ac6948', '#814a36', '#57332d', '#38232b', '#d8463a', '#f46a55', '#d8463b', '#8e3039', '#f7f3e8', '#46516e', '#303957', '#f7f3e9', '#c8f0c8', '#90c890', '#5a8a5a', '#80a0ff', '#4060c0'];   // then visor (light, mid, dark) and lens (light, dark)
   // the four characters, by court slot: 0 Lily, 1 her partner (the same team's colors, swapped), 2 and 3 the opponents (their own team colors).
   // Every color is from the art palette (PAL, src/12a); docs/art-style.md lists them by role.
   var MQC = [
@@ -312,9 +312,11 @@
   /* What each player wears (Eli, 2026-12-09). The sheet is twelve layers in the atlas layout, 4 across and 3 down
      (art/mannequin/build-game-sheet.py): the body, two bottoms, two tops, three hair styles. A player's own look picks one of
      each and the colors, so the Wardrobe and the match show the same player. Nothing here draws a body. */
-  var MQ_LAYER = { body: 0, 'bottom:short': 1, 'bottom:pro': 2, 'top:tank': 3, 'top:pro': 4, 'hair:ponytail': 5, 'hair:short': 6, 'hair:long': 7, 'top:crop': 8, 'bottom:legging': 9, 'bottom:bike': 10, 'top:sleeve': 11 };
-  // a look's hair (LOOKS.hair, 22 classic styles) as one of the three the sheet has: tied up unless listed here
-  var MQ_HAIRSTYLE = { short: 'short', buzz: 'short', bob: 'short', pixie: 'short', fade: 'short', bald: 'short', mohawk: 'short', spiky: 'short', cornrows: 'short', afro: 'short', long: 'long', wavy: 'long', curly: 'long', mullet: 'long', locs: 'long' };
+  var MQ_LAYER = { body: 0, 'bottom:short': 1, 'bottom:pro': 2, 'top:tank': 3, 'top:pro': 4, 'hair:ponytail': 5, 'hair:short': 6, 'hair:long': 7, 'top:crop': 8, 'bottom:legging': 9, 'bottom:bike': 10, 'top:sleeve': 11, 'gear:visor': 12, 'gear:shades': 13, 'hair:bun': 14, 'hair:high': 15, 'hair:braid': 16, 'hair:bob': 17, 'hair:curly': 18, 'hair:afro': 19, 'hair:locs': 20 };
+  // a look's hair (LOOKS.hair, 22 classic styles) as one of the ten the sheet has: tied up unless listed here
+  var MQ_HAIRSTYLE = { short: 'short', buzz: 'short', pixie: 'short', fade: 'short', bald: 'short', mohawk: 'short', spiky: 'short', cornrows: 'short', long: 'long', wavy: 'long', mullet: 'long',
+    bun: 'bun', 'top knot': 'bun', 'space buns': 'bun', 'high ponytail': 'high', braids: 'braid', pigtails: 'braid', bob: 'bob', curly: 'curly', afro: 'afro', locs: 'locs' };   // seven more shapes (Eli, Dec 17, 2C)
+  var MQ_HAIRLOOK = { ponytail: 'ponytail', short: 'short', long: 'long', bun: 'bun', high: 'high ponytail', braid: 'braids', bob: 'bob', curly: 'curly', afro: 'afro', locs: 'locs' };   // the Wardrobe's name for each shape
   var MQ_PROTOP = { 'sports bra': 1 }, MQ_PROBOTTOM = { brief: 1, 'short': 1 };   // the pro kit: 18 and over only
   var MQ_TOP = { 'crop top': 'crop', 'long sleeve': 'sleeve' }, MQ_BOTTOM = { compression: 'bike', leggings: 'legging' };   // other pieces, for every age (Eli, 2026-12-09)
   // Palette ramps (docs/art-style.md; tests/art-palette.js keeps every color on the palette).
@@ -329,6 +331,7 @@
     teal: ['#ffffff', '#2ce8f5', '#0099db'], blue: ['#0099db', '#124e89', '#262b44'], navy: ['#8b9bb4', '#5a6988', '#3a4466'], purple: ['#f6757a', '#b55088', '#68386c'], pink: ['#ffffff', '#f6757a', '#b55088'],
     white: ['#ffffff', '#c0cbdc', '#8b9bb4'], gray: ['#c0cbdc', '#8b9bb4', '#5a6988'], black: ['#5a6988', '#3a4466', '#262b44']
   };
+  var MQ_LENS = { black: ['#3a4466', '#181425'], 'blue mirror': ['#2ce8f5', '#124e89'], 'gold mirror': ['#fee761', '#feae34'], 'red mirror': ['#f6757a', '#a22633'], 'purple mirror': ['#b55088', '#68386c'] };   // sunglasses (Eli, Dec 17, 4B)
   var MQ_NEAR = {}, MQ_SPEC = {}, MQ_WORN = {};
   // the cloth ramp for a color name (LCOL) or any color (a team color): the named color nearest to it
   function mqCloth(c) {
@@ -349,27 +352,28 @@
   function teamJ(lead, def) { return lead && lead.team && lead.team !== 'auto' && LPAL[lead.team] ? LPAL[lead.team] : def; }
   // what a look wears on the mannequin: { hair, top, bottom, c: the 15 colors in MQK's order, key }
   function mqLook(look, J) {
-    var L = look || BASE_LOOK, young = mqYouth(), sig = [L.hair, L.top, L.slen, L.sk, L.hc, L.topc, L.team, L.shorts, J, young ? 1 : 0].join('|'), sp = MQ_SPEC[sig]; if (sp) return sp;
+    var L = look || BASE_LOOK, young = mqYouth(), sig = [L.hair, L.top, L.slen, L.sk, L.hc, L.topc, L.team, L.shorts, L.head, L.headc, L.glasses, L.lens, J, young ? 1 : 0].join('|'), sp = MQ_SPEC[sig]; if (sp) return sp;
     var team = L.team && L.team !== 'auto' && LPAL[L.team] ? L.team : J || tok('--leg');
     var tc = mqCloth(L.topc && L.topc !== 'team' && LPAL[L.topc] ? L.topc : team), bc = mqCloth(LPAL[L.shorts] ? L.shorts : 'navy'), sk = MQ_SKIN[L.sk] || MQ_SKIN[2], hc = MQ_HAIR[L.hc] || MQ_HAIR.brown;
     var stripe = function (r) { return r[0] === '#ffffff' || r[1] === '#ffffff' ? '#3a4466' : '#ffffff'; };
-    sp = { hair: MQ_HAIRSTYLE[L.hair] || 'ponytail', top: !young && MQ_PROTOP[L.top] ? 'pro' : MQ_TOP[L.top] || 'tank', bottom: !young && MQ_PROBOTTOM[L.slen] ? 'pro' : MQ_BOTTOM[L.slen] || 'short', c: sk.concat(hc, [tc[1]], tc, [stripe(tc), bc[1], bc[2], stripe(bc)]) };
-    sp.key = sp.hair + sp.top + sp.bottom + sp.c.join('');
+    sp = { hair: MQ_HAIRSTYLE[L.hair] || 'ponytail', top: !young && MQ_PROTOP[L.top] ? 'pro' : MQ_TOP[L.top] || 'tank', bottom: !young && MQ_PROBOTTOM[L.slen] ? 'pro' : MQ_BOTTOM[L.slen] || 'short', c: sk.concat(hc, [tc[1]], tc, [stripe(tc), bc[1], bc[2], stripe(bc)], mqCloth(LPAL[L.headc] ? L.headc : 'white'), MQ_LENS[L.lens] || MQ_LENS.black) };
+    sp.gear = (L.head === 'visor' ? 'visor' : '') + (L.glasses && L.glasses !== 'none' ? ' shades' : '');   // the visor and sunglasses (Eli, Dec 17, 4B); other headwear isn't drawn on the mannequin
+    sp.key = sp.hair + sp.top + sp.bottom + sp.gear + sp.c.join('');
     return (MQ_SPEC[sig] = sp);
   }
-  function mqSlotLook(ci) { return { hair: 'ponytail', top: 'tank', bottom: 'short', c: MQC[ci % MQC.length].c, key: 'slot' + (ci % MQC.length) }; }   // no look given and none seen yet: the slot's fixed colors
+  function mqSlotLook(ci) { return { hair: 'ponytail', top: 'tank', bottom: 'short', gear: '', c: MQC[ci % MQC.length].c, key: 'slot' + (ci % MQC.length) }; }   // no look given and none seen yet: the slot's fixed colors
   // the sheet stacked and recolored for one look (or, with oc, every pixel in that one color: the coaching outline); null until the image has loaded
   function mqSheet(sp, oc) {
     if (!MQS.img) { MQS.img = new Image(); MQS.img.onload = function () { MQS.ok = true; var w = MQS.wait; MQS.wait = []; w.forEach(sprDraw); }; MQS.img.src = MQS.src; }
     if (!MQS.ok) return null;
-    var key = oc ? 'o' + oc + sp.hair + sp.top + sp.bottom : sp.key, c = MQS.sheets[key]; if (c) return c;
+    var key = oc ? 'o' + oc + sp.hair + sp.top + sp.bottom + (sp.gear || '') : sp.key, c = MQS.sheets[key]; if (c) return c;
     if (MQS.n > 48) { MQS.sheets = {}; MQS.n = 0; }   // a long session meets many opponents: start over rather than keep every sheet
     c = document.createElement('canvas'); c.width = 384; c.height = 384;
     var x = c.getContext('2d');
-    ['body', 'top:' + sp.top, 'bottom:' + sp.bottom, 'hair:' + sp.hair].forEach(function (L) { var i = MQ_LAYER[L]; x.drawImage(MQS.img, i % 4 * 384, Math.floor(i / 4) * 384, 384, 384, 0, 0, 384, 384); });
+    ['body', 'top:' + sp.top, 'bottom:' + sp.bottom, 'hair:' + sp.hair].concat((sp.gear || '').split(' ').filter(Boolean).map(function (g) { return 'gear:' + g; })).forEach(function (L) { var i = MQ_LAYER[L]; x.drawImage(MQS.img, i % 4 * 384, Math.floor(i / 4) * 384, 384, 384, 0, 0, 384, 384); });
     try {
       var d = x.getImageData(0, 0, c.width, c.height), p = d.data, map = {}, to = oc ? null : sp.c, oca = oc ? palRgb.apply(null, rgbOf(oc)) : null;
-      if (to) MQK.forEach(function (h, i) { map[rgbOf(h).join(',')] = palRgb.apply(null, rgbOf(to[i])); });
+      if (to) MQK.forEach(function (h, i) { if (to[i]) map[rgbOf(h).join(',')] = palRgb.apply(null, rgbOf(to[i])); });
       for (var i = 0; i < p.length; i += 4) {
         if (!p[i + 3]) continue;
         var m = oca || map[p[i] + ',' + p[i + 1] + ',' + p[i + 2]] || palRgb(p[i], p[i + 1], p[i + 2]); p[i] = m[0]; p[i + 1] = m[1]; p[i + 2] = m[2];   // anything not recolored (the body outline) snaps to the palette
@@ -383,17 +387,26 @@
   // as that slot was last dressed on the match view. False when the setting is classic or the sheet isn't ready.
   // MQ_LAST: where each court slot's sprite was last drawn on the match view, so the Key Rallies overlay can keep players on top (krUnderPlayers)
   var MQ_LAST = {};
+  /* Height on court (Eli, Dec 17, 1C): a player is drawn at half her real height difference from the average of the players
+     on court, so a 188 cm blocker stands a little over the 170s around her. Only the size of the whole sprite changes; the
+     body is the atlas body. MQ_SC is the size for the sprite being drawn now (1 everywhere but the match court). */
+  var MQ_SC = 1, MQ_HT_K = 0.5;
+  function mqHtScale(pl) {
+    if (!arena || !pl || !pl.p || !pl.p.bd || !(pl.p.bd.h > 0)) return 1;
+    if (arena._mqH == null) { var n = 0, sum = 0; arena.sides.forEach(function (sd) { sd.forEach(function (q) { if (q.p && q.p.bd && q.p.bd.h > 0) { n++; sum += q.p.bd.h; } }); }); arena._mqH = n ? sum / n : 0; }
+    return arena._mqH ? clamp(1 + MQ_HT_K * (pl.p.bd.h / arena._mqH - 1), 0.9, 1.1) : 1;
+  }
   function mqDraw(g, X, Y, ci, pose, f, t, outline, isEli, look, J) {
     if (ci == null || !mqOn()) return false;
     var sp = look ? mqLook(look, J) : MQ_WORN[ci] || mqSlotLook(ci), sh = mqSheet(sp), so = outline ? mqSheet(sp, outline) : null; if (!sh) return false;
     var P = MQP[pose] || MQP.idle, cells = P[1].split(' '), k = P[0] ? Math.floor(Math.max(0, t || 0) / P[0]) % cells.length : 0, cr = cells[k].split(','), sx = +cr[0] * 48, sy = +cr[1] * 48;
-    var m = g.getTransform(), q = Math.abs(m.a) * MQ_H / 32, ox = m.a * X + m.e, oy = m.d * Y + m.f;
-    if (g === cx) { MQ_LAST[ci] = { X: X, Y: Y, ci: ci, pose: pose, f: f, t: t, m: [m.a, m.b, m.c, m.d, m.e, m.f], at: performance.now() }; if (look) MQ_WORN[ci] = sp; }
+    var m = g.getTransform(), q = Math.abs(m.a) * MQ_H * MQ_SC / 32, ox = m.a * X + m.e, oy = m.d * Y + m.f;
+    if (g === cx) { MQ_LAST[ci] = { X: X, Y: Y, ci: ci, pose: pose, f: f, t: t, sc: MQ_SC, m: [m.a, m.b, m.c, m.d, m.e, m.f], at: performance.now() }; if (look) MQ_WORN[ci] = sp; }
     g.save(); g.imageSmoothingEnabled = false;
     g.setTransform(q * (f > 0 ? 1 : -1), 0, 0, q * (m.d < 0 ? -1 : 1), ox, oy);
     if (so) [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (o) { g.drawImage(so, sx, sy, 48, 48, -25 + o[0], -38 + o[1], 48, 48); });   // coached-player highlight, one sheet pixel wide
     g.drawImage(sh, sx, sy, 48, 48, -25, -38, 48, 48); g.restore();
-    if (isEli) { var mk = Y - MQ_H - 4; g.fillStyle = pal(tok('--sand')); g.fillRect(X - 1, Math.round(mk), 3, 1); g.fillRect(X, Math.round(mk) + 1, 1, 1); }
+    if (isEli) { var mk = Y - Math.round(MQ_H * MQ_SC) - 4; g.fillStyle = pal(tok('--sand')); g.fillRect(X - 1, Math.round(mk), 3, 1); g.fillRect(X, Math.round(mk) + 1, 1, 1); }
     return true;
   }
   // a player figure: the mannequin for court slot ci when it's on, else the classic sprite (same arguments as sprite())
@@ -480,8 +493,10 @@
     else if (!ph0.soft && (softP || (ph0.p === 'setx' && pose === 'set')) && !air && !pl.diveOn && ck - ph0.seen < 50) pose = ph0.p;
     else pl._ph = { p: pose, t: ck, seen: ck, soft: softP };
     var tArg = pose === 'run' || pose === 'shuffle' ? (pl.stride || 0) * 12 : t;
+    MQ_SC = mqHtScale(pl);
     if (arena.fmt === 6) { cx.save(); cx.globalAlpha = 0.2; cx.transform(1, 0, 0, -1, 0, 2 * Y); player(mqSlot(pl), cx, X, Y, pl.p.look, J, null, pose, f, false, tArg); cx.restore(); }   // glossy indoor floor reflection
     player(mqSlot(pl), cx, X, Y, pl.p.look, J, pl.p.isEli ? tok('--up') : tok('--line'), pose, f, !!pl.p.isEli, tArg, outline);   // legs step with distance covered, not the clock
+    MQ_SC = 1;
     moodFx(pl, X, Y - (pose === 'dive' || pose === 'diveF' ? 11 : pose === 'kneel' ? 20 : 23), t);
     // swing smear: a hard arm whips through a fast arc over the top of the ball
     if (!pl.diveOn && pl.swingT != null && (pl.swK === 'hard') && ck - pl.swingT >= 0 && ck - pl.swingT < 150) {

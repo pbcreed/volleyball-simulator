@@ -181,7 +181,7 @@
     var arch = archIn || oneOf(Object.keys(CM_PARCH)), rp = function (k) { return LOOKS[k][Math.floor(rnd() * LOOKS[k].length)]; };
     var s = cmGenSheet(base, arch);
     var pbd = genBody('f', base * TVK, CM && CM.stage === 'youth' ? CM.age : null);
-    return { name: cmName(), arch: arch, s: s, g: 'f', bd: pbd, look: Object.assign({}, BASE_LOOK, { body: pbd.build, hair: oneOf(['long', 'ponytail', 'ponytail', 'braids', 'bun', 'curly']), hc: LOOKS.hc[1 + Math.floor(rnd() * 4)], sk: rp('sk'), top: oneOf(['tank', 'sports bra', 'crop top']), slen: oneOf(['short', 'regular', 'compression']), shorts: rp('shorts'), head: oneOf(['none', 'visor', 'headband', 'none']), headc: rp('headc'), glasses: rnd() < 0.25 ? 'sunglasses' : 'none' }) };
+    return { name: cmName(), arch: arch, s: s, g: 'f', bd: pbd, look: Object.assign({}, BASE_LOOK, { body: pbd.build, hair: oneOf(['long', 'ponytail', 'ponytail', 'braids', 'bun', 'curly', 'high ponytail', 'bob', 'afro', 'locs']), hc: hcPick(rnd()), sk: rp('sk'), top: oneOf(['tank', 'sports bra', 'crop top']), slen: oneOf(['short', 'regular', 'compression']), shorts: rp('shorts'), head: oneOf(['none', 'visor', 'headband', 'none']), headc: rp('headc'), glasses: rnd() < 0.25 ? 'sunglasses' : 'none' }) };
   }
   // three kinds of partner, each a real trade-off: the star, the grinder, the project
   function cmPartnerOffers() {
