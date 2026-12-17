@@ -38,6 +38,80 @@ When Eli decides something, list it under a **Decisions** heading in the pull re
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-16: Helpers both modes use live in one shared part, src/18b-shared-helpers.js (health pick 5B). Eli.
+- 2026-12-16: The nightly run also plays one Coach Mode career with npm run play:coach (health pick 4B). Eli.
+- 2026-12-16: Game tests run in four pieces on GitHub (health pick 3C). Eli.
+- 2026-12-16: The testing table lives in docs/testing.md, not AGENTS.md (health pick 1B). Eli.
+- 2026-12-16: Before adding a feature to a source part over 80 KB, split it first (health pick 6B). Eli.
+- 2026-12-16: A friend on tour: training together every third week and scouting notes on rivals. Eli (pick 8B).
+- 2026-12-16: One personality system: Lily has one of the eight types, click and clash set where chemistry starts and how fast it moves, and the five moods retire. Eli (pick 7D).
+- 2026-12-16: Named steps at 30, 60 and 90 for each part of chemistry. Eli (pick 6D).
+- 2026-12-16: Heat replaces the hidden lift: it scales reputation and Trust and puts shared pressure on both teams. Rivals adapt after each meeting, zero-sum. Eli (picks 2D, 3D).
+- 2026-12-16: Rivals are people: one lifelong rival named at the start of a career, and earned rivals from the record. Assigned rivals stop, rival pairs are no longer frozen, and the hidden lift goes (heat follows in Stage 4). Eli (picks 1D, 2D, 4C).
+- 2026-12-16: Claude merges every stage of `docs/rivals.md` once its checks pass, and publishes after each; balance stages report before and after numbers. Eli.
+- 2026-12-16: To make defense feel more rewarding, show her dig odds after the ball, never before (Stage 3, option A). Eli.
+- 2026-12-16: Target Lock shows its stacks and gets stronger (7C); the stronger base number joins the weekly re-tune. Eli.
+- 2026-12-16: A pressed ability acts on that one ball, stronger, a few times a match (6B). Eli.
+- 2026-12-16: Key Rallies abilities: only real-choice abilities (Read & Erase, No-Look, Trouble Ball, Target Lock, Perfect Feed) go in the menu; the rest are always on (5A). Eli.
+- 2026-12-16: Build all of it, in the stages in `docs/rivals.md`. Eli.
+- 2026-12-16: A page for each rival and an intro card before rival matches and finals (9D). Eli.
+- 2026-12-16: A friend on tour: a player on another team she trains and trades scouting with (8B). Eli.
+- 2026-12-16: One personality system for Lily's partners, rivals and Coach Mode, with Lily's type chosen at the start; each partner has one story of her own a season (7D). Eli.
+- 2026-12-16: A growing partnership unlocks named steps and a short scene at each level (6D). Eli.
+- 2026-12-16: A partner who leaves unhappy or is dropped becomes a rival; a warm goodbye does not. Story only (5B). Eli.
+- 2026-12-16: Rival pairs can split and re-form; the rivalry follows the people (4C). Eli.
+- 2026-12-16: Rivals' lines come from the history, and rivals adapt between meetings (3D). Eli.
+- 2026-12-16: Rival matches: a heat level sets the stakes outside the score and the pressure on both teams; the hidden lift rivals get against Lily goes (2D). Eli.
+- 2026-12-16: Rivals: one lifelong rival Lily's own age plus rivals earned from results; no more assigned rivals (1D). Eli.
+- 2026-12-16: Abilities: only those with a real moment of choice go in the menu (5A), act on one ball when pressed (6B); Target Lock shows its stacks and gets stronger (7C); defense shows the dig odds after the ball (8, his pick A). Built in later stages. Eli.
+- 2026-12-16: Key Rallies choices fan out beside the player (1A); the phone keeps its sheet (2B); Backup, Hesitate and the partner call leave the screen (3C); each attack and serve row shows her error chance (4A); on defense the ghost runs to her read (9A). Eli.
+- 2026-12-16: The Scouting report needs a coach: college head coach, or a pro's hired team coach; juniors none (7B). Eli.
+- 2026-12-16: Top bar on a computer: energy, health, money only (1C); the small bar shows this week's change (2C); icons only (3A); a 52-week season strip (4C); name, OVR and age with no portrait; the phone keeps its strip (6B). Eli.
+- 2026-12-16: Players can rename their partner and rivals; Coach's note removed; Game plan only on Team, not on match day; match controls come up on Escape only; no "i" marks on tooltips. Eli.
+- 2026-12-16: Remove Take back from Key Rallies (ends the Dec 11 choice 8D). Eli.
+- 2026-12-16: Remove the Fire button under the court; abilities belong in the Key Rallies menu. Eli.
+- 2026-12-16: Each Sunday's nightly report lists 5 lines of AI-written game text for Eli to rewrite; his versions go in on a later run, until all game text is his. Eli.
+- 2026-12-16: Undo the polish pass (#258); keep the Dec 15 playtest fixes (Eli).
+- 2026-12-15: Train > Body shows a scale picture beside the net and plain effect lines with numbers. Eli (1D).
+- 2026-12-15: Training presets become named saved workouts (up to six) that can switch on by themselves the week before an event, replacing the taper checkbox; careers start with none; Rest stays. Eli (2C, 3A).
+- 2026-12-15: Partner training is by skill with checks on Train > Hours (2 youth, 3 college, 4 pro; pass/set/hit/defense/block only; x1.1 with, x0.85 alone); the Week tab is removed and every week is Steady. Eli (5A, 6A, 7A).
+- 2026-12-15: Training rework picks 1D 2C 3A 4A 5A 6A 7A; 4A = remove monthly practice fully. Eli.
+- 2026-12-15: Specializations get an "ultimate" card on the court when they win a point or are fired, and chips on the scoreboard; display only, no balance change (Eli's playtest list, item 20).
+- 2026-12-15: The Career tab drops the Body panel and All messages (Eli, playtest item 11).
+- 2026-12-15: The Wardrobe's top colour choice is dropped; her top is the team colour (Eli, playtest item 10).
+- 2026-12-15: Wardrobe opens from the start screen ("Her look") and the Career tab, not Home (Eli, playtest item 9; card pending).
+- 2026-12-15: Remove playable drills (they felt pointless in playtest). Eli.
+- 2026-12-15: Keep today's layout and polish it instead of building a new interface. Eli ("lets just polish").
+- 2026-12-15: Key Rallies: no surer read only when she takes a rally; the measured gap between careful and automatic play is enough, and rule 14 (no manual bonus) stays whole. Eli.
+- 2026-12-15: Pro attacking against upsets: ship the Key Rallies picks as they are and fix pro attacking later, in the weekly re-tune (upsets and tour results stay as today). Eli.
+- 2026-12-15: The surer read only when she takes a rally is dropped for now: measure the careful against automatic gap first, then decide (rule 14, no manual bonus, stays). Eli.
+- 2026-12-15: Key Rallies, critique choice 1 (Other): late switches after seeing the block become rare for everyone, and computer players, automatic Lily included, act on a read half as often. Eli.
+- 2026-12-15: On a computer, Lily's Inbox is a drawer behind a bar button instead of a column (replaces layout pick 4A). Eli.
+- 2026-12-15: Key Rallies work keeps building in stages that merge on green (4A); the weekly re-tune keeps catching realism drift (5A); no tutorial yet (6A); the design doc gets rewritten to match the game (7B). Eli.
+- 2026-12-15: Key Rallies decisions show their core first; the extra calls open with More (3B). Eli.
+- 2026-12-15: Key Rallies is the mind game: no odds for the ball on screen (2B; replaces Dec 14's 3B). Eli.
+- 2026-12-15: The career must fit the claude.ai page (Eli plays there mostly): short windows get a compact bar and layout. Eli.
+- 2026-12-15: a switched shot's tag names the shot it became, not the one picked. Eli.
+- 2026-12-15: Coach Mode keeps its time-out and set-break talk windows at every level; this is the international tour's own test rule (settles coach-mode question 3). Eli, by the same pick.
+- 2026-12-15: The college and pro coaching jobs are built with round game pay marked as assumptions, and real coaching rules where known. Eli.
+- 2026-12-15: Layout picks 1B (court fills the screen, HUD), 2B (one header bar), 3A (keep the four "needs you" places), 4A (Inbox stays a right column), 5B (full-bleed court), 6B (fixed screen, panels scroll inside), 7B (phone: court on top, swipe cards), 8B (style guide plus a short Claude skill). Build all screens, Claude merges each on green. Eli.
+- 2026-12-14: Hitters see the block a beat earlier (KR_SEEB early 0.12, cap 0.6), Vision still decides; Lily's see-the-block step shows her odds (5B with 3B). Eli.
+- 2026-12-14: Late second move (2D) only when the hitter switches her shot, for every defender. Eli (card).
+- 2026-12-14: Coach Mode gets deeper control as stage 6 of the overhaul: a focus for each player, event entry, a standing match plan, talks and promises ("I want complete control and depth over the players, the coach"). Eli.
+- 2026-12-14: Coach Mode gets a coach's own career (levels, reputation, money, jobs, legacy) as stage 5 of the overhaul ("complete control and depth over the players, the coach"). Eli.
+- 2026-12-14: A defender in a hard ball's path in time keeps it up about 80% (`SP_DIGQ` cut 0.9, hard 0.1 s), for everyone (4B). Eli.
+- 2026-12-14: Key Rallies reads: Reading against the hitter's disguise decides how much a defender trusts the tells, for everyone (1C). Eli.
+- 2026-12-14: Coach Mode gets several pairs, with all of their matches on screen at once or one in focus ("if I'm coaching multiple pairs I want to be able to watch all of their matches at once, or focus in on one"). Eli.
+- 2026-12-14: Asking for a pair is replaced by recruiting on visible interest with no dice ("Make asking to be your pair much less arbitrary"). Eli.
+- 2026-12-14: 3B replaces the Dec 11 4B rule "her own numbers say nothing about their answer". Eli.
+- 2026-12-14: Key Rallies reads: Eli picked 1C (Reading decides how sure a read is), 2D (a late move after the hitter commits), 3B (her odds on each ball), 4B (about 80% dug on a right spot in time), 5B (see the block before she swings) and 6A (for everyone, the computer players too). He said go on four stages, each merged on green. Eli.
+- 2026-12-14: The overhaul ships in six stages, and Claude merges each stage when the checks pass. Eli.
+- 2026-12-14: Overhaul Coach Mode as a standalone game: Lily's look, full control and depth over players and coach, several pairs with all matches watched at once or one in focus, every character an individual with personality types that match up, asking made less arbitrary. Eli.
+- 2026-12-13: Weekly re-tune: fewer attack errors when aiming near a line (1A), youth fields 3 points easier (2B), partner ask odds lean on the stage, easier upward in college and harder as a pro (3B). Eli.
+- 2026-12-13: Coach Mode has a fully separate world: its own save and a fresh world of players, Lily not in it. Eli.
+- 2026-12-13: Coach mode is an entirely separate game mode, not a tab in Lily's career. Replaces pick 6D (one living world, two seats). Eli.
+- 2026-12-13: Claude merges the Stage 4 coach mode pull requests today when checks pass. Eli.
+- 2026-12-13: Go for coach mode Stage 4 (watching the pair's matches, then the coach's voice). Eli.
 - 2026-12-13: The coach mode building thread may merge its own coach mode pull requests on green for the night of Dec 13. Eli.
 - 2026-12-13: Coach mode Stages 1 to 3 (shared player rules, the shell, a playable season with one junior pair) start now (10C). Later stages each wait for a go. Eli.
 - 2026-12-13: Coach and manager mode is approved as its own mode (options page https://claude.ai/artifact/MLs5zrGMpStLY7Khb4ze6K): a coaching career ladder starting with one junior pair (1E); the week is the practice planner, pairings and lineups, program management and opponent prep (2A to 2D); in matches the coach speaks only in the real windows and can draw up a rally at a time-out (3C); every coached match uses the full engine, shown as live score boxes (4C); an open partner market (5D); one living world shared with Lily, two seats (6D); coach reputation, job offers and legacy (7C, 7D); the world as it is (8A); part of the base game at launch (9A). Eli.
