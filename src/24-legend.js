@@ -14,12 +14,10 @@
     LEGEND.last = LEGEND.heroT = -1e9; LEGEND.bt = LEGEND.z = LEGEND.imp = LEGEND.word = LEGEND.tense = LEGEND.fire = null; LEGEND.faces = [];
     LEGEND.still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
-  // Key rally replays (Eli, Dec 7: "the legends mode should coincide with the key rallies during the replay") always get
-  // Legend, whatever the Hype setting: the point's last hit and great digs are hero shots. Its steps don't (no slow motion).
-  function lgOn() { if (!play || play.done) return false; if (play.tlr) return !play.tlr.step && !!play.tlr.lg; return !!(play.legend && speed < 8); }
-  function lgShow() { return !!(play && (play.tlr ? !play.tlr.step && play.tlr.lg : play.legend)); }
-  // the replay's next hero shot, and how close it is (seconds of replay time)
-  function lgNextHero() { var R = play && play.tlr; if (!R || !R.heroes) return null; for (var i = 0; i < R.heroes.length; i++) if (R.heroes[i].t > R.t) return R.heroes[i]; return null; }
+  // Legend follows the Hype setting. A key rally's steps never get it (no slow motion); its replay is the watched playback
+  // since Dec 17 (Eli: "exactly like how the simulator is played"), so it gets Legend as any watched rally does.
+  function lgOn() { if (!play || play.done || play.tlr) return false; return !!(play.legend && speed < 8); }
+  function lgShow() { return !!(play && !play.tlr && play.legend); }
   function lgFace(p, side) {   // the scoreboard portrait, drawn once per player and kept
     for (var i = 0; i < LEGEND.faces.length; i++) if (LEGEND.faces[i].p === p) return LEGEND.faces[i].c;
     var c = null; try { c = faceCanvas(p, tok(side === 0 ? '--leg' : '--opp'), side === 0 ? 1 : -1); } catch (e) {}
@@ -37,11 +35,6 @@
   }
   // Bullet time: the second half of the touch before a hero shot runs at a fifth of the speed, and the crowd goes quiet.
   function legendPace(cs) {
-    if (lgOn() && play.tlr) {   // the replay: bullet time over the last 0.45 s before a hero shot
-      var h = lgNextHero(), dtc = h ? h.t - play.tlr.t : 9; if (dtc > 0.2) return cs;   // Dec 15 (Eli: too much slow motion between touches): 0.3 s, down from 0.45; that evening 0.2 s and no slower than 0.7x
-      if (LEGEND.bt !== h) { LEGEND.bt = h; crowdHush(1.2); sfx('swell', 1); }
-      return Math.min(cs, 0.7 + 0.3 * clamp((dtc - 0.1) / 0.1, 0, 1));
-    }
     if (!lgOn() || !play.seg || !play.segs) return cs;
     var nx = play.segs[play.si], k = play.t / play.seg.dur;
     if (lgTier(nx) !== 2 || k < 0.5) return cs;
@@ -69,13 +62,12 @@
     if (!lgOn() || LEGEND.still) return null;
     var now = performance.now();
     if (LEGEND.z) { var a = now - LEGEND.z.t0; if (a < 520) return { z: 0.42 * (a < 140 ? 1 : Math.pow(1 - (a - 140) / 380, 2)), f: LEGEND.z.f, a: a < 140 ? 1 : Math.max(0, 1 - (a - 140) / 380) }; LEGEND.z = null; }
-    if (LEGEND.bt && play.tlr && LEGEND.bt === lgNextHero() && arena.ball) { var kt = clamp(1 - (LEGEND.bt.t - play.tlr.t) / 0.45, 0, 1); return { z: 0.36 * (1 - Math.pow(1 - kt, 2)), f: arena.ball, a: clamp(kt / 0.7, 0, 1) }; }
     if (LEGEND.bt && play.seg === LEGEND.bt && arena.ball) { var k = clamp((play.t / play.seg.dur - 0.5) / 0.5, 0, 1); return { z: 0.36 * (1 - Math.pow(1 - k, 2)), f: arena.ball, a: clamp(k / 0.7, 0, 1) }; }
     return null;
   }
   function lgFocus() {   // where the hero shot sits on screen (the zoom keeps it in place), and how strong the fade is
     var Z = legendZoom(); if (!Z) return null;
-    var p = proj(Z.f.x, Z.f.d, Z.f.z), zx = clamp(p.x, 24, W - 24), zy = clamp(p.y, 16, H - 16), zm = 1 + Z.z + (arena.camZ || 0);   // K7: on top of the replay's action camera
+    var p = proj(Z.f.x, Z.f.d, Z.f.z), zx = clamp(p.x, 24, W - 24), zy = clamp(p.y, 16, H - 16), zm = 1 + Z.z;
     return { x: zx + zm * (p.x - zx), y: zy + zm * (p.y - zy), r: 30 * zm, a: Z.a };
   }
   function lgDev(fn) { cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); fn(cx.canvas.width, cx.canvas.height); cx.restore(); }
