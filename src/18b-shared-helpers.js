@@ -13,6 +13,6 @@
   function cmWdLook(p) {
     if (p.lk) return p.lk;
     var R = srng(p.ls >>> 0), pk = function (a) { return a[Math.floor(R() * a.length)]; };
-    return Object.assign({}, BASE_LOOK, { hair: pk(['long', 'ponytail', 'ponytail', 'braids', 'bun', 'curly', 'high ponytail', 'wavy', 'bob']), hc: hcPick(R()), sk: pk(LOOKS.sk), top: pk(['tank', 'sports bra', 'crop top']), slen: pk(['short', 'regular', 'compression']), shorts: pk(LOOKS.shorts), head: pk(['none', 'visor', 'headband', 'none']), headc: pk(LOOKS.headc), glasses: R() < 0.25 ? 'sunglasses' : 'none' });
+    return Object.assign({}, BASE_LOOK, { hair: pk(['long', 'ponytail', 'ponytail', 'braids', 'bun', 'curly', 'high ponytail', 'wavy', 'bob', 'short', 'afro', 'locs']), hc: hcPick(R()), sk: pk(LOOKS.sk), top: pk(['tank', 'sports bra', 'crop top']), slen: pk(['short', 'regular', 'compression']), shorts: pk(LOOKS.shorts), head: pk(['none', 'visor', 'headband', 'none']), headc: pk(LOOKS.headc), glasses: R() < 0.25 ? 'sunglasses' : 'none' });
   }
   function cmSurname(p) { return String(p.n).split(' ').pop(); }

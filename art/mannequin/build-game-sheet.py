@@ -204,6 +204,74 @@ def long_hair(h, ci):
       if px[x, y][:3] != OLC and x + 1 < 48 and not px[x + 1, y][3]: out.putpixel((x + 1, y), HAIR_DK + (255,))
   return out
 HAIRS = {'ponytail': lambda h, ci: h, 'short': short_hair, 'long': long_hair}
+# New hair styles (Eli, Dec 17, 2C), cut and grown from the approved ponytail layer in idle-1's head coordinates.
+# Hair only: nothing here touches the body. Pasted into build-game-sheet.py after HAIRS.
+NB8 = [(a, c) for a in (-1, 0, 1) for c in (-1, 0, 1) if a or c]
+def _grow(cap_im, add, tex):
+  # cap_im plus the pixels in add, filled with tex(x, y) and closed with the outline where they meet empty space
+  out = cap_im.copy(); px = out.load(); have = occ(cap_im) | set(add)
+  for (x, y) in add:
+    if 0 <= x < 48 and 0 <= y < 48: px[x, y] = tex(x, y) + (255,)
+  for (x, y) in add:
+    if any((x + a, y + c) not in have for a, c in ((-1, 0), (1, 0), (0, -1), (0, 1))): px[x, y] = OLC + (255,)
+  for (x, y) in occ(cap_im):   # an old outline pixel now inside the hair takes the hair's shade
+    if px[x, y][:3] == OLC and all((x + a, y + c) in have for a, c in ((-1, 0), (1, 0), (0, -1), (0, 1))) and (x, y) not in IDLEHEAD: px[x, y] = tex(x, y) + (255,)
+  return out
+def _ring(cap_im, n, ok):
+  # the pixels up to n steps out from the hair, outside the head, where ok(x, y) allows
+  have = occ(cap_im); new = set(); edge = set(have)
+  for _ in range(n):
+    nxt = set()
+    for (x, y) in edge:
+      for a, c in NB8:
+        q = (x + a, y + c)
+        if q not in have and q not in new and q not in IDLEHEAD and 0 <= q[0] < 48 and 0 <= q[1] < 48 and ok(*q): nxt.add(q)
+    new |= nxt; edge = nxt
+  return new
+CURL = lambda x, y: (HAIR_MID, HAIR_DK, HAIR_LT, HAIR_DK)[(x * 3 + y * 2) % 4]
+def _rows(out, table, cmap):
+  for y, (x0, row) in table.items():
+    for i, c in enumerate(row):
+      if c != '.': out.putpixel((x0 + i, y), cmap[c] + (255,))
+  return out
+HC = {'#': OLC, 'd': HAIR_DK, 'm': HAIR_MID, 'l': HAIR_LT, 's': HAIR_DKST, 'r': SCRUNCHIE}
+BUN = {4: (17, '.###.'), 5: (17, '#lmd#'), 6: (17, '#mdd#'), 7: (17, '#dds#'), 8: (18, '#r#')}
+def bun_hair(h, ci):
+  out = short_hair(h, ci)
+  return _rows(out, BUN, HC) if ci == 0 else out
+def high_ponytail(h, ci):
+  if ci != 0: return h
+  cap = short_hair(h, ci); out = cap.copy(); tail = [p for p in occ(h) - occ(cap) if p[0] <= 21]
+  for (x, y) in tail:
+    if y - 3 >= 0 and not out.getpixel((x, y - 3))[3]: out.putpixel((x, y - 3), (HAIR_MID if h.getpixel((x, y))[:3] == SCRUNCHIE else h.getpixel((x, y))[:3]) + (255,))
+  return _rows(out, {6: (20, '#r'), 7: (20, 'r')}, HC)
+BRAID = {14: (18, '#dm#'), 15: (18, '#md#'), 16: (18, '#dm#'), 17: (18, '#md#'), 18: (18, '#dm#'), 19: (18, '#md#'), 20: (18, '#dm#'), 21: (18, '#md#'), 22: (18, '#rr#'), 23: (18, '#ml#'), 24: (19, '##')}
+def braid_hair(h, ci):
+  out = short_hair(h, ci)
+  return _rows(out, BRAID, HC) if ci == 0 else long_hair(h, ci)
+BOB = {14: (18, '#dm'), 15: (17, '#ddm'), 16: (17, '#dmm'), 17: (17, '#ddm#'), 18: (17, '####')}
+def bob_hair(h, ci):
+  out = short_hair(h, ci)
+  if ci == 0:
+    for y, (x0, row) in BOB.items():
+      for i, c in enumerate(row):
+        if not out.getpixel((x0 + i, y))[3] or out.getpixel((x0 + i, y))[:3] == OLC: out.putpixel((x0 + i, y), HC[c] + (255,))
+  return out
+def afro_hair(h, ci):
+  cap = short_hair(h, ci)
+  return _grow(cap, _ring(cap, 3, lambda x, y: (x - 24) ** 2 + (y - 11) ** 2 <= 56 and y <= 16 and x <= 28), CURL)
+def curly_hair(h, ci):
+  cap = bob_hair(h, ci); bumps = {p for p in _ring(cap, 1, lambda x, y: y <= 19 and (x <= 29 or y <= 7)) if (p[0] + p[1]) % 2 == 0}
+  return _grow(cap, bumps, CURL)
+LOCS = {14: (17, '#dsd'), 15: (17, '#dsds'), 16: (16, '#dsdsd'), 17: (16, '#dsdsd'), 18: (16, '#dsdsd'), 19: (16, '#dsds#'), 20: (16, '#dsd#'), 21: (16, '#d#d#'), 22: (16, '#.#.#')}
+def locs_hair(h, ci):
+  out = short_hair(h, ci)
+  if ci != 0: return long_hair(h, ci)
+  for y, (x0, row) in LOCS.items():
+    for i, c in enumerate(row):
+      if c != '.' and (not out.getpixel((x0 + i, y))[3] or out.getpixel((x0 + i, y))[:3] == OLC): out.putpixel((x0 + i, y), HC[c] + (255,))
+  return out
+HAIRS.update({'bun': bun_hair, 'high': high_ponytail, 'braid': braid_hair, 'bob': bob_hair, 'afro': afro_hair, 'curly': curly_hair, 'locs': locs_hair})
 # ---- Visor and sunglasses (Eli, 2026-12-17, 4B). Gear, not body: a few pixels on top of the hair, drawn on idle-1's head and
 # carried to every frame exactly like the hair (same cell offset, same tilt on the swings), so it never changes the body outline.
 # Rows of (first x, colors): # outline, a/b/c the visor's light, mid and dark key, l/k the lens's light and dark key.
@@ -461,7 +529,7 @@ out.save('game-sheet.png', optimize=True)
 # What the game loads: twelve layers, each in the atlas layout (4 across, 3 down), stacked by the game per player:
 #   body, bottom (shorts, pro, legging, bike), top (tank, pro, crop, sleeve), hair (ponytail, short, long), in the order of LAYERS.
 # A hair layer holds the hair and the few skin pixels of an arm drawn back over it; it is clear where the body shows through the hair.
-LAYERS = ['body', 'bottom:short', 'bottom:pro', 'top:tank', 'top:pro', 'hair:ponytail', 'hair:short', 'hair:long', 'top:crop', 'bottom:legging', 'bottom:bike', 'top:sleeve', 'gear:visor', 'gear:shades']
+LAYERS = ['body', 'bottom:short', 'bottom:pro', 'top:tank', 'top:pro', 'hair:ponytail', 'hair:short', 'hair:long', 'top:crop', 'bottom:legging', 'bottom:bike', 'top:sleeve', 'gear:visor', 'gear:shades', 'hair:bun', 'hair:high', 'hair:braid', 'hair:bob', 'hair:curly', 'hair:afro', 'hair:locs']
 TOPS, BOTTOMS = ('tank', 'pro', 'crop', 'sleeve'), ('short', 'pro', 'legging', 'bike')
 def layer(n, L):
   if L == 'body': return skin_body(n)
@@ -486,12 +554,12 @@ def layer(n, L):
         for x in range(48):
           if c.getpixel((x, y)) != a.getpixel((x, y)): assert not o.getpixel((x, y))[3] or o.getpixel((x, y)) == c.getpixel((x, y)), (n, L, x, y); o.putpixel((x, y), c.getpixel((x, y)))
   return o
-pack = Image.new('RGBA', (384 * 4, 384 * 4)); CELLS = {}
+pack = Image.new('RGBA', (384 * 4, 384 * ((len(LAYERS) + 3) // 4))); CELLS = {}
 for i, L in enumerate(LAYERS):
   for n in names:
     f = J['frames'][n]; CELLS[L, n] = layer(n, L); pack.alpha_composite(CELLS[L, n], (i % 4 * 384 + f['x'], i // 4 * 384 + f['y']))
 # every look the game can stack must equal the same look built in one piece here
-for h in ('ponytail', 'short', 'long'):
+for h in HAIRS:
   for t in TOPS:
     for bt in BOTTOMS:
       for n in names:

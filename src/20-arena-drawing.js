@@ -312,9 +312,11 @@
   /* What each player wears (Eli, 2026-12-09). The sheet is twelve layers in the atlas layout, 4 across and 3 down
      (art/mannequin/build-game-sheet.py): the body, two bottoms, two tops, three hair styles. A player's own look picks one of
      each and the colors, so the Wardrobe and the match show the same player. Nothing here draws a body. */
-  var MQ_LAYER = { body: 0, 'bottom:short': 1, 'bottom:pro': 2, 'top:tank': 3, 'top:pro': 4, 'hair:ponytail': 5, 'hair:short': 6, 'hair:long': 7, 'top:crop': 8, 'bottom:legging': 9, 'bottom:bike': 10, 'top:sleeve': 11, 'gear:visor': 12, 'gear:shades': 13 };
-  // a look's hair (LOOKS.hair, 22 classic styles) as one of the three the sheet has: tied up unless listed here
-  var MQ_HAIRSTYLE = { short: 'short', buzz: 'short', bob: 'short', pixie: 'short', fade: 'short', bald: 'short', mohawk: 'short', spiky: 'short', cornrows: 'short', afro: 'short', long: 'long', wavy: 'long', curly: 'long', mullet: 'long', locs: 'long' };
+  var MQ_LAYER = { body: 0, 'bottom:short': 1, 'bottom:pro': 2, 'top:tank': 3, 'top:pro': 4, 'hair:ponytail': 5, 'hair:short': 6, 'hair:long': 7, 'top:crop': 8, 'bottom:legging': 9, 'bottom:bike': 10, 'top:sleeve': 11, 'gear:visor': 12, 'gear:shades': 13, 'hair:bun': 14, 'hair:high': 15, 'hair:braid': 16, 'hair:bob': 17, 'hair:curly': 18, 'hair:afro': 19, 'hair:locs': 20 };
+  // a look's hair (LOOKS.hair, 22 classic styles) as one of the ten the sheet has: tied up unless listed here
+  var MQ_HAIRSTYLE = { short: 'short', buzz: 'short', pixie: 'short', fade: 'short', bald: 'short', mohawk: 'short', spiky: 'short', cornrows: 'short', long: 'long', wavy: 'long', mullet: 'long',
+    bun: 'bun', 'top knot': 'bun', 'space buns': 'bun', 'high ponytail': 'high', braids: 'braid', pigtails: 'braid', bob: 'bob', curly: 'curly', afro: 'afro', locs: 'locs' };   // seven more shapes (Eli, Dec 17, 2C)
+  var MQ_HAIRLOOK = { ponytail: 'ponytail', short: 'short', long: 'long', bun: 'bun', high: 'high ponytail', braid: 'braids', bob: 'bob', curly: 'curly', afro: 'afro', locs: 'locs' };   // the Wardrobe's name for each shape
   var MQ_PROTOP = { 'sports bra': 1 }, MQ_PROBOTTOM = { brief: 1, 'short': 1 };   // the pro kit: 18 and over only
   var MQ_TOP = { 'crop top': 'crop', 'long sleeve': 'sleeve' }, MQ_BOTTOM = { compression: 'bike', leggings: 'legging' };   // other pieces, for every age (Eli, 2026-12-09)
   // Palette ramps (docs/art-style.md; tests/art-palette.js keeps every color on the palette).
