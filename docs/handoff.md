@@ -191,6 +191,13 @@ Picking the same spec again (up to III): ability strength ×1 / ×1.5 / ×1.9, X
 - Shown on the Career screen's player card with a tooltip (`cmRepTip`). Fixture `v123-lily-reputation.json`. Check: `tests/reputation.js`.
 - **Seeded comparison** (six careers to 30, before and after this stage): money at 30 $85K → $163K (sponsors; a first try at × 1.2 gave $362K and was cut to × 0.45); pro record 836-1237 (40 %) → 752-1193 (39 %, different careers once money and wildcards differ); partner OVR 75 → 74; her OVR 71 → 71; reputation at 30 about 55.
 
+## Dialogue on Home's cards (Dec 17)
+- Eli's item 7 picks (3A to 3D, 4A, 4C): part `src/30h-dialogue.js`, check `tests/dialogue.js`. No save field, no dice, no rule reads it.
+- **Where:** one line on cards Home already shows: the match-day card (`dlPre`: after a win or a loss in the event, a big round, a college dual, or her partner in her type's voice), the result card (`dlAfter`: the partner by type, then a coach, a parent or her old club coach by finish), the event card before she enters (`dlEvent`), and the training or recovery week card (`dlWeek`, taking turns each week between training, home and school, and what she overhears between her partner, the friend on tour and a rival pair). Not the inbox, never a question or a stop (4A).
+- **Who:** the partner by personality type, the coach (not on tour without a coach), Mom and Dad (on the phone after youth), a teacher and a school friend (youth only), a college recruiter (15 to 17, not committed), a roommate, professor and teammate (college), her old club coach.
+- **Which line:** `dlPick` walks a list with a fixed stride from the world seed and the place, so a card never shows the same line twice in a row and every line comes round. The counter is the week, matches played or events finished, so the line holds still while Home is redrawn. `dlFacts(c)` is the only part that reads the career.
+- **Text:** all AI-written until Eli rewrites it (4C, [`human-text.md`](human-text.md)).
+
 ## Playable drills (removed Dec 15)
 - Eli removed drills on Dec 15 (playtest: "Drills are pointless"). `src/30f-drills.js` and `tests/drills.js` are gone. Old saves keep `c.dr` untouched and unread; a drill played in the week a save was made no longer raises that week's gains.
 
