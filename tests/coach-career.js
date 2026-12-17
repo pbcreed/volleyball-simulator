@@ -66,7 +66,7 @@ const NEWC = "(function () { cokSet(false); return coNew('Coach T', 21, { bg: 't
         var q = cc.coach.pairs[0], x = coXp(cc), cash = coCash(cc);
         coCarFinish(cc, q, 'local', 'early'); var lowRep = coRep(cc), lowXp = coXp(cc) - x;
         coCarFinish(cc, q, 'regional', 'semi'); var pts = wdPtsOf('regional', 'semi');
-        R.finish = lowRep === 0 && near(lowXp, wdPtsOf('local', 'early') * K.xpFin) && near(coRep(cc), pts * K.repFin) && q.sb === pts && q.bf === pts && coBook(cc).bf === pts && near(cash - coCash(cc), K.trv.local + K.trv.regional) && coLed(cc).trv === K.trv.local + K.trv.regional;
+        R.finish = lowRep === 0 && near(lowXp, wdPtsOf('local', 'early') * K.xpFin) && near(coRep(cc), Math.round(pts * K.repFin * 100) / 100) && q.sb === pts && q.bf === pts && coBook(cc).bf === pts && near(cash - coCash(cc), K.trv.local + K.trv.regional) && coLed(cc).trv === K.trv.local + K.trv.regional;
         coCarFinish(cc, q, 'nationals', 'champ'); R.title = q.t === 1 && coBook(cc).t[2] === 1 && q.sb === wdPtsOf('nationals', 'champ');
         cc.coach.rep = K.repSteps[0] - 0.5; coRepAdd(cc, 1); var s1 = coRepStep(cc) === 1 && news(cc, /Regional reputation/); cc.coach.rep = K.repSteps[1] - 0.5; coRepAdd(cc, 1); R.steps = s1 && coRepStep(cc) === 2 && news(cc, /National reputation/) && coFee(cc) === K.fee[2];
         coRepAdd(cc, 999); R.clamp = coRep(cc) === 100; coRepAdd(cc, -999); R.clamp = R.clamp && coRep(cc) === 0;
@@ -90,11 +90,11 @@ const NEWC = "(function () { cokSet(false); return coNew('Coach T', 21, { bg: 't
       // 4. season goals
       var c5 = cp(c); on(c5, function (cc) {
         var q = cc.coach.pairs[0], q2 = cc.coach.pairs[1], f = coStand(cc, q); coGoalSet(cc, q); var want = CO_GOALBY.filter(function (x) { return f <= x[0]; })[0][1];
-        R.goal = f >= 0 && f <= 1 && q.goal.s === want && q.goal.y === cc.year && CO_GOALS.some(function (g) { return g[0] === want; }) && !coGoalMet(q);
+        R.goal = f >= 0 && f <= 1 && q.goal.b === want && q.goal.k === 's' && q.goal.s === coGoalOpts(cc, q, want).s && q.goal.s <= want && q.goal.y === cc.year && CO_GOALS.some(function (g) { return g[0] === want; }) && CO_GOALS.some(function (g) { return g[0] === q.goal.s; }) && !coGoalMet(q);   // (the families' own pick is the safer goal, a step under where the pair stands: Eli's pick 5C)
         R.goalBy = CO_GOALBY.every(function (x, i) { return CO_GOALS.some(function (g) { return g[0] === x[1]; }) && (!i || (x[0] > CO_GOALBY[i - 1][0] && x[1] <= CO_GOALBY[i - 1][1])); });
         q.sb = q.goal.s; q2.sb = q2.goal.s - 1; var rep0 = (cc.coach.rep = 20), y = cc.year; cc.year++; wdSeason(cc.world, cc.year); var r = [cc.coach.r, cc.world.r];
         coCarYear(cc); var B = coBook(cc);
-        R.year = B.met === 1 && B.miss === 1 && near(coRep(cc), rep0 + K.repGoal + K.repMiss) && !q.miss && q2.miss === 1 && q.goal.y === cc.year && q2.goal.y === cc.year && q.sb === 0 && B.ss.length === 1 && B.ss[0].y === y && news(cc, /met the season's goal/) && news(cc, /Another miss/) && cc.coach.r === r[0] && cc.world.r === r[1];
+        R.year = B.met === 1 && B.miss === 1 && near(coRep(cc), rep0 + K.goalRep.s + K.repMiss) && !q.miss && q2.miss === 1 && q.goal.y === cc.year && q2.goal.y === cc.year && q.sb === 0 && B.ss.length === 1 && B.ss[0].y === y && news(cc, /met the season's goal/) && news(cc, /Another miss/) && cc.coach.r === r[0] && cc.world.r === r[1];
         var n0 = cc.coach.pairs.length, ids = [q2.a, q2.b]; q2.sb = 0; q.sb = 999; cc.year++; wdSeason(cc.world, cc.year); coCarYear(cc);
         R.leave = cc.coach.pairs.length === n0 - 1 && cc.coach.pairs.indexOf(q) >= 0 && cc.coach.hist[0].why === 'left' && news(cc, /found another coach/) && cc.coach.leg.length === 2 && cc.coach.leg.every(function (e) { return ids.indexOf(e.i) >= 0 && e.o0 > 0 && e.o1 > 0 && e.y1 === cc.world.y; }) && ids.every(function (id) { var p = wdById(cc.world, id); return p && !p.co && !p.s; });
         var N = coLegNow(cc, cc.coach.leg[0]); R.legNow = typeof N.txt === 'string' && N.txt.length > 0 && coLegNow(cc, { i: -5 }).o === null;

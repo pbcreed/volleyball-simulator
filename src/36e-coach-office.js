@@ -16,7 +16,7 @@
   // his job, level, reputation and money
   function coCareerHtml(c) {
     var co = c.coach, L = coLvOf(coXp(c)), n = co.hist.length + co.pairs.length, rs = coRepStep(c), Ld = co.led && co.led.y === c.year ? co.led : { fee: 0, pay: 0, trv: 0, help: 0 };
-    var col = coPaid(c), pro = coJob(c) === 'pro', net = (Ld.fee || 0) + (Ld.pay || 0) + (Ld.cut || 0) - (Ld.trv || 0) - (Ld.help || 0), wk = (col ? 0 : co.pairs.length * coFee(c)) + coSalary(c) - (co.asst ? CO_CAR.help : 0);   // (col: a job that pays by the week, college or pro)
+    var col = coPaid(c), pro = coJob(c) === 'pro', net = (Ld.fee || 0) + (Ld.pay || 0) + (Ld.cut || 0) - (Ld.trv || 0) - (Ld.help || 0) - (Ld.buy || 0), wk = (col ? 0 : co.pairs.length * coFee(c)) + coSalary(c) - (co.asst ? CO_CAR.help : 0) - (coBuyOn(c, 'v') ? coBuyP(c, 'video') : 0) - (coBuyOn(c, 'ct') ? coBuyP(c, 'court') : 0);   // (col: a job that pays by the week, college or pro)
     var row = function (lbl, tipH, tipT, bar, val) { return '<div class="cotr cocar"><span class="tt" tabindex="0"' + tipA(tipH, tipT) + '>' + lbl + '</span>' + bar + '<b>' + val + '</b></div>'; };
     var led = function (lbl, v, tipT) { return '<div class="corow"><span class="tt" tabindex="0"' + tipA(lbl, tipT) + '>' + lbl + '</span><span class="mini"></span><b>' + coUsd(v) + '</b></div>'; };
     var off = coDayHeld(c) ? ' disabled' : '';
@@ -31,6 +31,7 @@
       (pro || Ld.cut ? led('Prize share', Ld.cut || 0, Math.round(CO_PRO.cut * 100) + '% of what your pair\'s finishes on the tour pay them.') : '') +
       (!col || Ld.trv ? led('Travel', -(Ld.trv || 0), 'Your own trip to each event a pair plays: $' + CO_CAR.trv.local + ' local, $' + CO_CAR.trv.regional + ' regional, $' + CO_CAR.trv.nationals + ' nationals.') : '') +
       (!col || Ld.help ? led('Assistant coach', -(Ld.help || 0), coUsd(CO_CAR.help) + ' a week while one is hired.') : '') +
+      (Ld.buy ? led('Spending', -Ld.buy, 'Camps, video, courts, scouting trips and visits this season. What each one buys is under Spend.') : '') +
       (col ? '</section>' : '<div class="seg cochips"><button type="button" class="btn' + (co.asst ? '' : ' ghost') + '" data-co="asst" data-v="' + (co.asst ? 0 : 1) + '" role="switch" aria-checked="' + !!co.asst + '"' + (off || (!co.asst && !coHelpCan(c)) ? ' disabled' : '') + tipA('Assistant coach', 'An assistant adds half a coach to what your pairs share: two pairs get 75% of you each instead of 50%. One pair already has all of you. He costs ' + coUsd(CO_CAR.help) + ' a week, you need ' + coUsd(CO_CAR.helpBack) + ' in hand to hire him, and he leaves if you cannot pay.') + '>Assistant coach: ' + (co.asst ? 'Hired' : 'None') + '</button></div></section>');
   }
   // each pair's goal for the season
@@ -38,10 +39,10 @@
     var co = c.coach; if (coIsCol(c)) return coTeamHtml(c);
     if (!co.pairs.length) return '';
     var pro = coJob(c) === 'pro', GL = pro ? CO_PRO.goals : CO_GOALS;
-    return '<section class="panel">' + coHead('flag', 'Season goals', (pro ? 'Your pair sets a goal for the season from where it stands on the tour' : 'Each pair\'s families set a goal for the season from where the pair stands in its age group') + '. A finish worth as much or more meets it: ' + GL.map(function (g) { return g[1]; }).join(', ') + ', in that order. Met: your reputation rises and the pair is lifted. Missed: your reputation drops, and after two misses in a row the pair leaves you.') +
+    return '<section class="panel">' + coHead('flag', 'Season goals', (pro ? 'You and your pair agree a goal for the season' : 'You and each pair\'s families agree a goal for the season') + ', from where the pair stands: a safer one a step under it, or a harder one a step over it, until their first event of the season. A finish worth as much or more meets it: ' + GL.map(function (g) { return g[1]; }).join(', ') + ', in that order. Met: your reputation rises (+' + CO_CAR.goalRep.s + ' for the safer goal, +' + CO_CAR.goalRep.h + ' for the harder) and the pair is lifted. Missed, either one: your reputation drops ' + (-CO_CAR.repMiss) + ', and after two misses in a row the pair leaves you.') +
       co.pairs.map(function (pr) {
         var g = pr.goal, met = coGoalMet(pr);
-        return '<div class="corow"><b>' + esc(coPairName(c, pr)) + '</b><span class="mini">' + (g ? 'Reach ' + coGoalL(g.s) + (pr.miss ? ' · missed last season' : '') : 'Set at the end of the week') + '</span><span class="' + (met ? 'cogood' : pr.miss ? 'cobad' : '') + '">' + (!g ? '' : met ? 'Met' : (pr.sb || 0) >= GL[0][0] ? 'Best: ' + coGoalL(pro ? coProNear(pr.sb) : coGoalNear(pr.sb)) : 'Not yet') + '</span></div>';
+        return '<div class="corow"><b>' + esc(coPairName(c, pr)) + '</b><span class="mini">' + (g ? 'Reach ' + coGoalL(g.s) + (pr.miss ? ' · missed last season' : '') : 'Set at the end of the week') + '</span><span class="' + (met ? 'cogood' : pr.miss ? 'cobad' : '') + '">' + (!g ? '' : met ? 'Met' : (pr.sb || 0) >= GL[0][0] ? 'Best: ' + coGoalL(pro ? coProNear(pr.sb) : coGoalNear(pr.sb)) : 'Not yet') + '</span></div>' + coGoalPickHtml(c, pr);
       }).join('') + '</section>';
   }
   // the named finish at or under a number of ranking points
@@ -49,7 +50,7 @@
   function coGoalLine(c, pr) {
     if (coIsCol(c)) return coTeamLine(c);
     var g = pr.goal; if (!g) return '';
-    return '<div class="corow"><span class="tt" tabindex="0"' + tipA('Season goal', 'Set ' + (coJob(c) === 'pro' ? 'by the pair from where it stands on the tour.' : 'by their families from where the pair stands.') + ' A finish worth as much or more meets it. All goals are on Office.') + '>Season goal</span><span class="mini">Reach ' + coGoalL(g.s) + '</span><span class="' + (coGoalMet(pr) ? 'cogood' : pr.miss ? 'cobad' : '') + '">' + (coGoalMet(pr) ? 'Met' : pr.miss ? 'Missed last season' : 'Not yet') + '</span></div>';
+    return '<div class="corow"><span class="tt" tabindex="0"' + tipA('Season goal', 'Agreed with ' + (coJob(c) === 'pro' ? 'the pair, from where it stands on the tour' : 'their families, from where the pair stands') + ': a safer goal or a harder one, until their first event of the season. A finish worth as much or more meets it. All goals are on Office.') + '>Season goal</span><span class="mini">Reach ' + coGoalL(g.s) + '</span><span class="' + (coGoalMet(pr) ? 'cogood' : pr.miss ? 'cobad' : '') + '">' + (coGoalMet(pr) ? 'Met' : pr.miss ? 'Missed last season' : 'Not yet') + '</span></div>' + coGoalPickHtml(c, pr);
   }
   // the ladder of jobs, and the offer when there is one
   function coJobBar(c, k) {
@@ -86,6 +87,6 @@
   }
   function coOfficeHtml(c) {
     var co = c.coach;
-    return coCareerHtml(c) + coSheetHtml(c) + coGoalsHtml(c) + coLadderHtml(c) + coLegacyHtml(c) + coHistHtml(co) +
+    return coCareerHtml(c) + coBuyHtml(c) + coSheetHtml(c) + coGoalsHtml(c) + coLadderHtml(c) + coLegacyHtml(c) + coHistHtml(co) +
       '<section class="panel">' + coHead('gear', 'This save', 'Start over erases this coach and their world. Lily\'s career is not touched.') + '<div class="seg cochips"><button type="button" class="btn ghost" data-co="erase">' + (Date.now() - coEraseAt < 4000 ? 'Press again to erase this coach' : 'Start over') + '</button></div></section>';
   }

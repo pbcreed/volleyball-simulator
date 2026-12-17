@@ -17,7 +17,7 @@
     tierA: [60, 52], tierH: [70, 62],     // the reputation an Elite and a Strong school ask of an assistant and of a head coach
     floor: { colA: 40, colH: 50 },        // a college coach's reputation does not fade below this
     max: 6, courts: 5, commits: 3, classN: 18,
-    xpDual: 4, repDual: 0.4, repDualA: 0.2,
+    xpDual: 4, repDual: 0.6, repDualA: 0.3,          // a dual won (Eli's pick 1C, Dec 17: was 0.4 and 0.2)
     goal: [8, 7, 6, 3, 3, 1],             // dual wins of nine the school asks for, by its standing among the six schools (best first): a little under what an ordinary coach gets there
     leave: 2, school: [16, 8, 0]          // what an Elite, Strong and Solid school adds to a recruit's interest
   };
