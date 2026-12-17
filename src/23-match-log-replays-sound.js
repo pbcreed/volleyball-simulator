@@ -857,6 +857,7 @@
     paused = !!on && !!play && !play.done; var b = $('pauseBtn');
     b.setAttribute('aria-pressed', String(paused)); b.textContent = paused ? 'Resume' : 'Pause';
     if (ST.on) stUi(true);
+    krRecapUpd();   // Eli, Dec 17 (3B): her picks, if this is a key rally's replay
     if (MUS.gain && SND.ctx && MUS.cur && TRACKS[MUS.cur]) { try { MUS.gain.gain.setTargetAtTime(TRACKS[MUS.cur].vol * (paused ? 0.3 : 1), SND.ctx.currentTime, 0.15); } catch (x) {} }
   }
   document.addEventListener('keydown', function (e) {

@@ -121,6 +121,16 @@ body.stadium-on #arena.stadium #ticker { margin: 0; }
 .krLast { margin: 4px 0 6px; padding: 4px 8px; border-left: 3px solid var(--sand, #c4a466); background: var(--panel2); font-weight: 700; font-size: 13px; }
 #krOver { position: absolute; z-index: 4; touch-action: none; cursor: crosshair; }
 #krOver[hidden] { display: none; }
+/* Eli, Dec 17 (3B): pausing a key rally's replay lists her picks and how each one played out */
+#krRecap { position: absolute; z-index: 5; transform: translate(-50%, -100%); width: min(92%, 520px); max-height: 46%; overflow: auto; background: var(--ink); color: var(--panel); border: 2px solid var(--sand); border-radius: var(--r); padding: 6px 10px; font: 13px/1.35 var(--f-body); pointer-events: auto; }
+#krRecap[hidden] { display: none; }
+body.stadium-on #arena.stadium #krRecap { position: fixed; z-index: 92; left: calc(var(--cvL, 0px) + var(--cvW, 100vw) / 2); top: auto; bottom: calc(var(--cvBot, 0px) + 34px); transform: translateX(-50%); width: min(calc(var(--cvW, 100vw) - 20px), 520px); max-height: 40vh; }
+@media (max-width: 640px) { body.stadium-on #arena.stadium #krRecap { bottom: auto; top: calc(100vh - var(--cvBot, 0px) + 8px); } }   /* phone: under the small court, where there is room */
+#krRecap .rh { font: 8px var(--f-display); color: var(--sand); margin-bottom: 4px; }
+#krRecap ol { margin: 0; padding: 0; list-style: none; }
+#krRecap li { padding: 2px 0 2px 8px; border-left: 3px solid var(--mute); margin: 2px 0; }
+#krRecap li.g { border-left-color: var(--good); } #krRecap li.b { border-left-color: var(--leg); }
+#krRecap li b { color: var(--sand); font-weight: 700; margin-right: 4px; }
 #krPanel.onCourt #krCourt { display: none; }
 #krPanel.lite .krRead, #krPanel.lite .krOpts .btn i { display: none; }
 #krPanel.busy .krBody, #krPanel.busy .krAct { opacity: .5; pointer-events: none; }
@@ -2275,6 +2285,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     <div class="mpt" id="pointStrip" aria-label="Every point so far, by who won it" hidden></div>
     <div class="sbugW" aria-hidden="true"><div class="sbug" id="sbug"></div></div>
     <canvas id="court" width="640" height="320" role="img" aria-label="Pixel volleyball court showing the rally"></canvas>
+    <div id="krRecap" aria-live="polite" hidden></div>
     <canvas id="krOver" tabindex="0" role="img" aria-label="Key rally: tap or drag on the court to move your spot or aim" hidden></canvas>
     <section id="krPanel" aria-labelledby="krTitle" hidden>
       <div class="krHead"><b id="krTitle"></b><span class="mini num" id="krCtx"></span><button type="button" class="btn ghost" id="krView" aria-pressed="false" hidden>Match view</button><button type="button" class="btn ghost" id="krTrail" aria-pressed="false">More</button></div>
@@ -7787,6 +7798,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (play && play.tlr && (!play.tlr.step || play.tlr.tags)) kcDraw();   // K7: her pick tags, the turning point, the line call (src/22a)
     if (action || key) drawKeyBeat(action, key, keyAge, L);
     if (play && play.replay && !play.done) { cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'left'; px(cx, 4, 4, 70, 14, L); cx.fillStyle = pal(tok('--sand')); cx.fillText('REPLAY', 9, 14); cx.textAlign = 'center'; }
+    var rc = $('krRecap'); if (rc && !rc.hidden && !(paused && play && !play.done && tlrWatching())) rc.hidden = true;   // the replay's pick list goes with the pause (3B)
     if (paused && play && !play.done) {
       cx.globalAlpha = 0.35; px(cx, 0, 0, W, 160, '#000'); cx.globalAlpha = 1;
       cx.font = '8px "Press Start 2P", monospace'; cx.textAlign = 'center';
@@ -8942,6 +8954,24 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     setRallySegments(r);
     var b = $('krSkip'); if (b) b.hidden = false;
     sayPlay('Key rally · replay');
+  }
+  // Eli, Dec 17 (3B): a pause during the replay lists her picks, each with the same result line the steps gave
+  var KR_RECAP_L = { serve: 'Serve', receive: 'Receive', defend: 'Defense', attack: 'Attack', adjust: 'Attack', set: 'Set', call: 'Call' };
+  function krRecapRows() {
+    if (!tlrWatching() || play.krLast !== play.ri || !play.krHist || !play.krHist.length) return [];
+    var r = play.M && play.M.rallies[play.ri]; if (!r || !r.ev) return [];
+    var K = { ci: play.krCi || 0 }, out = [];
+    play.krHist.forEach(function (h) { var f = krOutcome(K, h, r.ev, r.tl, 0); if (f && f.txt) out.push({ k: KR_RECAP_L[h.kind] || h.kind, txt: f.txt, good: f.good }); });
+    return out;
+  }
+  function krRecapUpd() {
+    var el = $('krRecap'); if (!el) return;
+    var rows = paused ? krRecapRows() : [];
+    if (!rows.length) { el.hidden = true; return; }
+    el.innerHTML = '<div class="rh">Your picks</div><ol>' + rows.map(function (o) { return '<li class="' + (o.good === true ? 'g' : o.good === false ? 'b' : '') + '"><b>' + esc(o.k) + '</b>' + esc(o.txt) + '</li>'; }).join('') + '</ol>';
+    var cv = $('court');   // Stadium places it from the court's own edges (CSS); the plain page from the canvas here
+    el.style.left = ST.on ? '' : (cv.offsetLeft + cv.clientLeft + cv.clientWidth / 2) + 'px'; el.style.top = ST.on ? '' : (cv.offsetTop + cv.clientTop + cv.clientHeight - 6) + 'px';
+    el.hidden = false;
   }
   function tlrWatching() { return !!(play && play.krRep != null && play.krRep === play.ri && play.segs); }
   // Eli, Dec 16 (floats didn't float in key rallies and replays): a float serve wobbles in the air as it does in a watched
@@ -11488,6 +11518,7 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     paused = !!on && !!play && !play.done; var b = $('pauseBtn');
     b.setAttribute('aria-pressed', String(paused)); b.textContent = paused ? 'Resume' : 'Pause';
     if (ST.on) stUi(true);
+    krRecapUpd();   // Eli, Dec 17 (3B): her picks, if this is a key rally's replay
     if (MUS.gain && SND.ctx && MUS.cur && TRACKS[MUS.cur]) { try { MUS.gain.gain.setTargetAtTime(TRACKS[MUS.cur].vol * (paused ? 0.3 : 1), SND.ctx.currentTime, 0.15); } catch (x) {} }
   }
   document.addEventListener('keydown', function (e) {

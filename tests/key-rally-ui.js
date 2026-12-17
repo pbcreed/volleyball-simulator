@@ -73,6 +73,7 @@ const instrumented = instrument(html, `
     noLeak: function () { var t = $('krPanel').textContent; return !/recommend|\bbest\b|suggest/i.test(t) && !/\bAI\b/.test(t); },
     key: function (k) { var r = play.M.rallies[k]; return r ? { kr: r.kr, ev: r.ev.length, tl: !!r.tl } : null; },
     // Key Rallies K3R: the replay of a decided key rally
+    recap: function () { return { rows: krRecapRows().length, picks: (play.krHist || []).length }; },
     replay: function () { return tlrWatching() ? { ri: play.ri, segs: play.segs.length, same: play.segs.length === buildSegs(play.M.rallies[play.ri], null, play.M.rallies[play.ri].ev.length).length } : null; },
     // Eli, Dec 16 (Stage 3): her side's dig odds for this pick, kept for the line after the ball
     digOdds: function () { var K = play.kr, d = K && K.d; return d && d.kind === 'defend' ? krDigOdds(d, krChoice(d, K.sel)) : null; },
@@ -378,6 +379,13 @@ async function slice(browser, options, label) {
           assert(samples >= 10, `the replay plays at a watchable speed (${samples} samples)`);
           watched = true;
         } else {
+          // Eli, Dec 17 (3B): pausing the replay lists her picks with how each played out; resuming hides the list
+          await page.evaluate(() => window.krTest.pause(true));
+          const rc = await page.evaluate(() => window.krTest.recap());
+          assert(rc.picks === 0 || (await page.locator('#krRecap').isVisible() && (await page.locator('#krRecap li').count()) === rc.rows && rc.rows > 0), `pausing the replay lists her picks (${JSON.stringify(rc)})`);
+          await page.evaluate(() => window.krTest.pause(false));
+          await page.waitForTimeout(100);
+          assert(await page.locator('#krRecap').isHidden(), 'the pick list goes away on Resume');
           await page.locator('#krSkip').click();
           assert(!(await page.evaluate(() => !!window.krTest.replay())), 'Skip replay ends it at once');
           skipped++;

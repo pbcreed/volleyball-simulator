@@ -180,6 +180,24 @@
     var b = $('krSkip'); if (b) b.hidden = false;
     sayPlay('Key rally · replay');
   }
+  // Eli, Dec 17 (3B): a pause during the replay lists her picks, each with the same result line the steps gave
+  var KR_RECAP_L = { serve: 'Serve', receive: 'Receive', defend: 'Defense', attack: 'Attack', adjust: 'Attack', set: 'Set', call: 'Call' };
+  function krRecapRows() {
+    if (!tlrWatching() || play.krLast !== play.ri || !play.krHist || !play.krHist.length) return [];
+    var r = play.M && play.M.rallies[play.ri]; if (!r || !r.ev) return [];
+    var K = { ci: play.krCi || 0 }, out = [];
+    play.krHist.forEach(function (h) { var f = krOutcome(K, h, r.ev, r.tl, 0); if (f && f.txt) out.push({ k: KR_RECAP_L[h.kind] || h.kind, txt: f.txt, good: f.good }); });
+    return out;
+  }
+  function krRecapUpd() {
+    var el = $('krRecap'); if (!el) return;
+    var rows = paused ? krRecapRows() : [];
+    if (!rows.length) { el.hidden = true; return; }
+    el.innerHTML = '<div class="rh">Your picks</div><ol>' + rows.map(function (o) { return '<li class="' + (o.good === true ? 'g' : o.good === false ? 'b' : '') + '"><b>' + esc(o.k) + '</b>' + esc(o.txt) + '</li>'; }).join('') + '</ol>';
+    var cv = $('court');   // Stadium places it from the court's own edges (CSS); the plain page from the canvas here
+    el.style.left = ST.on ? '' : (cv.offsetLeft + cv.clientLeft + cv.clientWidth / 2) + 'px'; el.style.top = ST.on ? '' : (cv.offsetTop + cv.clientTop + cv.clientHeight - 6) + 'px';
+    el.hidden = false;
+  }
   function tlrWatching() { return !!(play && play.krRep != null && play.krRep === play.ri && play.segs); }
   // Eli, Dec 16 (floats didn't float in key rallies and replays): a float serve wobbles in the air as it does in a watched
   // match (src/22-match-playback: the same sway, the same size, strongest mid-flight). Drawing only
