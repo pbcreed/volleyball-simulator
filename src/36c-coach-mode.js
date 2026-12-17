@@ -43,7 +43,7 @@
       coMakeHtml(true) + '</section>';
   }
   // what Continue runs to
-  function coStopTxt(c) { var nx = coNextEv(c); return nx ? nx.name + (nx.inW ? ' · ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : ' · this week') : 'the new season'; }
+  function coStopTxt(c) { if (!c.coach.pairs.length) return 'next week'; var nx = coNextEv(c); return nx ? nx.name + (nx.inW ? ' · ' + nx.inW + ' wk' + (nx.inW > 1 ? 's' : '') : ' · this week') : 'the new season'; }
   function coContBtn(c) {
     var w = coWaits(c), nd = w ? 'Match day' : '', ns = coStopTxt(c);
     return '<button type="button" class="contb' + (nd ? ' need' : '') + '" data-co="cont"' + (coBusy ? ' disabled' : '') + tipA('Continue', nd ? 'Your pair\'s match waits for you. Continue takes you to it.' : 'Skips ahead week by week and stops at: ' + ns + '. It also stops sooner for a match day, an injury, or when your pair moves on.') + '><span>' + (nd ? 'Go to it' : 'Continue') + ' &#9656;</span><small>' + esc(nd ? 'Needs you: ' + nd : 'Stops at: ' + ns) + '</small></button>';
@@ -112,6 +112,7 @@
   // Continue: week by week to the next thing worth stopping for
   function coContinue(c) {
     if (coWaits(c)) { coTab = 'home'; return; }
+    if (!c.coach.pairs.length) { coStepWeek(c); return; }   // no pair yet: one week (scouting time refills), never a whole season unseen
     var y0 = c.year, n = 0, r, pr, of0 = c.coach.offer;
     do { r = coStepWeek(c); n++; pr = c.coach.pairs[0]; }
     while (r === 'week' && n < 53 && c.year === y0 && c.coach.offer === of0 && !(c.coach.du && c.coach.du.y === c.year && c.coach.du.r[c.week - 1]) && !c.coach.pairs.some(function (x) { return x.lw && (x.lw.ev || x.lw.hurt[0] || x.lw.hurt[1]); }) && !(n > 0 && !pr && c.coach.hist.length && c.coach.hist[0].y1 === c.world.y && c.news && c.news[0] && c.news[0].w === c.week - 1 && /moved on|separate ways/.test(c.news[0].t)));
