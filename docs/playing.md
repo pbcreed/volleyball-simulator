@@ -26,3 +26,12 @@ Things the script already handles, and you will meet if you drive the game yours
 - The Retire button is on the Career screen (pros aged 28 and up). At 40 the game asks on Home.
 - On the phone layout, use real taps. A mouse click on a phone-sized screen also hovers, which opens tooltip sheets a real phone wouldn't.
 - Most buttons carry `data-act` (`cont` Continue, `enter`, `watch`, `sim`, `simall`, `partner`, `choice`, `recruit`, `specpick`, `retire`, `tab`, `trp` training presets). Prefer those over button text.
+
+## Coach Mode (`npm run play:coach`)
+`tests/play-coach.js` plays a Coach Mode career through the real screen: Start coaching, Recruit and Squad for a pair, Continue, Skip the day at a match day, Office for points and job offers. It reloads at each new season and checks the save comes back the same. The `--seed` seeds the coach's world, so the same seed and strategy play the same career (about 1 minute for 12 seasons).
+```
+npm run play:coach                                   # 12 seasons, computer, climber, seed 1
+npm run play:coach -- --seasons 4                    # quick check
+npm run play:coach -- --layout phone --strategy passive --seed 5 --json out/coach.json
+```
+Strategies: `climber` (spends every point, takes every job offer) and `passive` (never spends, turns every offer down). It prints one line per season (job, coach level, reputation, cash, pairs, season and career record) and ends with "Played through cleanly", or lists the problems: page errors, a save that changed on reload, or a career stuck where Continue moves nothing. With no pair (and no school or pro job), it recruits one through Recruit and Squad, cheapest pair first.

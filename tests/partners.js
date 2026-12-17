@@ -38,7 +38,7 @@ const HELPERS = `
   function oneOf(a) { return a[Math.floor(rnd() * a.length)]; }
   ${src('10-core-abilities-tooltips.js').match(/function hashN\(t\) \{[^\n]*\}/)[0]}
   ${src('10-core-abilities-tooltips.js').match(/function srng\(seed\) \{[^\n]*\}/)[0]}
-  ${src('30-lily-career.js').match(/function cmOvr\(s\) \{[^\n]*\}/)[0]}
+  ${src('18b-shared-helpers.js').match(/function cmOvr\(s\) \{[^\n]*\}/)[0]}
   ${src('30-lily-career.js').match(/function cmNeed\(v\) \{[^\n]*\}/)[0]}
   ${src('30-lily-career.js').match(/function cmAgeMult\(a\) \{[^\n]*\}/)[0]}
 `;

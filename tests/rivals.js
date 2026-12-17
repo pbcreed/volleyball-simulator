@@ -36,7 +36,7 @@ const HELPERS = `
   var __a = 12345; function rnd() { __a |= 0; __a = __a + 0x6D2B79F5 | 0; var t = Math.imul(__a ^ __a >>> 15, 1 | __a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   function reseed(s) { __a = s; }
   function oneOf(a) { return a[Math.floor(rnd() * a.length)]; }
-  ${src('30-lily-career.js').match(/function cmOvr\(s\) \{[^\n]*\}/)[0]}
+  ${src('18b-shared-helpers.js').match(/function cmOvr\(s\) \{[^\n]*\}/)[0]}
   ${src('30-lily-career.js').match(/function cmAbsW\(c\) \{[^\n]*\}/)[0]}
   ${src('30b-lily-world.js').match(/function cmTeamOf\(W, ids\) \{[^\n]*\}/)[0]}
   function cmLvl(c) { return c.stage === 'pro' ? 'p' : c.stage === 'college' ? 'c' : 'y' + wdDiv(c.age); }

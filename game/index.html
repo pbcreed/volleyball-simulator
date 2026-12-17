@@ -6678,6 +6678,20 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   }
   // the names of the types that click (v 1) or clash (v -1) with type k
   function psList(k, v) { return PS_TYPES.filter(function (T) { return psFit(k, T.k) === v; }).map(function (T) { return T.n; }); }
+  /* ================= Shared helpers: used by Lily's career and Coach Mode alike =================
+     A change here changes both modes (Eli's health pick 5B, Dec 16). Plain helpers only: dates, months,
+     a player's overall rating, a world player's look and surname. */
+  var CM_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function cmMon(w) { return CM_MON[Math.min(11, Math.floor((w - 1) * 12 / 52))]; }
+  function cmOvr(s) { return SK.reduce(function (a, k) { return a + s[k]; }, 0) / SK.length; }
+  function cmDay(c) { var d = c ? +c.day : 0; return d >= 0 && d <= 6 ? Math.floor(d) : 0; }
+  // a world player's look: kept from an older save, or made from their look seed (never the game's dice)
+  function cmWdLook(p) {
+    if (p.lk) return p.lk;
+    var R = srng(p.ls >>> 0), pk = function (a) { return a[Math.floor(R() * a.length)]; };
+    return Object.assign({}, BASE_LOOK, { hair: pk(['long', 'ponytail', 'ponytail', 'braids', 'bun', 'curly', 'high ponytail', 'wavy', 'bob']), hc: LOOKS.hc[1 + Math.floor(R() * 4)], sk: pk(LOOKS.sk), top: pk(['tank', 'sports bra', 'crop top']), slen: pk(['short', 'regular', 'compression']), shorts: pk(LOOKS.shorts), head: pk(['none', 'visor', 'headband', 'none']), headc: pk(LOOKS.headc), glasses: R() < 0.25 ? 'sunglasses' : 'none' });
+  }
+  function cmSurname(p) { return String(p.n).split(' ').pop(); }
   /* ---------- mannequin sheet (placeholder art) ---------- */
   // The match players' layers as one PNG: body, bottoms, tops and hair in the atlas layout. Read by MQS in src/20.
   // Written only by art/mannequin/build-game-sheet.py (then npm run build); kept apart so the drawing code stays small to read.
@@ -12042,7 +12056,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   $('visClose').addEventListener('click', function () { setVis(false); });
 
   /* ---------- Lily's career mode ---------- */
-  var CM_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var CM_BDAY = 15, CM_Y0 = 2038;
   var CM_R4 = ['Pool 1', 'Pool 2', 'Semifinal', 'Final'], CM_R5 = ['Pool 1', 'Pool 2', 'Quarterfinal', 'Semifinal', 'Final'];
   // ---- tournament formats: pool play, double elimination (contenders bracket), King/Queen of the Beach, capped sets
@@ -12112,8 +12125,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   };
   var CM = null, cmBusy = false, cmResetArm = false;
   function cmDiv(a) { return wdDiv(a); }
-  function cmMon(w) { return CM_MON[Math.min(11, Math.floor((w - 1) * 12 / 52))]; }
-  function cmOvr(s) { return SK.reduce(function (a, k) { return a + s[k]; }, 0) / SK.length; }
   function cmRank() { var c = CM; return c.world && !c.retired ? cmMe(c).rk : cmRankF(c); }   // her place in the world's table (src/30b)
   function cmRankLbl() { var c = CM; return (c.stage === 'pro' ? 'World #' : c.stage === 'college' ? 'Collegiate #' : c.world && !c.retired ? cmDiv(cmAgeAtEvent(c)) + ' #' : cmDiv(c.age) + ' national #') + cmRank(); }
   function cmStageLbl() { var c = CM; return c.retired ? 'Retired' : c.stage === 'pro' ? 'Pro tour' : c.stage === 'college' ? c.school.n + ' · Year ' + Math.min(4, c.collegeYr + 1) : cmDiv(c.age) + ' club'; }
@@ -12382,7 +12393,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
   function cmAbsW(c) { return c.year * 52 + c.week; }
   // days (career clock step 3): c.day is 0 (Monday) to 6 (Sunday). Events are played on Saturday; training happens day by day (step 5), and the week's news and abilities land when Sunday ends.
   var CM_EVDAY = 5, CM_DAYN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], CM_DAYL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  function cmDay(c) { var d = c ? +c.day : 0; return d >= 0 && d <= 6 ? Math.floor(d) : 0; }
   function cmAbsD(c) { return cmAbsW(c) * 7 + cmDay(c); }
   // an event Lily can enter is on this week's calendar, on any day of it
   function cmEvWaits(c) { if (!c || c.retired || c.inj || c.pending || c.ev) return null; var N = cmEventNow(); return N && N.q ? N : null; }
@@ -13292,13 +13302,6 @@ body.stadium-on #arena #result > .row:last-child { position: static; margin: 0; 
     if (c.stage === 'college') return k + 'c';
     return k + (E.tier === 'pro' ? (/^Pro Challenge/.test(E.name) ? 'p0' : 'p1') : 'p');
   }
-  // a world player's look: kept from an older save, or made from their look seed (never the game's dice)
-  function cmWdLook(p) {
-    if (p.lk) return p.lk;
-    var R = srng(p.ls >>> 0), pk = function (a) { return a[Math.floor(R() * a.length)]; };
-    return Object.assign({}, BASE_LOOK, { hair: pk(['long', 'ponytail', 'ponytail', 'braids', 'bun', 'curly', 'high ponytail', 'wavy', 'bob']), hc: LOOKS.hc[1 + Math.floor(R() * 4)], sk: pk(LOOKS.sk), top: pk(['tank', 'sports bra', 'crop top']), slen: pk(['short', 'regular', 'compression']), shorts: pk(LOOKS.shorts), head: pk(['none', 'visor', 'headband', 'none']), headc: pk(LOOKS.headc), glasses: R() < 0.25 ? 'sunglasses' : 'none' });
-  }
-  function cmSurname(p) { return String(p.n).split(' ').pop(); }
   function cmTeamOf(W, ids) { var p = wdById(W, ids[0]), q = wdById(W, ids[1]); return p && q ? { id: p.i + '-' + q.i, p: [p, q], o: (p.o + q.o) / 2 } : null; }
 
   // a new world: last season is played out too, then this season up to this week, so entry lists and seeds have history

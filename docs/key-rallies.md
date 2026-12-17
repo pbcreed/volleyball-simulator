@@ -45,7 +45,7 @@ The numbers are the ones the design has always used, so "rule 14" in other docs 
 - Old career saves load. A watched match closed mid key rally reopens as the same match.
 - Balance moves go through the match-stats baseline and are compared with real volleyball in `realism.md`.
 
-The checks that hold these are listed in `AGENTS.md` under **Testing** (`key-rally`, `key-rally-ui`, `key-rally-predict`, `key-rally-motion`, `career-key-rally`, `ai-iq`, `match-dice`, `spatial`).
+The checks that hold these are listed in `docs/testing.md` (`key-rally`, `key-rally-ui`, `key-rally-predict`, `key-rally-motion`, `career-key-rally`, `ai-iq`, `match-dice`, `spatial`).
 
 ## How it is built from here
 
