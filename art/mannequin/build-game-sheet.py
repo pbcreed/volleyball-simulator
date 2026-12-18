@@ -204,6 +204,89 @@ def long_hair(h, ci):
       if px[x, y][:3] != OLC and x + 1 < 48 and not px[x + 1, y][3]: out.putpixel((x + 1, y), HAIR_DK + (255,))
   return out
 HAIRS = {'ponytail': lambda h, ci: h, 'short': short_hair, 'long': long_hair}
+# New hair styles (Eli, Dec 17, 2C), cut and grown from the approved ponytail layer in idle-1's head coordinates.
+# Hair only: nothing here touches the body. Pasted into build-game-sheet.py after HAIRS.
+NB8 = [(a, c) for a in (-1, 0, 1) for c in (-1, 0, 1) if a or c]
+def _grow(cap_im, add, tex):
+  # cap_im plus the pixels in add, filled with tex(x, y) and closed with the outline where they meet empty space
+  out = cap_im.copy(); px = out.load(); have = occ(cap_im) | set(add)
+  for (x, y) in add:
+    if 0 <= x < 48 and 0 <= y < 48: px[x, y] = tex(x, y) + (255,)
+  for (x, y) in add:
+    if any((x + a, y + c) not in have for a, c in ((-1, 0), (1, 0), (0, -1), (0, 1))): px[x, y] = OLC + (255,)
+  for (x, y) in occ(cap_im):   # an old outline pixel now inside the hair takes the hair's shade
+    if px[x, y][:3] == OLC and all((x + a, y + c) in have for a, c in ((-1, 0), (1, 0), (0, -1), (0, 1))) and (x, y) not in IDLEHEAD: px[x, y] = tex(x, y) + (255,)
+  return out
+def _ring(cap_im, n, ok):
+  # the pixels up to n steps out from the hair, outside the head, where ok(x, y) allows
+  have = occ(cap_im); new = set(); edge = set(have)
+  for _ in range(n):
+    nxt = set()
+    for (x, y) in edge:
+      for a, c in NB8:
+        q = (x + a, y + c)
+        if q not in have and q not in new and q not in IDLEHEAD and 0 <= q[0] < 48 and 0 <= q[1] < 48 and ok(*q): nxt.add(q)
+    new |= nxt; edge = nxt
+  return new
+CURL = lambda x, y: (HAIR_MID, HAIR_DK, HAIR_LT, HAIR_DK)[(x * 3 + y * 2) % 4]
+def _rows(out, table, cmap):
+  for y, (x0, row) in table.items():
+    for i, c in enumerate(row):
+      if c != '.': out.putpixel((x0 + i, y), cmap[c] + (255,))
+  return out
+HC = {'#': OLC, 'd': HAIR_DK, 'm': HAIR_MID, 'l': HAIR_LT, 's': HAIR_DKST, 'r': SCRUNCHIE}
+BUN = {4: (17, '.###.'), 5: (17, '#lmd#'), 6: (17, '#mdd#'), 7: (17, '#dds#'), 8: (18, '#r#')}
+def bun_hair(h, ci):
+  out = short_hair(h, ci)
+  return _rows(out, BUN, HC) if ci == 0 else out
+def high_ponytail(h, ci):
+  if ci != 0: return h
+  cap = short_hair(h, ci); out = cap.copy(); tail = [p for p in occ(h) - occ(cap) if p[0] <= 21]
+  for (x, y) in tail:
+    if y - 3 >= 0 and not out.getpixel((x, y - 3))[3]: out.putpixel((x, y - 3), (HAIR_MID if h.getpixel((x, y))[:3] == SCRUNCHIE else h.getpixel((x, y))[:3]) + (255,))
+  return _rows(out, {6: (20, '#r'), 7: (20, 'r')}, HC)
+BRAID = {14: (18, '#dm#'), 15: (18, '#md#'), 16: (18, '#dm#'), 17: (18, '#md#'), 18: (18, '#dm#'), 19: (18, '#md#'), 20: (18, '#dm#'), 21: (18, '#md#'), 22: (18, '#rr#'), 23: (18, '#ml#'), 24: (19, '##')}
+def braid_hair(h, ci):
+  out = short_hair(h, ci)
+  return _rows(out, BRAID, HC) if ci == 0 else long_hair(h, ci)
+BOB = {14: (18, '#dm'), 15: (17, '#ddm'), 16: (17, '#dmm'), 17: (17, '#ddm#'), 18: (17, '####')}
+def bob_hair(h, ci):
+  out = short_hair(h, ci)
+  if ci == 0:
+    for y, (x0, row) in BOB.items():
+      for i, c in enumerate(row):
+        if not out.getpixel((x0 + i, y))[3] or out.getpixel((x0 + i, y))[:3] == OLC: out.putpixel((x0 + i, y), HC[c] + (255,))
+  return out
+def afro_hair(h, ci):
+  cap = short_hair(h, ci)
+  return _grow(cap, _ring(cap, 3, lambda x, y: (x - 24) ** 2 + (y - 11) ** 2 <= 56 and y <= 16 and x <= 28), CURL)
+def curly_hair(h, ci):
+  cap = bob_hair(h, ci); bumps = {p for p in _ring(cap, 1, lambda x, y: y <= 19 and (x <= 29 or y <= 7)) if (p[0] + p[1]) % 2 == 0}
+  return _grow(cap, bumps, CURL)
+LOCS = {14: (17, '#dsd'), 15: (17, '#dsds'), 16: (16, '#dsdsd'), 17: (16, '#dsdsd'), 18: (16, '#dsdsd'), 19: (16, '#dsds#'), 20: (16, '#dsd#'), 21: (16, '#d#d#'), 22: (16, '#.#.#')}
+def locs_hair(h, ci):
+  out = short_hair(h, ci)
+  if ci != 0: return long_hair(h, ci)
+  for y, (x0, row) in LOCS.items():
+    for i, c in enumerate(row):
+      if c != '.' and (not out.getpixel((x0 + i, y))[3] or out.getpixel((x0 + i, y))[:3] == OLC): out.putpixel((x0 + i, y), HC[c] + (255,))
+  return out
+HAIRS.update({'bun': bun_hair, 'high': high_ponytail, 'braid': braid_hair, 'bob': bob_hair, 'afro': afro_hair, 'curly': curly_hair, 'locs': locs_hair})
+# ---- Visor and sunglasses (Eli, 2026-12-17, 4B). Gear, not body: a few pixels on top of the hair, drawn on idle-1's head and
+# carried to every frame exactly like the hair (same cell offset, same tilt on the swings), so it never changes the body outline.
+# Rows of (first x, colors): # outline, a/b/c the visor's light, mid and dark key, l/k the lens's light and dark key.
+VIS_L, VIS_M, VIS_D, LENS_L, LENS_D = hx('#c8f0c8'), hx('#90c890'), hx('#5a8a5a'), hx('#80a0ff'), hx('#4060c0')
+GEAR_C = {'#': OLC, 'a': VIS_L, 'b': VIS_M, 'c': VIS_D, 'l': LENS_L, 'k': LENS_D}
+GEAR = {
+  'visor':  {7: (25, '########'), 8: (24, '#aaaaaaaa###'), 9: (23, '#ccccccbbbbbbb#'), 10: (31, '######')},
+  'shades': {12: (25, '##lllk'), 13: (28, 'kkk')},
+}
+GEAR_UP = {2: (1, 0, 2, 0, 1, 1)}   # 'jump' (hair cell 2, head looking up): the gear 2 px back and 1 px up from idle-1's place
+def gear_img(g):
+  out = Image.new('RGBA', (48, 48))
+  for y, (x0, row) in GEAR[g].items():
+    for i, c in enumerate(row): out.putpixel((x0 + i, y), GEAR_C[c] + (255,))
+  return out
 # Chin shadow (Eli, 2026-12-09: the neck and the body blended into one). The row of neck right under the chin takes the dark
 # skin shade. Shading only: the outline and every body pixel's place stay as approved, and the atlas file itself is unchanged.
 # The row is found on idle-1 and follows the head to each frame the way the hair does (its offset, and its tilt on the swings).
@@ -385,7 +468,37 @@ def clothes(n, top='tank', bottom='short'):   # the top and bottom layers of one
       for (x, y) in occ(cell(T, n)):   # a tank's hem would hang below the moved brief: from the brief's waist down the layer shows the body instead
         if y >= top_y and not sh.getpixel((x, y))[3]: sh.putpixel((x, y), sb.getpixel((x, y)))
   return tk, sh
-def dressed(n, hair_style='ponytail', top='tank', bottom='short'):
+def dressed(n, hair_style='ponytail', top='tank', bottom='short', gear=()):
+  f = dressed0(n, hair_style, top, bottom)
+  if gear:
+    for p, c in gear_px(n, tuple(gear)).items(): f.putpixel(p, c)
+  return f
+GEAR_PX = {}
+def gear_px(n, gear):
+  # The gear's own pixels on frame n, worked out on the bare body with the gear standing in for the hair, so every rule that
+  # draws an arm back over the hair draws it over the gear too, the same way whatever hair she wears.
+  if (n, gear) in GEAR_PX: return GEAR_PX[n, gear]
+  ci, o = HAIR[n]; b = cell(M, n); f = dressed0(n, None)
+  gim = Image.new('RGBA', (48, 48))
+  for g in gear: gim.alpha_composite(gear_img(g))
+  if ci != 0: gim = gim.transform((48, 48), Image.Transform.AFFINE, GEAR_UP[ci], resample=Image.Resampling.NEAREST)
+  if n in SWING_HAIR_TILT: gim = gim.rotate(SWING_HAIR_TILT[n], resample=Image.Resampling.NEAREST, center=(26, 13))
+  before = f.copy(); ho = (o[0] + HAIR_NUDGE.get(n, (0, 0))[0], o[1] + HAIR_NUDGE.get(n, (0, 0))[1])
+  paste(f, gim, ho)
+  SLEEVE_AT.clear(); f = near_over_hair(f, b, ci, ho, gim, before)
+  if n in SWING_ARM_OVER_HAIR: swing_arm_over_hair(f, before, gim, ho, n)
+  if n in SET_ARM_OVER_HAIR: swing_arm_over_hair(f, before, gim, ho, n, SET_ARM_OVER_HAIR)
+  if n == 'serve':
+    for y, (left, right) in SERVE_FACE.items():
+      for x in range(left, right + 1):
+        if not gim.getpixel((x - ho[0], y - ho[1]))[3] if 0 <= x - ho[0] < 48 and 0 <= y - ho[1] < 48 else True: f.putpixel((x, y), before.getpixel((x, y)))
+  gc = set(GEAR_C.values()) - {OLC}
+  out = {}
+  for (x, y) in occ(gim):
+    q = (x + ho[0], y + ho[1])
+    if 0 <= q[0] < 48 and 0 <= q[1] < 48 and f.getpixel(q) == gim.getpixel((x, y)): out[q] = gim.getpixel((x, y))
+  GEAR_PX[n, gear] = out; return out
+def dressed0(n, hair_style='ponytail', top='tank', bottom='short'):
   b = cell(M, n); f = skin_body(n); tk, sh = clothes(n, top, bottom)
   f.alpha_composite(tk); f.alpha_composite(sh)   # the two never share a pixel, except where the brief is moved up: there it sits over the tank's hem
   if hair_style is None: return f
@@ -416,13 +529,23 @@ out.save('game-sheet.png', optimize=True)
 # What the game loads: twelve layers, each in the atlas layout (4 across, 3 down), stacked by the game per player:
 #   body, bottom (shorts, pro, legging, bike), top (tank, pro, crop, sleeve), hair (ponytail, short, long), in the order of LAYERS.
 # A hair layer holds the hair and the few skin pixels of an arm drawn back over it; it is clear where the body shows through the hair.
-LAYERS = ['body', 'bottom:short', 'bottom:pro', 'top:tank', 'top:pro', 'hair:ponytail', 'hair:short', 'hair:long', 'top:crop', 'bottom:legging', 'bottom:bike', 'top:sleeve']
+LAYERS = ['body', 'bottom:short', 'bottom:pro', 'top:tank', 'top:pro', 'hair:ponytail', 'hair:short', 'hair:long', 'top:crop', 'bottom:legging', 'bottom:bike', 'top:sleeve', 'gear:visor', 'gear:shades', 'hair:bun', 'hair:high', 'hair:braid', 'hair:bob', 'hair:curly', 'hair:afro', 'hair:locs']
 TOPS, BOTTOMS = ('tank', 'pro', 'crop', 'sleeve'), ('short', 'pro', 'legging', 'bike')
 def layer(n, L):
   if L == 'body': return skin_body(n)
   kind, style = L.split(':')
   if kind == 'top': return clothes(n, top=style)[0]
   if kind == 'bottom': return clothes(n, bottom=style)[1]
+  if kind == 'gear':   # what the gear changes over any hair, top and bottom: it must be the same pixel under all of them
+    o = Image.new('RGBA', (48, 48))
+    for h in HAIRS:
+      for t in TOPS:
+        for bt in BOTTOMS:
+          a, c = dressed(n, h, t, bt), dressed(n, h, t, bt, (style,))
+          for y in range(48):
+            for x in range(48):
+              if c.getpixel((x, y)) != a.getpixel((x, y)): assert not o.getpixel((x, y))[3] or o.getpixel((x, y)) == c.getpixel((x, y)), (n, L, x, y); o.putpixel((x, y), c.getpixel((x, y)))
+    return o
   o = Image.new('RGBA', (48, 48))   # whatever the hair changes, under any clothes (a hair outline pixel can match the tank's outline under it)
   for t in TOPS:
     for bt in BOTTOMS:
@@ -431,18 +554,22 @@ def layer(n, L):
         for x in range(48):
           if c.getpixel((x, y)) != a.getpixel((x, y)): assert not o.getpixel((x, y))[3] or o.getpixel((x, y)) == c.getpixel((x, y)), (n, L, x, y); o.putpixel((x, y), c.getpixel((x, y)))
   return o
-pack = Image.new('RGBA', (384 * 4, 384 * 3)); CELLS = {}
+pack = Image.new('RGBA', (384 * 4, 384 * ((len(LAYERS) + 3) // 4))); CELLS = {}
 for i, L in enumerate(LAYERS):
   for n in names:
     f = J['frames'][n]; CELLS[L, n] = layer(n, L); pack.alpha_composite(CELLS[L, n], (i % 4 * 384 + f['x'], i // 4 * 384 + f['y']))
 # every look the game can stack must equal the same look built in one piece here
-for h in ('ponytail', 'short', 'long'):
+for h in HAIRS:
   for t in TOPS:
     for bt in BOTTOMS:
       for n in names:
         st = CELLS['body', n].copy()
         for L in ('top:' + t, 'bottom:' + bt, 'hair:' + h): st.alpha_composite(CELLS[L, n])
         assert st.tobytes() == dressed(n, h, t, bt).tobytes(), ('layers do not stack to the look', n, h, t, bt)
+        for gr in (('visor',), ('shades',), ('visor', 'shades')):
+          g2 = st.copy()
+          for g in gr: g2.alpha_composite(CELLS['gear:' + g, n])
+          assert g2.tobytes() == dressed(n, h, t, bt, gr).tobytes(), ('gear does not stack to the look', n, h, t, bt, gr)
 pack.save('game-layers.png', optimize=True)
 # The picture is embedded as letters, and by chance those can spell a real organization's name, which tests/playtest-prep.js
 # forbids anywhere in the game's text: save it another way until they don't.

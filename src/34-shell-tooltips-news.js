@@ -309,14 +309,14 @@
   function bmHtml() {
     var mus = $('musBtn') && $('musBtn').getAttribute('aria-pressed') === 'true';
     return '<span class="bmw"><button type="button" class="bmenu" data-bmenu aria-haspopup="true" aria-expanded="' + BM_OPEN + '" aria-label="Menu, music and visuals"><i></i><i></i><i></i></button>' +
-      (BM_OPEN ? '<span class="bmpop" role="menu"><button type="button" role="menuitem" data-bmi="menu">&#9664; Main menu</button><button type="button" role="menuitemcheckbox" aria-checked="' + mus + '" data-bmi="mus">Music <b>' + (mus ? 'On' : 'Off') + '</b></button><button type="button" role="menuitem" data-bmi="vis">Visuals</button></span>' : '') + '</span>';
+      (BM_OPEN ? '<span class="bmpop" role="menu"><button type="button" role="menuitem" data-bmi="menu">&#9664; Main menu</button><button type="button" role="menuitemcheckbox" aria-checked="' + mus + '" data-bmi="mus">Music <b>' + (mus ? 'On' : 'Off') + '</b></button><button type="button" role="menuitem" data-bmi="vis">Visuals</button><button type="button" role="menuitem" data-bmi="gs">Game settings</button></span>' : '') + '</span>';
   }
   function bmClose() { if (!BM_OPEN) return; BM_OPEN = false; if (C.cm) renderCM(); }
   document.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target : null; if (!t) return;
     if (t.closest('[data-bmenu]')) { BM_OPEN = !BM_OPEN; renderCM(); var b = document.querySelector('#cmHud [data-bmi]'); if (b) b.focus(); return; }
     var it = t.closest('[data-bmi]');
-    if (it) { var k = it.dataset.bmi; if (k === 'mus') { $('musBtn').click(); renderCM(); var m2 = document.querySelector('#cmHud [data-bmi="mus"]'); if (m2) m2.focus(); return; } BM_OPEN = false; renderCM(); $(k === 'menu' ? 'menuBtn' : 'visBtn').click(); return; }
+    if (it) { var k = it.dataset.bmi; if (k === 'mus') { $('musBtn').click(); renderCM(); var m2 = document.querySelector('#cmHud [data-bmi="mus"]'); if (m2) m2.focus(); return; } BM_OPEN = false; renderCM(); if (k === 'gs') { gsOpen(); return; } $(k === 'menu' ? 'menuBtn' : 'visBtn').click(); return; }
     if (BM_OPEN && !t.closest('.bmw')) bmClose();
   });
   document.addEventListener('keydown', function (e) { if (BM_OPEN && e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); bmClose(); var b = document.querySelector('#cmHud [data-bmenu]'); if (b) b.focus(); } }, true);
@@ -357,16 +357,19 @@
     var w = Math.round(Math.min(1, Math.abs(d || 0)) * 100);
     return '<span class="htr" aria-hidden="true"><span>' + (d < 0 ? '<i class="dn" style="width:' + w + '%"></i>' : '') + '</span><span>' + (d > 0 ? '<i class="up" style="width:' + w + '%"></i>' : '') + '</span></span>';
   }
+  function cmHudLevel(f, cls) {   // a bar that fills to the level, 0 to 1: the cap is the right end
+    return '<span class="hlv' + (cls ? ' ' + cls : '') + '" aria-hidden="true"><i style="width:' + Math.round(Math.max(0, Math.min(1, f)) * 100) + '%"></i></span>';
+  }
   function cmHudStats(c, E, S) {
     var W = c.wk0 && c.wk0.w === cmAbsW(c) ? c.wk0 : null, sgn = function (x) { return x > 0 ? '+' + x : '' + x; };
     var dE = W ? E - W.e : 0, dM = W ? S.bal - W.m : 0, dI = W ? W.inj - (c.inj || 0) : 0;
-    var st = function (ic, nm, val, tip, d, cls) { return '<span class="hst' + (cls ? ' ' + cls : '') + ' tt" tabindex="0"' + tipA(nm, tip) + '>' + icon(ic, 16) + '<span class="hv"><span class="sr">' + nm + ' </span><b>' + val + '</b>' + cmHudTrend(d) + '</span></span>'; };
+    var st = function (ic, nm, val, tip, d, cls, lv) { return '<span class="hst' + (cls ? ' ' + cls : '') + ' tt" tabindex="0"' + tipA(nm, tip) + '>' + icon(ic, 16) + '<span class="hv"><span class="sr">' + nm + ' </span><b>' + val + '</b>' + (lv === undefined ? cmHudTrend(d) : cmHudLevel(lv, cls)) + '</span></span>'; };
     var wk = function (x, u) { return W ? (x ? ' This week: ' + x + u + '.' : ' No change this week.') : ''; };
     var mn = S.key === 'bud' ? 'Club budget' : S.key === 'nil' ? 'NIL' : 'Prize money';
     return '<div class="bstats">' +
-      st('bolt', 'Energy', E, E + ' of 100 now.' + wk(dE ? sgn(dE) : 0, '') + ' See [[energy]].', dE / 30, E < 25 ? 'bad' : E < 45 ? 'warn' : '') +
-      (c.inj ? st('heart', 'Health', c.inj + ' wk', 'Injured: ' + esc(cmInjName(c)) + '. Out ' + c.inj + ' more week' + (c.inj > 1 ? 's' : '') + '. Training turns into recovery until then.', dI ? (dI > 0 ? 0.6 : -1) : 0, 'bad')
-        : st('heart', 'Health', 'Fit', 'Healthy: no injuries.' + (W && W.inj ? ' Back from injury this week.' : '') + ' Keep the [[injury]] risk down with [[recovery]] hours and by staying near the [[budget|hours budget]].', W && W.inj ? 1 : 0)) +
+      st('bolt', 'Energy', E, E + ' of 100 now.' + wk(dE ? sgn(dE) : 0, '') + ' See [[energy]].', 0, E < 25 ? 'bad' : E < 45 ? 'warn' : '', E / 100) +
+      (c.inj ? st('heart', 'Health', c.inj + ' wk', 'Injured: ' + esc(cmInjName(c)) + '. Out ' + c.inj + ' more week' + (c.inj > 1 ? 's' : '') + '. Training turns into recovery until then.', 0, 'bad', 1 - c.inj / 5)
+        : st('heart', 'Health', 'Fit', 'Healthy: no injuries.' + (W && W.inj ? ' Back from injury this week.' : '') + ' Keep the [[injury]] risk down with [[recovery]] hours and by staying near the [[budget|hours budget]].', 0, '', 1)) +
       st('coin', mn, money(S.bal), S.title.charAt(0) + S.title.slice(1).toLowerCase() + ': ' + money(S.bal) + '.' + (W && dM ? ' This week: ' + (dM > 0 ? '+' : '-') + money(Math.abs(dM)) + '.' : W ? ' No change this week.' : '') + ' ' + S.intro + ' ' + S.tip, dM ? (dM > 0 ? 1 : -1) * Math.min(1, Math.abs(dM) / Math.max(100, Math.abs(W.m) * 0.5)) : 0) +
       '</div>';
   }

@@ -281,6 +281,10 @@
   };
   var LOOKL = { body: 'Build', height: 'Height', emblem: 'Chest emblem', hair: 'Hair', hc: 'Hair color', sk: 'Skin', eyes: 'Eyes', face: 'Face', top: 'Top', topc: 'Top color', pattern: 'Top design', num: 'Number', shorts: 'Bottoms color', slen: 'Bottoms style', spat: 'Bottoms design', feet: 'Feet', footc: 'Sock / shoe color', head: 'Headwear', headc: 'Headwear color', glasses: 'Eyewear', lens: 'Lens', wrist: 'Wrists', knee: 'Knees', sleeve: 'Sleeves', ankle: 'Ankles', fingers: 'Fingers', neck: 'Neck', ears: 'Ears', gearc: 'Gear color', team: 'Team color', tcw: 'Team color shows on' };
   var GEARK = ['team', 'tcw', 'eyes', 'face', 'top', 'topc', 'pattern', 'emblem', 'num', 'shorts', 'slen', 'spat', 'feet', 'footc', 'head', 'headc', 'glasses', 'lens', 'wrist', 'knee', 'sleeve', 'ankle', 'fingers', 'neck', 'ears', 'gearc'];
+  // a hair color from one roll of the dice (u in 0..1), mixed like real players (Eli, Dec 17, 3C): mostly brown and black,
+  // then blonde, a few auburn, red and platinum, and about one in twenty dyed
+  var HC_MIX = [['brown', 34], ['black', 30], ['blonde', 18], ['auburn', 7], ['red', 3], ['platinum', 3], ['pink', 1], ['blue', 1], ['purple', 1], ['teal', 1], ['green', 1]];
+  function hcPick(u) { var n = u * 100; for (var i = 0; i < HC_MIX.length; i++) { n -= HC_MIX[i][1]; if (n < 0) return HC_MIX[i][0]; } return 'brown'; }
   var BASE_LOOK = { body: 'average', height: 'average', emblem: 'none', hair: 'short', hc: 'brown', sk: 2, eyes: 'dark', face: 'none', top: 'tee', topc: 'team', pattern: 'none', num: 'none', shorts: 'navy', slen: 'regular', spat: 'none', feet: 'barefoot', footc: 'white', head: 'none', headc: 'gold', glasses: 'none', lens: 'black', wrist: 'none', knee: 'none', sleeve: 'none', ankle: 'none', fingers: 'none', neck: 'none', ears: 'none', gearc: 'match headwear', team: 'auto', tcw: 'top' };
   var ELI_LOOK = Object.assign({}, BASE_LOOK, { hc: 'dark', shorts: 'blue', head: 'headband', headc: 'gold', top: 'tank' });
   function cleanLook(l, def) {
@@ -312,7 +316,7 @@
   var TVK = 0.125;
   var tvOf = function (ovr) { return ovr * TVK; };
   var ovrOf = function (p) { var s = 0; SK.forEach(function (k) { s += p[k]; }); return s / SK.length; };
-  var LENS = { best3: { n: 3, p: 0, dec: 15, l: '2 of 3 sets' }, one21: { n: 1, p: 21, l: '1 set to 21' }, one28: { n: 1, p: 28, l: '1 set to 28' }, one15: { n: 1, p: 15, l: '1 set to 15' }, one11: { n: 1, p: 11, l: '1 game to 11' }, cap3: { n: 3, p: 21, dec: 15, cap: 23, dcap: 17, l: '2 of 3 sets, capped at 23 (17 in set 3)' }, one21c: { n: 1, p: 21, cap: 23, l: '1 set to 21, capped at 23' } };
+  var LENS = { best3: { n: 3, p: 0, dec: 15, l: '2 of 3 sets' }, one21: { n: 1, p: 21, l: '1 set to 21' }, one28: { n: 1, p: 28, l: '1 set to 28' }, one15: { n: 1, p: 15, l: '1 set to 15' }, one11: { n: 1, p: 11, l: '1 game to 11' }, cap3: { n: 3, p: 21, dec: 15, cap: 23, dcap: 17, l: '2 of 3 sets, capped at 23 (17 in set 3)' }, one21c: { n: 1, p: 21, cap: 23, l: '1 set to 21, capped at 23' }, best3s15: { n: 3, p: 15, dec: 11, l: '2 of 3 sets to 15' }, best3s11: { n: 3, p: 11, dec: 8, l: '2 of 3 sets to 11' } };
   var TSTAGES = [{ k: 'pool1', l: 'Pool match 1', len: 'one21', bump: -0.3 }, { k: 'pool2', l: 'Pool match 2', len: 'one21', bump: 0 }, { k: 'semi', l: 'Semifinal', len: 'best3', bump: 0.3 }, { k: 'final', l: 'Final', len: 'best3', bump: 0.6 }];
   function newRun() { return { stage: 0, poolW: 0, poolL: 0, log: [], done: false, finish: '' }; }
   function rankFor(tv) { return tv >= 8.5 ? 'Open' : tv >= 6.5 ? 'A' : tv >= 5 ? 'BB' : tv >= 3.5 ? 'B' : 'Social'; }

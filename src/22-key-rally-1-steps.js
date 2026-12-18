@@ -1,5 +1,5 @@
   /* ---------- Key rally screen (Key Rallies K3, Simulator doubles) ---------- */
-  // "Take rally" plays the next rally as a key rally. The rest of the match is simulated again from there on new dice (as a
+  // A key rally (Rallies: Manual) plays the next rally as hers. The rest of the match is simulated again from there on new dice (as a
   // timeout does), with the career character deciding for herself in that one rally (krMatch). At each of her decisions an
   // overhead court shows the rally frozen at that moment: where everyone is, where they were at her earlier decisions, the
   // ball's path so far, the area she can still reach and where her shots can go. A committed choice can't be taken back.
@@ -30,10 +30,11 @@
     return '';
   }
   function krTake() { return !!(play && !play.replay && current && (!current.cm || krCareer()) && current.fmt === 2 && play.M && play.M.us.length === 2 && play.M.them.length === 2); }
-  // Lily's career (Eli, Dec 8: 1D, 2C, 3A, 9A, 11B): Take rally in her own watched matches, 3 a match, unless Options >
-  // Key rallies is Off (a setting of this device, like Look: never in the save). A key rally that never came to her
-  // (an ace, or an error before her first touch) doesn't use one up. Practice, Idle Tour and Bare's matches don't have it.
-  var KR_USES = 3, KR_PREF_KEY = 'eli-kr', KR_PREFS = ['take', 'all', 'off'], KR_PREF_L = { take: 'Take rally', all: 'Take rally, every touch', off: 'Off' };
+  // Lily's career (Eli, Dec 8: 1D, 2C, 3A, 9A, 11B): key rallies in her own watched matches, unless Options > Key rallies
+  // is Off (a setting of this device, like Look: never in the save). Since Dec 17 (Eli, item 4, "Auto just watches") the
+  // Take rally button, its 3 uses a match and its data bar are gone: Rallies: Manual is how she plays them. KR_USES is
+  // still the number of key rallies a match that give XP (src/37). Practice, Idle Tour and Bare's matches don't have them.
+  var KR_USES = 3, KR_PREF_KEY = 'eli-kr', KR_PREFS = ['take', 'all', 'off'], KR_PREF_L = { take: 'On', all: 'On, every touch', off: 'Off' };
   // Eli, Dec 10 (choices 7 and 8B): by default she picks her own receive spot and her own set, and seeing the block move is
   // no pause (her backup, on the attack). "Every touch" asks her all of it, as before. Kept on the plan the key rally is
   // played with (plan.krAuto), so a saved match replays each key rally with the touches it was played with.
@@ -43,50 +44,25 @@
   function krPref() { var v = null; try { v = localStorage.getItem(KR_PREF_KEY); } catch (e) {} return KR_PREFS.indexOf(v) >= 0 ? v : KR_PREFS[0]; }
   function krLily() { return !!(current && current.cm && current.xp && current.xp.kind === 'cm'); }
   function krCareer() { return krLily() && !current.auto && krPref() !== 'off'; }
-  function krUsed(M) { return M.rallies.filter(function (r) { return r.kr > 0; }).length; }
-  function krLeft() { return current && current.cm ? Math.max(0, KR_USES - krUsed(play.M)) : Infinity; }
   // a decided key rally can't be played again or simulated over before it has been seen (commitment)
   function krHeld() { return !!(play && play.krLast != null && play.ri <= play.krLast && !play.segs); }
-  // Eli, Dec 10 (choice 13D): the data bar. In her career a rally can be taken once she has seen enough of these two
-  // opponents: their serves, attacks and block calls so far this match (krSeenOf), plus her scouting notes from earlier
-  // meetings (plan.krNotes, each note point worth KR_BAR.note). The bar is full at KR_BAR.full and Take rally needs
-  // KR_BAR.need of it; the three uses a match stay (KR_USES). Outside her career there is no bar.
-  var KR_BAR = { full: 24, need: 0.5, note: 0.5 };
-  function krBar() {
-    if (!play || !play.M || !(current && current.cm)) return 1;
-    var nx = play.ri + (play.segs ? 1 : 0), B = play.krBarC;
-    if (!B || B.M !== play.M || B.nx !== nx) {
-      var n = 0, N = current.plan && current.plan.krNotes, add = function (o) { n += (o.s || 0) + (o.c || 0) + (o.z || 0); };
-      krSeenOf(play.M.rallies, nx).forEach(add); var nn = 0; if (N) N.forEach(function (o) { nn += (o.s || 0) + (o.c || 0) + (o.z || 0); });
-      B = play.krBarC = { M: play.M, nx: nx, v: clamp((n + nn * KR_BAR.note) / KR_BAR.full, 0, 1) };
-    }
-    return B.v;
-  }
-  // Eli, Dec 11: a playtest switch on the match screen, Rallies: Auto (today: Take rally, 3 a match) or Manual (every rally
-  // of the match she plays herself, from the next one on: no uses, no data bar). Kept on this device (eli-kr-mode), never
+  // Eli, Dec 11: a switch on the match screen, Rallies: Auto (the match plays on its own; Dec 17) or Manual (every rally
+  // of the match she plays herself, from the next one on). Kept on this device (eli-kr-mode), never
   // in the save. XP stays what three key rallies give (src/37 counts only the first KR_USES), so Manual can't speed up
   // her career, and nothing about the match itself changes (rule 14: no hidden bonus for playing by hand).
   var KR_MODE_KEY = 'eli-kr-mode';
   function krManual() { var v = null; try { v = localStorage.getItem(KR_MODE_KEY); } catch (e) {} return v === 'manual'; }
-  function krManualSet(on) { try { localStorage.setItem(KR_MODE_KEY, on ? 'manual' : 'auto'); } catch (e) {} if (play) play.krReq = false; krBtnUpd(); }
+  function krManualSet(on) { try { localStorage.setItem(KR_MODE_KEY, on ? 'manual' : 'auto'); } catch (e) {} krBtnUpd(); }
   // Manual: the next rally starts as a key rally (a decided one not yet seen plays as its replay first)
   function krCanManual() { return krManual() && krTake() && !play.done && !play.kr && !play.segs && play.ri < play.M.rallies.length && !(play.krLast != null && play.ri <= play.krLast); }
-  function krCan() { var nx = play ? play.ri + (play.segs ? 1 : 0) : 0; return krTake() && !play.done && !play.kr && krLeft() > 0 && krBar() >= KR_BAR.need && nx < play.M.rallies.length && !(play.krLast != null && nx <= play.krLast); }
+  // Eli, Dec 17 (4): the Take rally button is gone; the Rallies switch is the one control. Auto: the match plays on its
+  // own. Manual: she plays every rally from the next one on (krCanManual). The name stays: every screen update calls it.
   function krBtnUpd() {
-    var b = $('krBtn'); if (!b) return;
-    var req = !!(play && (play.krReq || play.kr)), mb = $('krMode'), man = krManual();
-    if (mb) { mb.hidden = !krTake(); mb.setAttribute('aria-pressed', String(man)); mb.textContent = 'Rallies: ' + (man ? 'Manual' : 'Auto');
-      mb.setAttribute('data-tiph', 'Rallies: Auto or Manual');
-      mb.setAttribute('data-tip', 'Auto: the match plays on its own and Take rally lets you play ' + (current && current.cm ? 'up to ' + KR_USES + ' rallies a match' : 'a rally') + ' yourself. Manual: you play every rally from the next one on, as a key rally' + (current && current.cm ? ', with no limit and no data bar. Key rally XP stays what ' + KR_USES + ' key rallies give' : '') + '. Saved on this device.'); }
-    b.hidden = !krTake() || man; b.disabled = !!(play && play.kr) || (!req && !krCan()); b.setAttribute('aria-pressed', String(req));
-    var left = krTake() ? krLeft() : Infinity;   // her career: how many are left this match
-    if (left === Infinity) { b.textContent = 'Take rally'; b.removeAttribute('data-tip'); b.removeAttribute('data-tiph'); return; }
-    // her career: the uses left and the data bar (13D), with a mark where a rally can be taken
-    var v = krBar(), ok = v >= KR_BAR.need;
-    b.innerHTML = 'Take rally · ' + left + '<span class="krData' + (ok ? ' on' : '') + '" aria-hidden="true"><i style="width:' + Math.round(v * 100) + '%"></i></span>';
-    b.setAttribute('data-tiph', 'Data on them: ' + Math.round(v * 100) + '%');
-    b.setAttribute('data-tip', 'What Lily has seen of these two: their serves, attacks and block calls this match, and her scouting notes from earlier meetings. A rally can be taken once the bar is half full, up to ' + KR_USES + ' a match. The more she has seen, the sharper her read in the rally.');
-    b.setAttribute('aria-label', 'Take rally, ' + left + ' left, data ' + Math.round(v * 100) + ' percent' + (ok ? '' : ', not enough yet'));
+    var mb = $('krMode'); if (!mb) return;
+    var man = krManual();
+    mb.hidden = !krTake(); mb.setAttribute('aria-pressed', String(man)); mb.textContent = 'Rallies: ' + (man ? 'Manual' : 'Auto');
+    mb.setAttribute('data-tiph', 'Rallies: Auto or Manual');
+    mb.setAttribute('data-tip', 'Auto: the match plays on its own. Manual: you play every rally from the next one on, as a key rally' + (current && current.cm ? '. Key rally XP stays what ' + KR_USES + ' key rallies give' : '') + '. Saved on this device.');
   }
   // pre (a saved match reopened mid-way through a key rally, src/30c): the picks she had committed are made again, in
   // order, and she carries on from her next decision
@@ -261,7 +237,7 @@
   function krUnderPlayers(V) {
     var cv1 = $('court'), k = cv1 && cv1.width ? V.W / cv1.width : 0, now = performance.now(), g = V.g; if (!k || !mqOn()) return;
     g.save(); g.globalCompositeOperation = 'destination-out';
-    Object.keys(MQ_LAST).forEach(function (ci) { var o = MQ_LAST[ci], m = o.m; if (now - o.at > 500) return; g.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k, m[5] * k); mqDraw(g, o.X, o.Y, o.ci, o.pose, o.f, o.t, null, false); });
+    Object.keys(MQ_LAST).forEach(function (ci) { var o = MQ_LAST[ci], m = o.m; if (now - o.at > 500) return; g.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k, m[5] * k); MQ_SC = o.sc || 1; mqDraw(g, o.X, o.Y, o.ci, o.pose, o.f, o.t, null, false); MQ_SC = 1; });
     g.restore();
   }
   function krPixelLayer(V, fn) {
@@ -376,8 +352,8 @@
     }
     // Eli, Dec 10 (6B, 6C): a read that came true on a ball she won herself, in the feed with her partner's word (the replay stamps it)
     if (r) K.hist.forEach(function (h, j) { var f2 = krOutcome(K, h, r.ev, r.tl, 0), mate = M.us[1 - K.ci]; if (f2 && f2.read === true && f2.mine) play.krFeed.push('<div class="setline"><b>' + (f2.called === true ? 'Called it!' : 'Read it!') + '</b>' + (mate ? ' ' + krNm(mate) + ': "' + KC_CHEER[(K.k * 3 + j) % KC_CHEER.length] + '"' : '') + '</div>'); });
-    play.krFeed.push('<div class="setline">Key rally' + (K.n ? ': ' + K.n + (K.n > 1 ? ' decisions' : ' decision') : ': it never reached ' + esc((M.us[K.ci].name || 'Bare').split(' ')[0]) + '.' + (current.cm && !krManual() ? ' Take rally kept.' : '')) + '</div>');
-    if (!K.n) sayPlay('It never reached ' + (M.us[K.ci].name || 'Bare').split(' ')[0] + '.' + (current.cm && !krManual() ? ' Take rally kept.' : ''));   // Eli, Dec 10 (9A)
+    play.krFeed.push('<div class="setline">Key rally' + (K.n ? ': ' + K.n + (K.n > 1 ? ' decisions' : ' decision') : ': it never reached ' + esc((M.us[K.ci].name || 'Bare').split(' ')[0]) + '.') + '</div>');
+    if (!K.n) sayPlay('It never reached ' + (M.us[K.ci].name || 'Bare').split(' ')[0] + '.');   // Eli, Dec 10 (9A)
     krBtnUpd(); updTO();
   }
   // The point's payoff as the last stretch ends (Eli, Dec 12, choice C): a key rally with no replay ends right there, with

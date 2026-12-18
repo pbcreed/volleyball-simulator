@@ -17,7 +17,7 @@
   }
   // Key Rallies pace (Eli, Dec 8): steps between decisions and the replay run faster than real time; the replay slows and
   // freezes only on its big moments (a hero shot's bullet time and impact, a roof block or a big kill's boom, a close line call)
-  var KR_PACE = { step: 1.75, replay: 1.5 };   // Dec 15 (Eli: replays still too slow): 1.5, up from 1.25
+  var KR_PACE = { step: 1.75 };   // the replay plays at the match's own speed since Dec 17 (tlrWatch)
   function krBigNow(ts) { return (LEGEND.heroT && ts - LEGEND.heroT < 600) || (arena.shakeBig && ts - arena.shakeBig < 400); }
   // Watched matches (Eli, Dec 9: 2B): runs are drawn at real sand speeds, about 6.7 m/s flat out and 7.4 on an all-out chase
   // (docs/realism.md; the court is 17.25 px a metre), and players read the ball sooner so they still get there. Drawing only.
@@ -26,7 +26,7 @@
   function tick(ts, id) {
     if (!play || id !== loopId) return;
     var playSpeed = speed;
-    if (play.tlr && !play.tlr.step) playSpeed = KR_PACE.replay;   // a key rally replay: one brisk pace whatever the match speed, slowed only for its big moments (Eli, Dec 8)
+    if (tlrWatching()) playSpeed = Math.min(speed, 1);   // a key rally's replay plays as a rally watched at 1x, or slower if the match is (Eli, Dec 17)
     var flight = play.seg || (play.segs && play.segs[play.si]);
     if (flight && flight.keyFlight && play.keyAction && play.keyAction.motion) {
       var approach = play.seg === flight ? play.t / flight.dur : 0;
@@ -34,7 +34,6 @@
     }
     if (play.tlr && play.tlr.step) playSpeed = Math.max(playSpeed, KR_PACE.step);   // a step runs faster than real time (Eli, Dec 8: still too slow at 1.25x)
     if (play.legend && !play.tlr && speed < 8 && play.segs && play.si >= play.segs.length - 2) { var rSP = play.M.rallies[play.ri]; if (rSP && rSP.sp >= 0) playSpeed = Math.min(playSpeed, 0.45); }   // Legend: the last touches of a set or match point in slow motion
-    playSpeed = kcPace(playSpeed);   // K7: slow motion on her touches, the turning point and a close line call
     playSpeed = legendPace(playSpeed);   // Legend: bullet time before a hero shot
     var noStop = (play.tlr && play.tlr.step && !(play.tlr.rdAt && performance.now() - play.tlr.rdAt < KR_READ_FX.win)) || (flight && flight.keyFlight) || (play.tlr && !krBigNow(ts));   // no freeze-frames while a key rally plays live, and in its replay only on a big moment (Eli, Dec 8)
     var dt = paused || (!noStop && arena.hitstop && ts < arena.hitstop) ? 0 : Math.min(64, lastTs ? ts - lastTs : 16) * playSpeed; lastTs = ts;
@@ -130,7 +129,7 @@
     if (play.tlr) { tlrStep(dt); return; }
     if (!play.segs) {
       var r = M.rallies[play.ri];
-      if (!r) { if (play.krReq) { play.krReq = false; krBtnUpd(); } if (play.replay) replayDone(); else finish(); return; }
+      if (!r) { if (play.replay) replayDone(); else finish(); return; }
       if (current.co && !play.replay && coTalkDue(r)) return;   // the coach's windows: a set break, the pair's time-out (src/36b)
       if (r.set !== play.lastSet) { play.lastSet = r.set; arena.msg = 'SET ' + (r.set + 1); play.wait = 900; addFeed('<div class="setline">Set ' + (r.set + 1) + '</div>'); updTO(); return; }
       if (r.to >= 0 && !r.toShown) {
@@ -145,12 +144,11 @@
         return;
       }
       // a key rally starts after the set's banner and a timeout before it (Dec 11: they used to show after her first point)
-      if (play.krReq) { play.krReq = false; if (krCan()) { arena.msg = ''; krStart(); return; } krBtnUpd(); }
       if (krCanManual()) { arena.msg = ''; krStart(); return; }   // Rallies: Manual (Eli, Dec 11): every rally is hers to play
       arena.msg = '';
       if (tlrOk(r) && r.kr > 0 && (!kcWorth(r) || krManual() && !kcBig(r))) { endRally(); krBtnUpd(); return; }   // Eli, Dec 11 (11B): with Rallies on Manual only the big ones are replayed   // a ball that just went out isn't replayed (Eli, Dec 7): the last step showed it
-      if (tlrOk(r)) { tlrStart(r); krBtnUpd(); return; }   // the replay runs from the next frame; its end calls endRally once (tlrEnd)
-      setRallySegments(r);
+      if (tlrOk(r)) tlrWatch(r);   // Eli, Dec 17 (*1): the replay is the watched playback of the rally (src/22-key-rally-2-replay); its end calls endRally as usual
+      else setRallySegments(r);
       krBtnUpd();
     }
     if (!play.seg) {
@@ -352,6 +350,7 @@
     if (!play.replay) addRallyLogs(r, play.ri, M); else if (play.replay.hl) hlLog(r, play.ri, M);
     if (r.win === 0) arena.cheer = performance.now();
     if (!play.replay) renderLive(M, play.ri);
+    if (play.krRep != null) { play.krRep = null; var kb = $('krSkip'); if (kb) kb.hidden = true; }   // a key rally's replay is over (tlrWatch)
     play.ri++; play.segs = null; play.nAtk = 0; play.wait = play.replay ? 700 : 950;
     if (play.keyContact) play.wait = Math.max(play.wait, (play.keyContact.at + KEY_HOLD - performance.now()) * speed);
     play.keyAction = null;

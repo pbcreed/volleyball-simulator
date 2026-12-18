@@ -8,6 +8,7 @@
 //  4. No peeking: at a defend decision the copies' shots follow her read of the hitter, not the shot the engine already
 //     drew. The share of copies using the true shot matches her read's share for it.
 //  5. A copy that sets their shot or their block call plays that answer (the ghost uses it for her read's likeliest one).
+//     A shot it sets is hit as set: no switch on seeing the block, and a swing is a full swing (Eli, Dec 17).
 //  6. The ghost (Eli, Dec 8, choice 3A, krLikely): the same pick always gives the same ghost, it plays to the end of the
 //     point, and their shot in it is the one her read rates likeliest.
 //  7. An unmoved defender stays where she stands (choice 6A): the screen's choice sends her current spot, and the attack
@@ -122,7 +123,7 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
             if (truth && !aE.adj && dirs.length) { peek.n++; peek.truth += dirs.filter(function (x) { return x === truth; }).length / dirs.length; peek.read += d.see.shots[truth] || 0; }
             var fs = Object.keys(d.see.shots)[0], pf = krPredict(S.src, S.drv.kr.log, d, ch, { n: 8, force: { shots: fs } });
             force.def += pf.runs.length; force.defHit += pf.runs.filter(function (run) { var a = run.ev.filter(function (e) { return e.a === 'attack'; })[0]; return a && a.dir === fs; }).length;
-            pf.runs.forEach(function (run) { var a = run.ev.filter(function (e) { return e.a === 'attack'; })[0]; if (a && !a.adj) { force.free++; if (a.dir === fs) force.freeHit++; } });
+            pf.runs.forEach(function (run) { var a = run.ev.filter(function (e) { return e.a === 'attack'; })[0]; if (a && !a.adj) { force.free++; if (a.dir === fs) force.freeHit++; } if (a && a.shot === 'swing' && a.dir === fs) { force.sw = (force.sw || 0) + 1; if (a.soft) force.soft = (force.soft || 0) + 1; } });
           }
           if (d.kind === 'attack' && d.see && d.see.calls) {
             var fc = Object.keys(d.see.calls)[0], pa = krPredict(S.src, S.drv.kr.log, d, ch, { n: 8, force: { calls: fc } });
@@ -166,7 +167,8 @@ const check = (ok, msg) => { if (ok) console.log('  ok   ' + msg); else { fails.
   check(r.peek.n > 20 && Math.abs(pt - pr) < 0.06, 'no peeking: at ' + r.peek.n + ' defend decisions the copies use the true shot ' + (pt * 100).toFixed(1) + '% of the time, her read gives it ' + (pr * 100).toFixed(1) + '%');
   // every copy where the hitter didn't change her mind after reading the block hits the shot the what-if set; changing it
   // stays the exception (since Dec 9 opponents also carry shaky early shots, so they have a little more to switch to)
-  check(r.force.def > 40 && r.force.free === r.force.freeHit && r.force.free / r.force.def > 2 / 3, 'opponent answers: their shot set by the what-if is the one hit in all ' + r.force.freeHit + ' copies where the hitter kept it; she changed it after reading the block in ' + (r.force.def - r.force.free) + ' of ' + r.force.def);
+  check(r.force.def > 40 && r.force.free === r.force.def && r.force.defHit === r.force.def, 'opponent answers: their shot set by the what-if is the one hit in all ' + r.force.defHit + ' of ' + r.force.def + ' copies; the read already counts hitters who see the block, so the ghost never switches (Eli, Dec 17)');
+  check(r.force.sw > 0 && !r.force.soft, 'a swing set by the what-if is a full swing in all ' + r.force.sw + ' copies (Eli, Dec 17: the ghost did not do the full swing her read showed)');
   check(r.force.atk > 20, 'opponent answers on her attack ran ' + r.force.atk + ' copies');
   check(r.likely.n > 20 && r.likely.again, 'the ghost: the same pick always gives the same likeliest play (' + r.likely.n + ' defend decisions)');
   check(r.likely.full === r.likely.n, 'the ghost plays to the end of the point (' + r.likely.full + ' of ' + r.likely.n + ')');

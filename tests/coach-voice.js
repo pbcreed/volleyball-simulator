@@ -7,6 +7,7 @@
 //  3. Between sets the talk opens by itself; "No change" leaves the match exactly as it was; an instruction replays the
 //     rest from the next set's first serve, repeatably.
 //  4. The pair's record gets the match that was played, and the talk is closed.
+//  5. Timeout pressed while a talk is open changes nothing (a second talk left the match paused when it closed).
 // Run: node tests/coach-voice.js   (about 25 s)
 'use strict';
 const fs = require('node:fs');
@@ -84,6 +85,9 @@ const HEAD = (k) => "(function () { var M = play.M; return hashN(JSON.stringify(
       const c0 = await until((s) => s.open && s.kind === 'set', 30000);
       check(!!c0 && c0.paused && c0.set === 0 && /BETWEEN SETS/.test(await page.locator('#coTalk .sheeth').textContent()), L + 'the talk opens by itself between sets and holds the match');
       if (c0) {
+        // Timeout pressed while this talk is open does not open a second one (it used to, and the match stayed paused after: Dec 17 playtest)
+        await page.evaluate(() => document.getElementById('toBtn').click()); await page.waitForTimeout(60);
+        check(await ev(page, "coTK ? coTK.kind + (coTK.was ? ':was paused' : '') : 'none'") === 'set', L + 'Timeout pressed during the talk leaves the talk as it is');
         await page.locator('#coTalk [data-ct=no]').click(); await page.waitForTimeout(60);
         const c1 = await mst();
         check(!c1.open && c1.all === c0.all && c1.plan === c0.plan, L + '"No change" leaves the match exactly as it was');
