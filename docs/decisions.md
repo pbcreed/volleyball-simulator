@@ -38,6 +38,15 @@ When Eli decides something, list it under a **Decisions** heading in the pull re
 
 ## Decision log
 Newest first. One line each: date, decision, who decided.
+- 2026-12-17: Pausing a key rally's replay shows a recap of her picks with how each played out (pause options choice 3B). Eli.
+- 2026-12-17: Remove the Take rally button. Rallies: Auto just watches and Manual plays every rally, which retires the career's 3 uses a match and the data bar. Eli.
+- 2026-12-17: Making players look different: 1C (half the real height difference on court), 2C (add bun, braid, high ponytail, curly, afro, locs, bob), 3C (real-life hair color mix plus about 1 in 20 dyed), 4B (draw visor and sunglasses), 5A (teams keep matching kits), 6A (no signature items). Eli.
+- 2026-12-17: Faces: Eli first picked several face shapes (7B), then after seeing drafts chose to leave faces for the hired artist. Eli.
+- 2026-12-17: Career matches get a watch setting (every, big only, none) and a set-length setting (21, 15, 11), both set for new careers and per career, in a Game settings entry in the menu. Defaults stay as today. Eli.
+- 2026-12-17: More dialogue goes around matches, in training, between players and in family and school scenes, not in the inbox (3A-3D); no extra interruptions (4A); AI writes it and Eli rewrites over time (4C). Eli.
+- 2026-12-17: Key rally replays play as the Simulator's watched playback of the rally, not from the recording. This replaces the K7 cinematic replay and the Dec 7 rule of Legend in every replay. Eli.
+- 2026-12-17: Coach Mode playtest picks 1C (more ways to earn reputation), 2B (things to buy), 3B (weekly training digest), 4C (season plan screen), 5C (goals agreed with the family), 6A (keep first names), 7A (fix both bugs). Eli.
+- 2026-12-17: Top-bar energy and health bars show level against the cap; money keeps the weekly change. Eli.
 - 2026-12-16: Helpers both modes use live in one shared part, src/18b-shared-helpers.js (health pick 5B). Eli.
 - 2026-12-16: The nightly run also plays one Coach Mode career with npm run play:coach (health pick 4B). Eli.
 - 2026-12-16: Game tests run in four pieces on GitHub (health pick 3C). Eli.

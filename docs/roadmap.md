@@ -1,12 +1,12 @@
 # Roadmap
 
-## While you were away (nightly run, December 17, 2026)
-- **Merged since the last run (December 16):** player version, patch notes and What's new (#234); the polish pass undone (#275); the weekly human-text swap (#277); the top bar and match day declutter (#278); Key Rallies: hitter meets the set, floats wobble, Fire and Take back gone (#279), choices beside the player (#281), abilities in her menu (#286), dig odds after the ball (#288), slow motion only on touches (#294), the ball meets her hand in replays (#299), tags stay up, dives and scoreboard player cards (#300); rivals and partners, all six stages of `docs/rivals.md` (#285 design, #287, #291, #293, #296, #298, #303); health fixes (#305); docs (#274) and roadmap live-page notes (#276 to #306).
-- **Merged by this run:** #307 patch notes 0.13.0 (50 player-facing lines; save check green). This pull request also fills the decision log with every decision from the pull requests merged December 13 to 16 (it had stopped at December 13).
-- **Waiting on Eli:** no open pull requests. The Coach Mode long playtest picks (Dec 16 findings page) are still his.
-- **Live page:** `main` at `b67a4b1` (#321 pausing a key rally replay lists her picks; published 2026-12-17 16:31 UTC, checked by checksum).
+## While you were away (nightly run, December 18, 2026)
+- **Merged since the last run (December 17):** Coach Mode season plan, spending, family goals and more ways to earn reputation (#311), Timeout and Continue fixes (#309); top bar energy and health show level (#310); Key Rallies replays play like a watched rally and the ghost takes the full swing (#312), Take rally removed (#319), pausing a replay lists her picks (#321); dialogue on Home's cards (#313); Game settings: which matches you watch and set length (#315); players look different: height, hair, visor and sunglasses (#318); roadmap live-page notes (#308, #314 to #324). The hair redraws (#325, #326) were closed without merging.
+- **Merged by this run:** #327 patch notes 0.14.0 (19 player-facing lines; save check green). This pull request also adds the decisions from the pull requests merged December 17 to the decision log.
+- **Waiting on Eli:** no open pull requests. Playtests asked for by merged work: Key Rallies replays and the ghost (#312), Home dialogue (#313), Game settings (#315), new looks (#318), Coach Mode season plan and spending (#311).
+- **Live page:** `main` at `b6b5dc5` (#327 patch notes 0.14.0; published 2026-12-18 08:48 UTC, checked by checksum).
 
-**Updated:** December 17, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
+**Updated:** December 18, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** the nightly run, or a Claude session in the Project when Eli asks. Pull requests don't edit statuses (`AGENTS.md`, rule 5). The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
 
 Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not started**, **Proposed** (needs Eli's go-ahead before anyone builds it).
