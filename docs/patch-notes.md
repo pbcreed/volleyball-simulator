@@ -6,6 +6,27 @@ Version: `0.MINOR.PATCH` until release. A new minor (0.13.0) is a batch of new f
 
 Who edits: the nightly run, from the **Player-facing changes** heading of every pull request merged since the last run (`AGENTS.md`, rule 5). Pull requests don't edit this file. Format: `## x.y.z · Month D YYYY`, then `- ` lines. Keep each line to one plain sentence about what the player sees.
 
+## 0.14.0 · Dec 18 2026
+- New Game settings panel: choose which career matches you watch and how long sets are (to 21, 15 or 11).
+- Partners, coaches, family, teachers, recruiters and other players now talk on Home's cards: before and after matches, before events and in training weeks.
+- Players on the match court are drawn taller or shorter to match their real height.
+- Opponents' hair colors are more varied and realistic, with the odd dyed head.
+- Seven new hairstyles: bun, high ponytail, braid, bob, curly, afro and locs.
+- Visors and sunglasses now show in matches, and you can pick them in the Wardrobe's new Gear tab.
+- Key Rallies: the replay after a key rally now plays exactly like a rally in a watched match.
+- Key Rallies: What if's ghost now hits the shot her read shows, and a full swing is a full swing.
+- Key Rallies: pausing a replay now lists your picks in that rally and how each one played out.
+- Key Rallies: the Take rally button is gone. Use Rallies: Manual to play rallies yourself; Auto just watches.
+- The top bar's energy and health bars now show how full they are, not the change since the week began.
+- Fewer flickers while the career clock waits on you.
+- Coach Mode: a season plan on Calendar puts every pair's events on one grid, with All in and Clear.
+- Coach Mode: a Spend panel on Office: training camps, video analysis, better courts, scouting trips, and home visits on a prospect's page.
+- Coach Mode: the week's training arrives as one inbox message, so news stays visible.
+- Coach Mode: agree each pair's season goal with the family: safer, or harder for more reputation.
+- Coach Mode: titles, players you sent on to college or the tour, and dual wins now raise your reputation more, and it fades more slowly.
+- Coach Mode: pressing Timeout while the coach's talk is already open no longer leaves the match frozen.
+- Coach Mode: Continue before you have a pair now goes one week instead of skipping the whole season.
+
 ## 0.13.0 · Dec 17 2026
 - Options has a "What's new" list, and the game shows its version number.
 - Key Rallies: the hitter now meets the set near the net instead of well off it.
