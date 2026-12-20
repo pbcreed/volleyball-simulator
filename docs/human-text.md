@@ -14,6 +14,11 @@ Done counts lines, not all the text in the game. The goal is reached when a full
 ## Waiting on Eli
 | Sent | Where it shows up | `src/` file | Text today |
 |---|---|---|---|
+| Dec 20 | Main menu, under the logo | `src/07-page.html` | pixel beach volleyball |
+| Dec 20 | Main menu, Lily's Career, before a career starts | `src/38-render-menu-savefile.js` | Age 12 to the pros · new career |
+| Dec 20 | Main menu, Coach Mode, before a career starts | `src/38-render-menu-savefile.js` | Coach a junior pair · new career |
+| Dec 20 | Main menu, Idle Tour, before it starts | `src/38-render-menu-savefile.js` | An endless ladder that plays itself while the app is open |
+| Dec 20 | Main menu, Exit | `src/38-render-menu-savefile.js` | Take a break |
 
 ## Done
 | Date | Where it shows up | `src/` file | Eli's text |
