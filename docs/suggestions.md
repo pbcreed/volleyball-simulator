@@ -230,6 +230,8 @@ No injuries occurred in these three training weeks. The Serve plan earned less t
 
   **Verified December 16 (Codex, v107, same revision).** The Recovery control now caps input at 3 h. After selecting Rest and raising Recovery to 3 h, the plus button is disabled and the forecast shows +8 energy from Recovery.
 
+  **December 23 follow-up (Codex, Playtest 0.14.0, [tested revision](https://github.com/pbcreed/volleyball-simulator/commit/791b8719ea4faa67e31c80e2bac347c13f76cbc3)).** On the older build at `7234f5a`, choose Rest and raise Recovery to 8 h in a disposable career. Open a copy of that career on the current build and go to **Train → Hours**. The row says 8 h while the control reports 3 of 3 h. Press the minus button once. The row drops to 3 h and the control stays at 3 h. Reproduced in Chromium at 1440 px and 390 px. Use the same effective value for the row and the half-hour controls when loading older plans, so the first minus press takes the displayed 3 h to 2.5 h.
+
 Checked open PRs #10, #21, #22 and #25. The Train screen stage looks in #25 overlap the affected screen, so coordinate any later UI fix with the career-screen owner. This entry records observations only.
 
 ## Eli's playtest notes · December 4, 2026
