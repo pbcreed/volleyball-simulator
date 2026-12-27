@@ -1,12 +1,12 @@
 # Roadmap
 
-## While you were away (nightly run, December 25, 2026)
-- **Merged since the last run (December 24):** last night's roadmap note (#336). No game changes.
+## While you were away (nightly run, December 26, 2026)
+- **Merged since the last run (December 25):** last night's roadmap note (#337). No game changes.
 - **Merged by this run:** none. No pull requests are open, and there are no new patch notes.
-- **Waiting on Eli:** the five main-menu lines to rewrite in his own words (sent December 20, in `docs/human-text.md`). Four option pages from December 19 still wait on his picks: the weekly re-tune, the health check, what's left before a free playtest, and the v0.14.0 playtest findings. Playtests asked for by merged work still stand: Key Rallies replays and the ghost (#312), Home dialogue (#313), Game settings (#315), new looks (#318), Coach Mode season plan and spending (#311).
-- **Live page:** `main` at `9476ae3` (same game file as `b6b5dc5`; checked by checksum December 25, no publish needed).
+- **Waiting on Eli:** the five main-menu lines to rewrite in his own words (sent December 20, in `docs/human-text.md`). Three option pages and one findings list from December 19 still wait on his picks: the weekly re-tune, the health check, what's left before a free playtest, and the v0.14.0 playtest findings. Playtests asked for by merged work still stand: Key Rallies replays and the ghost (#312), Home dialogue (#313), Game settings (#315), new looks (#318), Coach Mode season plan and spending (#311).
+- **Live page:** `main` at `5a9ad78` (same game file as `b6b5dc5`; checked by checksum December 26, no publish needed).
 
-**Updated:** December 25, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
+**Updated:** December 26, 2026, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** the nightly run, or a Claude session in the Project when Eli asks. Pull requests don't edit statuses (`AGENTS.md`, rule 5). The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
 
 Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not started**, **Proposed** (needs Eli's go-ahead before anyone builds it).
