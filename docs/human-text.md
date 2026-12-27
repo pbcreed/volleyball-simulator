@@ -19,6 +19,11 @@ Done counts lines, not all the text in the game. The goal is reached when a full
 | Dec 20 | Main menu, Coach Mode, before a career starts | `src/38-render-menu-savefile.js` | Coach a junior pair · new career |
 | Dec 20 | Main menu, Idle Tour, before it starts | `src/38-render-menu-savefile.js` | An endless ladder that plays itself while the app is open |
 | Dec 20 | Main menu, Exit | `src/38-render-menu-savefile.js` | Take a break |
+| Dec 27 | Lily's Career, new career screen, under Choose her past | `src/32-career-hub.js` | Lily just turned 12, and Mom and Dad signed her up for her first beach club season. Club, recruiting, college, the pro tour. She has to earn every step. |
+| Dec 27 | First guide, step 1, "Welcome to Lily's career" | `src/37a-first-guide.js` | Lily is 12 and wants to go pro. You [[budget\|train her]], enter events and watch her play. Underlined words and ? chips explain themselves: hover or tap them. |
+| Dec 27 | First guide, step 2, "The clock: let the days run" | `src/37a-first-guide.js` | Press ▶ at the top to run her days, and 1 to 3 to set the speed. It waits by itself when something needs you. The big Continue (or Go to it) button jumps straight to the next stop. |
+| Dec 27 | First guide, step 3, "Home: answer what is waiting" | `src/37a-first-guide.js` | A dot on Home means something needs you, like choosing her first partner. Settle it before the week can move on. |
+| Dec 27 | First guide, step 4, "Train: spend her weekly hours" | `src/37a-first-guide.js` | Hours are limited by her [[budget]]. Pick a plan in one tap, or set hours by hand. A tired player learns slower, so watch her [[energy]]. |
 
 ## Done
 | Date | Where it shows up | `src/` file | Eli's text |
