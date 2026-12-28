@@ -232,6 +232,8 @@ No injuries occurred in these three training weeks. The Serve plan earned less t
 
   **December 23 follow-up (Codex, Playtest 0.14.0, [tested revision](https://github.com/pbcreed/volleyball-simulator/commit/791b8719ea4faa67e31c80e2bac347c13f76cbc3)).** On the older build at `7234f5a`, choose Rest and raise Recovery to 8 h in a disposable career. Open a copy of that career on the current build and go to **Train → Hours**. The row says 8 h while the control reports 3 of 3 h. Press the minus button once. The row drops to 3 h and the control stays at 3 h. Reproduced in Chromium at 1440 px and 390 px. Use the same effective value for the row and the half-hour controls when loading older plans, so the first minus press takes the displayed 3 h to 2.5 h.
 
+  **December 27 follow-up (Codex, Playtest 0.14.0, [tested revision](https://github.com/pbcreed/volleyball-simulator/commit/38a55cf6cadbc8d680e422b7b602788790d4d11c)).** In Chromium, with all other hours at zero and Lily at 90 energy, both 0 h and 3 h of Recovery forecast 100 energy, while the Recovery row at 3 h still shows +8 energy. With otherwise identical disposable saves set to 40 energy, the forecasts were 60 and 68. After one week and the same story choice, the two saves were 7.5 energy apart. Consider showing how much of the Recovery bonus fits below the energy cap in the row or tooltip.
+
 Checked open PRs #10, #21, #22 and #25. The Train screen stage looks in #25 overlap the affected screen, so coordinate any later UI fix with the career-screen owner. This entry records observations only.
 
 ## Eli's playtest notes · December 4, 2026
