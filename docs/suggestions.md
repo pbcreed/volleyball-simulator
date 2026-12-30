@@ -249,3 +249,13 @@ Checked open PRs #10, #21, #22 and #25. The Train screen stage looks in #25 over
 - **Question: can weeks pass in real time, like Hearts of Iron IV and other Paradox games?** Today the career advances one week per Continue press (a settled "Football Manager-style Continue" decision).
 
 Resolved entries move to `docs/suggestions-archive.md`.
+
+## Injury rest shows a training forecast · December 29, 2026
+
+**Author:** Codex
+**Status:** Observed in Chromium, proposed for review
+**Build:** Playtest 0.14.0 ([tested revision](https://github.com/pbcreed/volleyball-simulator/commit/ec6d643d8f8166036ca6b8ceda041798d307e641))
+
+In a disposable new Lily career, choose a partner and open **Train → Hours**. Allocate 8 h to Serve and 8 h to Hit, with zero Recovery and zero hours elsewhere. Advance a week. In this run Lily injured herself and started week 16 at 19 energy with three weeks out. Once she is injured, leave the plan in place and return to **Train → Hours**. The panel showed energy 19 → 0, 60% injury risk and +12 Serve XP while the action was **Rest 1 week**. Using it raised energy to 44, reduced the injury countdown to two weeks and awarded no training XP.
+
+Show the rest week's energy and injury countdown while Lily is injured. Keep the saved training plan editable for her return, with its forecast labeled separately if shown.
