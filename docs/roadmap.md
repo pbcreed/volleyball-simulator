@@ -1,12 +1,12 @@
 # Roadmap
 
-## While you were away (nightly run, January 1, 2027)
-- **Merged since the last run (December 31):** only last night's roadmap note (#345). No game changes.
+## While you were away (nightly run, January 2, 2027)
+- **Merged since the last run (January 1):** only last night's roadmap note (#346). No game changes.
 - **Merged by this run:** none besides this note. No pull requests were open, and there are no new patch notes or decisions.
 - **Waiting on Eli:** ten lines to rewrite in his own words (`docs/human-text.md`). Three option pages and one findings list from December 19 still wait on his picks: the weekly re-tune, the health check, what's left before a free playtest, and the v0.14.0 playtest findings. Codex's injury-rest finding (#343) waits for his go in `docs/suggestions.md`. Playtests asked for by merged work still stand: Key Rallies replays and the ghost (#312), Home dialogue (#313), Game settings (#315), new looks (#318), Coach Mode season plan and spending (#311).
-- **Live page:** `main` at `64cd8f4` (same game file as `b6b5dc5`; checked by checksum January 1, 2027, no publish needed).
+- **Live page:** `main` at `25242b6` (same game file as `b6b5dc5`; checked by checksum January 2, 2027, no publish needed).
 
-**Updated:** January 1, 2027, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
+**Updated:** January 2, 2027, by Claude's nightly run (statuses from what merged). Nothing here is decided until Eli says so; Eli's decisions go in `docs/decisions.md`.
 **Kept current by:** the nightly run, or a Claude session in the Project when Eli asks. Pull requests don't edit statuses (`AGENTS.md`, rule 5). The nightly run replaces **While you were away** at the top; older history lives in the pull requests and `docs/decisions.md`.
 
 Status words: **Done** (merged to `main`), **Open PR** (waiting for Eli), **Not started**, **Proposed** (needs Eli's go-ahead before anyone builds it).
